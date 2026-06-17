@@ -259,3 +259,44 @@ export function applyAllOnboardingAutoFill(
   applySuggestionCacheAutoFill(context, h, touched);
 }
 
+type RagFieldLike = {
+  question_key: string;
+  value: string | string[] | null;
+  autofill?: string;
+};
+
+/**
+ * Apply document-grounded RAG values to onboarding fields. Unlike the suggestion auto-fill,
+ * this can overwrite existing (auto-filled) answers — used when a user explicitly uploads a
+ * document, so the freshly extracted values visibly populate the form. List values are
+ * newline-joined to match the existing field formatting. Returns the question_keys applied.
+ */
+export function applyRagAutofillFields(
+  fields: RagFieldLike[],
+  h: OnboardingAutoFillHandlers,
+  opts?: { overwrite?: boolean; onlyAutoApply?: boolean },
+): string[] {
+  const applied: string[] = [];
+  for (const f of fields) {
+    if (opts?.onlyAutoApply && f.autofill !== 'auto_apply') continue;
+    const resolver = QUESTION_TO_HANDLER[f.question_key];
+    if (!resolver) continue;
+    const target = resolver(h);
+    if (!target) continue;
+
+    const val = Array.isArray(f.value)
+      ? f.value.map((x) => String(x).trim()).filter(Boolean).join('\n')
+      : (f.value ?? '').toString();
+    const clean = val.trim();
+    if (!clean) continue;
+
+    const current = target.get().trim();
+    if (current === clean) continue;
+    if (current && !opts?.overwrite) continue;
+
+    target.set(clean);
+    applied.push(f.question_key);
+  }
+  return applied;
+}
+

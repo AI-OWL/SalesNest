@@ -65,6 +65,7 @@ from app.features.intelligence.company_intelligence_routes import (
 from app.features.intelligence.location_routes import router as location_intel_router
 from app.features.invitations import routes as invitation_routes
 from app.features.onboarding import routes as onboarding_routes
+from app.features.onboarding_rag import routes as onboarding_rag_routes
 from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
@@ -244,6 +245,11 @@ app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Anal
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
+app.include_router(
+    onboarding_rag_routes.router,
+    prefix="/api/onboarding/rag",
+    tags=["Onboarding RAG Autofill"],
+)
 app.include_router(company_dna_routes.router, prefix="/api/company-dna", tags=["Company DNA"])
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(

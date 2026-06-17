@@ -41,6 +41,12 @@ export async function analyzeOnboardingSources(
   const documentExcerpts: { filename: string; excerpt: string; char_count: number }[] = [];
 
   for (const row of input.docFiles) {
+    // The legacy enrichment endpoint only reads PDF/DOCX. Richer formats (PPTX/XLSX/HTML/
+    // images) are handled by the RAG ingest pipeline (Docling), so skip them here instead
+    // of failing the whole analyze step.
+    if (!/\.(pdf|docx)$/i.test(row.file.name)) {
+      continue;
+    }
     const { data, error } = await extractOnboardingDocument(row.file);
     if (error || !data?.text) {
       return {

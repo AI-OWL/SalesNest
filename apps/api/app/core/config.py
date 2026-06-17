@@ -55,6 +55,34 @@ class Settings(BaseSettings):
     ENRICHMENT_MODEL: str = "gpt-4o-mini"
     DEFAULT_CHAT_MODEL: str = "gpt-4o-mini"
 
+    # --- Onboarding RAG autofill (document-grounded field extraction) ---
+    ONBOARDING_RAG_ENABLED: bool = True
+    # Embeddings model + dimensions. Must match migrations/onboarding_rag.sql vector(N).
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    EMBEDDING_DIMENSIONS: int = 1536
+    # Extraction backend: 'auto' tries Docling then falls back to basic pypdf/docx.
+    # 'docling' forces the Docling microservice; 'basic' forces the lightweight reader.
+    ONBOARDING_RAG_EXTRACTION_BACKEND: str = "auto"  # auto | docling | basic
+    # Path to the local Docling project (sales-nest-document-upload). Used by the docling backend.
+    DOCLING_PROJECT_DIR: str = ""
+    # Command used to invoke the Docling project's local-file conversion (space-separated).
+    DOCLING_RUN_COMMAND: str = "uv run python -m document_analysis"
+    # Per-file conversion timeout for Docling (seconds).
+    DOCLING_TIMEOUT_SECONDS: int = 600
+    # Upload + tier limits.
+    ONBOARDING_RAG_MAX_UPLOAD_MB: int = 100
+    ONBOARDING_RAG_MAX_FILES: int = 10
+    # Tier routing by approximate token count of the combined corpus.
+    ONBOARDING_RAG_TIER_SMALL_TOKENS: int = 20000
+    ONBOARDING_RAG_TIER_MEDIUM_TOKENS: int = 60000
+    # Retrieval: chunks fetched per field before per-group dedup.
+    ONBOARDING_RAG_TOP_K: int = 4
+    # Chunking window (characters) and overlap for indexed tiers.
+    ONBOARDING_RAG_CHUNK_SIZE: int = 1200
+    ONBOARDING_RAG_CHUNK_OVERLAP: int = 150
+    # Scratch dir for uploaded files + Docling output. Empty = system temp.
+    ONBOARDING_RAG_TEMP_DIR: str = ""
+
     # Search Providers
     SERPER_API_KEY: str = ""  # Primary search provider (serper.dev)
     ZENSERP_API_KEY: str = ""  # Fallback search provider

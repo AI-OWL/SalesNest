@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
@@ -18,13 +18,22 @@ import type { CRMProvider } from '@/types'
 import { buildIntegrationsPageData } from '@/lib/api/integrations'
 import type { Integration } from '@/lib/types/integrations'
 import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
-import { IntegrationsStatsStrip } from '@/components/integrations/IntegrationsStatsStrip'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { CallCaptureIntegrationsSection } from '@/components/integrations/CallCaptureIntegrationsSection'
+import {
+  IntegrationsTabBar,
+  parseIntegrationsTab,
+  type IntegrationsTabId,
+} from '@/components/integrations/IntegrationsTabBar'
+import {
+  INTEGRATIONS_TAB_DESCRIPTION_CLASS,
+  INTEGRATIONS_TAB_GRID_CLASS,
+  INTEGRATIONS_TAB_TITLE_CLASS,
+} from '@/components/integrations/integrationsLayoutTokens'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import {
@@ -36,10 +45,19 @@ import {
   type CallCaptureConnection,
   type CallCaptureProvider,
 } from '@/features/call-capture/api'
+import { CALL_CAPTURE_LINK } from '@/features/call-capture/labels'
 
 const CRM_OAUTH_PROVIDERS = new Set<CRMProvider>(['hubspot', 'salesforce', 'followupboss'])
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
+
+function buildIntegrationsUrl(fromPath: string | null, tab: IntegrationsTabId) {
+  const params = new URLSearchParams()
+  if (fromPath) params.set('from', fromPath)
+  if (tab !== 'workspace') params.set('tab', tab)
+  const qs = params.toString()
+  return qs ? `/settings/integrations?${qs}` : '/settings/integrations'
+}
 
 function useToast() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
@@ -53,6 +71,19 @@ function useToast() {
 type SyncUiState = 'idle' | 'syncing' | 'done'
 
 export default function IntegrationsPage() {
+  return (
+    <ProtectedRoute>
+      <AppShell>
+        <Suspense fallback={<RouteMorphLoading label="Loading integrations" variant="embedded" />}>
+          <IntegrationsPageContent />
+        </Suspense>
+      </AppShell>
+    </ProtectedRoute>
+  )
+}
+
+function IntegrationsPageContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const [fromPath, setFromPath] = useState<string | null>(null)
   const { getToken, role, user } = useAuthStore()
@@ -91,6 +122,13 @@ export default function IntegrationsPage() {
   const prevSyncingRef = useRef<string | null>(null)
   const [callCaptureProviders, setCallCaptureProviders] = useState<CallCaptureProvider[]>([])
   const [callCaptureConnections, setCallCaptureConnections] = useState<CallCaptureConnection[]>([])
+  const [activeTab, setActiveTab] = useState<IntegrationsTabId>(() =>
+    parseIntegrationsTab(searchParams.get('tab'), {
+      callCaptureCallback: Boolean(
+        searchParams.get('call_error') || searchParams.get('call_connected'),
+      ),
+    }),
+  )
 
   const loadCallCapture = useCallback(async (token: string) => {
     const [provRes, connRes] = await Promise.all([
@@ -165,6 +203,24 @@ export default function IntegrationsPage() {
     init()
   }, [getToken, fetchProviders, fetchConnections, loadCallCapture, isSalesRep, user?.id])
 
+  const switchTab = useCallback(
+    (tab: IntegrationsTabId) => {
+      if (tab === 'crm' && isSalesRep) tab = 'workspace'
+      setActiveTab(tab)
+      router.replace(buildIntegrationsUrl(fromPath, tab), { scroll: false })
+    },
+    [router, fromPath, isSalesRep],
+  )
+
+  useEffect(() => {
+    const tab = parseIntegrationsTab(searchParams.get('tab'), {
+      callCaptureCallback: Boolean(
+        searchParams.get('call_error') || searchParams.get('call_connected'),
+      ),
+    })
+    setActiveTab(isSalesRep && tab === 'crm' ? 'workspace' : tab)
+  }, [searchParams, isSalesRep])
+
   useEffect(() => {
     const callError = searchParams.get('call_error')
     const callConnected = searchParams.get('call_connected')
@@ -176,6 +232,8 @@ export default function IntegrationsPage() {
       showToast('Call provider connected.', 'success')
     }
 
+    setActiveTab('call-capture')
+
     void (async () => {
       const token = await getToken()
       if (token) await loadCallCapture(token)
@@ -184,12 +242,9 @@ export default function IntegrationsPage() {
     const params = new URLSearchParams(searchParams.toString())
     params.delete('call_error')
     params.delete('call_connected')
+    params.set('tab', 'call-capture')
     const qs = params.toString()
-    window.history.replaceState(
-      {},
-      '',
-      qs ? `/settings/integrations?${qs}` : '/settings/integrations',
-    )
+    window.history.replaceState({}, '', `/settings/integrations?${qs}`)
   }, [searchParams, getToken, loadCallCapture, showToast])
 
   useEffect(() => {
@@ -220,13 +275,7 @@ export default function IntegrationsPage() {
           fromPath && fromPath.startsWith('/')
             ? fromPath
             : '/settings/integrations'
-        window.history.replaceState(
-          {},
-          '',
-          fromPath
-            ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
-            : '/settings/integrations',
-        )
+        window.history.replaceState({}, '', buildIntegrationsUrl(fromPath, 'workspace'))
         if (back.startsWith('/companydna')) {
           window.location.assign(back)
         }
@@ -274,7 +323,8 @@ export default function IntegrationsPage() {
             return
           }
 
-          window.history.replaceState({}, '', '/settings/integrations')
+          window.history.replaceState({}, '', buildIntegrationsUrl(fromPath, 'crm'))
+          setActiveTab('crm')
           await fetchConnections(token)
           setConnectFlowProvider(provider)
           setShowConnectFlow(true)
@@ -286,7 +336,7 @@ export default function IntegrationsPage() {
       busy = false
     }
     void run()
-  }, [getToken, completeOAuthFlow, fetchConnections])
+  }, [getToken, completeOAuthFlow, fetchConnections, fromPath])
 
   const openManage = useCallback((providerId: string) => {
     setSelectedProvider(providerId)
@@ -522,9 +572,41 @@ export default function IntegrationsPage() {
     [workspaceConnections],
   )
 
-  const workspaceOAuthReturn = fromPath
-    ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
-    : '/settings/integrations'
+  const connectedCallCaptureCount = useMemo(
+    () => callCaptureConnections.filter((c) => c.status === 'connected').length,
+    [callCaptureConnections],
+  )
+
+  const workspaceOAuthReturn = buildIntegrationsUrl(fromPath, 'workspace')
+  const callCaptureOAuthReturn = buildIntegrationsUrl(fromPath, 'call-capture')
+
+  const tabHeader = useMemo(() => {
+    if (activeTab === 'crm') {
+      return {
+        title: 'CRM integrations',
+        description:
+          'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA.',
+      }
+    }
+    if (activeTab === 'call-capture') {
+      return {
+        title: 'Call capture',
+        description: CALL_CAPTURE_LINK.pageSubtitle,
+      }
+    }
+    return {
+      title: 'Workspace tools',
+      description: isSalesRep
+        ? 'Link Gmail, Slack, Google Calendar, and other apps you use — your coach uses this context to personalize practice.'
+        : 'Connect Gmail, Slack, Google Calendar, and other apps your team uses for coaching context.',
+    }
+  }, [activeTab, isSalesRep])
+
+  const connectedBadgeCount = useMemo(() => {
+    if (activeTab === 'crm') return connections.length
+    if (activeTab === 'call-capture') return connectedCallCaptureCount
+    return connectedWorkspaceCount
+  }, [activeTab, connections.length, connectedCallCaptureCount, connectedWorkspaceCount])
 
   const reloadCallCapture = useCallback(async () => {
     const token = await getToken()
@@ -536,8 +618,7 @@ export default function IntegrationsPage() {
     pageData.integrations.some((i) => i.id === guideIntegrationId && i.status === 'disconnected')
 
   return (
-    <ProtectedRoute>
-      <AppShell>
+    <>
         <div className="sn-integrations-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
           <div className="sn-scrollbar-none relative min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
             {toast ? (
@@ -561,15 +642,14 @@ export default function IntegrationsPage() {
             ) : null}
 
             <PageHeader
-              className="border-b border-[color:var(--line)] bg-transparent"
+              className="bg-transparent"
               relaxedTitleSpacing
+              bottomBorder={false}
+              titleClassName={INTEGRATIONS_TAB_TITLE_CLASS}
+              descriptionClassName={INTEGRATIONS_TAB_DESCRIPTION_CLASS}
               overline="Integrations"
-              title={isSalesRep ? 'Connect your workspace tools' : 'Connect your CRM pipeline'}
-              description={
-                isSalesRep
-                  ? 'Link Gmail, Slack, Google Calendar, and other apps you use — your coach uses this context to personalize practice.'
-                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching.'
-              }
+              title={tabHeader.title}
+              description={tabHeader.description}
               backHref={backHref}
               backLabel={backLabel}
               actions={
@@ -577,7 +657,7 @@ export default function IntegrationsPage() {
                   <div
                     className={cn(
                       'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold',
-                      (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
+                      connectedBadgeCount > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
                     )}
@@ -585,29 +665,31 @@ export default function IntegrationsPage() {
                     <span
                       className={cn(
                         'size-1.5 rounded-full',
-                        (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
-                          ? 'bg-[color:var(--blue)]'
-                          : 'bg-[color:var(--t2)]',
+                        connectedBadgeCount > 0 ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--t2)]',
                       )}
                     />
-                    {(isSalesRep ? connectedWorkspaceCount : connections.length) > 0
-                      ? `${isSalesRep ? connectedWorkspaceCount : connections.length} connected`
+                    {connectedBadgeCount > 0
+                      ? `${connectedBadgeCount} connected`
                       : 'None connected'}
                   </div>
                 ) : null
               }
             />
 
-            <div className="flex flex-col gap-6 sm:gap-7">
-              {!isSalesRep ? (
-                <IntegrationsStatsStrip
-                  availableCount={providers.length}
-                  metrics={pageData.metrics}
-                  loading={isInitializing}
-                />
-              ) : null}
+            <div className="border-b border-[color:var(--line)]" aria-hidden />
 
-              {!isInitializing && !isSalesRep && manualSyncingId && syncProgress ? (
+            {!isInitializing ? (
+              <div className="mx-auto w-full max-w-[1400px] px-7 pb-8 pt-6">
+                <IntegrationsTabBar
+                  active={activeTab}
+                  onChange={switchTab}
+                  showCrmTab={!isSalesRep}
+                />
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-6 sm:gap-7">
+              {!isInitializing && !isSalesRep && activeTab === 'crm' && manualSyncingId && syncProgress ? (
                 <div className="px-7">
                   <CRMSyncProgress provider={manualSyncingId} progress={syncProgress} />
                 </div>
@@ -615,29 +697,36 @@ export default function IntegrationsPage() {
 
               {!isInitializing ? (
                 <>
-                  <WorkspaceToolsIntegrationsSection
-                    returnTo={workspaceOAuthReturn}
-                    repView={isSalesRep}
-                    subheading={
-                      isSalesRep
-                        ? 'Connect Gmail, Slack, Google Calendar, and other apps. Disconnect anytime and reconnect when you need to.'
-                        : undefined
-                    }
-                  />
-                  <CallCaptureIntegrationsSection
-                    providers={callCaptureProviders}
-                    connections={callCaptureConnections}
-                    onReload={reloadCallCapture}
-                    oauthReturnPath={workspaceOAuthReturn}
-                  />
-                  {!isSalesRep ? (
-                    <IntegrationsSection
-                      heading="CRM integrations"
-                      subheading="Pull pipeline, deals, and objections into Company DNA."
-                      items={sectionItems}
-                      onRequestIntegration={() => setShowRequestModal(true)}
+                  <div className={cn(activeTab !== 'workspace' && 'hidden')} aria-hidden={activeTab !== 'workspace'}>
+                    <WorkspaceToolsIntegrationsSection
+                      returnTo={workspaceOAuthReturn}
+                      repView={isSalesRep}
+                      embedded
                     />
+                  </div>
+
+                  {!isSalesRep ? (
+                    <div className={cn(activeTab !== 'crm' && 'hidden')} aria-hidden={activeTab !== 'crm'}>
+                      <IntegrationsSection
+                        items={sectionItems}
+                        onRequestIntegration={() => setShowRequestModal(true)}
+                        className="pb-6 pt-0"
+                        gridLabel="CRM connectors"
+                        gridClassName={INTEGRATIONS_TAB_GRID_CLASS}
+                        embedded
+                      />
+                    </div>
                   ) : null}
+
+                  <div className={cn(activeTab !== 'call-capture' && 'hidden')} aria-hidden={activeTab !== 'call-capture'}>
+                    <CallCaptureIntegrationsSection
+                      providers={callCaptureProviders}
+                      connections={callCaptureConnections}
+                      onReload={reloadCallCapture}
+                      oauthReturnPath={callCaptureOAuthReturn}
+                      embedded
+                    />
+                  </div>
                 </>
               ) : (
                 <div className="px-7 pb-12">
@@ -647,7 +736,6 @@ export default function IntegrationsPage() {
             </div>
           </div>
         </div>
-      </AppShell>
 
       <CRMConnectGuideModal
         isOpen={guideIntegrationId != null}
@@ -712,6 +800,6 @@ export default function IntegrationsPage() {
           }}
         />
       ) : null}
-    </ProtectedRoute>
+    </>
   )
 }

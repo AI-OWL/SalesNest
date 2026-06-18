@@ -75,6 +75,8 @@ export type IntegrationsSectionProps = {
   compact?: boolean
   /** Tighter cards for dense multi-column grids (onboarding). */
   compactTiles?: boolean
+  /** Tabbed integrations page — heading/subheading live in PageHeader only. */
+  embedded?: boolean
 }
 
 const CRM_ACCENT: Record<string, string> = {
@@ -363,14 +365,16 @@ function IntegrationGrid({
   if (items.length === 0) return null
   return (
     <div className="flex flex-col gap-4">
-      {label ? (
-        <h2 id={id} className="px-7 text-[14px] font-semibold text-[color:var(--t1)]">
-          {label}
-        </h2>
-      ) : null}
+      <div className="min-h-[22px] px-7">
+        {label ? (
+          <h2 id={id} className="text-[14px] font-semibold text-[color:var(--t1)]">
+            {label}
+          </h2>
+        ) : null}
+      </div>
       <div
         className={cn(
-          'grid grid-cols-1 gap-4 px-7 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
+          'grid grid-cols-1 items-stretch gap-4 px-7 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
           className,
         )}
         aria-labelledby={label ? id : undefined}
@@ -397,19 +401,29 @@ export function IntegrationsSection({
   gridClassName,
   compact = false,
   compactTiles = false,
+  embedded = false,
 }: IntegrationsSectionProps) {
   const crmItems = items.filter((i) => i.status !== 'coming_soon')
   const soonItems = items.filter((i) => i.status === 'coming_soon')
 
   return (
     <section className={cn(compact ? 'pb-4' : 'pb-12', className)}>
-      {heading ? (
-        <div className={cn('mb-8 px-7 text-center sm:text-left', compact && 'mb-5')}>
-          <h2 className="text-balance text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
-            {heading}
-          </h2>
+      {!embedded && (heading || subheading) ? (
+        <div className={cn('mb-8 px-7 text-center sm:text-left', compact && 'mb-5', !heading && subheading && 'mb-6')}>
+          {heading ? (
+            <h2 className="text-balance text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
+              {heading}
+            </h2>
+          ) : null}
           {subheading ? (
-            <p className="mt-2 max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t2)]">{subheading}</p>
+            <p
+              className={cn(
+                'max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t2)]',
+                heading && 'mt-2',
+              )}
+            >
+              {subheading}
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -423,7 +437,12 @@ export function IntegrationsSection({
           compactTiles={compactTiles}
         />
         {!compact ? (
-          <IntegrationGrid label="Coming soon" items={soonItems} id="integrations-soon-heading" />
+          <IntegrationGrid
+            label="Coming soon"
+            items={soonItems}
+            id="integrations-soon-heading"
+            className={gridClassName}
+          />
         ) : null}
       </div>
 

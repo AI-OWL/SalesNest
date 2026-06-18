@@ -15,6 +15,10 @@ export interface PageHeaderProps {
   className?: string
   /** Looser gaps between overline, title, and description (e.g. Library hero). */
   relaxedTitleSpacing?: boolean
+  /** When false, omit the bottom border (e.g. place a divider after tabs). */
+  bottomBorder?: boolean
+  titleClassName?: string
+  descriptionClassName?: string
   /**
    * `stacked`: title block first, actions on their own row (mobile) or right column (lg+).
    * Keeps long titles and action clusters aligned without awkward mid-line wrapping.
@@ -31,6 +35,9 @@ export function PageHeader({
   actions,
   className,
   relaxedTitleSpacing = false,
+  bottomBorder = true,
+  titleClassName,
+  descriptionClassName,
   layout = 'default',
 }: PageHeaderProps) {
   const router = useRouter()
@@ -106,6 +113,7 @@ export function PageHeader({
             ? 'text-[26px] leading-[1.15] tracking-[-0.03em] sm:text-[28px]'
             : 'text-[28px]',
           relaxedTitleSpacing ? 'mb-4' : 'mb-2.5',
+          titleClassName,
         )}
       >
         {title}
@@ -116,6 +124,7 @@ export function PageHeader({
           layout === 'stacked'
             ? 'max-w-[min(42rem,100%)] text-[14px] leading-[1.55] text-[color:var(--t1)]/85 sm:text-[15px]'
             : 'max-w-[min(48rem,100%)] text-[15px] text-[color:var(--t2)]',
+          descriptionClassName,
         )}
       >
         {description}
@@ -148,7 +157,8 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        'flex items-start gap-4 border-b border-[color:var(--line)] px-7 pb-6 pt-7',
+        'flex items-start gap-4 px-7 pt-7',
+        bottomBorder ? 'border-b border-[color:var(--line)] pb-6' : 'pb-4',
         className,
       )}
     >

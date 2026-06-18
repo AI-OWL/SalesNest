@@ -10,7 +10,7 @@ import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatch
 import { useAuthStore } from '@/store/authStore';
 import type { UserRole } from '@/store/authStore';
 
-const MANAGER_ROLES = new Set<UserRole>(['owner', 'admin', 'manager']);
+const MANAGER_ROLES = new Set<UserRole>(['admin']);
 
 /**
  * Workspace “Skill mix” + “Distribution / Where reps lean” charts — shared data path with the workspace

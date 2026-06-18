@@ -5,7 +5,7 @@ import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 import PersonalSkillsAnalyticsView from './PersonalSkillsAnalyticsView';
 import TeamSkillsAnalyticsView from './TeamSkillsAnalyticsView';
 
-const MANAGER_ROLES = new Set<UserRole>(['owner', 'admin', 'manager']);
+const MANAGER_ROLES = new Set<UserRole>(['admin']);
 
 export default function SkillsAnalyticsClient() {
   const role = useAuthStore((s) => s.role);

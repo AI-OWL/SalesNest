@@ -8,7 +8,7 @@ import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryP
 
 export default function HatchSetupLayout({ children }: { children: ReactNode }) {
   return (
-    <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
+    <RoleProtectedRoute requiredRoles={['admin']} fallbackPath="/home">
       <HatchAdminShell>
         <HatchLeadLibraryPageChrome className="mx-auto w-full max-w-6xl">
           <motion.div

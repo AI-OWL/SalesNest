@@ -43,7 +43,7 @@ function InvitePageContent() {
 export default function TeamInvitePage() {
   return (
     <RoleProtectedRoute
-      requiredRoles={['owner', 'admin', 'manager']}
+      requiredRoles={['admin']}
       fallbackPath="/home"
       loadingFallback={<RouteMorphLoading variant="embedded" label="Loading invites" />}
     >

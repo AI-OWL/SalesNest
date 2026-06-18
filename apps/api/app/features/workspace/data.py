@@ -6,6 +6,7 @@ from uuid import UUID
 from app.database import get_db_session
 from app.features.crm.encryption import decrypt_credentials, encrypt_credentials
 from app.models import (
+    AgentMemoryEntry,
     OrgMcpToolRegistry,
     WorkspaceConnection,
     WorkspaceIngestEvent,
@@ -89,7 +90,7 @@ class WorkspaceData:
         self, organization_id: UUID, provider: str
     ) -> Optional[WorkspaceConnection]:
         with get_db_session() as db:
-            return (
+            row = (
                 db.query(WorkspaceConnection)
                 .filter(
                     WorkspaceConnection.organization_id == organization_id,
@@ -97,14 +98,32 @@ class WorkspaceData:
                 )
                 .first()
             )
+            if row:
+                db.expunge(row)
+            return row
+
+    def get_connection_id(self, organization_id: UUID, provider: str) -> Optional[UUID]:
+        with get_db_session() as db:
+            row = (
+                db.query(WorkspaceConnection.id)
+                .filter(
+                    WorkspaceConnection.organization_id == organization_id,
+                    WorkspaceConnection.provider == provider,
+                )
+                .first()
+            )
+            return row[0] if row else None
 
     def get_connection_by_id(self, connection_id: UUID) -> Optional[WorkspaceConnection]:
         with get_db_session() as db:
-            return (
+            row = (
                 db.query(WorkspaceConnection)
                 .filter(WorkspaceConnection.id == connection_id)
                 .first()
             )
+            if row:
+                db.expunge(row)
+            return row
 
     async def upsert_credentials(
         self,
@@ -114,6 +133,7 @@ class WorkspaceData:
         *,
         sync_mode: str = "hybrid",
         mcp_server_id: Optional[str] = None,
+        connection_kind: str = "workspace",
     ) -> WorkspaceConnectionResponse:
         creds_dict = credentials.model_dump(mode="json")
         encrypted = encrypt_credentials(creds_dict)
@@ -132,12 +152,14 @@ class WorkspaceData:
                 row.status = "connected"
                 row.sync_mode = sync_mode
                 row.mcp_server_id = mcp_server_id or row.mcp_server_id
+                row.last_sync_error = None
+                row.last_sync_status = None
                 row.updated_at = datetime.utcnow()
             else:
                 row = WorkspaceConnection(
                     organization_id=organization_id,
                     provider=provider,
-                    connection_kind="workspace",
+                    connection_kind=connection_kind,
                     status="connected",
                     credentials_encrypted=encrypted,
                     watch_enabled=False,
@@ -151,9 +173,22 @@ class WorkspaceData:
             return self.connection_to_response(row)
 
     def _ensure_default_tools(self, db, organization_id: UUID, provider: str) -> None:
-        if provider != "google_drive":
+        specs = []
+        if provider == "google_drive":
+            specs = DEFAULT_GOOGLE_DRIVE_TOOLS
+        elif provider in ("hubspot", "salesforce", "followupboss", "google_gmail", "slack"):
+            specs = [
+                {
+                    "tool_id": f"{provider}_list_resources",
+                    "connector_provider": provider,
+                    "mcp_server_id": f"mcp-{provider.replace('_', '-')}",
+                    "display_name": f"List {provider.replace('_', ' ').title()} resources",
+                    "description": f"List recent records from connected {provider}.",
+                }
+            ]
+        if not specs:
             return
-        for spec in DEFAULT_GOOGLE_DRIVE_TOOLS:
+        for spec in specs:
             exists = (
                 db.query(OrgMcpToolRegistry)
                 .filter(
@@ -233,7 +268,7 @@ class WorkspaceData:
         *,
         trigger: str,
         mode: str,
-    ) -> WorkspaceSyncRun:
+    ) -> UUID:
         with get_db_session() as db:
             run = WorkspaceSyncRun(
                 connection_id=connection.id,
@@ -245,8 +280,7 @@ class WorkspaceData:
             )
             db.add(run)
             db.flush()
-            db.refresh(run)
-            return run
+            return run.id
 
     def finish_sync_run(
         self,
@@ -316,6 +350,104 @@ class WorkspaceData:
             )
             return True
 
+    def list_recent_ingest_events(
+        self,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        sync_run_id: Optional[UUID] = None,
+        limit: int = 50,
+    ) -> List[dict]:
+        with get_db_session() as db:
+            q = (
+                db.query(WorkspaceIngestEvent)
+                .filter(
+                    WorkspaceIngestEvent.organization_id == organization_id,
+                    WorkspaceIngestEvent.connection_id == connection_id,
+                )
+                .order_by(WorkspaceIngestEvent.created_at.desc())
+            )
+            if sync_run_id:
+                q = q.filter(WorkspaceIngestEvent.sync_run_id == sync_run_id)
+            rows = q.limit(limit).all()
+            return [
+                {
+                    "id": str(r.id),
+                    "provider": r.provider,
+                    "external_id": r.external_id,
+                    "event_type": r.event_type,
+                    "occurred_at": r.occurred_at.isoformat() if r.occurred_at else None,
+                    "actor_email": r.actor_email,
+                    "snippet": r.snippet,
+                    "payload": dict(r.payload or {}),
+                }
+                for r in rows
+            ]
+
+    def list_org_ingest_events(
+        self,
+        *,
+        organization_id: UUID,
+        providers: Optional[List[str]] = None,
+        limit: int = 50,
+    ) -> List[dict]:
+        with get_db_session() as db:
+            q = (
+                db.query(WorkspaceIngestEvent)
+                .filter(WorkspaceIngestEvent.organization_id == organization_id)
+                .order_by(WorkspaceIngestEvent.created_at.desc())
+            )
+            if providers:
+                q = q.filter(WorkspaceIngestEvent.provider.in_(providers))
+            rows = q.limit(limit).all()
+            return [
+                {
+                    "id": str(r.id),
+                    "provider": r.provider,
+                    "external_id": r.external_id,
+                    "event_type": r.event_type,
+                    "occurred_at": r.occurred_at.isoformat() if r.occurred_at else None,
+                    "actor_email": r.actor_email,
+                    "snippet": r.snippet,
+                    "payload": dict(r.payload or {}),
+                }
+                for r in rows
+            ]
+
+    def upsert_agent_memory(
+        self,
+        *,
+        organization_id: UUID,
+        memory_kind: str,
+        memory_key: str,
+        content: dict,
+        profile_id: Optional[UUID] = None,
+    ) -> None:
+        with get_db_session() as db:
+            row = (
+                db.query(AgentMemoryEntry)
+                .filter(
+                    AgentMemoryEntry.organization_id == organization_id,
+                    AgentMemoryEntry.profile_id == profile_id,
+                    AgentMemoryEntry.memory_kind == memory_kind,
+                    AgentMemoryEntry.memory_key == memory_key,
+                )
+                .first()
+            )
+            if row:
+                row.content = content
+                row.updated_at = datetime.utcnow()
+            else:
+                db.add(
+                    AgentMemoryEntry(
+                        organization_id=organization_id,
+                        profile_id=profile_id,
+                        memory_kind=memory_kind,
+                        memory_key=memory_key,
+                        content=content,
+                    )
+                )
+
     async def list_mcp_tools(self, organization_id: UUID) -> List[McpToolRegistryItem]:
         with get_db_session() as db:
             rows = (
@@ -372,3 +504,32 @@ class WorkspaceData:
                 enabled=row.enabled,
                 visibility_roles=list(row.visibility_roles or []),
             )
+
+    def get_latest_sync_run(
+        self,
+        organization_id: UUID,
+        connection_id: UUID,
+    ) -> Optional[dict]:
+        with get_db_session() as db:
+            row = (
+                db.query(WorkspaceSyncRun)
+                .filter(
+                    WorkspaceSyncRun.organization_id == organization_id,
+                    WorkspaceSyncRun.connection_id == connection_id,
+                )
+                .order_by(WorkspaceSyncRun.started_at.desc())
+                .first()
+            )
+            if not row:
+                return None
+            return {
+                "id": row.id,
+                "connection_id": row.connection_id,
+                "status": row.status,
+                "mode": row.mode,
+                "trigger": row.trigger,
+                "events_ingested": row.events_ingested,
+                "started_at": row.started_at,
+                "finished_at": row.finished_at,
+                "error_message": row.error_message,
+            }

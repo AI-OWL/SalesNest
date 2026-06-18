@@ -8,6 +8,7 @@ import {
   Bot,
   Bell,
   Palette,
+  Plug,
 } from 'lucide-react';
 
 export type TabId =
@@ -58,6 +59,64 @@ export const MOBILE_SETTINGS_TABS: { id: TabId; label: string }[] = SETTINGS_MEN
       .filter((r): r is SettingsMenuRow & { kind: 'tab' } => r.kind === 'tab')
       .map((r) => ({ id: r.id, label: r.label }))
 );
+
+/** Workspace tools page — connect, disconnect, and reconnect Gmail, Slack, etc. */
+export const SALES_REP_CONNECTED_APPS_PATH = '/settings/integrations';
+
+export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [
+  {
+    kind: 'link',
+    href: SALES_REP_CONNECTED_APPS_PATH,
+    label: 'Connected apps',
+    icon: Plug,
+    trailing: 'chevron',
+  },
+];
+
+/** Settings tabs hidden for sales reps (team-only or admin-style preferences). */
+export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = [
+  'team',
+  'assistant',
+  'appearance',
+  'privacy',
+];
+
+export function isSettingsTabVisibleForRole(
+  tabId: TabId,
+  role: string | null | undefined,
+): boolean {
+  if (role === 'salesrep') {
+    return !SALES_REP_HIDDEN_SETTINGS_TABS.includes(tabId);
+  }
+  return true;
+}
+
+export function filterSettingsMenuSectionsForRole(
+  sections: SettingsMenuSection[],
+  role: string | null | undefined,
+): SettingsMenuSection[] {
+  const filtered = sections
+    .map((section) => ({
+      ...section,
+      rows: section.rows.filter(
+        (row) => row.kind !== 'tab' || isSettingsTabVisibleForRole(row.id, role),
+      ),
+    }))
+    .filter((section) => section.rows.length > 0);
+
+  if (role !== 'salesrep' || filtered.length === 0) {
+    return filtered;
+  }
+
+  const [first, ...rest] = filtered;
+  return [
+    {
+      ...first,
+      rows: [...first.rows, ...SALES_REP_SETTINGS_LINKS],
+    },
+    ...rest,
+  ];
+}
 
 /** Tabs addressable via `?tab=` (includes items not listed in the settings sidebar). */
 const VALID_SETTINGS_TAB_QUERY: TabId[] = [

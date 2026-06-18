@@ -20,7 +20,7 @@ class Profile(Base):
     email = Column(String(255), nullable=True, unique=False)
     full_name = Column(String, nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
-    role = Column(String, nullable=False, default="salesrep")  # salesrep, manager, admin, owner
+    role = Column(String, nullable=False, default="salesrep")  # admin | salesrep
     onboarding_completed = Column(Boolean, default=False)
     account_type = Column(String(20), nullable=True)
     onboarding_path = Column(String(20), nullable=True)

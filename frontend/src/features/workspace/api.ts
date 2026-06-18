@@ -5,8 +5,41 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const BASE = `${API_BASE}/api/workspace`
 
-export type WorkspaceProviderId = 'google_drive' | 'google_gmail' | 'slack' | 'notion'
+export type WorkspaceProviderId =
+  | 'google_drive'
+  | 'google_gmail'
+  | 'google_calendar'
+  | 'google_chat'
+  | 'slack'
+  | 'outlook'
+  | 'microsoft_teams'
+  | 'hubspot'
+  | 'salesforce'
+  | 'followupboss'
+  | 'notion'
 export type SyncMode = 'pull' | 'webhook' | 'hybrid'
+
+/** Providers that must complete OAuth via /api/workspace, not /api/crm */
+export const WORKSPACE_OAUTH_PROVIDER_IDS = new Set<WorkspaceProviderId>([
+  'google_drive',
+  'google_gmail',
+  'google_calendar',
+  'google_chat',
+  'slack',
+  'outlook',
+  'microsoft_teams',
+])
+
+/** CRM providers — admin/org only; reps connect personal workspace apps separately. */
+export const WORKSPACE_CRM_PROVIDER_IDS = new Set<WorkspaceProviderId>([
+  'hubspot',
+  'salesforce',
+  'followupboss',
+])
+
+export function isWorkspaceOAuthProvider(provider: string): provider is WorkspaceProviderId {
+  return WORKSPACE_OAUTH_PROVIDER_IDS.has(provider as WorkspaceProviderId)
+}
 
 export interface WorkspaceProviderInfo {
   id: WorkspaceProviderId
@@ -33,7 +66,7 @@ export interface WorkspaceConnection {
   updated_at: string
 }
 
-type RequestOpts = { token: string }
+type RequestOpts = { token: string; repView?: boolean }
 
 async function authFetch(path: string, token: string, init?: RequestInit) {
   const res = await fetch(`${BASE}${path}`, {
@@ -51,8 +84,9 @@ async function authFetch(path: string, token: string, init?: RequestInit) {
   return res.json()
 }
 
-export async function getWorkspaceProviders({ token }: RequestOpts) {
-  return authFetch('/providers', token) as Promise<{ providers: WorkspaceProviderInfo[] }>
+export async function getWorkspaceProviders({ token, repView }: RequestOpts) {
+  const qs = repView ? '?scope=rep' : ''
+  return authFetch(`/providers${qs}`, token) as Promise<{ providers: WorkspaceProviderInfo[] }>
 }
 
 export async function getWorkspaceConnections({ token }: RequestOpts) {
@@ -75,6 +109,17 @@ export async function completeWorkspaceOAuth(
   }) as Promise<WorkspaceConnection>
 }
 
+export async function connectWorkspaceApiKey(
+  provider: WorkspaceProviderId,
+  apiKey: string,
+  { token }: RequestOpts,
+) {
+  return authFetch(`/connections/${provider}/connect`, token, {
+    method: 'POST',
+    body: JSON.stringify({ api_key: apiKey }),
+  }) as Promise<WorkspaceConnection>
+}
+
 export async function updateWorkspaceConnection(
   provider: WorkspaceProviderId,
   body: { watch_enabled?: boolean; sync_mode?: SyncMode },
@@ -94,4 +139,111 @@ export async function triggerWorkspaceSync(provider: WorkspaceProviderId, { toke
   return authFetch(`/connections/${provider}/sync`, token, { method: 'POST' })
 }
 
+export interface WorkspaceIngestEventItem {
+  id: string
+  provider: string
+  event_type: string
+  occurred_at?: string | null
+  actor_email?: string | null
+  snippet?: string | null
+  channel_name?: string | null
+}
+
+export interface WorkspaceSyncRunInfo {
+  id: string
+  status: string
+  events_ingested: number
+  error_message?: string | null
+  finished_at?: string | null
+}
+
+export interface WorkspaceSyncResult {
+  sync_run: WorkspaceSyncRunInfo | null
+  events: WorkspaceIngestEventItem[]
+}
+
+export async function getLatestWorkspaceSyncResult(
+  provider: WorkspaceProviderId,
+  { token }: RequestOpts,
+) {
+  return authFetch(`/connections/${provider}/sync/latest`, token) as Promise<WorkspaceSyncResult>
+}
+
+export type WorkspaceSyncOutcome = {
+  status: 'success' | 'failed' | 'timeout'
+  eventsIngested: number
+  error?: string | null
+  events: WorkspaceIngestEventItem[]
+}
+
 export const WORKSPACE_OAUTH_RETURN_PREFIX = 'workspace_oauth_return_to_'
+
+export interface TeamMemberProviderStatus {
+  status: string
+  last_sync_at?: string | null
+  label: string
+}
+
+export interface TeamMemberConnectionStatus {
+  profile_id: string
+  full_name: string
+  email: string
+  role: string
+  providers: Record<string, TeamMemberProviderStatus>
+  connected_count: number
+  missing_count: number
+  missing_providers: string[]
+  is_fully_connected: boolean
+  connection_bucket: string
+}
+
+export interface TeamConnectionStatusResponse {
+  required_providers: string[]
+  required_provider_labels: string[]
+  members: TeamMemberConnectionStatus[]
+  summary: {
+    total_reps: number
+    fully_connected: number
+    partial: number
+    none_connected: number
+    required_count: number
+  }
+}
+
+export async function getTeamWorkspaceConnectionStatus({ token }: RequestOpts) {
+  return authFetch('/team-connection-status', token) as Promise<TeamConnectionStatusResponse>
+}
+
+export interface RepWorkspaceConnectDraft {
+  profile_id: string
+  rep_name: string
+  rep_email: string
+  missing_providers: string[]
+  missing_provider_labels: string[]
+  title: string
+  body: string
+  action_url: string
+  action_label: string
+}
+
+export async function getRepWorkspaceConnectDraft({
+  token,
+  profileId,
+}: RequestOpts & { profileId: string }) {
+  return authFetch(
+    `/notify-rep-connect/${encodeURIComponent(profileId)}/draft`,
+    token,
+  ) as Promise<RepWorkspaceConnectDraft>
+}
+
+export async function notifyRepWorkspaceConnect({
+  token,
+  profileId,
+  title,
+  body,
+}: RequestOpts & { profileId: string; title?: string; body?: string }) {
+  return authFetch(`/notify-rep-connect/${encodeURIComponent(profileId)}`, token, {
+    method: 'POST',
+    body: JSON.stringify({ title, body }),
+  }) as Promise<{ ok: boolean; message: string; missing_providers: string[] }>
+}

@@ -21,6 +21,7 @@ import {
   Plus,
   Sparkles,
   Trophy,
+  Plug,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,6 +47,7 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
@@ -272,13 +274,13 @@ export function Sidebar() {
     return () => window.removeEventListener('library-courses-loaded', sync);
   }, []);
   const canCreateModules =
-    role === 'owner' || role === 'admin' || role === 'manager';
+    role === 'admin';
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
     role != null &&
     (role === 'salesrep' ||
-      (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn'))));
+      (role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'))));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
@@ -331,11 +333,11 @@ export function Sidebar() {
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
   const workspaceHref = role ? defaultAppHomeForRole(role) : '/workspace';
-  const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
+  const workspaceLabel = role === 'admin' ? 'Workspace' : 'Home';
 
   const { data: dnaSidebar } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),
-    enabled: Boolean(user && (role === 'owner' || role === 'admin' || role === 'manager')),
+    enabled: Boolean(user && (role === 'admin')),
   });
   
   const workspaceDnaAttention =
@@ -390,8 +392,8 @@ export function Sidebar() {
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      ...(role !== 'admin' ? [{ label: 'Team', href: '/team', icon: Users }] : []),
-      ...(role === 'owner' || role === 'admin' || role === 'manager'
+      { label: 'Team', href: '/team', icon: Users },
+      ...(role === 'admin'
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),
       {
@@ -604,6 +606,16 @@ export function Sidebar() {
               onNavigate={isMobile ? closeMobileMenu : undefined}
               tourId="nav-notifications"
             />
+            {role === 'salesrep' ? (
+              <SidebarNavLink
+                href={SALES_REP_CONNECTED_APPS_PATH}
+                label="Connected apps"
+                icon={Plug}
+                active={isActiveHref(SALES_REP_CONNECTED_APPS_PATH)}
+                collapsed={effectiveCollapsed}
+                onNavigate={isMobile ? closeMobileMenu : undefined}
+              />
+            ) : null}
             <SidebarNavLink
               href="/settings"
               label="Settings"

@@ -86,7 +86,7 @@ class HatchAdminService:
         profiles = db.query(Profile).filter(Profile.organization_id == organization_id).all()
         if not profiles:
             return None
-        for role in ("owner", "admin"):
+        for role in ("admin",):
             match = next((p for p in profiles if p.role == role), None)
             if match:
                 return match

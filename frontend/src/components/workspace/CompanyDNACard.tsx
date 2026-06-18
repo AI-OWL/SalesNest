@@ -97,7 +97,10 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
   );
 
   if (isLoading) {
-    return renderGenerateState('Loading Company DNA…', '');
+    return renderGenerateState(
+      'Company DNA',
+      'Generate Company DNA first so SalesNest can create accurate modules, simulations, and coaching insights.',
+    );
   }
   if (isError || !data) {
     return renderGenerateState(

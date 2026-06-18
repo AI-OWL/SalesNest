@@ -31,9 +31,10 @@ INVITE_EXPIRY_DAYS = 7
 ROLE_ALIASES = {
     "rep": "salesrep",
     "salesrep": "salesrep",
-    "manager": "manager",
+    "manager": "admin",
     "admin": "admin",
-    "owner": "owner",
+    "owner": "admin",
+    "superadmin": "admin",
 }
 
 
@@ -489,7 +490,7 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
         db.query(Profile)
         .filter(
             Profile.organization_id == organization_id,
-            Profile.role.in_(["owner", "admin"]),
+            Profile.role.in_(["admin"]),
         )
         .first()
     )
@@ -567,3 +568,33 @@ def save_personal_setup(
         "profile_id": profile_id,
         "setup_completed": True,
     }
+
+
+def complete_rep_workspace_integrations_onboarding(db: Session, profile_id: UUID) -> dict:
+    """Mark rep workspace integrations onboarding step complete (profile onboarding_data)."""
+    profile = db.query(Profile).filter(Profile.id == profile_id).first()
+    if not profile:
+        return {"success": False, "message": "Profile not found"}
+
+    od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+    od["rep_workspace_integrations_completed"] = True
+    profile.onboarding_data = od
+    db.flush()
+
+    try:
+        from app.features.workspace.notifications import notify_admins_rep_workspace_gap
+
+        notify_admins_rep_workspace_gap(
+            db,
+            organization_id=profile.organization_id,
+            rep_profile=profile,
+            reason="onboarding",
+        )
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Failed to notify admins about rep workspace gap profile=%s", profile_id
+        )
+
+    return {"success": True, "completed": True}

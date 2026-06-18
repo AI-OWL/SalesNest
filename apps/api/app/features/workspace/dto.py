@@ -65,6 +65,21 @@ class WorkspaceSyncRunResponse(BaseModel):
     error_message: Optional[str] = None
 
 
+class WorkspaceIngestEventItem(BaseModel):
+    id: str
+    provider: str
+    event_type: str
+    occurred_at: Optional[datetime] = None
+    actor_email: Optional[str] = None
+    snippet: Optional[str] = None
+    channel_name: Optional[str] = None
+
+
+class WorkspaceSyncResultResponse(BaseModel):
+    sync_run: Optional[WorkspaceSyncRunResponse] = None
+    events: List[WorkspaceIngestEventItem] = Field(default_factory=list)
+
+
 class McpToolRegistryItem(BaseModel):
     id: UUID
     tool_id: str
@@ -80,6 +95,61 @@ class McpToolRegistryListResponse(BaseModel):
     tools: List[McpToolRegistryItem]
 
 
+class ApiKeyConnectRequest(BaseModel):
+    api_key: str
+
+
 class UpdateMcpToolRequest(BaseModel):
     enabled: Optional[bool] = None
     visibility_roles: Optional[List[str]] = None
+
+
+class TeamMemberProviderStatus(BaseModel):
+    status: str
+    last_sync_at: Optional[str] = None
+    label: str
+
+
+class TeamMemberConnectionStatus(BaseModel):
+    profile_id: str
+    full_name: str
+    email: str
+    role: str
+    providers: Dict[str, TeamMemberProviderStatus]
+    connected_count: int
+    missing_count: int
+    missing_providers: List[str]
+    is_fully_connected: bool
+    connection_bucket: str
+
+
+class TeamConnectionStatusSummary(BaseModel):
+    total_reps: int
+    fully_connected: int
+    partial: int
+    none_connected: int
+    required_count: int
+
+
+class TeamConnectionStatusResponse(BaseModel):
+    required_providers: List[str]
+    required_provider_labels: List[str]
+    members: List[TeamMemberConnectionStatus]
+    summary: TeamConnectionStatusSummary
+
+
+class RepWorkspaceConnectDraftResponse(BaseModel):
+    profile_id: str
+    rep_name: str
+    rep_email: str
+    missing_providers: List[str]
+    missing_provider_labels: List[str]
+    title: str
+    body: str
+    action_url: str
+    action_label: str
+
+
+class RepWorkspaceConnectNotifyRequest(BaseModel):
+    title: Optional[str] = None
+    body: Optional[str] = None

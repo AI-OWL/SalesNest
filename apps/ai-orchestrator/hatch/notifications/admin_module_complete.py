@@ -42,7 +42,7 @@ def notify_admins_module_completed(
         db.query(Profile)
         .filter(
             Profile.organization_id == organization_id,
-            Profile.role.in_(["owner", "admin"]),
+            Profile.role.in_(["admin"]),
         )
         .all()
     )

@@ -4,13 +4,13 @@ import {
   profileMustChangePassword,
   requiredPasswordChangeHref,
 } from '@/lib/auth/mustChangePassword';
+import {
+  REP_WORKSPACE_INTEGRATIONS_PATH,
+  isSalesRepRole,
+  repNeedsWorkspaceIntegrationsOnboarding,
+} from '@/lib/repWorkspaceIntegrationsOnboarding';
 
 type MinimalUser = { is_anonymous?: boolean; email?: string | null } | null;
-
-function isSalesRepRole(role: string | null | undefined): boolean {
-  const r = (role ?? '').toLowerCase();
-  return r === 'salesrep' || r === 'rep';
-}
 
 function parseSafeRedirect(redirectFromQuery: string | null | undefined): string | null {
   const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : '';
@@ -68,10 +68,16 @@ export function resolvePostAuthOnboardingHref(opts: {
   );
 
   if (profileMustChangePassword(profile)) {
+    if (isSalesRepRole(effectiveRole)) {
+      return requiredPasswordChangeHref(REP_WORKSPACE_INTEGRATIONS_PATH);
+    }
     return requiredPasswordChangeHref(redirectFromQuery);
   }
 
   if (isSalesRepRole(effectiveRole)) {
+    if (repNeedsWorkspaceIntegrationsOnboarding(profile, effectiveRole)) {
+      return REP_WORKSPACE_INTEGRATIONS_PATH;
+    }
     if (safeRedirect && !isOnboardingPath(safeRedirect)) {
       return safeRedirect;
     }

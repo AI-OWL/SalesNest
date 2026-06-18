@@ -54,7 +54,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     nav('Daily Challenge', Zap, '/daily-challenge', "Today's scenario"),
     nav('Certifications', Award, '/certifications', 'Earn verified certs'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
-    nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
+    nav('Settings', Settings, '/settings', role === 'salesrep' ? 'Profile and security' : 'Profile, security, appearance'),
     nav('Training courses', GraduationCap, '/hatch/learn', 'Hatch-powered learning'),
   ]
 
@@ -95,15 +95,19 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
       action: () => router.push('/settings?tab=security'),
       keywords: 'security password account 2fa',
     },
-    {
-      id: 'settings-appearance',
-      label: 'Appearance Settings',
-      sublabel: 'Theme, density',
-      icon: Settings,
-      section: 'settings',
-      action: () => router.push('/settings?tab=appearance'),
-      keywords: 'appearance theme dark light',
-    },
+    ...(role === 'salesrep'
+      ? []
+      : ([
+          {
+            id: 'settings-appearance',
+            label: 'Appearance Settings',
+            sublabel: 'Theme, density',
+            icon: Settings,
+            section: 'settings',
+            action: () => router.push('/settings?tab=appearance'),
+            keywords: 'appearance theme dark light',
+          },
+        ] satisfies PaletteItem[])),
   ]
 
   return [...navigation, ...actions, ...settingsShortcuts]

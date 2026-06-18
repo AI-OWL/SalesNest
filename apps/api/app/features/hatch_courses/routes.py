@@ -60,7 +60,7 @@ async def require_course_read_access(
     """Admins/managers may read any org course; reps only if enrolled."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
-    if auth.is_admin or has_minimum_role(auth.role, UserRole.MANAGER):
+    if auth.is_admin:
         return auth
     if auth.role == "salesrep":
         cid = _require_uuid(course_id, "course_id")

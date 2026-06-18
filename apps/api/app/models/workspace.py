@@ -66,6 +66,45 @@ class WorkspaceConnection(Base):
     )
 
 
+class WorkspaceUserConnection(Base):
+    """Per-rep workspace OAuth connection (Gmail, Slack, etc.)."""
+
+    __tablename__ = "workspace_user_connections"
+    __table_args__ = (
+        UniqueConstraint(
+            "profile_id", "provider", name="workspace_user_connections_profile_provider_unique"
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    profile_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    provider = Column(String(50), nullable=False)
+    status = Column(String(20), nullable=False, default="disconnected")
+    credentials_encrypted = Column(Text, nullable=True)
+    last_sync_at = Column(DateTime(timezone=True), nullable=True)
+    last_sync_status = Column(String(20), nullable=True)
+    last_sync_error = Column(Text, nullable=True)
+    metadata_ = Column("metadata", JSONB, nullable=True, default=dict)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+    )
+
+    profile = relationship("Profile", backref="workspace_user_connections")
+
+
 class WorkspaceSyncRun(Base):
     __tablename__ = "workspace_sync_runs"
 
@@ -202,6 +241,26 @@ class OrgMcpToolRegistry(Base):
         default=datetime.utcnow,
         onupdate=datetime.utcnow,
     )
+
+
+class WorkspaceOAuthState(Base):
+    """Short-lived PKCE OAuth state — persisted for multi-instance API safety."""
+
+    __tablename__ = "workspace_oauth_states"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    state_token = Column(String(128), nullable=False, unique=True)
+    organization_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    provider = Column(String(50), nullable=False)
+    code_verifier = Column(String(128), nullable=False)
+    redirect_uri = Column(Text, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
 
 
 class AgentMemoryEntry(Base):

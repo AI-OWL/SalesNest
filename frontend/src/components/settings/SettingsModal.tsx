@@ -9,15 +9,20 @@ import { cn } from '@/lib/utils';
 import { SettingsMenuPanel } from '@/components/settings/SettingsMenuPanel';
 import { SettingsSectionView, useToast, Toast } from '@/app/settings/settings-sections';
 import { useSettingsModalStore } from '@/store/settingsModalStore';
+import { useAuthStore } from '@/store/authStore';
+import { isSettingsTabVisibleForRole } from '@/components/settings/settings-menu-config';
 
 export function SettingsModal() {
   const open = useSettingsModalStore((s) => s.open);
   const tab = useSettingsModalStore((s) => s.tab);
   const setTab = useSettingsModalStore((s) => s.setTab);
   const closeModal = useSettingsModalStore((s) => s.closeModal);
+  const role = useAuthStore((s) => s.role);
   const pathname = usePathname();
   const router = useRouter();
   const { toast, show: showToast } = useToast();
+
+  const effectiveTab = isSettingsTabVisibleForRole(tab, role) ? tab : 'profile';
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
@@ -61,7 +66,7 @@ export function SettingsModal() {
           <div className="flex min-h-0 flex-1 flex-col pt-2 sm:max-h-[min(92vh,880px)] sm:flex-row">
             <aside className="flex min-h-0 w-full shrink-0 flex-col border-b border-border sm:w-[min(14rem,32vw)] sm:border-b-0 sm:border-r sm:border-border">
               <SettingsMenuPanel
-                activeTab={tab}
+                activeTab={effectiveTab}
                 onSelectTab={setTab}
                 onClose={dismiss}
                 closeOnTabSelect={false}
@@ -71,7 +76,7 @@ export function SettingsModal() {
             </aside>
             <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
               <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-8 sm:py-8">
-                <SettingsSectionView tab={tab} showToast={showToast} />
+                <SettingsSectionView tab={effectiveTab} showToast={showToast} />
               </div>
             </div>
           </div>

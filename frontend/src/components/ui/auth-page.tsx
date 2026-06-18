@@ -260,7 +260,7 @@ export function AuthPage() {
       void fetchEnhancedDashboard()
 
       const loginRole = useAuthStore.getState().role
-      if (loginRole === 'owner' || loginRole === 'admin' || loginRole === 'manager') {
+      if (loginRole === 'admin') {
         void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE)
         void prefetchAnalyticsSearchableMembers(queryClient)
       }

@@ -15,7 +15,6 @@ import {
   type ProgramCohortId,
 } from '@/components/ui/program-cohort-cards';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
-import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
@@ -204,7 +203,6 @@ export type CourseDesignCardsRowProps = {
   className?: string;
   /** Invite vs assign — based on team roster, not analytics “active” phase. */
   emptyActionPhase?: 'invite_team' | 'assign_course' | null;
-  onboardingReady?: boolean;
 };
 
 /**
@@ -214,15 +212,13 @@ export function CourseDesignCardsRow({
   items,
   className,
   emptyActionPhase = null,
-  onboardingReady = false,
 }: CourseDesignCardsRowProps) {
   const hasRepGroupingData = items.some((d) => d.id !== 'drafts' && d.repCount > 0);
-  const emptyCopy =
-    onboardingReady && emptyActionPhase
-      ? emptyActionPhase === 'invite_team'
-        ? workspaceEmptyStateCopy('invite_team')
-        : workspaceEmptyStateCopy('assign_course')
-      : null;
+  const emptyCopy = emptyActionPhase
+    ? emptyActionPhase === 'invite_team'
+      ? workspaceEmptyStateCopy('invite_team')
+      : workspaceEmptyStateCopy('assign_course')
+    : null;
   return (
     <section aria-label="Rep progress and drafts" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
@@ -252,7 +248,6 @@ export function CourseDesignCardsRow({
           </p>
           <WorkspaceOnboardingEmptyActions
             phase={emptyActionPhase}
-            loading={!onboardingReady}
             variant="repProgress"
             assignHref="/library?tab=courses"
             className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"
@@ -268,26 +263,22 @@ export function WorkspaceCourseDesignCards({
   cc,
   draftStats,
   className,
+  emptyActionPhase = 'invite_team',
 }: {
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
   draftStats: DraftModuleStats;
   className?: string;
+  emptyActionPhase?: 'invite_team' | 'assign_course' | null;
 }) {
   const items = useMemo(
     () => buildWorkspaceCourseDesignCards(dashboard, cc, draftStats),
     [dashboard, cc, draftStats],
   );
-  const { repProgressActionPhase, onboardingReady } = useWorkspaceOnboardingPhase({
-    totalEnrolled: dashboard.team_stats.total_enrolled,
-    moduleCount: dashboard.course_summary.module_count,
-    hasRepAnalyticsData: items.some((d) => d.id !== 'drafts' && d.repCount > 0),
-  });
   return (
     <CourseDesignCardsRow
       items={items}
-      emptyActionPhase={repProgressActionPhase}
-      onboardingReady={onboardingReady}
+      emptyActionPhase={emptyActionPhase}
       className={className}
     />
   );

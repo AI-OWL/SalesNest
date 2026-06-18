@@ -727,7 +727,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
 
-  const canManage = profile && ['owner', 'admin', 'manager'].includes(profile.role || '');
+  const canManage = profile && ['admin'].includes(profile.role || '');
 
   const loadMembers = useCallback(async () => {
     setMembersLoading(true);
@@ -836,10 +836,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   };
 
   const roleColor = (role: string) => {
-    if (role === 'owner') return 'text-level-gold border-level-gold/30 bg-level-gold/10';
-    if (role === 'admin')
-      return 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]';
-    if (role === 'manager') return 'text-accent border-accent/30 bg-accent/10';
+    if (role === 'admin') return 'text-level-gold border-level-gold/30 bg-level-gold/10';
     return 'text-muted-foreground border-border bg-muted';
   };
 
@@ -887,12 +884,12 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                     <p className="text-xs text-muted-foreground truncate">{member.email}</p>
                   </div>
                   <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-full border capitalize', roleColor(member.role))}>
-                    {member.role === 'owner' && <Crown className="w-3 h-3 inline mr-1" />}
+                    {member.role === 'admin' && <Crown className="w-3 h-3 inline mr-1" />}
                     {member.role}
                   </span>
                   <div className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--blue)] opacity-80" title="Active" />
 
-                  {canManage && !member.is_current_user && member.role !== 'owner' && (
+                  {canManage && !member.is_current_user && member.role !== 'admin' && (
                     <div className="relative">
                       <button
                         onClick={() => setActiveMenu(activeMenu === member.id ? null : member.id)}

@@ -142,7 +142,7 @@ export interface User {
   email: string
   full_name: string
   organization_id: string
-  role: 'owner' | 'admin' | 'manager' | 'salesrep'
+  role: 'admin' | 'salesrep'
   created_at: string
   updated_at: string
 }

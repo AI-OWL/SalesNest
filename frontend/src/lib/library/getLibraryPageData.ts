@@ -33,7 +33,7 @@ export async function assertLibraryPageAccess() {
 
   const role = normalizeRole(profile?.role as string | undefined)
   if (role === 'salesrep') redirect('/workspace')
-  if (!['owner', 'admin', 'manager'].includes(role)) redirect('/home')
+  if (!['admin'].includes(role)) redirect('/home')
 }
 
 export async function getLibraryPageData() {

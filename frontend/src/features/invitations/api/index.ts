@@ -158,3 +158,10 @@ export async function savePersonalSetup(data: {
 }) {
   return api.put<PersonalSetupResponse>('/api/invitations/personal-setup', data);
 }
+
+export async function completeRepWorkspaceIntegrationsOnboarding() {
+  return api.post<{ success: boolean; completed: boolean }>(
+    '/api/invitations/rep-workspace-integrations/complete',
+    {},
+  );
+}

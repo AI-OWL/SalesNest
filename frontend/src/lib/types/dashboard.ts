@@ -5,7 +5,7 @@
 
 export type Plan = 'starter' | 'pro' | 'enterprise';
 
-export type DashboardUserRole = 'owner' | 'admin' | 'manager' | 'salesrep';
+export type DashboardUserRole = 'admin' | 'salesrep';
 
 export type RepStatus = 'active' | 'idle' | 'not_started' | 'graduated';
 

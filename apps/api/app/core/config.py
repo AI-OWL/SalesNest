@@ -97,10 +97,21 @@ class Settings(BaseSettings):
     # CRM Security
     CREDENTIALS_ENCRYPTION_KEY: str = ""  # Fernet key for encrypting OAuth tokens
 
-    # Workspace integrations (Google Drive, Gmail, Slack — Drive first)
+    # Workspace integrations (Google, Microsoft, Slack)
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
+    SLACK_CLIENT_ID: str = ""
+    SLACK_CLIENT_SECRET: str = ""
+    MICROSOFT_CLIENT_ID: str = ""
+    MICROSOFT_CLIENT_SECRET: str = ""
+    MICROSOFT_TENANT_ID: str = "common"
     WORKSPACE_SYNC_INTERVAL_SECONDS: int = 300
+    # Local dev Supabase seed user (dev-token / dev@localhost) — DEBUG only
+    DEV_AUTH_PASSWORD: str = "DevLocalOnly1!"
+    # OAuth 2.1 PKCE state TTL (seconds) — standard 10 minutes
+    WORKSPACE_OAUTH_STATE_TTL_SECONDS: int = 600
+    # Proactive token refresh buffer before access-token expiry (seconds)
+    WORKSPACE_TOKEN_REFRESH_BUFFER_SECONDS: int = 300
 
     # MCP data services (stdio servers for LLM tool discovery)
     MCP_GOOGLE_DRIVE_ENABLED: bool = True

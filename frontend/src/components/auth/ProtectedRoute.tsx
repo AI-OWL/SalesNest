@@ -5,7 +5,12 @@ import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
 import { resolveIncompleteOnboardingEntryHref } from "@/lib/resolvePostAuthOnboardingHref";
-import { profileMustChangePassword } from "@/lib/auth/mustChangePassword";
+import { profileMustChangePassword, requiredPasswordChangeHref } from "@/lib/auth/mustChangePassword";
+import {
+  REP_WORKSPACE_INTEGRATIONS_PATH,
+  repNeedsWorkspaceIntegrationsOnboarding,
+  repOnboardingAllowedPath,
+} from "@/lib/repWorkspaceIntegrationsOnboarding";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 import { formatAuthErrorForUser } from "@/lib/auth/formatAuthErrorForUser";
 
@@ -81,7 +86,20 @@ export function ProtectedRoute({
     if (profileMustChangePassword(profile)) {
       const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
       if (!currentPath.startsWith("/auth/required-password-change")) {
-        router.replace("/auth/required-password-change");
+        const redirect =
+          role === "salesrep" ? REP_WORKSPACE_INTEGRATIONS_PATH : (pathname ?? undefined);
+        router.replace(requiredPasswordChangeHref(redirect));
+      }
+      return;
+    }
+
+    if (
+      role === "salesrep" &&
+      repNeedsWorkspaceIntegrationsOnboarding(profile, role)
+    ) {
+      const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+      if (!repOnboardingAllowedPath(currentPath)) {
+        router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
       }
       return;
     }

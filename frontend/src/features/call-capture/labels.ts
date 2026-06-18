@@ -7,7 +7,7 @@ export const CALL_CAPTURE_LINK = {
     'Connect how you talk to customers — video meetings or your phone. We join your calls, take notes, and help you get better after each conversation.',
   scheduleTitle: 'Send the bot to a meeting',
   scheduleSubtitle:
-    'Paste your Google Meet, Zoom, or Webex link. Our AI Insights Agent will join the call, take notes, and your summary will appear in Call insights when the meeting ends.',
+    'Paste your Google Meet, Zoom, or Webex link. Our AI Insights Agent will join the call, take notes, and your summary will appear in Call coaching when the meeting ends.',
   meetingUrlPlaceholder: 'Paste your meeting link here',
   scheduleButton: 'Send bot to meeting',
   scheduling: 'Scheduling bot…',
@@ -21,18 +21,25 @@ export const CALL_CAPTURE_LINK = {
     'The AI Insights Agent will join when the meeting starts. After the call ends, we fetch the transcript and generate your summary automatically.',
   waitingForCallEnd: 'Bot is in the meeting. When you hang up, we will generate your insights here.',
   generatingInsights: 'Call ended — generating your insights…',
-  insightsReady: 'Your call insights are ready.',
-  viewInsights: 'View call insights',
+  insightsReady: 'Your call coaching summary is ready.',
+  viewInsights: 'Open call coaching',
 } as const
 
 export const CALL_CAPTURE_REVIEW = {
-  navLabel: 'Call insights',
-  pageTitle: 'Review your calls',
+  navLabel: 'Call coaching',
+  pageOverline: 'Coaching',
+  pageTitle: 'Your review queue',
+  pageTitleConnections: 'Team connections',
   pageSubtitle:
-    'See what went well, what to improve, and share feedback with your manager when you are ready.',
-  emptyTitle: 'No calls to review yet',
-  emptyBody: 'After your next call, your summary will show up here.',
-  linkCta: 'Connect in Integrations',
+    'AI summaries from your recorded calls — review what went well, note improvements, and release to your manager when ready.',
+  pageSubtitleConnections:
+    'See which reps have linked Gmail, Slack, Google Calendar, and other workspace tools. Nudge anyone who still needs to connect.',
+  emptyTitle: 'No calls in your queue yet',
+  emptyBody:
+    'Connect a call provider in Integrations. After your next meeting or phone call, your coaching summary will show up here.',
+  linkCta: 'Connect call providers',
+  tabReviews: 'My reviews',
+  tabConnections: 'Team connections',
 } as const
 
 export const FRIENDLY_PROVIDER_COPY: Record<

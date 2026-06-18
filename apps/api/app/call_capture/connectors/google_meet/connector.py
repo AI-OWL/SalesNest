@@ -74,7 +74,9 @@ class GoogleMeetCaptureConnector(BaseCallCaptureConnector):
             scopes=GOOGLE_MEET_SCOPES,
             code_verifier=code_verifier,
         )
-        return creds.model_copy(update={"extra": {**(creds.extra or {}), "capture_provider": "google_meet"}})
+        return creds.model_copy(
+            update={"extra": {**(creds.extra or {}), "capture_provider": "google_meet"}}
+        )
 
     async def refresh_credentials(self, credentials: ConnectorCredentials) -> ConnectorCredentials:
         return await refresh_google_tokens(

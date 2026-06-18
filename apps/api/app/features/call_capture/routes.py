@@ -6,9 +6,9 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.call_capture.connectors.base import CallCaptureConnectorError
 from app.config import settings
 from app.features.auth.context import AuthContext, get_auth_context, require_org
-from app.call_capture.connectors.base import CallCaptureConnectorError
 
 from .dto import (
     CallCaptureConnectionListResponse,

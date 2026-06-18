@@ -26,7 +26,7 @@ const OAUTH_PROVIDERS = new Set<CallCaptureProviderId>(['google_meet', 'zoom', '
 const STEPS = [
   { title: 'Link your tools', body: 'Connect Google Meet, Zoom, Webex, or your phone.' },
   { title: 'Paste meeting link', body: 'Copy the Meet link and send our bot to join the call.' },
-  { title: 'Review insights', body: 'After the call, read your summary in Call insights.' },
+  { title: 'Review your call', body: 'After the call, read your AI coaching summary in Call coaching.' },
 ] as const
 
 function ConnectionCard({

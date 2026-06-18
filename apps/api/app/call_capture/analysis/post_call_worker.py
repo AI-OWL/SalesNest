@@ -46,7 +46,9 @@ class PostCallWorker:
                 tactical_corrections=tactical,
             )
             if not updated:
-                logger.warning("post_call: complete_processing returned none session=%s", session_id)
+                logger.warning(
+                    "post_call: complete_processing returned none session=%s", session_id
+                )
                 return
             self._push_rep_notification(row.sales_rep_id, session_id)
             logger.info(
@@ -81,9 +83,9 @@ class PostCallWorker:
                         "body": "Pending your approval — review transcript corrections and release to your manager.",
                         "action_url": f"/home/call-insights/{session_id}",
                         "action_label": "Review call",
-                        "created_at": __import__("datetime").datetime.now(
-                            __import__("datetime").timezone.utc
-                        ).isoformat(),
+                        "created_at": __import__("datetime")
+                        .datetime.now(__import__("datetime").timezone.utc)
+                        .isoformat(),
                     },
                 )
                 inbox["pushed_items"] = pushed[:50]

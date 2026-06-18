@@ -54,16 +54,14 @@ class UnifiedSessionRepository:
             q = db.query(UnifiedSession).filter(UnifiedSession.sales_rep_id == sales_rep_id)
             if states:
                 q = q.filter(UnifiedSession.state.in_(states))
-            return (
-                self._detach_all(
-                    db,
-                    q.order_by(
-                        UnifiedSession.started_at.desc().nullslast(),
-                        UnifiedSession.created_at.desc(),
-                    )
-                    .limit(limit)
-                    .all(),
+            return self._detach_all(
+                db,
+                q.order_by(
+                    UnifiedSession.started_at.desc().nullslast(),
+                    UnifiedSession.created_at.desc(),
                 )
+                .limit(limit)
+                .all(),
             )
 
     def list_for_org_admin(
@@ -72,15 +70,29 @@ class UnifiedSessionRepository:
         organization_id: UUID,
         limit: int = 50,
     ) -> List[UnifiedSession]:
+        return self.list_for_org(
+            organization_id=organization_id,
+            states=[RELEASED_TO_ADMIN],
+            limit=limit,
+        )
+
+    def list_for_org(
+        self,
+        *,
+        organization_id: UUID,
+        states: Optional[List[str]] = None,
+        limit: int = 50,
+    ) -> List[UnifiedSession]:
         with get_db_session() as db:
+            q = db.query(UnifiedSession).filter(UnifiedSession.organization_id == organization_id)
+            if states:
+                q = q.filter(UnifiedSession.state.in_(states))
             return self._detach_all(
                 db,
-                db.query(UnifiedSession)
-                .filter(
-                    UnifiedSession.organization_id == organization_id,
-                    UnifiedSession.state == RELEASED_TO_ADMIN,
+                q.order_by(
+                    UnifiedSession.started_at.desc().nullslast(),
+                    UnifiedSession.created_at.desc(),
                 )
-                .order_by(UnifiedSession.released_at.desc().nullslast())
                 .limit(limit)
                 .all(),
             )

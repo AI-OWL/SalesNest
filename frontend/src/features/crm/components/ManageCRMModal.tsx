@@ -154,8 +154,21 @@ export function ManageCRMModal({
   }
 
   const apiHealthy = connection.status === 'connected'
-  const statusLabel = apiHealthy ? 'Connected' : connection.status === 'connected_warning' ? 'Needs sync' : 'Error'
-  const statusColor = apiHealthy ? 'text-[#30d158]' : 'text-amber-400'
+  const isSyncing = connection.status === 'syncing'
+  const statusLabel = apiHealthy
+    ? 'Connected'
+    : isSyncing
+      ? 'Syncing…'
+      : connection.status === 'error'
+        ? 'Error'
+        : 'Disconnected'
+  const statusColor = apiHealthy
+    ? 'text-[#30d158]'
+    : isSyncing
+      ? 'text-[color:var(--blue)]'
+      : connection.status === 'error'
+        ? 'text-amber-400'
+        : 'text-[color:var(--t3)]'
 
   return (
     <>

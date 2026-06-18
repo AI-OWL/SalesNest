@@ -6,6 +6,13 @@ from app.database import Base
 
 from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
 from .audit_logs import AuditLog
+from .call_capture import (
+    CallCaptureConnection,
+    CallCaptureOAuthState,
+    CapturedCall,
+    CapturedCallTranscript,
+    UnifiedSession,
+)
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
 from .emotion_profile_db import EmotionProfileRecord
@@ -59,13 +66,6 @@ from .workspace import (
     WorkspaceUserConnection,
 )
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
-from .call_capture import (
-    CallCaptureConnection,
-    CallCaptureOAuthState,
-    CapturedCall,
-    CapturedCallTranscript,
-    UnifiedSession,
-)
 
 __all__ = [
     "AuditLog",

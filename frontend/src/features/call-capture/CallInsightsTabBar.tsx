@@ -1,13 +1,14 @@
 'use client'
 
-import { ClipboardList, Plug } from 'lucide-react'
+import { ClipboardList, Users } from 'lucide-react'
+import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
 import { cn } from '@/lib/utils'
 
 export type CallInsightsTabId = 'reviews' | 'connections'
 
 const TABS: { id: CallInsightsTabId; label: string; icon: typeof ClipboardList }[] = [
-  { id: 'reviews', label: 'Call reviews', icon: ClipboardList },
-  { id: 'connections', label: 'Rep connections', icon: Plug },
+  { id: 'reviews', label: CALL_CAPTURE_REVIEW.tabReviews, icon: ClipboardList },
+  { id: 'connections', label: CALL_CAPTURE_REVIEW.tabConnections, icon: Users },
 ]
 
 type CallInsightsTabBarProps = {
@@ -29,7 +30,7 @@ export function CallInsightsTabBar({ active, onChange }: CallInsightsTabBarProps
   return (
     <div
       role="tablist"
-      aria-label="Call insights views"
+      aria-label="Call coaching views"
       className="inline-flex items-center gap-0.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5"
     >
       {TABS.map((tab) => {

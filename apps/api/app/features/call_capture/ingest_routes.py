@@ -9,14 +9,13 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app.config import settings
-from app.features.auth.context import AuthContext, require_org
-
 from app.call_capture.analysis.post_call_worker import PostCallWorker
 from app.call_capture.bot.recall_completion import RecallCompletionService
 from app.call_capture.bot.session_scheduling import schedule_recall_for_session
 from app.call_capture.sessions.repository import UnifiedSessionRepository
 from app.call_capture.telephony.twilio_handler import build_stream_twiml, gateway_public_url
+from app.config import settings
+from app.features.auth.context import AuthContext, require_org
 from app.features.call_capture.data import CallCaptureData
 
 logger = logging.getLogger(__name__)
@@ -144,7 +143,9 @@ async def finalize_session_from_recall(
     auth: AuthContext = Depends(require_org()),
 ):
     row = _repo.get(session_id)
-    if not row or row.sales_rep_id != auth.user_id:
+    if not row or row.organization_id != auth.org_id:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if row.sales_rep_id != auth.user_id and not auth.is_admin:
         raise HTTPException(status_code=404, detail="Session not found")
     return await _recall_completion.finalize_session_from_recall(session_id)
 
@@ -152,6 +153,8 @@ async def finalize_session_from_recall(
 @router.post("/ingest/sessions/sync-my-recall-calls")
 async def sync_my_recall_calls(auth: AuthContext = Depends(require_org())):
     """Poll Recall for completed bots and generate insights for the rep's live sessions."""
+    if auth.is_admin:
+        return await _recall_completion.sync_org_sessions(auth.org_id)
     return await _recall_completion.sync_rep_sessions(auth.user_id)
 
 
@@ -174,10 +177,10 @@ async def twilio_voice_webhook(session_id: UUID):
 @router.post("/webhooks/twilio/voice/incoming")
 async def twilio_incoming_voice_webhook(request: Request):
     """
-  Public Twilio webhook — no JWT.
-  Configure your Twilio number Voice URL to this endpoint.
-  Creates a LIVE session for the rep who owns the called number.
-  """
+    Public Twilio webhook — no JWT.
+    Configure your Twilio number Voice URL to this endpoint.
+    Creates a LIVE session for the rep who owns the called number.
+    """
     form = await request.form()
     to_number = str(form.get("To") or "")
     from_number = str(form.get("From") or "")

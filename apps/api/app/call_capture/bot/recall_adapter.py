@@ -301,12 +301,7 @@ class RecallBotAdapter:
         if isinstance(data, list):
             items = data
         elif isinstance(data, dict):
-            items = (
-                data.get("transcript")
-                or data.get("results")
-                or data.get("segments")
-                or []
-            )
+            items = data.get("transcript") or data.get("results") or data.get("segments") or []
         else:
             return []
 
@@ -314,7 +309,9 @@ class RecallBotAdapter:
         for item in items:
             if not isinstance(item, dict):
                 continue
-            participant = item.get("participant") if isinstance(item.get("participant"), dict) else {}
+            participant = (
+                item.get("participant") if isinstance(item.get("participant"), dict) else {}
+            )
             speaker = (
                 participant.get("name")
                 or item.get("speaker")
@@ -413,7 +410,11 @@ class RecallBotAdapter:
         }
 
     def parse_bot_done(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        status = (payload.get("status") or {}).get("code") if isinstance(payload.get("status"), dict) else payload.get("status")
+        status = (
+            (payload.get("status") or {}).get("code")
+            if isinstance(payload.get("status"), dict)
+            else payload.get("status")
+        )
         if str(status).lower() not in ("done", "completed", "call_ended"):
             return None
         meta = payload.get("metadata") or {}

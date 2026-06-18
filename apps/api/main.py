@@ -17,7 +17,6 @@ from app.call_capture.bot.calendar_poll_worker import (
     start_calendar_poll_worker,
     stop_calendar_poll_worker,
 )
-
 from app.config import settings
 from app.core.logging_config import configure_logging
 
@@ -51,6 +50,7 @@ from app.core.http_helpers import (
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
+from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
@@ -80,7 +80,6 @@ from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.workspace import routes as workspace_routes
-from app.features.call_capture.routes import router as call_capture_router
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.voice.compat_router import router as voice_compat_router
 

@@ -76,7 +76,9 @@ class ZoomCaptureConnector(BaseCallCaptureConnector):
                 auth=(self._client_id, self._client_secret),
             )
         if resp.status_code != 200:
-            raise CallCaptureAuthError(self.provider_id, f"Token exchange failed: {resp.text}", resp.status_code)
+            raise CallCaptureAuthError(
+                self.provider_id, f"Token exchange failed: {resp.text}", resp.status_code
+            )
         data = resp.json()
         expires_at = None
         if data.get("expires_in"):

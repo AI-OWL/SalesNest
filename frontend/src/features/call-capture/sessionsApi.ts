@@ -8,6 +8,7 @@ const BASE = `${API_BASE}/api/call-capture/sessions`
 export type UnifiedSession = {
   id: string
   sales_rep_id: string
+  sales_rep_name?: string | null
   client_name?: string | null
   channel: string
   provider?: string | null

@@ -44,6 +44,7 @@ def parse_stream_transcript_event(form: dict) -> Optional[dict]:
 
 def gateway_public_url() -> str:
     return (
-        getattr(settings, "CALL_INGEST_GATEWAY_URL", None)
-        or "ws://localhost:8090"
-    ).replace("https://", "wss://").replace("http://", "ws://")
+        (getattr(settings, "CALL_INGEST_GATEWAY_URL", None) or "ws://localhost:8090")
+        .replace("https://", "wss://")
+        .replace("http://", "ws://")
+    )

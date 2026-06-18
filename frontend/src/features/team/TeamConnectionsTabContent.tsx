@@ -27,6 +27,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useToast, Toast } from '@/app/settings/settings-sections'
 import { Button } from '@/components/ui/button'
 import { RepConnectReminderDialog } from '@/features/team/RepConnectReminderDialog'
+import { CallCoachingConnectionsIntro } from '@/features/call-capture/components/CallCoachingConnectionsIntro'
 import {
   getRepWorkspaceConnectDraft,
   notifyRepWorkspaceConnect,
@@ -90,7 +91,7 @@ function ConnectionOverallBadge({ row }: { row: TeamMemberConnectionStatus }) {
   )
 }
 
-export function TeamConnectionsTabContent() {
+export function TeamConnectionsTabContent({ variant = 'team' }: { variant?: 'team' | 'embedded' }) {
   const { getToken } = useAuthStore()
   const { toast, show: showToast } = useToast()
   const { connectionData, loading, error, reload } = useTeamConnectionsData()
@@ -216,7 +217,18 @@ export function TeamConnectionsTabContent() {
   const requiredToolCount = requiredProviders.length
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div
+      className={cn(
+        'mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 [font-family:var(--font-inter),system-ui,sans-serif]',
+        variant === 'embedded' ? 'pt-0' : 'pt-2',
+      )}
+    >
+      {variant === 'embedded' ? (
+        <CallCoachingConnectionsIntro
+          requiredToolCount={requiredToolCount}
+          gapsCount={gapsCount}
+        />
+      ) : null}
       <section aria-label="Connection overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <WorkspaceKpiStatisticCard
           title="Sales reps"

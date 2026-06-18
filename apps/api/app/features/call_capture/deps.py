@@ -24,9 +24,7 @@ async def require_session_access(
         raise HTTPException(status_code=403, detail="Not allowed")
 
     is_owner = row.sales_rep_id == auth.user_id
-    if admin_blocked_during_rep_review(
-        row.state, is_owner=is_owner, is_admin=auth.is_admin
-    ):
+    if admin_blocked_during_rep_review(row.state, is_owner=is_owner, is_admin=auth.is_admin):
         raise HTTPException(
             status_code=403,
             detail="Session is pending rep review — admin access blocked until release",

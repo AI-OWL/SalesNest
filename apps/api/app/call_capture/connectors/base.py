@@ -69,4 +69,6 @@ class BaseCallCaptureConnector(ABC):
 
     async def provision_connection(self, *, profile_email: str, config: dict) -> dict:
         """Non-OAuth connect (e.g. Twilio virtual number). Returns config patch."""
-        raise CallCaptureConnectorError(self.provider_id, "Provision not supported for this provider")
+        raise CallCaptureConnectorError(
+            self.provider_id, "Provision not supported for this provider"
+        )

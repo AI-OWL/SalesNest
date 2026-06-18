@@ -317,7 +317,9 @@ class CallCaptureData:
             )
             for row in rows:
                 cfg = row.config or {}
-                stored = str(cfg.get("twilio_phone_number") or cfg.get("phone_number") or "").strip()
+                stored = str(
+                    cfg.get("twilio_phone_number") or cfg.get("phone_number") or ""
+                ).strip()
                 if stored and stored.replace(" ", "") == normalized:
                     return row
             return None
@@ -378,7 +380,9 @@ class CallCaptureData:
                     CapturedCall.organization_id == organization_id,
                     CapturedCall.profile_id == profile_id,
                 )
-                .order_by(CapturedCall.started_at.desc().nullslast(), CapturedCall.created_at.desc())
+                .order_by(
+                    CapturedCall.started_at.desc().nullslast(), CapturedCall.created_at.desc()
+                )
                 .limit(limit)
                 .all()
             )

@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel, Field
 
-from app.features.auth.context import AuthContext, require_org
-
-from .deps import require_session_access, require_session_owner
 from app.call_capture.analysis.post_call_worker import PostCallWorker
 from app.call_capture.sessions.repository import UnifiedSessionRepository
-from app.call_capture.sessions.state_machine import LIVE, PENDING_REP_REVIEW, PROCESSING, RELEASED_TO_ADMIN
+from app.call_capture.sessions.state_machine import (
+    LIVE,
+    PENDING_REP_REVIEW,
+    PROCESSING,
+    RELEASED_TO_ADMIN,
+)
+from app.database import get_db_session
+from app.features.auth.context import AuthContext, require_org
+from app.models.profiles import Profile
+
+from .deps import require_session_access, require_session_owner
 
 router = APIRouter(prefix="/sessions", tags=["call-capture-sessions"])
 _repo = UnifiedSessionRepository()
@@ -46,6 +53,7 @@ class TacticalCorrection(BaseModel):
 class UnifiedSessionResponse(BaseModel):
     id: UUID
     sales_rep_id: UUID
+    sales_rep_name: Optional[str] = None
     client_name: Optional[str] = None
     channel: str
     provider: Optional[str] = None
@@ -85,10 +93,11 @@ def _is_actionable_for_insights(row) -> bool:
     return started <= now + _FUTURE_CALL_GRACE
 
 
-def _to_response(row) -> UnifiedSessionResponse:
+def _to_response(row, *, sales_rep_name: Optional[str] = None) -> UnifiedSessionResponse:
     return UnifiedSessionResponse(
         id=row.id,
         sales_rep_id=row.sales_rep_id,
+        sales_rep_name=sales_rep_name,
         client_name=row.client_name,
         channel=row.channel,
         provider=row.provider,
@@ -106,29 +115,53 @@ def _to_response(row) -> UnifiedSessionResponse:
     )
 
 
+def _rep_names_for_rows(rows) -> dict:
+    rep_ids = {row.sales_rep_id for row in rows}
+    if not rep_ids:
+        return {}
+    with get_db_session() as db:
+        profiles = (
+            db.query(Profile.id, Profile.full_name).filter(Profile.id.in_(list(rep_ids))).all()
+        )
+    return {pid: (name or None) for pid, name in profiles}
+
+
+def _responses_for_rows(rows) -> List[UnifiedSessionResponse]:
+    names = _rep_names_for_rows(rows)
+    return [_to_response(r, sales_rep_name=names.get(r.sales_rep_id)) for r in rows]
+
+
+def _visible_pending_rows(rows):
+    return [
+        r for r in rows if (r.state != LIVE or r.recall_bot_id) and _is_actionable_for_insights(r)
+    ]
+
+
 @router.get("", response_model=SessionListResponse)
 async def list_my_sessions(auth: AuthContext = Depends(require_org())):
     if auth.is_admin:
         rows = _repo.list_for_org_admin(organization_id=auth.org_id)
     else:
         rows = _repo.list_for_rep(sales_rep_id=auth.user_id)
-    return SessionListResponse(sessions=[_to_response(r) for r in rows])
+    return SessionListResponse(sessions=_responses_for_rows(rows))
 
 
 @router.get("/pending-review", response_model=SessionListResponse)
 async def list_pending_review(auth: AuthContext = Depends(require_org())):
-    rows = _repo.list_for_rep(
-        sales_rep_id=auth.user_id,
-        states=[LIVE, PROCESSING, PENDING_REP_REVIEW],
-        limit=50,
-    )
-    # LIVE without a Recall bot cannot complete — hide until sync resolves them.
-    visible = [
-        r
-        for r in rows
-        if (r.state != LIVE or r.recall_bot_id) and _is_actionable_for_insights(r)
-    ]
-    return SessionListResponse(sessions=[_to_response(r) for r in visible])
+    if auth.is_admin:
+        rows = _repo.list_for_org(
+            organization_id=auth.org_id,
+            states=[LIVE, PROCESSING, PENDING_REP_REVIEW, RELEASED_TO_ADMIN],
+            limit=100,
+        )
+    else:
+        rows = _repo.list_for_rep(
+            sales_rep_id=auth.user_id,
+            states=[LIVE, PROCESSING, PENDING_REP_REVIEW],
+            limit=50,
+        )
+    visible = _visible_pending_rows(rows)
+    return SessionListResponse(sessions=_responses_for_rows(visible))
 
 
 @router.get("/{session_id}", response_model=UnifiedSessionResponse)
@@ -137,7 +170,8 @@ async def get_session(
     ctx=Depends(require_session_access),
 ):
     _, row = ctx
-    return _to_response(row)
+    names = _rep_names_for_rows([row])
+    return _to_response(row, sales_rep_name=names.get(row.sales_rep_id))
 
 
 @router.post("/{session_id}/release", response_model=UnifiedSessionResponse)

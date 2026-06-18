@@ -9,7 +9,12 @@ from uuid import UUID
 from app.call_capture.analysis.post_call_worker import PostCallWorker
 from app.call_capture.bot.recall_adapter import RecallBotAdapter
 from app.call_capture.sessions.repository import UnifiedSessionRepository
-from app.call_capture.sessions.state_machine import LIVE, PENDING_REP_REVIEW, PROCESSING, RELEASED_TO_ADMIN
+from app.call_capture.sessions.state_machine import (
+    LIVE,
+    PENDING_REP_REVIEW,
+    PROCESSING,
+    RELEASED_TO_ADMIN,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +86,10 @@ class RecallCompletionService:
 
         # Safety net: if bot is done but session never left LIVE, force completion once.
         if updated and updated.state == LIVE:
-            logger.warning("recall finalize: session still LIVE after worker, forcing complete session=%s", session_id)
+            logger.warning(
+                "recall finalize: session still LIVE after worker, forcing complete session=%s",
+                session_id,
+            )
             await self.worker.run(session_id)
             updated = self.sessions.get(session_id)
             state = updated.state if updated else state
@@ -113,6 +121,20 @@ class RecallCompletionService:
             result = await self.finalize_session_from_recall(row.id)
             results.append({"session_id": str(row.id), **result})
         return {"results": results}
+
+    async def sync_org_sessions(self, organization_id: UUID) -> Dict[str, Any]:
+        """Poll Recall for all actionable sessions across the organization (admin)."""
+        rows = self.sessions.list_for_org(
+            organization_id=organization_id,
+            states=[LIVE, PROCESSING, PENDING_REP_REVIEW],
+            limit=100,
+        )
+        rep_ids = {row.sales_rep_id for row in rows}
+        all_results: list = []
+        for rep_id in rep_ids:
+            chunk = await self.sync_rep_sessions(rep_id)
+            all_results.extend(chunk.get("results") or [])
+        return {"results": all_results}
 
     async def _resolve_orphan_live_sessions(self, sales_rep_id: UUID) -> None:
         """LIVE rows without a Recall bot can never finish — close them with guidance."""

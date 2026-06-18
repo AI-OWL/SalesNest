@@ -48,6 +48,7 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 const LS_COLLAPSED = 'sb-collapsed';
@@ -412,7 +413,7 @@ export function Sidebar() {
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
-      { label: 'Call insights', href: '/home/call-insights', icon: ClipboardList },
+      { label: CALL_CAPTURE_REVIEW.navLabel, href: '/home/call-insights', icon: ClipboardList },
     )
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);

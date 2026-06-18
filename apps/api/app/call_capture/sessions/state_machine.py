@@ -11,9 +11,7 @@ PROCESSING = "PROCESSING"
 PENDING_REP_REVIEW = "PENDING_REP_REVIEW"
 RELEASED_TO_ADMIN = "RELEASED_TO_ADMIN"
 
-ALL_STATES: FrozenSet[str] = frozenset(
-    {LIVE, PROCESSING, PENDING_REP_REVIEW, RELEASED_TO_ADMIN}
-)
+ALL_STATES: FrozenSet[str] = frozenset({LIVE, PROCESSING, PENDING_REP_REVIEW, RELEASED_TO_ADMIN})
 
 _TRANSITIONS: dict[str, FrozenSet[str]] = {
     LIVE: frozenset({PROCESSING}),
@@ -42,10 +40,11 @@ def assert_transition(current: str, target: str) -> None:
 def rep_can_view(state: str, *, is_owner: bool, is_admin: bool) -> bool:
     if is_owner:
         return True
-    if is_admin and state == RELEASED_TO_ADMIN:
-        return True
+    if is_admin:
+        return state in ALL_STATES
     return False
 
 
 def admin_blocked_during_rep_review(state: str, *, is_owner: bool, is_admin: bool) -> bool:
-    return state == PENDING_REP_REVIEW and is_admin and not is_owner
+    """Org admins may review rep calls before release for coaching oversight."""
+    return False

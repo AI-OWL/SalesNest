@@ -36,6 +36,7 @@ import {
   CheckCheck,
   Sparkles,
   Settings,
+  Mic,
   type LucideIcon,
 } from 'lucide-react';
 import { loadStarredNotificationIds, toggleStarredNotificationId } from '@/lib/notifications/starredStorage';

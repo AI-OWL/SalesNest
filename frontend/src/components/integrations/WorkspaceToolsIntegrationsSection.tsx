@@ -17,6 +17,7 @@ import {
 import {
   INTEGRATIONS_TAB_GRID_CLASS,
 } from '@/components/integrations/integrationsLayoutTokens'
+import { WorkspaceSyncResultModal } from '@/components/integrations/WorkspaceSyncResultModal'
 import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 
 type WorkspaceToolsIntegrationsSectionProps = {

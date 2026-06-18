@@ -93,3 +93,28 @@ export function sessionSortKey(session: UnifiedSession): number {
 export function sortCallInsightsNewestFirst(sessions: UnifiedSession[]): UnifiedSession[] {
   return [...sessions].sort((a, b) => sessionSortKey(b) - sessionSortKey(a))
 }
+
+export function callDurationLabel(session: UnifiedSession): string | null {
+  if (!session.started_at || !session.ended_at) return null
+  const ms = new Date(session.ended_at).getTime() - new Date(session.started_at).getTime()
+  if (ms < 0 || Number.isNaN(ms)) return null
+  const mins = Math.round(ms / 60_000)
+  if (mins < 1) return '<1 min'
+  if (mins < 60) return `${mins} min`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
+}
+
+export function callCoachingScore(session: UnifiedSession): number | null {
+  const score = session.ai_analysis?.overall_score
+  if (typeof score !== 'number' || Number.isNaN(score)) return null
+  return Math.round(score)
+}
+
+export function callCoachingSummaryPreview(session: UnifiedSession, maxLen = 120): string | null {
+  const summary = session.ai_analysis?.summary?.trim()
+  if (!summary) return null
+  if (summary.length <= maxLen) return summary
+  return `${summary.slice(0, maxLen).trimEnd()}…`
+}

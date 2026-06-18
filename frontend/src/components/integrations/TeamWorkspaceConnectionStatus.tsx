@@ -9,7 +9,7 @@ import { useAuthStore } from '@/store/authStore'
 import {
   getTeamWorkspaceConnectionStatus,
   type TeamConnectionStatusResponse,
-} from '@/features/workspace/api'
+} from '@/features/team/teamConnectionsApi'
 import {
   TeamTableCell,
   TeamTableHeadCell,

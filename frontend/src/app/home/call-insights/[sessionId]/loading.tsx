@@ -1,10 +1,5 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading'
 
 export default function CallInsightDetailLoading() {
-  return (
-    <>
-      <span className="sr-only">Loading call insight review</span>
-      <RouteMorphLoading label="Loading insights" variant="embedded" />
-    </>
-  )
+  return <InAppRouteLoading label="Loading call insight review" />
 }

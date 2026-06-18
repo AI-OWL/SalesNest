@@ -2,7 +2,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { RepWorkspaceConnectDraft } from '@/features/workspace/api'
+import type { RepWorkspaceConnectDraft } from '@/features/team/teamConnectionsApi'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

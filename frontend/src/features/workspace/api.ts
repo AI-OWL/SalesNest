@@ -178,72 +178,15 @@ export type WorkspaceSyncOutcome = {
 
 export const WORKSPACE_OAUTH_RETURN_PREFIX = 'workspace_oauth_return_to_'
 
-export interface TeamMemberProviderStatus {
-  status: string
-  last_sync_at?: string | null
-  label: string
-}
+export type {
+  TeamMemberProviderStatus,
+  TeamMemberConnectionStatus,
+  TeamConnectionStatusResponse,
+  RepWorkspaceConnectDraft,
+} from '@/features/team/teamConnectionsApi'
 
-export interface TeamMemberConnectionStatus {
-  profile_id: string
-  full_name: string
-  email: string
-  role: string
-  providers: Record<string, TeamMemberProviderStatus>
-  connected_count: number
-  missing_count: number
-  missing_providers: string[]
-  is_fully_connected: boolean
-  connection_bucket: string
-}
-
-export interface TeamConnectionStatusResponse {
-  required_providers: string[]
-  required_provider_labels: string[]
-  members: TeamMemberConnectionStatus[]
-  summary: {
-    total_reps: number
-    fully_connected: number
-    partial: number
-    none_connected: number
-    required_count: number
-  }
-}
-
-export async function getTeamWorkspaceConnectionStatus({ token }: RequestOpts) {
-  return authFetch('/team-connection-status', token) as Promise<TeamConnectionStatusResponse>
-}
-
-export interface RepWorkspaceConnectDraft {
-  profile_id: string
-  rep_name: string
-  rep_email: string
-  missing_providers: string[]
-  missing_provider_labels: string[]
-  title: string
-  body: string
-  action_url: string
-  action_label: string
-}
-
-export async function getRepWorkspaceConnectDraft({
-  token,
-  profileId,
-}: RequestOpts & { profileId: string }) {
-  return authFetch(
-    `/notify-rep-connect/${encodeURIComponent(profileId)}/draft`,
-    token,
-  ) as Promise<RepWorkspaceConnectDraft>
-}
-
-export async function notifyRepWorkspaceConnect({
-  token,
-  profileId,
-  title,
-  body,
-}: RequestOpts & { profileId: string; title?: string; body?: string }) {
-  return authFetch(`/notify-rep-connect/${encodeURIComponent(profileId)}`, token, {
-    method: 'POST',
-    body: JSON.stringify({ title, body }),
-  }) as Promise<{ ok: boolean; message: string; missing_providers: string[] }>
-}
+export {
+  getTeamWorkspaceConnectionStatus,
+  getRepWorkspaceConnectDraft,
+  notifyRepWorkspaceConnect,
+} from '@/features/team/teamConnectionsApi'

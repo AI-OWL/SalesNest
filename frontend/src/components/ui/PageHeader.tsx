@@ -52,7 +52,8 @@ export function PageHeader({
     pathname === '/companydna' ||
     pathname === '/company-dna' ||
     pathname === '/notifications' ||
-    pathname === '/settings'
+    pathname === '/settings' ||
+    pathname === '/home/call-insights'
 
   const showBack = Boolean(backHref && backHref.trim() !== '') && !hideBackOnTopLevel
 

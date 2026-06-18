@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 from uuid import UUID
 
@@ -69,6 +70,21 @@ class ReleaseSessionRequest(BaseModel):
     rep_feedback: Optional[str] = None
 
 
+# Bot may join ~1 min before meeting start — hide calendar-scheduled sessions until near go-time.
+_FUTURE_CALL_GRACE = timedelta(minutes=2)
+
+
+def _is_actionable_for_insights(row) -> bool:
+    """Exclude scheduled future meetings (calendar auto-join creates LIVE rows before start)."""
+    if row.state != LIVE or not row.started_at:
+        return True
+    now = datetime.now(timezone.utc)
+    started = row.started_at
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return started <= now + _FUTURE_CALL_GRACE
+
+
 def _to_response(row) -> UnifiedSessionResponse:
     return UnifiedSessionResponse(
         id=row.id,
@@ -107,7 +123,11 @@ async def list_pending_review(auth: AuthContext = Depends(require_org())):
         limit=50,
     )
     # LIVE without a Recall bot cannot complete — hide until sync resolves them.
-    visible = [r for r in rows if r.state != LIVE or r.recall_bot_id]
+    visible = [
+        r
+        for r in rows
+        if (r.state != LIVE or r.recall_bot_id) and _is_actionable_for_insights(r)
+    ]
     return SessionListResponse(sessions=[_to_response(r) for r in visible])
 
 

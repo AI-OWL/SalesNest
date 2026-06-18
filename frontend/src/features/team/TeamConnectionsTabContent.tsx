@@ -32,7 +32,7 @@ import {
   notifyRepWorkspaceConnect,
   type RepWorkspaceConnectDraft,
   type TeamMemberConnectionStatus,
-} from '@/features/workspace/api'
+} from '@/features/team/teamConnectionsApi'
 
 const CONNECTIONS_PAGE_SIZE = 10
 

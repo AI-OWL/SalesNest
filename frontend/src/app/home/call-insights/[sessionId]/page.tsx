@@ -12,9 +12,7 @@ export default function CallInsightDetailPage({
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-          <CallInsightReviewPage sessionId={params.sessionId} />
-        </div>
+        <CallInsightReviewPage sessionId={params.sessionId} />
       </AppShell>
     </ProtectedRoute>
   )

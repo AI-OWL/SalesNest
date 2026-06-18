@@ -7,6 +7,7 @@ import Link from 'next/link';
 import {
   Bell,
   Briefcase,
+  ClipboardList,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -297,6 +298,7 @@ export function Sidebar() {
     }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
+    if (href === '/home/call-insights') return pathname.startsWith('/home/call-insights');
     if (href === '/settings') return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
@@ -410,6 +412,7 @@ export function Sidebar() {
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
+      { label: 'Call insights', href: '/home/call-insights', icon: ClipboardList },
     )
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);

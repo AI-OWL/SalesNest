@@ -66,3 +66,7 @@ class ProvisionConnectionRequest(BaseModel):
     phone_number: Optional[str] = None
     twilio_phone_number: Optional[str] = None
     notes: Optional[str] = None
+
+
+class UpdateConnectionSettingsRequest(BaseModel):
+    auto_join_google_meet: Optional[bool] = None

@@ -13,9 +13,8 @@ from app.config import settings
 from app.features.auth.context import AuthContext, require_org
 
 from app.call_capture.analysis.post_call_worker import PostCallWorker
-from app.call_capture.bot.recall_adapter import RecallBotAdapter
 from app.call_capture.bot.recall_completion import RecallCompletionService
-from app.call_capture.contracts import BotJoinRequestV1
+from app.call_capture.bot.session_scheduling import schedule_recall_for_session
 from app.call_capture.sessions.repository import UnifiedSessionRepository
 from app.call_capture.telephony.twilio_handler import build_stream_twiml, gateway_public_url
 from app.features.call_capture.data import CallCaptureData
@@ -131,18 +130,12 @@ async def schedule_recall_bot(
     if not row or row.sales_rep_id != auth.user_id:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    adapter = RecallBotAdapter()
-    result = await adapter.schedule_bot(
-        BotJoinRequestV1(
-            provider=body.provider,
-            meeting_url=body.meeting_url,
-            title=body.title,
-        ),
-        session_id=session_id,
+    return await schedule_recall_for_session(
+        session_id,
+        meeting_url=body.meeting_url,
+        provider=body.provider,
+        title=body.title,
     )
-    if result.get("bot_id"):
-        _repo.set_recall_bot_id(session_id, str(result["bot_id"]))
-    return result
 
 
 @router.post("/ingest/sessions/{session_id}/finalize-from-recall")

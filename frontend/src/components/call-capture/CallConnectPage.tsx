@@ -103,7 +103,19 @@ function ConnectionCard({
   )
 }
 
-export function CallConnectPage({ className }: { className?: string }) {
+type CallConnectPageProps = {
+  className?: string
+  /** Hide page title when nested under Integrations. */
+  embedded?: boolean
+  /** OAuth return path after linking (default: integrations). */
+  oauthReturnPath?: string
+}
+
+export function CallConnectPage({
+  className,
+  embedded = false,
+  oauthReturnPath = '/settings/integrations',
+}: CallConnectPageProps) {
   const searchParams = useSearchParams()
   const { getToken } = useAuthStore()
   const [providers, setProviders] = useState<CallCaptureProvider[]>([])
@@ -143,7 +155,7 @@ export function CallConnectPage({ className }: { className?: string }) {
   }, [load])
 
   useEffect(() => {
-    const urlError = searchParams.get('error')
+    const urlError = searchParams.get('call_error') ?? searchParams.get('error')
     if (urlError) {
       console.error('[call-capture] oauth returned with error param', { error: urlError })
       setError(urlError)
@@ -151,7 +163,7 @@ export function CallConnectPage({ className }: { className?: string }) {
   }, [searchParams])
 
   useEffect(() => {
-    const connected = searchParams.get('connected')
+    const connected = searchParams.get('call_connected') ?? searchParams.get('connected')
     if (connected) {
       void load()
     }
@@ -165,7 +177,7 @@ export function CallConnectPage({ className }: { className?: string }) {
     try {
       console.log('[call-capture] starting oauth', { provider })
       const { url, state } = await getCallCaptureOAuthUrl(provider, { token })
-      saveCallCaptureOAuthReturn(state, '/home/call-connect')
+      saveCallCaptureOAuthReturn(state, oauthReturnPath)
       window.location.href = url
     } catch (e) {
       console.error('[call-capture] oauth start failed', { provider, error: e })
@@ -256,20 +268,22 @@ export function CallConnectPage({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn('space-y-10', className)}>
-      <header className="space-y-3">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] text-[color:var(--blue)]">
-            <Link2 className="size-[18px]" aria-hidden />
-          </span>
-          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--t1)]">
-            {CALL_CAPTURE_LINK.pageTitle}
-          </h1>
-        </div>
-        <p className="max-w-xl text-[14px] leading-relaxed text-[color:var(--t2)]">
-          {CALL_CAPTURE_LINK.pageSubtitle}
-        </p>
-      </header>
+    <div className={cn(embedded ? 'space-y-8' : 'space-y-10', className)}>
+      {!embedded ? (
+        <header className="space-y-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] text-[color:var(--blue)]">
+              <Link2 className="size-[18px]" aria-hidden />
+            </span>
+            <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--t1)]">
+              {CALL_CAPTURE_LINK.pageTitle}
+            </h1>
+          </div>
+          <p className="max-w-xl text-[14px] leading-relaxed text-[color:var(--t2)]">
+            {CALL_CAPTURE_LINK.pageSubtitle}
+          </p>
+        </header>
+      ) : null}
 
       {error ? (
         <p className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-[13px] text-red-400">

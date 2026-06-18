@@ -108,6 +108,17 @@ export async function disconnectCallCapture(provider: CallCaptureProviderId, { t
   return authFetch(`/connections/${provider}/disconnect`, token, { method: 'POST' })
 }
 
+export async function updateCallCaptureSettings(
+  provider: CallCaptureProviderId,
+  body: { auto_join_google_meet?: boolean },
+  { token }: RequestOpts,
+) {
+  return authFetch(`/connections/${provider}/settings`, token, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  }) as Promise<CallCaptureConnection>
+}
+
 export type LiveCallSession = {
   session_id: string
   gateway_session_key: string
@@ -217,10 +228,10 @@ export function saveCallCaptureOAuthReturn(state: string, returnPath: string) {
 }
 
 export function getCallCaptureOAuthReturn(state: string | null): string {
-  if (!state) return '/home/call-connect'
+  if (!state) return '/settings/integrations'
   try {
-    return sessionStorage.getItem(`${RETURN_PREFIX}${state}`) || '/home/call-connect'
+    return sessionStorage.getItem(`${RETURN_PREFIX}${state}`) || '/settings/integrations'
   } catch {
-    return '/home/call-connect'
+    return '/settings/integrations'
   }
 }

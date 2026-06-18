@@ -130,7 +130,7 @@ function CallReviewsList() {
             {CALL_CAPTURE_REVIEW.emptyBody}
           </p>
           <Button variant="outline" className="mt-6" asChild>
-            <Link href="/home/call-connect">{CALL_CAPTURE_REVIEW.linkCta}</Link>
+            <Link href="/settings/integrations">{CALL_CAPTURE_REVIEW.linkCta}</Link>
           </Button>
         </div>
       ) : (

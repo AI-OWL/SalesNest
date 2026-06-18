@@ -9,9 +9,7 @@ import {
   Briefcase,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   LogOut,
-  Link2,
   Menu,
   Settings,
   Users,
@@ -47,7 +45,6 @@ import {
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
-import { CALL_CAPTURE_LINK, CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
@@ -107,12 +104,6 @@ const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   learnScenarios: Phone,
   history: History,
 };
-
-/** Call capture — Google Meet / phone connect + post-call insights */
-const CALL_CAPTURE_NAV_ITEMS = [
-  { label: CALL_CAPTURE_LINK.navLabel, href: '/home/call-connect', icon: Link2 as NavIcon },
-  { label: CALL_CAPTURE_REVIEW.navLabel, href: '/home/call-insights', icon: ClipboardList as NavIcon },
-] as const;
 
 function formatRoleLabel(raw: string | undefined | null): string {
   if (raw == null || String(raw).trim() === '') return 'Sales rep';
@@ -294,12 +285,6 @@ export function Sidebar() {
   const brandHomeHref = role ? defaultAppHomeForRole(role) : '/workspace';
 
   const isActiveHref = (href: string) => {
-    if (href === '/home/call-connect') {
-      return pathname === '/home/call-connect' || pathname.startsWith('/home/call-connect/');
-    }
-    if (href === '/home/call-insights') {
-      return pathname === '/home/call-insights' || pathname.startsWith('/home/call-insights/');
-    }
     if (href === '/training') {
       return pathname === '/training' || pathname.startsWith('/training/');
     }
@@ -394,7 +379,7 @@ export function Sidebar() {
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Courses', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-        ...CALL_CAPTURE_NAV_ITEMS,
+        { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
         { label: 'Training Hub', href: '/training', icon: Phone },
         { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
         { label: 'History', href: '/hatch/learn/history', icon: History },
@@ -413,7 +398,6 @@ export function Sidebar() {
     }
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-      ...CALL_CAPTURE_NAV_ITEMS,
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Team', href: '/team', icon: Users },
       ...(role === 'admin'

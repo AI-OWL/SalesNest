@@ -11,6 +11,12 @@ from app.bootstrap_paths import ensure_app_paths
 ensure_app_paths()
 
 import logging
+from contextlib import asynccontextmanager
+
+from app.call_capture.bot.calendar_poll_worker import (
+    start_calendar_poll_worker,
+    stop_calendar_poll_worker,
+)
 
 from app.config import settings
 from app.core.logging_config import configure_logging
@@ -78,10 +84,19 @@ from app.features.call_capture.routes import router as call_capture_router
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.voice.compat_router import router as voice_compat_router
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    start_calendar_poll_worker()
+    yield
+    await stop_calendar_poll_worker()
+
+
 app = FastAPI(
     title="SalesNest API",
     description="AI-powered sales training platform",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # CORS configuration - allow both ports for development

@@ -152,6 +152,32 @@ class CallCaptureEngine:
             connection_kind=connector.auth_method,
         )
 
+    async def update_connection_settings(
+        self,
+        *,
+        organization_id: UUID,
+        profile_id: UUID,
+        provider: str,
+        auto_join_google_meet: Optional[bool] = None,
+    ) -> CallCaptureConnectionResponse:
+        if provider != "google_meet":
+            raise ValueError("Only Google Meet supports auto-join settings")
+
+        patch: dict = {}
+        if auto_join_google_meet is not None:
+            patch["auto_join_google_meet"] = bool(auto_join_google_meet)
+
+        updated = self.data.update_connection_config(
+            organization_id=organization_id,
+            profile_id=profile_id,
+            provider=provider,
+            config_patch=patch,
+            allowed_statuses=("connected", "pending"),
+        )
+        if not updated:
+            raise ValueError("Connect Google Meet before changing auto-join settings")
+        return updated
+
     async def provision_connection(
         self,
         *,

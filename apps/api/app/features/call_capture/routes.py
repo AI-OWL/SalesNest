@@ -17,6 +17,7 @@ from .dto import (
     OAuthCallbackRequest,
     OAuthURLResponse,
     ProvisionConnectionRequest,
+    UpdateConnectionSettingsRequest,
 )
 from .engine import CallCaptureEngine
 
@@ -128,6 +129,23 @@ async def disconnect(provider: str, auth: AuthContext = Depends(require_org())):
     if not ok:
         raise HTTPException(status_code=404, detail="Connection not found")
     return {"ok": True}
+
+
+@router.patch("/connections/{provider}/settings")
+async def update_connection_settings(
+    provider: str,
+    body: UpdateConnectionSettingsRequest,
+    auth: AuthContext = Depends(require_org()),
+):
+    try:
+        return await get_engine().update_connection_settings(
+            organization_id=auth.org_id,
+            profile_id=auth.user_id,
+            provider=provider,
+            auto_join_google_meet=body.auto_join_google_meet,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/calls", response_model=CapturedCallListResponse)

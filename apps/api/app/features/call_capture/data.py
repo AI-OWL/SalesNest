@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from uuid import UUID
 
 from app.database import get_db_session
@@ -50,6 +50,122 @@ class CallCaptureData:
                 .all()
             )
             return [self.connection_to_response(r) for r in rows]
+
+    def list_auto_join_google_meet_connections(self) -> List[CallCaptureConnection]:
+        with get_db_session() as db:
+            rows = (
+                db.query(CallCaptureConnection)
+                .filter(
+                    CallCaptureConnection.provider == "google_meet",
+                    CallCaptureConnection.status == "connected",
+                )
+                .all()
+            )
+            selected: List[CallCaptureConnection] = []
+            for row in rows:
+                if not bool((row.config or {}).get("auto_join_google_meet")):
+                    continue
+                db.expunge(row)
+                selected.append(row)
+            return selected
+
+    def update_connection_config(
+        self,
+        *,
+        organization_id: UUID,
+        profile_id: UUID,
+        provider: str,
+        config_patch: dict,
+        allowed_statuses: Optional[Tuple[str, ...]] = None,
+    ) -> Optional[CallCaptureConnectionResponse]:
+        with get_db_session() as db:
+            row = (
+                db.query(CallCaptureConnection)
+                .filter(
+                    CallCaptureConnection.organization_id == organization_id,
+                    CallCaptureConnection.profile_id == profile_id,
+                    CallCaptureConnection.provider == provider,
+                )
+                .first()
+            )
+            if not row:
+                return None
+            if allowed_statuses is not None and row.status not in allowed_statuses:
+                return None
+            row.config = {**(row.config or {}), **config_patch}
+            row.updated_at = datetime.utcnow()
+            db.flush()
+            db.refresh(row)
+            return self.connection_to_response(row)
+
+    def update_connection_credentials(
+        self,
+        *,
+        organization_id: UUID,
+        profile_id: UUID,
+        provider: str,
+        credentials: ConnectorCredentials,
+    ) -> None:
+        encrypted = encrypt_credentials(credentials.model_dump(mode="json"))
+        with get_db_session() as db:
+            row = (
+                db.query(CallCaptureConnection)
+                .filter(
+                    CallCaptureConnection.organization_id == organization_id,
+                    CallCaptureConnection.profile_id == profile_id,
+                    CallCaptureConnection.provider == provider,
+                )
+                .first()
+            )
+            if not row:
+                return
+            row.credentials_encrypted = encrypted
+            row.updated_at = datetime.utcnow()
+
+    def set_connection_last_error(
+        self,
+        *,
+        organization_id: UUID,
+        profile_id: UUID,
+        provider: str,
+        error: str,
+    ) -> None:
+        with get_db_session() as db:
+            row = (
+                db.query(CallCaptureConnection)
+                .filter(
+                    CallCaptureConnection.organization_id == organization_id,
+                    CallCaptureConnection.profile_id == profile_id,
+                    CallCaptureConnection.provider == provider,
+                )
+                .first()
+            )
+            if not row:
+                return
+            row.last_error = error[:2000]
+            row.updated_at = datetime.utcnow()
+
+    def clear_connection_last_error(
+        self,
+        *,
+        organization_id: UUID,
+        profile_id: UUID,
+        provider: str,
+    ) -> None:
+        with get_db_session() as db:
+            row = (
+                db.query(CallCaptureConnection)
+                .filter(
+                    CallCaptureConnection.organization_id == organization_id,
+                    CallCaptureConnection.profile_id == profile_id,
+                    CallCaptureConnection.provider == provider,
+                )
+                .first()
+            )
+            if not row:
+                return
+            row.last_error = None
+            row.updated_at = datetime.utcnow()
 
     def get_connection(
         self,

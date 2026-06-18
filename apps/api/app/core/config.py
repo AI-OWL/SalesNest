@@ -117,6 +117,8 @@ class Settings(BaseSettings):
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_VOICE_NUMBER: str = ""
     CALL_CAPTURE_OAUTH_STATE_TTL_SECONDS: int = 600
+    CALL_CAPTURE_CALENDAR_POLL_INTERVAL_SECONDS: int = 600
+    CALL_CAPTURE_CALENDAR_LOOKAHEAD_HOURS: int = 24
     CALL_INGEST_GATEWAY_URL: str = "http://localhost:8090"
     CALL_INGEST_GATEWAY_SECRET: str = ""
     RECALL_BOT_NAME: str = "AI Insights Agent"

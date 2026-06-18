@@ -85,6 +85,25 @@ class UnifiedSessionRepository:
                 .all(),
             )
 
+    def find_by_calendar_event(
+        self,
+        *,
+        sales_rep_id: UUID,
+        external_meeting_id: str,
+    ) -> Optional[UnifiedSession]:
+        with get_db_session() as db:
+            row = (
+                db.query(UnifiedSession)
+                .filter(
+                    UnifiedSession.sales_rep_id == sales_rep_id,
+                    UnifiedSession.external_meeting_id == external_meeting_id,
+                    UnifiedSession.state.in_([LIVE, PROCESSING]),
+                )
+                .order_by(UnifiedSession.created_at.desc())
+                .first()
+            )
+            return self._detach(db, row)
+
     def create_live_session(
         self,
         *,
@@ -96,6 +115,7 @@ class UnifiedSessionRepository:
         meeting_url: Optional[str] = None,
         external_meeting_id: Optional[str] = None,
         gateway_session_key: Optional[str] = None,
+        started_at: Optional[datetime] = None,
     ) -> UnifiedSession:
         with get_db_session() as db:
             row = UnifiedSession(
@@ -107,7 +127,7 @@ class UnifiedSessionRepository:
                 meeting_url=meeting_url,
                 external_meeting_id=external_meeting_id,
                 state=LIVE,
-                started_at=datetime.now(timezone.utc),
+                started_at=started_at or datetime.now(timezone.utc),
             )
             db.add(row)
             db.flush()

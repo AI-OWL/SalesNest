@@ -25,7 +25,13 @@ function normalizeMeetingUrl(raw: string): string {
 
 type PollPhase = 'waiting' | 'processing' | 'ready'
 
-export function ScheduleMeetingBot({ className }: { className?: string }) {
+export function ScheduleMeetingBot({
+  className,
+  variant = 'default',
+}: {
+  className?: string
+  variant?: 'default' | 'integrations'
+}) {
   const { getToken } = useAuthStore()
   const [meetingUrl, setMeetingUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -154,8 +160,9 @@ export function ScheduleMeetingBot({ className }: { className?: string }) {
   return (
     <section
       className={cn(
-        'rounded-2xl border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line))]',
-        'bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] p-5 sm:p-6',
+        variant === 'integrations'
+          ? 'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 sm:p-6'
+          : 'rounded-2xl border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] p-5 sm:p-6',
         className,
       )}
       aria-label={CALL_CAPTURE_LINK.scheduleTitle}

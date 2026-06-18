@@ -11,6 +11,11 @@ export const CALL_CAPTURE_LINK = {
   meetingUrlPlaceholder: 'Paste your meeting link here',
   scheduleButton: 'Send bot to meeting',
   scheduling: 'Scheduling bot…',
+  autoJoinGoogleMeetLabel: 'Auto-join Google Calendar meetings',
+  autoJoinGoogleMeetHint:
+    'When on, we check your calendar every few minutes and send the bot to upcoming Meet calls automatically.',
+  autoJoinEnabled: 'Auto-join on',
+  autoJoinDisabled: 'Auto-join off',
   scheduleSuccessTitle: 'Bot scheduled',
   scheduleSuccessBody:
     'The AI Insights Agent will join when the meeting starts. After the call ends, we fetch the transcript and generate your summary automatically.',
@@ -27,7 +32,7 @@ export const CALL_CAPTURE_REVIEW = {
     'See what went well, what to improve, and share feedback with your manager when you are ready.',
   emptyTitle: 'No calls to review yet',
   emptyBody: 'After your next call, your summary will show up here.',
-  linkCta: 'Link your calls',
+  linkCta: 'Connect in Integrations',
 } as const
 
 export const FRIENDLY_PROVIDER_COPY: Record<

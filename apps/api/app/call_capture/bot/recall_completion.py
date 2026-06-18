@@ -123,7 +123,7 @@ class RecallCompletionService:
         )
         stub_analysis = {
             "summary": (
-                "This meeting was not captured. Go to Connect calls, paste your Meet link, "
+                "This meeting was not captured. Go to Integrations, paste your Meet link, "
                 "and click Send bot to meeting before the call starts."
             ),
             "overall_score": 0,

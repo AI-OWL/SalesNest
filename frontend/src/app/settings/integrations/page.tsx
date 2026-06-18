@@ -24,11 +24,18 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import { CallCaptureIntegrationsSection } from '@/components/integrations/CallCaptureIntegrationsSection'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import {
   isWorkspaceOAuthProvider,
 } from '@/features/workspace/api'
+import {
+  listCallCaptureConnections,
+  listCallCaptureProviders,
+  type CallCaptureConnection,
+  type CallCaptureProvider,
+} from '@/features/call-capture/api'
 
 const CRM_OAUTH_PROVIDERS = new Set<CRMProvider>(['hubspot', 'salesforce', 'followupboss'])
 
@@ -82,6 +89,17 @@ export default function IntegrationsPage() {
   const [showFubKeyText, setShowFubKeyText] = useState(false)
   const [syncUiById, setSyncUiById] = useState<Record<string, SyncUiState>>({})
   const prevSyncingRef = useRef<string | null>(null)
+  const [callCaptureProviders, setCallCaptureProviders] = useState<CallCaptureProvider[]>([])
+  const [callCaptureConnections, setCallCaptureConnections] = useState<CallCaptureConnection[]>([])
+
+  const loadCallCapture = useCallback(async (token: string) => {
+    const [provRes, connRes] = await Promise.all([
+      listCallCaptureProviders({ token }),
+      listCallCaptureConnections({ token }),
+    ])
+    setCallCaptureProviders(provRes.providers ?? [])
+    setCallCaptureConnections(connRes.connections ?? [])
+  }, [])
 
   const pageData = useMemo(
     () =>
@@ -123,8 +141,13 @@ export default function IntegrationsPage() {
             repView: true,
             ownerId: user?.id,
           })
+          await loadCallCapture(token)
         } else {
-          await Promise.all([fetchProviders(token), fetchConnections(token)])
+          await Promise.all([
+            fetchProviders(token),
+            fetchConnections(token),
+            loadCallCapture(token),
+          ])
           const list = useCRMStore.getState().connections
           list.forEach((conn) => {
             if (conn.last_sync_at) {
@@ -140,7 +163,34 @@ export default function IntegrationsPage() {
       setIsInitializing(false)
     }
     init()
-  }, [getToken, fetchProviders, fetchConnections, isSalesRep, user?.id])
+  }, [getToken, fetchProviders, fetchConnections, loadCallCapture, isSalesRep, user?.id])
+
+  useEffect(() => {
+    const callError = searchParams.get('call_error')
+    const callConnected = searchParams.get('call_connected')
+    if (!callError && !callConnected) return
+
+    if (callError) {
+      showToast(callError, 'error')
+    } else if (callConnected) {
+      showToast('Call provider connected.', 'success')
+    }
+
+    void (async () => {
+      const token = await getToken()
+      if (token) await loadCallCapture(token)
+    })()
+
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('call_error')
+    params.delete('call_connected')
+    const qs = params.toString()
+    window.history.replaceState(
+      {},
+      '',
+      qs ? `/settings/integrations?${qs}` : '/settings/integrations',
+    )
+  }, [searchParams, getToken, loadCallCapture, showToast])
 
   useEffect(() => {
     if (searchParams.get('workspace_callback') !== 'true') return
@@ -476,6 +526,11 @@ export default function IntegrationsPage() {
     ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
     : '/settings/integrations'
 
+  const reloadCallCapture = useCallback(async () => {
+    const token = await getToken()
+    if (token) await loadCallCapture(token)
+  }, [getToken, loadCallCapture])
+
   const guideCanConnect =
     guideIntegrationId != null &&
     pageData.integrations.some((i) => i.id === guideIntegrationId && i.status === 'disconnected')
@@ -568,6 +623,12 @@ export default function IntegrationsPage() {
                         ? 'Connect Gmail, Slack, Google Calendar, and other apps. Disconnect anytime and reconnect when you need to.'
                         : undefined
                     }
+                  />
+                  <CallCaptureIntegrationsSection
+                    providers={callCaptureProviders}
+                    connections={callCaptureConnections}
+                    onReload={reloadCallCapture}
+                    oauthReturnPath={workspaceOAuthReturn}
                   />
                   {!isSalesRep ? (
                     <IntegrationsSection

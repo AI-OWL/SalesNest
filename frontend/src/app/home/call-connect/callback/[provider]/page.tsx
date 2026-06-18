@@ -9,6 +9,13 @@ import {
   type CallCaptureProviderId,
 } from '@/features/call-capture/api'
 
+const INTEGRATIONS_RETURN = '/settings/integrations'
+
+function integrationsReturnQuery(params: Record<string, string>) {
+  const qs = new URLSearchParams(params).toString()
+  return `${INTEGRATIONS_RETURN}?${qs}`
+}
+
 const VALID = new Set<CallCaptureProviderId>(['google_meet', 'zoom', 'webex'])
 const OAUTH_PROCESSED_PREFIX = 'call_capture_oauth_processed_'
 
@@ -34,7 +41,7 @@ function CallbackHandler() {
         error,
         errorDescription: searchParams.get('error_description'),
       })
-      router.replace(`/home/call-connect?error=${encodeURIComponent(error)}`)
+      router.replace(integrationsReturnQuery({ call_error: error }))
       return
     }
 
@@ -44,13 +51,13 @@ function CallbackHandler() {
         hasCode: Boolean(code),
         hasState: Boolean(state),
       })
-      router.replace('/home/call-connect?error=missing_code')
+      router.replace(integrationsReturnQuery({ call_error: 'missing_code' }))
       return
     }
 
     const dedupeKey = `${OAUTH_PROCESSED_PREFIX}${state}`
     if (sessionStorage.getItem(dedupeKey) || startedRef.current) {
-      router.replace(`/home/call-connect?connected=${provider}`)
+      router.replace(integrationsReturnQuery({ call_connected: provider }))
       return
     }
     startedRef.current = true
@@ -62,7 +69,7 @@ function CallbackHandler() {
       const token = await getToken()
       if (!token) {
         sessionStorage.removeItem(dedupeKey)
-        router.replace('/home/call-connect?error=auth_required')
+        router.replace(integrationsReturnQuery({ call_error: 'auth_required' }))
         return
       }
 
@@ -70,7 +77,7 @@ function CallbackHandler() {
       try {
         await completeCallCaptureOAuth(provider, code, state, { token })
         console.log('[call-capture] oauth connected', { provider })
-        router.replace(`/home/call-connect?connected=${provider}`)
+        router.replace(integrationsReturnQuery({ call_connected: provider }))
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Could not finish linking'
         if (message.includes('Invalid or expired OAuth state')) {
@@ -85,7 +92,7 @@ function CallbackHandler() {
               console.log('[call-capture] oauth already linked (duplicate callback)', {
                 provider,
               })
-              router.replace(`/home/call-connect?connected=${provider}`)
+              router.replace(integrationsReturnQuery({ call_connected: provider }))
               return
             }
           } catch {
@@ -94,7 +101,7 @@ function CallbackHandler() {
         }
         sessionStorage.removeItem(dedupeKey)
         console.error('[call-capture] oauth callback failed', { provider, state, error: e })
-        router.replace(`/home/call-connect?error=${encodeURIComponent(message)}`)
+        router.replace(integrationsReturnQuery({ call_error: message }))
       }
     })()
   }, [router, searchParams, providerParam, getToken])

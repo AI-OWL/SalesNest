@@ -58,6 +58,8 @@ export type IntegrationsSectionItem = {
   /** Opens CRM-specific connection guide (replaces generic help link). */
   onLearnMore?: () => void
   extra?: React.ReactNode
+  /** Overrides default disconnected placeholder copy in the tile body. */
+  emptyHint?: string
 }
 
 export type IntegrationsSectionProps = {
@@ -242,7 +244,11 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
             </div>
           ) : (
             <p className={cn('text-[12px] leading-snug italic', DNA_CARD_MUTED)}>
-              {isSoon ? 'On the roadmap.' : isDisconnected ? 'Connect to pull deals into Company DNA.' : 'Details saved.'}
+              {isSoon
+                ? 'On the roadmap.'
+                : isDisconnected
+                  ? item.emptyHint ?? 'Connect to pull deals into Company DNA.'
+                  : 'Details saved.'}
             </p>
           )}
         </div>
@@ -348,7 +354,7 @@ function IntegrationGrid({
   className,
   compactTiles = false,
 }: {
-  label: string
+  label: string | null | undefined
   items: IntegrationsSectionItem[]
   id: string
   className?: string

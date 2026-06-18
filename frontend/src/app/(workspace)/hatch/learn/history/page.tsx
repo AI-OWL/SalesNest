@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Clock,
   FileText,
@@ -25,6 +26,13 @@ import { cn } from '@/lib/utils';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { HATCH_LEARN_LIST_PANEL_CLASS } from '@/components/hatch/hatchUiTokens';
+import { CallCoachingReviewsPanel } from '@/features/call-capture/components/CallCoachingReviewsPanel';
+import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels';
+import {
+  HatchHistoryTabBar,
+  parseHatchHistoryView,
+  type HatchHistoryViewId,
+} from '@/features/hatch/HatchHistoryTabBar';
 
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
 const LINE = 'border-[color:var(--line)]';
@@ -149,7 +157,21 @@ function SortBtn({
 }
 
 /* ── PAGE ── */
-export default function HatchLearnHistoryPage() {
+function HatchLearnHistoryPageInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeView = parseHatchHistoryView(searchParams.get('view'));
+
+  const switchView = useCallback(
+    (view: HatchHistoryViewId) => {
+      router.replace(
+        view === 'calls' ? '/hatch/learn/history?view=calls' : '/hatch/learn/history',
+        { scroll: false },
+      );
+    },
+    [router],
+  );
+
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -165,6 +187,7 @@ export default function HatchLearnHistoryPage() {
   const tableBodyMinPx = pageSize * rowMinH;
 
   useEffect(() => {
+    if (activeView !== 'practice') return;
     (async () => {
       setLoading(true);
       setPageError(null);
@@ -186,7 +209,7 @@ export default function HatchLearnHistoryPage() {
       setSessions(mapped);
       setLoading(false);
     })();
-  }, []);
+  }, [activeView]);
 
   const scored = sessions.filter((s) => s.score != null);
   const avgScore = scored.length
@@ -294,6 +317,44 @@ export default function HatchLearnHistoryPage() {
 
   useEffect(() => { setCurrentPage(1); }, [query, scoreBand, dateRange, feedbackOnly]);
 
+  const historyHeader = activeView === 'calls'
+    ? {
+        overline: 'History',
+        title: CALL_CAPTURE_REVIEW.navLabel,
+        description: CALL_CAPTURE_REVIEW.pageSubtitle,
+      }
+    : {
+        overline: 'Training Hub',
+        title: 'Practice history',
+        description: 'Scores, transcripts, and coaching for every voice session you’ve logged.',
+      };
+
+  if (activeView === 'calls') {
+    return (
+      <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
+        <div className="sn-dashboard-readable w-full space-y-8">
+          <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                {historyHeader.overline}
+              </p>
+              <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                {historyHeader.title}
+              </h1>
+              <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
+                {historyHeader.description}
+              </p>
+            </div>
+          </header>
+
+          <HatchHistoryTabBar active={activeView} onChange={switchView} />
+
+          <CallCoachingReviewsPanel embedded />
+        </div>
+      </HatchLearnDashboardShell>
+    );
+  }
+
   if (loading)
     return (
       <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
@@ -312,12 +373,14 @@ export default function HatchLearnHistoryPage() {
 
         <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Training Hub</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+              {historyHeader.overline}
+            </p>
             <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-              Practice history
+              {historyHeader.title}
             </h1>
             <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-              Scores, transcripts, and coaching for every voice session you’ve logged.
+              {historyHeader.description}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <Link
@@ -356,6 +419,8 @@ export default function HatchLearnHistoryPage() {
             </span>
           </div>
         </header>
+
+        <HatchHistoryTabBar active={activeView} onChange={switchView} />
 
         {sessions.length > 0 ? (
         <section aria-label="Summary metrics">
@@ -764,5 +829,19 @@ export default function HatchLearnHistoryPage() {
         ) : null}
       </div>
     </HatchLearnDashboardShell>
+  );
+}
+
+export default function HatchLearnHistoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
+          <HatchLearnHistorySkeleton />
+        </HatchLearnDashboardShell>
+      }
+    >
+      <HatchLearnHistoryPageInner />
+    </Suspense>
   );
 }

@@ -8,7 +8,6 @@ import {
   Bot,
   Bell,
   Palette,
-  Plug,
 } from 'lucide-react';
 
 export type TabId =
@@ -60,18 +59,8 @@ export const MOBILE_SETTINGS_TABS: { id: TabId; label: string }[] = SETTINGS_MEN
       .map((r) => ({ id: r.id, label: r.label }))
 );
 
-/** Workspace tools page — connect, disconnect, and reconnect Gmail, Slack, etc. */
-export const SALES_REP_CONNECTED_APPS_PATH = '/settings/integrations';
-
-export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [
-  {
-    kind: 'link',
-    href: SALES_REP_CONNECTED_APPS_PATH,
-    label: 'Connected apps',
-    icon: Plug,
-    trailing: 'chevron',
-  },
-];
+/** Legacy redirect target — same as Integrations page for sales reps. */
+export const SALES_REP_INTEGRATIONS_PATH = '/settings/integrations';
 
 /** Settings tabs hidden for sales reps (team-only or admin-style preferences). */
 export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = [
@@ -95,7 +84,7 @@ export function filterSettingsMenuSectionsForRole(
   sections: SettingsMenuSection[],
   role: string | null | undefined,
 ): SettingsMenuSection[] {
-  const filtered = sections
+  return sections
     .map((section) => ({
       ...section,
       rows: section.rows.filter(
@@ -103,19 +92,6 @@ export function filterSettingsMenuSectionsForRole(
       ),
     }))
     .filter((section) => section.rows.length > 0);
-
-  if (role !== 'salesrep' || filtered.length === 0) {
-    return filtered;
-  }
-
-  const [first, ...rest] = filtered;
-  return [
-    {
-      ...first,
-      rows: [...first.rows, ...SALES_REP_SETTINGS_LINKS],
-    },
-    ...rest,
-  ];
 }
 
 /** Tabs addressable via `?tab=` (includes items not listed in the settings sidebar). */

@@ -157,7 +157,7 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
   )
 }
 
-export function CallCoachingReviewsPanel() {
+export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: boolean }) {
   const { getToken, role } = useAuthStore()
   const isAdmin = role === 'admin'
   const [sessions, setSessions] = useState<UnifiedSession[]>([])
@@ -247,8 +247,14 @@ export function CallCoachingReviewsPanel() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]">
-      <CallCoachingReviewsIntro readyCount={readySessions.length} isAdmin={isAdmin} />
+    <div
+      className={cn(
+        embedded
+          ? 'space-y-6'
+          : 'mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]',
+      )}
+    >
+      {!embedded ? <CallCoachingReviewsIntro readyCount={readySessions.length} isAdmin={isAdmin} /> : null}
 
       <CallCoachingStatsStrip
         readyCount={readySessions.length}

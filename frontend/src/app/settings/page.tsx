@@ -1,14 +1,13 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   SETTINGS_MENU_SECTIONS,
   MOBILE_SETTINGS_TABS,
-  SALES_REP_CONNECTED_APPS_PATH,
   isSettingsTabVisibleForRole,
   normalizeSettingsTabQuery,
+  SALES_REP_INTEGRATIONS_PATH,
   type TabId,
 } from '@/components/settings/settings-menu-config';
 import {
@@ -50,7 +49,7 @@ import {
   Check, X, Loader2,
   Send, Link2, Copy, XCircle, MoreHorizontal, Crown, AlertTriangle,
   Eye, EyeOff, Trash2, UserPlus, Search, RefreshCw,
-  BarChart2, Plug, ChevronRight,
+  BarChart2,
 } from 'lucide-react';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -1541,7 +1540,7 @@ function SettingsContent() {
   const isSalesRep = role === 'salesrep';
   const settingsEyebrow = isSalesRep ? 'Learner' : 'Account';
   const settingsSubtitle = isSalesRep
-    ? 'Manage your profile, connected apps, and notifications'
+    ? 'Manage your profile and notifications'
     : 'Manage your account, team, and preferences';
   const visibleTabs = useMemo(() => getVisibleSettingsTabs(isSalesRep), [isSalesRep]);
   const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(isSalesRep), [isSalesRep]);
@@ -1564,7 +1563,7 @@ function SettingsContent() {
     }
     if (searchTab === 'integrations') {
       router.replace(
-        isSalesRep ? SALES_REP_CONNECTED_APPS_PATH : '/settings?tab=profile',
+        isSalesRep ? SALES_REP_INTEGRATIONS_PATH : '/settings?tab=profile',
         { scroll: false },
       );
     }
@@ -1636,16 +1635,6 @@ function SettingsContent() {
         {/* Desktop: full horizontal tab bar */}
         <div className="hidden shrink-0 flex-wrap items-center gap-2 md:flex">
           <TabNav currentTab={effectiveTab} onSelect={setTab} tabs={visibleTabs} />
-          {isSalesRep ? (
-            <Link
-              href={SALES_REP_CONNECTED_APPS_PATH}
-              className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-            >
-              <Plug className="size-3.5 shrink-0" aria-hidden />
-              Connected apps
-              <ChevronRight className="size-3.5 shrink-0 opacity-60" aria-hidden />
-            </Link>
-          ) : null}
         </div>
 
         {/* Mobile: compact select */}
@@ -1660,18 +1649,6 @@ function SettingsContent() {
               ))}
             </SelectContent>
           </Select>
-          {isSalesRep ? (
-            <Link
-              href={SALES_REP_CONNECTED_APPS_PATH}
-              className="mt-2 flex h-10 w-full items-center justify-between rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Plug className="size-4 text-[color:var(--blue)]" aria-hidden />
-                Connected apps
-              </span>
-              <ChevronRight className="size-4 text-[color:var(--t3)]" aria-hidden />
-            </Link>
-          ) : null}
         </div>
 
         {/* ── Divider ──────────────────────────────────────────────── */}

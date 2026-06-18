@@ -46,7 +46,7 @@ export function RepConnectReminderDialog({
         <DialogHeader>
           <DialogTitle>Send connection reminder</DialogTitle>
           <DialogDescription className="text-[color:var(--t2)]">
-            Review the message below. The rep will receive it in their inbox with a link to Connected apps.
+            Review the message below. The rep will receive it in their inbox with a link to Integrations.
           </DialogDescription>
         </DialogHeader>
 

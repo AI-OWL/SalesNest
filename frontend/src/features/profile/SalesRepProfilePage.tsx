@@ -36,8 +36,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
-import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
-
 const SURFACE = ENTERPRISE_SURFACE_PANEL;
 
 const KPI_TILE = cn(
@@ -221,9 +219,6 @@ export function SalesRepProfilePage() {
                   </Link>
                   <Link href="/settings" className={NAV_LINK_GHOST}>
                     Settings
-                  </Link>
-                  <Link href={SALES_REP_CONNECTED_APPS_PATH} className={NAV_LINK_GHOST}>
-                    Connected apps
                   </Link>
                 </div>
               </div>

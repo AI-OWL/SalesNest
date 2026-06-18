@@ -2,11 +2,10 @@
 
 import { useState, forwardRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, LogOut, Settings, User, Plug } from 'lucide-react';
+import { Bell, LogOut, Settings, User } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsModalStore } from '@/store/settingsModalStore';
-import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { cn } from '@/lib/utils';
 
 export interface AccountSettingsSectionProps {
@@ -167,19 +166,6 @@ export function AccountSettingsSection(props: AccountSettingsSectionProps) {
         <Settings className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         <span className="flex-1 truncate">Settings</span>
       </button>
-      {isSalesRep ? (
-        <button
-          type="button"
-          className={compactRowClass()}
-          onClick={() => {
-            close();
-            router.push(SALES_REP_CONNECTED_APPS_PATH, { scroll: false });
-          }}
-        >
-          <Plug className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
-          <span className="flex-1 truncate">Connected apps</span>
-        </button>
-      ) : null}
       <button
         type="button"
         className={compactRowClass()}

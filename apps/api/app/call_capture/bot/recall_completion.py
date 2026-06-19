@@ -18,6 +18,8 @@ from app.call_capture.sessions.state_machine import (
 
 logger = logging.getLogger(__name__)
 
+_NO_TRANSCRIPT_SUMMARY = "No transcript captured."
+
 
 class RecallCompletionService:
     def __init__(self):
@@ -38,7 +40,7 @@ class RecallCompletionService:
         if row.state == PENDING_REP_REVIEW and row.ai_analysis:
             summary = str((row.ai_analysis or {}).get("summary") or "")
             has_transcript = bool(row.raw_transcript or row.corrected_transcript)
-            if has_transcript and summary and summary != "No transcript captured.":
+            if has_transcript and summary and summary != _NO_TRANSCRIPT_SUMMARY:
                 return {"status": "ready", "session_state": row.state}
             # Retry when insights were generated without a transcript.
 
@@ -61,13 +63,35 @@ class RecallCompletionService:
             }
 
         if not self.adapter.bot_is_done(bot):
+            session_state = row.state
+            if self.adapter.bot_has_left_call(bot) and row.state == LIVE:
+                updated = self.sessions.mark_processing(session_id)
+                session_state = updated.state if updated else PROCESSING
             return {
                 "status": "waiting",
-                "session_state": row.state,
+                "session_state": session_state,
                 "bot_status": self.adapter.bot_status_code(bot),
             }
 
+        failure_message = self.adapter.bot_failure_message(bot)
+        if failure_message and not self.adapter.bot_has_recording(bot):
+            return await self._complete_capture_failure(
+                session_id,
+                row=row,
+                message=failure_message,
+                sub_code=self.adapter.bot_call_ended_sub_code(bot),
+            )
+
         chunks = await self.adapter.fetch_transcript_chunks(bid, bot=bot)
+        if not chunks and self.adapter.transcript_is_pending(bot):
+            if row.state == LIVE:
+                self.sessions.mark_processing(session_id)
+            return {
+                "status": "waiting",
+                "session_state": PROCESSING,
+                "bot_status": "transcript_processing",
+            }
+
         if chunks:
             if row.state in (PENDING_REP_REVIEW, LIVE) and not (row.raw_transcript or []):
                 self.sessions.reset_for_recall_retry(session_id)
@@ -102,6 +126,38 @@ class RecallCompletionService:
             }
         return {"status": "ready", "session_state": state}
 
+    async def _complete_capture_failure(
+        self,
+        session_id: UUID,
+        *,
+        row,
+        message: str,
+        sub_code: Optional[str],
+    ) -> Dict[str, Any]:
+        existing_summary = str((row.ai_analysis or {}).get("summary") or "")
+        if row.state == PENDING_REP_REVIEW and existing_summary and existing_summary != _NO_TRANSCRIPT_SUMMARY:
+            return {"status": "ready", "session_state": row.state}
+
+        analysis = {
+            "headline": "Call not captured",
+            "summary": message,
+            "overall_score": 0,
+            "capture_failure": sub_code,
+        }
+        self.sessions.complete_processing(
+            session_id,
+            corrected_transcript=[],
+            transcript_corrections=[],
+            ai_analysis=analysis,
+            tactical_corrections=[],
+        )
+        logger.info(
+            "recall finalize: capture failure session=%s sub_code=%s",
+            session_id,
+            sub_code,
+        )
+        return {"status": "ready", "session_state": PENDING_REP_REVIEW}
+
     async def sync_rep_sessions(self, sales_rep_id: UUID) -> Dict[str, Any]:
         await self._resolve_orphan_live_sessions(sales_rep_id)
 
@@ -114,9 +170,12 @@ class RecallCompletionService:
         for row in rows:
             if not row.recall_bot_id:
                 continue
-            if row.state == PENDING_REP_REVIEW and row.raw_transcript:
+            if row.state == PENDING_REP_REVIEW and row.ai_analysis:
                 summary = str((row.ai_analysis or {}).get("summary") or "")
-                if summary and summary != "No transcript captured.":
+                has_transcript = bool(row.raw_transcript or row.corrected_transcript)
+                if has_transcript and summary and summary != _NO_TRANSCRIPT_SUMMARY:
+                    continue
+                if not has_transcript and summary and summary != _NO_TRANSCRIPT_SUMMARY:
                     continue
             result = await self.finalize_session_from_recall(row.id)
             results.append({"session_id": str(row.id), **result})
@@ -176,8 +235,16 @@ class RecallCompletionService:
         except ValueError:
             return {"status": "ignored", "reason": "invalid_session_id"}
 
-        if parsed.get("event") != "bot.done":
-            return {"status": "ignored", "event": parsed.get("event")}
+        event = parsed.get("event")
+        if event == "bot.call_ended":
+            updated = self.sessions.mark_processing(session_id)
+            return {
+                "status": "waiting",
+                "session_state": updated.state if updated else PROCESSING,
+            }
+
+        if event != "bot.done":
+            return {"status": "ignored", "event": event}
 
         return await self.finalize_session_from_recall(
             session_id,

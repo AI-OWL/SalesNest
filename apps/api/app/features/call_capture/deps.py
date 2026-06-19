@@ -45,3 +45,17 @@ async def require_session_owner(
     if row.sales_rep_id != auth.user_id:
         raise HTTPException(status_code=403, detail="Rep-only endpoint")
     return auth, row
+
+
+async def require_session_admin(
+    session_id: UUID,
+    auth: AuthContext = Depends(require_org()),
+) -> tuple[AuthContext, object]:
+    if not auth.is_admin:
+        raise HTTPException(status_code=403, detail="Admin-only endpoint")
+    row = _repo.get(session_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if not auth.org_id or row.organization_id != auth.org_id:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    return auth, row

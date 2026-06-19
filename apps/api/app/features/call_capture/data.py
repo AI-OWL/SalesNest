@@ -175,7 +175,7 @@ class CallCaptureData:
         provider: str,
     ) -> Optional[CallCaptureConnection]:
         with get_db_session() as db:
-            return (
+            row = (
                 db.query(CallCaptureConnection)
                 .filter(
                     CallCaptureConnection.organization_id == organization_id,
@@ -184,6 +184,36 @@ class CallCaptureData:
                 )
                 .first()
             )
+            if row is not None:
+                db.expunge(row)
+            return row
+
+    def load_connection_credentials(
+        self,
+        *,
+        organization_id: UUID,
+        profile_id: UUID,
+        provider: str,
+    ) -> Optional[ConnectorCredentials]:
+        """Load OAuth credentials while the ORM row is still session-bound."""
+        with get_db_session() as db:
+            row = (
+                db.query(CallCaptureConnection)
+                .filter(
+                    CallCaptureConnection.organization_id == organization_id,
+                    CallCaptureConnection.profile_id == profile_id,
+                    CallCaptureConnection.provider == provider,
+                )
+                .first()
+            )
+            if not row or row.status != "connected" or not row.credentials_encrypted:
+                return None
+            try:
+                raw = decrypt_credentials(row.credentials_encrypted)
+                return ConnectorCredentials.model_validate(raw)
+            except Exception:
+                logger.exception("Failed to decrypt call capture credentials")
+                return None
 
     def upsert_oauth_connection(
         self,
@@ -321,6 +351,7 @@ class CallCaptureData:
                     cfg.get("twilio_phone_number") or cfg.get("phone_number") or ""
                 ).strip()
                 if stored and stored.replace(" ", "") == normalized:
+                    db.expunge(row)
                     return row
             return None
 

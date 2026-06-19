@@ -9,6 +9,10 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent'
 import { CallCoachingReviewsPanel } from '@/features/call-capture/components/CallCoachingReviewsPanel'
 import {
+  CallCaptureIntegrationsHeaderAction,
+  WorkspaceIntegrationsHeaderAction,
+} from '@/features/call-capture/components/CallCoachingHeaderActions'
+import {
   CallInsightsTabBar,
   parseCallInsightsTab,
   type CallInsightsTabId,
@@ -46,8 +50,9 @@ function CallCoachingPageInner() {
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
       <PageHeader
-        className="border-b border-[color:var(--line)] bg-transparent"
+        className="bg-transparent"
         relaxedTitleSpacing
+        bottomBorder={false}
         overline={CALL_CAPTURE_REVIEW.pageOverline}
         title={
           isConnectionsTab ? CALL_CAPTURE_REVIEW.pageTitleConnections : CALL_CAPTURE_REVIEW.pageTitle
@@ -57,20 +62,27 @@ function CallCoachingPageInner() {
             ? CALL_CAPTURE_REVIEW.pageSubtitleConnections
             : CALL_CAPTURE_REVIEW.pageSubtitle
         }
+        actions={
+          isConnectionsTab ? (
+            <WorkspaceIntegrationsHeaderAction />
+          ) : (
+            <CallCaptureIntegrationsHeaderAction />
+          )
+        }
       />
 
       {isAdmin ? (
-        <div className="mx-auto w-full max-w-[1400px] border-b border-[color:var(--line)] px-7 pb-3 pt-1">
+        <div className="mx-auto w-full max-w-[1400px] px-7 pt-2">
           <CallInsightsTabBar active={activeTab} onChange={switchTab} />
         </div>
       ) : null}
 
-      <div className={cn(activeTab !== 'reviews' && 'hidden', 'pt-2')} aria-hidden={activeTab !== 'reviews'}>
+      <div className={cn(activeTab !== 'reviews' && 'hidden', 'pt-6')} aria-hidden={activeTab !== 'reviews'}>
         <CallCoachingReviewsPanel />
       </div>
 
       {isAdmin ? (
-        <div className={cn(activeTab !== 'connections' && 'hidden', 'pt-2')} aria-hidden={activeTab !== 'connections'}>
+        <div className={cn(activeTab !== 'connections' && 'hidden', 'pt-6')} aria-hidden={activeTab !== 'connections'}>
           <TeamConnectionsTabContent variant="embedded" />
         </div>
       ) : null}

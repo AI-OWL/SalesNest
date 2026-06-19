@@ -269,3 +269,61 @@ class UnifiedSessionRepository:
             if row:
                 row.recall_bot_id = bot_id
                 row.updated_at = datetime.now(timezone.utc)
+
+    def mark_rep_viewed(self, session_id: UUID, *, sales_rep_id: UUID) -> Optional[UnifiedSession]:
+        with get_db_session() as db:
+            row = db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
+            if not row or row.sales_rep_id != sales_rep_id:
+                return None
+            if row.rep_viewed_at is None:
+                row.rep_viewed_at = datetime.now(timezone.utc)
+                row.updated_at = datetime.now(timezone.utc)
+            return self._detach(db, row)
+
+    def update_manager_review(
+        self,
+        session_id: UUID,
+        *,
+        organization_id: UUID,
+        flagged_for_1on1: Optional[bool] = None,
+        manager_score: Optional[int] = None,
+        manager_coaching_notes: Optional[str] = None,
+        clear_manager_score: bool = False,
+    ) -> Optional[UnifiedSession]:
+        with get_db_session() as db:
+            row = db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
+            if not row or row.organization_id != organization_id:
+                return None
+            if flagged_for_1on1 is not None:
+                row.flagged_for_1on1 = flagged_for_1on1
+            if clear_manager_score:
+                row.manager_score = None
+            elif manager_score is not None:
+                row.manager_score = max(0, min(100, int(manager_score)))
+            if manager_coaching_notes is not None:
+                row.manager_coaching_notes = manager_coaching_notes
+            row.updated_at = datetime.now(timezone.utc)
+            return self._detach(db, row)
+
+    def list_for_org_since(
+        self,
+        *,
+        organization_id: UUID,
+        since: datetime,
+        limit: int = 500,
+    ) -> List[UnifiedSession]:
+        with get_db_session() as db:
+            q = (
+                db.query(UnifiedSession)
+                .filter(
+                    UnifiedSession.organization_id == organization_id,
+                    UnifiedSession.started_at >= since,
+                    UnifiedSession.ai_analysis.isnot(None),
+                )
+                .order_by(
+                    UnifiedSession.started_at.desc().nullslast(),
+                    UnifiedSession.created_at.desc(),
+                )
+                .limit(limit)
+            )
+            return self._detach_all(db, q.all())

@@ -70,3 +70,26 @@ class ProvisionConnectionRequest(BaseModel):
 
 class UpdateConnectionSettingsRequest(BaseModel):
     auto_join_google_meet: Optional[bool] = None
+
+
+class UpcomingCalendarMeetingItem(BaseModel):
+    event_id: str
+    title: str
+    start_at: str
+    end_at: str
+    status: str
+    meet_url: Optional[str] = None
+    html_link: Optional[str] = None
+    organizer_email: Optional[str] = None
+    location: Optional[str] = None
+    has_conflict: bool = False
+    conflicting_event_ids: List[str] = Field(default_factory=list)
+
+
+class UpcomingCalendarMeetingsResponse(BaseModel):
+    connected: bool
+    source: Optional[str] = None
+    days: int
+    synced_at: str
+    meetings: List[UpcomingCalendarMeetingItem]
+    message: Optional[str] = None

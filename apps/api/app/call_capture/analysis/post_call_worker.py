@@ -35,9 +35,16 @@ class PostCallWorker:
 
         raw = list(row.raw_transcript or [])
 
+        rep_name: str | None = None
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == row.sales_rep_id).first()
+            if profile and profile.full_name:
+                rep_name = str(profile.full_name).strip()
+
         try:
-            corrected, corrections = await correct_transcript(raw)
-            analysis, tactical = await analyze_for_rep(corrected)
+            corrected, corrections = await correct_transcript(raw, rep_name=rep_name)
+            analysis, tactical = await analyze_for_rep(corrected, rep_name=rep_name)
+            tactical = tactical or list(analysis.pop("_tactical_corrections", []) or [])
             updated = self.sessions.complete_processing(
                 session_id,
                 corrected_transcript=corrected,

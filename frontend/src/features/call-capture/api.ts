@@ -119,6 +119,36 @@ export async function updateCallCaptureSettings(
   }) as Promise<CallCaptureConnection>
 }
 
+export type UpcomingCalendarMeeting = {
+  event_id: string
+  title: string
+  start_at: string
+  end_at: string
+  status: string
+  meet_url?: string | null
+  html_link?: string | null
+  organizer_email?: string | null
+  location?: string | null
+  has_conflict: boolean
+  conflicting_event_ids: string[]
+}
+
+export type UpcomingCalendarMeetingsResponse = {
+  connected: boolean
+  source?: string | null
+  days: number
+  synced_at: string
+  meetings: UpcomingCalendarMeeting[]
+  message?: string | null
+}
+
+export async function fetchUpcomingCalendarMeetings(
+  { token }: RequestOpts,
+  days = 7,
+) {
+  return authFetch(`/calendar/upcoming?days=${days}`, token) as Promise<UpcomingCalendarMeetingsResponse>
+}
+
 export type LiveCallSession = {
   session_id: string
   gateway_session_key: string

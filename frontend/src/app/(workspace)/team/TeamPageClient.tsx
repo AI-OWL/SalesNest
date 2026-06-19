@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { UserPlus } from 'lucide-react';
@@ -11,7 +11,6 @@ import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
 import type { SessionTabId } from '@/components/sessions/sessionFilters';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import { TeamTabContent } from '@/features/team/TeamTabContent';
-import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent';
 import {
   TeamManagerTabBar,
   parseTeamManagerTab,
@@ -54,7 +53,6 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   const { role } = useAuthStore();
 
   const isManagerView = role !== 'salesrep' && role != null;
-  const isAdmin = role === 'admin';
 
   const [managerTab, setManagerTab] = useState<TeamManagerTabId>(() =>
     parseTeamManagerTab(searchParams.get('tab')),
@@ -66,31 +64,19 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
 
   const switchManagerTab = useCallback(
     (tab: TeamManagerTabId, repId?: string | null) => {
-      if (tab === 'connections' && !isAdmin) {
-        tab = 'team';
-      }
       setManagerTab(tab);
       if (tab === 'rankings' && repId) {
         setRankingsFocusUserId(repId);
         router.replace(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`, { scroll: false });
       } else if (tab === 'rankings') {
         router.replace('/team?tab=rankings', { scroll: false });
-      } else if (tab === 'connections') {
-        setRankingsFocusUserId(null);
-        router.replace('/team?tab=connections', { scroll: false });
       } else {
         setRankingsFocusUserId(null);
         router.replace('/team?tab=team', { scroll: false });
       }
     },
-    [router, isAdmin],
+    [router],
   );
-
-  useEffect(() => {
-    if (managerTab === 'connections' && !isAdmin) {
-      switchManagerTab('team');
-    }
-  }, [managerTab, isAdmin, switchManagerTab]);
 
   const handleViewRankings = useCallback(
     (userId: string) => {
@@ -106,29 +92,22 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     exportRef.current = fn;
   }, []);
 
-  const managerHeader = (() => {
-    if (managerTab === 'connections') {
-      return {
-        title: 'Workspace connections',
-        description:
-          'See which reps have linked Slack, Gmail, and other team tools. Send reminders to reps who still need to connect.',
-      };
-    }
-    if (managerTab === 'rankings') {
-      return {
-        title: 'Team & rankings',
-        description: 'See how everyone ranks on the practice board and open coaching insights.',
-      };
-    }
-    return {
-      title: 'Team & rankings',
-      description: 'Manage your roster, coach reps, and see how everyone ranks.',
-    };
-  })();
+  const managerHeader =
+    managerTab === 'rankings'
+      ? {
+          title: 'Team & rankings',
+          description: 'See how everyone ranks on the practice board and open coaching insights.',
+        }
+      : {
+          title: 'Team & rankings',
+          description: 'Manage your roster, coach reps, and see how everyone ranks.',
+        };
 
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
+            className="bg-transparent"
+            bottomBorder={false}
             overline="Team"
             title={isManagerView ? managerHeader.title : 'Practice sessions'}
             description={
@@ -167,31 +146,25 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
           />
 
           {isManagerView ? (
-            <div className="mx-auto w-full max-w-[1400px] px-7 pb-2 pt-1">
+            <div className="mx-auto w-full max-w-[1400px] px-7 pt-2">
               <TeamManagerTabBar
                 active={managerTab}
                 onChange={(tab) => switchManagerTab(tab)}
-                showConnectionsTab={isAdmin}
               />
             </div>
           ) : null}
 
           {isManagerView ? (
             <>
-              <div className={cn(managerTab !== 'team' && 'hidden')} aria-hidden={managerTab !== 'team'}>
+              <div className={cn(managerTab !== 'team' && 'hidden', 'pt-6')} aria-hidden={managerTab !== 'team'}>
                 <TeamTabContent onViewRankings={handleViewRankings} />
               </div>
-              <div className={cn(managerTab !== 'rankings' && 'hidden')} aria-hidden={managerTab !== 'rankings'}>
+              <div className={cn(managerTab !== 'rankings' && 'hidden', 'pt-6')} aria-hidden={managerTab !== 'rankings'}>
                 <RankingsTabContent
                   focusUserId={rankingsFocusUserId}
                   onFocusConsumed={() => setRankingsFocusUserId(null)}
                 />
               </div>
-              {isAdmin ? (
-                <div className={cn(managerTab !== 'connections' && 'hidden')} aria-hidden={managerTab !== 'connections'}>
-                  <TeamConnectionsTabContent />
-                </div>
-              ) : null}
             </>
           ) : (
             <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-10 pt-2">

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-/** Legacy route — manage is a tab on `/team`. */
+/** Legacy route — workspace connections live under Call coaching. */
 export default function TeamManageRedirectPage() {
-  redirect('/team?tab=connections');
+  redirect('/home/call-insights?tab=connections');
 }

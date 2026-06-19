@@ -177,6 +177,10 @@ class UnifiedSession(Base):
     ended_at = Column(DateTime(timezone=True), nullable=True)
     released_at = Column(DateTime(timezone=True), nullable=True)
     released_by = Column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"))
+    rep_viewed_at = Column(DateTime(timezone=True), nullable=True)
+    flagged_for_1on1 = Column(Boolean, nullable=False, default=False)
+    manager_score = Column(Integer, nullable=True)
+    manager_coaching_notes = Column(Text, nullable=True)
     processing_error = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(

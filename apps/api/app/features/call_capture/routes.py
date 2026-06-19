@@ -17,6 +17,7 @@ from .dto import (
     OAuthCallbackRequest,
     OAuthURLResponse,
     ProvisionConnectionRequest,
+    UpcomingCalendarMeetingsResponse,
     UpdateConnectionSettingsRequest,
 )
 from .engine import CallCaptureEngine
@@ -146,6 +147,21 @@ async def update_connection_settings(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@router.get("/calendar/upcoming", response_model=UpcomingCalendarMeetingsResponse)
+async def list_upcoming_calendar_meetings(
+    days: int = 7,
+    auth: AuthContext = Depends(require_org()),
+):
+    from app.call_capture.calendar.upcoming_events import list_upcoming_meetings
+
+    result = await list_upcoming_meetings(
+        organization_id=auth.org_id,
+        profile_id=auth.user_id,
+        days=days,
+    )
+    return UpcomingCalendarMeetingsResponse(**result)
 
 
 @router.get("/calls", response_model=CapturedCallListResponse)

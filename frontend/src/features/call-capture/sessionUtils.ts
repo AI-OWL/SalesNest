@@ -1,4 +1,5 @@
 import type { CallCaptureProviderId } from '@/features/call-capture/api'
+import { normalizeCoachingScore } from '@/features/call-capture/callCoachingAnalysis'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 
 /** Bot may join ~1 min before meeting start — hide until we're close to go-time. */
@@ -107,14 +108,14 @@ export function callDurationLabel(session: UnifiedSession): string | null {
 }
 
 export function callCoachingScore(session: UnifiedSession): number | null {
-  const score = session.ai_analysis?.overall_score
-  if (typeof score !== 'number' || Number.isNaN(score)) return null
-  return Math.round(score)
+  return normalizeCoachingScore(session.ai_analysis?.overall_score)
 }
 
 export function callCoachingSummaryPreview(session: UnifiedSession, maxLen = 120): string | null {
+  const headline = session.ai_analysis?.headline?.trim()
   const summary = session.ai_analysis?.summary?.trim()
-  if (!summary) return null
-  if (summary.length <= maxLen) return summary
-  return `${summary.slice(0, maxLen).trimEnd()}…`
+  const text = headline || summary
+  if (!text) return null
+  if (text.length <= maxLen) return text
+  return `${text.slice(0, maxLen).trimEnd()}…`
 }

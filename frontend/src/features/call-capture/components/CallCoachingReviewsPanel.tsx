@@ -21,7 +21,6 @@ import {
   teamTableDataRowClass,
   useTeamTablePagination,
 } from '@/features/team/TeamTablePanel'
-import { CallCoachingReviewsIntro } from '@/features/call-capture/components/CallCoachingReviewsIntro'
 import { CallCoachingStatsStrip } from '@/features/call-capture/components/CallCoachingStatsStrip'
 import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
 import { syncMyRecallCalls } from '@/features/call-capture/api'
@@ -254,8 +253,6 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
           : 'mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]',
       )}
     >
-      {!embedded ? <CallCoachingReviewsIntro readyCount={readySessions.length} isAdmin={isAdmin} /> : null}
-
       <CallCoachingStatsStrip
         readyCount={readySessions.length}
         activeCount={activeSessions.length}

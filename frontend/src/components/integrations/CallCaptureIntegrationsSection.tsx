@@ -15,6 +15,7 @@ import {
   type CallCaptureProviderId,
 } from '@/features/call-capture/api'
 import { ManageCallCaptureModal } from '@/features/call-capture/components/ManageCallCaptureModal'
+import { UpcomingMeetingsPanel } from '@/features/call-capture/components/UpcomingMeetingsPanel'
 import { CALL_CAPTURE_LINK, FRIENDLY_PROVIDER_COPY } from '@/features/call-capture/labels'
 import { INTEGRATIONS_TAB_GRID_CLASS } from '@/components/integrations/integrationsLayoutTokens'
 import { callCaptureProviderMeta } from '@/features/call-capture/providerMeta'
@@ -57,6 +58,7 @@ export function CallCaptureIntegrationsSection({
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [manageProviderId, setManageProviderId] = useState<CallCaptureProviderId | null>(null)
+  const [calendarRefreshKey, setCalendarRefreshKey] = useState(0)
 
   const connectionByProvider = useMemo(() => {
     const map = new Map<string, CallCaptureConnection>()
@@ -149,12 +151,17 @@ export function CallCaptureIntegrationsSection({
       setError(null)
       try {
         await onReload()
+        if (provider === 'google_meet') {
+          setCalendarRefreshKey((k) => k + 1)
+        }
       } finally {
         setBusyId(null)
       }
     },
     [onReload],
   )
+
+  const hasGoogleMeetLinked = connectionByProvider.get('google_meet')?.status === 'connected'
 
   const openManage = useCallback((providerId: CallCaptureProviderId) => {
     setManageProviderId(providerId)
@@ -275,11 +282,13 @@ export function CallCaptureIntegrationsSection({
         className={embedded ? 'pb-6 pt-0' : 'border-t border-[color:var(--line)] pt-2 pb-6'}
         belowGrid={
           <div className="space-y-4">
+            <UpcomingMeetingsPanel refreshKey={calendarRefreshKey} className="mx-7" />
             <ScheduleMeetingBot variant="integrations" />
-            <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
-              Open Settings on a connected provider to turn on calendar auto-join, or paste a link below for
-              one-off meetings. Call notes are stored securely and only shared when you release insights to
-              your manager.
+            <p className="mx-7 text-[11px] leading-relaxed text-[color:var(--t3)]">
+              {hasGoogleMeetLinked
+                ? 'Upcoming meetings refresh when you sync Google Calendar or tap Refresh above. Enable auto-join in Google Meet settings to send the bot automatically.'
+                : 'Connect Google Meet or Google Calendar to see upcoming meetings. Paste a link below for one-off capture.'}{' '}
+              Call notes are stored securely and only shared when you release insights to your manager.
             </p>
           </div>
         }

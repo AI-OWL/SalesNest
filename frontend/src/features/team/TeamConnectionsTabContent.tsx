@@ -27,7 +27,6 @@ import { useAuthStore } from '@/store/authStore'
 import { useToast, Toast } from '@/app/settings/settings-sections'
 import { Button } from '@/components/ui/button'
 import { RepConnectReminderDialog } from '@/features/team/RepConnectReminderDialog'
-import { CallCoachingConnectionsIntro } from '@/features/call-capture/components/CallCoachingConnectionsIntro'
 import {
   getRepWorkspaceConnectDraft,
   notifyRepWorkspaceConnect,
@@ -223,12 +222,6 @@ export function TeamConnectionsTabContent({ variant = 'team' }: { variant?: 'tea
         variant === 'embedded' ? 'pt-0' : 'pt-2',
       )}
     >
-      {variant === 'embedded' ? (
-        <CallCoachingConnectionsIntro
-          requiredToolCount={requiredToolCount}
-          gapsCount={gapsCount}
-        />
-      ) : null}
       <section aria-label="Connection overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <WorkspaceKpiStatisticCard
           title="Sales reps"
@@ -307,13 +300,6 @@ export function TeamConnectionsTabContent({ variant = 'team' }: { variant?: 'tea
             </div>
           ) : null}
         </div>
-        <Link
-          href="/settings/integrations"
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-[13px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-        >
-          <Plug className="size-4" aria-hidden />
-          Configure workspace tools
-        </Link>
       </div>
 
       {requiredProviders.length === 0 ? (

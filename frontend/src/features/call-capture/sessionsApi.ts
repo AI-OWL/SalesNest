@@ -2,6 +2,8 @@
  * Unified session API — rep review workspace.
  */
 
+import type { CallCoachingAnalysis } from '@/features/call-capture/callCoachingAnalysis'
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const BASE = `${API_BASE}/api/call-capture/sessions`
 
@@ -26,12 +28,7 @@ export type UnifiedSession = {
     start_ms?: number
     reason?: string
   }>
-  ai_analysis?: {
-    summary?: string
-    overall_score?: number
-    strengths?: string[]
-    improvements?: string[]
-  } | null
+  ai_analysis?: CallCoachingAnalysis | null
   tactical_corrections: Array<{
     passage: string
     issue: string
@@ -43,6 +40,10 @@ export type UnifiedSession = {
   started_at?: string | null
   ended_at?: string | null
   released_at?: string | null
+  rep_viewed_at?: string | null
+  flagged_for_1on1?: boolean
+  manager_score?: number | null
+  manager_coaching_notes?: string | null
 }
 
 type RequestOpts = { token: string }
@@ -84,4 +85,44 @@ export async function releaseSessionToAdmin(
     method: 'POST',
     body: JSON.stringify({ rep_feedback: repFeedback || null }),
   }) as Promise<UnifiedSession>
+}
+
+export type CoachingContext = {
+  team_dimensions: Array<{
+    key: string
+    label: string
+    rep_average: number | null
+    team_average: number | null
+  }>
+  team_session_count: number
+  rep_session_count: number
+}
+
+export type ManagerReviewPatch = {
+  flagged_for_1on1?: boolean
+  manager_score?: number | null
+  clear_manager_score?: boolean
+  manager_coaching_notes?: string
+}
+
+export async function updateManagerReview(
+  sessionId: string,
+  patch: ManagerReviewPatch,
+  { token }: RequestOpts,
+) {
+  return authFetch(`/${sessionId}/manager-review`, token, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  }) as Promise<UnifiedSession>
+}
+
+export async function getCoachingContext(sessionId: string, { token }: RequestOpts) {
+  return authFetch(`/${sessionId}/coaching-context`, token) as Promise<CoachingContext>
+}
+
+export async function listRepSessionsForAdmin(
+  salesRepId: string,
+  allSessions: UnifiedSession[],
+): Promise<UnifiedSession[]> {
+  return allSessions.filter((s) => s.sales_rep_id === salesRepId)
 }

@@ -57,6 +57,7 @@ export function WorkspaceToolsIntegrationsSection({
   const [syncModalOpen, setSyncModalOpen] = useState(false)
   const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
   const [syncResult, setSyncResult] = useState<WorkspaceSyncOutcome | null>(null)
+  const [calendarRefreshKey, setCalendarRefreshKey] = useState(0)
 
   const load = useCallback(async () => {
     const token = await getToken()
@@ -162,6 +163,9 @@ export function WorkspaceToolsIntegrationsSection({
                         await fetchConnections(token, { force: true, ownerId: user?.id })
                         setSyncModalProvider(p.id as WorkspaceProviderId)
                         setSyncResult(result)
+                        if (p.id === 'google_calendar') {
+                          setCalendarRefreshKey((k) => k + 1)
+                        }
                         setSyncModalOpen(true)
                       } finally {
                         setBusy(null)
@@ -280,6 +284,7 @@ export function WorkspaceToolsIntegrationsSection({
           onClose={() => setSyncModalOpen(false)}
           provider={syncModalProvider}
           result={syncResult}
+          calendarRefreshKey={calendarRefreshKey}
         />
       ) : null}
     </>

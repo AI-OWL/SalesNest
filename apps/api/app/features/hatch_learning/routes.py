@@ -92,6 +92,84 @@ async def get_enrollment(user=Depends(get_current_user)):
     return result
 
 
+# Access gate: reps are held out of the app until the org's training setup is ready.
+ORG_READINESS_DNA_PCT_MIN = 75
+
+
+@router.get("/org-readiness")
+async def get_org_training_readiness(auth: AuthContext = Depends(get_auth_context)):
+    """
+    Org training readiness for the rep access gate.
+
+    Training is "ready" when Company DNA health >= 75% AND at least one published
+    lesson/course exists. Admins/owners are never blocked. This endpoint FAILS OPEN:
+    any error or missing org returns ready/blocked=False so reps are never wrongly
+    locked out of the product.
+    """
+    is_admin = bool(getattr(auth, "is_admin", False))
+    try:
+        org_id = getattr(auth, "org_id", None)
+        if org_id is None:
+            return {
+                "dna_pct": 0,
+                "has_published_course": False,
+                "published_course_count": 0,
+                "ready": True,
+                "blocked": False,
+                "is_admin": is_admin,
+                "thresholds": {"dna_pct_min": ORG_READINESS_DNA_PCT_MIN},
+            }
+
+        dna_pct = 0
+        published_count = 0
+        with get_db_session() as db:
+            from app.models.company_dna import CompanyDna
+
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == org_id)
+                .first()
+            )
+            scores = getattr(dna, "health_scores", None) if dna else None
+            if isinstance(scores, dict):
+                try:
+                    dna_pct = int(round(float(scores.get("overall", 0) or 0)))
+                except (TypeError, ValueError):
+                    dna_pct = 0
+
+            published_count = (
+                db.query(HatchCourse)
+                .filter(
+                    HatchCourse.organization_id == org_id,
+                    HatchCourse.status == "published",
+                )
+                .count()
+            )
+
+        has_published_course = published_count > 0
+        ready = is_admin or (dna_pct >= ORG_READINESS_DNA_PCT_MIN and has_published_course)
+        return {
+            "dna_pct": dna_pct,
+            "has_published_course": has_published_course,
+            "published_course_count": published_count,
+            "ready": ready,
+            "blocked": (not is_admin) and (not ready),
+            "is_admin": is_admin,
+            "thresholds": {"dna_pct_min": ORG_READINESS_DNA_PCT_MIN},
+        }
+    except Exception:
+        logger.exception("org-readiness check failed; failing open")
+        return {
+            "dna_pct": 0,
+            "has_published_course": False,
+            "published_course_count": 0,
+            "ready": True,
+            "blocked": False,
+            "is_admin": is_admin,
+            "thresholds": {"dna_pct_min": ORG_READINESS_DNA_PCT_MIN},
+        }
+
+
 # --- Module ---
 
 

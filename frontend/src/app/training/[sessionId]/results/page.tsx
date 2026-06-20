@@ -438,7 +438,7 @@ function AISessionDebriefSection({
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 sm:p-5">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300/90">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300/90">
               <Sparkles className="h-4 w-4" aria-hidden />
               How you showed up (strengths)
             </h3>
@@ -459,7 +459,7 @@ function AISessionDebriefSection({
             )}
           </div>
           <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 sm:p-5">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-200/90">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-200/90">
               <Target className="h-4 w-4" aria-hidden />
               Patterns to evolve
             </h3>

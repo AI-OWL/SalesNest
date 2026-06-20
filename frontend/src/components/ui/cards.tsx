@@ -167,7 +167,7 @@ export default function MarqueeTestimonials({
       </div>
       <div className="flex flex-col gap-2">
         <MarqueeRow data={row1} speed={28} />
-        <MarqueeRow data={row2} reverse speed={30} />
+        <MarqueeRow data={row2} speed={30} />
       </div>
     </section>
   )

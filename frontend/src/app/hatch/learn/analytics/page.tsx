@@ -32,7 +32,7 @@ import {
   YAxis,
   ReferenceLine,
 } from 'recharts';
-import { SkillRadar, type SkillRadarData } from '@/components/analytics/SkillRadar';
+import { SkillRadar, capSkillScore, type SkillRadarData } from '@/components/analytics/SkillRadar';
 import { authFetch } from '@/lib/api/authFetch';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
@@ -830,7 +830,7 @@ export default function HatchLearnAnalyticsPage() {
     if (!current || !hasSkillData) return null;
     const rows = Object.entries(current)
       .filter(([k, v]) => typeof v === 'number' && !['calls_analyzed', 'computed_at'].includes(k))
-      .map(([key, value]) => ({ key, score: Number(value) }))
+      .map(([key, value]) => ({ key, score: capSkillScore(Number(value)) }))
       .sort((a, b) => b.score - a.score);
     const strengths = rows.slice(0, 3);
     const growth = [...rows].reverse().slice(0, 3).reverse();
@@ -1081,39 +1081,6 @@ export default function HatchLearnAnalyticsPage() {
                 </div>
               </section>
             )}
-
-            {/* ── Practice cadence + score signal (single story) ──────────── */}
-            <section aria-label="Practice cadence and score trend">
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className={cn(SURFACE, 'flex flex-col overflow-hidden px-5 pb-4 pt-6 sm:px-6')}>
-                  <div className="mb-4 flex shrink-0 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
-                      <CalendarDays className="size-[18px]" aria-hidden />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Practice rhythm</h2>
-                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">How often you ran simulations — consistency matters as much as peak scores.</p>
-                    </div>
-                  </div>
-                  <div className="relative min-h-0 flex-1 -mx-5 sm:-mx-6">
-                    <PracticeVolumeChart data={practiceVolume} timeframeLabel={timeframeLabel} />
-                  </div>
-                </div>
-
-                <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
-                  <div className="mb-4 flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-300">
-                      <BarChart3 className="size-[18px]" aria-hidden />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Score signal</h2>
-                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">Each bar is one call; the line smooths the last five so you see real improvement, not noise.</p>
-                    </div>
-                  </div>
-                  <ScoreTrendChart series={scoreTrend} />
-                </div>
-              </div>
-            </section>
 
             {/* ── Skill web + Skill analysis ────────────────────────────────── */}
             <section aria-label="Skill profile" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -1507,6 +1474,39 @@ export default function HatchLearnAnalyticsPage() {
                 </div>
               </DialogContent>
             </Dialog>
+
+            {/* ── Practice cadence + score signal (single story) ──────────── */}
+            <section aria-label="Practice cadence and score trend">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className={cn(SURFACE, 'flex flex-col overflow-hidden px-5 pb-4 pt-6 sm:px-6')}>
+                  <div className="mb-4 flex shrink-0 items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
+                      <CalendarDays className="size-[18px]" aria-hidden />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Practice rhythm</h2>
+                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">How often you ran simulations — consistency matters as much as peak scores.</p>
+                    </div>
+                  </div>
+                  <div className="relative min-h-0 flex-1 -mx-5 sm:-mx-6">
+                    <PracticeVolumeChart data={practiceVolume} timeframeLabel={timeframeLabel} />
+                  </div>
+                </div>
+
+                <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
+                  <div className="mb-4 flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-300">
+                      <BarChart3 className="size-[18px]" aria-hidden />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Score signal</h2>
+                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">Each bar is one call; the line smooths the last five so you see real improvement, not noise.</p>
+                    </div>
+                  </div>
+                  <ScoreTrendChart series={scoreTrend} />
+                </div>
+              </div>
+            </section>
 
           </div>{/* end sn-dashboard-readable */}
         </HatchLearnDashboardShell>

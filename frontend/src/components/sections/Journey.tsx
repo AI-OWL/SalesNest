@@ -57,7 +57,7 @@ const useCases = [
 ]
 
 const flow = [
-  { icon: BrainCircuit, title: 'Ingest', body: 'Upload docs, URLs, call notes, and CRM context into Company DNA.' },
+  { icon: BrainCircuit, title: 'Input', body: 'Upload docs, URLs, call notes, and CRM context into Company DNA.' },
   { icon: BookOpenCheck, title: 'Generate', body: 'Create role-specific onboarding, drills, quizzes, and roleplays.' },
   { icon: Mic2, title: 'Practice', body: 'Reps rehearse with Hatch buyers and get scored on real skills.' },
   { icon: ShieldCheck, title: 'Prove', body: 'Managers see readiness, gaps, and what to coach next.' },
@@ -77,9 +77,6 @@ export function Journey() {
           viewport={viewportOnce}
           className={styles.header}
         >
-          <motion.div variants={fadeUp} className="section-eyebrow">
-            Use cases
-          </motion.div>
           <motion.h2 variants={fadeUp} className={styles.h2}>
             What SalesNest helps your team solve
           </motion.h2>
@@ -99,7 +96,7 @@ export function Journey() {
         >
           {flow.map(({ icon: Icon, title, body }, index) => (
             <motion.div key={title} variants={fadeUp} className={styles.flowItem}>
-              <span className={styles.flowNumber}>{String(index + 1).padStart(2, '0')}</span>
+              <span className={styles.flowNumber}>{index + 1}</span>
               <span className={styles.flowIcon}>
                 <Icon size={17} aria-hidden />
               </span>

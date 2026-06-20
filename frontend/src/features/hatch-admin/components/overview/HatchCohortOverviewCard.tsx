@@ -17,7 +17,7 @@ export function HatchCohortOverviewCard({ stats }: Props) {
 
   return (
     <div className="rounded-2xl border border-nestBorder bg-nestCard p-6">
-      <h2 className="text-sm font-semibold tracking-tight text-zinc-100">Cohort snapshot</h2>
+      <h2 className="text-sm font-semibold tracking-tight text-zinc-100">Team snapshot</h2>
       <p className="mt-1 text-xs text-zinc-500">Enrollment mix across your Hatch program</p>
       <div className="mt-5 flex items-baseline justify-between gap-2">
         <p className="text-3xl font-bold tabular-nums text-zinc-100">{total}</p>
@@ -54,7 +54,7 @@ export function HatchCohortOverviewCard({ stats }: Props) {
       )}
       <div className="mt-4 border-t border-nestBorder pt-4">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-zinc-500">Avg. cohort progress</span>
+          <span className="text-zinc-500">Avg. team progress</span>
           <span className="font-bold text-nestAccent">{Math.round(stats.avg_progress_percent)}%</span>
         </div>
       </div>

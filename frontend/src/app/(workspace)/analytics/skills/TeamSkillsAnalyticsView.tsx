@@ -456,7 +456,7 @@ export default function TeamSkillsAnalyticsView() {
                   Team skill analytics
                 </h1>
                 <p className="mt-1.5 max-w-[56ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
-                  Eight voice dimensions across enrolled reps — compare cohort shape, spot gaps, and coach
+                  Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach
                   from scored practice sessions.
                 </p>
               </div>
@@ -577,7 +577,7 @@ export default function TeamSkillsAnalyticsView() {
                   </span>
                   <div>
                     <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Skill radar</h2>
-                    <p className="text-[11px] text-[color:var(--t2)]">Cohort shape across eight voice dimensions</p>
+                    <p className="text-[11px] text-[color:var(--t2)]">Team shape across eight voice dimensions</p>
                   </div>
                 </div>
                 <TeamSkillRadar

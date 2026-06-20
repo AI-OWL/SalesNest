@@ -15,13 +15,11 @@ import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
 import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
 import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
 import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
 import { onbWizardNextBtn, onbWizardPrevBtn, onbWizardQuestionTitle } from '@/app/onboarding/onboardingBlockTheme';
 import { OnboardingMultiSelectOptions } from '@/components/ui/onboarding-multi-select-options';
 import {
-  handleReviewEditGoForward,
   handleReviewEditGoPrev,
   reviewEditBackLabel,
   reviewEditForwardLabel,
@@ -129,6 +127,14 @@ const WIZARD_STEPS = [
 const QUESTION_COUNT = WIZARD_STEPS.length;
 const REVIEW_INDEX = QUESTION_COUNT;
 const NAV_DOT_COUNT = QUESTION_COUNT + 1;
+
+/** Plain-language reason a question is not yet complete (shown when the user taps a blocked Next). */
+function cultureBlockHint(idx: number): string {
+  if (idx === 0) return 'Pick 1 to 3 communication styles (and describe it if you choose Other).';
+  if (idx === 1) return 'Add your core values and day-one pride — a sentence or two each.';
+  if (idx === 2) return 'List at least two off-limits rules, one per line.';
+  return 'Complete this question to continue.';
+}
 
 function isStepValid(
   idx: number,
@@ -246,38 +252,44 @@ export function TeamCultureStep({
     setMaxReachedStep((m) => Math.max(m, wizardIndex));
   }, [wizardIndex]);
 
+  const [attempted, setAttempted] = useState(false);
+  useEffect(() => { setAttempted(false); }, [wizardIndex]);
+
   const isReview = wizardIndex === REVIEW_INDEX;
   const isLastQuestion = wizardIndex === QUESTION_COUNT - 1;
   const currentValid =
     !isReview && wizardIndex < QUESTION_COUNT ? isStepValid(wizardIndex, payload) : true;
 
-  const forwardDisabled = returnToFinalReview
-    ? !currentValid || busy
-    : isReview
-      ? !canSubmit || busy
-      : isLastQuestion
-        ? !isStepValid(QUESTION_COUNT - 1, payload)
-        : !currentValid;
+  /** Why the Next/Continue action is blocked right now (null = good to go). */
+  const blockedReason = busy
+    ? null
+    : returnToFinalReview
+      ? currentValid
+        ? null
+        : cultureBlockHint(wizardIndex)
+      : isReview
+        ? canSubmit
+          ? null
+          : submitDisabledHint ?? 'Complete the earlier questions to continue.'
+        : !currentValid
+          ? cultureBlockHint(wizardIndex)
+          : null;
 
   const goForward = () => {
-    handleReviewEditGoForward(
-      returnToFinalReview,
-      isReview ? canSubmit && !busy : currentValid,
-      onContinue,
-      () => {
-        if (isReview) {
-          void onContinue();
-          return;
-        }
-        if (isLastQuestion) {
-          if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
-          setWizardIndex(REVIEW_INDEX);
-          return;
-        }
-        if (!currentValid) return;
-        setWizardIndex((i) => i + 1);
-      },
-    );
+    if (busy) return;
+    if (blockedReason) {
+      setAttempted(true);
+      return;
+    }
+    if (returnToFinalReview || isReview) {
+      void onContinue();
+      return;
+    }
+    if (isLastQuestion) {
+      setWizardIndex(REVIEW_INDEX);
+      return;
+    }
+    setWizardIndex((i) => i + 1);
   };
 
   const goPrevQuestion = () => {
@@ -339,7 +351,6 @@ export function TeamCultureStep({
 
       <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview && meta ? (
             <>
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -521,9 +532,9 @@ export function TeamCultureStep({
         </div>
 
         <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
-          {!canSubmit && !busy && isReview && submitDisabledHint ? (
-            <p className="mb-2 text-[11px] leading-snug text-[color:var(--t3)]" role="status">
-              {submitDisabledHint}
+          {attempted && blockedReason ? (
+            <p className="mb-2 text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
+              {blockedReason}
             </p>
           ) : null}
           <div className="flex items-center justify-between gap-3">
@@ -539,8 +550,7 @@ export function TeamCultureStep({
             <button
               type="button"
               onClick={goForward}
-              disabled={forwardDisabled}
-              title={isReview && !canSubmit && !busy && submitDisabledHint ? submitDisabledHint : undefined}
+              disabled={busy}
               className={onbWizardNextBtn}
             >
               {busy && isReview ? (

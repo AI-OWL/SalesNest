@@ -28,7 +28,7 @@ export function getDnaLiveAiTipLines(input: {
       } else if (!input.companyWebsite.trim()) {
         lines.push('Paste your site and leave the field — we can pull a public blurb to seed “About”.');
       } else {
-        lines.push('Company size is optional but helps benchmark cohorts similar to yours.');
+        lines.push('Company size is optional but helps benchmark teams similar to yours.');
       }
       break;
     }
@@ -130,7 +130,7 @@ export function getInviteCoachInsight(input: {
     return 'Finish earlier checklist items first — invites work best when your course and rules are ready.';
   }
   if (input.invitedCount === 0) {
-    return 'Start with managers or a pilot cohort — they’ll surface gaps before a wide rollout.';
+    return 'Start with managers or a pilot team — they’ll surface gaps before a wide rollout.';
   }
   return `${input.invitedCount} invite${input.invitedCount === 1 ? '' : 's'} sent — add peers from the same segment so feedback is comparable.`;
 }

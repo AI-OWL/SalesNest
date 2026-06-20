@@ -69,6 +69,8 @@ export type WizardStep = 0 | 1 | 2 | 3 | 4
 const TOPIC_SELECT_MIN = 1
 const TOPIC_SELECT_MAX = 5
 
+type GenerateFormat = 'quiz' | 'roleplay' | 'drill' | 'all'
+
 interface WizardState {
   audienceType: string
   audienceCustom: string
@@ -83,6 +85,17 @@ interface WizardState {
   durationPerLesson: number
   learningFocus: string[]
   extraNotes: string
+  /** Requested practice flow inputs (threaded into the generation brief). */
+  sellingSituations: string[]
+  skillFocus: string[]
+  successWeak: string
+  successStrong: string
+  generateFormat: GenerateFormat
+  /** Company context Q&A (optional — supplements Company DNA). */
+  ctxProduct: string
+  ctxProspect: string
+  ctxObjections: string
+  ctxPhrases: string
 }
 
 const INITIAL: WizardState = {
@@ -99,7 +112,45 @@ const INITIAL: WizardState = {
   durationPerLesson: NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
   learningFocus: [],
   extraNotes: '',
+  sellingSituations: [],
+  skillFocus: [],
+  successWeak: '',
+  successStrong: '',
+  generateFormat: 'all',
+  ctxProduct: '',
+  ctxProspect: '',
+  ctxObjections: '',
+  ctxPhrases: '',
 }
+
+/** Practice scenario types reps can drill (threaded into the generation brief). */
+const SELLING_SITUATIONS = [
+  'Discovery call',
+  'Pricing objection',
+  'Competitor comparison',
+  'Follow-up after demo',
+  'Closing conversation',
+  'Company information',
+]
+
+/** Skills a lesson can target. */
+const SKILL_FOCUS_OPTIONS = [
+  'Discovery',
+  'Objection handling',
+  'Pricing defense',
+  'Product knowledge',
+  'Closing',
+  'Follow-up',
+  'Confidence',
+  'Active listening',
+]
+
+const FORMAT_OPTIONS: { id: GenerateFormat; label: string; desc: string }[] = [
+  { id: 'quiz', label: 'Quiz', desc: 'Knowledge checks' },
+  { id: 'roleplay', label: 'Roleplay', desc: 'Live voice practice' },
+  { id: 'drill', label: 'Written drill', desc: 'Typed response reps' },
+  { id: 'all', label: 'All of them', desc: 'Quiz + roleplay + drill' },
+]
 
 const STEPS = [
   { short: 'Audience', full: 'Who is this for?' },
@@ -930,6 +981,12 @@ export function CourseCreationWizard({
       return { ...p, learningFocus: [...p.learningFocus, t] }
     })
 
+  const toggleInList = (field: 'sellingSituations' | 'skillFocus', v: string) =>
+    setState((p) => ({
+      ...p,
+      [field]: p[field].includes(v) ? p[field].filter((x) => x !== v) : [...p[field], v],
+    }))
+
   const generateStandardNewHireProgram = useCallback(async (titleOverride?: string) => {
     setBuilding(true)
     setBuildingTitle('Building your course…')
@@ -1067,7 +1124,16 @@ export function CourseCreationWizard({
       `Audience: ${aud}`,
       `Team: ${tm}`,
       `${state.numModules} modules · ${state.lessonsPerModule} lessons each · ${state.durationPerLesson} min/lesson`,
+      state.sellingSituations.length > 0 && `Selling situations to practice: ${state.sellingSituations.join(', ')}`,
+      state.skillFocus.length > 0 && `Skill focus: ${state.skillFocus.join(', ')}`,
+      state.ctxProduct && `Product/service/offer to reference: ${state.ctxProduct}`,
+      state.ctxProspect && `Prospect type to practice with: ${state.ctxProspect}`,
+      state.ctxObjections && `Objections/questions to include: ${state.ctxObjections}`,
+      state.ctxPhrases && `Phrases to use or avoid: ${state.ctxPhrases}`,
       state.learningFocus.length > 0 && `Topics: ${state.learningFocus.join(', ')}`,
+      state.successStrong && `A strong response sounds like: ${state.successStrong}`,
+      state.successWeak && `A weak response sounds like: ${state.successWeak}`,
+      `Practice format: ${state.generateFormat === 'all' ? 'quiz, roleplay, and written drill' : state.generateFormat}`,
       state.extraNotes && `Notes: ${state.extraNotes}`,
     ].filter(Boolean).join('\n')
 
@@ -1076,10 +1142,10 @@ export function CourseCreationWizard({
     fd.set('outcome', state.courseGoal || resolvedCourseName)
     fd.set('audience_type', aud)
     fd.set('team', tm)
-    fd.set('extract_goals', JSON.stringify(state.learningFocus.slice(0, 8)))
+    fd.set('extract_goals', JSON.stringify([...state.skillFocus, ...state.sellingSituations, ...state.learningFocus].slice(0, 8)))
     fd.set('audience', JSON.stringify([aud]))
     fd.set('pasted_text', state.extraNotes || '')
-    fd.set('format', 'mixed')
+    fd.set('format', state.generateFormat === 'all' ? 'mixed' : state.generateFormat)
     fd.set('library_audience', aud)
     fd.set('difficulty', state.difficulty)
     fd.set('expectations', state.expectations || state.courseGoal || '')
@@ -1200,11 +1266,11 @@ export function CourseCreationWizard({
     if (step === 1) return (
       <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
-          title="Name your course"
+          title="Name your lesson"
           sub="Give it a clear title and describe the outcome you want reps to achieve."
         />
         <div>
-          <FieldLabel>Course name</FieldLabel>
+          <FieldLabel>Lesson name</FieldLabel>
           <input
             autoFocus
             value={state.courseName}
@@ -1261,6 +1327,56 @@ export function CourseCreationWizard({
                 <p className="text-[11px] text-[color:var(--t3)]">{opt.desc}</p>
               </button>
             ))}
+          </div>
+        </div>
+        <div>
+          <FieldLabel>Selling situation</FieldLabel>
+          <p className="-mt-1 mb-2 text-[11px] text-[color:var(--t3)]">
+            Which conversations should reps practice? Pick any that apply.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {SELLING_SITUATIONS.map((s) => {
+              const on = state.sellingSituations.includes(s)
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => toggleInList('sellingSituations', s)}
+                  className={cn(
+                    'rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors',
+                    on
+                      ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
+                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
+                  )}
+                >
+                  {s}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div>
+          <FieldLabel>Skill focus</FieldLabel>
+          <p className="-mt-1 mb-2 text-[11px] text-[color:var(--t3)]">Which skills should this lesson build?</p>
+          <div className="flex flex-wrap gap-2">
+            {SKILL_FOCUS_OPTIONS.map((s) => {
+              const on = state.skillFocus.includes(s)
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => toggleInList('skillFocus', s)}
+                  className={cn(
+                    'rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors',
+                    on
+                      ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
+                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
+                  )}
+                >
+                  {s}
+                </button>
+              )
+            })}
           </div>
         </div>
       </div>
@@ -1507,6 +1623,113 @@ export function CourseCreationWizard({
               className={cn(fieldBase, 'resize-none')}
             />
           </div>
+
+          <div className="border-t border-[color:var(--line)]" />
+
+          {/* Company context — supplements Company DNA for this lesson */}
+          <div className="flex flex-col gap-3">
+            <FieldLabel>
+              Company context{' '}
+              <span className="font-normal text-[color:var(--t3)]">— optional, pulls from Company DNA otherwise</span>
+            </FieldLabel>
+            <div>
+              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What product, service, or offer should this reference?</p>
+              <input
+                value={state.ctxProduct}
+                onChange={(e) => upd('ctxProduct', e.target.value)}
+                placeholder="e.g. our mid-market onboarding package"
+                maxLength={300}
+                className={fieldBase}
+              />
+            </div>
+            <div>
+              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What prospect type should reps practice with?</p>
+              <input
+                value={state.ctxProspect}
+                onChange={(e) => upd('ctxProspect', e.target.value)}
+                placeholder="e.g. skeptical VP of Ops at a 200-person manufacturer"
+                maxLength={300}
+                className={fieldBase}
+              />
+            </div>
+            <div>
+              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What objections or questions should be included?</p>
+              <textarea
+                value={state.ctxObjections}
+                onChange={(e) => upd('ctxObjections', e.target.value)}
+                placeholder="e.g. 'You're too expensive', 'We already use a competitor', 'Now isn't a good time'"
+                maxLength={600}
+                rows={2}
+                className={cn(fieldBase, 'resize-none')}
+              />
+            </div>
+            <div>
+              <p className="mb-1 text-[11px] text-[color:var(--t3)]">Any phrases reps should use or avoid?</p>
+              <textarea
+                value={state.ctxPhrases}
+                onChange={(e) => upd('ctxPhrases', e.target.value)}
+                placeholder="e.g. Use 'partner', avoid 'cheap' or guaranteeing results"
+                maxLength={600}
+                rows={2}
+                className={cn(fieldBase, 'resize-none')}
+              />
+            </div>
+          </div>
+
+          <div className="border-t border-[color:var(--line)]" />
+
+          {/* Success criteria — sharpens how the AI grades responses */}
+          <div className="flex flex-col gap-3">
+            <FieldLabel>
+              Success criteria{' '}
+              <span className="font-normal text-[color:var(--t3)]">— optional, sharpens grading</span>
+            </FieldLabel>
+            <div>
+              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What a STRONG response sounds like</p>
+              <textarea
+                value={state.successStrong}
+                onChange={(e) => upd('successStrong', e.target.value)}
+                placeholder="e.g. Acknowledges the concern, reframes to value, and proposes a clear next step."
+                maxLength={600}
+                rows={2}
+                className={cn(fieldBase, 'resize-none')}
+              />
+            </div>
+            <div>
+              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What a WEAK response sounds like</p>
+              <textarea
+                value={state.successWeak}
+                onChange={(e) => upd('successWeak', e.target.value)}
+                placeholder="e.g. Gets defensive, discounts immediately, or talks over the prospect."
+                maxLength={600}
+                rows={2}
+                className={cn(fieldBase, 'resize-none')}
+              />
+            </div>
+          </div>
+
+          {/* Generate-as format */}
+          <div className="flex flex-col gap-2">
+            <FieldLabel>Generate as</FieldLabel>
+            <div className="flex flex-wrap gap-2">
+              {FORMAT_OPTIONS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => upd('generateFormat', f.id)}
+                  className={cn(
+                    'rounded-[var(--r-lg)] border px-4 py-2.5 text-left transition-colors',
+                    state.generateFormat === f.id
+                      ? 'border-[color:var(--blue)] bg-[color:var(--bt)]'
+                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
+                  )}
+                >
+                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">{f.label}</p>
+                  <p className="text-[11px] text-[color:var(--t3)]">{f.desc}</p>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )
     }
@@ -1539,7 +1762,46 @@ export function CourseCreationWizard({
             }
             onEdit={() => setStep(2)}
           />
-          <ReviewRow label="Practice topics" value={state.learningFocus.join(', ')} onEdit={() => setStep(3)} />
+          {state.sellingSituations.length > 0 ? (
+            <ReviewRow label="Selling situations" value={state.sellingSituations.join(', ')} onEdit={() => setStep(1)} />
+          ) : null}
+          {state.skillFocus.length > 0 ? (
+            <ReviewRow label="Skill focus" value={state.skillFocus.join(', ')} onEdit={() => setStep(1)} />
+          ) : null}
+          {state.learningFocus.length > 0 ? (
+            <ReviewRow label="Practice topics" value={state.learningFocus.join(', ')} onEdit={() => setStep(3)} />
+          ) : null}
+          {state.ctxProduct || state.ctxProspect || state.ctxObjections || state.ctxPhrases ? (
+            <ReviewRow
+              label="Company context"
+              value={[
+                state.ctxProduct && `Offer: ${state.ctxProduct}`,
+                state.ctxProspect && `Prospect: ${state.ctxProspect}`,
+                state.ctxObjections && `Objections: ${state.ctxObjections}`,
+                state.ctxPhrases && `Phrasing: ${state.ctxPhrases}`,
+              ]
+                .filter(Boolean)
+                .join('  ·  ')}
+              onEdit={() => setStep(3)}
+            />
+          ) : null}
+          {state.successStrong || state.successWeak ? (
+            <ReviewRow
+              label="Success criteria"
+              value={[
+                state.successStrong && `Strong: ${state.successStrong}`,
+                state.successWeak && `Weak: ${state.successWeak}`,
+              ]
+                .filter(Boolean)
+                .join('  ·  ')}
+              onEdit={() => setStep(3)}
+            />
+          ) : null}
+          <ReviewRow
+            label="Format"
+            value={FORMAT_OPTIONS.find((f) => f.id === state.generateFormat)?.label ?? 'All of them'}
+            onEdit={() => setStep(3)}
+          />
           {state.extraNotes ? (
             <ReviewRow label="Extra notes" value={state.extraNotes} onEdit={() => setStep(3)} />
           ) : null}
@@ -1591,7 +1853,7 @@ export function CourseCreationWizard({
                 Library
               </p>
               <h1 className="text-[18px] font-bold tracking-tight text-[color:var(--t1)]">
-                Create course
+                Create lesson
               </h1>
             </div>
           </div>

@@ -234,7 +234,7 @@ function KpiCard({
 }) {
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5">
-      <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
         <Icon className="size-3 shrink-0 text-[color:var(--blue)]" aria-hidden />
         {label}
       </p>
@@ -299,7 +299,7 @@ function ScoreGroup({ title, hint, axes }: { title: string; hint?: string; axes:
   return (
     <div className="space-y-3">
       <div className="border-b border-[color:var(--line2)] pb-2">
-        <h4 className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">{title}</h4>
+        <h4 className="text-[10px] font-bold uppercase tracking-[0.09em] text-[color:var(--t1)]">{title}</h4>
         {hint && <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{hint}</p>}
       </div>
       <div className="space-y-3">
@@ -398,7 +398,7 @@ export function PerformanceWebDetail({
         {/* Radar panel */}
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col gap-5 px-5 py-6 sm:px-7 sm:py-8')}>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
               Performance web
             </p>
             <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
@@ -441,7 +441,7 @@ export function PerformanceWebDetail({
         {/* Breakdown panel */}
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col gap-5 px-5 py-6 sm:px-5 sm:py-6')}>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
               Dimension breakdown
             </p>
             <p className="mt-1 text-[12px] text-[color:var(--t2)]">

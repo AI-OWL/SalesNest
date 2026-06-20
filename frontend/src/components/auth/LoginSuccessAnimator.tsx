@@ -216,6 +216,9 @@ export function LoginSuccessAnimator({ data, onDone }: Props) {
 
 // ── Hook (to be used on the home/dashboard page) ──────────────────────────────
 
+/** Persistent, per-user flag so the welcome only plays on the FIRST login, never again. */
+const welcomeSeenKey = (userId: string) => `sn-login-welcome-seen:v1:${userId}`;
+
 export function useLoginAnimation(user: any, summary: any) {
   const [animData, setAnimData] = useState<LoginAnimationData | null>(null);
   const [animDone, setAnimDone] = useState(false);
@@ -223,7 +226,15 @@ export function useLoginAnimation(user: any, summary: any) {
   useEffect(() => {
     if (!user) return;
 
-    // Only play on a fresh login (flag cleared on actual login, set when done)
+    // First login only: if this user has already seen the welcome, never replay it.
+    try {
+      if (user.id && localStorage.getItem(welcomeSeenKey(user.id))) {
+        setAnimDone(true);
+        return;
+      }
+    } catch {/* ignore */}
+
+    // Also guard against replay on refresh within the same session.
     try {
       if (sessionStorage.getItem('sn-login-anim-played') === 'true') {
         setAnimDone(true);
@@ -251,6 +262,11 @@ export function useLoginAnimation(user: any, summary: any) {
   return {
     animData,
     animDone,
-    onDone: () => setAnimDone(true),
+    onDone: () => {
+      try {
+        if (user?.id) localStorage.setItem(welcomeSeenKey(user.id), '1');
+      } catch {/* ignore */}
+      setAnimDone(true);
+    },
   };
 }

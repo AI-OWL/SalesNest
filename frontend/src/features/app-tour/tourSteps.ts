@@ -81,15 +81,15 @@ const ADMIN_STEPS: AppTourStep[] = [
   {
     id: 'new-course',
     target: 'nav-new-course',
-    title: 'Create courses',
-    body: 'Spin up a new Hatch program or library course. Content is grounded in your Company DNA and rep-ready out of the box.',
+    title: 'Create lessons',
+    body: 'Spin up a new Hatch program or library lesson. Content is grounded in your Company DNA and rep-ready out of the box.',
     placement: 'right',
   },
   {
     id: 'analytics',
     target: 'nav-analytics',
     title: 'Analytics',
-    body: 'Team-wide performance, module completion, and coaching signals. Drill into reps or cohorts from here.',
+    body: 'Team-wide performance, module completion, and coaching signals. Drill into reps or teams from here.',
     placement: 'right',
   },
   {
@@ -166,6 +166,6 @@ export function tourIdForNavItem(href: string, label: string): string | undefine
   if (href === '/settings/integrations') return 'nav-integrations';
   if (href === '/notifications') return 'nav-notifications';
   if (href === '/settings') return 'nav-settings';
-  if (label === 'New course') return 'nav-new-course';
+  if (label === 'New lesson') return 'nav-new-course';
   return undefined;
 }

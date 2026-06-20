@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Building2, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowRight, Building2, ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -44,40 +44,6 @@ const HUB_SECTION_CLASS = cn(
   WORKSPACE_CARD_CLASS,
   'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
 );
-
-// ─── Select dropdown ──────────────────────────────────────────────────────────
-
-function Select<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-        {label}
-      </label>
-      <div className="relative">
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value as T)}
-          className="w-full appearance-none rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-2.5 pl-4 pr-10 text-[13px] font-medium text-[color:var(--t1)] outline-none transition-colors cursor-pointer hover:border-[color:var(--line)] focus:border-[color:var(--bb)]"
-        >
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--t3)]" aria-hidden />
-      </div>
-    </div>
-  );
-}
 
 // ─── Custom input ─────────────────────────────────────────────────────────────
 
@@ -375,7 +341,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </p>
             <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">Predefined scenarios</h2>
             <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-              Pick call direction and focus — then open a card to preview and start.
+              Pick a focus area — then open a card to preview and start.
             </p>
           </div>
 
@@ -393,20 +359,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           )}
         </div>
 
-        {/* Filters */}
-        <div className="mt-5 flex flex-wrap items-end gap-3">
-          <Select
-            label="Direction"
-            value={callPracticeDirection}
-            onChange={setCallPracticeDirection}
-            options={[
-              { value: 'outbound', label: 'Outbound Prospect' },
-              { value: 'inbound', label: 'Inbound Prospect' },
-            ]}
-          />
-        </div>
-
-        <div>
+        <div className="mt-5">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
             Focus area
           </p>

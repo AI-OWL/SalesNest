@@ -387,7 +387,7 @@ export function Sidebar() {
       variant?: 'default' | 'cta'
     }> = []
     if (canCreateModules) {
-      items.push({ label: 'New course', href: '/library/create', icon: Plus, variant: 'cta' })
+      items.push({ label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' })
     }
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },

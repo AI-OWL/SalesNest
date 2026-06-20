@@ -1,24 +1,62 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Info } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
-/** Compact reminder to verify AI pre-filled answers. */
-export function OnboardingRecheckNote({ className }: { className?: string }) {
+const SEEN_KEY = 'salesnest_onboarding_recheck_seen';
+
+/**
+ * One-time popup reminding the client to verify AI pre-filled answers.
+ * Shows on the first onboarding visit, then never again (persisted in localStorage).
+ */
+export function OnboardingRecheckDialog() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(SEEN_KEY)) setOpen(true);
+    } catch {
+      setOpen(true);
+    }
+  }, []);
+
+  const dismiss = () => {
+    try {
+      localStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      /* ignore unavailable storage */
+    }
+    setOpen(false);
+  };
+
   return (
-    <div
-      className={cn(
-        'flex items-start gap-2.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/60 px-3 py-2.5',
-        className,
-      )}
-      role="note"
-    >
-      <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
-      <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-        <span className="font-medium text-[color:var(--t1)]">Review pre-filled answers</span>
-        {' — '}
-        generated from your website and documents. Edit anything that looks wrong before you continue.
-      </p>
-    </div>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) dismiss(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Info className="size-4 shrink-0 text-[color:var(--onb-blue,#4f8cff)]" aria-hidden />
+            Review pre-filled answers
+          </DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            We generated these answers from your website and documents. Read through each one and
+            edit anything that looks wrong before you continue.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" onClick={dismiss} className="min-w-[120px]">
+            Got it
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

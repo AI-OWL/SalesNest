@@ -41,11 +41,20 @@ const AXES = [
   { key: 'rapport',            label: 'Rapport',            color: '#0F172A' },
 ]
 
+/**
+ * Skill scores never reach a perfect 100 — there is always something to improve
+ * in sales, so we keep a ceiling just below the top of the scale.
+ */
+const SKILL_SCORE_CEILING = 99
+export function capSkillScore(value: number): number {
+  return Math.min(SKILL_SCORE_CEILING, value)
+}
+
 function buildRadarData(current: SkillSnapshot, previous?: SkillSnapshot | null) {
   return AXES.map(({ key, label }) => ({
     skill: label,
-    current: (current as unknown as Record<string, number>)[key] ?? 0,
-    previous: previous ? ((previous as unknown as Record<string, number>)[key] ?? 0) : undefined,
+    current: capSkillScore((current as unknown as Record<string, number>)[key] ?? 0),
+    previous: previous ? capSkillScore((previous as unknown as Record<string, number>)[key] ?? 0) : undefined,
   }))
 }
 
@@ -160,8 +169,8 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
       {!compact && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {AXES.map(({ key, label, color }, i) => {
-            const score = (data.current as unknown as Record<string, number>)[key] ?? 0
-            const prevScore = data.previous ? ((data.previous as unknown as Record<string, number>)[key] ?? 0) : null
+            const score = capSkillScore((data.current as unknown as Record<string, number>)[key] ?? 0)
+            const prevScore = data.previous ? capSkillScore((data.previous as unknown as Record<string, number>)[key] ?? 0) : null
             const delta = prevScore != null ? score - prevScore : null
 
             return (
@@ -213,7 +222,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
             >
               <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold"
                    style={{ background: 'var(--sn-red-soft)', color: 'var(--sn-red)' }}>
-                {tip.score.toFixed(0)}
+                {capSkillScore(tip.score).toFixed(0)}
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{tip.label}</p>

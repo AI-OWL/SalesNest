@@ -67,7 +67,7 @@ export function LibraryCreateCourseEmptyState({
             showChevron
             className="w-full sm:w-auto"
           >
-            {busy ? 'Creating…' : 'Create course'}
+            {busy ? 'Creating…' : 'Create lesson'}
           </LibraryPrimaryCtaButton>
           <Link
             href="/library/create"

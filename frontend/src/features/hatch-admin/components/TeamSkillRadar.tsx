@@ -316,7 +316,7 @@ export function TeamSkillRadar({
   }, [effectiveHoverRep, skill_radar_reps, teamAvg]);
 
   const focusTitle = effectiveHoverRep ? `Focus — ${effectiveHoverRep}` : 'Focus — team';
-  const focusSubtitle = effectiveHoverRep ? 'Voice profile for this teammate' : 'Cohort average';
+  const focusSubtitle = effectiveHoverRep ? 'Voice profile for this teammate' : 'Team average';
 
   const radarEmpty = skill_radar_reps.length === 0;
 

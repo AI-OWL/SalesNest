@@ -13,6 +13,10 @@ import {
 } from "@/lib/repWorkspaceIntegrationsOnboarding";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 import { formatAuthErrorForUser } from "@/lib/auth/formatAuthErrorForUser";
+import { fetchOrgTrainingReadiness } from "@/lib/api/orgReadiness";
+
+/** Reps are held out of the app until the org's training is ready; this is the holding page. */
+const TRAINING_NOT_READY_PATH = "/training-not-ready";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -44,8 +48,11 @@ export function ProtectedRoute({
   const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(false);
   const [sessionTabNotice, setSessionTabNotice] = useState<string | null>(null);
+  /** Rep access gate: null = unknown (fail-open / don't block), true = held out, false = allowed. */
+  const [repBlocked, setRepBlocked] = useState<boolean | null>(null);
 
   const authState = resolveAuthState(initialized, loading, user, session);
+  const onTrainingNotReadyPath = (pathname ?? "").startsWith(TRAINING_NOT_READY_PATH);
 
   useEffect(() => {
     if (!initialized) {
@@ -79,6 +86,41 @@ export function ProtectedRoute({
     setCheckingOnboarding(false);
   }, [user?.id]);
 
+  // ── Rep access gate ──────────────────────────────────────────────────────
+  // Only sales reps are gated; admins/owners are never blocked. Resolves to a
+  // boolean once readiness is known, and FAILS OPEN (false) on error/timeout so
+  // a rep is never wrongly locked out of the product.
+  useEffect(() => {
+    if (authState !== "authenticated" || profile === null) return;
+    if (role !== "salesrep") {
+      setRepBlocked(false);
+      return;
+    }
+    let cancelled = false;
+    setRepBlocked(null);
+    const failOpen = window.setTimeout(() => {
+      if (!cancelled) setRepBlocked(false);
+    }, 6000);
+    void fetchOrgTrainingReadiness().then((readiness) => {
+      if (cancelled) return;
+      window.clearTimeout(failOpen);
+      setRepBlocked(readiness ? readiness.blocked === true : false);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(failOpen);
+    };
+  }, [authState, profile, role, user?.id]);
+
+  useEffect(() => {
+    if (authState !== "authenticated" || role !== "salesrep" || repBlocked === null) return;
+    if (repBlocked && !onTrainingNotReadyPath) {
+      router.replace(TRAINING_NOT_READY_PATH);
+    } else if (!repBlocked && onTrainingNotReadyPath) {
+      router.replace("/home");
+    }
+  }, [authState, role, repBlocked, onTrainingNotReadyPath, router]);
+
   useEffect(() => {
     if (authState !== "authenticated") return;
     if (profile === null) return;
@@ -92,6 +134,10 @@ export function ProtectedRoute({
       }
       return;
     }
+
+    // Held-out reps go to the holding page (handled by the access-gate effect) and
+    // must not also be routed into onboarding flows.
+    if (role === "salesrep" && repBlocked === true) return;
 
     if (
       role === "salesrep" &&
@@ -126,10 +172,11 @@ export function ProtectedRoute({
       };
     }
     router.replace(resolveIncompleteOnboardingEntryHref(profile, user));
-  }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname]);
+  }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname, repBlocked]);
 
   useEffect(() => {
     const effectiveRole = (profile?.role ?? role) as string | undefined;
+    if (effectiveRole === "salesrep" && repBlocked === true) return;
     if (
       authState === "authenticated" &&
       profile &&
@@ -143,19 +190,25 @@ export function ProtectedRoute({
         router.replace("/hatch/learn");
       }
     }
-  }, [authState, profile, router, pathname, role]);
+  }, [authState, profile, router, pathname, role, repBlocked]);
 
   const waitingForProfile = authState === "authenticated" && profile === null;
+  /** Hold the loader for reps until the access gate resolves (fail-open via timeout). */
+  const repGateResolving =
+    authState === "authenticated" &&
+    role === "salesrep" &&
+    repBlocked === null &&
+    !onTrainingNotReadyPath;
 
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
   useEffect(() => {
-    if (authState !== "authenticated" || waitingForProfile || checkingOnboarding) return;
+    if (authState !== "authenticated" || waitingForProfile || checkingOnboarding || repGateResolving) return;
     const id = window.setTimeout(() => hideLoginSplash(), 500);
     return () => window.clearTimeout(id);
-  }, [authState, waitingForProfile, checkingOnboarding, hideLoginSplash]);
+  }, [authState, waitingForProfile, checkingOnboarding, repGateResolving, hideLoginSplash]);
 
-  if (authState === "loading" || waitingForProfile || checkingOnboarding) {
+  if (authState === "loading" || waitingForProfile || checkingOnboarding || repGateResolving) {
     if (loadingFallback) return <>{loadingFallback}</>;
     return <RouteMorphLoading label="Verifying your session" />;
   }

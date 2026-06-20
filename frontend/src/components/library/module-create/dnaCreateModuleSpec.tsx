@@ -40,7 +40,7 @@ const AUDIENCE_CARDS: { id: DnaAudienceId; title: string; description: string; m
     id: 'new_hire',
     title: 'New hire',
     description: 'Foundation — company basics, tone, first calls',
-    metric: 'Cohort',
+    metric: 'Team',
   },
   {
     id: 'experienced',
@@ -52,7 +52,7 @@ const AUDIENCE_CARDS: { id: DnaAudienceId; title: string; description: string; m
     id: 'manager',
     title: 'Team manager',
     description: 'Coaching frameworks, pipeline reviews, 1:1s',
-    metric: 'Cohort',
+    metric: 'Team',
   },
 ]
 

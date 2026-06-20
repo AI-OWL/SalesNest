@@ -125,11 +125,7 @@ async def get_org_training_readiness(auth: AuthContext = Depends(get_auth_contex
         with get_db_session() as db:
             from app.models.company_dna import CompanyDna
 
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == org_id)
-                .first()
-            )
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
             scores = getattr(dna, "health_scores", None) if dna else None
             if isinstance(scores, dict):
                 try:

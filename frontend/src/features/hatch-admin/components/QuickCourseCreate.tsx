@@ -18,7 +18,7 @@ export function QuickCourseCreate({ company_dna_ready, panelClassName }: QuickCo
   return (
     <section className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'sm:p-8', panelClassName)}>
       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Course builder</p>
-      <h2 className="mt-1 text-xl font-bold tracking-tight text-zinc-50">Create a course</h2>
+      <h2 className="mt-1 text-xl font-bold tracking-tight text-zinc-50">Create a lesson</h2>
       {company_dna_ready ? (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className={HATCH_COMMAND_DEEP_TILE_CLASS}>

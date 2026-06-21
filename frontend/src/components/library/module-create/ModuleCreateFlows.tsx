@@ -1027,9 +1027,9 @@ export function WizardCreateFlow({
         <div className="space-y-1">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Document</p>
           <h2 className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)]">Upload your source material</h2>
-          <p className="max-w-[56ch] text-[14px] text-[color:var(--t2)]">PDF, slides, or notes — we extract text on the backend (same pipeline as course generation).</p>
+          <p className="max-w-[56ch] text-[14px] text-[color:var(--t2)]">PDF or Word (.docx) — we extract text on the backend (same pipeline as course generation).</p>
         </div>
-        <input ref={docInputRef} type="file" className="hidden" onChange={(e) => void handleDocFile(e.target.files?.[0])} />
+        <input ref={docInputRef} type="file" accept=".pdf,.docx" className="hidden" onChange={(e) => void handleDocFile(e.target.files?.[0])} />
         <button
           type="button"
           disabled={extracting}
@@ -1045,7 +1045,7 @@ export function WizardCreateFlow({
             <>
               <UploadIcon className="size-8 text-[color:var(--blue)] opacity-90" aria-hidden />
               <span className="text-[14px] font-medium text-[color:var(--t1)]">Drop or choose a file</span>
-              <span className="text-[12px] text-[color:var(--t3)]">Max 6 MB</span>
+              <span className="text-[12px] text-[color:var(--t3)]">PDF or DOCX · Max 6 MB</span>
             </>
           )}
         </button>
@@ -1179,7 +1179,7 @@ export function WizardCreateFlow({
                       <FlowTextarea
                         rows={4}
                         maxLen={2000}
-                        placeholder="e.g. This cohort is SDRs in APAC — stress objection handling more than pricing."
+                        placeholder="e.g. This team is SDRs in APAC — stress objection handling more than pricing."
                         value={prepNotes}
                         onChange={(e) => setPrepNotes(e.target.value)}
                         className="min-h-[100px]"
@@ -1843,7 +1843,7 @@ export function UploadCreateFlow({
             selected={method === 'file'}
             onSelect={() => setMethod('file')}
             title="Upload a file — Hatch processes it"
-            sub="PDF, Word, PowerPoint, or text."
+            sub="PDF or Word (.docx)."
           />
           {method === 'file' ? (
             <button
@@ -1854,7 +1854,7 @@ export function UploadCreateFlow({
               <input
                 ref={inputRef}
                 type="file"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"
+                accept=".pdf,.docx"
                 className="hidden"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
@@ -1862,7 +1862,7 @@ export function UploadCreateFlow({
                 <UploadIcon className="size-4 text-[color:var(--t2)]" />
               </span>
               <span className="text-[13px] font-medium text-[color:var(--t1)]">Drop a file or click to browse</span>
-              <span className="mt-1 text-[11px] text-[color:var(--t3)]">Max 50MB</span>
+              <span className="mt-1 text-[11px] text-[color:var(--t3)]">PDF or DOCX · Max 6 MB</span>
               {file ? (
                 <span className="mt-3 rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-1 text-[11px] text-[color:var(--t1)]">
                   {file.name}

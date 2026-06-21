@@ -42,6 +42,7 @@ import { industrySelectionToRawLabel } from '@/app/onboarding/components/Industr
 import { fetchOnboardingCoachHints } from '@/features/onboarding/fetchCoachHints';
 import { CompanyDnaCreateScreen, hasCompanySourcesInput } from '@/features/onboarding/company-dna-create/CompanyDnaCreateScreen';
 import { takePendingOnboardingEntryDocs } from '@/features/onboarding/onboardingEntryDocs';
+import { OnboardingRecheckDialog } from '@/features/onboarding/OnboardingRecheckNote';
 import { analyzeOnboardingSources as runOnboardingSourceAnalysis } from '@/features/onboarding/analyzeOnboardingSources';
 import type { OnboardingAnalyzeSourcesResult } from '@/features/onboarding/onboardingSourcesApi';
 import { isValidCompanyWebsiteUrl } from '@/features/onboarding/company-dna-create/dnaCreateUrl';
@@ -2853,6 +2854,7 @@ export function TeamOnboardingFlow() {
 
   return (
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
+      <OnboardingRecheckDialog />
       <StepProgress step={step} />
       <OnboardingRagProgress state={ragIngestState} />
 

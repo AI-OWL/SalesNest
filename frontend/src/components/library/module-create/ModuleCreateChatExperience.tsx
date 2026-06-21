@@ -1137,7 +1137,7 @@ export function ModuleCreateChatExperience({
             <span className="text-[color:var(--t3)]" aria-hidden>
               /
             </span>
-            <span className="text-[color:var(--t3)]">New course</span>
+            <span className="text-[color:var(--t3)]">New lesson</span>
           </nav>
           <h1 className="mt-0.5 truncate text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[18px]">
             Hatch

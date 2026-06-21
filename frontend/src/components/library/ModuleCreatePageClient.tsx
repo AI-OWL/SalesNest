@@ -382,7 +382,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
               <ChevronLeft className="size-5 shrink-0 opacity-90" aria-hidden strokeWidth={2} />
             </button>
             <div className="min-w-0 flex-1 sm:border-l sm:border-[color:var(--line)] sm:pl-6">
-              <span className="mb-3 block text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--blue)]">Create course</span>
+              <span className="mb-3 block text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--blue)]">Create lesson</span>
               <h1 className="text-[28px] font-bold leading-tight tracking-[-0.04em] text-[color:var(--t1)]">{flowSubtitle}</h1>
               <p className="mt-4 max-w-[min(48rem,100%)] text-[15px] font-normal leading-relaxed text-[color:var(--t2)]">
                 {flow === 'wizard'

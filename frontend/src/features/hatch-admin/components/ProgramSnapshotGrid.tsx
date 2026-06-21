@@ -52,7 +52,7 @@ function oneLineInsight(
         : 'Add buyer context so research and scenarios stay aligned with deals.';
     case 'course':
       return modules > 0
-        ? `${modules} live module${modules === 1 ? '' : 's'}—tighten sequencing before the next cohort.`
+        ? `${modules} live module${modules === 1 ? '' : 's'}—tighten sequencing before the next rollout.`
         : 'Publish modules so assignments and analytics have something to measure.';
     case 'teamProgress':
       return t.total_enrolled > 0

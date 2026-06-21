@@ -260,10 +260,10 @@ html:not(.dark) .obsidian-cosmos {
   --bg4: #f2f4f7;
 
   --text: #0f1728;
-  --text-subhead: #64748b;
-  --text-60: rgba(52, 64, 84, 0.95);
-  --text-40: #667085;
-  --text-70: #475569;
+  --text-subhead: #334155;
+  --text-60: rgba(30, 41, 59, 0.98);
+  --text-40: #475569;
+  --text-70: #334155;
   --text-20: rgba(15, 23, 40, 0.09);
   --text-10: rgba(15, 23, 40, 0.05);
 
@@ -295,6 +295,12 @@ html:not(.dark) .obsidian-cosmos {
   --sn-partner-caption: #475569;
   --sn-partner-caption-strong: #0f1728;
   --sn-partner-logo: #0f1728;
+}
+
+/* Light mode: give kicker labels a brand-blue accent so the page isn't only
+   blue-on-white with washed-out grey text. */
+html:not(.dark) .obsidian-cosmos .section-eyebrow {
+  color: var(--brand);
 }
 
 html:not(.dark) .obsidian-cosmos .lp-surface {

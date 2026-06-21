@@ -55,7 +55,7 @@ export function NewModuleMethodModal({
         )}
       >
         <DialogHeader className="space-y-0 border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-6 pt-7 sm:px-8 sm:pb-7 sm:pt-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">New course</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">New lesson</p>
           <DialogTitle className="mt-3 text-left font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.35rem] sm:leading-snug">
             How do you want to create it?
           </DialogTitle>

@@ -130,7 +130,7 @@ export function buildTeamFocus(reps: SkillRadarRepSeries[]): TeamFocusArea {
   const weakest = dimAvg.slice(0, 2).map((x) => ({ name: x.name, pct: x.pct }));
   const focus = weakest[0]?.name ?? 'Execution';
   return {
-    description: `Across the cohort, ${focus} is the lowest average dimension — short scored drills there compound fastest.`,
+    description: `Across the team, ${focus} is the lowest average dimension — short scored drills there compound fastest.`,
     weakest,
   };
 }
@@ -347,7 +347,7 @@ export function buildCommandCenterResponse(
   const weekly_insight =
     embeddedBase?.weekly_insight ??
     (dashboard.team_stats.total_enrolled === 0
-      ? '**Publish** your path and **enroll** the first cohort so velocity and course analytics populate here.'
+      ? '**Publish** your path and **enroll** your first reps so velocity and course analytics populate here.'
       : `**${dashboard.team_stats.in_progress}** active learners—keep **deadlines** realistic and align **simulations** with the next milestone so onboarding stays predictable.`);
 
   const courseByUser = new Map<string, string>();

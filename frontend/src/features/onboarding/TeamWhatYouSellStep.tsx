@@ -12,7 +12,6 @@ import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
 import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
 import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
 import {
-  handleReviewEditGoForward,
   handleReviewEditGoPrev,
   reviewEditBackLabel,
   reviewEditForwardLabel,
@@ -20,7 +19,6 @@ import {
 import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
 import { onbWizardNextBtn, onbWizardPrevBtn, onbWizardQuestionTitle } from '@/app/onboarding/onboardingBlockTheme';
 
 const PRODUCT_QUESTION_KEYS = [
@@ -70,6 +68,14 @@ const WIZARD_STEPS = [
 const QUESTION_COUNT = WIZARD_STEPS.length;
 const REVIEW_INDEX = QUESTION_COUNT;
 const NAV_DOT_COUNT = QUESTION_COUNT + 1;
+
+/** Plain-language reason a question is not yet complete (shown when the user taps a blocked Next). */
+function sellBlockHint(idx: number): string {
+  if (idx === 0) return 'Describe your core product or service — a one-line pitch plus a couple of sentences.';
+  if (idx === 1) return 'Add a few key features or differentiators, one per line.';
+  if (idx === 2) return 'Name your top competitors or alternatives (in-house, status quo, etc.).';
+  return 'Complete this question to continue.';
+}
 
 /** Split stored range "10k – 50k" or legacy single value. */
 export function parseAcvRange(stored: string): { low: string; high: string } {
@@ -199,38 +205,44 @@ export function TeamWhatYouSellStep({
     setMaxReachedStep((m) => Math.max(m, wizardIndex));
   }, [wizardIndex]);
 
+  const [attempted, setAttempted] = useState(false);
+  useEffect(() => { setAttempted(false); }, [wizardIndex]);
+
   const isReview = wizardIndex === REVIEW_INDEX;
   const isLastQuestion = wizardIndex === QUESTION_COUNT - 1;
   const currentValid =
     !isReview && wizardIndex < QUESTION_COUNT ? isStepValid(wizardIndex, payload) : true;
 
-  const forwardDisabled = returnToFinalReview
-    ? !currentValid || busy
-    : isReview
-      ? !canSubmit || busy
-      : isLastQuestion
-        ? !isStepValid(QUESTION_COUNT - 1, payload)
-        : !currentValid;
+  /** Why the Next/Continue action is blocked right now (null = good to go). */
+  const blockedReason = busy
+    ? null
+    : returnToFinalReview
+      ? currentValid
+        ? null
+        : sellBlockHint(wizardIndex)
+      : isReview
+        ? canSubmit
+          ? null
+          : submitDisabledHint ?? 'Complete the earlier questions to continue.'
+        : !currentValid
+          ? sellBlockHint(wizardIndex)
+          : null;
 
   const goForward = () => {
-    handleReviewEditGoForward(
-      returnToFinalReview,
-      isReview ? canSubmit && !busy : currentValid,
-      onContinue,
-      () => {
-        if (isReview) {
-          void onContinue();
-          return;
-        }
-        if (isLastQuestion) {
-          if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
-          setWizardIndex(REVIEW_INDEX);
-          return;
-        }
-        if (!currentValid) return;
-        setWizardIndex((i) => i + 1);
-      },
-    );
+    if (busy) return;
+    if (blockedReason) {
+      setAttempted(true);
+      return;
+    }
+    if (returnToFinalReview || isReview) {
+      void onContinue();
+      return;
+    }
+    if (isLastQuestion) {
+      setWizardIndex(REVIEW_INDEX);
+      return;
+    }
+    setWizardIndex((i) => i + 1);
   };
 
   const goPrevQuestion = () => {
@@ -378,7 +390,6 @@ export function TeamWhatYouSellStep({
 
       <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview && meta ? (
             <>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -449,9 +460,9 @@ export function TeamWhatYouSellStep({
         </div>
 
         <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
-          {!canSubmit && !busy && isReview && submitDisabledHint ? (
-            <p className="mb-2 text-[11px] leading-snug text-[color:var(--t3)]" role="status">
-              {submitDisabledHint}
+          {attempted && blockedReason ? (
+            <p className="mb-2 text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
+              {blockedReason}
             </p>
           ) : null}
           <div className="flex items-center justify-between gap-3">
@@ -467,8 +478,7 @@ export function TeamWhatYouSellStep({
             <button
               type="button"
               onClick={goForward}
-              disabled={forwardDisabled}
-              title={isReview && !canSubmit && !busy && submitDisabledHint ? submitDisabledHint : undefined}
+              disabled={busy}
               className={onbWizardNextBtn}
             >
               {busy && isReview ? (

@@ -22,8 +22,7 @@ export default function ProductFeaturePage({ params }: { params: { feature: stri
           </Link>
           <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-end">
             <div>
-              <p className="section-eyebrow">{feature.eyebrow}</p>
-              <h1 className="mt-4 max-w-4xl font-[family-name:var(--font-display)] text-[clamp(2.7rem,6vw,6rem)] font-extrabold leading-[0.96] tracking-[-0.065em]">
+              <h1 className="max-w-4xl font-[family-name:var(--font-display)] text-[clamp(2.7rem,6vw,6rem)] font-extrabold leading-[0.96] tracking-[-0.065em]">
                 {feature.title}
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#A7A7B2]">{feature.description}</p>
@@ -58,8 +57,7 @@ export default function ProductFeaturePage({ params }: { params: { feature: stri
       <section className="px-5 py-16 sm:px-8 lg:px-12">
         <div className="mx-auto grid max-w-[1180px] gap-6 lg:grid-cols-[0.8fr_1fr]">
           <div>
-            <p className="section-eyebrow">How it helps</p>
-            <h2 className="mt-3 max-w-xl font-[family-name:var(--font-display)] text-[clamp(2rem,4vw,4rem)] font-extrabold leading-none tracking-[-0.055em]">
+            <h2 className="max-w-xl font-[family-name:var(--font-display)] text-[clamp(2rem,4vw,4rem)] font-extrabold leading-none tracking-[-0.055em]">
               Value without exposing the technical plumbing.
             </h2>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-[#8E8E9A]">

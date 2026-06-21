@@ -1,34 +1,49 @@
 'use client'
 
-import { Mic, AudioLines, ShieldCheck, FileText, Sparkles } from 'lucide-react'
+import { Car, Building2, Cpu, Shield, Landmark, HeartPulse, Store, Users } from 'lucide-react'
 import FeatureSection from '@/components/ui/feature-section'
 
 export function VoiceShowcase() {
   const tasks = [
     {
-      title: 'Live objection simulation',
-      subtitle: 'Buyer personas react in real-time',
-      icon: <Mic className="h-4 w-4" />,
+      title: 'Automobile',
+      subtitle: 'Showroom, trade-ins, EV, lease, and fleet',
+      icon: <Car className="h-4 w-4" />,
     },
     {
-      title: 'Pacing and filler detection',
-      subtitle: 'Find weak moments instantly',
-      icon: <AudioLines className="h-4 w-4" />,
+      title: 'Real estate',
+      subtitle: 'Residential and commercial client calls',
+      icon: <Building2 className="h-4 w-4" />,
     },
     {
-      title: 'Compliance-safe coaching',
-      subtitle: 'Governance checks before rollout',
-      icon: <ShieldCheck className="h-4 w-4" />,
+      title: 'SaaS & B2B',
+      subtitle: 'Discovery, demos, pricing, and renewals',
+      icon: <Cpu className="h-4 w-4" />,
     },
     {
-      title: 'Transcript intelligence',
-      subtitle: 'Auto highlights for managers',
-      icon: <FileText className="h-4 w-4" />,
+      title: 'Insurance',
+      subtitle: 'Claims, new business, and renewals',
+      icon: <Shield className="h-4 w-4" />,
     },
     {
-      title: 'Next-best response cues',
-      subtitle: 'Hatch nudges for stronger framing',
-      icon: <Sparkles className="h-4 w-4" />,
+      title: 'Finance',
+      subtitle: 'Lending, wealth, and business banking',
+      icon: <Landmark className="h-4 w-4" />,
+    },
+    {
+      title: 'Healthcare',
+      subtitle: 'Providers, payers, and life sciences',
+      icon: <HeartPulse className="h-4 w-4" />,
+    },
+    {
+      title: 'Retail',
+      subtitle: 'Store, wholesale, and e-commerce',
+      icon: <Store className="h-4 w-4" />,
+    },
+    {
+      title: 'Recruiting',
+      subtitle: 'Candidates, hiring managers, and contracts',
+      icon: <Users className="h-4 w-4" />,
     },
   ]
 

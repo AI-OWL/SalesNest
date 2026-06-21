@@ -474,7 +474,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
                 <Users className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
-                Cohort pulse
+                Team pulse
               </h3>
               <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--t2)]">
                 {band}

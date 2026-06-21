@@ -344,7 +344,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
             }}
             onClick={() => setCreateOpen(true)}
           >
-            + New course
+            + New lesson
           </button>
         </div>
       </header>
@@ -405,7 +405,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
               style={{ background: 'var(--ml-blue)' }}
               onClick={() => setCreateOpen(true)}
             >
-              + New course
+              + New lesson
             </button>
           </div>
         ) : (
@@ -530,7 +530,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                       <Plus className="h-4 w-4" />
                     </span>
                     <span className="text-[12px] font-medium" style={{ color: 'var(--ml-t3)' }}>
-                      Create new course
+                      Create new lesson
                     </span>
                   </button>
                 </div>

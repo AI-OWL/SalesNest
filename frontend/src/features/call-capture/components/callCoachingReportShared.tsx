@@ -20,21 +20,21 @@ export function formatMs(ms?: number) {
 export function momentStyles(type: CallCoachingKeyMoment['type']) {
   if (type === 'win') {
     return {
-      border: 'border-l-emerald-500',
-      badge: 'bg-emerald-500/15 text-emerald-300',
+      border: 'border-l-[color:var(--g)]',
+      badge: 'bg-[color:var(--gt)] text-[color:var(--g)]',
       icon: ThumbsUp,
     }
   }
   if (type === 'miss') {
     return {
-      border: 'border-l-amber-500',
-      badge: 'bg-amber-500/15 text-amber-200',
+      border: 'border-l-[color:var(--r)]',
+      badge: 'bg-[color:var(--rt)] text-[color:var(--r)]',
       icon: ThumbsDown,
     }
   }
   return {
-    border: 'border-l-sky-500',
-    badge: 'bg-sky-500/15 text-sky-200',
+    border: 'border-l-[color:var(--blue)]',
+    badge: 'bg-[color:var(--bt)] text-[color:var(--blue)]',
     icon: Lightbulb,
   }
 }
@@ -56,7 +56,7 @@ export function InsightBullets({
 }) {
   if (!items.length) return null
   const iconClass =
-    tone === 'success' ? 'text-emerald-400' : tone === 'warning' ? 'text-amber-300' : 'text-[color:var(--blue)]'
+    tone === 'success' ? 'text-[color:var(--g)]' : tone === 'warning' ? 'text-[color:var(--a)]' : 'text-[color:var(--blue)]'
 
   return (
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>

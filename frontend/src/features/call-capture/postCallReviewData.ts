@@ -1,6 +1,7 @@
 import {
   isRepSpeaker,
   normalizeCoachingScore,
+  resolveAdminReportView,
   resolveCallCoachingReportView,
   transcriptTalkStats,
   type CallCoachingDimension,
@@ -51,9 +52,14 @@ export type KeyMomentCard = CallCoachingKeyMoment & {
 
 export type TranscriptAnnotation = {
   start_ms: number
-  type: 'win' | 'miss' | 'tip'
+  type: 'win' | 'miss' | 'coach'
   label: string
   note: string
+}
+
+export type TranscriptAnnotationOptions = {
+  /** Admin view: include purple manager coaching notes (AI-generated for now). */
+  includeCoachNotes?: boolean
 }
 
 export type ImprovementPoint = {
@@ -201,8 +207,8 @@ function findQuoteTimestamp(
 
 export function dimensionScoreColor(score: number): string {
   if (score >= 80) return 'var(--g)'
-  if (score >= 60) return '#f59e0b'
-  return '#ef4444'
+  if (score >= 60) return 'var(--a)'
+  return 'var(--r)'
 }
 
 export function dimensionScoreTone(score: number): 'good' | 'warn' | 'bad' {
@@ -280,14 +286,44 @@ export function resolveKeyMomentCards(session: UnifiedSession, view: CallCoachin
   })
 }
 
+function managerCoachingNoteForMoment(
+  session: UnifiedSession,
+  moment: CallCoachingKeyMoment,
+  gapIndex: { value: number },
+): string {
+  const admin = resolveAdminReportView(session)?.admin
+  const gaps = admin?.rep_gaps_for_1on1 ?? []
+  const takeaways = admin?.manager_takeaways ?? []
+  const fromGap = gaps[gapIndex.value % Math.max(gaps.length, 1)]
+  if (fromGap) {
+    gapIndex.value += 1
+    return `Discuss in 1:1: ${fromGap}`
+  }
+  const fromTakeaway = takeaways[gapIndex.value % Math.max(takeaways.length, 1)]
+  if (fromTakeaway) {
+    gapIndex.value += 1
+    return fromTakeaway
+  }
+  if (moment.type === 'tip') {
+    return moment.coaching_note || `Flag for 1:1: ${moment.label}`
+  }
+  return `Coach on this moment: ${moment.coaching_note || moment.label}`
+}
+
 export function buildTranscriptAnnotations(
   session: UnifiedSession,
   view: CallCoachingReportView,
+  options: TranscriptAnnotationOptions = {},
 ): Map<number, TranscriptAnnotation[]> {
+  const includeCoachNotes = options.includeCoachNotes ?? false
   const map = new Map<number, TranscriptAnnotation[]>()
+  const gapIndex = { value: 0 }
+
   const push = (start_ms: number | undefined, ann: TranscriptAnnotation) => {
     if (start_ms == null) return
     const list = map.get(start_ms) ?? []
+    const duplicate = list.some((row) => row.type === ann.type && row.note === ann.note)
+    if (duplicate) return
     list.push(ann)
     map.set(start_ms, list)
   }
@@ -299,19 +335,75 @@ export function buildTranscriptAnnotations(
       label: 'Missed opportunity',
       note: t.issue || t.better_approach,
     })
+    if (includeCoachNotes && t.better_approach) {
+      push(t.start_ms, {
+        start_ms: t.start_ms ?? 0,
+        type: 'coach',
+        label: 'Coaching note',
+        note: `For your 1:1 — try: "${t.better_approach}"`,
+      })
+    }
   }
 
   for (const moment of view.rep.key_moments ?? []) {
     const start_ms = findQuoteTimestamp(moment.quote, session.corrected_transcript)
-    push(start_ms, {
-      start_ms: start_ms ?? 0,
-      type: moment.type === 'win' ? 'win' : moment.type === 'miss' ? 'miss' : 'tip',
-      label: moment.label,
-      note: moment.coaching_note || moment.quote,
-    })
+    if (moment.type === 'win') {
+      push(start_ms, {
+        start_ms: start_ms ?? 0,
+        type: 'win',
+        label: moment.label,
+        note: moment.coaching_note || moment.quote,
+      })
+      continue
+    }
+    if (moment.type === 'miss') {
+      push(start_ms, {
+        start_ms: start_ms ?? 0,
+        type: 'miss',
+        label: moment.label,
+        note: moment.coaching_note || moment.quote,
+      })
+      if (includeCoachNotes) {
+        push(start_ms, {
+          start_ms: start_ms ?? 0,
+          type: 'coach',
+          label: 'Coaching note',
+          note: managerCoachingNoteForMoment(session, moment, gapIndex),
+        })
+      }
+      continue
+    }
+    if (moment.type === 'tip' && includeCoachNotes) {
+      push(start_ms, {
+        start_ms: start_ms ?? 0,
+        type: 'coach',
+        label: moment.label,
+        note: managerCoachingNoteForMoment(session, moment, gapIndex),
+      })
+    }
+  }
+
+  if (includeCoachNotes) {
+    for (const obj of view.rep.objection_handling?.objections ?? []) {
+      if (!obj.better_response?.trim()) continue
+      const start_ms = findQuoteTimestamp(obj.rep_response, session.corrected_transcript)
+      push(start_ms, {
+        start_ms: start_ms ?? 0,
+        type: 'coach',
+        label: 'Objection coaching',
+        note: `Script to practice: "${obj.better_response.trim()}"`,
+      })
+    }
   }
 
   return map
+}
+
+/** Rep transcript: wins and misses only. */
+export function filterTranscriptAnnotationsForRep(
+  annotations: TranscriptAnnotation[],
+): TranscriptAnnotation[] {
+  return annotations.filter((ann) => ann.type === 'win' || ann.type === 'miss')
 }
 
 function inferDimensionForText(text: string): PostCallDimensionKey {
@@ -571,8 +663,8 @@ export function trendLabel(trend: DimensionTrend['trend']): string {
 }
 
 export function trendClass(trend: DimensionTrend['trend']): string {
-  if (trend === 'improving') return 'text-emerald-300'
-  if (trend === 'declining') return 'text-red-300'
-  if (trend === 'inconsistent') return 'text-amber-200'
+  if (trend === 'improving') return 'text-[color:var(--g)]'
+  if (trend === 'declining') return 'text-[color:var(--r)]'
+  if (trend === 'inconsistent') return 'text-[color:var(--a)]'
   return 'text-[color:var(--t2)]'
 }

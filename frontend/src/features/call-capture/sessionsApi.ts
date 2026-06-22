@@ -4,6 +4,21 @@
 
 import type { CallCoachingAnalysis } from '@/features/call-capture/callCoachingAnalysis'
 
+export type CoachingReport = {
+  rep_summary?: string | null
+  summary?: string | null
+  improvements?: Array<{
+    title: string
+    body: string
+    skill: string
+  }> | null
+  recommended_course?: {
+    name: string
+    duration_mins?: number | null
+    hatch_url?: string | null
+  } | null
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const BASE = `${API_BASE}/api/call-capture/sessions`
 
@@ -29,6 +44,7 @@ export type UnifiedSession = {
     reason?: string
   }>
   ai_analysis?: CallCoachingAnalysis | null
+  coaching_report?: CoachingReport | null
   tactical_corrections: Array<{
     passage: string
     issue: string

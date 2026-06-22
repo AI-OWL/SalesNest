@@ -4,13 +4,13 @@ import { useMemo } from 'react'
 import Link from 'next/link'
 import { BookOpen, Lightbulb, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
-import { isRepSpeaker, resolveCallCoachingReportView } from '@/features/call-capture/callCoachingAnalysis'
+import { resolveCallCoachingReportView } from '@/features/call-capture/callCoachingAnalysis'
+import { CallTranscriptPanel } from '@/features/call-capture/components/CallTranscriptPanel'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   buildImprovementPoints,
-  buildTranscriptAnnotations,
   dimensionScoreColor,
   resolveKeyMomentCards,
   trendClass,
@@ -21,7 +21,6 @@ import {
   type PostCallDimensionKey,
 } from '@/features/call-capture/postCallReviewData'
 import {
-  formatMs,
   momentStyles,
   momentTypeLabel,
   REPORT_BODY,
@@ -158,72 +157,15 @@ export function TranscriptTab({
   repLabel?: string
   variant?: 'rep' | 'manager'
 }) {
-  const view = resolveCallCoachingReportView(session)!
-  const lines = session.corrected_transcript ?? []
-  const speakerCtx = { repName: view.repName, repSpeakerLabels: view.repSpeakerLabels }
-  const annotations = useMemo(() => buildTranscriptAnnotations(session, view), [session, view])
-
   return (
-    <section className={cn(variant === 'manager' ? '' : cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6'))}>
-      {variant !== 'manager' ? (
-        <>
-          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Full transcript</h2>
-          <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>
-            Rep lines are filled; client lines are outlined. Annotations flag notable moments.
-          </p>
-        </>
-      ) : null}
-
-      {lines.length ? (
-        <div className={cn('max-h-[36rem] space-y-3 overflow-y-auto pr-1', variant === 'manager' ? '' : 'mt-5')}>
-          {lines.map((line, i) => {
-            const isRep = isRepSpeaker(line.speaker, speakerCtx)
-            const lineAnnotations = line.start_ms != null ? annotations.get(line.start_ms) ?? [] : []
-
-            return (
-              <div key={`${line.start_ms}-${i}`} className={cn('flex flex-col gap-1.5', isRep ? 'items-end' : 'items-start')}>
-                <div
-                  className={cn(
-                    'max-w-[min(100%,42rem)] rounded-2xl px-4 py-3 text-[13px] leading-relaxed',
-                    isRep
-                      ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--t1)]'
-                      : 'border border-[color:var(--line2)] bg-transparent text-[color:var(--t2)]',
-                  )}
-                >
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
-                      {isRep ? repLabel : line.speaker || 'Client'}
-                    </span>
-                    {line.start_ms != null ? (
-                      <span className={cn('font-mono text-[10px]', REPORT_CAPTION)}>{formatMs(line.start_ms)}</span>
-                    ) : null}
-                  </div>
-                  <p>{line.text}</p>
-                </div>
-
-                {lineAnnotations.map((ann, j) => (
-                  <div
-                    key={j}
-                    className={cn(
-                      'max-w-[min(100%,42rem)] rounded-md border-l-[3px] px-3 py-2 text-[11px] leading-relaxed',
-                      ann.type === 'win' && 'border-l-emerald-500 bg-emerald-500/8 text-emerald-100',
-                      ann.type === 'miss' && 'border-l-red-500 bg-red-500/8 text-red-100',
-                      ann.type === 'tip' && 'border-l-amber-500 bg-amber-500/8 text-amber-100',
-                      isRep ? 'mr-1' : 'ml-1',
-                    )}
-                  >
-                    <span className="font-semibold">{ann.label}</span>
-                    <span className="opacity-90"> — {ann.note}</span>
-                  </div>
-                ))}
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-        <p className={cn('mt-5 text-[13px]', REPORT_MUTED)}>No transcript available for this call yet.</p>
-      )}
-    </section>
+    <CallTranscriptPanel
+      session={session}
+      variant={variant === 'manager' ? 'admin' : 'rep'}
+      repLabel={repLabel}
+      embedded={variant === 'manager'}
+      showLegend
+      className={variant === 'manager' ? undefined : undefined}
+    />
   )
 }
 

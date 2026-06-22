@@ -2,7 +2,7 @@
 
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 import { AdminPostCallReview } from '@/features/call-capture/components/AdminPostCallReview'
-import { PostCallReview } from '@/features/call-capture/components/PostCallReview'
+import { RepPostCallReview } from '@/features/call-capture/components/RepPostCallReview'
 
 type CallCoachingReportBodyProps = {
   session: UnifiedSession
@@ -36,7 +36,7 @@ export function CallCoachingReportBody({
   }
 
   return (
-    <PostCallReview
+    <RepPostCallReview
       session={session}
       recentSessions={recentSessions}
       onRetryTranscript={onRetryTranscript}

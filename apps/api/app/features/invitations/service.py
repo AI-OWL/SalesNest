@@ -51,6 +51,34 @@ def _is_expired(expires_at: Optional[datetime]) -> bool:
     return exp < _now_utc()
 
 
+def sync_expired_invitations(
+    db: Session,
+    *,
+    org_id: Optional[UUID] = None,
+    invited_by_id: Optional[UUID] = None,
+) -> int:
+    """Mark pending email invitations as expired once past ``expires_at``."""
+    query = db.query(TeamInvitation).filter(TeamInvitation.status == "pending")
+    if org_id is not None:
+        query = query.filter(TeamInvitation.organization_id == org_id)
+    if invited_by_id is not None:
+        query = query.filter(TeamInvitation.invited_by_id == invited_by_id)
+
+    updated = 0
+    for invitation in query.all():
+        if _is_expired(invitation.expires_at):
+            invitation.status = "expired"
+            updated += 1
+    if updated:
+        db.flush()
+    return updated
+
+
+def is_invite_pending(invitation: TeamInvitation) -> bool:
+    """True when an invitation is still actionable (not time-expired)."""
+    return invitation.status == "pending" and not _is_expired(invitation.expires_at)
+
+
 def generate_invite_token() -> str:
     return secrets.token_urlsafe(32)
 
@@ -139,7 +167,6 @@ def create_email_invitation(
     invited_by_id: UUID,
     email: str,
     role: str,
-    hatch_required: bool,
 ) -> TeamInvitation:
     """Create or refresh a pending email invitation for this org + email."""
     email_norm = (email or "").strip().lower()
@@ -165,7 +192,6 @@ def create_email_invitation(
         existing.email = email_norm
         existing.invited_by_id = invited_by_id
         existing.role = role_normalized
-        existing.hatch_required = hatch_required
         existing.expires_at = _now_utc() + timedelta(days=INVITE_EXPIRY_DAYS)
         db.flush()
         invitation = existing
@@ -178,7 +204,6 @@ def create_email_invitation(
             status="pending",
             invite_token=generate_invite_token(),
             invite_type="email",
-            hatch_required=hatch_required,
             expires_at=_now_utc() + timedelta(days=INVITE_EXPIRY_DAYS),
         )
         db.add(invitation)
@@ -203,7 +228,6 @@ def create_email_invitation(
         invite_url=invite_url,
         role=role_normalized,
         expiry_days=INVITE_EXPIRY_DAYS,
-        hatch_required=hatch_required,
         temporary_password=temporary_password,
     )
     if email_error:
@@ -219,7 +243,6 @@ def create_invite_link(
     role: str,
     max_uses: Optional[int],
     expires_in_days: Optional[int],
-    hatch_required: bool,
 ) -> TeamInviteLink:
     """Generate a shareable invite link."""
     token = generate_invite_token()
@@ -233,7 +256,6 @@ def create_invite_link(
         token=token,
         role=normalize_invite_role(role),
         max_uses=max_uses,
-        hatch_required=hatch_required,
         expires_at=expires_at,
     )
     db.add(link)
@@ -251,6 +273,9 @@ def validate_invite_token(db: Session, token: str) -> dict:
         if invitation.status == "cancelled":
             return {"valid": False, "error": "revoked"}
         if _is_expired(invitation.expires_at):
+            if invitation.status == "pending":
+                invitation.status = "expired"
+                db.flush()
             return {"valid": False, "error": "expired"}
         if invitation.status != "pending":
             return {"valid": False, "error": "invalid_status"}
@@ -264,7 +289,6 @@ def validate_invite_token(db: Session, token: str) -> dict:
             "organization_name": org.name if org else None,
             "role": invitation.role,
             "email": invitation.email,
-            "hatch_required": invitation.hatch_required,
             "inviter_name": inviter.full_name if inviter else None,
         }
 
@@ -287,7 +311,6 @@ def validate_invite_token(db: Session, token: str) -> dict:
             "organization_name": org.name if org else None,
             "role": link.role,
             "email": None,
-            "hatch_required": link.hatch_required,
             "inviter_name": creator.full_name if creator else None,
         }
 
@@ -315,7 +338,6 @@ def accept_invitation(
         return {"success": False, "message": "Profile not found"}
 
     match_email = (jwt_email or profile.email or "").strip().lower()
-    hatch_required = validation.get("hatch_required", False)
     role = normalize_invite_role(validation.get("role", "salesrep"))
 
     if validation["type"] == "email":
@@ -339,7 +361,6 @@ def accept_invitation(
                     invitation.accepted_by_id = acceptor_profile_id
                     profile.organization_id = org_id
                     profile.role = role
-                    profile.hatch_required = hatch_required
                     profile.account_type = profile.account_type or "team"
                     profile.onboarding_path = profile.onboarding_path or "team"
                     if not (profile.email or "").strip():
@@ -351,7 +372,6 @@ def accept_invitation(
                         "organization_id": org_id,
                         "role": role,
                         "requires_personal_setup": role == "salesrep",
-                        "requires_hatch": hatch_required,
                         "message": "Workspace updated — invitation accepted",
                     }
                 return {"success": False, "message": "Already in an organization"}
@@ -370,7 +390,6 @@ def accept_invitation(
                 "organization_id": invitation.organization_id,
                 "role": role,
                 "requires_personal_setup": role == "salesrep",
-                "requires_hatch": hatch_required,
                 "message": "Invitation accepted successfully",
             }
 
@@ -381,7 +400,6 @@ def accept_invitation(
 
         profile.organization_id = org_id
         profile.role = role
-        profile.hatch_required = hatch_required
         profile.account_type = profile.account_type or "team"
         profile.onboarding_path = profile.onboarding_path or "team"
 
@@ -406,7 +424,6 @@ def accept_invitation(
             "organization_id": org_id,
             "role": role,
             "requires_personal_setup": role == "salesrep",
-            "requires_hatch": hatch_required,
             "message": "Invitation accepted successfully",
         }
 
@@ -424,7 +441,6 @@ def accept_invitation(
             "organization_id": profile.organization_id,
             "role": link_role,
             "requires_personal_setup": link_role == "salesrep",
-            "requires_hatch": link.hatch_required,
             "message": "Already a member",
         }
 
@@ -441,7 +457,6 @@ def accept_invitation(
 
     profile.organization_id = org_id
     profile.role = role
-    profile.hatch_required = hatch_required
     profile.account_type = profile.account_type or "team"
     profile.onboarding_path = profile.onboarding_path or "team"
 
@@ -466,7 +481,6 @@ def accept_invitation(
         "organization_id": org_id,
         "role": role,
         "requires_personal_setup": role == "salesrep",
-        "requires_hatch": hatch_required,
         "message": "Invitation accepted successfully",
     }
 

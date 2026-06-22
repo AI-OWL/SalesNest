@@ -1,0 +1,82 @@
+"""Role-based notification inbox filtering."""
+
+from app.features.client_compat.notification_feed import (
+    filter_notifications_for_profile,
+    is_gamification_notification_type,
+    notification_visible_for_role,
+)
+
+
+def test_gamification_hidden_from_admin_inbox():
+    assert is_gamification_notification_type("points")
+    assert is_gamification_notification_type("streak")
+    assert not notification_visible_for_role("points", "admin")
+    assert not notification_visible_for_role("streak", "admin")
+    assert not notification_visible_for_role("achievement", "admin")
+    assert notification_visible_for_role("invite_accepted", "admin")
+    assert notification_visible_for_role("coaching_alert", "admin")
+    assert notification_visible_for_role("module_completed", "admin")
+
+
+def test_gamification_visible_for_rep_inbox():
+    assert notification_visible_for_role("points", "salesrep")
+    assert notification_visible_for_role("streak_risk", "salesrep")
+    assert notification_visible_for_role("achievement", "salesrep")
+    assert not notification_visible_for_role("coaching_alert", "salesrep")
+    assert not notification_visible_for_role("team", "salesrep")
+
+
+def test_dedupe_notifications_by_id():
+    from app.features.client_compat.notification_feed import dedupe_notifications_by_id
+
+    items = [
+        {"id": "a", "type": "team"},
+        {"id": "a", "type": "team"},
+        {"id": "b", "type": "invite_accepted"},
+    ]
+    assert [i["id"] for i in dedupe_notifications_by_id(items)] == ["a", "b"]
+
+
+def test_dedupe_notifications_by_content():
+    from app.features.client_compat.notification_feed import dedupe_notifications_by_content
+
+    items = [
+        {
+            "id": "call_insight_pending_sess1_1718710061",
+            "type": "call_insight_pending",
+            "title": "New call insight summary generated",
+            "created_at": "2025-06-19T13:21:00+00:00",
+        },
+        {
+            "id": "call_insight_pending_sess1",
+            "type": "call_insight_pending",
+            "title": "New call insight summary generated",
+            "created_at": "2025-06-19T13:21:00+00:00",
+        },
+    ]
+    assert len(dedupe_notifications_by_content(items)) == 1
+
+
+def test_dedupe_pushed_items():
+    from app.features.client_compat.notification_feed import dedupe_pushed_items
+
+    pushed = [
+        {"id": "a", "type": "x", "title": "Same", "created_at": "2025-06-19T13:21:00+00:00"},
+        {"id": "b", "type": "x", "title": "Same", "created_at": "2025-06-19T13:21:00+00:00"},
+        {"id": "c", "type": "y", "title": "Other", "created_at": "2025-06-18T14:48:00+00:00"},
+    ]
+    assert [p["id"] for p in dedupe_pushed_items(pushed)] == ["a", "c"]
+
+
+def test_filter_notifications_for_profile():
+    items = [
+        {"id": "1", "type": "points", "title": "+10 XP"},
+        {"id": "2", "type": "invite_accepted", "title": "Joined"},
+        {"id": "3", "type": "streak", "title": "Streak"},
+    ]
+
+    class Profile:
+        role = "admin"
+
+    filtered = filter_notifications_for_profile(items, Profile())
+    assert [i["id"] for i in filtered] == ["2"]

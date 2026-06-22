@@ -10,11 +10,13 @@ import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import quote
 
 from sqlalchemy import Date, cast, func
 from sqlalchemy.orm import Session, joinedload
 
-from app.features.auth.role_model import is_admin_role
+from app.features.auth.role_model import is_admin_role, normalize_role
+from app.features.invitations import service as invitation_service
 from app.models import (
     Achievement,
     Lead,
@@ -33,6 +35,156 @@ from app.models.hatch_library_course_generation_job import HatchLibraryCourseGen
 
 INBOX_KEY = "notification_inbox"
 PREFS_KEY = "notification_preferences"
+INVITE_EXPIRED_LOOKBACK_DAYS = 30
+
+# Rep-only gamification (XP, streaks, badges) — excluded from admin inboxes.
+GAMIFICATION_NOTIFICATION_TYPES = frozenset(
+    {
+        "points",
+        "streak",
+        "streak_risk",
+        "streak_milestone",
+        "achievement",
+        "badge",
+    }
+)
+
+# Personal rep activity — not shown in admin inboxes.
+REP_PERSONAL_NOTIFICATION_TYPES = frozenset(
+    {
+        "call_completed",
+        "call_score_ready",
+        "perfect_call",
+        "persona_ready",
+        "research",
+        "leaderboard",
+        "module_assigned",
+        "workspace_connect_reminder",
+    }
+)
+
+# Admin-only / team-management notifications — hidden from rep inboxes.
+ADMIN_ONLY_NOTIFICATION_TYPES = frozenset(
+    {
+        "coaching_alert",
+        "coaching_course_ready",
+        "module_completed",
+        "workspace_rep_gap",
+        "team",
+        "invite_accepted",
+        "invite_expired",
+    }
+)
+
+REP_INBOX_NOTIFICATION_TYPES = (
+    GAMIFICATION_NOTIFICATION_TYPES
+    | REP_PERSONAL_NOTIFICATION_TYPES
+    | frozenset({"invite_received", "call_insight_pending"})
+)
+
+
+def is_gamification_notification_type(ntype: str) -> bool:
+    return str(ntype or "").lower() in GAMIFICATION_NOTIFICATION_TYPES
+
+
+def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
+    """Role-based inbox visibility — gamification is rep-only."""
+    t = str(ntype or "").lower()
+    canonical = normalize_role(role)
+    if canonical == "admin":
+        return t not in GAMIFICATION_NOTIFICATION_TYPES and t not in REP_PERSONAL_NOTIFICATION_TYPES
+    if t in ADMIN_ONLY_NOTIFICATION_TYPES:
+        return False
+    return t in REP_INBOX_NOTIFICATION_TYPES
+
+
+def filter_notifications_for_profile(
+    items: List[Dict[str, Any]],
+    profile: Optional[Profile],
+) -> List[Dict[str, Any]]:
+    role = profile.role if profile else None
+    visible = [n for n in items if notification_visible_for_role(str(n.get("type") or ""), role)]
+    return dedupe_notifications(visible)
+
+
+def _notification_content_key(item: Dict[str, Any]) -> Tuple[str, str, str]:
+    """Stable key for duplicate rows that share type, title, and minute timestamp."""
+    created = str(item.get("created_at") or "")
+    try:
+        dt = datetime.fromisoformat(created.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        created_key = dt.strftime("%Y-%m-%dT%H:%M")
+    except (ValueError, TypeError):
+        created_key = created[:16]
+    return (
+        str(item.get("type") or "").lower().strip(),
+        str(item.get("title") or "").strip().lower(),
+        created_key,
+    )
+
+
+def dedupe_notifications_by_id(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Keep the first occurrence of each notification id (feed is newest-first after sort)."""
+    seen: Set[str] = set()
+    out: List[Dict[str, Any]] = []
+    for n in items:
+        nid = str(n.get("id") or "")
+        if not nid or nid in seen:
+            continue
+        seen.add(nid)
+        out.append(n)
+    return out
+
+
+def dedupe_notifications_by_content(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Collapse duplicate rows that differ only by id (common in pushed_items)."""
+    seen: Set[Tuple[str, str, str]] = set()
+    out: List[Dict[str, Any]] = []
+    for n in items:
+        key = _notification_content_key(n)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(n)
+    return out
+
+
+def dedupe_notifications(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return dedupe_notifications_by_content(dedupe_notifications_by_id(items))
+
+
+def dedupe_pushed_items(pushed: List[Any]) -> List[Dict[str, Any]]:
+    """Remove duplicate pushed inbox rows before they enter the feed."""
+    rows: List[Dict[str, Any]] = [p for p in pushed if isinstance(p, dict)]
+    return dedupe_notifications_by_content(rows)
+
+
+def maybe_compact_pushed_items(profile: Optional[Profile]) -> bool:
+    """Persist deduped pushed_items when duplicates are stored on the profile inbox."""
+    if not profile:
+        return False
+    od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+    inbox_raw = od.get(INBOX_KEY) if isinstance(od.get(INBOX_KEY), dict) else {}
+    pushed = inbox_raw.get("pushed_items") if isinstance(inbox_raw, dict) else None
+    if not isinstance(pushed, list):
+        return False
+    compact = dedupe_pushed_items(pushed)
+    if len(compact) == len(pushed):
+        return False
+    inbox = {**inbox_raw, "pushed_items": compact[-50:]}
+    profile.onboarding_data = {**od, INBOX_KEY: inbox}
+    return True
+
+
+def _invite_resend_url(email: str) -> str:
+    return f"/team/invite?email={quote((email or '').strip().lower())}"
+
+
+def _sync_invitation_statuses(db: Session, profile: Optional[Profile], user_id: Any) -> int:
+    if profile and profile.organization_id:
+        return invitation_service.sync_expired_invitations(db, org_id=profile.organization_id)
+    return invitation_service.sync_expired_invitations(db, invited_by_id=_as_uuid(user_id))
 
 
 def _as_uuid(user_id: Any) -> uuid.UUID:
@@ -111,7 +263,7 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
     if t == "streak":
         return ntype in ("streak", "streak_risk", "streak_milestone")
     if t == "team":
-        return ntype in ("team", "invite_accepted", "invite_received")
+        return ntype in ("team", "invite_accepted", "invite_received", "invite_expired")
     if t == "system":
         return ntype in (
             "system",
@@ -135,6 +287,7 @@ def build_notifications(
         read_ids, dismissed = _load_inbox_state(profile.onboarding_data)
 
     items: List[Dict[str, Any]] = []
+    pushed_seen: Set[str] = set()
 
     # Inject "pushed" notifications (e.g. module assignments) stored directly on the profile inbox.
     if profile:
@@ -142,12 +295,13 @@ def build_notifications(
         inbox_raw = od.get(INBOX_KEY) if isinstance(od.get(INBOX_KEY), dict) else {}
         pushed = inbox_raw.get("pushed_items") if isinstance(inbox_raw, dict) else None
         if isinstance(pushed, list):
-            for p in pushed:
+            for p in dedupe_pushed_items(pushed):
                 if not isinstance(p, dict):
                     continue
                 nid = str(p.get("id") or "")
-                if not nid or nid in dismissed:
+                if not nid or nid in dismissed or nid in pushed_seen:
                     continue
+                pushed_seen.add(nid)
                 try:
                     created = datetime.fromisoformat(str(p.get("created_at") or ""))
                 except (ValueError, TypeError):
@@ -482,31 +636,19 @@ def build_notifications(
         )
 
     email = (profile.email or "").strip().lower() if profile else ""
+    now = datetime.now(timezone.utc)
+    expired_cutoff = now - timedelta(days=INVITE_EXPIRED_LOOKBACK_DAYS)
 
     pending_sent = (
         db.query(TeamInvitation)
-        .filter(TeamInvitation.invited_by_id == uid, TeamInvitation.status == "pending")
+        .filter(
+            TeamInvitation.invited_by_id == uid,
+            TeamInvitation.status == "pending",
+            TeamInvitation.expires_at >= now,
+        )
         .order_by(TeamInvitation.created_at.desc())
         .all()
     )
-
-    if pending_sent and "team_invites_pending_summary" not in dismissed:
-        n_pending = len(pending_sent)
-        preview = ", ".join(inv.email for inv in pending_sent[:3])
-        if n_pending > 3:
-            preview += f" (+{n_pending - 3} more)"
-        items.append(
-            _serialize(
-                "team_invites_pending_summary",
-                "team",
-                f"{n_pending} pending team invitation{'s' if n_pending != 1 else ''}",
-                f"Waiting for: {preview}" if preview else "Invites you sent are still pending.",
-                pending_sent[0].created_at or datetime.now(timezone.utc),
-                read_ids,
-                action_url="/settings?tab=team",
-                action_label="Manage invites",
-            )
-        )
 
     for inv in pending_sent:
         nid = f"team_invite_{inv.id}"
@@ -522,10 +664,39 @@ def build_notifications(
                 "team",
                 f"Invite pending: {inv.email}",
                 f"Role: {inv.role}. {('Organization: ' + org_name) if org_name else 'Waiting for acceptance.'}",
-                inv.created_at or datetime.now(timezone.utc),
+                inv.created_at or now,
                 read_ids,
                 action_url="/settings?tab=team",
                 action_label="View invite",
+            )
+        )
+
+    expired_sent = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.invited_by_id == uid,
+            TeamInvitation.status == "expired",
+            TeamInvitation.invite_type == "email",
+            TeamInvitation.expires_at >= expired_cutoff,
+        )
+        .order_by(TeamInvitation.expires_at.desc())
+        .limit(20)
+        .all()
+    )
+    for inv in expired_sent:
+        nid = f"team_invite_{inv.id}"
+        if nid in dismissed:
+            continue
+        items.append(
+            _serialize(
+                nid,
+                "invite_expired",
+                "Invite expired",
+                f"{inv.email} did not accept before the invite expired. Send a fresh invite to add them to your team.",
+                inv.expires_at or inv.created_at or now,
+                read_ids,
+                action_url=_invite_resend_url(inv.email),
+                action_label="Resend",
             )
         )
 
@@ -535,6 +706,7 @@ def build_notifications(
             .filter(
                 func.lower(TeamInvitation.email) == email,
                 TeamInvitation.status == "pending",
+                TeamInvitation.expires_at >= now,
             )
             .order_by(TeamInvitation.created_at.desc())
             .limit(10)
@@ -676,7 +848,7 @@ def build_notifications(
                         )
                     )
 
-    return items
+    return dedupe_notifications(items)
 
 
 def sort_and_filter(
@@ -705,14 +877,20 @@ def count_unread(items: List[Dict[str, Any]]) -> int:
 def get_inbox_summary(db: Session, user_id: Any, profile: Optional[Profile]) -> Dict[str, Any]:
     """Short stats for the notifications header (streak, invite counts)."""
     uid = _as_uuid(user_id)
+    _sync_invitation_statuses(db, profile, user_id)
     gam = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
     streak_current = int(gam.streak_current or 0) if gam else 0
     streak_longest = int(gam.streak_longest or 0) if gam else 0
     xp_total = int(gam.xp_total or 0) if gam else 0
 
+    now = datetime.now(timezone.utc)
     pending_sent = (
         db.query(func.count(TeamInvitation.id))
-        .filter(TeamInvitation.invited_by_id == uid, TeamInvitation.status == "pending")
+        .filter(
+            TeamInvitation.invited_by_id == uid,
+            TeamInvitation.status == "pending",
+            TeamInvitation.expires_at >= now,
+        )
         .scalar()
         or 0
     )
@@ -725,6 +903,7 @@ def get_inbox_summary(db: Session, user_id: Any, profile: Optional[Profile]) -> 
             .filter(
                 func.lower(TeamInvitation.email) == email,
                 TeamInvitation.status == "pending",
+                TeamInvitation.expires_at >= now,
                 TeamInvitation.invited_by_id != uid,
             )
             .scalar()
@@ -774,6 +953,9 @@ def build_notifications_cached(
 ) -> List[Dict[str, Any]]:
     """TTL cache — notification feed is expensive and polled often from the client."""
     key = str(_as_uuid(user_id))
+    synced = _sync_invitation_statuses(db, profile, user_id)
+    if synced:
+        _feed_cache.pop(key, None)
     now = time.monotonic()
     hit = _feed_cache.get(key)
     if hit and (now - hit[0]) < _FEED_CACHE_TTL_SEC:

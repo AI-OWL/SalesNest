@@ -52,7 +52,6 @@ function CallCoachingPageInner() {
       <PageHeader
         className="bg-transparent"
         relaxedTitleSpacing
-        bottomBorder={false}
         overline={CALL_CAPTURE_REVIEW.pageOverline}
         title={
           isConnectionsTab ? CALL_CAPTURE_REVIEW.pageTitleConnections : CALL_CAPTURE_REVIEW.pageTitle

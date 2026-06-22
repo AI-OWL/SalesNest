@@ -78,9 +78,11 @@ const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   team: { icon: UserPlus, iconColor: 'text-success' },
   invite_accepted: { icon: UserPlus, iconColor: 'text-success' },
   invite_received: { icon: UserPlus, iconColor: 'text-success' },
+  invite_expired: { icon: AlertTriangle, iconColor: 'text-warning' },
   research: { icon: Search, iconColor: 'text-primary' },
   coaching_alert: { icon: AlertTriangle, iconColor: 'text-warning' },
   coaching_course_ready: { icon: Sparkles, iconColor: 'text-primary' },
+  call_insight_pending: { icon: Bell, iconColor: 'text-primary' },
   system: { icon: Info, iconColor: 'text-muted-foreground' },
   update: { icon: Info, iconColor: 'text-muted-foreground' },
   security: { icon: Shield, iconColor: 'text-destructive' },
@@ -113,29 +115,9 @@ function absoluteTime(isoString: string): string {
   });
 }
 
+import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
+
 const INBOX_POLL_MS = 15_000;
-
-const SALES_REP_ALLOWED_TYPES = new Set([
-  'achievement',
-  'badge',
-  'streak',
-  'streak_risk',
-  'streak_milestone',
-  'points',
-  'call_completed',
-  'call_score_ready',
-  'perfect_call',
-  'persona_ready',
-  'leaderboard',
-  'research',
-]);
-
-function filterNotificationsForRole(list: Notification[], role?: string | null) {
-  if (role === 'salesrep') {
-    return list.filter((n) => SALES_REP_ALLOWED_TYPES.has(String(n.type || '').toLowerCase()));
-  }
-  return list;
-}
 
 function SkeletonItem() {
   return (
@@ -210,6 +192,7 @@ function NotificationsContent() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [starredIds, setStarredIds] = useState<Set<string>>(() => loadStarredNotificationIds());
   const bottomRef = useRef<HTMLDivElement>(null);
+  const hasLoadedOnceRef = useRef(false);
   const role = useAuthStore((s) => s.role);
 
   const apiFilter = useMemo(() => computeApiFilter(inboxTab), [inboxTab]);
@@ -232,8 +215,9 @@ function NotificationsContent() {
   }, [unreadCount, syncUnreadBadge]);
 
   const fetchNotifications = useCallback(
-    async (filter: string, pg: number) => {
-      setLoading(true);
+    async (filter: string, pg: number, options?: { showLoader?: boolean }) => {
+      const showLoader = options?.showLoader ?? !hasLoadedOnceRef.current;
+      if (showLoader) setLoading(true);
 
       const { data, error } = await api.get<{
         notifications: Notification[];
@@ -244,11 +228,13 @@ function NotificationsContent() {
       }>(`/api/notifications?page=${pg}&limit=20&filter=${filter}`);
 
       if (error || !data) {
-        setFetchError(error ?? 'Could not load notifications');
-        setNotifications([]);
-        setTotalCount(0);
-        setUnreadCount(0);
-        setHasMore(false);
+        if (showLoader || !hasLoadedOnceRef.current) {
+          setFetchError(error ?? 'Could not load notifications');
+          setNotifications([]);
+          setTotalCount(0);
+          setUnreadCount(0);
+          setHasMore(false);
+        }
       } else {
         setFetchError(null);
         const filteredLive = filterNotificationsForRole(data.notifications ?? [], role);
@@ -256,29 +242,28 @@ function NotificationsContent() {
         setTotalCount(data.total ?? filteredLive.length);
         setUnreadCount(typeof data.unread_count === 'number' ? data.unread_count : 0);
         setHasMore(Boolean(data.has_more));
+        hasLoadedOnceRef.current = true;
       }
 
-      setLoading(false);
+      if (showLoader) setLoading(false);
     },
     [role],
   );
 
   useEffect(() => {
     setPage(1);
-    fetchNotifications(apiFilter, 1);
+    void fetchNotifications(apiFilter, 1, { showLoader: !hasLoadedOnceRef.current });
   }, [apiFilter, fetchNotifications]);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      void fetchNotifications(apiFilter, page);
-    }, INBOX_POLL_MS);
-    const onPoll = () => {
+    const refreshSilently = () => {
       void fetchNotifications(apiFilter, page);
     };
-    window.addEventListener(NOTIFICATION_POLL_EVENT, onPoll);
+    const intervalId = window.setInterval(refreshSilently, INBOX_POLL_MS);
+    window.addEventListener(NOTIFICATION_POLL_EVENT, refreshSilently);
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener(NOTIFICATION_POLL_EVENT, onPoll);
+      window.removeEventListener(NOTIFICATION_POLL_EVENT, refreshSilently);
     };
   }, [apiFilter, page, fetchNotifications]);
 
@@ -354,7 +339,7 @@ function NotificationsContent() {
   const goToPage = (nextPage: number) => {
     if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
     setPage(nextPage);
-    void fetchNotifications(apiFilter, nextPage);
+    void fetchNotifications(apiFilter, nextPage, { showLoader: true });
   };
 
   return (
@@ -369,7 +354,7 @@ function NotificationsContent() {
               </h1>
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Track rep progress, streak momentum, invite activity, and critical system alerts in one clean inbox.
+              Team invites, rep milestones, coaching signals, and system alerts — filtered to what matters for your role.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">

@@ -34,9 +34,8 @@ import {
   effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
-import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { AnalyticsEmptyState } from '@/components/analytics/AnalyticsEmptyState';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
-import { workspaceEmptyStateCopy, onboardingAssignCtaPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 function repLabel(rep: HatchRepProgressRow): string {
@@ -169,18 +168,11 @@ export default function LearningAnalyticsClient() {
   const noData = !overviewPending && !overviewQuery.isError && reps.length === 0 && heatmap.length === 0;
   const memberDetailLoading = Boolean(selectedMemberId) && memberQuery.isFetching && !memberQuery.data?.detail;
 
-  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, onboardingReady, hasTeam } = useWorkspaceOnboardingPhase({
     totalEnrolled: overview?.total_enrolled,
     moduleCount: overview?.modules_published,
     hasRepAnalyticsData: reps.length > 0 || heatmap.length > 0,
   });
-  const analyticsEmptyCopy =
-    onboardingReady && onboardingPhase
-      ? workspaceEmptyStateCopy(onboardingAssignCtaPhase(onboardingPhase))
-      : {
-          title: 'No analytics data yet',
-          description: 'Invite reps and assign modules to populate this dashboard.',
-        };
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -257,24 +249,13 @@ export default function LearningAnalyticsClient() {
         ) : overviewPending ? (
           <AnalyticsDashboardSkeleton />
         ) : noData ? (
-          <section className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-6 p-10 text-center')}>
-            <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">
-              {analyticsEmptyCopy.title || 'No analytics data yet'}
-            </h2>
-            <p className="mt-2 text-[13px] text-[color:var(--t2)]">
-              {analyticsEmptyCopy.description ||
-                'Invite reps and assign modules to populate this dashboard.'}
-            </p>
-            <div className="mt-5 flex justify-center">
-              <WorkspaceOnboardingEmptyActions
-                phase={onboardingPhase}
-                loading={!onboardingReady}
-                variant="repProgress"
-                assignHref="/library?tab=courses"
-                className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
-              />
-            </div>
-          </section>
+          <AnalyticsEmptyState
+            phase={onboardingPhase}
+            onboardingReady={onboardingReady}
+            hasTeam={hasTeam}
+            moduleCount={overview?.modules_published ?? 0}
+            totalEnrolled={overview?.total_enrolled ?? 0}
+          />
         ) : (
           <div
             className={cn(

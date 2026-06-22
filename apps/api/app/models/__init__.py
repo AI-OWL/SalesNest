@@ -6,6 +6,13 @@ from app.database import Base
 
 from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
 from .audit_logs import AuditLog
+from .call_capture import (
+    CallCaptureConnection,
+    CallCaptureOAuthState,
+    CapturedCall,
+    CapturedCallTranscript,
+    UnifiedSession,
+)
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
 from .emotion_profile_db import EmotionProfileRecord
@@ -64,6 +71,11 @@ __all__ = [
     "AuditLog",
     "Base",
     "BlockEngagement",
+    "CallCaptureConnection",
+    "CallCaptureOAuthState",
+    "CapturedCall",
+    "CapturedCallTranscript",
+    "UnifiedSession",
     "LearningEvent",
     "LearningSession",
     "Organization",

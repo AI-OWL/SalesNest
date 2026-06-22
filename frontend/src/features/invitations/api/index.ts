@@ -14,7 +14,6 @@ export interface InvitationResponse {
   role: string;
   status: string;
   invite_type: string;
-  hatch_required: boolean;
   created_at: string;
   expires_at: string;
   accepted_at: string | null;
@@ -28,7 +27,6 @@ export interface InviteLinkResponse {
   role: string;
   max_uses: number | null;
   use_count: number;
-  hatch_required: boolean;
   active: boolean;
   created_at: string;
   expires_at: string | null;
@@ -42,6 +40,23 @@ export interface InvitationListResponse {
   total_accepted: number;
 }
 
+/** Pending and not past ``expires_at`` (matches server-side invite pending rules). */
+export function isInvitationPending(
+  inv: Pick<InvitationResponse, 'status' | 'expires_at'>,
+): boolean {
+  if (inv.status !== 'pending') return false;
+  if (!inv.expires_at) return true;
+  return new Date(inv.expires_at).getTime() >= Date.now();
+}
+
+export function invitationDisplayStatus(
+  inv: Pick<InvitationResponse, 'status' | 'expires_at'>,
+): string {
+  if (isInvitationPending(inv)) return 'pending';
+  if (inv.status === 'pending') return 'expired';
+  return inv.status;
+}
+
 export interface ValidateTokenResponse {
   valid: boolean;
   type?: string | null;
@@ -49,7 +64,6 @@ export interface ValidateTokenResponse {
   organization_name?: string | null;
   role?: string | null;
   email?: string | null;
-  hatch_required?: boolean | null;
   inviter_name?: string | null;
   error?: string | null;
 }
@@ -60,7 +74,6 @@ export interface AcceptInvitationResponse {
   organization_id?: string | null;
   role?: string | null;
   requires_personal_setup: boolean;
-  requires_hatch: boolean;
   message: string;
 }
 
@@ -98,15 +111,10 @@ export interface PersonalSetupResponse {
 
 // --- API Functions ---
 
-export async function sendInvitations(
-  emails: string[],
-  role: string,
-  hatchRequired: boolean
-) {
+export async function sendInvitations(emails: string[], role: string) {
   return api.post<SendInvitationsResponse>('/api/invitations/send', {
     emails,
     role,
-    hatch_required: hatchRequired,
   });
 }
 
@@ -114,13 +122,11 @@ export async function createInviteLink(config: {
   role: string;
   max_uses?: number | null;
   expires_in_days?: number | null;
-  hatch_required: boolean;
 }) {
   return api.post<InviteLinkResponse>('/api/invitations/create-link', {
     role: config.role,
     max_uses: config.max_uses,
     expires_in_days: config.expires_in_days,
-    hatch_required: config.hatch_required,
   });
 }
 

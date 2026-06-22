@@ -77,10 +77,9 @@ class PostCallWorker:
                     return
                 od = dict(profile.onboarding_data or {})
                 inbox = dict(od.get("notification_inbox") or {})
-                pushed = list(inbox.get("pushed_items") or [])
+                pushed: list = list(inbox.get("pushed_items") or [])
                 nid = f"call_insight_{session_id}"
-                if any(str(p.get("id")) == nid for p in pushed if isinstance(p, dict)):
-                    return
+                pushed = [p for p in pushed if not (isinstance(p, dict) and str(p.get("id")) == nid)]
                 pushed.insert(
                     0,
                     {
@@ -98,5 +97,6 @@ class PostCallWorker:
                 inbox["pushed_items"] = pushed[:50]
                 od["notification_inbox"] = inbox
                 profile.onboarding_data = od
+                db.commit()
         except Exception:
             logger.exception("failed to push call insight notification")

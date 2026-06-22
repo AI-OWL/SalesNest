@@ -19,17 +19,11 @@ import {
 } from '@/config/us-timezones';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { HelpCenterContent } from '@/components/help/HelpCenterContent';
-import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
-import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
-import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
-import {
-  formatInvitationSendFailures,
-  type SendInvitationsResponse,
-} from '@/features/invitations/api';
+import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { cn } from '@/lib/utils';
 import { SETTINGS_INPUT_CLASS, SETTINGS_SELECT_TRIGGER } from '@/components/settings/settingsFormTokens';
 import { Button } from '@/components/ui/button';
@@ -46,24 +40,12 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  User, Shield, Users, Bell, Bot, Lock,
+  User, Shield, Users, Bell,
   Check, X, Loader2,
-  Send, Link2, Copy, XCircle, MoreHorizontal, Crown, AlertTriangle,
-  Eye, EyeOff, Trash2, UserPlus, Search, RefreshCw,
+  AlertTriangle,
+  Eye, EyeOff, Trash2, Search,
   BarChart2, Plug, ChevronRight,
 } from 'lucide-react';
-
-// ── Types ──────────────────────────────────────────────────────────────────────
-
-interface TeamMember {
-  id: string;
-  full_name: string;
-  email: string;
-  role: string;
-  status: string;
-  joined_at?: string;
-  is_current_user: boolean;
-}
 
 // ── Design tokens (mirror dashboard/workspace) ─────────────────────────────────
 
@@ -660,387 +642,6 @@ function SecuritySection({
   );
 }
 
-// ── SECTION 3: Team & Invites ──────────────────────────────────────────────────
-
-function TeamSection({
-  showToast,
-}: {
-  showToast: (msg: string, type?: 'success' | 'error') => void;
-}) {
-  const { profile } = useAuthStore();
-  const [members, setMembers] = useState<TeamMember[]>([]);
-  const [membersLoading, setMembersLoading] = useState(true);
-  const [emailInput, setEmailInput] = useState('');
-  const [emailChips, setEmailChips] = useState<string[]>([]);
-  const [inviteRole, setInviteRole] = useState('rep');
-  const [hatchRequired, setHatchRequired] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [inviteLink, setInviteLink] = useState('');
-  const [linkRole, setLinkRole] = useState('rep');
-  const [linkMaxUses, setLinkMaxUses] = useState('');
-  const [linkExpiry, setLinkExpiry] = useState('7');
-  const [linkHatchRequired, setLinkHatchRequired] = useState(false);
-  const [generatingLink, setGeneratingLink] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [invitations, setInvitations] = useState<any[]>([]);
-  const [inviteLinks, setInviteLinks] = useState<any[]>([]);
-  const [invitesLoading, setInvitesLoading] = useState(true);
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
-
-  const canManage = profile && ['admin'].includes(profile.role || '');
-
-  const loadMembers = useCallback(async () => {
-    setMembersLoading(true);
-    const { data } = await api.get<{ members: TeamMember[] }>('/api/settings/team/members');
-    if (data?.members) setMembers(data.members);
-    setMembersLoading(false);
-  }, []);
-
-  const loadInvitations = useCallback(async () => {
-    setInvitesLoading(true);
-    const { data } = await api.get<{ invitations: any[]; invite_links: any[] }>('/api/invitations/list');
-    if (data) { setInvitations(data.invitations || []); setInviteLinks(data.invite_links || []); }
-    setInvitesLoading(false);
-  }, []);
-
-  useEffect(() => { loadMembers(); loadInvitations(); }, [loadMembers, loadInvitations]);
-
-  const addEmail = (raw: string) => {
-    const trimmed = raw.trim().toLowerCase();
-    if (!trimmed) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) { showToast('Invalid email', 'error'); return; }
-    if (emailChips.includes(trimmed)) { showToast('Already added', 'error'); return; }
-    if (emailChips.length >= 10) { showToast('Max 10 emails', 'error'); return; }
-    setEmailChips((prev) => [...prev, trimmed]);
-    setEmailInput('');
-  };
-
-  const handleEmailKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addEmail(emailInput); }
-  };
-
-  const sendInvitations = async () => {
-    if (emailChips.length === 0 && !emailInput.trim()) { showToast('Add at least one email', 'error'); return; }
-    const all = emailInput.trim() ? [...emailChips, emailInput.trim()] : emailChips;
-    setSending(true);
-    const { data, error } = await api.post<SendInvitationsResponse>('/api/invitations/send', { emails: all, role: inviteRole, hatch_required: hatchRequired });
-    setSending(false);
-    if (error) { showToast(error, 'error'); return; }
-    if (data?.requires_payment) { showToast('Upgrade your plan to invite more members.', 'error'); return; }
-    const failed = data?.failed ?? [];
-    const sent = data?.sent ?? [];
-    if (failed.length) showToast(formatInvitationSendFailures(failed), 'error');
-    if (sent.length) { showToast(`${sent.length} invitation(s) sent!`); setEmailChips([]); setEmailInput(''); }
-    if (sent.length || failed.length) loadInvitations();
-  };
-
-  const generateLink = async () => {
-    setGeneratingLink(true);
-    const { data, error } = await api.post<{ url: string }>('/api/invitations/create-link', { role: linkRole, max_uses: linkMaxUses ? parseInt(linkMaxUses) : null, expires_in_days: linkExpiry ? parseInt(linkExpiry) : null, hatch_required: linkHatchRequired });
-    setGeneratingLink(false);
-    if (error) { showToast(error, 'error'); return; }
-    if (data?.url) { setInviteLink(data.url); loadInvitations(); }
-  };
-
-  const copyLink = async () => {
-    if (!inviteLink) return;
-    await navigator.clipboard.writeText(inviteLink);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-    showToast('Link copied!');
-  };
-
-  const revokeInvitation = async (id: string) => {
-    await api.post(`/api/invitations/revoke/${id}`);
-    showToast('Invitation revoked');
-    loadInvitations();
-  };
-
-  const changeMemberRole = async (memberId: string, role: string) => {
-    const { error } = await api.patch(`/api/settings/team/members/${memberId}/role`, { role });
-    if (error) { showToast(error, 'error'); } else { showToast('Role updated!'); loadMembers(); }
-    setActiveMenu(null);
-  };
-
-  const removeMember = async (member: TeamMember) => {
-    const { error } = await api.delete(`/api/settings/team/members/${member.id}`);
-    if (error) { showToast(error, 'error'); } else { showToast(`${member.full_name} removed from team`); loadMembers(); }
-    setRemoveTarget(null);
-  };
-
-  const roleStyle = (role: string) => {
-    if (role === 'admin') return { color: 'var(--a)', background: 'var(--at)', border: '1px solid var(--ab)' };
-    return { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' };
-  };
-
-  const pendingInvites = invitations.filter((i) => i.status === 'pending');
-  const expiredInvites = invitations.filter((i) => i.status !== 'pending');
-
-  return (
-    <SectionLayout title="Team & Invites" description="Manage your team members and send invitations.">
-      {/* Members */}
-      <Panel>
-        <PanelHeader
-          title="Team Members"
-          description={`${members.length} member${members.length !== 1 ? 's' : ''}`}
-          right={canManage ? (
-            <Button size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()} className={PRIMARY_BLUE_BUTTON}>
-              <UserPlus className="mr-1 h-4 w-4" /> Invite
-            </Button>
-          ) : undefined}
-        />
-        <PanelBody>
-          {membersLoading ? (
-            <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
-          ) : members.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-[color:var(--t2)]">No team members yet. Invite your colleagues below.</p>
-          ) : (
-            <div className="space-y-2">
-              {members.map((member) => (
-                <div key={member.id} className="flex items-center gap-3 rounded-xl p-3 transition-colors" style={{ border: '1px solid var(--line)', background: 'var(--s3)' }}>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white" style={{ background: 'linear-gradient(135deg, var(--blue) 0%, var(--pu) 100%)' }}>
-                    {member.full_name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
-                      {member.full_name}
-                      {member.is_current_user && <span className="ml-2 text-[11px] font-normal text-[color:var(--t2)]">(You)</span>}
-                    </p>
-                    <p className="truncate text-[11px] text-[color:var(--t2)]">{member.email}</p>
-                  </div>
-                  <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize" style={roleStyle(member.role)}>
-                    {member.role === 'admin' && <Crown className="mr-1 inline h-3 w-3" />}{member.role}
-                  </span>
-                  <div className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--g)' }} title="Active" />
-                  {canManage && !member.is_current_user && member.role !== 'admin' && (
-                    <div className="relative">
-                      <button onClick={() => setActiveMenu(activeMenu === member.id ? null : member.id)} className="rounded-lg p-1.5 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </button>
-                      {activeMenu === member.id && (
-                        <div className="absolute right-0 top-8 z-20 w-44 overflow-hidden rounded-xl shadow-xl" style={{ background: 'var(--s2)', border: '1px solid var(--line2)' }}>
-                          <div className="p-1">
-                            <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">Change Role</p>
-                            {['rep', 'manager', 'admin'].map((r) => (
-                              <button key={r} onClick={() => changeMemberRole(member.id, r)} className={cn('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors hover:bg-[color:var(--s3)]', member.role === r ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
-                                {member.role === r && <Check className="h-3 w-3 shrink-0" />}
-                                <span className="capitalize">{r}</span>
-                              </button>
-                            ))}
-                            <div className="my-1 h-px" style={{ background: 'var(--line)' }} />
-                            <button onClick={() => { setRemoveTarget(member); setActiveMenu(null); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors" style={{ color: 'var(--r)' }}>
-                              <XCircle className="h-3 w-3" /> Remove from team
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </PanelBody>
-      </Panel>
-
-      {canManage && (
-        <Panel>
-          <PanelHeader title="Invite by Email" description="Send an invitation link to join your team" />
-          <PanelBody className="space-y-4">
-            <div className="space-y-2">
-              <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Email addresses</label>
-              <div className="flex gap-2">
-                <Input
-                  id="invite-email-input"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  onKeyDown={handleEmailKeyDown}
-                  placeholder="email@company.com, press Enter to add"
-                  className={cn(SETTINGS_INPUT_CLASS, 'flex-1')}
-                />
-                <Button type="button" variant="outline" onClick={() => addEmail(emailInput)}>Add</Button>
-              </div>
-              {emailChips.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {emailChips.map((e) => (
-                    <span key={e} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium" style={{ background: 'var(--bt)', color: 'var(--blue)', border: '1px solid var(--bb)' }}>
-                      {e}
-                      <button onClick={() => setEmailChips((prev) => prev.filter((x) => x !== e))}><X className="h-3 w-3" /></button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="min-w-[140px] space-y-1.5">
-                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Role</label>
-                <Select value={inviteRole} onValueChange={setInviteRole}>
-                  <SelectTrigger className={SETTINGS_SELECT_TRIGGER}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="rep">Sales Rep</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <label className="flex cursor-pointer items-center gap-2 pb-2">
-                <input type="checkbox" checked={hatchRequired} onChange={(e) => setHatchRequired(e.target.checked)} className="rounded" />
-                <span className="text-[12px] text-[color:var(--t2)]">Require Hatch onboarding</span>
-              </label>
-            </div>
-            <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())} className={PRIMARY_BLUE_BUTTON}>
-              {sending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending…</> : <><Send className="mr-2 h-4 w-4" />Send {emailChips.length > 0 ? `${emailChips.length} Invite${emailChips.length > 1 ? 's' : ''}` : 'Invite'}</>}
-            </Button>
-          </PanelBody>
-        </Panel>
-      )}
-
-      {canManage && (
-        <Panel>
-          <PanelHeader title={<span className="flex items-center gap-2"><Link2 className="h-4 w-4 shrink-0" style={{ color: 'var(--blue)' }} /> Shareable Invite Link</span>} description="Generate a link anyone can use to join your team" />
-          <PanelBody className="space-y-4">
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="min-w-[140px] space-y-1.5">
-                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Role</label>
-                <Select value={linkRole} onValueChange={setLinkRole}>
-                  <SelectTrigger className={SETTINGS_SELECT_TRIGGER}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="rep">Sales Rep</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="w-28 space-y-1.5">
-                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Max uses</label>
-                <Input type="number" placeholder="∞" value={linkMaxUses} onChange={(e) => setLinkMaxUses(e.target.value)} min={1} className={SETTINGS_INPUT_CLASS} />
-              </div>
-              <div className="w-32 space-y-1.5">
-                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Expires (days)</label>
-                <Input type="number" placeholder="Never" value={linkExpiry} onChange={(e) => setLinkExpiry(e.target.value)} min={1} className={SETTINGS_INPUT_CLASS} />
-              </div>
-              <label className="flex cursor-pointer items-center gap-2 pb-2">
-                <input type="checkbox" checked={linkHatchRequired} onChange={(e) => setLinkHatchRequired(e.target.checked)} className="rounded" />
-                <span className="text-[12px] text-[color:var(--t2)]">Require Hatch</span>
-              </label>
-            </div>
-            <Button variant="outline" onClick={generateLink} disabled={generatingLink}>
-              {generatingLink ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating…</> : <><RefreshCw className="mr-2 h-4 w-4" />Generate Link</>}
-            </Button>
-            {inviteLink && (
-              <div className="flex items-center gap-2 rounded-xl p-3" style={{ background: 'var(--s3)', border: '1px solid var(--line2)' }}>
-                <code className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--t1)]">{inviteLink}</code>
-                <button onClick={copyLink} className="rounded-lg p-1.5 transition-colors hover:bg-[color:var(--s4)]" style={{ color: 'var(--t2)' }}>
-                  {copied ? <Check className="h-4 w-4" style={{ color: 'var(--g)' }} /> : <Copy className="h-4 w-4" />}
-                </button>
-              </div>
-            )}
-          </PanelBody>
-        </Panel>
-      )}
-
-      {/* Pending Invitations */}
-      <Panel>
-        <PanelHeader title="Pending Invitations" description={invitesLoading ? '…' : `${pendingInvites.length} pending`} />
-        <PanelBody>
-          {invitesLoading ? (
-            <Skeleton className="h-24 rounded-xl" />
-          ) : pendingInvites.length === 0 ? (
-            <p className="py-6 text-center text-[13px] text-[color:var(--t2)]">No pending invitations.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--line2)' }}>
-                    {['Email', 'Role', 'Status', 'Actions'].map((h, i) => (
-                      <th key={h} className={cn('py-2 px-3 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', i === 3 ? 'text-right' : 'text-left')}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...pendingInvites, ...expiredInvites].map((inv) => {
-                    const isExpired = inv.status === 'expired' || (inv.expires_at && new Date(inv.expires_at) < new Date());
-                    return (
-                      <tr key={inv.id} className={cn('last:border-0', isExpired && 'opacity-50')} style={{ borderBottom: '1px solid var(--line)' }}>
-                        <td className="px-3 py-2.5 font-medium text-[color:var(--t1)]">{inv.email}</td>
-                        <td className="px-3 py-2.5 capitalize text-[color:var(--t2)]">{inv.role}</td>
-                        <td className="px-3 py-2.5">
-                          <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={isExpired ? { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' } : { color: 'var(--a)', background: 'var(--at)', border: '1px solid var(--ab)' }}>
-                            {isExpired ? 'Expired' : 'Pending'}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5 text-right">
-                          <button onClick={() => revokeInvitation(inv.id)} className="text-[11px] hover:underline" style={{ color: 'var(--r)' }}>Revoke</button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </PanelBody>
-      </Panel>
-
-      {inviteLinks.length > 0 && (
-        <Panel>
-          <PanelHeader title="Active Invite Links" description={`${inviteLinks.filter((l) => l.active).length} active link(s)`} />
-          <PanelBody>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--line2)' }}>
-                    {['Link', 'Role', 'Uses', 'Status', 'Actions'].map((h, i) => (
-                      <th key={h} className={cn('py-2 px-3 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', i === 4 ? 'text-right' : 'text-left')}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {inviteLinks.map((link) => (
-                    <tr key={link.id} style={{ borderBottom: '1px solid var(--line)' }} className="last:border-0">
-                      <td className="px-3 py-2.5">
-                        <div className="flex items-center gap-1.5">
-                          <code className="max-w-[160px] truncate text-[11px] text-[color:var(--t2)]">{link.url}</code>
-                          <button onClick={async () => { await navigator.clipboard.writeText(link.url); showToast('Link copied!'); }} style={{ color: 'var(--t2)' }}><Copy className="h-3 w-3" /></button>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 capitalize text-[color:var(--t2)]">{link.role}</td>
-                      <td className="px-3 py-2.5 text-[color:var(--t2)]">{link.use_count}{link.max_uses ? ` / ${link.max_uses}` : ''}</td>
-                      <td className="px-3 py-2.5">
-                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={link.active ? { color: 'var(--g)', background: 'var(--gt)', border: '1px solid var(--gb)' } : { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' }}>
-                          {link.active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        {link.active && <button onClick={() => revokeInvitation(link.id)} className="text-[11px] hover:underline" style={{ color: 'var(--r)' }}>Deactivate</button>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </PanelBody>
-        </Panel>
-      )}
-
-      <Dialog open={!!removeTarget} onOpenChange={(o) => !o && setRemoveTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remove Team Member</DialogTitle>
-            <DialogDescription>Remove <strong>{removeTarget?.full_name}</strong> from your team? They will lose access immediately.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRemoveTarget(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => removeTarget && removeMember(removeTarget)}>Remove Member</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </SectionLayout>
-  );
-}
 
 // ── SECTION 4: Notifications ───────────────────────────────────────────────────
 
@@ -1592,11 +1193,16 @@ function SettingsContent() {
     switch (effectiveTab) {
       case 'profile':       return isSalesRep ? <SalesRepProfileSection {...sectionProps} /> : <ProfileSection {...sectionProps} />;
       case 'security':      return <SecuritySection {...sectionProps} />;
-      case 'team':          return <TeamSection {...sectionProps} />;
+      case 'team':
+        return (
+          <SectionLayout
+            title="Team & invites"
+            description="Invite reps and managers, track pending invites, and see who is on your roster."
+          >
+            <TeamInvitesWorkspace showHeader={false} embedded />
+          </SectionLayout>
+        );
       case 'notifications': return <NotificationsSection {...sectionProps} />;
-      case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
-      case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
-      case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
       case 'help':          return <HelpCenterContent embedded />;
       default:              return <ProfileSection {...sectionProps} />;
     }

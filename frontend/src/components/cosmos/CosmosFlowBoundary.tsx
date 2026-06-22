@@ -29,9 +29,6 @@ export function CosmosFlowBoundary({
   chromeWeight = 'full',
   className,
 }: CosmosFlowBoundaryProps) {
-  const idx = String(index).padStart(2, '0')
-  const tot = String(total).padStart(2, '0')
-
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -43,9 +40,6 @@ export function CosmosFlowBoundary({
     >
       {children}
       <div className={styles.overlay} aria-hidden>
-        <span className={styles.counter}>
-          {idx} / {tot}
-        </span>
         <span className={styles.flowLabel}>{label}</span>
         <span className={`${styles.corner} ${styles.cornerTl}`} />
         <span className={`${styles.corner} ${styles.cornerTr}`} />

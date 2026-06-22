@@ -34,7 +34,7 @@ export function HatchCompletionTrendMini({ points, rangeDays }: Props) {
           </span>
           <div>
             <h2 className="text-sm font-semibold tracking-tight text-zinc-100">Completion trend</h2>
-            <p className="mt-0.5 text-xs text-zinc-500">Modeled cohort completion % · last {rangeDays} days</p>
+            <p className="mt-0.5 text-xs text-zinc-500">Modeled team completion % · last {rangeDays} days</p>
           </div>
         </div>
       </div>

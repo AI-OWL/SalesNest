@@ -7,6 +7,9 @@ import { isOnboardingEnrichmentReady } from '@/features/onboarding/onboardingEnr
 type CacheEntry = { suggestions: string[]; hint: string | null };
 
 const cache = new Map<string, CacheEntry>();
+// RAG-seeded, document-grounded suggestions. Kept separate so they take priority and
+// survive the fingerprint-based clearing of the heuristic/LLM suggestion cache.
+const ragCache = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<CacheEntry>>();
 const listeners = new Set<() => void>();
 let lastContextFingerprint = '';
@@ -71,7 +74,28 @@ export function getCachedOnboardingSuggestions(
   stepKey: string,
   questionKey: string,
 ): CacheEntry | undefined {
-  return cache.get(cacheKey(stepKey, questionKey));
+  // Document-grounded RAG values win over heuristic/LLM suggestions.
+  return ragCache.get(cacheKey(stepKey, questionKey)) ?? cache.get(cacheKey(stepKey, questionKey));
+}
+
+/**
+ * Seed a document-grounded suggestion for a field (from the RAG AutofillMap).
+ * Notifies subscribers so the silent auto-apply effect re-runs.
+ */
+export function seedRagSuggestion(
+  stepKey: string,
+  questionKey: string,
+  suggestions: string[],
+): void {
+  const clean = suggestions.map((s) => s.trim()).filter(Boolean);
+  if (!clean.length) return;
+  ragCache.set(cacheKey(stepKey, questionKey), { suggestions: clean, hint: null });
+  notify();
+}
+
+export function clearRagSuggestions(): void {
+  ragCache.clear();
+  notify();
 }
 
 export function subscribeOnboardingSuggestionCache(listener: () => void): () => void {
@@ -81,6 +105,7 @@ export function subscribeOnboardingSuggestionCache(listener: () => void): () => 
 
 export function clearOnboardingSuggestionCache(): void {
   cache.clear();
+  ragCache.clear();
   inflight.clear();
   lastContextFingerprint = '';
   notify();

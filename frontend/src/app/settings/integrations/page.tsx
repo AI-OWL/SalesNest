@@ -26,6 +26,11 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
+import {
+  isWorkspaceOAuthProvider,
+} from '@/features/workspace/api'
+
+const CRM_OAUTH_PROVIDERS = new Set<CRMProvider>(['hubspot', 'salesforce', 'followupboss'])
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -43,9 +48,11 @@ type SyncUiState = 'idle' | 'syncing' | 'done'
 export default function IntegrationsPage() {
   const searchParams = useSearchParams()
   const [fromPath, setFromPath] = useState<string | null>(null)
-  const { getToken } = useAuthStore()
+  const { getToken, role, user } = useAuthStore()
+  const isSalesRep = role === 'salesrep'
   const { toast, showToast } = useToast()
   const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
+  const workspaceConnections = useWorkspaceStore((s) => s.connections)
 
   const {
     providers,
@@ -110,36 +117,54 @@ export default function IntegrationsPage() {
     const init = async () => {
       const token = await getToken()
       if (token) {
-        await Promise.all([fetchProviders(token), fetchConnections(token)])
-        const list = useCRMStore.getState().connections
-        list.forEach((conn) => {
-          if (conn.last_sync_at) {
-            localStorage.setItem(`last_sync_${conn.provider}`, conn.last_sync_at)
-          }
-          localStorage.setItem(
-            `last_deals_${conn.provider}`,
-            String(conn.last_sync_deals_count || 0),
-          )
-        })
+        if (isSalesRep) {
+          await useWorkspaceStore.getState().initialize(token, {
+            force: true,
+            repView: true,
+            ownerId: user?.id,
+          })
+        } else {
+          await Promise.all([fetchProviders(token), fetchConnections(token)])
+          const list = useCRMStore.getState().connections
+          list.forEach((conn) => {
+            if (conn.last_sync_at) {
+              localStorage.setItem(`last_sync_${conn.provider}`, conn.last_sync_at)
+            }
+            localStorage.setItem(
+              `last_deals_${conn.provider}`,
+              String(conn.last_sync_deals_count || 0),
+            )
+          })
+        }
       }
       setIsInitializing(false)
     }
     init()
-  }, [getToken, fetchProviders, fetchConnections])
+  }, [getToken, fetchProviders, fetchConnections, isSalesRep, user?.id])
 
   useEffect(() => {
     if (searchParams.get('workspace_callback') !== 'true') return
     const provider = searchParams.get('provider')
     const code = searchParams.get('code')
     const state = searchParams.get('state')
-    if (!provider || !code || !state) return
+    if (!provider || !code || !state || !isWorkspaceOAuthProvider(provider)) return
 
     let cancelled = false
     void (async () => {
       const token = await getToken()
       if (!token || cancelled) return
       try {
-        await completeWorkspaceOAuth(provider as 'google_drive', code, state, token)
+        console.info('[workspace] OAuth callback', { provider })
+        await completeWorkspaceOAuth(provider, code, state, token)
+        if (isSalesRep) {
+          await useWorkspaceStore.getState().initialize(token, {
+            force: true,
+            repView: true,
+            ownerId: user?.id,
+          })
+        } else {
+          await useWorkspaceStore.getState().fetchConnections(token, { force: true })
+        }
         showToast('Workspace tool connected.', 'success')
         const back =
           fromPath && fromPath.startsWith('/')
@@ -155,20 +180,22 @@ export default function IntegrationsPage() {
         if (back.startsWith('/companydna')) {
           window.location.assign(back)
         }
-      } catch {
+      } catch (e) {
+        console.error('[workspace] OAuth callback failed', { provider, error: e })
         showToast('Workspace connection failed.', 'error')
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [searchParams, completeWorkspaceOAuth, fromPath, getToken, showToast])
+  }, [searchParams, completeWorkspaceOAuth, fromPath, getToken, showToast, isSalesRep, user?.id])
 
   useEffect(() => {
     let busy = false
     const run = async () => {
       if (typeof window === 'undefined') return
       const params = new URLSearchParams(window.location.search)
+      if (params.get('workspace_callback') === 'true') return
       let provider = params.get('provider') as CRMProvider | null
       const code = params.get('code')
       const state = params.get('state')
@@ -176,6 +203,8 @@ export default function IntegrationsPage() {
         provider = localStorage.getItem('crm_oauth_provider') as CRMProvider | null
       }
       if (!provider || !code || !state || busy) return
+      if (isWorkspaceOAuthProvider(provider)) return
+      if (!CRM_OAUTH_PROVIDERS.has(provider)) return
       const key = `oauth_processed_${code}`
       if (sessionStorage.getItem(key)) return
       busy = true
@@ -422,13 +451,26 @@ export default function IntegrationsPage() {
     ? connections.find((c) => c.provider === selectedProvider)
     : undefined
 
-  const backHref = fromPath && fromPath.startsWith('/') ? fromPath : '/workspace'
+  const backHref =
+    fromPath && fromPath.startsWith('/')
+      ? fromPath
+      : isSalesRep
+        ? '/settings'
+        : '/workspace'
   const backLabel =
     fromPath === '/companydna'
       ? 'Back to Company DNA'
       : fromPath
         ? 'Back'
-        : 'Back to workspace'
+        : isSalesRep
+          ? 'Back to settings'
+          : 'Back to workspace'
+
+  const connectedWorkspaceCount = useMemo(
+    () =>
+      workspaceConnections.filter((c) => c.status === 'connected').length,
+    [workspaceConnections],
+  )
 
   const workspaceOAuthReturn = fromPath
     ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
@@ -467,8 +509,12 @@ export default function IntegrationsPage() {
               className="border-b border-[color:var(--line)] bg-transparent"
               relaxedTitleSpacing
               overline="Integrations"
-              title="Connect your CRM pipeline"
-              description="Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching."
+              title={isSalesRep ? 'Connect your workspace tools' : 'Connect your CRM pipeline'}
+              description={
+                isSalesRep
+                  ? 'Link Gmail, Slack, Google Calendar, and other apps you use — your coach uses this context to personalize practice.'
+                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching.'
+              }
               backHref={backHref}
               backLabel={backLabel}
               actions={
@@ -476,7 +522,7 @@ export default function IntegrationsPage() {
                   <div
                     className={cn(
                       'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold',
-                      connections.length > 0
+                      (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
                     )}
@@ -484,23 +530,29 @@ export default function IntegrationsPage() {
                     <span
                       className={cn(
                         'size-1.5 rounded-full',
-                        connections.length > 0 ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--t2)]',
+                        (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
+                          ? 'bg-[color:var(--blue)]'
+                          : 'bg-[color:var(--t2)]',
                       )}
                     />
-                    {connections.length > 0 ? `${connections.length} connected` : 'None connected'}
+                    {(isSalesRep ? connectedWorkspaceCount : connections.length) > 0
+                      ? `${isSalesRep ? connectedWorkspaceCount : connections.length} connected`
+                      : 'None connected'}
                   </div>
                 ) : null
               }
             />
 
             <div className="flex flex-col gap-6 sm:gap-7">
-              <IntegrationsStatsStrip
-                availableCount={providers.length}
-                metrics={pageData.metrics}
-                loading={isInitializing}
-              />
+              {!isSalesRep ? (
+                <IntegrationsStatsStrip
+                  availableCount={providers.length}
+                  metrics={pageData.metrics}
+                  loading={isInitializing}
+                />
+              ) : null}
 
-              {!isInitializing && manualSyncingId && syncProgress ? (
+              {!isInitializing && !isSalesRep && manualSyncingId && syncProgress ? (
                 <div className="px-7">
                   <CRMSyncProgress provider={manualSyncingId} progress={syncProgress} />
                 </div>
@@ -508,13 +560,23 @@ export default function IntegrationsPage() {
 
               {!isInitializing ? (
                 <>
-                  <WorkspaceToolsIntegrationsSection returnTo={workspaceOAuthReturn} />
-                  <IntegrationsSection
-                    heading="CRM integrations"
-                    subheading="Pull pipeline, deals, and objections into Company DNA."
-                    items={sectionItems}
-                    onRequestIntegration={() => setShowRequestModal(true)}
+                  <WorkspaceToolsIntegrationsSection
+                    returnTo={workspaceOAuthReturn}
+                    repView={isSalesRep}
+                    subheading={
+                      isSalesRep
+                        ? 'Connect Gmail, Slack, Google Calendar, and other apps. Disconnect anytime and reconnect when you need to.'
+                        : undefined
+                    }
                   />
+                  {!isSalesRep ? (
+                    <IntegrationsSection
+                      heading="CRM integrations"
+                      subheading="Pull pipeline, deals, and objections into Company DNA."
+                      items={sectionItems}
+                      onRequestIntegration={() => setShowRequestModal(true)}
+                    />
+                  ) : null}
                 </>
               ) : (
                 <div className="px-7 pb-12">

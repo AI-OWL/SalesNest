@@ -72,10 +72,10 @@ export const LANDING_CAPABILITIES: LandingCapabilityData[] = [
     id: 'performance-management',
     label: 'Performance Management',
     eyebrow: 'Close more',
-    title: 'See who is ready, who is stuck, and what needs coaching next',
+    title: 'See who is ready, who is stuck, and what your team needs to develop',
     description:
-      'Managers get a clean view of readiness, score movement, practice quality, and cohort risk without digging through scattered dashboards.',
-    features: ['Readiness view', 'Cohort trends', 'Skill scorecards', 'Manager summaries', 'Follow-up priorities'],
+      'Managers get a clean view of readiness, score movement, practice quality, and team risk without digging through scattered dashboards.',
+    features: ['Readiness view', 'Team trends', 'Skill scorecards', 'Manager summaries', 'Follow-up priorities'],
     iconKey: 'barChart3',
     accent: '#5C9CFF',
     stats: [

@@ -42,6 +42,7 @@ import { industrySelectionToRawLabel } from '@/app/onboarding/components/Industr
 import { fetchOnboardingCoachHints } from '@/features/onboarding/fetchCoachHints';
 import { CompanyDnaCreateScreen, hasCompanySourcesInput } from '@/features/onboarding/company-dna-create/CompanyDnaCreateScreen';
 import { takePendingOnboardingEntryDocs } from '@/features/onboarding/onboardingEntryDocs';
+import { OnboardingRecheckDialog } from '@/features/onboarding/OnboardingRecheckNote';
 import { analyzeOnboardingSources as runOnboardingSourceAnalysis } from '@/features/onboarding/analyzeOnboardingSources';
 import type { OnboardingAnalyzeSourcesResult } from '@/features/onboarding/onboardingSourcesApi';
 import { isValidCompanyWebsiteUrl } from '@/features/onboarding/company-dna-create/dnaCreateUrl';
@@ -63,6 +64,10 @@ import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnb
 import { prefetchOnboardingSuggestions } from '@/features/onboarding/onboardingSuggestionCache';
 import { usePrefetchOnboardingSuggestions } from '@/features/onboarding/usePrefetchOnboardingSuggestions';
 import { useAutoApplyOnboardingSuggestions } from '@/features/onboarding/useAutoApplyOnboardingSuggestions';
+import { useOnboardingRagIngest } from '@/features/onboarding/rag/useOnboardingRagIngest';
+import { OnboardingRagProgress } from '@/features/onboarding/rag/OnboardingRagProgress';
+import { applyRagAutofillFields } from '@/features/onboarding/applyOnboardingAutoFill';
+import { isAcceptedOnboardingDoc } from '@/features/onboarding/teamOnboardingDocAttach';
 import {
   TEAM_SIZE_PRESET_CUSTOM_ID,
   presetOrCustomFromStoredTeamSize,
@@ -1449,6 +1454,10 @@ export function TeamOnboardingFlow() {
 
   usePrefetchOnboardingSuggestions(suggestionContext);
 
+  // Document-grounded RAG autofill: ingests uploaded docs and seeds the suggestion cache
+  // (consumed by useAutoApplyOnboardingSuggestions) as fields are extracted.
+  const { startIngest: startRagIngest, state: ragIngestState } = useOnboardingRagIngest();
+
   const autoFillHandlers = useMemo(
     () => ({
       getOrganizationName: () => organizationName,
@@ -1541,6 +1550,23 @@ export function TeamOnboardingFlow() {
   );
 
   useAutoApplyOnboardingSuggestions(suggestionContext, autoFillHandlers);
+
+  // When a freshly uploaded document finishes RAG extraction, overwrite auto-filled answers
+  // with the document-grounded high-confidence values (once per ingest job). User edits made
+  // after this point are preserved since we apply only on completion.
+  const appliedRagJobRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (ragIngestState.status !== 'completed') return;
+    const jid = ragIngestState.jobId;
+    if (!jid || appliedRagJobRef.current === jid) return;
+    appliedRagJobRef.current = jid;
+    if (ragIngestState.fields.length) {
+      applyRagAutofillFields(ragIngestState.fields, autoFillHandlers, {
+        overwrite: true,
+        onlyAutoApply: true,
+      });
+    }
+  }, [ragIngestState.status, ragIngestState.jobId, ragIngestState.fields, autoFillHandlers]);
 
   const handleSourcesAnalyzed = useCallback((enrichment: Record<string, unknown>) => {
     setDraftEnrichment((prev) => ({ ...(prev ?? {}), ...enrichment }));
@@ -2061,13 +2087,19 @@ export function TeamOnboardingFlow() {
     if (!files?.length) return;
     const additions: { id: string; file: File }[] = [];
     for (const f of Array.from(files)) {
-      if (!/\.(pdf|docx)$/i.test(f.name)) {
-        setTeamSourceDocError('Use PDF or DOCX only');
+      if (!isAcceptedOnboardingDoc(f.name)) {
+        setTeamSourceDocError('Use PDF, Word, PowerPoint, Excel, HTML, or an image');
         continue;
       }
       additions.push({ id: `${f.name}-${Date.now()}-${Math.random().toString(36).slice(2)}`, file: f });
     }
-    if (additions.length) setTeamSourceDocs((prev) => [...prev, ...additions]);
+    if (additions.length) {
+      setTeamSourceDocs((prev) => [...prev, ...additions]);
+      // Immediately process newly attached docs through the RAG pipeline so the user sees
+      // progress and gets document-grounded autofill. Retrieval is session-scoped, so any
+      // previously attached docs still contribute even though we only ingest the new files.
+      void startRagIngest(additions.map((a) => a.file));
+    }
   };
 
   const removeTeamDocFile = (id: string) => {
@@ -2155,6 +2187,17 @@ export function TeamOnboardingFlow() {
       let scrapedUrlExcerpts: OnboardingAnalyzeSourcesResult['scraped_url_excerpts'] = [];
 
       if (!alreadyAnalyzed) {
+        // Fire document-grounded RAG ingestion in parallel (non-blocking). It seeds the
+        // suggestion cache as fields extract; the wizard reads that cache on each step.
+        if (teamSourceDocs.length || mergedNotes.trim()) {
+          void startRagIngest(
+            teamSourceDocs.map((d) => d.file),
+            {
+              notes: [productDescription, mergedNotes].filter(Boolean).join('\n\n') || undefined,
+            },
+          );
+        }
+
         const analysis = await runOnboardingSourceAnalysis({
           website: site,
           linkedUrls: teamLinkedUrls,
@@ -2811,7 +2854,9 @@ export function TeamOnboardingFlow() {
 
   return (
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
+      <OnboardingRecheckDialog />
       <StepProgress step={step} />
+      <OnboardingRagProgress state={ragIngestState} />
 
       <div
         className={

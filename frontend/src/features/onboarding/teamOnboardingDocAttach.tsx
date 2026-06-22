@@ -4,8 +4,28 @@ import type { Ref, RefObject } from 'react';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export const TEAM_ONBOARDING_DOC_ACCEPT =
-  '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+/** Extensions accepted for onboarding source documents (Docling handles the richer set). */
+export const TEAM_ONBOARDING_ACCEPTED_EXTENSIONS = [
+  'pdf', 'docx', 'pptx', 'ppt', 'xlsx', 'html', 'htm',
+  'png', 'jpg', 'jpeg', 'tiff', 'tif', 'bmp', 'gif',
+] as const;
+
+const _EXT_RE = new RegExp(`\\.(${TEAM_ONBOARDING_ACCEPTED_EXTENSIONS.join('|')})$`, 'i');
+
+/** True when a filename has an accepted onboarding document extension. */
+export function isAcceptedOnboardingDoc(filename: string): boolean {
+  return _EXT_RE.test(filename);
+}
+
+export const TEAM_ONBOARDING_DOC_ACCEPT = [
+  ...TEAM_ONBOARDING_ACCEPTED_EXTENSIONS.map((e) => `.${e}`),
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/html',
+  'image/*',
+].join(',');
 
 export function TeamOnboardingHiddenDocInput({
   inputRef,
@@ -116,7 +136,7 @@ export function TeamOnboardingDocChips({
       ) : null}
       <p className="text-[11px] text-[color:var(--t3)]">
         <Paperclip className="mr-0.5 inline h-3 w-3 align-text-bottom" aria-hidden />
-        Attach PDF or DOCX from any question — files are included when you finish onboarding.
+        Attach PDF, Word, PowerPoint, Excel, or images from any question — we read them to pre-fill your answers.
       </p>
     </div>
   );

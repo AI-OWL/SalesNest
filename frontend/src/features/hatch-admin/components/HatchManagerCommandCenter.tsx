@@ -27,10 +27,9 @@ import { analyticsRangeLegacyKey, effectiveRangeDays } from '@/lib/analytics/ana
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 
 function programRoleEyebrow(role: UserRole): string {
-  if (role === 'owner') return 'Owner';
   if (role === 'admin') return 'Admin';
-  if (role === 'manager') return 'Manager';
-  return 'Rep';
+  if (role === 'salesrep') return 'Rep';
+  return 'Workspace';
 }
 
 const SKILL_MATRIX_COLS = [
@@ -165,7 +164,7 @@ export function HatchManagerCommandCenter({
                     ) : null}
                   </p>
                   <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[color:var(--t3)] sm:text-[15px] sm:leading-[1.55] sm:text-[color:var(--t2)]">
-                    Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
+                    Onboarding velocity, completion, and readiness in one surface—tighten modules so every rep finishes
                     the path you designed.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-2 sm:hidden">
@@ -244,7 +243,7 @@ export function HatchManagerCommandCenter({
                   {cc.metrics.sim_mastery_pct}%
                 </p>
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-[color:var(--t1)]">Cohort progress across modules</p>
+              <p className="mt-2 text-[11px] leading-snug text-[color:var(--t1)]">Team progress across modules</p>
             </div>
             <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-rose-400/60')}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
@@ -272,7 +271,7 @@ export function HatchManagerCommandCenter({
                   <div>
                     <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Onboarding velocity</h2>
                     <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                      Days to first pitch simulation by period — hover the chart for cohort context
+                      Days to first pitch simulation by period — hover the chart for team context
                     </p>
                   </div>
                   <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
@@ -396,7 +395,7 @@ export function HatchManagerCommandCenter({
             skill_radar_reps={cc.skill_radar_reps}
             team_focus_area={cc.team_focus_area}
             onboardingEmptyPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
-            onboardingEmptyLoading={!onboardingReady}
+            onboardingEmptyLoading={false}
             flushSurface={false}
           />
           ) : null}
@@ -469,7 +468,6 @@ export function HatchManagerCommandCenter({
                   </p>
                   <WorkspaceOnboardingEmptyActions
                     phase={onboardingPhase}
-                    loading={!onboardingReady}
                   />
                 </div>
               </div>

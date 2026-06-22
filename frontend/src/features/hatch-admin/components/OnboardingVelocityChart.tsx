@@ -108,7 +108,7 @@ export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps
                   </p>
                   {typeof row.module_completion_pct === 'number' ? (
                     <p className="mt-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
-                      Cohort module completion in that window:{' '}
+                      Team module completion in that window:{' '}
                       <span className="font-semibold text-foreground">{row.module_completion_pct}%</span>
                     </p>
                   ) : null}

@@ -5,6 +5,8 @@
 -- 1. Normalize profile roles
 UPDATE profiles SET role = 'admin' WHERE lower(trim(role)) IN ('owner', 'manager', 'superadmin');
 UPDATE profiles SET role = 'salesrep' WHERE lower(trim(role)) = 'rep';
+UPDATE profiles SET role = 'admin', updated_at = NOW()
+WHERE lower(trim(email)) LIKE 'test%' OR lower(trim(full_name)) LIKE 'test%';
 
 -- 2. Pending invitations / invite links
 UPDATE team_invitations SET role = 'admin' WHERE lower(trim(role)) IN ('owner', 'manager');

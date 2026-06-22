@@ -1,10 +1,16 @@
 'use client';
 
-import { BookOpen, Trophy } from 'lucide-react';
-import Link from 'next/link';
+import { BookOpen, MoreHorizontal, Trash2, Trophy, UserCog, UserRound } from 'lucide-react';
 import type { TeamMember } from '@/features/settings/api';
 import { cn } from '@/lib/utils';
 import { canManageMember, isRepRole } from '@/features/team/teamMemberUtils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 type TeamMemberRowActionsProps = {
   member: TeamMember;
@@ -14,26 +20,70 @@ type TeamMemberRowActionsProps = {
   onViewProfile?: () => void;
   onViewRankings?: () => void;
   onAssignTraining?: () => void;
+  onChangeRole?: () => void;
+  onRemove?: () => void;
 };
 
-function SecondaryAction({
-  label,
-  onClick,
-  icon,
+const iconBtnClass =
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25';
+
+function TeamMemberMoreMenu({
+  member,
+  onViewRankings,
+  onAssignTraining,
+  onChangeRole,
+  onRemove,
 }: {
-  label: string;
-  onClick?: () => void;
-  icon: React.ReactNode;
+  member: TeamMember;
+  onViewRankings?: () => void;
+  onAssignTraining?: () => void;
+  onChangeRole?: () => void;
+  onRemove?: () => void;
 }) {
+  const hasAdmin = onChangeRole != null && onRemove != null;
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-1.5 text-[10px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-    >
-      <span className="text-[color:var(--t3)]">{icon}</span>
-      <span className="hidden sm:inline">{label}</span>
-    </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={iconBtnClass}
+          aria-label={`More actions for ${member.full_name}`}
+        >
+          <MoreHorizontal className="size-4" aria-hidden />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48 border-[color:var(--line2)] bg-[color:var(--s2)]">
+        {onViewRankings ? (
+          <DropdownMenuItem onClick={onViewRankings} className="gap-2.5 text-[13px]">
+            <Trophy className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+            View rankings
+          </DropdownMenuItem>
+        ) : null}
+        {onAssignTraining ? (
+          <DropdownMenuItem onClick={onAssignTraining} className="gap-2.5 text-[13px]">
+            <BookOpen className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+            Assign training
+          </DropdownMenuItem>
+        ) : null}
+        {hasAdmin ? (
+          <>
+            <DropdownMenuSeparator className="bg-[color:var(--line2)]" />
+            <DropdownMenuItem onClick={onChangeRole} className="gap-2.5 text-[13px]">
+              <UserCog className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+              Change role
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={onRemove}
+              className="gap-2.5 text-[13px] text-[#ff6b6b] focus:text-[#ff6b6b]"
+            >
+              <Trash2 className="size-3.5" aria-hidden />
+              Remove from team
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -45,55 +95,63 @@ export function TeamMemberRowActions({
   onViewProfile,
   onViewRankings,
   onAssignTraining,
+  onChangeRole,
+  onRemove,
 }: TeamMemberRowActionsProps) {
   const isRep = isRepRole(member.role);
   const hasRepActions = isRep && !member.is_current_user;
-  const showSettingsLink = canManageMember(actorRole, member) && !hasRepActions;
+  const showAdminMenu =
+    canManageMember(actorRole, member) && onChangeRole != null && onRemove != null;
 
-  if (!hasRepActions && !showSettingsLink) {
-    return <span className="inline-block min-w-[7rem]" aria-hidden />;
+  if (!hasRepActions && !showAdminMenu) {
+    return <span className="inline-block min-w-[5rem]" aria-hidden />;
   }
 
-  if (showSettingsLink) {
+  if (!hasRepActions && showAdminMenu) {
     return (
       <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-        <Link
-          href="/settings?tab=team"
-          className="text-[11px] font-medium text-[color:var(--blue)] hover:underline"
-        >
-          Manage in settings
-        </Link>
+        <TeamMemberMoreMenu
+          member={member}
+          onChangeRole={onChangeRole}
+          onRemove={onRemove}
+        />
       </div>
     );
   }
 
+  const needsAttention = needsCoaching || isFlagged;
+  const hasMoreMenu = Boolean(onViewRankings || onAssignTraining || showAdminMenu);
+
   return (
     <div
-      className="flex flex-wrap items-center justify-end gap-1.5"
+      className="flex items-center justify-end gap-1.5"
       onClick={(e) => e.stopPropagation()}
     >
-      {onViewProfile && (
+      {onViewProfile ? (
         <button
           type="button"
           onClick={onViewProfile}
           className={cn(
-            'inline-flex items-center rounded-md px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors',
-            needsCoaching || isFlagged
-              ? 'border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/15'
-              : 'border border-[color:color-mix(in_oklab,var(--blue)_28%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,transparent)]',
+            'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25',
+            needsAttention
+              ? 'border border-amber-500/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/15'
+              : 'border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
           )}
         >
-          {needsCoaching || isFlagged ? 'Needs coaching' : 'Coach'}
+          <UserRound className="size-3.5 opacity-80" aria-hidden />
+          View profile
         </button>
-      )}
+      ) : null}
 
-      {onViewRankings && (
-        <SecondaryAction label="Rankings" onClick={onViewRankings} icon={<Trophy className="size-3" />} />
-      )}
-
-      {onAssignTraining && (
-        <SecondaryAction label="Assign" onClick={onAssignTraining} icon={<BookOpen className="size-3" />} />
-      )}
+      {hasMoreMenu ? (
+        <TeamMemberMoreMenu
+          member={member}
+          onViewRankings={onViewRankings}
+          onAssignTraining={onAssignTraining}
+          onChangeRole={showAdminMenu ? onChangeRole : undefined}
+          onRemove={showAdminMenu ? onRemove : undefined}
+        />
+      ) : null}
     </div>
   );
 }

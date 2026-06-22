@@ -7,6 +7,15 @@ import { useAuthStore } from '@/store/authStore';
 import { OnboardingHeaderActions } from '@/app/onboarding/components/OnboardingHeaderActions';
 import { OnboardingSkipControl } from '@/app/onboarding/components/OnboardingSkipControl';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
+import {
+  REP_WORKSPACE_INTEGRATIONS_PATH,
+  repNeedsWorkspaceIntegrationsOnboarding,
+} from '@/lib/repWorkspaceIntegrationsOnboarding';
+
+const SALESREP_ONBOARDING_PATHS = new Set([
+  REP_WORKSPACE_INTEGRATIONS_PATH,
+  '/onboarding/personal-setup',
+]);
 
 /** Path picker: fill viewport column without page scroll; nested flows unchanged. */
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
@@ -15,14 +24,19 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   const { initialized, role, profile } = useAuthStore();
   const isTeamFullScreen = pathname === '/onboarding/team';
   const isPathPickerLanding = pathname === '/onboarding';
+  const isSalesRepOnboardingPath = SALESREP_ONBOARDING_PATHS.has(pathname.split('?')[0] ?? '');
 
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
   useEffect(() => {
-    if (initialized && role === 'salesrep') {
-      router.replace(defaultAppHomeForRole(role));
+    if (!initialized || role !== 'salesrep') return;
+    if (isSalesRepOnboardingPath) return;
+    if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
+      router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
+      return;
     }
-  }, [initialized, role, router]);
+    router.replace(defaultAppHomeForRole(role));
+  }, [initialized, role, profile, router, isSalesRepOnboardingPath]);
 
   useEffect(() => {
     if (!initialized || !profile?.onboarding_completed) return;
@@ -34,8 +48,8 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     return () => window.clearTimeout(id);
   }, [hideLoginSplash]);
 
-  // Don't flash onboarding UI for sales reps while redirect fires
-  if (initialized && role === 'salesrep') return null;
+  // Don't flash admin onboarding UI for sales reps while redirect fires (rep onboarding pages render)
+  if (initialized && role === 'salesrep' && !isSalesRepOnboardingPath) return null;
 
   return (
     <div

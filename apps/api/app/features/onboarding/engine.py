@@ -8,6 +8,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from app.database import get_db_session
+from app.features.auth.role_model import org_creator_role
 from app.features.user.industry_resolution import resolve_industry_to_context
 from app.models import CRMConnection
 from app.models.organizations import Organization
@@ -108,7 +109,7 @@ class OnboardingEngine:
             profile.organization_id = organization.id
             profile.onboarding_path = "individual"
             profile.account_type = "individual"
-            profile.role = "manager" if payload.role_type == "manager" else "salesrep"
+            profile.role = "admin" if payload.role_type == "manager" else "salesrep"
             profile.onboarding_completed = True
             profile.onboarding_data = {
                 "role_type": payload.role_type,
@@ -174,7 +175,7 @@ class OnboardingEngine:
                 db.add(profile)
 
             profile.organization_id = organization.id
-            profile.role = "owner"
+            profile.role = org_creator_role()
             profile.onboarding_path = "team"
             profile.account_type = "team"
             profile.onboarding_completed = True
@@ -303,7 +304,7 @@ class OnboardingEngine:
             db.flush()
 
             profile.organization_id = organization.id
-            profile.role = "owner"
+            profile.role = org_creator_role()
             profile.onboarding_completed = True
             db.flush()
 
@@ -336,7 +337,7 @@ class OnboardingEngine:
                 profile.organization_id = organization_id
 
             if not profile.role:
-                profile.role = "owner"
+                profile.role = org_creator_role()
             if not profile.onboarding_path:
                 profile.onboarding_path = "team"
             if not profile.account_type:
@@ -348,7 +349,7 @@ class OnboardingEngine:
             profile.onboarding_completed = True
             db.flush()
 
-            redirect_to = "/workspace" if profile.role in ("owner", "admin") else "/home"
+            redirect_to = "/workspace" if profile.role == "admin" else "/home"
             return {
                 "success": True,
                 "onboarding_completed": True,

@@ -131,15 +131,15 @@ function applyTeamCompleteClientProfile(data: TeamOnboardingCompleteResponse) {
   if (!data.onboarding_completed) return;
   const cur = useAuthStore.getState().profile;
   if (!cur) return;
-  const ownerRole = 'owner' as UserRole;
+  const adminRole = 'admin' as UserRole;
   useAuthStore.setState({
     profile: {
       ...cur,
       onboarding_completed: true,
       organization_id: data.organization_id || cur.organization_id,
-      role: ownerRole,
+      role: adminRole,
     },
-    role: ownerRole,
+    role: adminRole,
   });
 }
 

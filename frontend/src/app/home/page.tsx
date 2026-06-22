@@ -22,7 +22,7 @@ export default function Home() {
   } = useGamificationStore()
 
   useEffect(() => {
-    if (role === 'owner') {
+    if (role === 'admin') {
       router.replace('/dashboard')
     }
   }, [role, router])
@@ -42,7 +42,7 @@ export default function Home() {
   const homeBody =
     role == null ? (
       <RouteMorphLoading variant="embedded" label="Loading your workspace" />
-    ) : role === 'owner' ? (
+    ) : role === 'admin' ? (
       <RouteMorphLoading variant="embedded" label="Opening workspace" />
     ) : role === 'salesrep' ? (
       <SalesRepHomeDashboard layout="home" />

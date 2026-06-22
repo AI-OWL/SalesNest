@@ -190,7 +190,7 @@ def _scoped_rep_user_ids(
     Set = admin/manager may only see reps they invited (accepted email invites).
     """
     role_l = (viewer_role or "").lower()
-    if role_l in ("owner", "superadmin"):
+    if role_l in ("admin", "superadmin", "owner"):
         return None
 
     rows = (

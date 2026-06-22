@@ -58,7 +58,7 @@ export function AdminOwnerProfilePage() {
     profileFullName && !profileFullName.includes('@') ? profileFullName : displayName;
   const email = user?.email || profile?.email || '';
   const roleLabel = workspaceRoleLabel(profile?.role ?? role);
-  const isOwner = (profile?.role ?? role) === 'owner';
+  const isOwner = (profile?.role ?? role) === 'admin';
   const userInitials =
     fullName
       .split(' ')

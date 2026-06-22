@@ -3,40 +3,64 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import type { WorkspaceProviderId } from '@/features/workspace/api'
 import {
   formatWorkspaceSyncTime,
   resolveWorkspaceLiveStatus,
+  sanitizeWorkspaceError,
   workspaceProviderMeta,
   workspaceStatusLabel,
 } from '@/features/workspace/workspaceProviderMeta'
+import { WorkspaceSyncResultModal } from '@/components/integrations/WorkspaceSyncResultModal'
+import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 
 type WorkspaceToolsIntegrationsSectionProps = {
   returnTo?: string | null
+  variant?: 'default' | 'onboarding'
+  subheading?: string
+  /** Sales rep view — only their own connections; never org/admin state. */
+  repView?: boolean
 }
 
-export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIntegrationsSectionProps) {
-  const { getToken } = useAuthStore()
+export function WorkspaceToolsIntegrationsSection({
+  returnTo,
+  variant = 'default',
+  subheading,
+  repView = false,
+}: WorkspaceToolsIntegrationsSectionProps) {
+  const isOnboarding = variant === 'onboarding'
+  const { getToken, user } = useAuthStore()
   const {
     providers,
     loading,
+    providersLoaded,
     connecting,
-    fetchProviders,
     fetchConnections,
+    initialize,
     startOAuth,
     syncNow,
+    disconnect,
     getConnection,
   } = useWorkspaceStore()
 
   const [busy, setBusy] = useState<string | null>(null)
+  const [disconnecting, setDisconnecting] = useState<string | null>(null)
+  const [syncModalOpen, setSyncModalOpen] = useState(false)
+  const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
+  const [syncResult, setSyncResult] = useState<WorkspaceSyncOutcome | null>(null)
 
   const load = useCallback(async () => {
     const token = await getToken()
     if (!token) return
-    await Promise.all([fetchProviders(token), fetchConnections(token)])
-  }, [getToken, fetchProviders, fetchConnections])
+    await initialize(token, {
+      force: true,
+      repView: repView || isOnboarding,
+      ownerId: user?.id,
+    })
+  }, [getToken, initialize, repView, isOnboarding, user?.id])
 
   useEffect(() => {
     void load()
@@ -64,17 +88,24 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
 
     return list.map((p) => {
       const conn = getConnection(p.id)
-      const connected = conn?.status === 'connected'
-      const liveStatus = conn ? resolveWorkspaceLiveStatus(conn) : 'disconnected'
+      const isRepFlow = repView || isOnboarding
+      const linked = isRepFlow
+        ? conn?.status === 'connected'
+        : conn?.status === 'connected' || conn?.status === 'error'
+      const liveStatus = linked && conn ? resolveWorkspaceLiveStatus(conn) : 'disconnected'
       const meta = workspaceProviderMeta(p.id, p.name)
       const isConnecting = connecting === p.id
       const isBusy = busy === p.id
+      const isDisconnecting = disconnecting === p.id
 
       const statusMap = {
         live: 'connected' as const,
         syncing: 'connected' as const,
-        disconnected: connected ? ('connected_warning' as const) : ('disconnected' as const),
+        needs_attention: 'connected_warning' as const,
+        disconnected: linked ? ('connected_warning' as const) : ('disconnected' as const),
       }
+
+      const syncError = conn?.last_sync_error ? sanitizeWorkspaceError(conn.last_sync_error) : null
 
       return {
         id: p.id,
@@ -89,42 +120,90 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
         accentColor: meta.iconWrap,
         icon: meta.icon,
         status: statusMap[liveStatus],
-        meta: connected
-          ? `${workspaceStatusLabel(liveStatus)} · Last sync ${formatWorkspaceSyncTime(conn?.last_sync_at)}`
+        meta: linked
+          ? isRepFlow
+            ? 'Connected'
+            : syncError
+              ? `${workspaceStatusLabel(liveStatus)} · ${syncError}`
+              : `${workspaceStatusLabel(liveStatus)} · Last sync ${formatWorkspaceSyncTime(conn?.last_sync_at)}`
           : 'Not connected',
-        primaryAction: connected
-          ? {
-              label: isBusy ? 'Syncing…' : 'Sync now',
-              onClick: () => {
-                void (async () => {
-                  const token = await getToken()
-                  if (!token) return
-                  setBusy(p.id)
-                  try {
-                    await syncNow(p.id, token)
-                    await fetchConnections(token)
-                  } finally {
-                    setBusy(null)
+        primaryAction:
+          isOnboarding
+            ? {
+                label: isConnecting ? 'Connecting…' : linked ? 'Connected' : 'Connect',
+                onClick: () => {
+                  if (linked || isConnecting) return
+                  void (async () => {
+                    const token = await getToken()
+                    if (!token) return
+                    await startOAuth(p.id as WorkspaceProviderId, token, oauthReturnTo)
+                  })()
+                },
+                disabled: isConnecting || linked,
+                loading: isConnecting,
+                variant: linked ? ('outline' as const) : ('default' as const),
+              }
+            : linked
+              ? {
+                  label: isBusy ? 'Syncing…' : 'Sync now',
+                  onClick: () => {
+                    void (async () => {
+                      const token = await getToken()
+                      if (!token) return
+                      setBusy(p.id)
+                      try {
+                        const result = await syncNow(p.id, token)
+                        await fetchConnections(token, { force: true, ownerId: user?.id })
+                        setSyncModalProvider(p.id as WorkspaceProviderId)
+                        setSyncResult(result)
+                        setSyncModalOpen(true)
+                      } finally {
+                        setBusy(null)
+                      }
+                    })()
+                  },
+                  disabled: isBusy || isDisconnecting || liveStatus === 'syncing',
+                  loading: isBusy || liveStatus === 'syncing',
+                  variant: liveStatus === 'needs_attention' ? ('outline' as const) : ('default' as const),
+                }
+              : {
+                  label: isConnecting ? 'Connecting…' : 'Connect',
+                  onClick: () => {
+                    void (async () => {
+                      const token = await getToken()
+                      if (!token) return
+                      await startOAuth(p.id as WorkspaceProviderId, token, oauthReturnTo)
+                    })()
+                  },
+                  disabled: isConnecting,
+                  loading: isConnecting,
+                  variant: 'default' as const,
+                },
+        secondaryAction:
+          isOnboarding || !linked
+            ? undefined
+            : {
+                label: isDisconnecting ? 'Disconnecting…' : 'Disconnect',
+                onClick: () => {
+                  if (!window.confirm(`Disconnect ${meta.label}? You can reconnect anytime from Integrations.`)) {
+                    return
                   }
-                })()
+                  void (async () => {
+                    const token = await getToken()
+                    if (!token) return
+                    setDisconnecting(p.id)
+                    try {
+                      await disconnect(p.id as WorkspaceProviderId, token)
+                      await fetchConnections(token, { force: true, ownerId: user?.id })
+                    } finally {
+                      setDisconnecting(null)
+                    }
+                  })()
+                },
+                disabled: isBusy || isDisconnecting,
+                loading: isDisconnecting,
+                variant: 'outline' as const,
               },
-              disabled: isBusy || liveStatus === 'syncing',
-              loading: isBusy || liveStatus === 'syncing',
-              variant: 'default' as const,
-            }
-          : {
-              label: isConnecting ? 'Connecting…' : 'Connect',
-              onClick: () => {
-                void (async () => {
-                  const token = await getToken()
-                  if (!token) return
-                  await startOAuth(p.id as WorkspaceProviderId, token, oauthReturnTo)
-                })()
-              },
-              disabled: isConnecting,
-              loading: isConnecting,
-              variant: 'default' as const,
-            },
       }
     })
   }, [
@@ -132,16 +211,26 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
     getConnection,
     connecting,
     busy,
+    disconnecting,
     getToken,
     syncNow,
+    disconnect,
     fetchConnections,
     startOAuth,
     oauthReturnTo,
+    repView,
+    isOnboarding,
+    user?.id,
   ])
 
-  if (loading && !providers.length) {
+  if (loading && !providersLoaded) {
     return (
-      <div className="flex items-center gap-2 px-7 py-8 text-[13px] text-[color:var(--t2)]">
+      <div
+        className={cn(
+          'flex items-center justify-center gap-2 py-12 text-[13px] text-[color:var(--t2)]',
+          isOnboarding ? 'px-6' : 'px-7',
+        )}
+      >
         <Loader2 className="size-4 animate-spin" aria-hidden />
         Loading workspace tools…
       </div>
@@ -149,16 +238,41 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
   }
 
   return (
-    <IntegrationsSection
-      heading="Workspace tools"
-      subheading="Google Drive, Slack, and other apps that feed Company DNA and coaching context."
-      items={items}
-      belowGrid={
-        <p className="px-7 pb-2 text-[11px] text-[color:var(--t3)]">
-          After connecting, return to Company DNA to see live sync status. Use Sync now to pull the latest files.
-        </p>
-      }
-      className="border-t border-[color:var(--line)] pt-2"
-    />
+    <>
+      <IntegrationsSection
+        heading={isOnboarding ? undefined : 'Workspace tools'}
+        subheading={
+          subheading ??
+          (isOnboarding
+            ? undefined
+            : 'Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.')
+        }
+        items={items}
+        gridLabel={isOnboarding ? '' : 'Workspace apps'}
+        gridClassName={
+          isOnboarding
+            ? 'grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-3 sm:px-5 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4'
+            : 'sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4'
+        }
+        compact={isOnboarding}
+        compactTiles={isOnboarding}
+        belowGrid={
+          isOnboarding ? undefined : (
+            <p className="pb-2 text-[11px] text-[color:var(--t3)]">
+              After connecting, data is structured and analyzed in parallel. Flagged issues notify admins for review.
+            </p>
+          )
+        }
+        className={isOnboarding ? 'pt-2' : 'border-t border-[color:var(--line)] pt-2'}
+      />
+      {syncModalProvider ? (
+        <WorkspaceSyncResultModal
+          open={syncModalOpen}
+          onClose={() => setSyncModalOpen(false)}
+          provider={syncModalProvider}
+          result={syncResult}
+        />
+      ) : null}
+    </>
   )
 }

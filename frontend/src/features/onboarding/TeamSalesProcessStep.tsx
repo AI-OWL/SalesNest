@@ -11,7 +11,6 @@ import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnb
 import { reviewEditBackLabel, reviewEditForwardLabel } from '@/features/onboarding/teamOnboardingReviewEditNav';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
 import {
   onbChoiceChip,
   onbChoiceChipActive,
@@ -31,6 +30,12 @@ const WIZARD_STEPS = [
 
 const QUESTION_COUNT = WIZARD_STEPS.length;
 const REVIEW_INDEX = QUESTION_COUNT;
+
+/** Plain-language reason a question is not yet complete (shown when the user taps a blocked Next). */
+function processBlockHint(idx: number): string {
+  if (idx === 0) return 'Pick how your team sells (choose an option above).';
+  return 'Complete this question to continue.';
+}
 
 function isValid(idx: number, p: { motion: string; scripts: string }) {
   switch (idx) {
@@ -90,10 +95,28 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
   const [maxReached, setMaxReached] = useState(0);
   useEffect(() => setMaxReached((m) => Math.max(m, wizardIndex)), [wizardIndex]);
 
+  const [attempted, setAttempted] = useState(false);
+  useEffect(() => { setAttempted(false); }, [wizardIndex]);
+
   const payload = { motion: salesMotion, scripts: scriptsClosing };
   const isReview = wizardIndex === REVIEW_INDEX;
   const isLastQuestion = wizardIndex === QUESTION_COUNT - 1;
   const currentValid = !isReview ? isValid(wizardIndex, payload) : true;
+
+  /** Why the Next/Continue action is blocked right now (null = good to go). */
+  const blockedReason = busy
+    ? null
+    : returnToFinalReview
+      ? currentValid
+        ? null
+        : processBlockHint(wizardIndex)
+      : isReview
+        ? canSubmit
+          ? null
+          : submitDisabledHint ?? 'Complete the earlier questions to continue.'
+        : !currentValid
+          ? processBlockHint(wizardIndex)
+          : null;
 
   const handleBack = () => {
     if (returnToFinalReview) {
@@ -106,13 +129,16 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
   };
 
   const handleForward = () => {
-    if (returnToFinalReview) {
-      if (!currentValid || busy) return;
+    if (busy) return;
+    if (blockedReason) {
+      setAttempted(true);
+      return;
+    }
+    if (returnToFinalReview || isReview) {
       void onContinue();
       return;
     }
-    if (isReview) void onContinue();
-    else if (wizardIndex < QUESTION_COUNT - 1) setWizardIndex(wizardIndex + 1);
+    if (wizardIndex < QUESTION_COUNT - 1) setWizardIndex(wizardIndex + 1);
     else setWizardIndex(REVIEW_INDEX);
   };
 
@@ -129,7 +155,6 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]">
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview ? (
             <>
               <OnboardingQuestionCounter
@@ -182,6 +207,11 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
           )}
         </div>
         <div className="shrink-0 border-t border-[color:var(--line)] px-4 py-3 sm:px-5">
+          {attempted && blockedReason ? (
+            <p className="mb-2 text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
+              {blockedReason}
+            </p>
+          ) : null}
           <div className="flex items-center justify-between gap-3">
             <button type="button" className={onbWizardPrevBtn} disabled={busy} onClick={handleBack}>
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
@@ -190,14 +220,7 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
             <button
               type="button"
               className={onbWizardNextBtn}
-              disabled={
-                busy ||
-                (returnToFinalReview
-                  ? !currentValid
-                  : isReview
-                    ? !canSubmit
-                    : !isValid(wizardIndex, payload))
-              }
+              disabled={busy}
               onClick={handleForward}
             >
               {busy && isReview ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : null}
@@ -207,7 +230,6 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
           </div>
         </div>
       </div>
-      {submitDisabledHint && isReview ? <p className="mt-2 text-[11px] text-[color:var(--r)]">{submitDisabledHint}</p> : null}
     </div>
   );
 }

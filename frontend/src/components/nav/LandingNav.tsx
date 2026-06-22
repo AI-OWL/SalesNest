@@ -178,6 +178,7 @@ export function LandingNav() {
                   label in MEGA_MENUS ? (label as keyof typeof MEGA_MENUS) : null,
                 )
               }
+              onClick={() => setActiveMenu(null)}
               className={cn(
                 'rounded-md px-3 py-2 text-sm font-medium text-[color:var(--text-40)] transition-colors hover:text-[color:var(--text)]',
                 activeMenu === label && 'text-[color:var(--text)]',
@@ -248,6 +249,7 @@ export function LandingNav() {
                           <Link
                             key={item.title}
                             href={itemHref}
+                            onClick={() => setActiveMenu(null)}
                             className="group grid grid-cols-[40px_minmax(0,1fr)] gap-4 rounded-2xl border border-transparent p-3 transition-colors hover:border-[color:var(--border)] hover:bg-[color:color-mix(in_oklab,var(--bg3)_55%,transparent)]"
                           >
                             <span className="flex size-10 items-center justify-center rounded-xl border border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--brand)] transition-colors group-hover:border-[color:color-mix(in_oklab,var(--brand)_42%,transparent)] group-hover:bg-[color:color-mix(in_oklab,var(--brand)_18%,transparent)]">
@@ -277,6 +279,7 @@ export function LandingNav() {
                 </p>
                 <Link
                   href={MEGA_MENUS[activeMenu].href}
+                  onClick={() => setActiveMenu(null)}
                   className="mt-5 inline-flex rounded-xl bg-[var(--brand)] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[color:var(--brand-hover)]"
                 >
                   {MEGA_MENUS[activeMenu].cta}

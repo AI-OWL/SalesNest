@@ -35,7 +35,7 @@ export default function CreateCoursePage() {
       {/* Intro: no second background — inherits setup shell */}
       <div className="space-y-4 text-center">
         <ChapterLabel>Step 2 of 2</ChapterLabel>
-        <SetupHeroHeadline className="mt-1">Create your course</SetupHeroHeadline>
+        <SetupHeroHeadline className="mt-1">Create your lesson</SetupHeroHeadline>
         <p className="mx-auto max-w-[560px] text-[13px] font-normal leading-snug text-muted-foreground">
           Generate a tailored module path from Company DNA, or walk through a short guided wizard—then polish
           in the course editor.

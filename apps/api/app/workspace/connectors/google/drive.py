@@ -3,7 +3,7 @@ Google Drive workspace connector — pull, search (MCP), optional push via chang
 """
 
 from datetime import datetime, timezone
-from typing import Any, AsyncIterator, Dict, List
+from typing import Any, AsyncIterator, Dict, List, Optional
 
 from app.workspace.connectors.base import BaseWorkspaceConnector, ConnectorError
 from app.workspace.connectors.google.oauth import (
@@ -37,7 +37,9 @@ class GoogleDriveConnector(BaseWorkspaceConnector):
     def is_configured(self) -> bool:
         return bool(self._client_id and self._client_secret)
 
-    def get_oauth_url(self, state: str, redirect_uri: str) -> str:
+    def get_oauth_url(
+        self, state: str, redirect_uri: str, *, code_challenge: Optional[str] = None
+    ) -> str:
         if not self.is_configured():
             raise ConnectorError(self.provider_id, "Google OAuth not configured")
         return build_google_oauth_url(
@@ -45,9 +47,16 @@ class GoogleDriveConnector(BaseWorkspaceConnector):
             redirect_uri=redirect_uri,
             state=state,
             scopes=DRIVE_SCOPES,
+            code_challenge=code_challenge,
         )
 
-    async def exchange_code(self, code: str, redirect_uri: str) -> ConnectorCredentials:
+    async def exchange_code(
+        self,
+        code: str,
+        redirect_uri: str,
+        *,
+        code_verifier: Optional[str] = None,
+    ) -> ConnectorCredentials:
         return await exchange_google_code(
             client_id=self._client_id,
             client_secret=self._client_secret,
@@ -55,6 +64,7 @@ class GoogleDriveConnector(BaseWorkspaceConnector):
             redirect_uri=redirect_uri,
             provider=self.provider_id,
             scopes=DRIVE_SCOPES,
+            code_verifier=code_verifier,
         )
 
     async def refresh_credentials(self, credentials: ConnectorCredentials) -> ConnectorCredentials:

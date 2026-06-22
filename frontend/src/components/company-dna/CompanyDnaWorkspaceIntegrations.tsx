@@ -12,7 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
-import type { WorkspaceConnection } from '@/features/workspace/api'
+import type { WorkspaceConnection, WorkspaceProviderId, WorkspaceSyncOutcome } from '@/features/workspace/api'
 import { ENTERPRISE_SURFACE_PANEL, ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import {
   formatWorkspaceSyncTime,
@@ -22,6 +22,7 @@ import {
   workspaceStatusLabel,
   type WorkspaceLiveStatus,
 } from '@/features/workspace/workspaceProviderMeta'
+import { WorkspaceSyncResultModal } from '@/components/integrations/WorkspaceSyncResultModal'
 
 const INTEGRATIONS_HREF = '/settings/integrations?from=/companydna'
 
@@ -34,6 +35,8 @@ function StatusPill({ status }: { status: WorkspaceLiveStatus }) {
           'bg-[color:color-mix(in_oklab,#30d158_12%,var(--s3))] text-[#30d158]',
         status === 'syncing' &&
           'bg-[color:color-mix(in_oklab,#f59e0b_12%,var(--s3))] text-amber-400',
+        status === 'needs_attention' &&
+          'bg-[color:color-mix(in_oklab,#f59e0b_12%,var(--s3))] text-amber-400',
         status === 'disconnected' &&
           'bg-[color:color-mix(in_oklab,#ff453a_10%,var(--s3))] text-[#ff6b6b]',
       )}
@@ -45,6 +48,7 @@ function StatusPill({ status }: { status: WorkspaceLiveStatus }) {
           className={cn(
             'size-1.5 rounded-full',
             status === 'live' && 'bg-[#30d158]',
+            status === 'needs_attention' && 'bg-amber-400',
             status === 'disconnected' && 'bg-[#ff6b6b]',
           )}
           aria-hidden
@@ -135,8 +139,12 @@ function EmptyWorkspaceState() {
 
 export function CompanyDnaWorkspaceIntegrations() {
   const { getToken } = useAuthStore()
-  const { connections, loading, error, fetchConnections, syncNow } = useWorkspaceStore()
+  const { connections, loading, connectionsLoaded, error, fetchConnections, syncNow } =
+    useWorkspaceStore()
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [syncModalOpen, setSyncModalOpen] = useState(false)
+  const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
+  const [syncResult, setSyncResult] = useState<WorkspaceSyncOutcome | null>(null)
 
   const load = useCallback(async () => {
     const token = await getToken()
@@ -149,7 +157,7 @@ export function CompanyDnaWorkspaceIntegrations() {
   }, [load])
 
   const connectedApps = useMemo(
-    () => connections.filter((c) => c.status === 'connected'),
+    () => connections.filter((c) => c.status === 'connected' || c.status === 'error'),
     [connections],
   )
 
@@ -190,7 +198,7 @@ export function CompanyDnaWorkspaceIntegrations() {
             </p>
           ) : null}
 
-          {loading && !connections.length ? (
+          {loading && !connectionsLoaded ? (
             <div className="flex items-center gap-2 py-8 text-[13px] text-[color:var(--t2)]">
               <Loader2 className="size-4 animate-spin" aria-hidden />
               Loading connected workspaces…
@@ -210,8 +218,11 @@ export function CompanyDnaWorkspaceIntegrations() {
                       if (!token) return
                       setBusyId(conn.provider)
                       try {
-                        await syncNow(conn.provider, token)
-                        await fetchConnections(token)
+                        const result = await syncNow(conn.provider, token)
+                        await fetchConnections(token, { force: true })
+                        setSyncModalProvider(conn.provider)
+                        setSyncResult(result)
+                        setSyncModalOpen(true)
                       } finally {
                         setBusyId(null)
                       }
@@ -223,6 +234,14 @@ export function CompanyDnaWorkspaceIntegrations() {
           )}
         </div>
       </div>
+      {syncModalProvider ? (
+        <WorkspaceSyncResultModal
+          open={syncModalOpen}
+          onClose={() => setSyncModalOpen(false)}
+          provider={syncModalProvider}
+          result={syncResult}
+        />
+      ) : null}
     </section>
   )
 }

@@ -18,7 +18,7 @@ from sqlalchemy import func
 
 from app.database import get_db_session
 from app.features.analytics.training_insight_ai import run_insight_coach
-from app.features.auth.dev_auth import DEV_USER_ID, ensure_dev_profile, profile_for_user
+from app.features.auth.dev_auth import DEV_USER_ID, profile_for_user
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
@@ -36,14 +36,7 @@ router = APIRouter(prefix="/api", tags=["Client compatibility"])
 
 
 def _notification_profile(db, uid):
-    profile = db.query(Profile).filter(Profile.id == uid).first()
-    if profile:
-        return profile
-    if uid == DEV_USER_ID:
-        return ensure_dev_profile(db)
-    profile = Profile(id=uid)
-    db.add(profile)
-    return profile
+    return profile_for_user(db, uid)
 
 
 AI_ASSISTANT_KEY = "ai_assistant"
@@ -1166,7 +1159,7 @@ async def assign_module(
                 db.query(Profile)
                 .filter(
                     Profile.organization_id == assigner.organization_id,
-                    Profile.role.in_(["owner", "admin"]),
+                    Profile.role.in_(["admin"]),
                 )
                 .first()
             )

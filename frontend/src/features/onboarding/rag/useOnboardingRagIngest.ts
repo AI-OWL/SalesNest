@@ -1,0 +1,159 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { seedRagSuggestion } from '@/features/onboarding/onboardingSuggestionCache';
+import {
+  getRagAutofillMap,
+  getRagJobStatus,
+  ingestOnboardingDocuments,
+  type RagAutofillField,
+  type RagAutofillMap,
+  type RagJobStatus,
+} from '@/features/onboarding/rag/onboardingRagApi';
+import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession';
+
+export type RagIngestState = {
+  status: 'idle' | RagJobStatus;
+  progress: number;
+  filledCount: number;
+  error: string | null;
+  sessionId: string | null;
+  jobId: string | null;
+  /** Latest extracted fields from the AutofillMap (updates as the pipeline progresses). */
+  fields: RagAutofillField[];
+};
+
+const TERMINAL: RagJobStatus[] = ['completed', 'failed'];
+
+function valueToSuggestion(field: RagAutofillField): string {
+  if (Array.isArray(field.value)) return field.value.filter(Boolean).join('\n');
+  return (field.value ?? '').toString();
+}
+
+/**
+ * Seed the onboarding suggestion cache from a RAG AutofillMap. Only auto_apply/suggest
+ * fields are seeded; the existing silent auto-apply effect fills empty fields with them.
+ * Returns the set of field_keys seeded so callers can avoid reseeding.
+ */
+function seedFromMap(map: RagAutofillMap, alreadySeeded: Set<string>): number {
+  let added = 0;
+  for (const field of Object.values(map.fields)) {
+    if (field.autofill === 'skip') continue;
+    if (alreadySeeded.has(field.field_key)) continue;
+    const suggestion = valueToSuggestion(field);
+    if (!suggestion.trim()) continue;
+    seedRagSuggestion(field.step_key, field.question_key, [suggestion]);
+    alreadySeeded.add(field.field_key);
+    added += 1;
+  }
+  return added;
+}
+
+/**
+ * Ingest uploaded onboarding documents through the RAG pipeline and progressively seed
+ * the suggestion cache as the AutofillMap fills in. Latency-first: the wizard reads the
+ * cache; this hook never blocks navigation.
+ */
+export function useOnboardingRagIngest() {
+  const [state, setState] = useState<RagIngestState>({
+    status: 'idle',
+    progress: 0,
+    filledCount: 0,
+    error: null,
+    sessionId: null,
+    jobId: null,
+    fields: [],
+  });
+
+  const pollRef = useRef<number | null>(null);
+  const seededRef = useRef<Set<string>>(new Set());
+  const activeRef = useRef(true);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+      if (pollRef.current) window.clearInterval(pollRef.current);
+    };
+  }, []);
+
+  const stopPolling = useCallback(() => {
+    if (pollRef.current) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }, []);
+
+  const pollOnce = useCallback(
+    async (jobId: string, sessionId: string) => {
+      const [status, map] = await Promise.all([
+        getRagJobStatus(jobId),
+        getRagAutofillMap(sessionId),
+      ]);
+      if (!activeRef.current) return;
+
+      if (map && map.fields) {
+        seedFromMap(map, seededRef.current);
+        const fields = Object.values(map.fields);
+        setState((s) => ({ ...s, filledCount: seededRef.current.size, fields }));
+      }
+
+      if (status) {
+        setState((s) => ({
+          ...s,
+          status: status.status,
+          progress: status.progress,
+          error: status.error ?? null,
+        }));
+        if (TERMINAL.includes(status.status)) {
+          stopPolling();
+        }
+      }
+    },
+    [stopPolling],
+  );
+
+  const startIngest = useCallback(
+    async (
+      files: File[],
+      opts?: { notes?: string; websiteText?: string; sessionId?: string },
+    ) => {
+      if (!files.length && !opts?.notes && !opts?.websiteText) return null;
+
+      const sessionId = opts?.sessionId || getOnboardingRagSessionId();
+      seededRef.current = new Set();
+      stopPolling();
+      setState({
+        status: 'pending', progress: 0, filledCount: 0, error: null,
+        sessionId, jobId: null, fields: [],
+      });
+
+      const { data, error } = await ingestOnboardingDocuments({
+        sessionId,
+        files,
+        notes: opts?.notes,
+        websiteText: opts?.websiteText,
+      });
+
+      if (error || !data) {
+        if (activeRef.current) {
+          setState((s) => ({ ...s, status: 'failed', error: error ?? 'Ingest failed' }));
+        }
+        return null;
+      }
+
+      const jobId = data.job_id;
+      setState((s) => ({ ...s, jobId }));
+      // Poll immediately, then on an interval until terminal.
+      void pollOnce(jobId, sessionId);
+      pollRef.current = window.setInterval(() => {
+        void pollOnce(jobId, sessionId);
+      }, 1500);
+
+      return { jobId, sessionId };
+    },
+    [pollOnce, stopPolling],
+  );
+
+  return { state, startIngest } as const;
+}

@@ -42,7 +42,7 @@ export function CtaBlock() {
               whileTap={{ scale: 0.96 }}
             >
               <Link href="/auth/login?tab=create" className={styles.btnPrimary}>
-                Get SalesNest free
+                Start your trial
                 <ArrowRight size={16} style={{ marginLeft: 8 }} aria-hidden />
               </Link>
             </motion.div>

@@ -8,7 +8,6 @@ import { ModulePerformanceTable } from '@/components/ui/server-management-table'
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
-import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
@@ -20,6 +19,7 @@ export type WorkspaceModuleThroughputSectionProps = {
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
   rangeDays?: number;
+  emptyActionPhase?: 'invite_team' | 'assign_course' | null;
 };
 
 /**
@@ -30,21 +30,14 @@ export function WorkspaceModuleThroughputSection({
   cc,
   teamAnalytics,
   rangeDays = 30,
+  emptyActionPhase = 'invite_team',
 }: WorkspaceModuleThroughputSectionProps) {
   const moduleRows = useMemo(
     () => buildModulePerformanceRows(teamAnalytics, dashboard, cc),
     [teamAnalytics, dashboard, cc],
   );
 
-  const { repProgressActionPhase, onboardingReady } = useWorkspaceOnboardingPhase({
-    totalEnrolled: dashboard.team_stats?.total_enrolled,
-    moduleCount: dashboard.course_summary?.module_count,
-    hasRepAnalyticsData: (moduleRows?.length ?? 0) > 0,
-  });
-  const emptyCopy =
-    onboardingReady && repProgressActionPhase
-      ? workspaceEmptyStateCopy(repProgressActionPhase)
-      : null;
+  const emptyCopy = emptyActionPhase ? workspaceEmptyStateCopy(emptyActionPhase) : null;
 
   return (
     <section aria-label="Module performance" className="min-w-0 shrink-0 pt-5 sm:pt-8">
@@ -79,18 +72,13 @@ export function WorkspaceModuleThroughputSection({
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">
-            {onboardingReady && repProgressActionPhase === 'assign_course'
-              ? workspaceCopy.modulePerformance.emptyTitle
-              : emptyCopy?.title || workspaceCopy.modulePerformance.emptyTitle}
+            {emptyCopy?.title || workspaceCopy.modulePerformance.emptyTitle}
           </p>
           <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {onboardingReady && repProgressActionPhase === 'assign_course'
-              ? 'Your team is ready — assign a course so reps can practice and module scores appear here.'
-              : emptyCopy?.description || workspaceCopy.modulePerformance.emptySub}
+            {emptyCopy?.description || workspaceCopy.modulePerformance.emptySub}
           </p>
           <WorkspaceOnboardingEmptyActions
-            phase={repProgressActionPhase}
-            loading={!onboardingReady}
+            phase={emptyActionPhase}
             variant="repProgress"
             assignHref="/library?tab=courses"
             className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"

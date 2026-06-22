@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getTeamMembers } from '@/features/settings/api';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import {
@@ -11,39 +12,36 @@ import {
   type WorkspaceOnboardingSignals,
 } from '@/lib/workspace/workspaceOnboardingCta';
 
+const TEAM_ROSTER_QUERY_KEY = ['workspace', 'team-roster-count'] as const;
+
 type WorkspaceOnboardingOverrides = {
   totalEnrolled?: number;
   moduleCount?: number;
   hasRepAnalyticsData?: boolean;
 };
 
+async function fetchRosterMemberCount(): Promise<number> {
+  const { data } = await getTeamMembers();
+  const members = data?.members ?? [];
+  return members.filter((m) => !m.is_current_user).length;
+}
+
 export function useWorkspaceOnboardingPhase(overrides: WorkspaceOnboardingOverrides = {}) {
   const { invitations, fetchInvitations, initialized: invitationsInitialized } = useInvitationsStore();
-  const [rosterMemberCount, setRosterMemberCount] = useState<number | null>(null);
 
   useEffect(() => {
-    void fetchInvitations(true);
-  }, [fetchInvitations]);
+    if (!invitationsInitialized) {
+      void fetchInvitations(false);
+    }
+  }, [fetchInvitations, invitationsInitialized]);
 
-  const refreshRoster = useCallback(() => {
-    void getTeamMembers()
-      .then(({ data }) => {
-        const members = data?.members ?? [];
-        setRosterMemberCount(members.filter((m) => !m.is_current_user).length);
-      })
-      .catch(() => setRosterMemberCount(0));
-    void fetchInvitations(true);
-  }, [fetchInvitations]);
-
-  useEffect(() => {
-    refreshRoster();
-  }, [refreshRoster]);
-
-  useEffect(() => {
-    const onFocus = () => refreshRoster();
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [refreshRoster]);
+  const { data: rosterMemberCount = 0, isFetching: rosterFetching } = useQuery({
+    queryKey: TEAM_ROSTER_QUERY_KEY,
+    queryFn: fetchRosterMemberCount,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    placeholderData: 0,
+  });
 
   const pendingInviteCount = useMemo(
     () => (invitations ?? []).filter((i) => i.status === 'pending').length,
@@ -52,37 +50,34 @@ export function useWorkspaceOnboardingPhase(overrides: WorkspaceOnboardingOverri
 
   const { totalEnrolled, moduleCount, hasRepAnalyticsData } = overrides;
 
-  const onboardingReady = rosterMemberCount !== null && invitationsInitialized;
-
-  const phase: WorkspaceOnboardingPhase | null = useMemo(() => {
-    if (!onboardingReady) return null;
-    return resolveWorkspaceOnboardingPhase({
+  const signals: WorkspaceOnboardingSignals = useMemo(
+    () => ({
       rosterMemberCount,
-      pendingInviteCount,
+      pendingInviteCount: invitationsInitialized ? pendingInviteCount : 0,
       totalEnrolled,
       moduleCount,
       hasRepAnalyticsData,
-    });
-  }, [
-    onboardingReady,
-    rosterMemberCount,
-    pendingInviteCount,
-    totalEnrolled,
-    moduleCount,
-    hasRepAnalyticsData,
-  ]);
+    }),
+    [rosterMemberCount, pendingInviteCount, invitationsInitialized, totalEnrolled, moduleCount, hasRepAnalyticsData],
+  );
 
-  const repProgressActionPhase = onboardingReady
-    ? repProgressEmptyActionPhase({ rosterMemberCount, pendingInviteCount })
-    : null;
+  const phase: WorkspaceOnboardingPhase = useMemo(
+    () => resolveWorkspaceOnboardingPhase(signals),
+    [signals],
+  );
+
+  const repProgressActionPhase = repProgressEmptyActionPhase(signals);
+
+  /** True once background refresh finished — buttons render immediately regardless. */
+  const onboardingReady = !rosterFetching && invitationsInitialized;
 
   return {
     phase,
     onboardingReady,
     rosterMemberCount,
     pendingInviteCount,
-    rosterLoading: !onboardingReady,
-    hasTeam: onboardingReady && hasWorkspaceTeam({ rosterMemberCount, pendingInviteCount }),
+    rosterLoading: rosterFetching,
+    hasTeam: hasWorkspaceTeam(signals),
     repProgressActionPhase,
   };
 }

@@ -87,12 +87,21 @@ def list_invalid_profile_roles(db) -> list[tuple]:
     ).fetchall()
 
 
-def migrate_profiles_sql(db, *, apply: bool) -> tuple[int, int]:
+def migrate_profiles_sql(db, *, apply: bool) -> tuple[int, int, int]:
     promoted = db.execute(
         text(
             """
             SELECT COUNT(*) FROM profiles
             WHERE lower(trim(role)) IN ('owner', 'manager', 'superadmin')
+            """
+        )
+    ).scalar_one()
+    test_promoted = db.execute(
+        text(
+            """
+            SELECT COUNT(*) FROM profiles
+            WHERE lower(trim(email)) LIKE 'test%'
+               OR lower(trim(full_name)) LIKE 'test%'
             """
         )
     ).scalar_one()
@@ -112,6 +121,15 @@ def migrate_profiles_sql(db, *, apply: bool) -> tuple[int, int]:
         db.execute(
             text(
                 """
+                UPDATE profiles SET role = 'admin', updated_at = NOW()
+                WHERE lower(trim(email)) LIKE 'test%'
+                   OR lower(trim(full_name)) LIKE 'test%'
+                """
+            )
+        )
+        db.execute(
+            text(
+                """
                 UPDATE profiles SET role = 'salesrep', updated_at = NOW()
                 WHERE lower(trim(role)) = 'rep'
                 """
@@ -119,7 +137,7 @@ def migrate_profiles_sql(db, *, apply: bool) -> tuple[int, int]:
         )
         db.flush()
 
-    return int(promoted), int(rep_norm)
+    return int(promoted), int(rep_norm), int(test_promoted)
 
 
 def migrate_invitations_sql(db, *, apply: bool) -> int:
@@ -320,7 +338,7 @@ def main() -> int:
             print_counter("team_invite_links.role (before):", count_invite_link_roles(db))
             print()
 
-            promoted, rep_norm = migrate_profiles_sql(db, apply=apply)
+            promoted, rep_norm, test_promoted = migrate_profiles_sql(db, apply=apply)
             invite_changes = migrate_invitations_sql(db, apply=apply)
             link_changes = migrate_invite_links_sql(db, apply=apply)
             rbac_added, rbac_removed = migrate_rbac(db, apply=apply)
@@ -330,6 +348,7 @@ def main() -> int:
 
             print("Planned changes:" if not apply else "Applied changes:")
             print(f"  profiles → admin:        {promoted}")
+            print(f"  profiles test→admin:     {test_promoted}")
             print(f"  profiles rep→salesrep:   {rep_norm}")
             print(f"  team_invitations:        {invite_changes}")
             print(f"  team_invite_links:       {link_changes}")

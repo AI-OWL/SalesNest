@@ -10,7 +10,7 @@ interface HatchAdminLayoutProps {
 
 export default function HatchAdminLayout({ children }: HatchAdminLayoutProps) {
   return (
-    <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
+    <RoleProtectedRoute requiredRoles={['admin']} fallbackPath="/home">
       <HatchAdminShell>{children}</HatchAdminShell>
     </RoleProtectedRoute>
   );

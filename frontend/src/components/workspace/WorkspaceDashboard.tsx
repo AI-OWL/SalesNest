@@ -27,15 +27,15 @@ import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta'
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
+import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { analyticsRangeLegacyKey } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
-  if (role === 'owner') return 'Owner';
   if (role === 'admin') return 'Admin';
-  if (role === 'manager') return 'Manager';
-  return 'Rep';
+  if (role === 'salesrep') return 'Rep';
+  return 'Workspace';
 }
 
 function repAvg(rep: RepDetail): number {
@@ -173,16 +173,13 @@ export function WorkspaceDashboard({
     (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
     (dashboard.team_stats?.total_enrolled ?? 0) === 0;
 
-  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, repProgressActionPhase } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
     hasRepAnalyticsData:
       (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
   });
-  const setupCopy =
-    onboardingReady && onboardingPhase
-      ? workspaceEmptyStateCopy(onboardingPhase)
-      : { title: workspaceCopy.firstRun.title, description: workspaceCopy.firstRun.sub };
+  const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -214,7 +211,6 @@ export function WorkspaceDashboard({
             <div className="mt-5">
               <WorkspaceOnboardingEmptyActions
                 phase={onboardingPhase}
-                loading={!onboardingReady}
                 createCourseHref="/library/create?cohort=new_hire&from=workspace"
                 assignHref="/library?tab=courses"
                 className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
@@ -251,18 +247,33 @@ export function WorkspaceDashboard({
                 cc={cc}
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
-                onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+                onboardingPhase={onboardingPhase}
                 className="min-h-0 flex-1"
               />
             </div>
           </div>
         </section>
 
+        {role === 'admin' ? (
+          <WorkspaceCoachingAlertsPanel className="shrink-0" />
+        ) : null}
+
         <div className="min-w-0 shrink-0">
-          <WorkspaceCourseDesignCards dashboard={dashboard} cc={cc} draftStats={draftStats} />
+          <WorkspaceCourseDesignCards
+            dashboard={dashboard}
+            cc={cc}
+            draftStats={draftStats}
+            emptyActionPhase={repProgressActionPhase}
+          />
         </div>
 
-        <WorkspaceModuleThroughputSection dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} rangeDays={rangeDays} />
+        <WorkspaceModuleThroughputSection
+          dashboard={dashboard}
+          cc={cc}
+          teamAnalytics={teamAnalytics}
+          rangeDays={rangeDays}
+          emptyActionPhase={repProgressActionPhase}
+        />
 
         {!compactToLog ? (
           <>

@@ -81,14 +81,9 @@ export function Features() {
       <div className="mx-auto max-w-[1180px]">
         <div className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <div className="section-eyebrow">Key capabilities</div>
             <h2 className="max-w-3xl font-[family-name:var(--font-display)] text-[clamp(1.9rem,3.6vw,3rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-[color:var(--text)]">
               Everything your team needs to train better and close consistently.
             </h2>
-            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[color:var(--text-40)]">
-              Choose a workflow to see how SalesNest turns company knowledge into onboarding, roleplay, feedback,
-              coaching, and manager-ready proof.
-            </p>
           </div>
           <Link
             href="/lp/request-demo"
@@ -147,10 +142,7 @@ export function Features() {
             </ArrowButton>
           </div>
 
-          <div className="mb-3 flex items-center justify-between gap-3 border-t border-[color:var(--border)] pt-3">
-            <p className="text-[11px] font-medium text-[color:var(--text-40)]">
-              Auto-playing <span className="font-semibold text-[color:var(--text)]">{activeIndex + 1}</span> of {capabilities.length}
-            </p>
+          <div className="mb-3 flex items-center justify-end gap-3 border-t border-[color:var(--border)] pt-3">
             <div className="flex gap-1.5" aria-hidden>
               {capabilities.map((item, index) => (
                 <span

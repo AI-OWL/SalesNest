@@ -77,3 +77,9 @@ def compile_linear_graph(
 
 # Worker / CLI alias
 build_graph = compile_workspace_watch_graph
+
+# Auth lifecycle graph (OAuth 2.1 post-connect)
+try:
+    from graph_auth import compile_workspace_auth_graph
+except ImportError:
+    compile_workspace_auth_graph = None  # type: ignore[misc, assignment]

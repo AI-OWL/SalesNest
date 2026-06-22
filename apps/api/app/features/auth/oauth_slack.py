@@ -2,6 +2,9 @@
 Slack OAuth connect callback — workspace thread ingestion (planned).
 """
 
+from typing import Optional
+from uuid import UUID
+
 from app.core.config import settings
 from app.features.workspace.dto import (
     OAuthCallbackRequest,
@@ -23,7 +26,17 @@ async def get_slack_oauth_url(
 async def handle_slack_oauth_callback(
     engine: WorkspaceEngine,
     body: OAuthCallbackRequest,
+    *,
+    profile_id: Optional[UUID] = None,
+    role: Optional[str] = None,
 ) -> WorkspaceConnectionResponse:
     """Exchange the authorization code and persist the Slack connection."""
     redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/slack"
-    return await engine.handle_oauth_callback("slack", body.code, body.state, redirect_uri)
+    return await engine.handle_oauth_callback(
+        "slack",
+        body.code,
+        body.state,
+        redirect_uri,
+        profile_id=profile_id,
+        role=role,
+    )

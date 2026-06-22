@@ -1251,7 +1251,13 @@ class PlaygroundService:
                 ai_scenarios.append(self._scenario_to_response(s))
         logger.info("[PLAYGROUND] ai_scenarios count: %s", len(ai_scenarios))
 
-        all_scenarios = predefined_cards + archetype_responses + ai_scenarios
+        # Show the built-in sample catalog only as a fallback. Once this org has its
+        # own Company-DNA-generated scenarios, hide the generic samples/archetypes so
+        # users only see practice tailored to their company.
+        if ai_scenarios:
+            all_scenarios = ai_scenarios
+        else:
+            all_scenarios = predefined_cards + archetype_responses
         logger.info("[PLAYGROUND] total returning: %s", len(all_scenarios))
 
         return PlaygroundScenariosListResponse(
@@ -1430,8 +1436,11 @@ class PlaygroundService:
             if "archetype" not in (s.tags or []) and scenario_belongs_hub(s.tags or [], hub_id)
         ]
 
+        # Built-in samples are fallback-only: hide them once the org has its own cards.
+        merged = ai_scenarios if ai_scenarios else (predefined_cards + archetype_responses)
+
         return PlaygroundScenariosListResponse(
-            scenarios=predefined_cards + archetype_responses + ai_scenarios,
+            scenarios=merged,
             has_company_dna=self._has_company_dna(org_id),
         )
 

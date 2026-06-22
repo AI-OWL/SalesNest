@@ -34,7 +34,6 @@ import { analyzeOnboardingSources as runOnboardingSourceAnalysis, analyzeSuccess
 import { CompanySourcesPanel } from '@/features/onboarding/company-dna-create/CompanySourcesPanel';
 import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
 import { OnboardingExpandableTextField } from '@/features/onboarding/OnboardingExpandableTextField';
-import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
 import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
 import {
   getCachedOnboardingSuggestions,
@@ -429,6 +428,22 @@ const embPrimarySoftBtn =
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
+/** Plain-language reason a company-setup question is not yet complete (shown on a blocked Next). */
+function companyStepBlockHint(logical: number): string {
+  switch (logical) {
+    case 0:
+      return 'Add a website, links, documents, or notes so we can read your company.';
+    case 1:
+      return 'Enter your company name.';
+    case 2:
+      return 'Pick your industry (and name it if you chose Other).';
+    case 3:
+      return 'Add your specific niche or sub-industry.';
+    default:
+      return 'Complete this question to continue.';
+  }
+}
+
 /** Optional extra detail below each question — LLM pre-fill via suggestion pipeline. */
 function StepAddendumField({
   id,
@@ -462,10 +477,10 @@ function StepAddendumField({
   return (
     <div className="mt-6 border-t border-[color:var(--line)] pt-5">
       <p className={cn(onbOptionalSectionLabel, 'mb-1')}>
-        Extra detail <span className="font-normal normal-case tracking-normal text-[color:var(--t3)]">(optional)</span>
+        Is this accurate?
       </p>
       <p className={cn(onbFieldHelp, 'mb-2.5')}>
-        Examples, regions, buyer titles, or caveats — leave blank if the main answer is enough.
+        Confirm the answer above is correct, and add any missing details.
       </p>
       {suggestionContext ? (
         <OnboardingSuggestionField
@@ -477,8 +492,9 @@ function StepAddendumField({
           rows={4}
           placeholder="e.g. we sell to VPs of Ops at 200–2k employee manufacturers in the US Midwest…"
           disabled={disabled}
-          expandTitle="Extra detail"
-          expandDescription="Add examples, regions, buyer titles, or caveats that clarify this answer."
+          autoApplyFirst={false}
+          expandTitle="Add details"
+          expandDescription="Confirm the answer above is correct, and add any missing details."
           attachControl={attachControl}
         />
       ) : (
@@ -488,8 +504,8 @@ function StepAddendumField({
             value={value}
             onChange={onChange}
             placeholder="e.g. we sell to VPs of Ops at 200–2k employee manufacturers in the US Midwest…"
-            modalTitle="Extra detail"
-            modalDescription="Add examples, regions, buyer titles, or caveats that clarify this answer."
+            modalTitle="Add details"
+            modalDescription="Confirm the answer above is correct, and add any missing details."
             previewLines={2}
             attachControl={attachControl}
           />
@@ -879,6 +895,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     };
 
     const run = () => {
+      // Pre-fill only the main answer (industry). The "Is this accurate?" addendum
+      // fields are intentionally left empty so we don't repeat the answer back to the user.
       if (!customVertical.trim()) {
         const desc = suggestFor('industry_description');
         if (desc) {
@@ -886,32 +904,6 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
           syncIndustryChipFromText(desc);
         }
       }
-
-      const addendumSteps = sourcesCollectedExternally
-        ? ([
-            { idx: 0, key: 'organization_name_detail' },
-            { idx: 1, key: 'industry_detail' },
-            { idx: 2, key: 'market_niche_detail' },
-          ] as const)
-        : ([
-            { idx: 1, key: 'organization_name_detail' },
-            { idx: 2, key: 'industry_detail' },
-            { idx: 3, key: 'market_niche_detail' },
-          ] as const);
-
-      setStepAddenda((prev) => {
-        let changed = false;
-        const next = [...prev];
-        for (const { idx, key } of addendumSteps) {
-          if (next[idx]?.trim()) continue;
-          const text = suggestFor(key);
-          if (text) {
-            next[idx] = text.slice(0, 1200);
-            changed = true;
-          }
-        }
-        return changed ? next : prev;
-      });
     };
 
     run();
@@ -965,6 +957,9 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     },
     [watched, linkedUrls, docFiles.length, extraNotes, customVertical, industrySubvertical, stepOffset],
   );
+
+  const [nextAttempted, setNextAttempted] = useState(false);
+  useEffect(() => { setNextAttempted(false); }, [wizardIndex]);
 
   const analyzeSources = useCallback(async (): Promise<boolean> => {
     setEnrichMsg(null);
@@ -1272,9 +1267,6 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {wizardIndex < activeReviewIndex && suggestionContext?.enrichment ? (
-            <OnboardingRecheckNote className="mb-5" />
-          ) : null}
           {wizardIndex < activeReviewIndex ? (
             <>
 
@@ -1568,31 +1560,44 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
 
             <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-5 sm:pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]">
               {wizardIndex < activeReviewIndex ? (
-                <div className="flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={goPrev}
-                    disabled={!returnToFinalReview && wizardIndex === 0}
-                    className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
-                  >
-                    <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-                    {returnToFinalReview ? 'Back to review' : 'Previous'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void goNext()}
-                    disabled={!isStepValid(wizardIndex)}
-                    className={cn(onbWizardNextBtn, 'bg-[color:var(--onb-blue)] text-white')}
-                  >
-                    {returnToFinalReview
-                      ? 'Save and return to review'
-                      : logicalIndex === 0
-                        ? 'Analyze & continue'
-                        : wizardIndex === activeContentCount - 1
-                          ? 'Review'
-                          : 'Next'}
-                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-                  </button>
+                <div className="flex flex-col gap-1.5">
+                  {nextAttempted && !isStepValid(wizardIndex) ? (
+                    <p className="text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)] sm:text-right" role="alert">
+                      {companyStepBlockHint(wizardIndex + stepOffset)}
+                    </p>
+                  ) : null}
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={goPrev}
+                      disabled={!returnToFinalReview && wizardIndex === 0}
+                      className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
+                    >
+                      <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
+                      {returnToFinalReview ? 'Back to review' : 'Previous'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isStepValid(wizardIndex)) {
+                          setNextAttempted(true);
+                          return;
+                        }
+                        void goNext();
+                      }}
+                      disabled={busy}
+                      className={cn(onbWizardNextBtn, 'bg-[color:var(--onb-blue)] text-white')}
+                    >
+                      {returnToFinalReview
+                        ? 'Save and return to review'
+                        : logicalIndex === 0
+                          ? 'Analyze & continue'
+                          : wizardIndex === activeContentCount - 1
+                            ? 'Review'
+                            : 'Next'}
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

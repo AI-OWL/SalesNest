@@ -316,7 +316,7 @@ export function TeamSkillRadar({
   }, [effectiveHoverRep, skill_radar_reps, teamAvg]);
 
   const focusTitle = effectiveHoverRep ? `Focus — ${effectiveHoverRep}` : 'Focus — team';
-  const focusSubtitle = effectiveHoverRep ? 'Voice profile for this teammate' : 'Cohort average';
+  const focusSubtitle = effectiveHoverRep ? 'Voice profile for this teammate' : 'Team average';
 
   const radarEmpty = skill_radar_reps.length === 0;
 
@@ -379,7 +379,6 @@ export function TeamSkillRadar({
           <div className={wellClass}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
               {radarEmpty ? (
-                emptyPhase || onboardingEmptyLoading ? (
                   <div className="flex max-w-md flex-col items-center justify-center gap-4 text-center">
                     <div>
                       <p className="text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
@@ -391,17 +390,11 @@ export function TeamSkillRadar({
                       </p>
                     </div>
                     <WorkspaceOnboardingEmptyActions
-                      phase={emptyPhase ?? null}
-                      loading={onboardingEmptyLoading}
+                      phase={emptyPhase ?? 'invite_team'}
                       variant={onboardingEmptyVariant}
                       assignHref="/library?tab=courses"
                     />
                   </div>
-                ) : (
-                  <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-[12px] text-[color:var(--t3)]">
-                    Radar fills in as learners complete scored practice simulations.
-                  </p>
-                )
               ) : (
                 <div className="h-full min-h-[280px] w-full flex-1">
                   <ResponsiveContainer width="100%" height="100%">

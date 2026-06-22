@@ -69,9 +69,6 @@ export function StatsTicker() {
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[color:var(--sn-partner-caption)]">
               Trusted partners
             </p>
-            <p className="mt-1 text-sm font-medium text-[color:var(--sn-partner-caption-strong)]">
-              Works with your revenue stack
-            </p>
           </div>
 
           <div className="relative min-w-0 overflow-hidden">

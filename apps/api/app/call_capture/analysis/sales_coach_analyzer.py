@@ -250,11 +250,14 @@ async def analyze_for_rep(
 
     if not settings.OPENAI_API_KEY:
         analysis, tactical = _heuristic_analysis(corrected_transcript, rep_name=rep_display)
-        return _merge_analysis_payload(
-            analysis,
-            rep_name=rep_display,
-            rep_speaker_labels=rep_speaker_labels,
-        ), tactical
+        return (
+            _merge_analysis_payload(
+                analysis,
+                rep_name=rep_display,
+                rep_speaker_labels=rep_speaker_labels,
+            ),
+            tactical,
+        )
 
     from app.features.hatch_ai.llm import openai_chat_json
 
@@ -275,8 +278,12 @@ async def analyze_for_rep(
             model=settings.DEFAULT_CHAT_MODEL,
             temperature=0.3,
         )
-        rep_block = result.get("rep_coaching") if isinstance(result.get("rep_coaching"), dict) else result
-        tactical = list(rep_block.get("tactical_corrections") or result.get("tactical_corrections") or [])
+        rep_block = (
+            result.get("rep_coaching") if isinstance(result.get("rep_coaching"), dict) else result
+        )
+        tactical = list(
+            rep_block.get("tactical_corrections") or result.get("tactical_corrections") or []
+        )
         payload = {
             "meeting_summary": result.get("meeting_summary") or {},
             "rep_coaching": {k: v for k, v in rep_block.items() if k != "tactical_corrections"},
@@ -284,19 +291,25 @@ async def analyze_for_rep(
             "rep_name": rep_display,
             "rep_speaker_labels": rep_speaker_labels,
         }
-        return _merge_analysis_payload(
-            payload,
-            rep_name=rep_display,
-            rep_speaker_labels=rep_speaker_labels,
-        ), tactical
+        return (
+            _merge_analysis_payload(
+                payload,
+                rep_name=rep_display,
+                rep_speaker_labels=rep_speaker_labels,
+            ),
+            tactical,
+        )
     except Exception:
         logger.exception("sales analysis LLM failed")
         analysis, tactical = _heuristic_analysis(corrected_transcript, rep_name=rep_display)
-        return _merge_analysis_payload(
-            analysis,
-            rep_name=rep_display,
-            rep_speaker_labels=rep_speaker_labels,
-        ), tactical
+        return (
+            _merge_analysis_payload(
+                analysis,
+                rep_name=rep_display,
+                rep_speaker_labels=rep_speaker_labels,
+            ),
+            tactical,
+        )
 
 
 def _heuristic_analysis(
@@ -312,7 +325,13 @@ def _heuristic_analysis(
         for c in transcript
         if is_rep_speaker(str(c.get("speaker") or ""), rep_name=rep_name, rep_speaker_labels=labels)
     ]
-    buyer_lines = [c for c in transcript if not is_rep_speaker(str(c.get("speaker") or ""), rep_name=rep_name, rep_speaker_labels=labels)]
+    buyer_lines = [
+        c
+        for c in transcript
+        if not is_rep_speaker(
+            str(c.get("speaker") or ""), rep_name=rep_name, rep_speaker_labels=labels
+        )
+    ]
     talk_ratio = len(rep_lines) / max(len(transcript), 1)
     discovery_hint = (
         "Ask more open-ended questions early."
@@ -326,7 +345,17 @@ def _heuristic_analysis(
             f"Meeting with {len(speakers)} speaker(s) and {len(transcript)} segments recorded. "
             "Enable OPENAI_API_KEY for a full meeting summary."
         ),
-        "participants": [{"name": s, "role": "rep" if is_rep_speaker(s, rep_name=rep_name, rep_speaker_labels=labels) else "client"} for s in speakers],
+        "participants": [
+            {
+                "name": s,
+                "role": (
+                    "rep"
+                    if is_rep_speaker(s, rep_name=rep_name, rep_speaker_labels=labels)
+                    else "client"
+                ),
+            }
+            for s in speakers
+        ],
         "key_topics": [],
         "call_outcome": "unclear",
     }
@@ -341,14 +370,23 @@ def _heuristic_analysis(
         "strengths": [f"{rep_name} completed the call and it was saved for review"],
         "improvements": ["Enable AI analysis for tactical coaching and objection breakdown"],
         "dimension_scores": [
-            {"key": "discovery", "label": "Discovery quality", "score": 55, "insight": discovery_hint},
+            {
+                "key": "discovery",
+                "label": "Discovery quality",
+                "score": 55,
+                "insight": discovery_hint,
+            },
             {
                 "key": "talk_listen",
                 "label": "Talk / listen ratio",
                 "score": 72 if talk_ratio <= 0.55 else 48,
                 "insight": (
                     f"{rep_name} spoke roughly {round(talk_ratio * 100)}% of the time."
-                    + (" Good balance." if talk_ratio <= 0.55 else " Leave more space for the buyer.")
+                    + (
+                        " Good balance."
+                        if talk_ratio <= 0.55
+                        else " Leave more space for the buyer."
+                    )
                 ),
             },
             {

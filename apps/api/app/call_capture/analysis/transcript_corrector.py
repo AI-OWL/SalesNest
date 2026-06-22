@@ -91,7 +91,9 @@ def _filter_rep_corrections(
     labels = infer_rep_speaker_labels(transcript, rep_name=rep_name)
     rep_ms: set[int] = set()
     for chunk in transcript:
-        if is_rep_speaker(str(chunk.get("speaker") or ""), rep_name=rep_name, rep_speaker_labels=labels):
+        if is_rep_speaker(
+            str(chunk.get("speaker") or ""), rep_name=rep_name, rep_speaker_labels=labels
+        ):
             start = chunk.get("start_ms")
             if isinstance(start, int):
                 rep_ms.add(start)

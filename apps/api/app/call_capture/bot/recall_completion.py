@@ -135,7 +135,11 @@ class RecallCompletionService:
         sub_code: Optional[str],
     ) -> Dict[str, Any]:
         existing_summary = str((row.ai_analysis or {}).get("summary") or "")
-        if row.state == PENDING_REP_REVIEW and existing_summary and existing_summary != _NO_TRANSCRIPT_SUMMARY:
+        if (
+            row.state == PENDING_REP_REVIEW
+            and existing_summary
+            and existing_summary != _NO_TRANSCRIPT_SUMMARY
+        ):
             return {"status": "ready", "session_state": row.state}
 
         analysis = {

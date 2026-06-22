@@ -11,7 +11,12 @@ from app.bootstrap_paths import ensure_app_paths
 ensure_app_paths()
 
 import logging
+from contextlib import asynccontextmanager
 
+from app.call_capture.bot.calendar_poll_worker import (
+    start_calendar_poll_worker,
+    stop_calendar_poll_worker,
+)
 from app.config import settings
 from app.core.logging_config import configure_logging
 
@@ -45,6 +50,7 @@ from app.core.http_helpers import (
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
+from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
@@ -77,10 +83,19 @@ from app.features.workspace import routes as workspace_routes
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.voice.compat_router import router as voice_compat_router
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    start_calendar_poll_worker()
+    yield
+    await stop_calendar_poll_worker()
+
+
 app = FastAPI(
     title="SalesNest API",
     description="AI-powered sales training platform",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # CORS configuration - allow both ports for development
@@ -239,6 +254,11 @@ app.include_router(
     workspace_routes.router,
     prefix="/api/workspace",
     tags=["Workspace Integrations"],
+)
+app.include_router(
+    call_capture_router,
+    prefix="/api/call-capture",
+    tags=["Call Capture"],
 )
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])

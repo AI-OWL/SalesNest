@@ -32,7 +32,7 @@ import {
   notifyRepWorkspaceConnect,
   type RepWorkspaceConnectDraft,
   type TeamMemberConnectionStatus,
-} from '@/features/workspace/api'
+} from '@/features/team/teamConnectionsApi'
 
 const CONNECTIONS_PAGE_SIZE = 10
 
@@ -90,7 +90,7 @@ function ConnectionOverallBadge({ row }: { row: TeamMemberConnectionStatus }) {
   )
 }
 
-export function TeamConnectionsTabContent() {
+export function TeamConnectionsTabContent({ variant = 'team' }: { variant?: 'team' | 'embedded' }) {
   const { getToken } = useAuthStore()
   const { toast, show: showToast } = useToast()
   const { connectionData, loading, error, reload } = useTeamConnectionsData()
@@ -216,7 +216,12 @@ export function TeamConnectionsTabContent() {
   const requiredToolCount = requiredProviders.length
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div
+      className={cn(
+        'mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 [font-family:var(--font-inter),system-ui,sans-serif]',
+        variant === 'embedded' ? 'pt-0' : 'pt-2',
+      )}
+    >
       <section aria-label="Connection overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <WorkspaceKpiStatisticCard
           title="Sales reps"
@@ -295,13 +300,6 @@ export function TeamConnectionsTabContent() {
             </div>
           ) : null}
         </div>
-        <Link
-          href="/settings/integrations"
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-[13px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-        >
-          <Plug className="size-4" aria-hidden />
-          Configure workspace tools
-        </Link>
       </div>
 
       {requiredProviders.length === 0 ? (

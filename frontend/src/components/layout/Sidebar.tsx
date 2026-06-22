@@ -7,6 +7,7 @@ import Link from 'next/link';
 import {
   Bell,
   Briefcase,
+  ClipboardList,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -21,7 +22,6 @@ import {
   Plus,
   Sparkles,
   Trophy,
-  Plug,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,7 +47,7 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
-import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
+import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels';
 import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
@@ -278,21 +278,26 @@ export function Sidebar() {
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
-    role != null &&
-    (role === 'salesrep' ||
-      (role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'))));
+    role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
   const brandHomeHref = role ? defaultAppHomeForRole(role) : '/workspace';
 
   const isActiveHref = (href: string) => {
+    if (href === '/training') {
+      return pathname === '/training' || pathname.startsWith('/training/');
+    }
+    if (href === '/hatch/learn/history') {
+      return pathname === '/hatch/learn/history' || pathname.startsWith('/hatch/learn/history/');
+    }
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/home/programs') {
       return pathname === '/home/programs' || pathname.startsWith('/home/programs/');
     }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
+    if (href === '/home/call-insights') return pathname.startsWith('/home/call-insights');
     if (href === '/settings') return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
@@ -375,7 +380,10 @@ export function Sidebar() {
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Courses', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+        { label: 'Training Hub', href: '/training', icon: Phone },
         { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
+        { label: 'History', href: '/hatch/learn/history', icon: History },
+        { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
       ];
     }
 
@@ -403,6 +411,7 @@ export function Sidebar() {
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
+      { label: CALL_CAPTURE_REVIEW.navLabel, href: '/home/call-insights', icon: ClipboardList },
     )
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
@@ -606,16 +615,6 @@ export function Sidebar() {
               onNavigate={isMobile ? closeMobileMenu : undefined}
               tourId="nav-notifications"
             />
-            {role === 'salesrep' ? (
-              <SidebarNavLink
-                href={SALES_REP_CONNECTED_APPS_PATH}
-                label="Connected apps"
-                icon={Plug}
-                active={isActiveHref(SALES_REP_CONNECTED_APPS_PATH)}
-                collapsed={effectiveCollapsed}
-                onNavigate={isMobile ? closeMobileMenu : undefined}
-              />
-            ) : null}
             <SidebarNavLink
               href="/settings"
               label="Settings"

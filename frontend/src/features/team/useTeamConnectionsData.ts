@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   getTeamWorkspaceConnectionStatus,
   type TeamConnectionStatusResponse,
-} from '@/features/workspace/api'
+} from '@/features/team/teamConnectionsApi'
 import { useAuthStore } from '@/store/authStore'
 
 export function useTeamConnectionsData() {

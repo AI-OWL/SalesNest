@@ -14,6 +14,9 @@ import {
   workspaceProviderMeta,
   workspaceStatusLabel,
 } from '@/features/workspace/workspaceProviderMeta'
+import {
+  INTEGRATIONS_TAB_GRID_CLASS,
+} from '@/components/integrations/integrationsLayoutTokens'
 import { WorkspaceSyncResultModal } from '@/components/integrations/WorkspaceSyncResultModal'
 import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 
@@ -23,6 +26,8 @@ type WorkspaceToolsIntegrationsSectionProps = {
   subheading?: string
   /** Sales rep view — only their own connections; never org/admin state. */
   repView?: boolean
+  /** Inside integrations pill tab — drop top border. */
+  embedded?: boolean
 }
 
 export function WorkspaceToolsIntegrationsSection({
@@ -30,6 +35,7 @@ export function WorkspaceToolsIntegrationsSection({
   variant = 'default',
   subheading,
   repView = false,
+  embedded = false,
 }: WorkspaceToolsIntegrationsSectionProps) {
   const isOnboarding = variant === 'onboarding'
   const { getToken, user } = useAuthStore()
@@ -51,6 +57,7 @@ export function WorkspaceToolsIntegrationsSection({
   const [syncModalOpen, setSyncModalOpen] = useState(false)
   const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
   const [syncResult, setSyncResult] = useState<WorkspaceSyncOutcome | null>(null)
+  const [calendarRefreshKey, setCalendarRefreshKey] = useState(0)
 
   const load = useCallback(async () => {
     const token = await getToken()
@@ -156,6 +163,9 @@ export function WorkspaceToolsIntegrationsSection({
                         await fetchConnections(token, { force: true, ownerId: user?.id })
                         setSyncModalProvider(p.id as WorkspaceProviderId)
                         setSyncResult(result)
+                        if (p.id === 'google_calendar') {
+                          setCalendarRefreshKey((k) => k + 1)
+                        }
                         setSyncModalOpen(true)
                       } finally {
                         setBusy(null)
@@ -240,30 +250,33 @@ export function WorkspaceToolsIntegrationsSection({
   return (
     <>
       <IntegrationsSection
-        heading={isOnboarding ? undefined : 'Workspace tools'}
+        heading={embedded || isOnboarding ? undefined : 'Workspace tools'}
         subheading={
-          subheading ??
-          (isOnboarding
+          embedded || isOnboarding
             ? undefined
-            : 'Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.')
+            : subheading ??
+              'Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.'
         }
         items={items}
-        gridLabel={isOnboarding ? '' : 'Workspace apps'}
+        gridLabel="Workspace apps"
         gridClassName={
           isOnboarding
             ? 'grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-3 sm:px-5 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-4'
-            : 'sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4'
+            : INTEGRATIONS_TAB_GRID_CLASS
         }
+        embedded={embedded}
         compact={isOnboarding}
         compactTiles={isOnboarding}
         belowGrid={
-          isOnboarding ? undefined : (
+          isOnboarding || embedded ? undefined : (
             <p className="pb-2 text-[11px] text-[color:var(--t3)]">
               After connecting, data is structured and analyzed in parallel. Flagged issues notify admins for review.
             </p>
           )
         }
-        className={isOnboarding ? 'pt-2' : 'border-t border-[color:var(--line)] pt-2'}
+        className={
+          isOnboarding ? 'pt-2' : embedded ? 'pb-6 pt-0' : 'border-t border-[color:var(--line)] pt-2'
+        }
       />
       {syncModalProvider ? (
         <WorkspaceSyncResultModal
@@ -271,6 +284,7 @@ export function WorkspaceToolsIntegrationsSection({
           onClose={() => setSyncModalOpen(false)}
           provider={syncModalProvider}
           result={syncResult}
+          calendarRefreshKey={calendarRefreshKey}
         />
       ) : null}
     </>

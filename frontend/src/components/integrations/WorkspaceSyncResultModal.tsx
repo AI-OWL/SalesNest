@@ -13,12 +13,14 @@ import { Button } from '@/components/ui/button'
 import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 import { workspaceProviderMeta } from '@/features/workspace/workspaceProviderMeta'
 import type { WorkspaceProviderId } from '@/features/workspace/api'
+import { UpcomingMeetingsPanel } from '@/features/call-capture/components/UpcomingMeetingsPanel'
 
 type WorkspaceSyncResultModalProps = {
   open: boolean
   onClose: () => void
   provider: WorkspaceProviderId
   result: WorkspaceSyncOutcome | null
+  calendarRefreshKey?: number
 }
 
 export function WorkspaceSyncResultModal({
@@ -26,6 +28,7 @@ export function WorkspaceSyncResultModal({
   onClose,
   provider,
   result,
+  calendarRefreshKey = 0,
 }: WorkspaceSyncResultModalProps) {
   const label = workspaceProviderMeta(provider).label
   const failed = result?.status === 'failed'
@@ -35,7 +38,7 @@ export function WorkspaceSyncResultModal({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-lg overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] sm:max-w-lg">
+      <DialogContent className="max-h-[85vh] max-w-lg overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-[color:var(--t1)]">
             {failed ? (
@@ -50,13 +53,19 @@ export function WorkspaceSyncResultModal({
               ? result?.error || 'Something went wrong during sync.'
               : timedOut
                 ? 'Sync is still running. Check back in a moment or refresh connections.'
-                : ingested === 0
-                  ? 'Sync finished but no new messages were ingested. Post a new message in a channel the bot can access, then sync again.'
-                  : `${ingested} item${ingested === 1 ? '' : 's'} ingested into the coaching pipeline.`}
+                : provider === 'google_calendar'
+                  ? 'Calendar sync finished. Your upcoming meetings for the next few days are listed below.'
+                  : ingested === 0
+                    ? 'Sync finished but no new messages were ingested. Post a new message in a channel the bot can access, then sync again.'
+                    : `${ingested} item${ingested === 1 ? '' : 's'} ingested into the coaching pipeline.`}
           </DialogDescription>
         </DialogHeader>
 
-        {!failed && events.length > 0 ? (
+        {provider === 'google_calendar' && !failed && !timedOut ? (
+          <UpcomingMeetingsPanel embedded className="px-1" refreshKey={calendarRefreshKey} />
+        ) : null}
+
+        {provider !== 'google_calendar' && !failed && events.length > 0 ? (
           <div className="max-h-[min(50vh,360px)] overflow-y-auto rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
             <ul className="divide-y divide-[color:var(--line2)]">
               {events.map((event) => (

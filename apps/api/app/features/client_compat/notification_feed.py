@@ -120,6 +120,7 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
             "research",
             "coaching_alert",
             "coaching_course_ready",
+            "call_insight_pending",
         )
     return True
 

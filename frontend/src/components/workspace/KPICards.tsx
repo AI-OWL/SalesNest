@@ -5,8 +5,10 @@ import { Activity, GraduationCap, PieChart, Users } from 'lucide-react';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
-
-export type KpiRange = '7d' | '30d' | '90d';
+import {
+  analyticsRangeComparisonLead,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
 
 export interface KPIData {
   enrolled: number;
@@ -87,23 +89,6 @@ function formatDelta(
   return { text: `${sign}${body}${pct}`, tone: up ? 'up' : 'down' };
 }
 
-function comparisonLeadFromContext(context: string): string {
-  const t = context.trim();
-  if (/^vs\s+/i.test(t)) return t.replace(/^vs\s+/i, '').trim();
-  return t || 'prior period';
-}
-
-function deltaContextForRange(range: KpiRange, card: CardDef): string {
-  if (card.deltaKey === 'sessions') {
-    if (range === '7d') return 'vs prior week';
-    if (range === '90d') return 'vs prior 90 days';
-    return 'vs last week';
-  }
-  if (range === '7d') return 'vs prior week';
-  if (range === '90d') return 'vs prior quarter';
-  return 'vs last month';
-}
-
 function formatKpiValueDisplay(value: number, unit: string | null): string {
   if (unit === '%') return `${value}${unit}`;
   return value.toLocaleString();
@@ -124,7 +109,7 @@ function formatKpiPriorDisplay(
 }
 
 export type KPICardsProps = {
-  range: KpiRange;
+  dateRange: AnalyticsDateRange;
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
@@ -139,7 +124,7 @@ function deriveCompletionDelta(teamAnalytics: TeamAnalyticsLite): number | null 
   return Math.round((last - first) * 10) / 10;
 }
 
-export function KPICards({ range, dashboard, cc, teamAnalytics }: KPICardsProps) {
+export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsProps) {
   const kpi: KPIData = {
     enrolled: Math.max(0, cc.metrics.active_reps || dashboard.team_stats.in_progress || 0),
     avg_completion: Math.max(0, Math.round(dashboard.team_stats.avg_progress_percent || cc.metrics.sim_mastery_pct || 0)),
@@ -152,6 +137,8 @@ export function KPICards({ range, dashboard, cc, teamAnalytics }: KPICardsProps)
       graduated: null,
     },
   };
+
+  const comparisonLead = analyticsRangeComparisonLead(dateRange);
 
   return (
     <section
@@ -169,7 +156,7 @@ export function KPICards({ range, dashboard, cc, teamAnalytics }: KPICardsProps)
             valueDisplay={formatKpiValueDisplay(value, card.unit)}
             deltaDisplay={text}
             tone={tone}
-            comparisonLead={comparisonLeadFromContext(deltaContextForRange(range, card))}
+            comparisonLead={comparisonLead}
             priorDisplay={formatKpiPriorDisplay(value, raw, card.unit, card.deltaAsPercent, card.valueKey)}
             motionDelayMs={index * 55}
             headerIcon={card.headerIcon}

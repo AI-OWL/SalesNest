@@ -222,7 +222,7 @@ export function WorkspaceDashboard({
         ) : null}
 
         <div className="shrink-0 pb-3">
-          <KPICards range={rangeKey} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
+          <KPICards dateRange={dateRange} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
         </div>
 
         <section aria-label="Company DNA and what to do next" className="min-w-0 pb-3">

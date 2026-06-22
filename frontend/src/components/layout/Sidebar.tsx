@@ -391,7 +391,6 @@ export function Sidebar() {
     }
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Team', href: '/team', icon: Users },
       ...(role === 'admin'
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
@@ -402,6 +401,7 @@ export function Sidebar() {
         icon: 'modulesLines' as const,
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
     )
     return items

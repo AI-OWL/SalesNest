@@ -138,6 +138,7 @@ export function HatchManagerCommandCenter({
             rangeDays={rangeDays}
             cc={cc}
             teamAnalytics={teamAnalytics}
+            enrolledProgressReps={enrolledProgressReps}
             compactToLog
           />
         </>

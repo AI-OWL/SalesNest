@@ -7,13 +7,15 @@ import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import {
   analyticsRangeComparisonLead,
+  analyticsRangeMetricsCaption,
+  analyticsRangePeriodLabel,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 
 export interface KPIData {
   enrolled: number;
   avg_completion: number;
-  sessions_week: number;
+  sessions: number;
   graduated: number;
   deltas: {
     enrolled: number | null;
@@ -25,7 +27,7 @@ export interface KPIData {
 
 type CardDef = {
   label: string;
-  valueKey: keyof Pick<KPIData, 'enrolled' | 'avg_completion' | 'sessions_week' | 'graduated'>;
+  valueKey: keyof Pick<KPIData, 'enrolled' | 'avg_completion' | 'sessions' | 'graduated'>;
   deltaKey: keyof KPIData['deltas'];
   unit: string | null;
   deltaAsPercent: boolean;
@@ -54,8 +56,8 @@ const CARDS: CardDef[] = [
     headerIconShellClassName: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
   },
   {
-    label: 'Sessions / week',
-    valueKey: 'sessions_week',
+    label: 'Sessions',
+    valueKey: 'sessions',
     deltaKey: 'sessions',
     unit: null,
     deltaAsPercent: false,
@@ -115,36 +117,74 @@ export type KPICardsProps = {
   teamAnalytics: TeamAnalyticsLite;
 };
 
-function deriveCompletionDelta(teamAnalytics: TeamAnalyticsLite): number | null {
-  const series = teamAnalytics?.completion_over_time ?? [];
-  if (series.length < 2) return null;
-  const first = series[0]?.completion_pct;
-  const last = series[series.length - 1]?.completion_pct;
-  if (typeof first !== 'number' || typeof last !== 'number') return null;
-  return Math.round((last - first) * 10) / 10;
+function buildKpiFromTeamAnalytics(teamAnalytics: TeamAnalyticsLite): KPIData | null {
+  const scoped = teamAnalytics?.workspace_kpis;
+  if (!scoped) return null;
+  return {
+    enrolled: Math.max(0, scoped.enrolled),
+    avg_completion: Math.max(0, Math.round(scoped.avg_completion)),
+    sessions: Math.max(0, scoped.sessions),
+    graduated: Math.max(0, scoped.graduated),
+    deltas: {
+      enrolled: scoped.enrolled_delta,
+      completion: scoped.avg_completion_delta,
+      sessions: scoped.sessions_delta,
+      graduated: scoped.graduated_delta,
+    },
+  };
 }
 
-export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsProps) {
-  const kpi: KPIData = {
+function buildLegacyKpi(
+  dashboard: EnhancedDashboardData,
+  cc: CommandCenterResponse,
+  teamAnalytics: TeamAnalyticsLite,
+): KPIData {
+  const series = teamAnalytics?.completion_over_time ?? [];
+  let completionDelta: number | null = null;
+  if (series.length >= 2) {
+    const first = series[0]?.completion_pct;
+    const last = series[series.length - 1]?.completion_pct;
+    if (typeof first === 'number' && typeof last === 'number') {
+      completionDelta = Math.round((last - first) * 10) / 10;
+    }
+  }
+
+  return {
     enrolled: Math.max(0, cc.metrics.active_reps || dashboard.team_stats.in_progress || 0),
-    avg_completion: Math.max(0, Math.round(dashboard.team_stats.avg_progress_percent || cc.metrics.sim_mastery_pct || 0)),
-    sessions_week: Math.max(0, cc.sessions_this_week || 0),
+    avg_completion: Math.max(
+      0,
+      Math.round(dashboard.team_stats.avg_progress_percent || cc.metrics.sim_mastery_pct || 0),
+    ),
+    sessions: Math.max(0, cc.sessions_this_week || 0),
     graduated: Math.max(0, dashboard.team_stats.graduated || 0),
     deltas: {
       enrolled: cc.metrics.active_reps_delta ?? null,
-      completion: deriveCompletionDelta(teamAnalytics),
+      completion: completionDelta,
       sessions: null,
       graduated: null,
     },
   };
+}
 
+function cardTitle(base: string, range: AnalyticsDateRange, rangeScoped: boolean): string {
+  if (!rangeScoped) return base;
+  const period = analyticsRangePeriodLabel(range);
+  if (period === 'Today') return `${base} · today`;
+  return `${base} · ${period}`;
+}
+
+export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsProps) {
+  const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
+  const kpi = buildKpiFromTeamAnalytics(teamAnalytics) ?? buildLegacyKpi(dashboard, cc, teamAnalytics);
   const comparisonLead = analyticsRangeComparisonLead(dateRange);
+  const metricsCaption = analyticsRangeMetricsCaption(dateRange);
 
   return (
-    <section
-      aria-label="Key metrics"
-      className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
-    >
+    <section aria-label="Key metrics" className="shrink-0">
+      <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+        Key metrics · {metricsCaption}
+      </p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       {CARDS.map((card, index) => {
         const raw = kpi.deltas[card.deltaKey];
         const { text, tone } = formatDelta(raw, card.deltaAsPercent);
@@ -152,7 +192,7 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsPr
         return (
           <WorkspaceKpiStatisticCard
             key={card.label}
-            title={card.label}
+            title={cardTitle(card.label, dateRange, rangeScoped)}
             valueDisplay={formatKpiValueDisplay(value, card.unit)}
             deltaDisplay={text}
             tone={tone}
@@ -164,6 +204,7 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsPr
           />
         );
       })}
+      </div>
     </section>
   );
 }

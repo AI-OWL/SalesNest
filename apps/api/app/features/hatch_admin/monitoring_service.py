@@ -332,8 +332,7 @@ def _scoped_salesrep_user_ids(
     allowed_user_ids: Optional[set[UUID]],
 ) -> set[UUID]:
     return {
-        enrollment.user_id
-        for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids)
+        enrollment.user_id for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids)
     }
 
 

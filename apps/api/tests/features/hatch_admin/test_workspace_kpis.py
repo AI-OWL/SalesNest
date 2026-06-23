@@ -8,12 +8,12 @@ from uuid import uuid4
 
 from app.features.hatch_admin.analytics_range import AnalyticsWindow
 from app.features.hatch_admin.monitoring_service import (
-    _OrgMonitoringBundle,
     _avg_completion_as_of,
     _compute_workspace_kpis,
     _count_enrolled_in_window,
     _count_graduated_in_window,
     _count_practice_sessions_in_window,
+    _OrgMonitoringBundle,
     _prior_analytics_window,
 )
 
@@ -38,7 +38,9 @@ def _enrollment(
     )
 
 
-def _progress(*, module_id, status="completed", completed_at=None, started_at=None, updated_at=None):
+def _progress(
+    *, module_id, status="completed", completed_at=None, started_at=None, updated_at=None
+):
     return SimpleNamespace(
         module_id=module_id,
         status=status,

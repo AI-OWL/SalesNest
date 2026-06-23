@@ -4,7 +4,6 @@ import {
   Shield,
   Users,
   HelpCircle,
-  Bell,
   Plug,
 } from 'lucide-react';
 
@@ -12,7 +11,6 @@ export type TabId =
   | 'profile'
   | 'security'
   | 'team'
-  | 'notifications'
   | 'pricing'
   | 'help';
 
@@ -31,9 +29,6 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
     ],
-  },
-  {
-    rows: [{ kind: 'tab', id: 'notifications', label: 'Notifications', icon: Bell }],
   },
   {
     rows: [{ kind: 'tab', id: 'help', label: 'Get help', icon: HelpCircle }],
@@ -105,7 +100,6 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'profile',
   'security',
   'team',
-  'notifications',
   'pricing',
   'help',
 ];
@@ -116,6 +110,7 @@ const REMOVED_SETTINGS_TAB_QUERY = new Set([
   'appearance',
   'privacy',
   'assistant',
+  'notifications',
 ]);
 
 /** Map query param to a valid tab; legacy / removed tabs → profile. */

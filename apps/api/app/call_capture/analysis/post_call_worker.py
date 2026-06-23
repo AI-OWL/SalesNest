@@ -79,7 +79,9 @@ class PostCallWorker:
                 inbox = dict(od.get("notification_inbox") or {})
                 pushed: list = list(inbox.get("pushed_items") or [])
                 nid = f"call_insight_{session_id}"
-                pushed = [p for p in pushed if not (isinstance(p, dict) and str(p.get("id")) == nid)]
+                pushed = [
+                    p for p in pushed if not (isinstance(p, dict) and str(p.get("id")) == nid)
+                ]
                 pushed.insert(
                     0,
                     {

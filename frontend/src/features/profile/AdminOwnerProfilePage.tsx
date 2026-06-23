@@ -327,7 +327,7 @@ export function AdminOwnerProfilePage() {
                     {[
                       { href: '/settings?tab=profile', label: 'Profile & preferences', Icon: Settings },
                       { href: '/settings?tab=security', label: 'Security', Icon: Shield },
-                      { href: '/settings?tab=notifications', label: 'Notifications', Icon: Settings },
+                      { href: '/notifications/preferences', label: 'Notifications', Icon: Settings },
                       { href: '/settings?tab=help', label: 'Help', Icon: Settings },
                     ].map((link) => {
                       const Icon = link.Icon;

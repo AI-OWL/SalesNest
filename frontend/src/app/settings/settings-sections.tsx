@@ -860,7 +860,6 @@ export function SettingsSectionView({
           <TeamInvitesWorkspace showHeader={false} embedded />
         </SectionLayout>
       );
-    case "notifications": return <NotificationsSection {...sectionProps} />;
     case "pricing":       return <PricingPlansContent />;
     case "help":          return <HelpCenterContent embedded />;
     default:              return <ProfileSection {...sectionProps} />;

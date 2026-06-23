@@ -82,7 +82,7 @@ function CallCoachingPageInner() {
 
       {isAdmin ? (
         <div className={cn(activeTab !== 'connections' && 'hidden', 'pt-6')} aria-hidden={activeTab !== 'connections'}>
-          <TeamConnectionsTabContent variant="embedded" />
+          <TeamConnectionsTabContent />
         </div>
       ) : null}
     </div>

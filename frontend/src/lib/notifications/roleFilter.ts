@@ -112,8 +112,21 @@ export function dedupeNotifications<
   return dedupeNotificationsByContent(dedupeNotificationsById(list));
 }
 
+export function shouldSkipNotification(item: {
+  id?: string;
+  title?: string;
+}): boolean {
+  const id = String(item.id || '');
+  if (id === 'team_invites_pending_summary') return true;
+  return / pending team invitation/i.test(String(item.title || ''));
+}
+
 export function filterNotificationsForRole<
   T extends { id?: string; type?: string; title?: string; created_at?: string },
 >(list: T[], role?: string | null): T[] {
-  return dedupeNotifications(list.filter((n) => notificationVisibleForRole(n.type, role)));
+  return dedupeNotifications(
+    list.filter(
+      (n) => !shouldSkipNotification(n) && notificationVisibleForRole(n.type, role),
+    ),
+  );
 }

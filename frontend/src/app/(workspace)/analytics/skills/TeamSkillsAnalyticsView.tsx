@@ -21,11 +21,10 @@ import {
   Zap,
 } from 'lucide-react';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
+import { AnalyticsEmptyState } from '@/components/analytics/AnalyticsEmptyState';
 import { analyticsRangeComparisonLead } from '@/lib/analytics/analyticsDateRange';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
-import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
-import { workspaceEmptyStateCopy, onboardingAssignCtaPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
@@ -357,20 +356,12 @@ export default function TeamSkillsAnalyticsView() {
   const isLoading = usingMockData ? false : !error && (!initialized || loading || waitingForWorkspaceData);
   const noTeamData = !error && !isLoading && filteredReps.length === 0;
 
-  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, onboardingReady, hasTeam } = useWorkspaceOnboardingPhase({
     totalEnrolled: effectiveDashboard?.team_stats?.total_enrolled,
     moduleCount: effectiveDashboard?.course_summary?.module_count,
     hasRepAnalyticsData:
       hasSkillData || (teamAnalytics?.heatmap?.length ?? 0) > 0,
   });
-  const skillsEmptyCopy =
-    onboardingReady && onboardingPhase
-      ? workspaceEmptyStateCopy(onboardingAssignCtaPhase(onboardingPhase))
-      : {
-          title: 'No team skill data yet',
-          description:
-            'Enroll reps on a training course and run practice sessions. Skill profiles appear here once sessions are recorded.',
-        };
 
   const defaultCourseId = effectiveDashboard?.course_summary?.id ?? null;
 
@@ -441,33 +432,36 @@ export default function TeamSkillsAnalyticsView() {
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
 
           {/* ── HEADER ────────────────────────────────────── */}
-          <header className="mb-6 border-b border-[color:var(--line)] pb-6">
-            <div className="mb-4 flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
+          <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
+            <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
               <Link href="/analytics" className="inline-flex items-center gap-1 transition-colors hover:text-[color:var(--t1)]">
-                <ArrowLeft className="size-3" /> Analytics
+                <ArrowLeft className="size-3" aria-hidden /> Analytics
               </Link>
-              <ChevronRight className="size-3 opacity-40" />
+              <ChevronRight className="size-3 opacity-40" aria-hidden />
               <span className="text-[color:var(--t1)]">Team skills</span>
             </div>
 
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h1 className="text-[1.7rem] font-bold tracking-tight text-[color:var(--t1)]">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                   Team skill analytics
                 </h1>
-                <p className="mt-1.5 max-w-[56ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
-                  Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach
-                  from scored practice sessions.
+                <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {noTeamData
+                    ? 'Enroll reps and run practice sessions — skill profiles and radar charts appear here once data is recorded.'
+                    : 'Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach from scored practice sessions.'}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <TeamSelector
-                  teams={teams}
-                  selected={selectedTeam}
-                  onSelect={setSelectedTeam}
-                  loading={teamsLoading}
-                />
+              <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+                {!noTeamData ? (
+                  <TeamSelector
+                    teams={teams}
+                    selected={selectedTeam}
+                    onSelect={setSelectedTeam}
+                    loading={teamsLoading}
+                  />
+                ) : null}
 
                 <AnalyticsDateRangeControl
                   value={dateRange}
@@ -475,12 +469,17 @@ export default function TeamSkillsAnalyticsView() {
                   ariaLabel="Team skills time range"
                 />
 
-                <button
-                  type="button" onClick={refresh} disabled={isLoading}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[11px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
-                >
-                  <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} /> Refresh
-                </button>
+                {!noTeamData ? (
+                  <button
+                    type="button"
+                    onClick={refresh}
+                    disabled={isLoading}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} aria-hidden />
+                    Refresh
+                  </button>
+                ) : null}
               </div>
             </div>
           </header>
@@ -516,30 +515,16 @@ export default function TeamSkillsAnalyticsView() {
 
           {/* ── EMPTY ─────────────────────────────────────── */}
           {noTeamData && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-              className="mt-8 flex flex-col items-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-8 py-16 text-center"
-            >
-              <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
-                <Users className="size-8 text-[color:var(--blue)]" />
-              </div>
-              <h2 className="text-[17px] font-bold text-[color:var(--t1)]">
-                {skillsEmptyCopy.title || 'No team skill data yet'}
-              </h2>
-              <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
-                {skillsEmptyCopy.description ||
-                  'Enroll reps on a training course and run practice sessions. Skill profiles appear here once sessions are recorded.'}
-              </p>
-              <div className="mt-6">
-                <WorkspaceOnboardingEmptyActions
-                  phase={onboardingPhase}
-                  loading={!onboardingReady}
-                  variant="repProgress"
-                  assignHref="/library?tab=courses"
-                  className="justify-center [&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
-                />
-              </div>
-            </motion.div>
+            <AnalyticsEmptyState
+              variant="skills"
+              phase={onboardingPhase}
+              onboardingReady={onboardingReady}
+              hasTeam={hasTeam}
+              moduleCount={effectiveDashboard?.course_summary?.module_count ?? 0}
+              totalEnrolled={effectiveDashboard?.team_stats?.total_enrolled ?? 0}
+              title="No team skill data yet"
+              description="Enroll reps on a training course and run practice sessions. Skill profiles, radar charts, and coaching focus appear here once sessions are recorded."
+            />
           )}
 
           {/* ── CONTENT ───────────────────────────────────── */}

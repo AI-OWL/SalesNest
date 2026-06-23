@@ -36,6 +36,7 @@ from app.models.hatch_library_course_generation_job import HatchLibraryCourseGen
 INBOX_KEY = "notification_inbox"
 PREFS_KEY = "notification_preferences"
 INVITE_EXPIRED_LOOKBACK_DAYS = 30
+LEGACY_SKIP_NOTIFICATION_IDS = frozenset({"team_invites_pending_summary"})
 
 # Rep-only gamification (XP, streaks, badges) — excluded from admin inboxes.
 GAMIFICATION_NOTIFICATION_TYPES = frozenset(
@@ -151,12 +152,14 @@ def dedupe_notifications_by_content(items: List[Dict[str, Any]]) -> List[Dict[st
 
 
 def dedupe_notifications(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    return dedupe_notifications_by_content(dedupe_notifications_by_id(items))
+    cleaned = [n for n in items if not should_skip_notification(n)]
+    return dedupe_notifications_by_content(dedupe_notifications_by_id(cleaned))
 
 
 def dedupe_pushed_items(pushed: List[Any]) -> List[Dict[str, Any]]:
     """Remove duplicate pushed inbox rows before they enter the feed."""
     rows: List[Dict[str, Any]] = [p for p in pushed if isinstance(p, dict)]
+    rows = [p for p in rows if not should_skip_notification(p)]
     return dedupe_notifications_by_content(rows)
 
 
@@ -179,6 +182,75 @@ def maybe_compact_pushed_items(profile: Optional[Profile]) -> bool:
 
 def _invite_resend_url(email: str) -> str:
     return f"/team/invite?email={quote((email or '').strip().lower())}"
+
+
+def _invite_notification_id(invitation_id: Any) -> str:
+    """Stable inbox id for a sent invite — reused as status changes."""
+    return f"team_invite_{invitation_id}"
+
+
+def _is_legacy_invite_aggregate_notification(item: Dict[str, Any]) -> bool:
+    """Drop aggregate invite summaries that duplicate per-invite rows."""
+    nid = str(item.get("id") or "")
+    if nid in LEGACY_SKIP_NOTIFICATION_IDS:
+        return True
+    title = str(item.get("title") or "").strip().lower()
+    return " pending team invitation" in title
+
+
+def should_skip_notification(item: Dict[str, Any]) -> bool:
+    return _is_legacy_invite_aggregate_notification(item)
+
+
+def _serialize_sent_invite_notification(
+    inv: TeamInvitation,
+    *,
+    read_ids: Set[str],
+    now: datetime,
+    org_name: str = "",
+) -> Dict[str, Any]:
+    """One notification row per sent invite; same id updates as status changes."""
+    nid = _invite_notification_id(inv.id)
+    email = str(inv.email or "").strip()
+
+    if inv.status == "accepted" and inv.accepted_at:
+        return _serialize(
+            nid,
+            "invite_accepted",
+            f"{email} accepted your invitation",
+            "They now have access according to the role you assigned.",
+            inv.accepted_at,
+            read_ids,
+            action_url="/settings?tab=team",
+            action_label="View team",
+        )
+
+    if inv.status == "expired":
+        return _serialize(
+            nid,
+            "invite_expired",
+            "Invite expired",
+            (
+                f"{email} did not accept before the invite expired. "
+                "Send a fresh invite to add them to your team."
+            ),
+            inv.expires_at or inv.created_at or now,
+            read_ids,
+            action_url=_invite_resend_url(email),
+            action_label="Resend",
+        )
+
+    org_txt = f"Organization: {org_name}" if org_name else "Waiting for acceptance."
+    return _serialize(
+        nid,
+        "team",
+        f"Invite pending: {email}",
+        f"Role: {inv.role}. {org_txt}",
+        inv.created_at or now,
+        read_ids,
+        action_url="/settings?tab=team",
+        action_label="View invite",
+    )
 
 
 def _sync_invitation_statuses(db: Session, profile: Optional[Profile], user_id: Any) -> int:
@@ -650,24 +722,24 @@ def build_notifications(
         .all()
     )
 
+    org_names: Dict[Any, str] = {}
+
+    def _org_name_for(org_id: Any) -> str:
+        if org_id not in org_names:
+            org = db.query(Organization).filter(Organization.id == org_id).first()
+            org_names[org_id] = org.name if org and org.name else ""
+        return org_names[org_id]
+
     for inv in pending_sent:
-        nid = f"team_invite_{inv.id}"
+        nid = _invite_notification_id(inv.id)
         if nid in dismissed:
             continue
-        org_name = ""
-        org = db.query(Organization).filter(Organization.id == inv.organization_id).first()
-        if org and org.name:
-            org_name = org.name
         items.append(
-            _serialize(
-                nid,
-                "team",
-                f"Invite pending: {inv.email}",
-                f"Role: {inv.role}. {('Organization: ' + org_name) if org_name else 'Waiting for acceptance.'}",
-                inv.created_at or now,
-                read_ids,
-                action_url="/settings?tab=team",
-                action_label="View invite",
+            _serialize_sent_invite_notification(
+                inv,
+                read_ids=read_ids,
+                now=now,
+                org_name=_org_name_for(inv.organization_id),
             )
         )
 
@@ -684,21 +756,27 @@ def build_notifications(
         .all()
     )
     for inv in expired_sent:
-        nid = f"team_invite_{inv.id}"
+        nid = _invite_notification_id(inv.id)
         if nid in dismissed:
             continue
-        items.append(
-            _serialize(
-                nid,
-                "invite_expired",
-                "Invite expired",
-                f"{inv.email} did not accept before the invite expired. Send a fresh invite to add them to your team.",
-                inv.expires_at or inv.created_at or now,
-                read_ids,
-                action_url=_invite_resend_url(inv.email),
-                action_label="Resend",
-            )
+        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now))
+
+    accepted = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.invited_by_id == uid,
+            TeamInvitation.status == "accepted",
+            TeamInvitation.accepted_at.isnot(None),
         )
+        .order_by(TeamInvitation.accepted_at.desc())
+        .limit(10)
+        .all()
+    )
+    for inv in accepted:
+        nid = _invite_notification_id(inv.id)
+        if nid in dismissed:
+            continue
+        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now))
 
     if email:
         pending_recv = (
@@ -734,34 +812,6 @@ def build_notifications(
                     action_label="Review invite",
                 )
             )
-
-    accepted = (
-        db.query(TeamInvitation)
-        .filter(
-            TeamInvitation.invited_by_id == uid,
-            TeamInvitation.status == "accepted",
-            TeamInvitation.accepted_at.isnot(None),
-        )
-        .order_by(TeamInvitation.accepted_at.desc())
-        .limit(10)
-        .all()
-    )
-    for inv in accepted:
-        nid = f"invite_accepted_{inv.id}"
-        if nid in dismissed:
-            continue
-        items.append(
-            _serialize(
-                nid,
-                "invite_accepted",
-                f"{inv.email} accepted your invitation",
-                "They now have access according to the role you assigned.",
-                inv.accepted_at or datetime.now(timezone.utc),
-                read_ids,
-                action_url="/settings?tab=team",
-                action_label="View team",
-            )
-        )
 
     if profile and profile.organization_id and is_admin_role(profile.role):
         coaching_cutoff = datetime.now(timezone.utc) - timedelta(days=14)

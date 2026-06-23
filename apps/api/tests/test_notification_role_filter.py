@@ -80,3 +80,61 @@ def test_filter_notifications_for_profile():
 
     filtered = filter_notifications_for_profile(items, Profile())
     assert [i["id"] for i in filtered] == ["2"]
+
+
+def test_legacy_invite_aggregate_is_skipped():
+    from app.features.client_compat.notification_feed import (
+        dedupe_notifications,
+        should_skip_notification,
+    )
+
+    assert should_skip_notification(
+        {"id": "team_invites_pending_summary", "title": "1 pending team invitation"}
+    )
+    items = [
+        {
+            "id": "team_invites_pending_summary",
+            "type": "team",
+            "title": "1 pending team invitation",
+        },
+        {
+            "id": "team_invite_abc",
+            "type": "team",
+            "title": "Invite pending: rep@example.com",
+            "created_at": "2025-06-19T13:21:00+00:00",
+        },
+    ]
+    assert [i["id"] for i in dedupe_notifications(items)] == ["team_invite_abc"]
+
+
+def test_sent_invite_notification_uses_stable_id():
+    from datetime import datetime, timezone
+    from uuid import uuid4
+
+    from app.features.client_compat.notification_feed import (
+        _invite_notification_id,
+        _serialize_sent_invite_notification,
+    )
+
+    inv_id = uuid4()
+    now = datetime.now(timezone.utc)
+
+    class Invite:
+        id = inv_id
+        email = "rep@example.com"
+        role = "salesrep"
+        status = "pending"
+        created_at = now
+        accepted_at = None
+        expires_at = now
+
+    pending = _serialize_sent_invite_notification(Invite(), read_ids=set(), now=now)
+    assert pending["id"] == _invite_notification_id(inv_id)
+    assert pending["type"] == "team"
+    assert "Invite pending" in pending["title"]
+
+    Invite.status = "accepted"
+    Invite.accepted_at = now
+    accepted = _serialize_sent_invite_notification(Invite(), read_ids=set(), now=now)
+    assert accepted["id"] == pending["id"]
+    assert accepted["type"] == "invite_accepted"

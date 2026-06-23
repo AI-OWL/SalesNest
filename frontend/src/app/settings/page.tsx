@@ -40,11 +40,11 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  User, Shield, Users, Bell,
+  User, Shield, Users,
   Check, X, Loader2,
   AlertTriangle,
-  Eye, EyeOff, Trash2, Search,
-  BarChart2, Plug, ChevronRight,
+  Eye, EyeOff, Trash2,
+  Plug, ChevronRight,
 } from 'lucide-react';
 
 // ── Design tokens (mirror dashboard/workspace) ─────────────────────────────────
@@ -153,94 +153,6 @@ function PanelHeader({
 
 function PanelBody({ className, children }: { className?: string; children: React.ReactNode }) {
   return <div className={cn('px-5 pb-5', className)}>{children}</div>;
-}
-
-// ── Toggle Row ─────────────────────────────────────────────────────────────────
-
-function Toggle({
-  checked,
-  onChange,
-  disabled,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus-visible:outline-none',
-        disabled && 'cursor-not-allowed opacity-50',
-      )}
-      style={{ background: checked ? 'var(--blue)' : 'var(--s4)' }}
-    >
-      <span
-        className={cn(
-          'inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200',
-          checked ? 'translate-x-6' : 'translate-x-1',
-        )}
-      />
-    </button>
-  );
-}
-
-function ToggleRow({
-  label,
-  description,
-  pushEnabled,
-  emailEnabled,
-  onPushChange,
-  onEmailChange,
-  emailOnly,
-  pushOnly,
-  locked,
-}: {
-  label: string;
-  description?: string;
-  pushEnabled?: boolean;
-  emailEnabled?: boolean;
-  onPushChange?: (v: boolean) => void;
-  onEmailChange?: (v: boolean) => void;
-  emailOnly?: boolean;
-  pushOnly?: boolean;
-  locked?: boolean;
-}) {
-  return (
-    <div
-      className="flex items-center justify-between py-4 last:border-0"
-      style={{ borderBottom: '1px solid var(--line)' }}
-    >
-      <div className="min-w-0 flex-1 pr-4">
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{label}</p>
-        {description && (
-          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{description}</p>
-        )}
-      </div>
-      <div className="flex shrink-0 items-center gap-4">
-        {!emailOnly && (
-          <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">PUSH</span>
-            <Toggle checked={pushEnabled ?? false} onChange={onPushChange ?? (() => {})} disabled={locked} />
-          </div>
-        )}
-        {!pushOnly && (
-          <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">EMAIL</span>
-            <Toggle
-              checked={emailEnabled ?? false}
-              onChange={onEmailChange ?? (() => {})}
-              disabled={locked && label.toLowerCase().includes('security')}
-            />
-          </div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 // ── SECTION 1: My Profile ──────────────────────────────────────────────────────
@@ -643,159 +555,6 @@ function SecuritySection({
 }
 
 
-// ── SECTION 4: Notifications ───────────────────────────────────────────────────
-
-function NotificationsSection({
-  showToast,
-}: {
-  showToast: (msg: string, type?: 'success' | 'error') => void;
-}) {
-  const [prefs, setPrefs] = useState<Record<string, any>>({});
-  const [saving, setSaving] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    const load = async () => {
-      const { data, error } = await api.get<{ preferences: Record<string, any> }>('/api/notifications/preferences');
-      if (data?.preferences && typeof data.preferences === 'object') setPrefs(data.preferences);
-      if (error && process.env.NODE_ENV === 'development') console.warn('[NotificationsSection] preferences load:', error);
-      setLoaded(true);
-    };
-    void load();
-  }, []);
-
-  const updatePref = async (key: string, channel: 'push' | 'email' | 'single', value: boolean | string) => {
-    const previous = prefs;
-    const next = { ...prefs };
-    if (channel === 'single') { next[key] = value; } else { next[key] = { ...(next[key] || {}), [channel]: value }; }
-    setPrefs(next);
-    setSaving(true);
-    const { error } = await api.patch<{ preferences?: Record<string, any> }>('/api/notifications/preferences', { preferences: { [key]: next[key] } });
-    setSaving(false);
-    if (error) { setPrefs(previous); showToast(error || 'Could not save notification settings', 'error'); }
-  };
-
-  const channelPref = (key: string, channel: 'push' | 'email') => prefs[key]?.[channel] ?? true;
-
-  if (!loaded) {
-    return (
-      <SectionLayout title="Notifications">
-        <div className="space-y-3">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
-      </SectionLayout>
-    );
-  }
-
-  const GROUP_CONFIG = [
-    {
-      label: 'Activity Alerts', icon: Bell,
-      items: [
-        { key: 'call_completed', label: 'Call completed', desc: 'After every practice call' },
-        { key: 'call_score_ready', label: 'Call score breakdown ready', desc: 'When Hatch finishes scoring' },
-        { key: 'perfect_call', label: 'Perfect call achievement', desc: 'When you hit 100% score' },
-        { key: 'badge_earned', label: 'New badge earned', desc: 'Achievement unlocked' },
-      ],
-    },
-    {
-      label: 'Streak & Gamification', icon: BarChart2,
-      items: [
-        { key: 'streak_reminder', label: 'Daily streak reminder', desc: 'Remind me to keep my streak' },
-        { key: 'streak_at_risk', label: 'Streak at risk', desc: '8pm warning before streak ends' },
-        { key: 'streak_milestone', label: 'Streak milestone reached', desc: '7, 30, 100 day streaks' },
-        { key: 'leaderboard_rank_change', label: 'Leaderboard rank change', desc: 'When your rank moves up or down' },
-        { key: 'weekly_leaderboard', label: 'Weekly leaderboard summary', desc: 'Every Monday morning', emailOnly: true },
-      ],
-    },
-    {
-      label: 'Team & Collaboration', icon: Users,
-      items: [
-        { key: 'team_member_joined', label: 'Team member joined', desc: 'When someone accepts your invite' },
-        { key: 'invite_accepted', label: 'Invite accepted', desc: 'Your invitation was accepted' },
-        { key: 'teammate_milestone', label: 'Teammate hit a milestone', desc: 'Celebrate team wins' },
-      ],
-    },
-    {
-      label: 'Research & Personas', icon: Search,
-      items: [
-        { key: 'research_complete', label: 'Research pipeline complete', desc: 'Lead research finished' },
-        { key: 'bulk_research_done', label: 'Bulk lead research done', desc: 'All leads processed' },
-        { key: 'persona_created', label: 'Persona created', desc: 'OCEAN profile ready' },
-      ],
-    },
-    {
-      label: 'System', icon: Shield,
-      items: [
-        { key: 'product_updates', label: 'Product updates', desc: 'New features and improvements', emailOnly: true },
-        { key: 'security_alerts', label: 'Security alerts', desc: 'New sign-ins and security events', locked: true },
-        { key: 'billing_notifications', label: 'Billing notifications', desc: 'Receipts and plan changes', emailOnly: true },
-      ],
-    },
-  ];
-
-  return (
-    <SectionLayout title="Notifications" description="Control how and when SalesNest notifies you.">
-      {/* Master toggle */}
-      <Panel>
-        <PanelBody className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">Mute All Notifications</p>
-              <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Temporarily silence all push and email notifications</p>
-            </div>
-            <Toggle checked={prefs.mute_all ?? false} onChange={(v) => updatePref('mute_all', 'single', v)} />
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <p className="shrink-0 text-[13px] font-semibold text-[color:var(--t1)]">Notification frequency</p>
-            <div className="flex flex-wrap gap-2">
-              {(['realtime', 'daily', 'weekly'] as const).map((f) => {
-                const active = (prefs.frequency || 'realtime') === f;
-                return (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => updatePref('frequency', 'single', f)}
-                    className="rounded-full px-4 py-2 text-[12px] font-semibold transition-colors"
-                    style={active ? { background: 'var(--bt)', color: 'var(--blue)', border: '1px solid var(--bb)' } : { background: 'var(--s3)', color: 'var(--t2)', border: '1px solid var(--line2)' }}
-                  >
-                    {f === 'realtime' ? 'Real-time' : f === 'daily' ? 'Daily digest' : 'Weekly digest'}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </PanelBody>
-      </Panel>
-
-      {GROUP_CONFIG.map(({ label, icon: GroupIcon, items }) => (
-        <Panel key={label}>
-          <PanelHeader title={<span className="flex items-center gap-2"><GroupIcon className="h-4 w-4 shrink-0" style={{ color: 'var(--blue)' }} />{label}</span>} />
-          <PanelBody>
-            {items.map((item: any) => (
-              <ToggleRow
-                key={item.key}
-                label={item.label}
-                description={item.desc}
-                pushEnabled={item.emailOnly ? undefined : channelPref(item.key, 'push')}
-                emailEnabled={item.pushOnly ? undefined : channelPref(item.key, 'email')}
-                onPushChange={item.emailOnly ? undefined : (v) => updatePref(item.key, 'push', v)}
-                onEmailChange={item.pushOnly ? undefined : (v) => updatePref(item.key, 'email', v)}
-                emailOnly={item.emailOnly}
-                pushOnly={item.pushOnly}
-                locked={item.locked}
-              />
-            ))}
-          </PanelBody>
-        </Panel>
-      ))}
-
-      {saving && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold shadow-xl" style={{ background: 'var(--s2)', border: '1px solid var(--line2)', color: 'var(--t2)' }}>
-          <Loader2 className="h-3 w-3 animate-spin" /> Saving…
-        </div>
-      )}
-    </SectionLayout>
-  );
-}
-
 // ── Horizontal Tab Nav ─────────────────────────────────────────────────────────
 
 const ALL_TABS = SETTINGS_MENU_SECTIONS.flatMap((s) =>
@@ -1142,7 +901,7 @@ function SettingsContent() {
   const isSalesRep = role === 'salesrep';
   const settingsEyebrow = isSalesRep ? 'Learner' : 'Account';
   const settingsSubtitle = isSalesRep
-    ? 'Manage your profile, connected apps, and notifications'
+    ? 'Manage your profile and connected apps'
     : 'Manage your account, team, and preferences';
   const visibleTabs = useMemo(() => getVisibleSettingsTabs(isSalesRep), [isSalesRep]);
   const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(isSalesRep), [isSalesRep]);
@@ -1202,7 +961,6 @@ function SettingsContent() {
             <TeamInvitesWorkspace showHeader={false} embedded />
           </SectionLayout>
         );
-      case 'notifications': return <NotificationsSection {...sectionProps} />;
       case 'help':          return <HelpCenterContent embedded />;
       default:              return <ProfileSection {...sectionProps} />;
     }

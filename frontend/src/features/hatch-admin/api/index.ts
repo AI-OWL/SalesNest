@@ -503,6 +503,19 @@ export async function fetchTeamAnalytics(range: AnalyticsDateRange) {
     score_distribution: { label: string; count: number }[];
     heatmap: HatchTeamHeatmapCell[];
     modules_published: number;
+    workspace_kpis?: {
+      enrolled: number;
+      enrolled_delta: number | null;
+      avg_completion: number;
+      avg_completion_delta: number | null;
+      sessions: number;
+      sessions_delta: number | null;
+      graduated: number;
+      graduated_delta: number | null;
+    } | null;
+    range_days?: number;
+    start_date?: string | null;
+    end_date?: string | null;
   }>(withAnalyticsRange('/api/hatch/admin/analytics/team', range));
 }
 

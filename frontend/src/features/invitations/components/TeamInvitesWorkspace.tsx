@@ -16,6 +16,7 @@ import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import { InviteEmailForm } from '@/features/invitations/components/InviteEmailForm';
+import { invitationDisplayStatus, isInvitationPending } from '@/features/invitations/api';
 import { getTeamMembers, type TeamMember } from '@/features/settings/api';
 import { isRepRole } from '@/features/team/teamMemberUtils';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,8 @@ type ActivityTab = 'roster' | 'pending' | 'recent';
 interface TeamInvitesWorkspaceProps {
   presetInviteEmail?: string | null;
   showHeader?: boolean;
+  /** Tighter layout for settings modal / settings page (no standalone page padding). */
+  embedded?: boolean;
 }
 
 function roleLabel(role: string): string {
@@ -159,6 +162,7 @@ const ACTIVITY_TABS: {
 export function TeamInvitesWorkspace({
   presetInviteEmail = null,
   showHeader = true,
+  embedded = false,
 }: TeamInvitesWorkspaceProps) {
   const {
     invitations,
@@ -210,7 +214,7 @@ export function TeamInvitesWorkspace({
   }, [successMessage, clearSuccess, loadMembers]);
 
   const pendingInvites = useMemo(
-    () => invitations.filter((i) => i.status === 'pending'),
+    () => invitations.filter((i) => isInvitationPending(i)),
     [invitations],
   );
   const recentInvites = useMemo(
@@ -241,7 +245,7 @@ export function TeamInvitesWorkspace({
     if (!invite) return;
     setResendingId(inviteId);
     try {
-      await sendInvitations([invite.email], invite.role || 'salesrep', invite.hatch_required);
+      await sendInvitations([invite.email], invite.role || 'salesrep');
       await refreshAll();
     } finally {
       setResendingId(null);
@@ -264,7 +268,14 @@ export function TeamInvitesWorkspace({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-5 px-7 pb-10 pt-4 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div
+      className={cn(
+        'space-y-5',
+        embedded
+          ? 'w-full'
+          : 'mx-auto w-full max-w-[1400px] px-7 pb-10 pt-4 [font-family:var(--font-inter),system-ui,sans-serif]',
+      )}
+    >
       {showHeader ? (
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--line)] pb-5">
           <div>
@@ -312,48 +323,50 @@ export function TeamInvitesWorkspace({
         </div>
       ) : null}
 
-      <section aria-label="Invite overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <WorkspaceKpiStatisticCard
-          title="On roster"
-          valueDisplay={pageLoading ? '—' : String(rosterMembers.length)}
-          deltaDisplay="—"
-          tone="neutral"
-          comparisonLead="joined your org"
-          priorDisplay="Excludes you"
-          headerIcon={Users}
-          headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
-        />
-        <WorkspaceKpiStatisticCard
-          title="Sales reps"
-          valueDisplay={pageLoading ? '—' : String(repCount)}
-          deltaDisplay="—"
-          tone="neutral"
-          comparisonLead="practice seats"
-          priorDisplay="Rep role"
-          headerIcon={UserPlus}
-          headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
-        />
-        <WorkspaceKpiStatisticCard
-          title="Pending invites"
-          valueDisplay={pageLoading ? '—' : String(pendingInvites.length)}
-          deltaDisplay="—"
-          tone="neutral"
-          comparisonLead="awaiting accept"
-          priorDisplay="Email invites"
-          headerIcon={Clock}
-          headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
-        />
-        <WorkspaceKpiStatisticCard
-          title="Managers & admins"
-          valueDisplay={pageLoading ? '—' : String(leaderCount)}
-          deltaDisplay="—"
-          tone="neutral"
-          comparisonLead="leadership seats"
-          priorDisplay="Can manage team"
-          headerIcon={Shield}
-          headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
-        />
-      </section>
+      {!embedded ? (
+        <section aria-label="Invite overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <WorkspaceKpiStatisticCard
+            title="On roster"
+            valueDisplay={pageLoading ? '—' : String(rosterMembers.length)}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="joined your org"
+            priorDisplay="Excludes you"
+            headerIcon={Users}
+            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          />
+          <WorkspaceKpiStatisticCard
+            title="Sales reps"
+            valueDisplay={pageLoading ? '—' : String(repCount)}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="practice seats"
+            priorDisplay="Rep role"
+            headerIcon={UserPlus}
+            headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          />
+          <WorkspaceKpiStatisticCard
+            title="Pending invites"
+            valueDisplay={pageLoading ? '—' : String(pendingInvites.length)}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="awaiting accept"
+            priorDisplay="Email invites"
+            headerIcon={Clock}
+            headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+          />
+          <WorkspaceKpiStatisticCard
+            title="Managers & admins"
+            valueDisplay={pageLoading ? '—' : String(leaderCount)}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="leadership seats"
+            priorDisplay="Can manage team"
+            headerIcon={Shield}
+            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          />
+        </section>
+      ) : null}
 
       <InviteEmailForm
         onSend={sendInvitations}
@@ -572,10 +585,10 @@ export function TeamInvitesWorkspace({
                   <span
                     className={cn(
                       'shrink-0 rounded-md border px-2 py-[2px] text-[10px] font-semibold capitalize',
-                      inviteStatusClass(invite.status),
+                      inviteStatusClass(invitationDisplayStatus(invite)),
                     )}
                   >
-                    {invite.status}
+                    {invitationDisplayStatus(invite)}
                   </span>
                 </li>
               ))}

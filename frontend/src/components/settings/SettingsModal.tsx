@@ -53,7 +53,7 @@ export function SettingsModal() {
         >
           <DialogPrimitive.Title className="sr-only">Settings</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
-            Manage your profile, security, team, appearance, and other preferences.
+            Manage your profile, security, team, and other preferences.
           </DialogPrimitive.Description>
           <button
             type="button"

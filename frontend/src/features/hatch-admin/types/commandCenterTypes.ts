@@ -110,6 +110,17 @@ export type RepDetail = {
   ai_coaching_notes: string;
 };
 
+export type WorkspaceKpiSnapshot = {
+  enrolled: number;
+  enrolled_delta: number | null;
+  avg_completion: number;
+  avg_completion_delta: number | null;
+  sessions: number;
+  sessions_delta: number | null;
+  graduated: number;
+  graduated_delta: number | null;
+};
+
 export type TeamAnalyticsLite = {
   completion_over_time: { date: string; completion_pct: number }[];
   score_distribution?: { label: string; count: number }[];
@@ -126,6 +137,10 @@ export type TeamAnalyticsLite = {
     voice_practice_last_score?: number | null;
   }[];
   modules_published: number;
+  workspace_kpis?: WorkspaceKpiSnapshot | null;
+  range_days?: number;
+  start_date?: string | null;
+  end_date?: string | null;
 } | null;
 
 export type CommandCenterResponse = {

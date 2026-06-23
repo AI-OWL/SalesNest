@@ -4,6 +4,13 @@ export type AnalyticsDateRange =
   | { mode: 'preset'; days: AnalyticsPresetDays }
   | { mode: 'custom'; start: string; end: string };
 
+export type AnalyticsPeriodUnit = 'day' | 'week' | 'month';
+
+export type AnalyticsPeriodDescriptor = {
+  count: number;
+  unit: AnalyticsPeriodUnit;
+};
+
 export const DEFAULT_ANALYTICS_DATE_RANGE: AnalyticsDateRange = { mode: 'preset', days: 30 };
 
 export const ANALYTICS_PRESET_OPTIONS: { days: AnalyticsPresetDays; label: string }[] = [
@@ -38,21 +45,56 @@ export function effectiveRangeDays(range: AnalyticsDateRange): number {
   return Math.max(1, Math.round(ms / 86_400_000) + 1);
 }
 
+/**
+ * Map a day span to the best human unit: days (<7), weeks (7–27), months (28+).
+ * Examples: 3 → 3 days, 14 → 2 weeks, 90 → 3 months.
+ */
+export function analyticsRangePeriodDescriptor(days: number): AnalyticsPeriodDescriptor {
+  const d = Math.max(1, Math.round(days));
+  if (d < 7) return { count: d, unit: 'day' };
+  if (d < 28) return { count: Math.max(1, Math.round(d / 7)), unit: 'week' };
+  return { count: Math.max(1, Math.round(d / 30)), unit: 'month' };
+}
+
+export function analyticsRangePeriodDescriptorFromRange(
+  range: AnalyticsDateRange,
+): AnalyticsPeriodDescriptor {
+  return analyticsRangePeriodDescriptor(effectiveRangeDays(range));
+}
+
+/** "3 days", "1 week", "4 weeks", "7 months" */
+export function formatAnalyticsPeriod(count: number, unit: AnalyticsPeriodUnit): string {
+  const noun = count === 1 ? unit : `${unit}s`;
+  return `${count} ${noun}`;
+}
+
+/** Short period label for compact UI: "3 days", "4 weeks", "1 month". */
+export function analyticsRangePeriodLabel(range: AnalyticsDateRange): string {
+  if (range.mode === 'preset' && range.days === 1) return 'Today';
+  const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
+  return formatAnalyticsPeriod(count, unit);
+}
+
+/** Caption for KPI sections: "Today", "Last 3 days", "Last 4 weeks", "Last 7 months". */
+export function analyticsRangeMetricsCaption(range: AnalyticsDateRange): string {
+  if (range.mode === 'preset' && range.days === 1) return 'Today';
+  const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
+  return `Last ${formatAnalyticsPeriod(count, unit)}`;
+}
+
 export function analyticsRangeLabel(range: AnalyticsDateRange): string {
-  if (range.mode === 'preset') {
-    if (range.days === 1) return 'Today';
-    if (range.days === 7) return 'Last 7 days';
-    return 'Last 30 days';
+  if (range.mode === 'preset' && range.days === 1) return 'Today';
+  const period = analyticsRangePeriodLabel(range);
+  if (range.mode === 'custom') {
+    return `${formatDisplayDate(range.start)} – ${formatDisplayDate(range.end)} · ${period}`;
   }
-  return `${formatDisplayDate(range.start)} – ${formatDisplayDate(range.end)}`;
+  return `Last ${period}`;
 }
 
 export function analyticsRangeComparisonLead(range: AnalyticsDateRange): string {
-  const days = effectiveRangeDays(range);
-  if (days <= 1) return 'prior day';
-  if (days <= 7) return 'prior week';
-  if (days <= 31) return 'prior month';
-  return 'prior period';
+  if (range.mode === 'preset' && range.days === 1) return 'prior day';
+  const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
+  return `prior ${formatAnalyticsPeriod(count, unit)}`;
 }
 
 export function isSameAnalyticsRange(a: AnalyticsDateRange, b: AnalyticsDateRange): boolean {

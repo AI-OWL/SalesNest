@@ -6,11 +6,7 @@ import type { SendInvitationsResponse } from '@/features/invitations/api';
 import { cn } from '@/lib/utils';
 
 interface InviteEmailFormProps {
-  onSend: (
-    emails: string[],
-    role: string,
-    hatchRequired: boolean
-  ) => Promise<SendInvitationsResponse | null>;
+  onSend: (emails: string[], role: string) => Promise<SendInvitationsResponse | null>;
   sending: boolean;
   disabled?: boolean;
   initialEmail?: string | null;
@@ -114,7 +110,7 @@ export function InviteEmailForm({
       setError('Add at least one email address.');
       return;
     }
-    const result = await onSend(allEmails, role, false);
+    const result = await onSend(allEmails, role);
     const failed = result?.failed ?? [];
     if (failed.length === 0) {
       setEmails([]);

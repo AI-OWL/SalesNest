@@ -31,7 +31,7 @@ export function matchesNotificationCategory(type: string, category: Notification
     ].includes(type);
   }
   if (category === 'streak') return ['streak', 'streak_risk', 'streak_milestone'].includes(type);
-  if (category === 'team') return ['team', 'invite_accepted', 'invite_received'].includes(type);
+  if (category === 'team') return ['team', 'invite_accepted', 'invite_received', 'invite_expired'].includes(type);
   if (category === 'system') {
     return ['system', 'security', 'update', 'research', 'coaching_alert', 'coaching_course_ready'].includes(
       type,
@@ -316,7 +316,11 @@ const TYPE_LABELS: Record<string, string> = {
   team: 'Team',
   invite_accepted: 'Team',
   invite_received: 'Team',
+  invite_expired: 'Team',
   research: 'Research',
+  coaching_alert: 'Coaching',
+  coaching_course_ready: 'Coaching',
+  call_insight_pending: 'Call insight',
   system: 'Update',
   update: 'Update',
   security: 'Security',

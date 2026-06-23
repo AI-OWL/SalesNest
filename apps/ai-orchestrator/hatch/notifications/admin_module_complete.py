@@ -17,8 +17,10 @@ def _append_inbox_item(profile: Any, item: Dict[str, Any]) -> None:
     od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
     inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
     pushed: List[Dict[str, Any]] = list(inbox.get("pushed_items") or [])
-    if not any(p.get("id") == item.get("id") for p in pushed):
-        pushed.append(item)
+    item_id = item.get("id")
+    if item_id:
+        pushed = [p for p in pushed if p.get("id") != item_id]
+    pushed.append(item)
     inbox = {**inbox, "pushed_items": pushed[-50:]}
     profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
 
@@ -67,7 +69,7 @@ def notify_admins_module_completed(
     for admin in admins:
         if str(admin.id) == str(getattr(rep_profile, "id", "")):
             continue
-        nid = f"module_complete_{module_id}_{rep_profile.id}_{int(now.timestamp())}"
+        nid = f"module_complete_{module_id}_{rep_profile.id}"
         _append_inbox_item(
             admin,
             {

@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
+import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import {
   SKILL_RADAR_DIMENSIONS,
   type CommandCenterResponse,
@@ -76,6 +76,7 @@ export type WorkspaceDashboardProps = {
   rangeDays: number;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
+  enrolledProgressReps?: readonly HatchRepProgressRow[];
   belowLeaderboard?: ReactNode;
   /**
    * When true, hides quick actions, skill radar + activity, and leaderboard so content
@@ -93,6 +94,7 @@ export function WorkspaceDashboard({
   rangeDays,
   cc,
   teamAnalytics,
+  enrolledProgressReps,
   belowLeaderboard,
   compactToLog = false,
 }: WorkspaceDashboardProps) {
@@ -220,7 +222,7 @@ export function WorkspaceDashboard({
         ) : null}
 
         <div className="shrink-0 pb-3">
-          <KPICards range={rangeKey} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
+          <KPICards dateRange={dateRange} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
         </div>
 
         <section aria-label="Company DNA and what to do next" className="min-w-0 pb-3">
@@ -248,6 +250,7 @@ export function WorkspaceDashboard({
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
                 onboardingPhase={onboardingPhase}
+                enrolledProgressReps={enrolledProgressReps}
                 className="min-h-0 flex-1"
               />
             </div>

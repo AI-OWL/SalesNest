@@ -49,6 +49,7 @@ from .monitoring_schemas import (
     RepSkillSessionRow,
     ScoreBucket,
     TeamAnalyticsResponse,
+    WorkspaceKpiSnapshot,
 )
 
 logger = logging.getLogger(__name__)
@@ -229,6 +230,172 @@ def _iter_salesrep_enrollments(
         if role_l not in ("salesrep", ""):
             continue
         yield enrollment, profile
+
+
+def _normalize_utc(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _prior_analytics_window(window: AnalyticsWindow) -> AnalyticsWindow:
+    prior_end = window.start - timedelta(days=1)
+    prior_start = prior_end - timedelta(days=window.days - 1)
+    return AnalyticsWindow(start=prior_start, end=prior_end, days=window.days)
+
+
+def _date_in_window(d: date, window: AnalyticsWindow) -> bool:
+    return window.start <= d <= window.end
+
+
+def _dt_in_window(dt: Optional[datetime], window: AnalyticsWindow) -> bool:
+    normalized = _normalize_utc(dt)
+    if normalized is None:
+        return False
+    return window.start_dt <= normalized <= window.end_dt
+
+
+def _count_enrolled_in_window(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+    window: AnalyticsWindow,
+) -> int:
+    count = 0
+    for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        enrolled_at = _normalize_utc(enrollment.enrolled_at)
+        if enrolled_at and _date_in_window(enrolled_at.date(), window):
+            count += 1
+    return count
+
+
+def _count_graduated_in_window(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+    window: AnalyticsWindow,
+) -> int:
+    count = 0
+    for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        graduated_at = _normalize_utc(enrollment.graduated_at)
+        if graduated_at and _date_in_window(graduated_at.date(), window):
+            count += 1
+    return count
+
+
+def _avg_completion_as_of(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+    as_of: date,
+) -> float:
+    progress_values: list[float] = []
+    for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        enrolled_at = _normalize_utc(enrollment.enrolled_at)
+        if enrolled_at and enrolled_at.date() > as_of:
+            continue
+        modules = bundle.modules_by_course.get(enrollment.course_id, [])
+        if not modules:
+            continue
+        progress_rows = bundle.progress_by_enrollment.get(enrollment.id, [])
+        progress_map = {str(p.module_id): p for p in progress_rows}
+        completed = 0
+        for module in modules:
+            progress = progress_map.get(str(module.id))
+            if not progress or progress.status != "completed":
+                continue
+            completed_at = _normalize_utc(progress.completed_at)
+            if completed_at is None or completed_at.date() <= as_of:
+                completed += 1
+        progress_values.append((completed / len(modules)) * 100)
+    if not progress_values:
+        return 0.0
+    return round(sum(progress_values) / len(progress_values), 1)
+
+
+def _count_practice_sessions_in_window(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+    window: AnalyticsWindow,
+) -> int:
+    count = 0
+    for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        for progress in bundle.progress_by_enrollment.get(enrollment.id, []):
+            for ts in (progress.completed_at, progress.started_at, progress.updated_at):
+                if _dt_in_window(ts, window):
+                    count += 1
+                    break
+    return count
+
+
+def _scoped_salesrep_user_ids(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+) -> set[UUID]:
+    return {
+        enrollment.user_id for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids)
+    }
+
+
+def _count_voice_sessions_in_window(
+    db,
+    user_ids: set[UUID],
+    window: AnalyticsWindow,
+) -> int:
+    if not user_ids:
+        return 0
+    return int(
+        db.query(func.count(TrainingSession.id))
+        .filter(
+            TrainingSession.user_id.in_(user_ids),
+            TrainingSession.created_at >= window.start_dt,
+            TrainingSession.created_at <= window.end_dt,
+        )
+        .scalar()
+        or 0
+    )
+
+
+def _kpi_delta(current: float, prior: float) -> Optional[float]:
+    if current == 0 and prior == 0:
+        return None
+    if isinstance(current, int) and isinstance(prior, int):
+        return float(current - prior)
+    return round(float(current - prior), 1)
+
+
+def _compute_workspace_kpis(
+    db,
+    bundle: _OrgMonitoringBundle,
+    window: AnalyticsWindow,
+    allowed_user_ids: Optional[set[UUID]],
+) -> WorkspaceKpiSnapshot:
+    prior = _prior_analytics_window(window)
+    user_ids = _scoped_salesrep_user_ids(bundle, allowed_user_ids)
+
+    enrolled = _count_enrolled_in_window(bundle, allowed_user_ids, window)
+    enrolled_prior = _count_enrolled_in_window(bundle, allowed_user_ids, prior)
+
+    graduated = _count_graduated_in_window(bundle, allowed_user_ids, window)
+    graduated_prior = _count_graduated_in_window(bundle, allowed_user_ids, prior)
+
+    avg_completion = _avg_completion_as_of(bundle, allowed_user_ids, window.end)
+    avg_completion_prior = _avg_completion_as_of(bundle, allowed_user_ids, prior.end)
+
+    sessions = _count_practice_sessions_in_window(bundle, allowed_user_ids, window)
+    sessions += _count_voice_sessions_in_window(db, user_ids, window)
+    sessions_prior = _count_practice_sessions_in_window(bundle, allowed_user_ids, prior)
+    sessions_prior += _count_voice_sessions_in_window(db, user_ids, prior)
+
+    return WorkspaceKpiSnapshot(
+        enrolled=enrolled,
+        enrolled_delta=_kpi_delta(enrolled, enrolled_prior),
+        avg_completion=avg_completion,
+        avg_completion_delta=_kpi_delta(avg_completion, avg_completion_prior),
+        sessions=sessions,
+        sessions_delta=_kpi_delta(sessions, sessions_prior),
+        graduated=graduated,
+        graduated_delta=_kpi_delta(graduated, graduated_prior),
+    )
 
 
 def _build_all_reps_from_bundle(
@@ -1041,7 +1208,16 @@ class HatchMonitoringService:
             allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
             bundle = _load_org_monitoring_bundle(db, organization_id)
             reps_resp = _build_all_reps_from_bundle(bundle, allowed)
-            return _build_team_analytics_from_bundle(bundle, reps_resp.reps, window, allowed)
+            team = _build_team_analytics_from_bundle(bundle, reps_resp.reps, window, allowed)
+            kpis = _compute_workspace_kpis(db, bundle, window, allowed)
+            return team.model_copy(
+                update={
+                    "workspace_kpis": kpis,
+                    "range_days": window.days,
+                    "start_date": window.start.isoformat(),
+                    "end_date": window.end.isoformat(),
+                }
+            )
 
     def get_admin_cohorts(self, organization_id: UUID) -> AdminCohortsResponse:
         """Cohorts = Hatch courses with at least one enrollment (team selector)."""

@@ -45,6 +45,7 @@ from app.core.http_helpers import (
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
+from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
@@ -239,6 +240,11 @@ app.include_router(
     workspace_routes.router,
     prefix="/api/workspace",
     tags=["Workspace Integrations"],
+)
+app.include_router(
+    call_capture_router,
+    prefix="/api/call-capture",
+    tags=["Call Capture"],
 )
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])

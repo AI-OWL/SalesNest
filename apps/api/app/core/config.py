@@ -116,6 +116,22 @@ class Settings(BaseSettings):
     # MCP data services (stdio servers for LLM tool discovery)
     MCP_GOOGLE_DRIVE_ENABLED: bool = True
 
+    # Call capture (live meeting / PSTN coaching)
+    WEBEX_CLIENT_ID: str = ""
+    WEBEX_CLIENT_SECRET: str = ""
+    RECALL_API_KEY: str = ""
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_VOICE_NUMBER: str = ""
+    CALL_CAPTURE_OAUTH_STATE_TTL_SECONDS: int = 600
+    CALL_CAPTURE_CALENDAR_POLL_INTERVAL_SECONDS: int = 600
+    CALL_CAPTURE_CALENDAR_LOOKAHEAD_HOURS: int = 24
+    CALL_INGEST_GATEWAY_URL: str = "http://localhost:8090"
+    CALL_INGEST_GATEWAY_SECRET: str = ""
+    RECALL_BOT_NAME: str = "AI Insights Agent"
+    NYLAS_CLIENT_ID: str = ""
+    NYLAS_CLIENT_SECRET: str = ""
+
     # Feature Flags
     CACHE_MODE: str = "memory"  # 'memory' for dev, 'supabase' for prod
     RESEARCH_CACHE_TTL_HOURS: int = 168  # 7 days

@@ -3,11 +3,7 @@ import {
   User,
   Shield,
   Users,
-  Lock,
   HelpCircle,
-  Bot,
-  Bell,
-  Palette,
   Plug,
 } from 'lucide-react';
 
@@ -15,12 +11,8 @@ export type TabId =
   | 'profile'
   | 'security'
   | 'team'
-  | 'notifications'
-  | 'appearance'
-  | 'privacy'
   | 'pricing'
-  | 'help'
-  | 'assistant';
+  | 'help';
 
 export type SettingsMenuRow =
   | { kind: 'tab'; id: TabId; label: string; icon: LucideIcon; badge?: string | null }
@@ -37,16 +29,6 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
     ],
-  },
-  {
-    rows: [
-      { kind: 'tab', id: 'notifications', label: 'Notifications', icon: Bell },
-      { kind: 'tab', id: 'appearance', label: 'Appearance', icon: Palette },
-      { kind: 'tab', id: 'assistant', label: 'Hatch assistant', icon: Bot },
-    ],
-  },
-  {
-    rows: [{ kind: 'tab', id: 'privacy', label: 'Privacy & data', icon: Lock }],
   },
   {
     rows: [{ kind: 'tab', id: 'help', label: 'Get help', icon: HelpCircle }],
@@ -74,12 +56,7 @@ export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [
 ];
 
 /** Settings tabs hidden for sales reps (team-only or admin-style preferences). */
-export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = [
-  'team',
-  'assistant',
-  'appearance',
-  'privacy',
-];
+export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team'];
 
 export function isSettingsTabVisibleForRole(
   tabId: TabId,
@@ -123,18 +100,23 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'profile',
   'security',
   'team',
-  'notifications',
-  'appearance',
-  'privacy',
   'pricing',
   'help',
-  'assistant',
 ];
 
-/** Map query param to a valid tab; legacy `audit` / `integrations` → profile. */
+const REMOVED_SETTINGS_TAB_QUERY = new Set([
+  'audit',
+  'integrations',
+  'appearance',
+  'privacy',
+  'assistant',
+  'notifications',
+]);
+
+/** Map query param to a valid tab; legacy / removed tabs → profile. */
 export function normalizeSettingsTabQuery(tab: string | null | undefined): TabId {
   const v = tab?.trim() || 'profile';
-  if (v === 'audit' || v === 'integrations') return 'profile';
+  if (REMOVED_SETTINGS_TAB_QUERY.has(v)) return 'profile';
   if (VALID_SETTINGS_TAB_QUERY.includes(v as TabId)) return v as TabId;
   return 'profile';
 }

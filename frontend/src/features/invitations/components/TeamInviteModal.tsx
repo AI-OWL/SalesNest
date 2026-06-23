@@ -20,11 +20,7 @@ interface TeamInviteModalProps {
   onClose: () => void;
   sending: boolean;
   initialEmail?: string | null;
-  onSendInvites: (
-    emails: string[],
-    role: string,
-    hatchRequired: boolean
-  ) => Promise<SendInvitationsResponse | null>;
+  onSendInvites: (emails: string[], role: string) => Promise<SendInvitationsResponse | null>;
   /** Called after all email invites sent successfully, before the modal closes. */
   onSendSuccess?: () => void;
 }
@@ -107,7 +103,7 @@ export function TeamInviteModal({
       setError('Add at least one email.');
       return;
     }
-    const result = await onSendInvites(allEmails, role, false);
+    const result = await onSendInvites(allEmails, role);
     if (!result) return;
     if ((result.failed ?? []).length === 0) {
       setEmails([]);

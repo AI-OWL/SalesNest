@@ -38,16 +38,11 @@ interface InvitationsState {
   // Actions
   /** Pass `true` to refetch even when already initialized (e.g. after navigation or mutation). */
   fetchInvitations: (force?: boolean) => Promise<void>;
-  sendInvitations: (
-    emails: string[],
-    role: string,
-    hatchRequired: boolean
-  ) => Promise<SendInvitationsResponse | null>;
+  sendInvitations: (emails: string[], role: string) => Promise<SendInvitationsResponse | null>;
   createInviteLink: (config: {
     role: string;
     max_uses?: number | null;
     expires_in_days?: number | null;
-    hatch_required: boolean;
   }) => Promise<InviteLinkResponse | null>;
   revokeInvitation: (id: string) => Promise<boolean>;
   checkPaywall: () => Promise<void>;
@@ -96,10 +91,10 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
     }
   },
 
-  sendInvitations: async (emails, role, hatchRequired) => {
+  sendInvitations: async (emails, role) => {
     set({ sending: true, error: null, successMessage: null });
     try {
-      const result = await sendInvitationsApi(emails, role, hatchRequired);
+      const result = await sendInvitationsApi(emails, role);
       if (result.error) {
         set({ error: result.error, sending: false, successMessage: null });
         return null;

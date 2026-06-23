@@ -44,12 +44,8 @@ function inviteTokenFromParams(tokenParam: string | string[] | undefined): strin
   return '';
 }
 
-function postAcceptDestination(data: Pick<
-  AcceptInvitationResponse,
-  'requires_personal_setup' | 'requires_hatch'
->): string {
+function postAcceptDestination(data: Pick<AcceptInvitationResponse, 'requires_personal_setup'>): string {
   if (data.requires_personal_setup) return REP_WORKSPACE_INTEGRATIONS_PATH;
-  if (data.requires_hatch) return '/home#rep-course-map';
   return '/home';
 }
 

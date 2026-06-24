@@ -20,8 +20,7 @@ import { getCachedLibraryCourse, setCachedLibraryCourse } from '@/lib/library/co
 import {
   countLessons,
   deriveCourseIncludes,
-  estimateCourseMinutes,
-  formatCourseDuration,
+  resolveCourseDuration,
 } from '@/lib/library/courseDetailDerivations'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
@@ -190,7 +189,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     [data?.modules],
   )
   const totalLessons = useMemo(() => countLessons(sortedMods), [sortedMods])
-  const totalMinutes = useMemo(() => estimateCourseMinutes(sortedMods), [sortedMods])
+  const duration = useMemo(() => resolveCourseDuration(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
   const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
 
@@ -261,7 +260,9 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                   <StatChip icon={<BookOpen className="size-3.5" />} label={`${sortedMods.length} modules`} />
                   <StatChip icon={<FileText className="size-3.5" />} label={`${totalLessons} lessons`} />
-                  <StatChip icon={<Clock className="size-3.5" />} label={formatCourseDuration(totalMinutes)} />
+                  {duration.chipLabel ? (
+                    <StatChip icon={<Clock className="size-3.5" />} label={duration.chipLabel} />
+                  ) : null}
                   {aud && <StatChip icon={<Users className="size-3.5" />} label={aud} />}
                   <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', pill.className)}>
                     <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
@@ -354,7 +355,13 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <StatCard icon={<BookOpen className="size-4" />} label="Modules" value={String(sortedMods.length)} />
                 <StatCard icon={<FileText className="size-4" />} label="Lessons" value={String(totalLessons)} />
-                <StatCard icon={<Clock className="size-4" />} label="Duration" value={formatCourseDuration(totalMinutes)} />
+                {duration.statValue ? (
+                  <StatCard
+                    icon={<Clock className="size-4" />}
+                    label={duration.statLabel}
+                    value={duration.statValue}
+                  />
+                ) : null}
                 <StatCard icon={<Users className="size-4" />} label="Audience" value={aud ?? 'All reps'} />
                 <StatCard icon={<Mic className="size-4" />} label="Role plays" value={String(includes.rolePlays)} />
                 <StatCard icon={<Award className="size-4" />} label="Certifications" value={String(includes.assessments)} />

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Layers } from 'lucide-react'
+import { Layers, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
 import { Button } from '@/components/ui/button'
@@ -39,6 +39,7 @@ import {
   resolveLibraryCourseModuleCount,
   resolveLibraryCourseModuleOutline,
 } from '@/lib/library/resolveCourseModuleOutline'
+import { findDuplicateCourseTitles } from '@/lib/library/libraryCourseDuplicates'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -234,6 +235,11 @@ export function LibraryCoursesSection({
     [visibleCourses, searchQuery],
   )
 
+  const { duplicateCourseIds, duplicateTitleNames } = useMemo(
+    () => findDuplicateCourseTitles(courses),
+    [courses],
+  )
+
   const hasActiveFilters = useMemo(
     () =>
       searchQuery.trim() !== '' ||
@@ -421,6 +427,40 @@ export function LibraryCoursesSection({
         />
       ) : null}
 
+      {duplicateTitleNames.length > 0 ? (
+        <div
+          className="flex gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 shadow-sm"
+          role="status"
+        >
+          <AlertTriangle
+            className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300"
+            aria-hidden
+          />
+          <div className="min-w-0 text-[13px] leading-snug text-[color:var(--t2)]">
+            <p className="font-semibold text-[color:var(--t1)]">Duplicate course names</p>
+            <p className="mt-1">
+              {duplicateTitleNames.length === 1 ? (
+                <>
+                  Multiple courses are named{' '}
+                  <span className="font-medium text-[color:var(--t1)]">
+                    &ldquo;{duplicateTitleNames[0]}&rdquo;
+                  </span>
+                  . These are often left over from interrupted generation. New runs reuse the
+                  existing draft; delete extras you are not using.
+                </>
+              ) : (
+                <>
+                  Several course names appear more than once (
+                  {duplicateTitleNames.map((name) => `“${name}”`).join(', ')}). These are often
+                  left over from interrupted generation. New runs reuse the existing draft; delete
+                  extras you are not using.
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {/* LOADING / EMPTY / GRID */}
       {coursesLoading ? (
         <div className="flex min-h-[min(420px,70dvh)] flex-1 items-center justify-center py-12" aria-busy="true">
@@ -494,6 +534,7 @@ export function LibraryCoursesSection({
                     moduleCount={modCount}
                     moduleOutline={moduleOutline}
                     outlineIsPlanned={plannedOutline}
+                    hasDuplicateTitle={duplicateCourseIds.has(c.id)}
                     onRequestAssign={() => setEnrollCourse(c)}
                     onRequestDelete={() => setCourseToDelete(c)}
                     selected={selectedIds.has(c.id)}

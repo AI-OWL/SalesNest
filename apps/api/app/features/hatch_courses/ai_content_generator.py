@@ -383,6 +383,9 @@ async def generate_single_screen(
     meta = module_metadata if isinstance(module_metadata, dict) else {}
 
     if organization_id is not None:
+        from app.bootstrap_paths import ensure_hatch_importable
+
+        ensure_hatch_importable()
         from app.features.hatch_courses.course_pedagogy import module_uses_sales_ramp_pedagogy
 
         if module_uses_sales_ramp_pedagogy(meta):
@@ -788,6 +791,9 @@ class ContentGenerator:
 
         Expected total: ~35-40s for a 10-module course.
         """
+        from app.bootstrap_paths import ensure_hatch_importable
+
+        ensure_hatch_importable()
         from hatch.new_hire_bundles.registry import clear_module_bundle_cache
 
         clear_module_bundle_cache(self.organization_id)

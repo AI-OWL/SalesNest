@@ -23,6 +23,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
+import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref';
+import { pickEditorModule } from '@/lib/hatch/pickEditorModule';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AdminBlockWrapper } from './AdminBlockWrapper';
 import { ContentBlockEditor } from './ContentBlockEditor';
@@ -174,7 +176,12 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
 
-  const courseDetailHref = `/library/courses/${encodeURIComponent(courseId)}`;
+  const courseDetailHref = libraryCourseDetailHref(courseId, { moduleId });
+
+  const editorModule = useMemo(
+    () => pickEditorModule(course?.modules, currentModule, moduleId),
+    [course?.modules, currentModule, moduleId],
+  );
 
   const debouncedTitle = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
@@ -185,18 +192,24 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [moduleLoadPhase, setModuleLoadPhase] = useState<'loading' | 'ready' | 'missing'>('loading');
 
   useEffect(() => {
+    if (!courseId || !course || course.id !== courseId) return;
+
     let cancelled = false;
     setModuleLoadPhase('loading');
     void (async () => {
-      await fetchModule(moduleId);
+      await fetchModule(moduleId, { force: true });
       if (cancelled) return;
-      const mod = useHatchCourseStore.getState().currentModule;
+      const mod = pickEditorModule(
+        useHatchCourseStore.getState().course?.modules,
+        useHatchCourseStore.getState().currentModule,
+        moduleId,
+      );
       setModuleLoadPhase(mod?.id === moduleId ? 'ready' : 'missing');
     })();
     return () => {
       cancelled = true;
     };
-  }, [moduleId, courseId, fetchModule]);
+  }, [moduleId, courseId, course?.id, course?.updated_at, fetchModule]);
 
   useLayoutEffect(() => {
     const el = titleRef.current;
@@ -206,16 +219,16 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }, [title]);
 
   useEffect(() => {
-    if (!currentModule) return;
-    setTitle(currentModule.title);
-    setDescription(currentModule.description ?? '');
-    setStatus(currentModule.status);
+    if (!editorModule) return;
+    setTitle(editorModule.title);
+    setDescription(editorModule.description ?? '');
+    setStatus(editorModule.status);
     serverValues.current = {
-      title: currentModule.title,
-      description: currentModule.description ?? '',
+      title: editorModule.title,
+      description: editorModule.description ?? '',
     };
     hasSynced.current = true;
-  }, [currentModule]);
+  }, [editorModule]);
 
   useEffect(() => {
     if (!hasSynced.current || !debouncedTitle) return;
@@ -234,8 +247,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }, [debouncedTitle, debouncedDescription, courseId, moduleId, updateModule]);
 
   const sortedBlocks = useMemo(
-    () => [...(currentModule?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
-    [currentModule?.content_blocks],
+    () => [...(editorModule?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
+    [editorModule?.content_blocks],
   );
 
   const activeBlock = useMemo(
@@ -305,8 +318,13 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   );
 
   const handleRegenerate = useCallback(() => {
-    void generateContent(courseId, moduleId);
-  }, [courseId, moduleId, generateContent]);
+    void (async () => {
+      const ok = await generateContent(courseId, moduleId);
+      if (ok) {
+        await fetchModule(moduleId, { force: true });
+      }
+    })();
+  }, [courseId, moduleId, generateContent, fetchModule]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -316,7 +334,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     );
   }
 
-  if (moduleLoadPhase === 'missing' || !currentModule) {
+  if (moduleLoadPhase === 'missing' || !editorModule) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 bg-[color:var(--bg)] px-6 py-16 text-center">
         <p className="max-w-md text-[16px] font-medium leading-snug text-[color:var(--t1)]">
@@ -340,8 +358,12 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             onClick={() => {
               setModuleLoadPhase('loading');
               void (async () => {
-                await fetchModule(moduleId);
-                const mod = useHatchCourseStore.getState().currentModule;
+                await fetchModule(moduleId, { force: true });
+                const mod = pickEditorModule(
+                  useHatchCourseStore.getState().course?.modules,
+                  useHatchCourseStore.getState().currentModule,
+                  moduleId,
+                );
                 setModuleLoadPhase(mod?.id === moduleId ? 'ready' : 'missing');
               })();
             }}
@@ -389,7 +411,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t1)]"
           >
             <ArrowLeft className="size-3.5" aria-hidden />
-            Course
+            {course?.title?.trim() || 'Course'}
           </Link>
           {title && (
             <span className="hidden max-w-[260px] truncate text-[12px] text-[color:var(--t3)] before:mr-2 before:content-['/'] sm:block">
@@ -526,14 +548,29 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                 /* Empty state */
                 <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-7 py-16 text-center">
                   <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
-                    <Plus className="size-5 text-[color:var(--t3)]" aria-hidden />
+                    <Sparkles className="size-5 text-[color:var(--blue)]" aria-hidden />
                   </div>
                   <p className="text-[15px] font-semibold text-[color:var(--t1)]">No steps yet</p>
-                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                    Add your first lesson, quiz, or activity.
+                  <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    Generate a full lesson flow from your course DNA, or add steps manually.
                   </p>
-                  <div className="mt-5">
-                    <AddBlockDropdown onAdd={(type) => handleAddBlock(type, -1)} label="Add first step" />
+                  <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+                    <button
+                      type="button"
+                      onClick={handleRegenerate}
+                      disabled={generatingContent}
+                      className={cn(
+                        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-5 text-[13px] font-semibold text-white transition-colors',
+                        'bg-[color:var(--blue)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50',
+                      )}
+                    >
+                      <Sparkles
+                        className={cn('size-4', generatingContent && 'animate-pulse')}
+                        aria-hidden
+                      />
+                      {generatingContent ? 'Generating…' : 'Generate with AI'}
+                    </button>
+                    <AddBlockDropdown onAdd={(type) => handleAddBlock(type, -1)} label="+ Add manually" />
                   </div>
                 </div>
               ) : (
@@ -609,7 +646,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                             type="button"
                             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:brightness-110"
                             onClick={() => {
-                              const prompt = `Edit the '${activeBlock.block_type}' block in module '${currentModule?.title ?? ''}'. Improve clarity while keeping structure.`;
+                              const prompt = `Edit the '${activeBlock.block_type}' block in module '${editorModule?.title ?? ''}'. Improve clarity while keeping structure.`;
                               window.dispatchEvent(
                                 new CustomEvent('hatch-ai-draft', { detail: { text: prompt } }),
                               );
@@ -649,7 +686,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         {aiOpen && (
           <AISidePanel
             courseId={courseId}
-            moduleTitle={currentModule.title}
+            moduleTitle={editorModule.title}
             onClose={() => setAiOpen(false)}
           />
         )}
@@ -658,7 +695,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       {enrollOpen ? (
         <HatchCourseEnrollModal
           courseId={courseId}
-          courseTitle={course?.title ?? currentModule.title}
+          courseTitle={course?.title ?? editorModule.title}
           onClose={() => setEnrollOpen(false)}
           onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
         />

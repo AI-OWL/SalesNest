@@ -105,6 +105,9 @@ async def _run_course_content_generation(
 ) -> None:
     """Background task: create AI content blocks (full course or one module)."""
     try:
+        from app.bootstrap_paths import ensure_hatch_importable
+
+        ensure_hatch_importable()
         if module_id:
             from hatch.new_hire_bundles.registry import is_dna_backed_module
 

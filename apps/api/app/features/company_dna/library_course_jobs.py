@@ -11,6 +11,8 @@ from sqlalchemy import or_
 from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
+from app.bootstrap_paths import ensure_hatch_importable
+from app.features.company_dna.job_errors import humanize_library_course_job_error
 from app.features.company_dna.library_course_gen import generate_library_course_outline
 from app.features.company_dna.library_course_hatch_persist import (
     derive_library_audience_tag,
@@ -45,14 +47,23 @@ def create_library_course_job(
     """
     svc = HatchCourseService()
     la = (library_audience or "").strip()[:32] or None
+    resolved_title = (placeholder_title or "Generating course…")[:255]
     course = svc.create_course(
         organization_id=organization_id,
         created_by=user_id,
-        title=(placeholder_title or "Generating course…")[:255],
+        title=resolved_title,
         description="Course generation in progress.",
         library_audience=la,
     )
     course_id = UUID(str(course["id"]))
+    reused_draft = bool(course.get("reused_draft"))
+    if reused_draft:
+        logger.info(
+            "library_course_job: reusing draft course_id=%s title=%r org=%s",
+            course_id,
+            resolved_title,
+            organization_id,
+        )
 
     with get_db_session() as db:
         job = HatchLibraryCourseGenerationJob(
@@ -68,7 +79,11 @@ def create_library_course_job(
         db.flush()
         job_id = str(job.id)
 
-    return {"job_id": job_id, "course_id": str(course_id)}
+    return {
+        "job_id": job_id,
+        "course_id": str(course_id),
+        "reused_draft": reused_draft,
+    }
 
 
 def get_library_course_job(job_id: str, organization_id: UUID) -> Optional[Dict[str, Any]]:
@@ -203,6 +218,7 @@ async def run_library_course_job(
     num_modules: int | None = None,
     lessons_per_module: int | None = None,
     duration_per_lesson: int | None = None,
+    rag_session_id: str | None = None,
 ) -> None:
     try:
         jid = UUID(str(job_id).strip())
@@ -228,7 +244,7 @@ async def run_library_course_job(
         _patch_job(
             jid,
             status="failed",
-            error_detail=msg[:2000],
+            error_detail=humanize_library_course_job_error(msg)[:2000],
             step_label="Failed",
         )
 
@@ -264,6 +280,7 @@ async def run_library_course_job(
             num_modules=num_modules,
             lessons_per_module=lessons_per_module,
             duration_per_lesson=duration_per_lesson,
+            rag_session_id=rag_session_id,
         )
 
         _patch_job(
@@ -317,6 +334,7 @@ async def run_library_course_job(
             step_label="Writing lesson content for every module",
         )
         try:
+            ensure_hatch_importable()
             from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
             gen = ContentGenerator(course_uuid, organization_id)
@@ -335,6 +353,15 @@ async def run_library_course_job(
                     modules_ready,
                     total,
                 )
+        except ModuleNotFoundError as exc:
+            logger.exception(
+                "library_course_job %s: hatch AI package missing during content generation",
+                job_id,
+            )
+            content_warning = humanize_library_course_job_error(exc)
+            modules_ready, _ = await run_in_threadpool(
+                _count_modules_with_lessons, course_uuid, organization_id
+            )
         except Exception:
             logger.exception(
                 "library_course_job %s: modules saved but AI content generation failed",
@@ -380,5 +407,4 @@ async def run_library_course_job(
         )
     except Exception as e:
         logger.exception("library_course_job %s failed", job_id)
-        msg = str(e).strip() or "Generation did not complete. This is on our side — try again."
-        _fail(msg)
+        _fail(humanize_library_course_job_error(e))

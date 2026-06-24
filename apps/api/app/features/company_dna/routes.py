@@ -330,6 +330,7 @@ async def start_generate_library_course(
     num_modules: str = Form(""),
     lessons_per_module: str = Form(""),
     duration_per_lesson: str = Form(""),
+    rag_session_id: str = Form(""),
     file: Optional[UploadFile] = File(None),
     auth: AuthContext = Depends(require_manager()),
 ):
@@ -417,8 +418,13 @@ async def start_generate_library_course(
         num_modules=scope_modules,
         lessons_per_module=scope_lessons,
         duration_per_lesson=scope_duration,
+        rag_session_id=(rag_session_id or "").strip() or None,
     )
-    return LibraryCourseJobStartResponse(job_id=job_id, course_id=started["course_id"])
+    return LibraryCourseJobStartResponse(
+        job_id=job_id,
+        course_id=started["course_id"],
+        reused_draft=bool(started.get("reused_draft")),
+    )
 
 
 @router.get("/generate-library-course/active-jobs")

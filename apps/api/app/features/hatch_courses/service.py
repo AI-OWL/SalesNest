@@ -12,7 +12,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload, selectinload
 
 from app.database import get_db_session
+from app.features.hatch_courses.course_title_key import course_title_match_key
 from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
+from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
@@ -38,43 +40,169 @@ class HatchCourseService:
         title: str = "Untitled Course",
         description: str = None,
         library_audience: Optional[str] = None,
+        *,
+        idempotent: bool = True,
     ) -> dict:
         with get_db_session() as db:
             la = (library_audience or "").strip()[:32] or None
-            course = HatchCourse(
-                organization_id=organization_id,
-                title=title,
-                description=description,
-                library_audience=la,
-                status="draft",
-                version=1,
-                created_by=created_by,
-            )
-            db.add(course)
-            db.flush()
+            resolved_title = (title or "Untitled Course")[:255]
+            reused = False
 
-            # Create the creation conversation
-            convo = HatchCourseConversation(
-                course_id=course.id,
-                conversation_type="creation",
-                messages=[],
-            )
-            db.add(convo)
-            db.flush()
+            if idempotent:
+                existing = self._find_draft_course_by_title_key(
+                    db, organization_id, resolved_title
+                )
+                if existing:
+                    reused = True
+                    course = self._reuse_draft_course(
+                        db,
+                        existing,
+                        title=resolved_title,
+                        description=description,
+                        library_audience=la,
+                    )
+                    audit_action = "course_draft_reused"
+                else:
+                    course = self._insert_draft_course(
+                        db,
+                        organization_id=organization_id,
+                        created_by=created_by,
+                        title=resolved_title,
+                        description=description,
+                        library_audience=la,
+                    )
+                    audit_action = "course_created"
+            else:
+                course = self._insert_draft_course(
+                    db,
+                    organization_id=organization_id,
+                    created_by=created_by,
+                    title=resolved_title,
+                    description=description,
+                    library_audience=la,
+                )
+                audit_action = "course_created"
 
             self._log_audit(
                 db,
                 actor_profile_id=created_by,
-                action="course_created",
+                action=audit_action,
                 target_profile_id=None,
                 metadata_={
-                    "title": title,
+                    "title": resolved_title,
                     "organization_id": str(organization_id),
                     "course_id": str(course.id),
+                    "reused_draft": reused,
                 },
             )
 
-            return self._serialize_course(course)
+            result = self._serialize_course(course)
+            result["reused_draft"] = reused
+            return result
+
+    @staticmethod
+    def _find_draft_course_by_title_key(db, organization_id: UUID, title: str):
+        key = course_title_match_key(title)
+        if not key:
+            return None
+        rows = (
+            db.query(HatchCourse)
+            .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+            .filter(
+                HatchCourse.organization_id == organization_id,
+                HatchCourse.status == "draft",
+            )
+            .order_by(HatchCourse.updated_at.desc())
+            .all()
+        )
+        for row in rows:
+            if course_title_match_key(row.title) == key:
+                return row
+        return None
+
+    @staticmethod
+    def _insert_draft_course(
+        db,
+        *,
+        organization_id: UUID,
+        created_by: UUID,
+        title: str,
+        description: Optional[str],
+        library_audience: Optional[str],
+    ) -> HatchCourse:
+        course = HatchCourse(
+            organization_id=organization_id,
+            title=title,
+            description=description,
+            library_audience=library_audience,
+            status="draft",
+            version=1,
+            created_by=created_by,
+        )
+        db.add(course)
+        db.flush()
+        db.add(
+            HatchCourseConversation(
+                course_id=course.id,
+                conversation_type="creation",
+                messages=[],
+            )
+        )
+        db.flush()
+        return course
+
+    @staticmethod
+    def _reuse_draft_course(
+        db,
+        course: HatchCourse,
+        *,
+        title: str,
+        description: Optional[str],
+        library_audience: Optional[str],
+    ) -> HatchCourse:
+        course.title = title
+        if description is not None:
+            course.description = description
+        if library_audience:
+            course.library_audience = library_audience
+
+        for existing_module in list(course.modules or []):
+            db.delete(existing_module)
+        db.flush()
+
+        active_jobs = (
+            db.query(HatchLibraryCourseGenerationJob)
+            .filter(
+                HatchLibraryCourseGenerationJob.course_id == course.id,
+                HatchLibraryCourseGenerationJob.status.in_(("queued", "running")),
+            )
+            .all()
+        )
+        for job in active_jobs:
+            job.status = "failed"
+            job.error_detail = "Superseded by a new generation run."
+            job.step_label = "Cancelled"
+
+        has_creation_convo = (
+            db.query(HatchCourseConversation)
+            .filter(
+                HatchCourseConversation.course_id == course.id,
+                HatchCourseConversation.conversation_type == "creation",
+            )
+            .first()
+        )
+        if not has_creation_convo:
+            db.add(
+                HatchCourseConversation(
+                    course_id=course.id,
+                    conversation_type="creation",
+                    messages=[],
+                )
+            )
+            db.flush()
+
+        db.expire(course, ["modules"])
+        return course
 
     def get_course(self, course_id: UUID) -> Optional[dict]:
         with get_db_session() as db:

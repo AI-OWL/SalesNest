@@ -15,7 +15,7 @@ import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards'
 import type { DraftModuleStats } from '@/components/ui/program-cohort-cards';
 import type { TrainingModule } from '@/types/module';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
-import { KPICards } from '@/components/workspace/KPICards';
+import { hasWorkspaceKpiData, KPICards } from '@/components/workspace/KPICards';
 import { QuickActions } from '@/components/workspace/QuickActions';
 import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRadar';
 import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
@@ -182,6 +182,7 @@ export function WorkspaceDashboard({
       (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
   });
   const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
+  const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -194,6 +195,7 @@ export function WorkspaceDashboard({
           industryLine={industryLine}
           dateRange={dateRange}
           onDateRangeChange={onDateRangeChange}
+          showDateRange={showDateRange}
         />
 
         {showDataSetupPrompt ? (

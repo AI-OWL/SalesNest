@@ -1,15 +1,14 @@
 'use client';
 
-import { Clock, Loader2, Sparkles } from 'lucide-react';
+import { Brain, Clock, Loader2, Shield, Sparkles, Users, Zap } from 'lucide-react';
 import type { PlaygroundScenario } from '@/features/playground/api';
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type ScenarioPreviewDialogProps = {
   scenario: PlaygroundScenario | null;
@@ -18,6 +17,67 @@ type ScenarioPreviewDialogProps = {
   onStart: () => Promise<void>;
   starting: boolean;
 };
+
+const DISC_CONFIG: Record<string, { label: string; className: string; Icon: typeof Zap }> = {
+  D: {
+    label: 'Dominant',
+    className: 'border-red-500/25 bg-red-500/10 text-red-300',
+    Icon: Zap,
+  },
+  I: {
+    label: 'Influential',
+    className: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+    Icon: Users,
+  },
+  S: {
+    label: 'Steady',
+    className: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300',
+    Icon: Shield,
+  },
+  C: {
+    label: 'Conscientious',
+    className: 'border-violet-500/25 bg-violet-500/10 text-violet-300',
+    Icon: Brain,
+  },
+};
+
+function MetaChip({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)]',
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function SectionBlock({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+        {label}
+      </p>
+      <div className="mt-2">{children}</div>
+    </div>
+  );
+}
 
 export function ScenarioPreviewDialog({
   scenario,
@@ -34,94 +94,136 @@ export function ScenarioPreviewDialog({
       : null;
 
   const isPredefined = scenario.source === 'predefined';
+  const discKey = scenario.persona_disc_type;
+  const disc = discKey && DISC_CONFIG[discKey] ? DISC_CONFIG[discKey] : null;
+  const DiscIcon = disc?.Icon;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        overlayClassName="bg-black/50 backdrop-blur-sm"
-        className="max-h-[min(90vh,800px)] max-w-[min(calc(100vw-1.5rem),720px)] overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_22px_54px_-28px_rgba(0,0,0,0.72)] sm:max-w-3xl"
+        overlayClassName="bg-black/55 backdrop-blur-sm"
+        className="gap-0 overflow-hidden rounded-[16px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.75)] sm:max-w-[min(calc(100vw-1.5rem),640px)]"
       >
-        <DialogHeader className="space-y-1 text-left">
-          <DialogTitle className="text-lg font-bold leading-snug">{scenario.title}</DialogTitle>
-          {isPredefined && (
-            <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-transparent px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
-              Curated scenario
-            </p>
-          )}
+        <DialogHeader className="space-y-0 border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-6 pb-5 pt-6 text-left">
+          <div className="flex flex-wrap items-center gap-2 pr-8">
+            {isPredefined ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+                <Sparkles className="size-3" aria-hidden />
+                Curated
+              </span>
+            ) : null}
+            {scenario.difficulty ? (
+              <span className="inline-flex rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+                {scenario.difficulty}
+              </span>
+            ) : null}
+          </div>
+
+          <DialogTitle className="mt-3 text-[clamp(1.125rem,2.4vw,1.35rem)] font-bold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+            {scenario.title}
+          </DialogTitle>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <MetaChip>
+              <span className="text-[color:var(--t3)]">Persona</span>
+              <span className="font-semibold text-[color:var(--t1)]">{scenario.persona_name}</span>
+            </MetaChip>
+            {durationMin !== null ? (
+              <MetaChip>
+                <Clock className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+                ~{durationMin} min
+              </MetaChip>
+            ) : null}
+            {disc && DiscIcon ? (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                  disc.className,
+                )}
+              >
+                <DiscIcon className="size-3.5" aria-hidden />
+                {disc.label}
+              </span>
+            ) : null}
+          </div>
         </DialogHeader>
 
-        <div className="space-y-4 text-sm">
-          {scenario.description && (
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Summary</p>
-              <p className="mt-1 leading-relaxed text-[color:var(--t1)]">{scenario.description}</p>
-            </div>
-          )}
+        <div className="sn-scrollbar-none max-h-[min(52vh,440px)] space-y-5 overflow-y-auto px-6 py-5">
+          {scenario.description ? (
+            <SectionBlock label="Summary">
+              <p className="text-[14px] leading-relaxed text-[color:var(--t2)]">
+                {scenario.description}
+              </p>
+            </SectionBlock>
+          ) : null}
 
-          {scenario.situation_brief && (
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Situation</p>
-              <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[color:var(--t2)]">{scenario.situation_brief}</p>
-            </div>
-          )}
+          {scenario.situation_brief ? (
+            <SectionBlock label="Situation">
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[color:var(--t2)]">
+                {scenario.situation_brief}
+              </p>
+            </SectionBlock>
+          ) : null}
 
           {scenario.opening_line ? (
-            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Opening beat</p>
-              <p className="mt-1 text-sm italic leading-relaxed text-[color:var(--t1)]">&ldquo;{scenario.opening_line}&rdquo;</p>
-            </div>
+            <SectionBlock label="Opening beat">
+              <div className="relative rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3.5">
+                <div
+                  className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full bg-[color:var(--blue)]"
+                  aria-hidden
+                />
+                <p className="pl-3 text-[14px] italic leading-relaxed text-[color:var(--t1)]">
+                  &ldquo;{scenario.opening_line}&rdquo;
+                </p>
+              </div>
+            </SectionBlock>
           ) : (
-            <p className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3 py-2 text-xs text-[color:var(--t2)]">
+            <p className="rounded-[12px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-4 py-3 text-[12px] leading-relaxed text-[color:var(--t2)]">
               When you connect, Hatch plays this prospect — use your call direction settings on the practice hub when you start.
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[color:var(--t2)]">
-            <span>
-              <span className="font-semibold text-[color:var(--t1)]">Persona:</span> {scenario.persona_name}
-            </span>
-            {durationMin !== null && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" aria-hidden />~{durationMin} min
-              </span>
-            )}
-          </div>
-
-          {scenario.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {scenario.tags.slice(0, 8).map((t) => (
-                <span
-                  key={t}
-                  className="rounded-full border border-[color:var(--blue)] bg-transparent px-2 py-0.5 text-[10px] font-medium text-white"
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-          )}
+          {scenario.tags.length > 0 ? (
+            <SectionBlock label="Focus areas">
+              <div className="flex flex-wrap gap-1.5">
+                {scenario.tags.slice(0, 8).map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[11px] font-medium text-[color:var(--t2)]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </SectionBlock>
+          ) : null}
         </div>
 
-        <DialogFooter className="gap-2 border-[color:var(--line2)] bg-[color:var(--s2)] sm:gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={starting}>
-            Back
-          </Button>
-          <Button
+        <div className="flex flex-col-reverse gap-2 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
+          <button
             type="button"
-            onClick={() => onStart()}
+            onClick={() => onOpenChange(false)}
             disabled={starting}
-            className="min-w-[140px] bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+            className="inline-flex h-10 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)] disabled:opacity-50"
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            onClick={() => void onStart()}
+            disabled={starting}
+            className="inline-flex h-10 min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {starting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
                 Starting…
               </>
             ) : (
               'Start practice call'
             )}
-          </Button>
-        </DialogFooter>
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -1,26 +1,18 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
 import {
-  Activity,
   ArrowRight,
+  BarChart2,
   CheckCircle2,
-  Circle,
-  Layers3,
-  MessageSquare,
-  Radar,
+  GraduationCap,
   Target,
   TrendingUp,
   Users,
 } from 'lucide-react';
-import {
-  ENTERPRISE_SURFACE_PANEL,
-  ENTERPRISE_SURFACE_STATIC,
-} from '@/components/layout/enterprisePageChrome';
-import { AnalyticsDashboardPreview } from '@/components/analytics/AnalyticsDashboardPreview';
-import { AnalyticsPageQuickLinks } from '@/components/analytics/AnalyticsPageQuickLinks';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import {
   onboardingAssignCtaPhase,
   workspaceEmptyStateCopy,
@@ -28,25 +20,32 @@ import {
 } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
-const OVERVIEW_FEATURES = [
-  { icon: TrendingUp, title: 'Completion trends', detail: 'Course progress over time.' },
-  { icon: Users, title: 'Rep engagement', detail: 'Who is active, stuck, or idle.' },
-  { icon: Target, title: 'Bottleneck modules', detail: 'Where reps spend the most time.' },
-  { icon: Activity, title: 'Practice activity', detail: 'Sessions and skill scores.' },
-] as const;
+const WORKSPACE_CTA_CLASS =
+  '[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]';
 
-const SKILLS_FEATURES = [
-  { icon: Radar, title: 'Skill radar', detail: 'Eight voice dimensions at a glance.' },
-  { icon: Users, title: 'Rep profiles', detail: 'Strengths and gaps per rep.' },
-  { icon: Target, title: 'Coaching focus', detail: 'Team-wide priority areas.' },
-  { icon: MessageSquare, title: 'Session history', detail: 'Scored calls and trends.' },
-] as const;
+const GET_STARTED_BANNER = cn(
+  'rounded-2xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))]',
+  'px-6 py-6 sm:px-8 sm:py-7',
+);
 
-const TIMELINE_STEPS = [
-  'Assign a course',
-  'Reps complete a session',
-  'Data within 24h',
-] as const;
+function whyEmptyMessage(
+  hasTeam: boolean,
+  moduleCount: number,
+  totalEnrolled: number,
+  variant: 'overview' | 'skills',
+): string {
+  if (!hasTeam) {
+    return "You haven't added any teammates yet. Analytics appear once reps join your workspace and start practicing.";
+  }
+  if (totalEnrolled === 0) {
+    return moduleCount > 0
+      ? 'Your team is here, but no one is enrolled on a course yet. Assign a course to start tracking progress.'
+      : 'Your team is here, but no course is assigned yet. Create or assign one so reps can practice.';
+  }
+  return variant === 'skills'
+    ? "You're almost there — skill charts fill in after reps complete their first scored session, usually within 24 hours."
+    : "You're almost there — metrics appear after reps complete their first practice session, usually within 24 hours.";
+}
 
 type SetupStepStatus = 'done' | 'current' | 'pending';
 
@@ -54,68 +53,28 @@ type SetupStep = {
   id: string;
   title: string;
   detail: string;
-  timeline?: string;
-  href?: string;
+  href: string;
+  linkLabel: string;
   status: SetupStepStatus;
 };
 
-function SectionEyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">
-      {children}
-    </p>
-  );
-}
-
-function PanelSectionHeader({
-  eyebrow,
-  title,
-  description,
-  action,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex shrink-0 items-start justify-between gap-3">
-      <div className="min-w-0">
-        <SectionEyebrow>{eyebrow}</SectionEyebrow>
-        <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-          {title}
-        </h3>
-        <p className="mt-1.5 min-h-[2.5rem] max-w-[42ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
-          {description}
-        </p>
-      </div>
-      {action}
-    </div>
-  );
-}
-
 function resolveSetupSteps(
-  phase: WorkspaceOnboardingPhase | null,
   hasTeam: boolean,
   moduleCount: number,
   totalEnrolled = 0,
 ): SetupStep[] {
-  const rawPhase = phase ?? 'invite_team';
   const hasCourse = moduleCount > 0;
   const hasEnrollment = totalEnrolled > 0;
 
-  let inviteStatus: SetupStepStatus = hasTeam ? 'done' : 'current';
+  const inviteStatus: SetupStepStatus = hasTeam ? 'done' : 'current';
   let courseStatus: SetupStepStatus = 'pending';
   let practiceStatus: SetupStepStatus = 'pending';
-  const analyticsStatus: SetupStepStatus = 'pending';
 
   if (!hasTeam) {
     courseStatus = 'pending';
   } else if (hasEnrollment) {
     courseStatus = 'done';
     practiceStatus = 'current';
-  } else if (rawPhase === 'create_course' && !hasCourse) {
-    courseStatus = 'current';
   } else {
     courseStatus = 'current';
   }
@@ -123,65 +82,368 @@ function resolveSetupSteps(
   return [
     {
       id: 'invite',
-      title: 'Invite teammates',
-      detail: 'Add reps and managers to your workspace.',
-      timeline: 'Day 1',
+      title: 'Invite your team',
+      detail: 'Add reps and managers so they can join your workspace and appear in analytics.',
       href: '/team/invite',
+      linkLabel: 'Invite team',
       status: inviteStatus,
     },
     {
       id: 'course',
-      title: hasCourse ? 'Assign a course' : 'Create & assign a course',
-      detail: hasCourse
-        ? 'Enroll your team from Library.'
-        : 'Build a lesson from Company DNA, then assign it.',
-      timeline: 'Day 1–2',
-      href: hasCourse ? '/library?tab=courses' : '/library/create',
+      title: hasCourse ? 'Assign a course' : 'Create and assign a course',
+      detail: 'Build from Company DNA or pick from the Library, then enroll reps on a course.',
+      href: hasCourse ? '/library?tab=courses' : '/library/create?cohort=new_hire&from=analytics',
+      linkLabel: hasCourse ? 'Assign course' : 'Create course',
       status: courseStatus,
     },
     {
       id: 'practice',
-      title: 'Reps complete a session',
-      detail: 'One practice simulation or module completion.',
-      timeline: 'Day 2–3',
+      title: 'Reps complete a practice session',
+      detail: 'Scores and progress appear within 24 hours of the first completed session.',
+      href: '/team',
+      linkLabel: 'View team',
       status: practiceStatus,
-    },
-    {
-      id: 'analytics',
-      title: 'Analytics populate',
-      detail: 'Charts and scores usually appear within 24 hours.',
-      timeline: 'Within 24h',
-      status: analyticsStatus,
     },
   ];
 }
 
-function StepStatusIcon({ status }: { status: SetupStepStatus }) {
-  if (status === 'done') {
-    return (
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s3))]">
-        <CheckCircle2 className="size-3.5 text-[color:var(--g)]" aria-hidden />
-      </span>
-    );
-  }
-  if (status === 'current') {
-    return (
-      <span
-        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]/12 ring-2 ring-[color:var(--blue)]/30"
-        aria-hidden
-      >
-        <span className="size-2 rounded-full bg-[color:var(--blue)]" />
-      </span>
-    );
-  }
+function SetupStepIndicator({
+  step,
+  index,
+}: {
+  step: SetupStep;
+  index: number;
+}) {
   return (
-    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
-      <Circle className="size-3.5 text-[color:var(--t3)]" aria-hidden />
-    </span>
+    <div
+      className={cn(
+        'flex size-8 shrink-0 items-center justify-center rounded-full border',
+        step.status === 'done' &&
+          'border-[color:color-mix(in_oklab,var(--g)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s3))]',
+        step.status === 'current' &&
+          'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))]',
+        step.status === 'pending' &&
+          'border-[color:var(--line2)] bg-[color:var(--s3)]',
+      )}
+    >
+      {step.status === 'done' ? (
+        <CheckCircle2 className="size-4 text-[color:var(--g)]" aria-hidden />
+      ) : (
+        <span
+          className={cn(
+            'text-[12px] font-semibold',
+            step.status === 'current' ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
+          )}
+        >
+          {index + 1}
+        </span>
+      )}
+    </div>
   );
 }
 
-type AnalyticsEmptyStateProps = {
+function SetupChecklist({
+  hasTeam,
+  moduleCount,
+  totalEnrolled,
+}: {
+  hasTeam: boolean;
+  moduleCount: number;
+  totalEnrolled: number;
+}) {
+  const steps = resolveSetupSteps(hasTeam, moduleCount, totalEnrolled);
+  const doneCount = steps.filter((s) => s.status === 'done').length;
+  const allDone = doneCount === steps.length;
+  const progressLabel = allDone
+    ? 'All set'
+    : `Step ${doneCount + 1} of ${steps.length}`;
+
+  return (
+    <section aria-label="Setup checklist" className="min-w-0">
+      <div className="mb-3">
+        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+          Before data appears
+        </p>
+        <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+          Setup checklist
+        </h3>
+        <p className="mt-2 max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
+          Complete these steps in order. Each link takes you to the right place in the product.
+        </p>
+      </div>
+
+      <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
+        <div className="flex items-center justify-between gap-3 border-b border-[color:var(--line2)] px-4 py-3 sm:px-5">
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">Your progress</p>
+          <span
+            className={cn(
+              'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+              allDone
+                ? 'bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s2))] text-[color:var(--g)]'
+                : 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--blue)]',
+            )}
+          >
+            {progressLabel}
+          </span>
+        </div>
+
+        <ol className="divide-y divide-[color:var(--line2)]">
+          {steps.map((step, index) => (
+            <li key={step.id} className="flex items-start gap-3 px-4 py-4 sm:px-5">
+              <SetupStepIndicator step={step} index={index} />
+              <div className="min-w-0 flex-1 pt-0.5">
+                <p
+                  className={cn(
+                    'text-[13px] font-semibold leading-snug',
+                    step.status === 'done' &&
+                      'text-[color:var(--t2)] line-through decoration-[color:var(--line2)]',
+                    step.status === 'current' && 'text-[color:var(--t1)]',
+                    step.status === 'pending' && 'text-[color:var(--t2)]',
+                  )}
+                >
+                  {step.title}
+                </p>
+                <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  {step.detail}
+                </p>
+                <Link
+                  href={step.href}
+                  className={cn(
+                    'mt-2 inline-flex items-center gap-1 text-[12px] font-semibold transition-colors',
+                    step.status === 'current'
+                      ? 'text-[color:var(--blue)] hover:underline'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {step.linkLabel}
+                  <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function PreviewKpiTile({
+  label,
+  icon: Icon,
+  iconShell,
+  ghostValue,
+}: {
+  label: string;
+  icon: LucideIcon;
+  iconShell: string;
+  ghostValue: string;
+}) {
+  return (
+    <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-medium leading-snug text-[color:var(--t2)]">{label}</p>
+        <div
+          className={cn(
+            'flex size-7 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
+            iconShell,
+          )}
+        >
+          <Icon className="size-3.5" strokeWidth={2} aria-hidden />
+        </div>
+      </div>
+      <p className="mt-2.5 text-[22px] font-semibold tabular-nums tracking-tight text-[color:color-mix(in_oklab,var(--t1)_30%,var(--t3))]">
+        {ghostValue}
+      </p>
+      <div className="mt-2.5 h-1 w-14 rounded-full bg-[color:var(--line2)]" />
+    </div>
+  );
+}
+
+function OverviewPreviewMock() {
+  const heatmapOpacities = [
+    0.12, 0.22, 0.38, 0.18, 0.28, 0.45, 0.15, 0.32,
+    0.2, 0.35, 0.5, 0.25, 0.4, 0.16, 0.3, 0.42,
+    0.14, 0.26, 0.36, 0.22, 0.48, 0.18, 0.34, 0.28,
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <PreviewKpiTile
+          label="Enrolled reps"
+          icon={Users}
+          iconShell="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          ghostValue="12"
+        />
+        <PreviewKpiTile
+          label="Avg completion"
+          icon={TrendingUp}
+          iconShell="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          ghostValue="68%"
+        />
+        <PreviewKpiTile
+          label="Sessions"
+          icon={BarChart2}
+          iconShell="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+          ghostValue="47"
+        />
+        <PreviewKpiTile
+          label="Graduated"
+          icon={GraduationCap}
+          iconShell="bg-yellow-500/10 text-yellow-200 ring-yellow-400/35"
+          ghostValue="5"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 shadow-[0_2px_10px_rgba(0,0,0,0.14)]">
+          <p className="text-[12px] font-medium text-[color:var(--t2)]">Completion trend</p>
+          <svg viewBox="0 0 240 72" className="mt-3 h-[72px] w-full" aria-hidden>
+            <defs>
+              <linearGradient id="analytics-preview-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--blue)" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="var(--blue)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M4,52 L44,46 L84,40 L124,30 L164,34 L204,22 L236,26 L236,72 L4,72 Z"
+              fill="url(#analytics-preview-fill)"
+            />
+            <polyline
+              fill="none"
+              stroke="var(--blue)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points="4,52 44,46 84,40 124,30 164,34 204,22 236,26"
+            />
+          </svg>
+        </div>
+
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 shadow-[0_2px_10px_rgba(0,0,0,0.14)]">
+          <p className="text-[12px] font-medium text-[color:var(--t2)]">Progress heatmap</p>
+          <div className="mt-3 grid grid-cols-8 gap-1">
+            {heatmapOpacities.map((opacity, i) => (
+              <div
+                key={i}
+                className="aspect-square rounded-[4px] bg-[color:var(--blue)]"
+                style={{ opacity }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SkillsPreviewMock() {
+  const reps = [
+    { name: 'Alex M.', initials: 'AM', score: 72 },
+    { name: 'Jordan K.', initials: 'JK', score: 58 },
+    { name: 'Sam R.', initials: 'SR', score: 81 },
+    { name: 'Taylor L.', initials: 'TL', score: 45 },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <PreviewKpiTile
+          label="Team avg skill"
+          icon={BarChart2}
+          iconShell="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          ghostValue="64"
+        />
+        <PreviewKpiTile
+          label="Reps tracked"
+          icon={Users}
+          iconShell="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          ghostValue="8"
+        />
+        <PreviewKpiTile
+          label="Strongest"
+          icon={TrendingUp}
+          iconShell="bg-emerald-500/10 text-emerald-400 ring-emerald-500/25"
+          ghostValue="Tone"
+        />
+        <PreviewKpiTile
+          label="Coaching focus"
+          icon={Target}
+          iconShell="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+          ghostValue="Pacing"
+        />
+      </div>
+
+      <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 shadow-[0_2px_10px_rgba(0,0,0,0.14)]">
+        <p className="text-[12px] font-medium text-[color:var(--t2)]">Rep skill scores</p>
+        <ul className="mt-3 space-y-3">
+          {reps.map((rep) => (
+            <li key={rep.name} className="flex items-center gap-3">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[10px] font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
+                {rep.initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="truncate text-[12px] font-medium text-[color:color-mix(in_oklab,var(--t1)_35%,var(--t3))]">
+                    {rep.name}
+                  </span>
+                  <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[color:color-mix(in_oklab,var(--t1)_30%,var(--t3))]">
+                    {rep.score}
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[color:var(--line2)]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[color:color-mix(in_oklab,var(--blue)_55%,var(--line2))] to-[color:var(--blue)]"
+                    style={{ width: `${rep.score}%` }}
+                  />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function AnalyticsPreviewSection({ variant }: { variant: 'overview' | 'skills' }) {
+  const PreviewIcon = variant === 'skills' ? Target : BarChart2;
+
+  return (
+    <section aria-label="Analytics preview" className="min-w-0 mt-6 pt-2">
+      <div className="mb-4 flex items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))]">
+          <PreviewIcon className="size-4 text-[color:var(--blue)]" aria-hidden />
+        </span>
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            Preview
+          </p>
+          <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+            {variant === 'skills' ? 'What team skill analytics looks like' : 'What your dashboard will look like'}
+          </h3>
+          <p className="mt-1 text-[12px] text-[color:var(--t3)]">
+            Sample layout — your real numbers replace this automatically.
+          </p>
+        </div>
+      </div>
+
+      <div
+        className="relative overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 shadow-[0_2px_14px_rgba(0,0,0,0.2)] sm:p-5"
+        aria-hidden
+      >
+        <span className="absolute right-4 top-4 z-[1] rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+          Sample
+        </span>
+        <div className="pointer-events-none select-none pt-1">
+          {variant === 'skills' ? <SkillsPreviewMock /> : <OverviewPreviewMock />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export type AnalyticsEmptyStateProps = {
   phase: WorkspaceOnboardingPhase | null;
   onboardingReady: boolean;
   hasTeam: boolean;
@@ -212,189 +474,41 @@ export function AnalyticsEmptyState({
             'This dashboard fills in once reps are invited, enrolled on a course, and complete practice sessions.',
         };
 
-  const heading = title || defaultCopy.title || 'No analytics data yet';
+  const heading = title || defaultCopy.title || workspaceCopy.firstRun.title;
   const body =
-    description ||
-    defaultCopy.description ||
-    'Invite reps, assign training, and check back after their first session.';
-
-  const setupSteps = resolveSetupSteps(phase, hasTeam, moduleCount, totalEnrolled);
-  const features = variant === 'skills' ? SKILLS_FEATURES : OVERVIEW_FEATURES;
-  const previewTitle = variant === 'skills' ? 'Team skill analytics' : 'Team analytics';
+    description || whyEmptyMessage(hasTeam, moduleCount, totalEnrolled, variant);
 
   return (
-    <div className="page-enter flex flex-col gap-6 lg:gap-8">
-      <section
-        aria-label="Get started"
-        className="rounded-2xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-6 py-6 sm:px-8 sm:py-7"
-      >
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-              Get started
-            </p>
-            <h2 className="mt-2 text-[clamp(1.2rem,2.4vw,1.55rem)] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
-              {heading}
-            </h2>
-            <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">{body}</p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <WorkspaceOnboardingEmptyActions
-                phase={phase}
-                loading={!onboardingReady}
-                variant="repProgress"
-                assignHref="/library?tab=courses"
-                className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"
-              />
-              <Link
-                href="/library"
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[9px] border border-[color:var(--line2)]',
-                  'bg-[color:var(--s3)] px-3.5 py-2 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]',
-                )}
-              >
-                <Layers3 className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-                Browse Library
-              </Link>
-            </div>
-          </div>
-
-          <div className="w-full shrink-0 lg:max-w-[340px]">
-            <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">
-              Typical timeline
-            </p>
-            <ol className="mt-3 space-y-2">
-              {TIMELINE_STEPS.map((step, index) => (
-                <li
-                  key={step}
-                  className="flex items-center gap-3 rounded-[10px] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s3))] px-3 py-2.5"
-                >
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]/15 text-[11px] font-bold tabular-nums text-[color:var(--blue)]">
-                    {index + 1}
-                  </span>
-                  <span className="text-[12px] font-medium text-[color:var(--t1)]">{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-12 xl:gap-8">
-        <section
-          aria-label="Setup checklist"
-          className={cn(
-            ENTERPRISE_SURFACE_PANEL,
-            'flex min-h-[420px] flex-col xl:col-span-5 px-5 py-5 sm:px-6',
-          )}
-        >
-          <PanelSectionHeader
-            eyebrow="Setup"
-            title="Checklist"
-            description="Complete these steps to unlock live data on this page."
-          />
-
-          <ol className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)]">
-            {setupSteps.map((step, index) => (
-              <li
-                key={step.id}
-                className={cn(
-                  'flex flex-1 items-center gap-3 px-4 py-3',
-                  index > 0 && 'border-t border-[color:var(--line2)]',
-                  step.status === 'current' &&
-                    'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]',
-                )}
-              >
-                <StepStatusIcon status={step.status} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p
-                      className={cn(
-                        'text-[13px] font-semibold leading-snug',
-                        step.status === 'pending' ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]',
-                      )}
-                    >
-                      {step.title}
-                    </p>
-                    {step.timeline ? (
-                      <span className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-[color:var(--t3)]">
-                        {step.timeline}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{step.detail}</p>
-                </div>
-                {step.href && step.status !== 'done' ? (
-                  <Link
-                    href={step.href}
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-[11px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
-                  >
-                    Open
-                    <ArrowRight className="size-3" aria-hidden />
-                  </Link>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section
-          aria-label="Sample analytics preview"
-          className={cn(
-            ENTERPRISE_SURFACE_PANEL,
-            'flex min-h-[420px] min-w-0 flex-col xl:col-span-7 px-5 py-5 sm:px-6',
-          )}
-        >
-          <PanelSectionHeader
-            eyebrow="Preview"
-            title={previewTitle}
-            description="Same charts and layout as the live page — shown here with sample data."
-            action={
-              <span className="hidden shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-[color:var(--t3)] sm:inline-flex">
-                Sample
-              </span>
-            }
-          />
-
-          <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-3 sm:p-4">
-            <AnalyticsDashboardPreview variant={variant} fillHeight />
-          </div>
-        </section>
-      </div>
-
-      <section aria-label="What analytics will show" className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-5 sm:px-6')}>
-        <SectionEyebrow>When you&apos;re live</SectionEyebrow>
-        <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-          What you&apos;ll see here
-        </h3>
-        <p className="mt-1.5 mb-4 max-w-[58ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
-          Once reps are enrolled and practicing, this page fills with real metrics and trends.
+    <div className="page-enter flex flex-col gap-[14px]">
+      <section aria-label="Get started" className={GET_STARTED_BANNER}>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          Get started
         </p>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {features.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className={cn(ENTERPRISE_SURFACE_STATIC, 'bg-[color:var(--s1)] px-4 py-3.5')}
-              >
-                <div className="flex items-start gap-2.5">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
-                    <Icon className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{item.title}</p>
-                    <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{item.detail}</p>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <h2 className="mt-2 text-[clamp(1.25rem,2.5vw,1.5rem)] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+          {heading}
+        </h2>
+        <p className="mt-2 max-w-[48ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+          {body}
+        </p>
+        <div className="mt-5">
+          <WorkspaceOnboardingEmptyActions
+            phase={phase}
+            loading={!onboardingReady}
+            variant="repProgress"
+            assignHref="/library?tab=courses"
+            createCourseHref="/library/create?cohort=new_hire&from=workspace"
+            className={WORKSPACE_CTA_CLASS}
+          />
         </div>
       </section>
 
-      <AnalyticsPageQuickLinks variant={variant} />
+      <AnalyticsPreviewSection variant={variant} />
+
+      <SetupChecklist
+        hasTeam={hasTeam}
+        moduleCount={moduleCount}
+        totalEnrolled={totalEnrolled}
+      />
     </div>
   );
 }

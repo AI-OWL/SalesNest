@@ -15,7 +15,7 @@ import { PricingPlansContent } from '@/components/billing/PricingPlansContent';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { api } from '@/lib/api/authFetch';
 import { looksLikeEmail } from '@/lib/utils/display';
-import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
+import { SettingsTeamInvitesSection } from '@/components/settings/SettingsTeamInvitesSection';
 import { NOTIFICATION_PREFS_UPDATED_EVENT } from '@/lib/notifications/inboxEvents';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -855,9 +855,9 @@ export function SettingsSectionView({
       return (
         <SectionLayout
           title="Team & invites"
-          description="Invite reps and managers, track pending invites, and see who is on your roster."
+          description="Invite teammates and see who is on your roster."
         >
-          <TeamInvitesWorkspace showHeader={false} embedded />
+          <SettingsTeamInvitesSection />
         </SectionLayout>
       );
     case "pricing":       return <PricingPlansContent />;

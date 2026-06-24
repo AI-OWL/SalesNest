@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import type { LibraryCourse } from '@/types/module'
-import { isLibraryCourseDeletable } from '@/components/library/libraryCourseSearch'
+import {
+  friendlyHatchCourseDeleteError,
+  isLibraryCourseDeletable,
+  isValidHatchCourseId,
+} from '@/components/library/libraryCourseSearch'
+import { invalidateLibraryCoursesListCache } from '@/lib/library/hatchCoursesForLibrary'
 
 type BulkDeleteCoursesModalProps = {
   courses: LibraryCourse[]
@@ -31,19 +36,43 @@ export function BulkDeleteCoursesModal({ courses, onClose, onConfirmed }: BulkDe
     setLoading(true)
     setError(null)
     const removed: string[] = []
+    const failures: string[] = []
+
     try {
       for (const c of deletable) {
+        const id = c.id.trim()
+        if (!isValidHatchCourseId(id)) {
+          failures.push(`${c.title || 'Course'}: invalid course id`)
+          continue
+        }
+
         const res = await authFetch<{ message?: string }>(
-          `/api/library/courses/${encodeURIComponent(c.id)}`,
+          `/api/hatch/courses/${encodeURIComponent(id)}`,
           { method: 'DELETE' },
         )
         if (res.error) {
-          setError(res.error)
-          break
+          failures.push(
+            `${c.title || 'Course'}: ${friendlyHatchCourseDeleteError(res.error, res.status)}`,
+          )
+          continue
         }
-        removed.push(c.id)
+        removed.push(id)
       }
-      if (removed.length > 0) onConfirmed(removed)
+
+      if (removed.length > 0) {
+        invalidateLibraryCoursesListCache()
+        onConfirmed(removed)
+      }
+
+      if (failures.length > 0) {
+        const headline =
+          removed.length > 0
+            ? `Deleted ${removed.length} course${removed.length === 1 ? '' : 's'}, but ${failures.length} failed.`
+            : failures.length === 1
+              ? failures[0]!
+              : `${failures.length} courses could not be deleted.`
+        setError(failures.length === 1 && removed.length === 0 ? failures[0]! : headline)
+      }
     } finally {
       setLoading(false)
     }

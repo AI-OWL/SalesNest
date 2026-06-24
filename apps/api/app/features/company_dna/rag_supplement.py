@@ -45,10 +45,7 @@ async def fetch_rag_context_for_course(
         body = "\n\n".join(lines)
         if not body.strip():
             return ""
-        return (
-            "--- RAG RETRIEVED CONTEXT (uploaded onboarding documents) ---\n"
-            + body[:18_000]
-        )
+        return "--- RAG RETRIEVED CONTEXT (uploaded onboarding documents) ---\n" + body[:18_000]
     except Exception as exc:
         logger.warning("library course RAG supplement skipped: %s", exc)
         return ""

@@ -159,7 +159,7 @@ export function ProfileStrengthGapPanel({
       <div
         id="company-dna-fill-gaps"
         className={cn(
-          'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4',
+          'scroll-mt-24 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4',
           className,
         )}
       >
@@ -172,7 +172,7 @@ export function ProfileStrengthGapPanel({
   return (
     <div
       id="company-dna-fill-gaps"
-      className={cn('rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4', className)}
+      className={cn('scroll-mt-24 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4', className)}
       aria-label="What to add next"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

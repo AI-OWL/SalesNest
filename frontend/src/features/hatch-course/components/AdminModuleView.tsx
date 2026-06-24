@@ -209,7 +209,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     return () => {
       cancelled = true;
     };
-  }, [moduleId, courseId, course?.id, course?.updated_at, fetchModule]);
+  }, [moduleId, courseId, course, fetchModule]);
 
   useLayoutEffect(() => {
     const el = titleRef.current;

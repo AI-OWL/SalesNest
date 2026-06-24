@@ -10,8 +10,8 @@ from uuid import UUID
 from sqlalchemy import or_
 from starlette.concurrency import run_in_threadpool
 
-from app.database import get_db_session
 from app.bootstrap_paths import ensure_hatch_importable
+from app.database import get_db_session
 from app.features.company_dna.job_errors import humanize_library_course_job_error
 from app.features.company_dna.library_course_gen import generate_library_course_outline
 from app.features.company_dna.library_course_hatch_persist import (

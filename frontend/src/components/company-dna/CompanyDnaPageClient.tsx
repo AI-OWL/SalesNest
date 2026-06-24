@@ -28,6 +28,7 @@ import {
   companyDnaWorkspaceQueryOptions,
 } from '@/lib/companyDnaQuery'
 import { fetchRefreshDnaFromCrmStatus, postRefreshDnaFromCrm } from '@/lib/api/companyDna'
+import { DNA_ACTION_QUERY_KEY, DNA_FOCUS_QUERY_KEY } from '@/lib/companyDna/dnaGuidance'
 import type {
   CompanyDnaWire,
   HealthScores,
@@ -810,6 +811,27 @@ export function CompanyDnaPageClient() {
     }
   }, [searchParams, completeWorkspaceOAuth, pushToast, router])
 
+  const handledSourceAction = useRef<string | null>(null)
+
+  useEffect(() => {
+    const action = searchParams.get(DNA_ACTION_QUERY_KEY)
+    if (action !== 'add_source') {
+      handledSourceAction.current = null
+      return
+    }
+    if (handledSourceAction.current === action) return
+    handledSourceAction.current = action
+
+    setAddTab('url')
+    setAddOpen(true)
+
+    const qs = new URLSearchParams(searchParams.toString())
+    qs.delete(DNA_ACTION_QUERY_KEY)
+    const hash = typeof window !== 'undefined' ? window.location.hash : ''
+    const nextQs = qs.toString()
+    router.replace(`${pathname}${nextQs ? `?${nextQs}` : ''}${hash}`, { scroll: false })
+  }, [pathname, router, searchParams])
+
   const { data: dna, isPending, isError, error } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),
     placeholderData: (p) => p,
@@ -902,9 +924,9 @@ export function CompanyDnaPageClient() {
     if (!el) return
     const t = window.setTimeout(() => {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 120)
+    }, searchParams.get(DNA_FOCUS_QUERY_KEY) ? 280 : 120)
     return () => window.clearTimeout(t)
-  }, [dna])
+  }, [dna, searchParams])
 
   useEffect(() => {
     if (searchParams.get('dna_ready') !== '1' || !dna) return

@@ -12,6 +12,7 @@
  */
 
 import { useState, useCallback, useEffect, useRef, useMemo, startTransition, type ReactNode } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   BookOpen,
   Building2,
@@ -65,6 +66,7 @@ import {
   mergeStepValuesForDisplay,
 } from '@/components/company-dna/dnaCrmStepOverlay'
 import type { CompanyDnaWire, ProfileStrengthDimension } from '@/types/companyDna'
+import { DNA_FOCUS_QUERY_KEY, isProfileStrengthDimension } from '@/lib/companyDna/dnaGuidance'
 
 function formatDnaLastUpdated(iso: string | null | undefined): string {
   if (!iso) return 'Not saved yet'
@@ -1708,6 +1710,10 @@ export function DnaOnboardingSteps({
   const [openStep, setOpenStep] = useState<StepDef | null>(null)
   const [guidedOpen, setGuidedOpen] = useState(false)
   const [guidedFocus, setGuidedFocus] = useState<ProfileStrengthDimension | null>(null)
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname() ?? '/companydna'
+  const handledFocusParam = useRef<string | null>(null)
 
   const strengthGaps = useMemo(
     () => (dna ? buildProfileStrengthGaps(dna) : null),
@@ -1731,6 +1737,29 @@ export function DnaOnboardingSteps({
     onRegisterGuidedOpen(openGuided)
     return () => onRegisterGuidedOpen(null)
   }, [onRegisterGuidedOpen, openGuided])
+
+  useEffect(() => {
+    if (!dna) return
+    const focus = searchParams.get(DNA_FOCUS_QUERY_KEY)
+    if (!focus || !isProfileStrengthDimension(focus)) {
+      handledFocusParam.current = null
+      return
+    }
+    if (handledFocusParam.current === focus) return
+
+    handledFocusParam.current = focus
+    const hash = typeof window !== 'undefined' ? window.location.hash : ''
+    const t = window.setTimeout(() => {
+      const el = document.getElementById('company-dna-fill-gaps')
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      openGuided(focus)
+      const qs = new URLSearchParams(searchParams.toString())
+      qs.delete(DNA_FOCUS_QUERY_KEY)
+      const nextQs = qs.toString()
+      router.replace(`${pathname}${nextQs ? `?${nextQs}` : ''}${hash}`, { scroll: false })
+    }, 160)
+    return () => window.clearTimeout(t)
+  }, [dna, openGuided, pathname, router, searchParams])
 
   useEffect(() => {
     if (openStep) return

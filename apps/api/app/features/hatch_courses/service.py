@@ -14,12 +14,12 @@ from sqlalchemy.orm import joinedload, selectinload
 from app.database import get_db_session
 from app.features.hatch_courses.course_title_key import course_title_match_key
 from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
-from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
+from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_module_snapshots import HatchModuleSnapshot
 from app.models.hatch_modules import HatchModule
@@ -49,9 +49,7 @@ class HatchCourseService:
             reused = False
 
             if idempotent:
-                existing = self._find_draft_course_by_title_key(
-                    db, organization_id, resolved_title
-                )
+                existing = self._find_draft_course_by_title_key(db, organization_id, resolved_title)
                 if existing:
                     reused = True
                     course = self._reuse_draft_course(

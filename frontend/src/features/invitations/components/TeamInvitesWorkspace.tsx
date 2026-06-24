@@ -22,7 +22,7 @@ import { useInvitationsStore } from '@/store/invitationsStore';
 import { InviteEmailForm } from '@/features/invitations/components/InviteEmailForm';
 import { invitationDisplayStatus, isInvitationPending } from '@/features/invitations/api';
 import { getTeamMembers, type TeamMember } from '@/features/settings/api';
-import { isRepRole } from '@/features/team/teamMemberUtils';
+import { formatRoleLabel, isRepRole } from '@/features/team/teamMemberUtils';
 import { cn } from '@/lib/utils';
 
 const ROSTER_PAGE_SIZE = 8;
@@ -42,16 +42,7 @@ interface TeamInvitesWorkspaceProps {
   embedded?: boolean;
 }
 
-function roleLabel(role: string): string {
-  const map: Record<string, string> = {
-    salesrep: 'Rep',
-    rep: 'Rep',
-    manager: 'Manager',
-    admin: 'Admin',
-    owner: 'Owner',
-  };
-  return map[role] ?? role;
-}
+const roleLabel = formatRoleLabel;
 
 function memberInitials(name: string): string {
   const parts = name.trim().split(/\s+/).slice(0, 2);

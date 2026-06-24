@@ -11,6 +11,7 @@ import {
   DatabaseZap,
   FileText,
   Globe,
+  Info,
   Layers,
   Link2,
   MessageSquare,
@@ -1036,6 +1037,14 @@ export function CompanyDnaPageClient() {
             onClick={() => openMetricDrawer('documents')}
           />
         </section>
+
+        <p className="mt-2.5 flex items-start gap-1.5 text-[12px] leading-snug text-[color:var(--t3)]">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden="true" />
+          <span>
+            Profile strength reflects your answered questions. Adding sources helps the AI generate
+            more accurate training content.
+          </span>
+        </p>
 
         <DnaOnboardingSteps
           profile={profile as Record<string, unknown> | null | undefined}

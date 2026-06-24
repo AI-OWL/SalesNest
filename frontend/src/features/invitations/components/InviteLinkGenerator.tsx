@@ -12,7 +12,6 @@ interface InviteLinkGeneratorProps {
     role: string;
     max_uses?: number | null;
     expires_in_days?: number | null;
-    hatch_required: boolean;
   }) => Promise<InviteLinkResponse | null>;
   sending: boolean;
   disabled?: boolean;
@@ -22,7 +21,6 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
   const [role, setRole] = useState('salesrep');
   const [maxUses, setMaxUses] = useState('');
   const [expiresInDays, setExpiresInDays] = useState('');
-  const [hatchRequired, setHatchRequired] = useState(false);
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -31,7 +29,6 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
       role,
       max_uses: maxUses ? parseInt(maxUses) : null,
       expires_in_days: expiresInDays ? parseInt(expiresInDays) : null,
-      hatch_required: hatchRequired,
     });
     if (result) {
       setGeneratedUrl(result.url);
@@ -47,7 +44,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-4 md:items-end">
+      <div className="grid gap-4 md:grid-cols-3 md:items-end">
         <div className="space-y-2">
           <Label>Role</Label>
           <select
@@ -85,20 +82,6 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             min={1}
             className="h-10 w-full"
           />
-        </div>
-
-        <div className="flex items-center gap-2 pb-2">
-          <input
-            type="checkbox"
-            id="hatch-required-link"
-            checked={hatchRequired}
-            onChange={(e) => setHatchRequired(e.target.checked)}
-            disabled={disabled || sending}
-            className="h-4 w-4 rounded border-border accent-emerald-600 dark:accent-emerald-500"
-          />
-          <Label htmlFor="hatch-required-link" className="text-sm">
-            Require Hatch
-          </Label>
         </div>
       </div>
 

@@ -77,7 +77,7 @@ export function getCourseOverviewCoach(input: {
       title: 'Fill empty modules first',
       summary: `${noContent} module${noContent === 1 ? '' : 's'} still ${noContent === 1 ? 'has' : 'have'} no generated screens — learners will hit dead ends.`,
       bullets: [
-        'Use Generate on each row or Generate all empty modules, then open each module to polish copy.',
+        'Use Generate on each row or Fill all modules to generate AI lesson content, then open each module to polish copy.',
       ],
     };
   }

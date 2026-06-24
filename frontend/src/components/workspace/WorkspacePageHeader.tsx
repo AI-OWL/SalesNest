@@ -11,6 +11,8 @@ export type WorkspacePageHeaderProps = {
   industryLine?: string | null;
   dateRange: AnalyticsDateRange;
   onDateRangeChange: (range: AnalyticsDateRange) => void;
+  /** When false, hides the date range filter (e.g. all KPIs are zero). */
+  showDateRange?: boolean;
 };
 
 export function WorkspacePageHeader({
@@ -21,6 +23,7 @@ export function WorkspacePageHeader({
   industryLine,
   dateRange,
   onDateRangeChange,
+  showDateRange = true,
 }: WorkspacePageHeaderProps) {
   return (
     <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -39,14 +42,16 @@ export function WorkspacePageHeader({
           ) : null}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <AnalyticsDateRangeControl
-          value={dateRange}
-          onChange={onDateRangeChange}
-          ariaLabel="Dashboard time range"
-          className="shrink-0"
-        />
-      </div>
+      {showDateRange ? (
+        <div className="flex shrink-0 items-center gap-2">
+          <AnalyticsDateRangeControl
+            value={dateRange}
+            onChange={onDateRangeChange}
+            ariaLabel="Dashboard time range"
+            className="shrink-0"
+          />
+        </div>
+      ) : null}
     </header>
   );
 }

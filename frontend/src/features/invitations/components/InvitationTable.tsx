@@ -3,16 +3,14 @@
 import { Button } from '@/components/ui/button';
 import { XCircle } from 'lucide-react';
 import type { InvitationResponse } from '@/features/invitations/api';
+import { formatRoleLabel } from '@/features/team/teamMemberUtils';
 
 interface InvitationTableProps {
   invitations: InvitationResponse[];
   onRevoke: (id: string) => void;
 }
 
-function roleLabel(role: string): string {
-  if (role === 'salesrep' || role === 'rep') return 'Sales Rep';
-  return role.charAt(0).toUpperCase() + role.slice(1);
-}
+const roleLabel = formatRoleLabel;
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {

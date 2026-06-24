@@ -15,12 +15,12 @@ import { useAuthStore } from '@/store/authStore';
 
 function rowClasses(active: boolean, opts?: { destructive?: boolean }) {
   return cn(
-    'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left',
+    'flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-medium transition-colors',
     opts?.destructive
-      ? 'text-destructive hover:bg-destructive/10'
+      ? 'text-[color:var(--r)] hover:bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))]'
       : active
-        ? 'bg-muted text-foreground'
-        : 'text-muted-foreground hover:bg-muted/80 hover:text-foreground'
+        ? 'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] text-[color:var(--blue)]'
+        : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
   );
 }
 
@@ -100,79 +100,78 @@ export function SettingsMenuPanel({
   );
 
   return (
-    <div className={cn('flex flex-col min-h-0 max-h-full flex-1', className)}>
-      <div className="flex shrink-0 items-center gap-1 border-b border-border px-1 py-1.5">
+    <div className={cn('flex min-h-0 max-h-full flex-1 flex-col', className)}>
+      <div className="flex shrink-0 items-center gap-1 border-b border-[color:var(--line2)] px-1 py-1.5">
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+          className="size-9 shrink-0 text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           onClick={leaveSettings}
           aria-label="Back to app"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="size-4" />
         </Button>
-        <h2 className="min-w-0 flex-1 pr-2 text-base font-bold tracking-tight text-foreground">
+        <h2 className="min-w-0 flex-1 pr-2 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           Settings
         </h2>
       </div>
 
-      <nav className="flex-1 min-h-0 overflow-y-auto px-1.5 pb-2">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-1.5 py-2">
         {filteredSections.map((section, si) => (
-            <div key={si}>
-              {si > 0 && <div className="my-1.5 h-px bg-border" role="separator" />}
-              <div className="space-y-0.5">
-                {section.rows.map((row, ri) => {
-                  const key =
-                    row.kind === 'tab'
-                      ? `${si}-${ri}-tab-${row.id}`
-                      : `${si}-${ri}-link-${row.href}`;
+          <div key={si}>
+            {si > 0 ? <div className="my-2 h-px bg-[color:var(--line2)]" role="separator" /> : null}
+            <div className="space-y-0.5">
+              {section.rows.map((row, ri) => {
+                const key =
+                  row.kind === 'tab'
+                    ? `${si}-${ri}-tab-${row.id}`
+                    : `${si}-${ri}-link-${row.href}`;
 
-                  if (row.kind === 'tab') {
-                    const isActive = activeTab !== null && activeTab === row.id;
-                    const showBadge = row.badge && !visitedTabs.has(row.id);
+                if (row.kind === 'tab') {
+                  const isActive = activeTab !== null && activeTab === row.id;
+                  const showBadge = row.badge && !visitedTabs.has(row.id);
 
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => handleTab(row.id)}
-                        className={rowClasses(isActive)}
-                      >
-                        <row.icon className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
-                        <span className="flex-1 truncate text-left">{row.label}</span>
-                        {showBadge && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground uppercase tracking-wide shrink-0">
-                            {row.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  }
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => handleTab(row.id)}
+                      className={rowClasses(isActive)}
+                    >
+                      <row.icon className="size-4 shrink-0 opacity-80" aria-hidden />
+                      <span className="flex-1 truncate text-left">{row.label}</span>
+                      {showBadge ? (
+                        <span className="shrink-0 rounded-full bg-[color:var(--blue)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                          {row.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                }
 
-                  if (row.kind === 'link') {
-                    return (
-                      <Link
-                        key={key}
-                        href={row.href}
-                        onClick={() => onClose()}
-                        className={cn(rowClasses(false), 'no-underline')}
-                      >
-                        <row.icon className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
-                        <span className="flex-1 truncate">{row.label}</span>
-                        {row.trailing === 'chevron' && (
-                          <ChevronRight className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
-                        )}
-                      </Link>
-                    );
-                  }
+                if (row.kind === 'link') {
+                  return (
+                    <Link
+                      key={key}
+                      href={row.href}
+                      onClick={() => onClose()}
+                      className={cn(rowClasses(false), 'no-underline')}
+                    >
+                      <row.icon className="size-4 shrink-0 opacity-80" aria-hidden />
+                      <span className="flex-1 truncate">{row.label}</span>
+                      {row.trailing === 'chevron' ? (
+                        <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                      ) : null}
+                    </Link>
+                  );
+                }
 
-                  return null;
-                })}
-              </div>
+                return null;
+              })}
             </div>
-          ))
-        }
+          </div>
+        ))}
       </nav>
     </div>
   );

@@ -14,14 +14,12 @@ from pydantic import BaseModel, EmailStr, Field
 class SendInvitationsRequest(BaseModel):
     emails: list[EmailStr] = Field(..., max_length=50)
     role: Literal["salesrep", "rep", "admin"] = "salesrep"
-    hatch_required: bool = False
 
 
 class CreateInviteLinkRequest(BaseModel):
     role: Literal["salesrep", "rep", "admin"] = "salesrep"
     max_uses: Optional[int] = None
     expires_in_days: Optional[int] = None
-    hatch_required: bool = False
 
 
 class PersonalSetupRequest(BaseModel):
@@ -39,7 +37,6 @@ class InvitationResponse(BaseModel):
     role: str
     status: str
     invite_type: str
-    hatch_required: bool
     created_at: datetime
     expires_at: datetime
     accepted_at: Optional[datetime] = None
@@ -56,7 +53,6 @@ class InviteLinkResponse(BaseModel):
     role: str
     max_uses: Optional[int] = None
     use_count: int
-    hatch_required: bool
     active: bool
     created_at: datetime
     expires_at: Optional[datetime] = None
@@ -80,7 +76,6 @@ class ValidateTokenResponse(BaseModel):
     organization_name: Optional[str] = None
     role: Optional[str] = None
     email: Optional[str] = None
-    hatch_required: Optional[bool] = None
     inviter_name: Optional[str] = None
     error: Optional[str] = None
 
@@ -91,7 +86,6 @@ class AcceptInvitationResponse(BaseModel):
     organization_id: Optional[UUID] = None
     role: Optional[str] = None
     requires_personal_setup: bool = False
-    requires_hatch: bool = False
     message: str = ""
 
 

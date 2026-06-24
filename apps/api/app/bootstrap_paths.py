@@ -22,3 +22,22 @@ def ensure_app_paths() -> None:
         root = str(path)
         if root not in sys.path:
             sys.path.insert(0, root)
+
+
+_hatch_import_verified = False
+
+
+def ensure_hatch_importable() -> None:
+    """Ensure ``apps/ai-orchestrator`` is on sys.path and ``import hatch`` succeeds."""
+    global _hatch_import_verified
+    ensure_app_paths()
+    if _hatch_import_verified:
+        return
+    if not _AI_ORCHESTRATOR.is_dir():
+        raise ModuleNotFoundError(
+            "hatch package root missing — expected apps/ai-orchestrator next to apps/api"
+        )
+    import importlib
+
+    importlib.import_module("hatch")
+    _hatch_import_verified = True

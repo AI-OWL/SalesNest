@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Mail, Plus, Send, ShieldCheck, UserCog, Users, X } from 'lucide-react';
 import type { SendInvitationsResponse } from '@/features/invitations/api';
+import {
+  SETTINGS_FIELD_LABEL,
+  SETTINGS_PRIMARY_BUTTON,
+} from '@/components/settings/settingsFormTokens';
 import { cn } from '@/lib/utils';
 
 interface InviteEmailFormProps {
-  onSend: (
-    emails: string[],
-    role: string,
-    hatchRequired: boolean
-  ) => Promise<SendInvitationsResponse | null>;
+  onSend: (emails: string[], role: string) => Promise<SendInvitationsResponse | null>;
   sending: boolean;
   disabled?: boolean;
   initialEmail?: string | null;
@@ -114,7 +114,7 @@ export function InviteEmailForm({
       setError('Add at least one email address.');
       return;
     }
-    const result = await onSend(allEmails, role, false);
+    const result = await onSend(allEmails, role);
     const failed = result?.failed ?? [];
     if (failed.length === 0) {
       setEmails([]);
@@ -126,19 +126,19 @@ export function InviteEmailForm({
   };
 
   const formDisabled = disabled || sending;
+  const labelClass = embedded
+    ? SETTINGS_FIELD_LABEL
+    : 'text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]';
 
   const form = (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="team-invite-email-input"
-            className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]"
-          >
-            Recipients
+          <label htmlFor="team-invite-email-input" className={labelClass}>
+            Email addresses
           </label>
           {emails.length > 0 ? (
-            <span className="text-[10px] font-semibold tabular-nums text-[color:var(--blue)]">
+            <span className="text-[11px] font-semibold tabular-nums text-[color:var(--blue)]">
               {emails.length} added
             </span>
           ) : null}
@@ -147,8 +147,8 @@ export function InviteEmailForm({
         <div className="flex gap-2">
           <div
             className={cn(
-              'flex min-h-9 min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-1',
-              'transition-[border-color] duration-150 focus-within:border-[color:color-mix(in_oklab,var(--blue)_40%,transparent)]',
+              'flex min-h-10 min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-1.5',
+              'transition-[border-color] duration-150 focus-within:border-[color:var(--bb)] focus-within:ring-2 focus-within:ring-[color:var(--bb)] focus-within:ring-offset-0',
             )}
           >
             {emails.map((email) => (
@@ -187,7 +187,7 @@ export function InviteEmailForm({
             type="button"
             onClick={addEmail}
             disabled={formDisabled || !emailInput.trim()}
-            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s1)] disabled:opacity-40"
+            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)] disabled:opacity-40"
           >
             <Plus className="size-3.5" aria-hidden />
             <span className="hidden sm:inline">Add</span>
@@ -197,9 +197,9 @@ export function InviteEmailForm({
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">Role</p>
+        <p className={labelClass}>Role</p>
         <div
-          className="inline-flex w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5 sm:w-auto"
+          className="inline-flex w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5 sm:w-auto"
           role="radiogroup"
           aria-label="Invite role"
         >
@@ -215,9 +215,9 @@ export function InviteEmailForm({
                 disabled={formDisabled}
                 onClick={() => setRole(option.value)}
                 className={cn(
-                  'inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[12px] font-semibold transition-all sm:flex-none sm:px-4',
+                  'inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-[12px] font-semibold transition-all sm:flex-none sm:px-4',
                   selected
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
+                    ? 'bg-[color:var(--s2)] text-[color:var(--t1)] ring-1 ring-[color:var(--line2)]'
                     : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
                   formDisabled && 'opacity-50',
                 )}
@@ -236,7 +236,7 @@ export function InviteEmailForm({
 
       {error ? (
         <p
-          className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-[12px] leading-snug text-red-300"
+          className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-3 py-2 text-[12px] leading-snug text-[color:var(--r)]"
           role="alert"
         >
           {error}
@@ -244,29 +244,40 @@ export function InviteEmailForm({
       ) : null}
 
       {disabled ? (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-amber-400" aria-hidden />
+        <div className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-3 py-2">
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[color:var(--a)]" aria-hidden />
           <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
             Upgrade your plan to invite more team members.
           </p>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 border-t border-white/[0.04] pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[11px] text-[color:var(--t2)]">
-          {pendingCount > 0 ? (
-            <>
-              <span className="font-semibold tabular-nums text-[color:var(--t1)]">{pendingCount}</span>{' '}
-              {pendingCount === 1 ? 'invite' : 'invites'} ready to send
-            </>
-          ) : (
-            'Add at least one email to continue'
-          )}
-        </p>
+      <div
+        className={cn(
+          'flex flex-col gap-3 border-t border-[color:var(--line2)] pt-4 sm:flex-row sm:items-center',
+          embedded ? 'sm:justify-end' : 'sm:justify-between',
+        )}
+      >
+        {!embedded ? (
+          <p className="text-[11px] text-[color:var(--t2)]">
+            {pendingCount > 0 ? (
+              <>
+                <span className="font-semibold tabular-nums text-[color:var(--t1)]">{pendingCount}</span>{' '}
+                {pendingCount === 1 ? 'invite' : 'invites'} ready to send
+              </>
+            ) : (
+              'Add at least one email to continue'
+            )}
+          </p>
+        ) : null}
         <button
           type="submit"
           disabled={formDisabled || pendingCount === 0}
-          className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-40 sm:w-auto"
+          className={cn(
+            embedded
+              ? cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex h-10 items-center justify-center gap-2 px-5')
+              : 'inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto',
+          )}
         >
           {sending ? (
             <>
@@ -288,16 +299,16 @@ export function InviteEmailForm({
 
   return (
     <section id="team-invite-form" className={TEAM_PANEL}>
-      <div className="flex items-center justify-between border-b border-white/[0.04] px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
         <div>
           <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Invite by email</h3>
-          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
+          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
             We email login credentials — teammates join your roster after they accept.
           </p>
         </div>
         <Mail className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
       </div>
-      <div className="px-5 py-4">{form}</div>
+      <div className="px-5 py-5">{form}</div>
     </section>
   );
 }

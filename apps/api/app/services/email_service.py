@@ -138,7 +138,6 @@ def _invite_email_html(
     invite_url: str,
     invited_email: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
-    hatch_required: bool = False,
     temporary_password: Optional[str] = None,
 ) -> str:
     app = _public_app_label()
@@ -146,12 +145,6 @@ def _invite_email_html(
     invite_path = urlparse(invite_url).path or "/invite"
     login_url = (
         f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
-    )
-    hatch_note = (
-        f'<p style="font-size:13px;color:#6b7280;margin:16px 0 0;">You&apos;ll also complete a short '
-        f"Hatch onboarding before accessing {_html_escape(app)}.</p>"
-        if hatch_required
-        else ""
     )
     if temporary_password:
         password_value = temporary_password
@@ -205,7 +198,6 @@ def _invite_email_html(
       <p style="font-size:12px;color:#9ca3af;margin-top:16px;word-break:break-all;">
         Or paste this link: {_html_escape(invite_url)}
       </p>
-      {hatch_note}
     """
     return _email_wrapper(body, app)
 
@@ -217,7 +209,6 @@ def send_invite_email(
     invite_url: str,
     role: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
-    hatch_required: bool = False,
     temporary_password: Optional[str] = None,
 ) -> Optional[str]:
     """
@@ -246,7 +237,6 @@ def send_invite_email(
             invite_url=invite_url,
             invited_email=to_email,
             expiry_days=expiry_days,
-            hatch_required=hatch_required,
             temporary_password=temporary_password,
         )
         resend.Emails.send(

@@ -34,9 +34,9 @@ import {
   effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
-import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { AnalyticsEmptyState } from '@/components/analytics/AnalyticsEmptyState';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
-import { workspaceEmptyStateCopy, onboardingAssignCtaPhase } from '@/lib/workspace/workspaceOnboardingCta';
+import { isAnalyticsOverviewEmpty } from '@/lib/analytics/isAnalyticsOverviewEmpty';
 import { cn } from '@/lib/utils';
 
 function repLabel(rep: HatchRepProgressRow): string {
@@ -166,21 +166,31 @@ export default function LearningAnalyticsClient() {
   };
 
   const overviewPending = overviewQuery.isPending && !overview;
-  const noData = !overviewPending && !overviewQuery.isError && reps.length === 0 && heatmap.length === 0;
+  const noData =
+    !overviewPending && !overviewQuery.isError && isAnalyticsOverviewEmpty(overview);
   const memberDetailLoading = Boolean(selectedMemberId) && memberQuery.isFetching && !memberQuery.data?.detail;
 
-  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+  const hasMeasurableAnalytics =
+    !noData &&
+    (reps.some(
+      (r) =>
+        (r.progress_percent ?? 0) > 0 ||
+        (r.completed_modules ?? 0) > 0 ||
+        Boolean(r.last_active_at),
+    ) ||
+      heatmap.some((h) => {
+        const s = String(h.status ?? '').toLowerCase();
+        return s === 'passed' || s === 'failed' || s === 'in_progress';
+      }));
+
+  const { phase: onboardingPhase, onboardingReady, hasTeam } = useWorkspaceOnboardingPhase({
     totalEnrolled: overview?.total_enrolled,
     moduleCount: overview?.modules_published,
-    hasRepAnalyticsData: reps.length > 0 || heatmap.length > 0,
+    hasRepAnalyticsData: hasMeasurableAnalytics,
   });
-  const analyticsEmptyCopy =
-    onboardingReady && onboardingPhase
-      ? workspaceEmptyStateCopy(onboardingAssignCtaPhase(onboardingPhase))
-      : {
-          title: 'No analytics data yet',
-          description: 'Invite reps and assign modules to populate this dashboard.',
-        };
+
+  const showEmptySetup =
+    !overviewPending && !overviewQuery.isError && noData;
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -198,44 +208,52 @@ export default function LearningAnalyticsClient() {
                 {selectedDisplayName ? `${selectedDisplayName}'s analytics` : 'Team analytics'}
               </h1>
               <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                {selectedDisplayName
-                  ? 'Progress, engagement, and bottlenecks in one view.'
-                  : 'Search a team member to drill in, or review team performance below.'}
+                {showEmptySetup
+                  ? 'Track completion, engagement, and bottlenecks once your team starts training.'
+                  : selectedDisplayName
+                    ? 'Progress, engagement, and bottlenecks in one view.'
+                    : 'Search a team member to drill in, or review team performance below.'}
               </p>
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-              <MemberSearchPicker
-                members={memberOptions}
-                selectedId={selectedMemberId}
-                onSelect={setSelectedMemberId}
-                loading={membersQuery.isPending && !membersQuery.data}
-                loadError={
-                  membersQuery.isError
-                    ? (membersQuery.error as Error)?.message ?? 'Could not load members'
-                    : null
-                }
-                onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
-                onboardingReady={onboardingReady}
-                onboardingVariant="repProgress"
-                onMemberPrefetch={(userId) => {
-                  void prefetchMemberAnalyticsSlice(queryClient, userId, dateRange);
-                }}
-                className="w-full sm:min-w-[260px] sm:max-w-[300px]"
-              />
-              <button
-                type="button"
-                onClick={exportWorkbook}
-                disabled={overviewPending || !reps.length}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Download className="size-3.5" /> Export
-              </button>
-              <AnalyticsDateRangeControl
-                value={dateRange}
-                onChange={setDateRange}
-                ariaLabel="Analytics time range"
-              />
+              {!showEmptySetup ? (
+                <>
+                  <MemberSearchPicker
+                    members={memberOptions}
+                    selectedId={selectedMemberId}
+                    onSelect={setSelectedMemberId}
+                    loading={membersQuery.isPending && !membersQuery.data}
+                    loadError={
+                      membersQuery.isError
+                        ? (membersQuery.error as Error)?.message ?? 'Could not load members'
+                        : null
+                    }
+                    onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+                    onboardingReady={onboardingReady}
+                    onboardingVariant="repProgress"
+                    onMemberPrefetch={(userId) => {
+                      void prefetchMemberAnalyticsSlice(queryClient, userId, dateRange);
+                    }}
+                    className="w-full sm:min-w-[260px] sm:max-w-[300px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={exportWorkbook}
+                    disabled={overviewPending || !reps.length}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Download className="size-3.5" /> Export
+                  </button>
+                </>
+              ) : null}
+              {!showEmptySetup ? (
+                <AnalyticsDateRangeControl
+                  value={dateRange}
+                  onChange={setDateRange}
+                  ariaLabel="Analytics time range"
+                />
+              ) : null}
             </div>
           </div>
         </header>
@@ -257,24 +275,13 @@ export default function LearningAnalyticsClient() {
         ) : overviewPending ? (
           <AnalyticsDashboardSkeleton />
         ) : noData ? (
-          <section className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-6 p-10 text-center')}>
-            <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">
-              {analyticsEmptyCopy.title || 'No analytics data yet'}
-            </h2>
-            <p className="mt-2 text-[13px] text-[color:var(--t2)]">
-              {analyticsEmptyCopy.description ||
-                'Invite reps and assign modules to populate this dashboard.'}
-            </p>
-            <div className="mt-5 flex justify-center">
-              <WorkspaceOnboardingEmptyActions
-                phase={onboardingPhase}
-                loading={!onboardingReady}
-                variant="repProgress"
-                assignHref="/library?tab=courses"
-                className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
-              />
-            </div>
-          </section>
+          <AnalyticsEmptyState
+            phase={onboardingPhase}
+            onboardingReady={onboardingReady}
+            hasTeam={hasTeam}
+            moduleCount={overview?.modules_published ?? 0}
+            totalEnrolled={overview?.total_enrolled ?? 0}
+          />
         ) : (
           <div
             className={cn(

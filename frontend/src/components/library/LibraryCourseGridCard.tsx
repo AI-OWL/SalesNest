@@ -61,6 +61,8 @@ type LibraryCourseGridCardProps = {
   onToggleSelect?: () => void
   selectionDisabled?: boolean
   selectionDisabledReason?: string
+  /** Another course in this workspace shares the same normalized title. */
+  hasDuplicateTitle?: boolean
 }
 
 export function LibraryCourseGridCard({
@@ -76,6 +78,7 @@ export function LibraryCourseGridCard({
   onToggleSelect,
   selectionDisabled = false,
   selectionDisabledReason,
+  hasDuplicateTitle = false,
 }: LibraryCourseGridCardProps) {
   const isRep = variant === 'rep'
   const audLabel = libraryAudienceLabel(c.library_audience)
@@ -140,6 +143,7 @@ export function LibraryCourseGridCard({
     `${moduleCount} module${moduleCount === 1 ? '' : 's'}`,
     durationLabel,
     !isRep && c.dna_stale && c.status === 'draft' ? 'DNA update needed' : null,
+    !isRep && hasDuplicateTitle ? 'Duplicate name' : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -241,10 +245,21 @@ export function LibraryCourseGridCard({
               ) : null}
             </div>
           </div>
-          {(isNewHire || (c.dna_stale && c.status === 'draft')) ? (
+          {(isNewHire || (c.dna_stale && c.status === 'draft') || hasDuplicateTitle) ? (
             <div className="flex flex-wrap gap-1.5">
               {isNewHire ? (
                 <span className={pillClass}>Sales ramp</span>
+              ) : null}
+              {hasDuplicateTitle ? (
+                <span
+                  className={cn(
+                    pillClass,
+                    'inline-flex items-center gap-1 text-amber-800 dark:text-amber-200',
+                  )}
+                >
+                  <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                  Duplicate name
+                </span>
               ) : null}
               {c.dna_stale && c.status === 'draft' ? (
                 <span className={cn(pillClass, 'inline-flex items-center gap-1')}>

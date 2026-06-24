@@ -6,10 +6,14 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Bell, CheckCircle2, Coffee } from 'lucide-react';
 
 import { Note, type TNoteType } from '@/components/ui/note';
-import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
+import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
-import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
+import {
+  buildWorkspaceSetupAttentionItems,
+  shouldShowCourseCompletionAttention,
+  type WorkspaceOnboardingPhase,
+} from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 /** Matches {@link CompanyDNACard} shell — workspace tokens from `tokens.css`. */
@@ -22,6 +26,7 @@ export type WorkspaceAttentionPanelProps = {
   dashboard: EnhancedDashboardData;
   teamAnalytics: TeamAnalyticsLite;
   onboardingPhase?: WorkspaceOnboardingPhase;
+  enrolledProgressReps?: readonly HatchRepProgressRow[];
   className?: string;
 };
 
@@ -100,6 +105,7 @@ function buildAttentionItems(
   dashboard: EnhancedDashboardData,
   teamAnalytics: TeamAnalyticsLite,
   onboardingPhase?: WorkspaceOnboardingPhase,
+  enrolledProgressReps?: readonly HatchRepProgressRow[],
 ): AttentionItem[] {
   const out: AttentionItem[] = [];
   const push = (item: AttentionItem) => {
@@ -112,40 +118,27 @@ function buildAttentionItems(
 
   const heatmap = teamAnalytics?.heatmap ?? [];
   const { trackedUsers, engagedUsers } = heatmapLearnerEngagement(teamAnalytics);
-  const totalEnrolled = dashboard.team_stats.total_enrolled ?? 0;
+  const moduleCount = dashboard.course_summary.module_count ?? 0;
+  const completionSignals = {
+    onboardingPhase,
+    teamAnalytics,
+    totalEnrolled: dashboard.team_stats.total_enrolled,
+    inProgress: dashboard.team_stats.in_progress,
+    completed: dashboard.team_stats.completed,
+    graduated: dashboard.team_stats.graduated,
+    enrolledProgressReps,
+  };
 
-  if (totalEnrolled === 0 && onboardingPhase && onboardingPhase !== 'active' && out.length < ATTENTION_MAX) {
-    if (onboardingPhase === 'invite_team') {
-      push({
-        id: 'no-team',
-        tone: 'amber',
-        noteType: 'warning',
-        title: 'No teammates yet',
-        detail: 'Invite your team so workspace alerts and coaching priorities can start tracking.',
-        href: '/team/invite',
-        actionLabel: 'Fix',
-      });
-    } else if (onboardingPhase === 'create_course') {
-      push({
-        id: 'no-course',
-        tone: 'amber',
-        noteType: 'warning',
-        title: 'Create a training course',
-        detail: 'Your team is on the roster. Publish a course before assigning reps to practice.',
-        href: '/library/create',
-        actionLabel: 'Fix',
-      });
-    } else if (onboardingPhase === 'assign_course') {
-      push({
-        id: 'no-enrollment',
-        tone: 'amber',
-        noteType: 'warning',
-        title: 'Assign a course to your team',
-        detail: 'Reps have joined — assign a course from Library so practice sessions and scores appear here.',
-        href: '/library?tab=courses',
-        actionLabel: 'Fix',
-      });
-    }
+  for (const item of buildWorkspaceSetupAttentionItems(onboardingPhase, moduleCount)) {
+    push({
+      id: item.id,
+      tone: 'amber',
+      noteType: 'warning',
+      title: item.title,
+      detail: item.detail,
+      href: item.href,
+      actionLabel: 'Fix',
+    });
   }
 
   if (!cc.company_dna_ready && !dashboard.setup_completed && out.length < ATTENTION_MAX) {
@@ -157,18 +150,6 @@ function buildAttentionItems(
       detail:
         'Add your product, buyers, and objections so SalesNest can build accurate courses and coaching.',
       href: '/companydna',
-      actionLabel: 'Fix',
-    });
-  }
-
-  if (dashboard.course_summary.module_count === 0 && out.length < ATTENTION_MAX) {
-    push({
-      id: 'no-modules',
-      tone: 'amber',
-      noteType: 'warning',
-      title: 'No courses yet',
-      detail: 'Create your first course, then assign reps to start tracking progress.',
-      href: '/library/create',
       actionLabel: 'Fix',
     });
   }
@@ -209,7 +190,11 @@ function buildAttentionItems(
   const seriesPct = lastCompletionPct(teamAnalytics);
   const statsPct = Math.round(dashboard.team_stats?.avg_progress_percent ?? 0);
   const cohortPct = seriesPct !== null ? seriesPct : statsPct;
-  if (cohortPct < 40 && out.length < ATTENTION_MAX) {
+  if (
+    cohortPct < 40 &&
+    shouldShowCourseCompletionAttention(completionSignals) &&
+    out.length < ATTENTION_MAX
+  ) {
     push({
       id: 'course-completion',
       tone: 'amber',
@@ -299,11 +284,12 @@ export function WorkspaceAttentionPanel({
   dashboard,
   teamAnalytics,
   onboardingPhase,
+  enrolledProgressReps,
   className,
 }: WorkspaceAttentionPanelProps) {
   const items = useMemo(
-    () => buildAttentionItems(cc, dashboard, teamAnalytics, onboardingPhase),
-    [cc, dashboard, teamAnalytics, onboardingPhase],
+    () => buildAttentionItems(cc, dashboard, teamAnalytics, onboardingPhase, enrolledProgressReps),
+    [cc, dashboard, teamAnalytics, onboardingPhase, enrolledProgressReps],
   );
   const count = items.length;
   const busy = count > 0;

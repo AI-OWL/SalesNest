@@ -860,7 +860,7 @@ export default function HatchLearnAnalyticsPage() {
   }
 
   const KPI_TILE = cn(
-    'isolate flex min-h-[152px] min-w-0 flex-col overflow-hidden',
+    'isolate flex min-h-[132px] min-w-0 flex-col overflow-hidden',
     'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
     'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
     'transition-[transform,border-color,box-shadow] duration-200',
@@ -968,8 +968,6 @@ export default function HatchLearnAnalyticsPage() {
                     deltaClass: sessionDeltaClass,
                     Icon: Activity,
                     iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
-                    href: '/training',
-                    cta: 'Practice hub',
                   },
                   {
                     name: 'Avg call score',
@@ -978,8 +976,6 @@ export default function HatchLearnAnalyticsPage() {
                     deltaClass: scoreDeltaClass,
                     Icon: Award,
                     iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
-                    href: '/hatch/learn/history',
-                    cta: 'Review runs',
                   },
                   {
                     name: 'Total training time',
@@ -988,8 +984,6 @@ export default function HatchLearnAnalyticsPage() {
                     deltaClass: minutesDeltaClass,
                     Icon: TrendingUp,
                     iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
-                    href: '/training',
-                    cta: 'Keep going',
                   },
                   {
                     name: 'Team rank',
@@ -998,8 +992,6 @@ export default function HatchLearnAnalyticsPage() {
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Trophy,
                     iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
-                    href: '/hatch/learn/leaderboard',
-                    cta: 'Leaderboard',
                   },
                 ].map((item) => {
                   const Icon = item.Icon;
@@ -1033,14 +1025,6 @@ export default function HatchLearnAnalyticsPage() {
                             {item.change}
                           </span>
                         </div>
-                      </div>
-                      <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
-                        <Link
-                          href={item.href}
-                          className="flex items-center justify-end px-5 py-3 text-[13px] font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
-                        >
-                          {item.cta} →
-                        </Link>
                       </div>
                     </article>
                   );

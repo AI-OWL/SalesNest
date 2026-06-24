@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
+import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import {
   SKILL_RADAR_DIMENSIONS,
   type CommandCenterResponse,
@@ -15,7 +15,7 @@ import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards'
 import type { DraftModuleStats } from '@/components/ui/program-cohort-cards';
 import type { TrainingModule } from '@/types/module';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
-import { KPICards } from '@/components/workspace/KPICards';
+import { hasWorkspaceKpiData, KPICards } from '@/components/workspace/KPICards';
 import { QuickActions } from '@/components/workspace/QuickActions';
 import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRadar';
 import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
@@ -76,6 +76,7 @@ export type WorkspaceDashboardProps = {
   rangeDays: number;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
+  enrolledProgressReps?: readonly HatchRepProgressRow[];
   belowLeaderboard?: ReactNode;
   /**
    * When true, hides quick actions, skill radar + activity, and leaderboard so content
@@ -93,6 +94,7 @@ export function WorkspaceDashboard({
   rangeDays,
   cc,
   teamAnalytics,
+  enrolledProgressReps,
   belowLeaderboard,
   compactToLog = false,
 }: WorkspaceDashboardProps) {
@@ -180,6 +182,7 @@ export function WorkspaceDashboard({
       (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
   });
   const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
+  const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -192,6 +195,7 @@ export function WorkspaceDashboard({
           industryLine={industryLine}
           dateRange={dateRange}
           onDateRangeChange={onDateRangeChange}
+          showDateRange={showDateRange}
         />
 
         {showDataSetupPrompt ? (
@@ -220,7 +224,7 @@ export function WorkspaceDashboard({
         ) : null}
 
         <div className="shrink-0 pb-3">
-          <KPICards range={rangeKey} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
+          <KPICards dateRange={dateRange} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
         </div>
 
         <section aria-label="Company DNA and what to do next" className="min-w-0 pb-3">
@@ -248,6 +252,7 @@ export function WorkspaceDashboard({
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
                 onboardingPhase={onboardingPhase}
+                enrolledProgressReps={enrolledProgressReps}
                 className="min-h-0 flex-1"
               />
             </div>

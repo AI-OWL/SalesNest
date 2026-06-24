@@ -6,7 +6,8 @@
 
 API_DIR := $(CURDIR)
 TRAINING_HUB := $(API_DIR)/../training-hub
-PYTHONPATH := $(TRAINING_HUB):$(API_DIR)
+AI_ORCHESTRATOR := $(API_DIR)/../ai-orchestrator
+PYTHONPATH := $(AI_ORCHESTRATOR):$(TRAINING_HUB):$(API_DIR)
 export PYTHONPATH
 
 .PHONY: install dev test lint migrate run-dev

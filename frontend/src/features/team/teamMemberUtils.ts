@@ -11,6 +11,33 @@ export function isRepRole(role: string): boolean {
   return role === 'salesrep' || role === 'rep';
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  salesrep: 'Sales Rep',
+  rep: 'Sales Rep',
+  manager: 'Manager',
+  admin: 'Admin',
+  owner: 'Owner',
+};
+
+/**
+ * Human-readable role label for display in tables, lists, and badges.
+ * Normalizes raw DB values (case + separators) so values like "Salesrep",
+ * "sales_rep", or "SALESREP" all render as the canonical "Sales Rep".
+ */
+export function formatRoleLabel(role: string | null | undefined): string {
+  const raw = (role ?? '').trim();
+  if (!raw) return '';
+  const normalized = raw.toLowerCase().replace(/[\s_-]+/g, '');
+  if (ROLE_LABELS[normalized]) return ROLE_LABELS[normalized];
+  return raw
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
 export function canManageTeamMembers(actorRole: string | null | undefined): boolean {
   return actorRole === 'admin';
 }

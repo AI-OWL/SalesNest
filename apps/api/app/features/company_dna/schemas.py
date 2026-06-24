@@ -173,6 +173,7 @@ class LibraryCourseGenResponse(BaseModel):
 class LibraryCourseJobStartResponse(BaseModel):
     job_id: str
     course_id: str
+    reused_draft: bool = False
 
 
 class LibraryCourseJobStatusResponse(BaseModel):

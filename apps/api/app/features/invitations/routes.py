@@ -96,7 +96,6 @@ async def send_invitations(
                     invited_by_id=auth.user_id,
                     email=email,
                     role=requested_role,
-                    hatch_required=payload.hatch_required,
                 )
             sent.append(email)
         except Exception as e:
@@ -148,7 +147,6 @@ async def create_invite_link(
         role=requested_role,
         max_uses=max_uses,
         expires_in_days=payload.expires_in_days,
-        hatch_required=payload.hatch_required,
     )
     db.commit()
 
@@ -159,7 +157,6 @@ async def create_invite_link(
         role=link.role,
         max_uses=link.max_uses,
         use_count=link.use_count,
-        hatch_required=link.hatch_required,
         active=link.active,
         created_at=link.created_at,
         expires_at=link.expires_at,
@@ -174,7 +171,8 @@ async def list_invitations(
     """List all invitations and invite links for the organization."""
     if auth.org_id:
         n = service.sync_pending_invites_for_joined_members(db, auth.org_id)
-        if n:
+        expired_n = service.sync_expired_invitations(db, org_id=auth.org_id)
+        if n or expired_n:
             db.commit()
 
     invitations = (
@@ -201,7 +199,6 @@ async def list_invitations(
                 role=inv.role,
                 status=inv.status,
                 invite_type=inv.invite_type,
-                hatch_required=inv.hatch_required,
                 created_at=inv.created_at,
                 expires_at=inv.expires_at,
                 accepted_at=inv.accepted_at,
@@ -217,7 +214,6 @@ async def list_invitations(
             role=lnk.role,
             max_uses=lnk.max_uses,
             use_count=lnk.use_count,
-            hatch_required=lnk.hatch_required,
             active=lnk.active,
             created_at=lnk.created_at,
             expires_at=lnk.expires_at,
@@ -225,7 +221,7 @@ async def list_invitations(
         for lnk in links
     ]
 
-    total_pending = sum(1 for i in invitations if i.status == "pending")
+    total_pending = sum(1 for i in invitations if service.is_invite_pending(i))
     total_accepted = sum(1 for i in invitations if i.status == "accepted")
 
     return InvitationListResponse(
@@ -309,7 +305,6 @@ async def accept_invitation(
         organization_id=result["organization_id"],
         role=result["role"],
         requires_personal_setup=result["requires_personal_setup"],
-        requires_hatch=result["requires_hatch"],
         message=result["message"],
     )
 

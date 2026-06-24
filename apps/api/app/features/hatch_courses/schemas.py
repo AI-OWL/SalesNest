@@ -236,6 +236,7 @@ class CourseResponse(BaseModel):
     modules: List[ModuleResponse] = []
     created_at: str
     updated_at: str
+    reused_draft: bool = False
 
     class Config:
         from_attributes = True

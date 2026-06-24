@@ -1,9 +1,10 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { libraryCourseDetailHref, libraryModuleDetailHref } from '@/lib/library/moduleEditorHref';
+import { findCourseIdForHatchModule } from '@/lib/library/hatchCoursesForLibrary';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AdminModuleView } from '@/features/hatch-course/components/AdminModuleView';
 import { HatchModuleEditorSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
@@ -16,18 +17,44 @@ function ModuleEditorPageInner() {
   const lessonFromQuery = searchParams.get('lesson')?.trim() ?? '';
 
   const { course, loading, initialized, error, fetchCourseWithFallback, fetchCourse } = useHatchCourseStore();
+  const [resolvedCourseId, setResolvedCourseId] = useState(courseIdFromQuery);
+  const [resolvingCourse, setResolvingCourse] = useState(!courseIdFromQuery);
 
   useEffect(() => {
+    let cancelled = false;
+
     void (async () => {
-      if (courseIdFromQuery) {
-        await fetchCourse(courseIdFromQuery);
+      setResolvingCourse(true);
+      let courseId = courseIdFromQuery;
+
+      if (!courseId) {
+        courseId = (await findCourseIdForHatchModule(moduleId)) ?? '';
+      }
+
+      if (cancelled) return;
+
+      if (courseId) {
+        setResolvedCourseId(courseId);
+        await fetchCourse(courseId);
       } else {
         await fetchCourseWithFallback({ force: true });
+        const loaded = useHatchCourseStore.getState().course;
+        const parentId =
+          loaded?.modules?.some((m) => m.id === moduleId) ? loaded.id : '';
+        if (!cancelled && parentId) setResolvedCourseId(parentId);
       }
+
+      if (!cancelled) setResolvingCourse(false);
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [moduleId, courseIdFromQuery, fetchCourse, fetchCourseWithFallback]);
 
-  if (loading || !initialized) {
+  const parentCourseId = resolvedCourseId || course?.id || '';
+
+  if (loading || !initialized || resolvingCourse) {
     return <HatchModuleEditorSkeleton />;
   }
 
@@ -55,8 +82,8 @@ function ModuleEditorPageInner() {
           </Link>
           <Link
             href={
-              courseIdFromQuery
-                ? libraryCourseDetailHref(courseIdFromQuery, { moduleId })
+              parentCourseId
+                ? libraryCourseDetailHref(parentCourseId, { moduleId })
                 : libraryModuleDetailHref(moduleId)
             }
             className="rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:brightness-110"
@@ -68,10 +95,12 @@ function ModuleEditorPageInner() {
     );
   }
 
+  const editorCourseId = parentCourseId || course.id;
+
   return (
     <AdminModuleView
       moduleId={moduleId}
-      courseId={course.id}
+      courseId={editorCourseId}
       initialBlockId={lessonFromQuery || undefined}
     />
   );

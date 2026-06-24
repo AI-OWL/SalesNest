@@ -4,16 +4,14 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Copy, Check, XCircle } from 'lucide-react';
 import type { InviteLinkResponse } from '@/features/invitations/api';
+import { formatRoleLabel } from '@/features/team/teamMemberUtils';
 
 interface InviteLinkTableProps {
   links: InviteLinkResponse[];
   onDeactivate: (id: string) => void;
 }
 
-function roleLabel(role: string): string {
-  if (role === 'salesrep' || role === 'rep') return 'Sales Rep';
-  return role.charAt(0).toUpperCase() + role.slice(1);
-}
+const roleLabel = formatRoleLabel;
 
 function CopyButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);

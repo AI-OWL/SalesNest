@@ -7,6 +7,7 @@ import type { ModuleFlowConfig, Screen } from '@/features/hatch-course-rooms/scr
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter';
 import { ensureModuleAssessmentReportInFlow } from '@/features/hatch-course-rooms/screenFlow/useModuleFlow';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
+import { pickEditorModule } from '@/lib/hatch/pickEditorModule';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { AdminScreenFlowRenderer } from './AdminScreenFlowRenderer';
@@ -37,10 +38,7 @@ export function AdminModuleLearnerView({
   const router = useRouter();
   const { course, currentModule, updateContentBlock, saving } = useHatchCourseStore();
 
-  const moduleData =
-    currentModule && currentModule.id === moduleId
-      ? currentModule
-      : course?.modules.find((m) => m.id === moduleId) ?? null;
+  const moduleData = pickEditorModule(course?.modules, currentModule, moduleId);
 
   const [activeScreen, setActiveScreen] = useState<Screen | undefined>(undefined);
   const [editTitle, setEditTitle] = useState('');

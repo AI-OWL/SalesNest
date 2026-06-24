@@ -5,6 +5,8 @@ import { CalendarRange } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   ANALYTICS_PRESET_OPTIONS,
+  analyticsRangeLabel,
+  analyticsRangePeriodLabel,
   customRange,
   defaultCustomRange,
   effectiveRangeDays,
@@ -68,18 +70,24 @@ export function AnalyticsDateRangeControl({
     setCustomOpen(true);
   };
 
+  const customSpan = draftStart && draftEnd ? effectiveRangeDays(customRange(draftStart, draftEnd)) : 0;
+  const customTooLong = customSpan > 365;
+
   const applyCustom = () => {
     if (!draftStart || !draftEnd) return;
     const next = customRange(draftStart, draftEnd);
-    if (effectiveRangeDays(next) < 1) return;
+    const span = effectiveRangeDays(next);
+    if (span < 1 || span > 365) return;
     onChange(next);
     setCustomOpen(false);
   };
 
   const customSummary =
     customActive && value.mode === 'custom'
-      ? `${value.start} → ${value.end}`
+      ? `${analyticsRangePeriodLabel(value)} · ${analyticsRangeLabel(value)}`
       : 'Pick dates';
+
+  const customButtonLabel = customActive ? analyticsRangePeriodLabel(value) : 'Custom';
 
   return (
     <div ref={rootRef} className={cn('relative inline-flex items-center', className)}>
@@ -122,7 +130,7 @@ export function AnalyticsDateRangeControl({
           )}
         >
           <CalendarRange className="size-3.5 shrink-0" aria-hidden />
-          Custom
+          {customButtonLabel}
         </button>
       </div>
 
@@ -157,7 +165,11 @@ export function AnalyticsDateRangeControl({
               />
             </label>
           </div>
-          <div className="mt-4 flex items-center justify-end gap-2">
+          <div className="mt-4 flex flex-col items-end gap-2">
+            {customTooLong ? (
+              <p className="w-full text-[11px] text-[color:var(--r)]">Maximum range is 365 days (12 months).</p>
+            ) : null}
+            <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setCustomOpen(false)}
@@ -168,11 +180,12 @@ export function AnalyticsDateRangeControl({
             <button
               type="button"
               onClick={applyCustom}
-              disabled={!draftStart || !draftEnd}
+              disabled={!draftStart || !draftEnd || customTooLong}
               className="rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white disabled:opacity-50"
             >
               Apply
             </button>
+            </div>
           </div>
         </div>
       ) : null}

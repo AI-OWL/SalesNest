@@ -14,6 +14,7 @@ import {
   type NotificationToastEventDetail,
 } from '@/lib/notifications/inboxEvents';
 import { shouldShowClientPushToast, shouldShowFeedPushToast } from '@/lib/notifications/pushToastPolicy';
+import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
 
 /**
  * Inbox toast popups are opt-in so the app stays distraction-free during calls / demos.
@@ -64,6 +65,7 @@ function saveSeen(userId: string, set: Set<string>) {
 export function NotificationPopupHost() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const role = useAuthStore((s) => s.role);
   const userId = user?.id ?? null;
   const authReady = useAuthReadyForApi();
   const popupsEnabled = NOTIFICATION_POPUPS_ENABLED;
@@ -91,21 +93,22 @@ export function NotificationPopupHost() {
   const processFeed = useCallback(
     (rows: FeedRow[]) => {
       if (!userId) return;
-      if (!rows.length) {
+      const visible = filterNotificationsForRole(rows, role);
+      if (!visible.length) {
         bootstrappedRef.current = true;
         return;
       }
 
       if (!bootstrappedRef.current) {
         const now = Date.now();
-        for (const n of rows) {
+        for (const n of visible) {
           const t = new Date(n.created_at).getTime();
           if (Number.isNaN(t) || now - t > BOOTSTRAP_RECENT_MS) {
             seenRef.current.add(n.id);
           }
         }
         bootstrappedRef.current = true;
-        const toShow = rows.filter((n) => !seenRef.current.has(n.id));
+        const toShow = visible.filter((n) => !seenRef.current.has(n.id));
         toShow.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
         for (const n of toShow) {
           seenRef.current.add(n.id);
@@ -117,7 +120,7 @@ export function NotificationPopupHost() {
         return;
       }
 
-      const fresh = rows.filter((n) => !seenRef.current.has(n.id));
+      const fresh = visible.filter((n) => !seenRef.current.has(n.id));
       fresh.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
       for (const n of fresh) {
         seenRef.current.add(n.id);
@@ -127,7 +130,7 @@ export function NotificationPopupHost() {
       }
       if (fresh.length) saveSeen(userId, seenRef.current);
     },
-    [userId, pushToast],
+    [userId, role, pushToast],
   );
 
   const poll = useCallback(async () => {

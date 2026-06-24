@@ -92,11 +92,28 @@ class HeatmapCell(BaseModel):
     voice_practice_last_score: Optional[float] = None
 
 
+class WorkspaceKpiSnapshot(BaseModel):
+    """Range-scoped workspace KPI strip — current window vs the prior period of equal length."""
+
+    enrolled: int = 0
+    enrolled_delta: Optional[float] = None
+    avg_completion: float = 0.0
+    avg_completion_delta: Optional[float] = None
+    sessions: int = 0
+    sessions_delta: Optional[float] = None
+    graduated: int = 0
+    graduated_delta: Optional[float] = None
+
+
 class TeamAnalyticsResponse(BaseModel):
     completion_over_time: list[CompletionPoint] = []
     score_distribution: list[ScoreBucket] = []
     heatmap: list[HeatmapCell] = []
     modules_published: int = 0
+    workspace_kpis: Optional[WorkspaceKpiSnapshot] = None
+    range_days: int = 30
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
 
 
 class RepSkillSessionRow(BaseModel):

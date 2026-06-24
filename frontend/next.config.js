@@ -10,6 +10,9 @@ const nextConfig = {
     // Avoid writing large webpack pack caches to disk during dev (prevents ENOSPC 500s on low space).
     if (dev) {
       config.cache = { type: 'memory' }
+    // Docker/CI builds run on space-constrained runners; disable persistent webpack cache.
+    if (process.env.DISABLE_WEBPACK_CACHE === '1') {
+      config.cache = false
     }
     return config
   },

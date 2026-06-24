@@ -64,12 +64,12 @@ export function BulkDeleteCoursesModal({ courses, onClose, onConfirmed }: BulkDe
               Delete {deletable.length} course{deletable.length === 1 ? '' : 's'}?
             </h2>
             <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
-              This permanently removes draft courses and their module scaffolding. Published
+              This permanently removes draft courses and their module scaffolding. Live
               courses are not deleted.
             </p>
             {skipped > 0 ? (
               <p className="mt-2 text-[12px] text-[color:var(--t3)]">
-                {skipped} published course{skipped === 1 ? '' : 's'} will be skipped.
+                {skipped} live course{skipped === 1 ? '' : 's'} will be skipped.
               </p>
             ) : null}
             {error ? <p className="mt-3 text-[13px] text-red-500">{error}</p> : null}

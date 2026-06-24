@@ -95,7 +95,7 @@ export function DeleteConfirmModal(props: DeleteConfirmModalProps) {
         <p className="mb-[18px] mt-1.5 text-center" style={{ fontSize: 12, color: 'var(--t3)', lineHeight: 1.6 }}>
           {isPublishedCourse ? (
             <>
-              <span className="font-medium text-[color:var(--t1)]">{courseLabel}</span> is published. Archive it or move
+              <span className="font-medium text-[color:var(--t1)]">{courseLabel}</span> is live. Archive it or move
               it to draft before deleting.
             </>
           ) : isCourse ? (

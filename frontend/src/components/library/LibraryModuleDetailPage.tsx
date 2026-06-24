@@ -269,6 +269,8 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
               <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center lg:flex-col lg:items-stretch">
                 <Link
                   href={hatchEditor}
+                  title="Open this course in the Hatch editor to add, edit, and arrange lessons."
+                  aria-label="Open in Hatch editor — add, edit, and arrange this course's lessons"
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                 >
                   <PenLine className="size-4 shrink-0 opacity-95" aria-hidden />

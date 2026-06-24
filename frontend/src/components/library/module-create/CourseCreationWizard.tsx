@@ -424,16 +424,33 @@ function CounterRow({
 
 // ─── Topic pill ───────────────────────────────────────────────────────────────
 
-function TopicPill({ label, selected, onToggle }: { label: string; selected: boolean; onToggle: () => void }) {
+function TopicPill({
+  label,
+  selected,
+  onToggle,
+  disabled = false,
+  disabledHint,
+}: {
+  label: string
+  selected: boolean
+  onToggle: () => void
+  disabled?: boolean
+  disabledHint?: string
+}) {
   return (
     <button
       type="button"
       onClick={onToggle}
+      disabled={disabled}
+      aria-disabled={disabled}
+      title={disabled ? disabledHint : undefined}
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-all duration-150',
         selected
           ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
           : 'border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+        disabled &&
+          'cursor-not-allowed opacity-40 hover:border-[color:var(--line2)] hover:bg-transparent hover:text-[color:var(--t2)]',
       )}
     >
       {selected && <Check className="size-3 shrink-0 text-[color:var(--blue)]" aria-hidden />}
@@ -1530,12 +1547,40 @@ export function CourseCreationWizard({
     if (step === 3) {
       const customTopics = state.learningFocus.filter((f) => !suggestions.includes(f))
       const topicCount = state.learningFocus.length
+      const atTopicMax = topicCount >= TOPIC_SELECT_MAX
+      const topicLimitHint = `You can pick up to ${TOPIC_SELECT_MAX} skill areas. Deselect one to choose another.`
       return (
         <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <StepHeading
-            title="What should reps practice?"
-            sub={`Pick ${TOPIC_SELECT_MIN} to ${TOPIC_SELECT_MAX} skill areas for lessons and roleplay drills (${topicCount} selected).`}
-          />
+          {/* Heading with a live "X / 5 selected" counter next to the subtitle */}
+          <div className="mb-6">
+            <h2 className="text-[22px] font-bold tracking-tight text-[color:var(--t1)]">
+              What should reps practice?
+            </h2>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <p className="max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                Pick {TOPIC_SELECT_MIN} to {TOPIC_SELECT_MAX} skill areas for lessons and roleplay drills.
+              </p>
+              <span
+                role="status"
+                aria-live="polite"
+                title={atTopicMax ? topicLimitHint : undefined}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors',
+                  atTopicMax
+                    ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                    : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
+                )}
+              >
+                {topicCount} / {TOPIC_SELECT_MAX} selected
+              </span>
+            </div>
+            {atTopicMax && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
+                <Sparkles className="size-3 text-[color:var(--blue)]" aria-hidden />
+                {topicLimitHint}
+              </p>
+            )}
+          </div>
 
           {/* Topic chips — suggestions pre-selected, custom topics appended */}
           <div className="flex flex-col gap-3">
@@ -1548,14 +1593,19 @@ export function CourseCreationWizard({
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              {suggestions.map((s) => (
-                <TopicPill
-                  key={s}
-                  label={s}
-                  selected={state.learningFocus.includes(s)}
-                  onToggle={() => toggleTopic(s)}
-                />
-              ))}
+              {suggestions.map((s) => {
+                const isSelected = state.learningFocus.includes(s)
+                return (
+                  <TopicPill
+                    key={s}
+                    label={s}
+                    selected={isSelected}
+                    onToggle={() => toggleTopic(s)}
+                    disabled={!isSelected && atTopicMax}
+                    disabledHint={topicLimitHint}
+                  />
+                )
+              })}
               {/* Custom topics inline — same row, visually distinct */}
               {customTopics.map((f) => (
                 <button
@@ -1582,20 +1632,23 @@ export function CourseCreationWizard({
                 value={topicInput}
                 onChange={(e) => setTopicInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && topicInput.trim().length >= 3) {
+                  if (e.key === 'Enter' && topicInput.trim().length >= 3 && !atTopicMax) {
                     toggleTopic(topicInput.trim())
                     setTopicInput('')
                   }
                 }}
-                placeholder="e.g. Cold email frameworks, Discovery call structure…"
+                disabled={atTopicMax}
+                title={atTopicMax ? topicLimitHint : undefined}
+                placeholder={atTopicMax ? topicLimitHint : 'e.g. Cold email frameworks, Discovery call structure…'}
                 maxLength={100}
-                className={cn(fieldBase, 'flex-1')}
+                className={cn(fieldBase, 'flex-1', atTopicMax && 'cursor-not-allowed opacity-40')}
               />
               <button
                 type="button"
-                disabled={topicInput.trim().length < 3}
+                disabled={topicInput.trim().length < 3 || atTopicMax}
+                title={atTopicMax ? topicLimitHint : undefined}
                 onClick={() => {
-                  if (topicInput.trim().length >= 3) {
+                  if (topicInput.trim().length >= 3 && !atTopicMax) {
                     toggleTopic(topicInput.trim())
                     setTopicInput('')
                   }

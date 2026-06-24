@@ -294,13 +294,13 @@ export function LibraryCoursesSection({
   const STATUS_PILLS: { key: typeof statusScope; label: string }[] = [
     { key: 'all', label: 'All' },
     { key: 'draft', label: 'Drafts' },
-    { key: 'published', label: 'Published' },
+    { key: 'published', label: 'Live' },
   ]
   const sectionTitle =
     libraryCourseView === 'catalog'
       ? 'Programs & paths'
       : libraryCourseView === 'published'
-        ? 'Published courses'
+        ? 'Live courses'
         : libraryCourseView === 'draft'
           ? 'Draft courses'
           : 'Archived courses'
@@ -314,7 +314,7 @@ export function LibraryCoursesSection({
       </p>
     ) : libraryCourseView === 'published' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-        Courses that are published and available for assignment.
+        Courses that are live and available for assignment.
       </p>
     ) : libraryCourseView === 'draft' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
@@ -498,7 +498,7 @@ export function LibraryCoursesSection({
           title={
             audienceScope === 'all' && coursesForBrowse.length === 0
               ? libraryCourseView === 'published'
-                ? 'No published courses yet'
+                ? 'No live courses yet'
                 : libraryCourseView === 'draft'
                   ? 'No draft courses'
                   : libraryCourseView === 'archived'
@@ -540,7 +540,7 @@ export function LibraryCoursesSection({
                     selected={selectedIds.has(c.id)}
                     onToggleSelect={() => toggleCourseSelect(c.id)}
                     selectionDisabled={!isLibraryCourseDeletable(c)}
-                    selectionDisabledReason="Published courses must be unpublished before deleting"
+                    selectionDisabledReason="Live courses must be unpublished before deleting"
                   />
                 </li>
               )

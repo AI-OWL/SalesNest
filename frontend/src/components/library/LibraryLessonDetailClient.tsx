@@ -321,9 +321,11 @@ export function LibraryLessonDetailClient({
             {canManage ? (
               <Link
                 href={libraryModuleEditorHref(moduleId, courseId, lesson.id)}
+                title="Open this lesson in the Hatch editor to edit its content and blocks."
+                aria-label="Open in Hatch editor — edit this lesson's content and blocks"
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
               >
-                Hatch editor
+                Open in Hatch editor
                 <ExternalLink className="size-3.5 opacity-60" aria-hidden="true" />
               </Link>
             ) : null}

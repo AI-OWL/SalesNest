@@ -26,11 +26,6 @@ export type ProfileStrengthGuidedModalProps = {
 
 type ChatLine = { id: string; role: 'user' | 'assistant'; content: string }
 
-function turnPrompt(resp: ProfileStrengthStepResponseWire): string {
-  const parts = [resp.headline, resp.subline, resp.question].filter(Boolean)
-  return parts.join(' — ')
-}
-
 export function ProfileStrengthGuidedModal({
   open,
   dna,
@@ -104,14 +99,6 @@ export function ProfileStrengthGuidedModal({
             setLastSaved(data.applied_summary)
             onUpdated?.(data.company_dna, data.applied_summary)
           }
-        }
-
-        const assistantText = turnPrompt(data)
-        if (assistantText) {
-          setChatLines((prev) => [
-            ...prev,
-            { id: `a-${Date.now()}`, role: 'assistant', content: assistantText },
-          ])
         }
 
         if (data.complete) {

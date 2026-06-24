@@ -22,14 +22,14 @@ export function LibraryStatsStrip({
     {
       title: 'In catalog',
       valueDisplay: catalogCourseCount.toLocaleString(),
-      priorDisplay: 'Visible',
+      priorDisplay: 'All active courses',
       icon: BookOpen,
       iconClass: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25',
     },
     {
       title: 'Live',
       valueDisplay: publishedCourseCount.toLocaleString(),
-      priorDisplay: 'Published',
+      priorDisplay: 'Available to assign',
       icon: Radio,
       iconClass:
         'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]',
@@ -37,14 +37,14 @@ export function LibraryStatsStrip({
     {
       title: 'Drafts',
       valueDisplay: draftCourseCount.toLocaleString(),
-      priorDisplay: 'In progress',
+      priorDisplay: 'Still being built',
       icon: PenLine,
       iconClass: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
     },
     {
       title: 'Archived',
       valueDisplay: archivedCourseCount.toLocaleString(),
-      priorDisplay: 'Archived',
+      priorDisplay: 'Hidden from catalog',
       icon: Archive,
       iconClass: 'bg-[color:var(--s4)] text-[color:var(--t2)] ring-[color:var(--line)]',
     },

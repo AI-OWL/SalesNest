@@ -414,12 +414,20 @@ function Panel({ title, subtitle, icon: Icon, children, className, compact }: Pa
   );
 }
 
-function EmptyChart({ message, compact }: { message: string; compact?: boolean }) {
+function EmptyChart({
+  message,
+  compact,
+  tall,
+}: {
+  message: string;
+  compact?: boolean;
+  tall?: boolean;
+}) {
   return (
     <div
       className={cn(
-        'flex items-center justify-center text-center text-[12px] text-[color:var(--t3)]',
-        compact ? 'h-[88px]' : 'h-[180px]',
+        'flex items-center justify-center text-center text-[color:var(--t3)]',
+        tall ? 'h-[128px] text-[12px]' : compact ? 'h-[88px] text-[12px]' : 'h-[180px] text-[12px]',
       )}
     >
       {message}
@@ -461,8 +469,12 @@ type Props = {
   completion: { date: string; completion_pct: number }[];
   rangeDays: number;
   detailLoading?: boolean;
-  /** Smaller layout for empty-state previews — first two chart rows only. */
+  /** Smaller layout for empty-state previews — first chart row only. */
   compact?: boolean;
+  /** Taller chart area when `compact` (empty-state preview). */
+  compactTall?: boolean;
+  /** When set with `compact`, only render the first N panels from row 1. */
+  panelLimit?: number;
 };
 
 export function MemberAnalyticsDashboard({
@@ -476,6 +488,8 @@ export function MemberAnalyticsDashboard({
   rangeDays,
   detailLoading,
   compact = false,
+  compactTall = false,
+  panelLimit,
 }: Props) {
   const isMemberView = Boolean(memberId && memberRep);
 
@@ -583,8 +597,10 @@ export function MemberAnalyticsDashboard({
       : null;
 
   const maxHeat = Math.max(1, ...loginGrid.flat());
-  const chartH1 = compact ? 'h-[88px]' : 'h-[180px]';
-  const chartH2 = compact ? 'h-[110px]' : 'h-[200px]';
+  const compactPreview = compact && compactTall;
+  const panelCompact = compact;
+  const chartH1 = compactPreview ? 'h-[128px]' : compact ? 'h-[88px]' : 'h-[180px]';
+  const chartH2 = compactPreview ? 'h-[144px]' : compact ? 'h-[110px]' : 'h-[200px]';
 
   if (detailLoading) {
     return (
@@ -599,119 +615,146 @@ export function MemberAnalyticsDashboard({
     );
   }
 
+  const previewLimit = compact && panelLimit != null ? Math.max(1, panelLimit) : null;
+  const row1GridClass = cn(
+    'grid',
+    compact
+      ? compactPreview
+        ? 'grid-cols-2 gap-3 sm:gap-4'
+        : previewLimit
+          ? 'grid-cols-2 gap-2'
+          : 'grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4'
+      : 'grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
+  );
+
+  const row1Panels = [
+    <Panel
+      key="velocity"
+      title={isMemberView ? 'Progress velocity' : 'Team velocity'}
+      subtitle={isMemberView ? 'Score trend over time' : 'Completion % trend'}
+      icon={TrendingUp}
+      compact={panelCompact}
+    >
+      {velocityData.length === 0 ? (
+        <EmptyChart message="No trend data yet" compact={panelCompact} tall={compactPreview} />
+      ) : (
+        <div className={chartH1}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={velocityData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
+              <defs>
+                <linearGradient id="velGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} width={28} />
+              <Tooltip content={<ChartTooltip formatter={(v) => `${v}%`} />} />
+              <Area type="monotone" dataKey="value" stroke="#22c55e" fill="url(#velGrad)" strokeWidth={2} dot={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </Panel>,
+    <Panel
+      key="study"
+      title="Active study time"
+      subtitle={`Target: ${STUDY_TARGET_MINS} mins / day`}
+      icon={Clock3}
+      compact={panelCompact}
+    >
+      <div className={chartH1}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={studyData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
+            <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} width={28} />
+            <ReferenceLine y={STUDY_TARGET_MINS} stroke="var(--t3)" strokeDasharray="4 4" />
+            <Tooltip content={<ChartTooltip formatter={(v) => `${v} mins`} />} />
+            <Bar dataKey="minutes" fill="#94a3b8" radius={[4, 4, 0, 0]} maxBarSize={32} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Panel>,
+    <Panel
+      key="completion"
+      title={isMemberView ? 'Overall completion' : 'Team completion'}
+      subtitle={isMemberView ? repDisplayName(memberRep!) : 'Average across enrolled reps'}
+      icon={Target}
+      compact={panelCompact}
+    >
+      <div className={cn('flex w-full items-center justify-center', chartH1)}>
+        <CompletionGauge value={completionPct} compact={panelCompact} />
+      </div>
+    </Panel>,
+    <Panel
+      key="engagement"
+      title={isMemberView ? 'Module status' : 'Engagement by status'}
+      subtitle={isMemberView ? 'Current module breakdown' : 'Team member activity bands'}
+      icon={Users}
+      compact={panelCompact}
+    >
+      {engagementData.length === 0 ? (
+        <EmptyChart message="No engagement data" compact={panelCompact} tall={compactPreview} />
+      ) : (
+        <div className={cn('flex items-center gap-3', chartH1, panelCompact && 'gap-2')}>
+          <div
+            className={cn(
+              'h-full flex-shrink-0',
+              compactPreview ? 'w-[88px]' : panelCompact ? 'w-[72px]' : 'w-[120px]',
+            )}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={engagementData}
+                  dataKey="value"
+                  innerRadius={compactPreview ? 26 : panelCompact ? 22 : 36}
+                  outerRadius={compactPreview ? 38 : panelCompact ? 34 : 56}
+                  strokeWidth={0}
+                  paddingAngle={2}
+                >
+                  {engagementData.map((s) => (
+                    <Cell key={s.name} fill={s.fill} />
+                  ))}
+                </Pie>
+                <Tooltip content={<ChartTooltip />} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <ul className={cn('min-w-0 flex-1', panelCompact ? 'space-y-1' : 'space-y-2')}>
+            {engagementData.map((s) => {
+              const total = engagementData.reduce((a, x) => a + x.value, 0);
+              const share = total ? Math.round((s.value / total) * 100) : 0;
+              return (
+                <li
+                  key={s.name}
+                  className={cn(
+                    'flex items-center justify-between gap-2',
+                    panelCompact ? 'text-[10px]' : 'text-[12px]',
+                  )}
+                >
+                  <span className="flex items-center gap-1.5 text-[color:var(--t2)]">
+                    <span className="size-2 rounded-full" style={{ background: s.fill }} />
+                    {s.name}
+                  </span>
+                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">{share}%</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </Panel>,
+  ];
+
+  const visibleRow1Panels = previewLimit ? row1Panels.slice(0, previewLimit) : row1Panels;
+
   return (
     <div className={cn(compact ? 'space-y-2' : 'mt-6 space-y-4')}>
       {/* Row 1 — velocity, study time, gauge, engagement */}
-      <div className={cn('grid grid-cols-1 gap-4', compact ? 'gap-2 sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-2 xl:grid-cols-4')}>
-        <Panel
-          title={isMemberView ? 'Progress velocity' : 'Team velocity'}
-          subtitle={isMemberView ? 'Score trend over time' : 'Completion % trend'}
-          icon={TrendingUp}
-          compact={compact}
-        >
-          {velocityData.length === 0 ? (
-            <EmptyChart message="No trend data yet" compact={compact} />
-          ) : (
-            <div className={chartH1}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={velocityData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="velGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#22c55e" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} width={28} />
-                  <Tooltip content={<ChartTooltip formatter={(v) => `${v}%`} />} />
-                  <Area type="monotone" dataKey="value" stroke="#22c55e" fill="url(#velGrad)" strokeWidth={2} dot={false} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Panel>
-
-        <Panel title="Active study time" subtitle={`Target: ${STUDY_TARGET_MINS} mins / day`} icon={Clock3} compact={compact}>
-          <div className={chartH1}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={studyData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-                <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} width={28} />
-                <ReferenceLine y={STUDY_TARGET_MINS} stroke="var(--t3)" strokeDasharray="4 4" />
-                <Tooltip content={<ChartTooltip formatter={(v) => `${v} mins`} />} />
-                <Bar dataKey="minutes" fill="#94a3b8" radius={[4, 4, 0, 0]} maxBarSize={32} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Panel>
-
-        <Panel
-          title={isMemberView ? 'Overall completion' : 'Team completion'}
-          subtitle={isMemberView ? repDisplayName(memberRep!) : 'Average across enrolled reps'}
-          icon={Target}
-          compact={compact}
-        >
-          <div className={cn('flex w-full items-center justify-center', chartH1)}>
-            <CompletionGauge value={completionPct} compact={compact} />
-          </div>
-        </Panel>
-
-        <Panel
-          title={isMemberView ? 'Module status' : 'Engagement by status'}
-          subtitle={isMemberView ? 'Current module breakdown' : 'Team member activity bands'}
-          icon={Users}
-          compact={compact}
-        >
-          {engagementData.length === 0 ? (
-            <EmptyChart message="No engagement data" compact={compact} />
-          ) : (
-            <div className={cn('flex items-center gap-3', chartH1, compact && 'gap-2')}>
-              <div className={cn('h-full flex-shrink-0', compact ? 'w-[72px]' : 'w-[120px]')}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={engagementData}
-                      dataKey="value"
-                      innerRadius={compact ? 22 : 36}
-                      outerRadius={compact ? 34 : 56}
-                      strokeWidth={0}
-                      paddingAngle={2}
-                    >
-                      {engagementData.map((s) => (
-                        <Cell key={s.name} fill={s.fill} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<ChartTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <ul className={cn('min-w-0 flex-1', compact ? 'space-y-1' : 'space-y-2')}>
-                {engagementData.map((s) => {
-                  const total = engagementData.reduce((a, x) => a + x.value, 0);
-                  const share = total ? Math.round((s.value / total) * 100) : 0;
-                  return (
-                    <li
-                      key={s.name}
-                      className={cn(
-                        'flex items-center justify-between gap-2',
-                        compact ? 'text-[10px]' : 'text-[12px]',
-                      )}
-                    >
-                      <span className="flex items-center gap-1.5 text-[color:var(--t2)]">
-                        <span className="size-2 rounded-full" style={{ background: s.fill }} />
-                        {s.name}
-                      </span>
-                      <span className="font-semibold tabular-nums text-[color:var(--t1)]">{share}%</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </Panel>
-      </div>
+      <div className={row1GridClass}>{visibleRow1Panels}</div>
 
       {!compact ? (
       <div className={cn('grid grid-cols-1 lg:grid-cols-3', 'gap-4')}>

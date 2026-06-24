@@ -1,13 +1,18 @@
 'use client';
 
-import { BarChart2, Target, TrendingUp, Users } from 'lucide-react';
-import { MemberAnalyticsDashboard } from '@/components/analytics/MemberAnalyticsDashboard';
+import dynamic from 'next/dynamic';
+import { BarChart2, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import { TeamInsightBanner } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import {
   MOCK_TEAM_SKILL_FOCUS,
   MOCK_TEAM_SKILL_REPS,
 } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
+import {
+  SKILL_RADAR_DIMENSIONS,
+  type SkillRadarRepSeries,
+} from '@/features/hatch-admin/types/commandCenterTypes';
+import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange';
 import {
   ANALYTICS_PREVIEW_COMPLETION,
   ANALYTICS_PREVIEW_HEATMAP,
@@ -15,111 +20,176 @@ import {
 } from '@/lib/analytics/analyticsPreviewMock';
 import { cn } from '@/lib/utils';
 
+const MemberAnalyticsDashboard = dynamic(
+  () =>
+    import('@/components/analytics/MemberAnalyticsDashboard').then(
+      (mod) => mod.MemberAnalyticsDashboard,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-[176px] animate-pulse rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]"
+          />
+        ))}
+      </div>
+    ),
+  },
+);
+
 type AnalyticsDashboardPreviewProps = {
   variant?: 'overview' | 'skills';
   className?: string;
   fillHeight?: boolean;
+  hideBadge?: boolean;
+  panelLimit?: number;
+  compactTall?: boolean;
 };
 
-const PREVIEW_SKILL_KPIS = [
-  {
-    title: 'Team avg skill',
-    valueDisplay: '74',
-    comparisonLead: 'last 30 days',
-    priorDisplay: 'Across 8 voice dimensions',
-    headerIcon: BarChart2,
-    headerIconShellClassName: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
-  },
-  {
-    title: 'Reps tracked',
-    valueDisplay: '6',
-    comparisonLead: 'in program',
-    priorDisplay: '4 active now',
-    headerIcon: Users,
-    headerIconShellClassName: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
-  },
-  {
-    title: 'Strongest dimension',
-    valueDisplay: '86',
-    comparisonLead: 'team high',
-    priorDisplay: 'Rapport',
-    headerIcon: TrendingUp,
-    headerIconShellClassName: 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/25',
-  },
-  {
-    title: 'Coaching focus',
-    valueDisplay: '54',
-    comparisonLead: 'weakest area',
-    priorDisplay: 'Objection Handling',
-    headerIcon: Target,
-    headerIconShellClassName: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
-  },
-] as const;
-
-function OverviewPreview({ fillHeight }: { fillHeight?: boolean }) {
-  return (
-    <div
-      className={cn(
-        'flex w-full items-center justify-center',
-        fillHeight ? 'min-h-0 flex-1 py-1' : 'py-2',
-      )}
-    >
-      <MemberAnalyticsDashboard
-        compact
-        memberId={null}
-        memberRep={null}
-        memberDetail={null}
-        memberSessions={[]}
-        reps={ANALYTICS_PREVIEW_REPS}
-        heatmap={ANALYTICS_PREVIEW_HEATMAP}
-        completion={ANALYTICS_PREVIEW_COMPLETION}
-        rangeDays={30}
-      />
-    </div>
+function repSkillAvg(rep: SkillRadarRepSeries): number {
+  return Math.round(
+    SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + rep.dimensions[d], 0) /
+      SKILL_RADAR_DIMENSIONS.length,
   );
 }
 
-function SkillsPreview({ fillHeight }: { fillHeight?: boolean }) {
+function scoreBadgeClass(v: number): string {
+  if (v >= 70) return 'bg-[color:color-mix(in_oklab,var(--blue)_15%,transparent)] text-[color:var(--blue)]';
+  if (v >= 40) return 'bg-amber-500/10 text-amber-400';
+  return 'bg-red-500/10 text-red-400';
+}
+
+function OverviewPreview({
+  panelLimit,
+  compactTall,
+}: {
+  panelLimit?: number;
+  compactTall?: boolean;
+}) {
+  return (
+    <MemberAnalyticsDashboard
+      compact
+      compactTall={compactTall}
+      panelLimit={panelLimit ?? 4}
+      memberId={null}
+      memberRep={null}
+      memberDetail={null}
+      memberSessions={[]}
+      reps={ANALYTICS_PREVIEW_REPS}
+      heatmap={ANALYTICS_PREVIEW_HEATMAP}
+      completion={ANALYTICS_PREVIEW_COMPLETION}
+      rangeDays={30}
+    />
+  );
+}
+
+function SkillsPreview() {
   const reps = MOCK_TEAM_SKILL_REPS.slice(0, 4);
 
   return (
-    <div className={cn('flex w-full flex-col gap-3', fillHeight && 'min-h-0 flex-1')}>
-      <div className="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-4">
-        {PREVIEW_SKILL_KPIS.map((card) => (
-          <WorkspaceKpiStatisticCard
-            key={card.title}
-            title={card.title}
-            valueDisplay={card.valueDisplay}
-            deltaDisplay="—"
-            tone="neutral"
-            comparisonLead={card.comparisonLead}
-            priorDisplay={card.priorDisplay}
-            headerIcon={card.headerIcon}
-            headerIconShellClassName={card.headerIconShellClassName}
-            className="min-h-0 shadow-none motion-safe:animate-none motion-safe:hover:translate-y-0 [&>div]:min-h-[108px] [&>div]:gap-2 [&>div]:p-3 [&_span]:text-[clamp(1.15rem,2.2vw,1.35rem)] [&_h3]:text-[11px]"
-          />
-        ))}
+    <div className="flex w-full flex-col gap-4">
+      <TeamInsightBanner focus={MOCK_TEAM_SKILL_FOCUS} dateRange={DEFAULT_ANALYTICS_DATE_RANGE} />
+
+      <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-5 pt-5 shadow-sm">
+        <div className="mb-3 flex items-center gap-3">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
+            <BarChart2 className="size-3.5 text-[color:var(--blue)]" />
+          </span>
+          <div>
+            <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Skill radar</h2>
+            <p className="text-[11px] text-[color:var(--t2)]">Team shape across eight voice dimensions</p>
+          </div>
+        </div>
+        <TeamSkillRadar
+          skill_radar_reps={reps}
+          team_focus_area={MOCK_TEAM_SKILL_FOCUS}
+          analyticsVariant
+          flushSurface
+        />
       </div>
 
-      <div
-        className={cn(
-          'flex min-h-0 flex-col overflow-hidden rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 pb-2 pt-3',
-          fillHeight && 'flex-1',
-        )}
-      >
-        <div className="mb-2 shrink-0">
-          <p className="text-[12px] font-semibold text-[color:var(--t1)]">Skill radar</p>
-          <p className="text-[10px] text-[color:var(--t2)]">Eight voice dimensions</p>
-        </div>
-        <div className={cn('relative min-h-[160px] flex-1 overflow-hidden', !fillHeight && 'h-[180px]')}>
-          <div className="absolute left-0 top-0 h-full w-[145%] origin-top-left scale-[0.68]">
-            <TeamSkillRadar
-              skill_radar_reps={reps}
-              team_focus_area={MOCK_TEAM_SKILL_FOCUS}
-              analyticsVariant
-              flushSurface
-            />
+      <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 pb-5 pt-5 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+        <div className="mb-5 flex items-center gap-3">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300 ring-1 ring-inset ring-violet-500/25">
+            <Users className="size-[18px]" strokeWidth={2} />
+          </span>
+          <div>
+            <h2 className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              Rep skill profiles
+            </h2>
+            <p className="text-[12px] text-[color:var(--t2)]">Individual strengths and coaching gaps</p>
           </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full text-left text-[12px]">
+            <thead>
+              <tr className="text-[11px] font-medium text-[color:var(--t2)]">
+                <th className="pb-3 pr-4 font-medium">Rep</th>
+                <th className="pb-3 pr-4 font-medium">Score</th>
+                <th className="hidden pb-3 pr-4 font-medium sm:table-cell">Strongest</th>
+                <th className="hidden pb-3 pr-4 font-medium md:table-cell">Needs work</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reps.map((rep) => {
+                const avg = repSkillAvg(rep);
+                const dims = [...SKILL_RADAR_DIMENSIONS]
+                  .map((d) => ({ d, v: rep.dimensions[d] }))
+                  .sort((a, b) => b.v - a.v);
+                const top = dims[0];
+                const low = dims[dims.length - 1];
+                return (
+                  <tr
+                    key={rep.name}
+                    className="border-b border-[color:var(--line2)] last:border-0"
+                  >
+                    <td className="py-3 pr-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
+                          {rep.initials}
+                        </div>
+                        <span className="font-semibold text-[color:var(--t1)]">{rep.name}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 pr-4">
+                      <span
+                        className={cn(
+                          'inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-[12px] font-bold tabular-nums',
+                          scoreBadgeClass(avg),
+                        )}
+                      >
+                        {avg}
+                      </span>
+                    </td>
+                    <td className="hidden py-3 pr-4 sm:table-cell">
+                      {top ? (
+                        <span className="flex items-center gap-1 text-[color:var(--t2)]">
+                          <TrendingUp className="size-3 shrink-0 text-green-400" />
+                          <span className="max-w-[110px] truncate">{top.d}</span>
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="hidden py-3 pr-4 md:table-cell">
+                      {low ? (
+                        <span className="flex items-center gap-1 text-[color:var(--t2)]">
+                          <TrendingDown className="size-3 shrink-0 text-red-400" />
+                          <span className="max-w-[110px] truncate">{low.d}</span>
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -130,6 +200,9 @@ export function AnalyticsDashboardPreview({
   variant = 'overview',
   className,
   fillHeight = false,
+  hideBadge = false,
+  panelLimit,
+  compactTall = true,
 }: AnalyticsDashboardPreviewProps) {
   return (
     <div
@@ -140,16 +213,18 @@ export function AnalyticsDashboardPreview({
       )}
       aria-hidden
     >
-      <span
-        className="pointer-events-none absolute right-0 top-0 z-[1] rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--t3)]"
-        aria-hidden
-      >
-        Sample
-      </span>
+      {!hideBadge ? (
+        <span
+          className="pointer-events-none absolute right-0 top-0 z-[1] rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--t3)]"
+          aria-hidden
+        >
+          Sample
+        </span>
+      ) : null}
       {variant === 'skills' ? (
-        <SkillsPreview fillHeight={fillHeight} />
+        <SkillsPreview />
       ) : (
-        <OverviewPreview fillHeight={fillHeight} />
+        <OverviewPreview panelLimit={panelLimit} compactTall={compactTall} />
       )}
     </div>
   );

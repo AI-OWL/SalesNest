@@ -12,7 +12,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    CI=1 \
+    DISABLE_WEBPACK_CACHE=1
 
 # Build-time env (use ARG for non-secret; secrets at runtime)
 ARG NEXT_PUBLIC_API_URL
@@ -29,7 +31,7 @@ ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 
-RUN npm run build
+RUN npm run build && rm -rf node_modules .next/cache
 
 # ------------------------------------------------------------------------------
 # Production stage (standalone output)

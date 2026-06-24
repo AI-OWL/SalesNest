@@ -231,7 +231,7 @@ interface HatchCourseState {
   deleteModule: (courseId: string, moduleId: string) => Promise<boolean>;
   reorderModules: (courseId: string, items: Array<{ id: string; order_index: number }>) => Promise<boolean>;
   /** Resolves module into `currentModule`. Refetches full course from API if missing from cached `course.modules`. Returns whether the module was found. */
-  fetchModule: (moduleId: string) => Promise<boolean>;
+  fetchModule: (moduleId: string, opts?: { force?: boolean }) => Promise<boolean>;
 
   addContentBlock: (moduleId: string, data: Record<string, any>) => Promise<boolean>;
   updateContentBlock: (moduleId: string, blockId: string, data: Record<string, any>) => Promise<boolean>;
@@ -651,27 +651,32 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     }
   },
 
-  fetchModule: async (moduleId) => {
+  fetchModule: async (moduleId, opts) => {
     const pick = (c: Course | null | undefined) => c?.modules?.find((m) => m.id === moduleId) ?? null;
+    const force = opts?.force !== false;
 
     const { course } = get();
-    const fromCache = pick(course);
-    if (fromCache) {
-      set({ currentModule: fromCache });
+    const courseId = course?.id;
+    if (!courseId) {
+      set({ currentModule: null });
+      return false;
+    }
+
+    const cached = pick(course);
+    if (!force && cached && (cached.content_blocks?.length ?? 0) > 0) {
+      set({ currentModule: cached });
       return true;
     }
 
-    if (course?.id) {
-      const result = await api.get<Course>(`/api/hatch/courses/${course.id}`);
-      if (!result.error && result.data) {
-        const fromServer = pick(result.data);
-        set({ course: result.data, currentModule: fromServer });
-        return fromServer != null;
-      }
+    const result = await api.get<Course>(`/api/hatch/courses/${courseId}`);
+    if (result.error || !result.data) {
+      set({ currentModule: cached });
+      return cached != null;
     }
 
-    set({ currentModule: null });
-    return false;
+    const fromServer = pick(result.data);
+    set({ course: result.data, currentModule: fromServer });
+    return fromServer != null;
   },
 
   // ── Content blocks ───────────────────────────────────────────────────────────
@@ -713,14 +718,20 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       );
       if (result.error) { set({ error: result.error, saving: false }); return false; }
       if (result.data) {
-        const { course } = get();
+        const { course, currentModule } = get();
         if (course) {
           const updatedModules = course.modules.map((m) =>
             m.id === moduleId
               ? { ...m, content_blocks: m.content_blocks.map((b) => b.id === blockId ? result.data! : b) }
               : m
           );
-          set({ course: { ...course, modules: updatedModules }, saving: false });
+          set({
+            course: { ...course, modules: updatedModules },
+            currentModule: currentModule?.id === moduleId
+              ? updatedModules.find((m) => m.id === moduleId) ?? currentModule
+              : currentModule,
+            saving: false,
+          });
           return true;
         }
       }
@@ -766,7 +777,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     try {
       const result = await api.put(`/api/hatch/courses/modules/${moduleId}/blocks/reorder`, { blocks: items });
       if (result.error) { set({ error: result.error, saving: false }); return false; }
-      const { course } = get();
+      const { course, currentModule } = get();
       if (course) {
         const orderMap = new Map(items.map((i) => [i.id, i.order_index]));
         const updatedModules = course.modules.map((m) =>
@@ -774,7 +785,13 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
             ? { ...m, content_blocks: m.content_blocks.map((b) => orderMap.has(b.id) ? { ...b, order_index: orderMap.get(b.id)! } : b) }
             : m
         );
-        set({ course: { ...course, modules: updatedModules }, saving: false });
+        set({
+          course: { ...course, modules: updatedModules },
+          currentModule: currentModule?.id === moduleId
+            ? updatedModules.find((m) => m.id === moduleId) ?? currentModule
+            : currentModule,
+          saving: false,
+        });
       } else {
         set({ saving: false });
       }

@@ -117,6 +117,24 @@ export type KPICardsProps = {
   teamAnalytics: TeamAnalyticsLite;
 };
 
+export function resolveWorkspaceKpiData(
+  dashboard: EnhancedDashboardData,
+  cc: CommandCenterResponse,
+  teamAnalytics: TeamAnalyticsLite,
+): KPIData {
+  return buildKpiFromTeamAnalytics(teamAnalytics) ?? buildLegacyKpi(dashboard, cc, teamAnalytics);
+}
+
+/** True when at least one headline KPI has a non-zero value (enables date range filtering). */
+export function hasWorkspaceKpiData(
+  dashboard: EnhancedDashboardData,
+  cc: CommandCenterResponse,
+  teamAnalytics: TeamAnalyticsLite,
+): boolean {
+  const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
+  return kpi.enrolled > 0 || kpi.avg_completion > 0 || kpi.sessions > 0 || kpi.graduated > 0;
+}
+
 function buildKpiFromTeamAnalytics(teamAnalytics: TeamAnalyticsLite): KPIData | null {
   const scoped = teamAnalytics?.workspace_kpis;
   if (!scoped) return null;
@@ -175,7 +193,7 @@ function cardTitle(base: string, range: AnalyticsDateRange, rangeScoped: boolean
 
 export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsProps) {
   const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
-  const kpi = buildKpiFromTeamAnalytics(teamAnalytics) ?? buildLegacyKpi(dashboard, cc, teamAnalytics);
+  const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
   const comparisonLead = analyticsRangeComparisonLead(dateRange);
   const metricsCaption = analyticsRangeMetricsCaption(dateRange);
 

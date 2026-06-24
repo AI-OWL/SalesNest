@@ -119,15 +119,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f apps/api/Dockerfile -t salesnest-backend:pr .
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af --volumes || true
+          df -h
+      - run: docker build --provenance=false --sbom=false -f apps/api/Dockerfile -t salesnest-backend:pr .
 
   docker-frontend:
     name: Docker Frontend
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af --volumes || true
+          df -h
       - run: |
-          docker build -t salesnest-frontend:pr ./frontend \
+          docker build --provenance=false --sbom=false -t salesnest-frontend:pr ./frontend \
             --build-arg NEXT_PUBLIC_API_URL=https://api.example.com \
             --build-arg NEXT_PUBLIC_WS_URL=wss://api.example.com \
             --build-arg NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co \
@@ -198,8 +208,8 @@ jobs:
           echo "All required checks passed."
 
   # ---- Deploy (only on push to main; only after CI gate passes) ----
-  build-and-push:
-    name: Build and Push to ECR
+  build-and-push-backend:
+    name: Build and Push Backend to ECR
     runs-on: ubuntu-latest
     needs: [ci-success]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -207,10 +217,14 @@ jobs:
       id-token: write
       contents: read
     outputs:
-      backend_image:  ${{ steps.meta-backend.outputs.image }}
-      frontend_image: ${{ steps.meta-frontend.outputs.image }}
+      backend_image: ${{ steps.meta-backend.outputs.image }}
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af --volumes || true
+          df -h
       - name: Configure AWS
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -231,10 +245,42 @@ jobs:
           ECR_REPO: ${{ vars.ECR_BACKEND_REPO_NAME }}
           IMAGE_TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          docker build -f apps/api/Dockerfile -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest .
+          docker build --provenance=false --sbom=false \
+            -f apps/api/Dockerfile -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest .
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:latest
           echo "image=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG" >> $GITHUB_OUTPUT
+
+  build-and-push-frontend:
+    name: Build and Push Frontend to ECR
+    runs-on: ubuntu-latest
+    needs: [ci-success]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      frontend_image: ${{ steps.meta-frontend.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker system prune -af --volumes || true
+          df -h
+      - name: Configure AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Login to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Set image tag
+        id: tag
+        run: |
+          echo "short_sha=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+          echo "tag=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
       - name: Build and push Frontend
         id: meta-frontend
         env:
@@ -248,7 +294,8 @@ jobs:
         run: |
           WS_URL=$(echo "$API_PUBLIC_URL" | sed 's|^https://|wss://|;s|^http://|ws://|')
           SITE_URL="${FRONTEND_PUBLIC_URL:-${API_PUBLIC_URL:-http://localhost:3000}}"
-          docker build -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest ./frontend \
+          docker build --provenance=false --sbom=false \
+            -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest ./frontend \
             --build-arg NEXT_PUBLIC_API_URL="$API_PUBLIC_URL" \
             --build-arg NEXT_PUBLIC_WS_URL="$WS_URL" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
@@ -258,12 +305,12 @@ jobs:
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:latest
           echo "image=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG" >> $GITHUB_OUTPUT
-  
+
   deploy-backend:
     name: Deploy Backend to EC2
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: build-and-push
+    needs: build-and-push-backend
     permissions:
       id-token: write
       contents: read
@@ -289,7 +336,7 @@ jobs:
               "set -ex",
               "echo [deploy] start $(date -u +%Y-%m-%dT%H:%M:%SZ)",
               "export REGION=${{ env.AWS_REGION }}",
-              "export IMAGE=${{ needs.build-and-push.outputs.backend_image }}",
+              "export IMAGE=${{ needs.build-and-push-backend.outputs.backend_image }}",
               "export CONTAINER_NAME=backend",
               "export PORT=8000",
               "export FRONTEND_URL=${{ vars.FRONTEND_PUBLIC_URL }}",
@@ -362,7 +409,7 @@ jobs:
     name: Deploy Frontend to EC2
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: build-and-push
+    needs: build-and-push-frontend
     permissions:
       id-token: write
       contents: read
@@ -382,7 +429,7 @@ jobs:
               --region "$AWS_REGION" \
               --instance-ids "$INSTANCE_ID" \
               --document-name "AWS-RunShellScript" \
-              --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push.outputs.frontend_image }}'","export CONTAINER_NAME=frontend","export PORT=3000","export API_URL='${{ vars.API_PUBLIC_URL }}'","export NEXT_PUBLIC_API_URL='${{ vars.API_PUBLIC_URL }}'","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e API_URL=$API_URL -e NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL $IMAGE"]' \
+              --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push-frontend.outputs.frontend_image }}'","export CONTAINER_NAME=frontend","export PORT=3000","export API_URL='${{ vars.API_PUBLIC_URL }}'","export NEXT_PUBLIC_API_URL='${{ vars.API_PUBLIC_URL }}'","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e API_URL=$API_URL -e NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL $IMAGE"]' \
               --timeout-seconds 1800 \
               --comment "GitHub Actions deploy frontend" \
               --query 'Command.CommandId' \

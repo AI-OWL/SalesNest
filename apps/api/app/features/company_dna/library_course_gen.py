@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.features.company_dna.crm_intelligence import format_wire_crm_supplement
 from app.features.company_dna.dna_generation_context import build_generation_context_from_wire
+from app.features.company_dna.rag_supplement import fetch_rag_context_for_course
 from app.features.company_dna.schemas import (
     CompanyDnaWire,
     LibraryCourseGenResponse,
@@ -622,6 +623,7 @@ async def generate_library_course_outline(
     num_modules: Optional[int] = None,
     lessons_per_module: Optional[int] = None,
     duration_per_lesson: Optional[int] = None,
+    rag_session_id: str | None = None,
 ) -> LibraryCourseGenResponse:
     user_parts: List[str] = []
     pt = (pasted_text or "").strip()
@@ -659,11 +661,6 @@ async def generate_library_course_outline(
     if scope_dpl is not None:
         meta["duration_per_lesson"] = scope_dpl
     meta_blob = json.dumps(meta, ensure_ascii=False)
-    if len(bundle) + len(wb) + min(len(meta_blob), 400) < 100:
-        raise ValueError(
-            "Add a bit more context — paste notes, pick goals, or include a short summary (about 100+ characters combined)."
-        )
-
     dna_block = _dna_context_block(wire)
     audience_block = _audience_guidance_block(audience_type, team)
     if audience_block:
@@ -672,6 +669,28 @@ async def generate_library_course_outline(
         meta["audience_type"] = audience_type.strip()[:32]
     if team:
         meta["team"] = team.strip()[:32]
+
+    rag_query = " ".join(
+        part
+        for part in (
+            (outcome or "").strip(),
+            (wizard_brief or "").strip()[:800],
+            wire.company_name or "",
+            wire.product_description or "",
+        )
+        if part
+    )
+    rag_block = await fetch_rag_context_for_course(rag_session_id, query=rag_query)
+    if rag_block:
+        bundle = (bundle + "\n\n" + rag_block).strip() if bundle else rag_block
+
+    context_size = len(bundle) + len(wb) + min(len(meta_blob), 400)
+    dna_rich = len(dna_block.strip()) >= 350
+    if context_size < 100 and not dna_rich:
+        raise ValueError(
+            "Add a bit more context — paste notes, pick goals, complete Company DNA, "
+            "or include a short summary (about 100+ characters combined)."
+        )
 
     try:
         fast = await _llm_course_one_shot(dna_block, bundle, meta, wb, scope_block=scope_block)

@@ -36,6 +36,8 @@ import {
   saveLibraryCourseJob,
 } from '@/lib/library/libraryCourseGenerationJob'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
+import { humanizeCourseGenerationError } from '@/lib/library/courseGenerationErrors'
+import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession'
 import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
 import { LibraryHatchCourseJobReviewPanel } from '@/components/library/module-create/LibraryHatchCourseJobReviewPanel'
@@ -736,7 +738,7 @@ export function WizardCreateFlow({
         setPhase('dialogue')
         setSufficient(true)
         setJobFailed(true)
-        pushToast(msg || 'Course generation failed.', 'error')
+        pushToast(humanizeCourseGenerationError(msg), 'error')
       },
       [pushToast],
     ),
@@ -949,6 +951,12 @@ export function WizardCreateFlow({
     }
     fd.set('outcome', extractOutcomeFromWizardBrief(generationBrief))
     fd.set('format', 'mixed')
+    try {
+      const ragSessionId = getOnboardingRagSessionId()
+      if (ragSessionId) fd.set('rag_session_id', ragSessionId)
+    } catch {
+      /* optional */
+    }
     setCourseReviewId(null)
     setLibraryCourseJobId(null)
     setLibCourseProgress({ pct: 2, label: 'Starting job…', checklistIndex: 0 })
@@ -1716,7 +1724,7 @@ export function UploadCreateFlow({
         setLibraryCourseJobId(null)
         clearLibraryCourseJob()
         setStep(2)
-        pushToast(msg || 'Course generation failed.', 'error')
+        pushToast(humanizeCourseGenerationError(msg), 'error')
       },
       [pushToast],
     ),
@@ -1802,6 +1810,12 @@ export function UploadCreateFlow({
       `Delivery format: ${format}`,
     ].filter(Boolean)
     if (briefLines.length) fd.set('wizard_brief', briefLines.join('\n').slice(0, 12000))
+    try {
+      const ragSessionId = getOnboardingRagSessionId()
+      if (ragSessionId) fd.set('rag_session_id', ragSessionId)
+    } catch {
+      /* optional */
+    }
     const started = await postStartLibraryCourseJob(fd)
     if (started.error || !started.data?.job_id) {
       pushToast(started.error || 'Could not start course generation.', 'error')

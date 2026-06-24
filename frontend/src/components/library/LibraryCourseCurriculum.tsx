@@ -100,6 +100,18 @@ function statusMeta(mod: CurriculumModule, empty: boolean): { label: string; dot
   return { label: 'Ready', dot: 'bg-[color:var(--blue)]' }
 }
 
+function bulkGenerateButtonLabel(emptyCount: number, totalModules: number): string {
+  if (emptyCount <= 0) return 'Generate lessons'
+  if (emptyCount === totalModules) return 'Generate all lessons'
+  if (emptyCount === 1) return 'Fill 1 module'
+  return `Fill all ${emptyCount} modules`
+}
+
+function bulkGenerateConfirmMessage(emptyCount: number): string {
+  const moduleWord = emptyCount === 1 ? '1 module' : `all ${emptyCount} modules`
+  return `This will generate AI lesson content for ${moduleWord}. This may take a few minutes. Continue?`
+}
+
 export function LibraryCourseCurriculum({
   courseId,
   hatchEditHref,
@@ -120,6 +132,15 @@ export function LibraryCourseCurriculum({
   const [newTitle, setNewTitle] = useState('')
   const [genAfterAdd, setGenAfterAdd] = useState(true)
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false)
+
+  useEffect(() => {
+    if (!confirmBulkOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setConfirmBulkOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [confirmBulkOpen])
 
   useEffect(() => {
     initRef.current = false
@@ -143,7 +164,7 @@ export function LibraryCourseCurriculum({
   const runGenerate = async (moduleId?: string) => {
     const key = moduleId ?? 'all'
     setBusy(key)
-    showToast(moduleId ? 'Generating module…' : 'Generating all empty modules…')
+    showToast(moduleId ? 'Generating module…' : 'Generating lesson content for all modules…')
     const start = await generateHatchModuleContent(courseId, moduleId)
     if (start.error) {
       showToast(start.error)
@@ -210,6 +231,7 @@ export function LibraryCourseCurriculum({
               ) : (
                 <Sparkles className="size-3.5" aria-hidden="true" />
               )}
+              {bulkGenerateButtonLabel(emptyCount, sorted.length)}
               Generate lessons for all {emptyCount} module{emptyCount === 1 ? '' : 's'}
             </button>
           ) : null}
@@ -232,6 +254,63 @@ export function LibraryCourseCurriculum({
         >
           {toast}
         </p>
+      ) : null}
+
+      {confirmBulkOpen ? (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.55)' }}
+          onClick={() => setConfirmBulkOpen(false)}
+        >
+          <div
+            className="w-full max-w-[400px] border p-6"
+            style={{
+              background: 'var(--s1)',
+              borderColor: 'var(--line2)',
+              borderRadius: 12,
+            }}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-generate-title"
+          >
+            <div
+              className="mx-auto flex size-10 items-center justify-center rounded-full"
+              style={{ background: 'var(--bt)' }}
+            >
+              <Sparkles className="size-5 text-[color:var(--blue)]" aria-hidden />
+            </div>
+            <h2
+              id="bulk-generate-title"
+              className="mt-[14px] text-center text-[15px] font-semibold text-[color:var(--t1)]"
+            >
+              Generate lesson content?
+            </h2>
+            <p className="mb-[18px] mt-1.5 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+              {bulkGenerateConfirmMessage(emptyCount)}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="flex-1 rounded-[7px] border border-[color:var(--line2)] bg-transparent px-3 py-2 text-[12px] font-medium text-[color:var(--t2)]"
+                onClick={() => setConfirmBulkOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy !== null}
+                className="flex-1 rounded-[7px] border-0 bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white disabled:opacity-50"
+                onClick={() => {
+                  setConfirmBulkOpen(false)
+                  void runGenerate()
+                }}
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {addOpen ? (

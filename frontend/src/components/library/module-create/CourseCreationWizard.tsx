@@ -44,16 +44,19 @@ import {
   CUSTOM_COURSE_MAX_MODULE_COUNT,
   isBrandNewHireAudience,
   NEW_HIRE_EXTENDED_MODULE_COUNT,
-  NEW_HIRE_SHORTENED_MODULE_COUNT,
+  NEW_HIRE_SCOPE_ADJUSTMENTS,
   NEW_HIRE_STANDARD_LESSONS_PER_MODULE,
   NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
   STANDARD_NEW_HIRE_MODULE_COUNT,
   standardNewHireScopeLabel,
+  type NewHireScopeAdjustmentId,
   type NewHireScopeMode,
 } from '@/lib/library/newHireCourseWizard'
 import type { CompanyDnaWire } from '@/types/companyDna'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
+import { humanizeCourseGenerationError } from '@/lib/library/courseGenerationErrors'
+import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession'
 import { ProgressLoadingState } from '@/components/ui/progress-loading-state'
 import {
   libraryJobActiveStepIndex,
@@ -278,6 +281,38 @@ function StepStrip({ step, total }: { step: number; total: number }) {
         <span className="text-[12px] text-[color:var(--t3)]">{STEPS[step].short}</span>
       </div>
     </div>
+  )
+}
+
+// ─── Scope adjustment card (standard Sales Ramp → custom) ─────────────────────
+
+function ScopeAdjustmentCard({
+  option,
+  onSelect,
+}: {
+  option: (typeof NEW_HIRE_SCOPE_ADJUSTMENTS)[number]
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={cn(
+        'flex w-full flex-col gap-2 rounded-[var(--r-lg)] border p-4 text-left transition-colors',
+        'border-[color:var(--line2)] bg-[color:var(--s2)] hover:border-[color:var(--blue)] hover:bg-[color:var(--s3)]',
+      )}
+    >
+      <span className="text-[13px] font-semibold text-[color:var(--t1)]">{option.label}</span>
+      <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">{option.description}</p>
+      <div
+        className="mt-1 flex flex-wrap items-center gap-2 rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-[11px] tabular-nums"
+        aria-label={`Preview: ${option.beforeLabel} becomes ${option.afterLabel}`}
+      >
+        <span className="font-medium text-[color:var(--t3)]">{option.beforeLabel}</span>
+        <ArrowRight className="size-3 shrink-0 text-[color:var(--t3)]" aria-hidden />
+        <span className="font-semibold text-[color:var(--blue)]">{option.afterLabel}</span>
+      </div>
+    </button>
   )
 }
 
@@ -537,6 +572,49 @@ const OUTCOME_COPY: Record<
   },
 }
 
+function CourseGenerationFailed({
+  message,
+  onBackToCourses,
+  onTryAgain,
+}: {
+  message: string
+  onBackToCourses: () => void
+  onTryAgain: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-8 py-12 text-center animate-in fade-in duration-300">
+      <div className="flex size-20 items-center justify-center rounded-full bg-[color:var(--rt)] ring-4 ring-[color:var(--rb,rgba(255,69,58,0.25))]">
+        <AlertTriangle className="size-10 text-[color:var(--r)]" strokeWidth={2.5} aria-hidden />
+      </div>
+      <div className="max-w-lg space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--r)]">
+          Generation failed
+        </p>
+        <h2 className="text-[24px] font-semibold tracking-tight text-[color:var(--t1)]">
+          We couldn&apos;t finish your course
+        </h2>
+        <p className="text-left text-[14px] leading-relaxed text-[color:var(--t2)]">{message}</p>
+      </div>
+      <div className="flex w-full max-w-lg flex-col gap-3 sm:flex-row sm:justify-center">
+        <button
+          type="button"
+          onClick={onBackToCourses}
+          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+        >
+          Back to courses
+        </button>
+        <button
+          type="button"
+          onClick={onTryAgain}
+          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+        >
+          Try again
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function CourseGenerationComplete({
   courseName,
   moduleCount,
@@ -767,6 +845,7 @@ export function CourseCreationWizard({
   const [buildChecklistMode, setBuildChecklistMode] = useState<CourseBuildChecklistMode>('library')
   const [buildChecklistIndex, setBuildChecklistIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [fatalGenerationError, setFatalGenerationError] = useState<string | null>(null)
   const [completedCourseId, setCompletedCourseId] = useState<string | null>(null)
   const [completedCourseResolved, setCompletedCourseResolved] = useState(false)
   const [completedModuleCount, setCompletedModuleCount] = useState(0)
@@ -776,6 +855,15 @@ export function CourseCreationWizard({
   const [buildingTitle, setBuildingTitle] = useState('Building your course…')
   const [newHireScopeMode, setNewHireScopeMode] = useState<NewHireScopeMode>('standard')
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  const applyNewHireScopeAdjustment = useCallback((id: NewHireScopeAdjustmentId) => {
+    const option = NEW_HIRE_SCOPE_ADJUSTMENTS.find((o) => o.id === id)
+    if (!option) return
+    setNewHireScopeMode('custom')
+    if (option.targetModules != null) {
+      setState((p) => ({ ...p, numModules: option.targetModules! }))
+    }
+  }, [])
 
   const brandNewHire = isBrandNewHireAudience(state.audienceType, state.audienceCustom)
   const useStandardNewHireProgram = brandNewHire && newHireScopeMode === 'standard'
@@ -915,10 +1003,9 @@ export function CourseCreationWizard({
     }, [applyVerifiedCourseCompletion]),
     useCallback((msg) => {
       setBuilding(false)
-      setError(
-        msg ??
-          "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing.",
-      )
+      const friendly = humanizeCourseGenerationError(msg)
+      setFatalGenerationError(friendly)
+      setError(friendly)
     }, []),
   )
 
@@ -1169,6 +1256,12 @@ export function CourseCreationWizard({
     fd.set('num_modules', String(state.numModules))
     fd.set('lessons_per_module', String(state.lessonsPerModule))
     fd.set('duration_per_lesson', String(state.durationPerLesson))
+    try {
+      const ragSessionId = getOnboardingRagSessionId()
+      if (ragSessionId) fd.set('rag_session_id', ragSessionId)
+    } catch {
+      /* optional RAG session */
+    }
 
     try {
       const res = await postStartLibraryCourseJob(fd)
@@ -1186,11 +1279,11 @@ export function CourseCreationWizard({
     } catch (e) {
       setBuilding(false)
       clearLibraryCourseJob()
-      setError(
-        e instanceof Error
-          ? e.message
-          : "Generation didn't start. Try again, and contact support if it keeps failing.",
+      const friendly = humanizeCourseGenerationError(
+        e instanceof Error ? e.message : undefined,
       )
+      setFatalGenerationError(friendly)
+      setError(friendly)
     }
   }, [state, dna?.company_name, useStandardNewHireProgram, generateStandardNewHireProgram])
 
@@ -1203,6 +1296,21 @@ export function CourseCreationWizard({
   // ── Step content ─────────────────────────────────────────────────────────
 
   function renderStep() {
+    if (fatalGenerationError && !building && !completedCourseId) {
+      return (
+        <CourseGenerationFailed
+          message={fatalGenerationError}
+          onBackToCourses={openLibraryCourses}
+          onTryAgain={() => {
+            setFatalGenerationError(null)
+            setError(null)
+            setJobId(null)
+            clearLibraryCourseJob()
+          }}
+        />
+      )
+    }
+
     if (completedCourseId && completedCourseResolved) {
       const canOpen = courseCanOpenFromGeneration(
         completedModuleCount,
@@ -1436,36 +1544,16 @@ export function CourseCreationWizard({
                 Optional adjustments
               </p>
               <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
-                Need something different? Choose an option — you can still edit modules later.
+                Need something different? Pick an option below — each shows what changes before you continue.
               </p>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setNewHireScopeMode('custom')}
-                  className="rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
-                >
-                  Make changes
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewHireScopeMode('custom')
-                    upd('numModules', NEW_HIRE_SHORTENED_MODULE_COUNT)
-                  }}
-                  className="rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
-                >
-                  Shorten course
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewHireScopeMode('custom')
-                    upd('numModules', NEW_HIRE_EXTENDED_MODULE_COUNT)
-                  }}
-                  className="rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
-                >
-                  Add additional modules
-                </button>
+              <div className="mt-3 grid gap-2 sm:grid-cols-1">
+                {NEW_HIRE_SCOPE_ADJUSTMENTS.map((option) => (
+                  <ScopeAdjustmentCard
+                    key={option.id}
+                    option={option}
+                    onSelect={() => applyNewHireScopeAdjustment(option.id)}
+                  />
+                ))}
               </div>
             </div>
           </div>
@@ -1925,7 +2013,7 @@ export function CourseCreationWizard({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
         <div className={cn('mx-auto w-full px-5 py-8 sm:px-8', WORKSPACE_CONTENT_MAX)}>
           {/* Step progress strip */}
-          {!building && !completedCourseId && (
+          {!building && !completedCourseId && !fatalGenerationError && (
             <div className="mb-8">
               <StepStrip step={step} total={STEPS.length} />
             </div>
@@ -1939,7 +2027,7 @@ export function CourseCreationWizard({
       </div>
 
       {/* ── Footer bar (sibling of scroll region, not sticky-over-content) ─ */}
-      {!building && !completedCourseId && (
+      {!building && !completedCourseId && !fatalGenerationError && (
         <footer className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--bg)] py-4">
           <div
             className={cn(

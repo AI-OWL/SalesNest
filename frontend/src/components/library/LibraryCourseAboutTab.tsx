@@ -16,7 +16,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api'
-import { formatCourseDuration, type CourseIncludes } from '@/lib/library/courseDetailDerivations'
+import { resolveCourseDuration, type CourseIncludes } from '@/lib/library/courseDetailDerivations'
 import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +29,8 @@ type LibraryCourseAboutTabProps = {
   statusClassName: string
   modules: CurriculumModule[]
   totalLessons: number
-  totalMinutes: number
+  /** @deprecated Prefer deriving from `modules` via resolveCourseDuration. */
+  totalMinutes?: number
   includes: CourseIncludes
   isRep?: boolean
   progress?: ProgressOverview | null
@@ -113,6 +114,7 @@ export function LibraryCourseAboutTab({
   inPanel = false,
 }: LibraryCourseAboutTabProps) {
   const sorted = [...modules].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+  const duration = resolveCourseDuration(sorted)
   const progressPercent = progress?.progress_percent
   const completedModules = progress?.completed_modules ?? 0
   const totalModules = progress?.total_modules ?? sorted.length
@@ -278,9 +280,9 @@ export function LibraryCourseAboutTab({
           />
           <AboutMetric
             icon={<Clock className="size-4" />}
-            label="Est. time"
-            value={formatCourseDuration(totalMinutes).replace(' total', '')}
-            sub="Self-paced"
+            label={duration.statLabel}
+            value={duration.statValue ?? '—'}
+            sub={duration.isEstimate ? 'Planned from module scope' : duration.statValue ? 'Self-paced' : 'Generate lessons to estimate'}
             accent="amber"
           />
           <AboutMetric

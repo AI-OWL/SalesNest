@@ -134,6 +134,12 @@ const LIBRARY_LIST_CACHE_MS = 45_000
 let libraryListCache: FetchLibraryCoursesResult | null = null
 let libraryListCachedAt = 0
 
+/** Drop cached library course list after mutations (delete, create, etc.). */
+export function invalidateLibraryCoursesListCache(): void {
+  libraryListCache = null
+  libraryListCachedAt = 0
+}
+
 /** Recent list fetch (e.g. sidebar prefetch) — lets Library mount without a blank wait. */
 export function peekLibraryCoursesListCache(): FetchLibraryCoursesResult | null {
   if (!libraryListCache) return null

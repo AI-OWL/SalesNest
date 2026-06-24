@@ -42,4 +42,11 @@ def internal_error_message(exc: Exception) -> str:
 
     if settings.DEBUG:
         return f"Internal server error: {exc!s}"
+
+    lower = msg.lower()
+    if "no module named 'hatch'" in lower or 'no module named "hatch"' in lower:
+        from app.features.company_dna.job_errors import humanize_library_course_job_error
+
+        return humanize_library_course_job_error(exc)
+
     return "Internal server error"

@@ -9,7 +9,7 @@ import {
   companyDnaSuggestionsQueryOptions,
   companyDnaWorkspaceQueryOptions,
 } from '@/lib/companyDnaQuery'
-import type { CompanyDnaWire, HealthScores, ModuleSuggestion } from '@/types/companyDna'
+import type { CompanyDnaWire, ModuleSuggestion } from '@/types/companyDna'
 import { useAuthStore } from '@/store/authStore'
 import {
   dismissCompanyDnaResumeStrip,
@@ -20,22 +20,12 @@ import {
   countDnaSourceKinds,
   DNA_READY_OVERALL_PCT,
   resolveCompanyDnaReadinessStatus,
+  resolveNextIncompleteDnaDimension,
 } from '@/lib/companyDna/dnaGuidance'
+import { profileStrengthDimensionLabel } from '@/lib/profileStrength/buildProfileStrengthGaps'
 import { cn } from '@/lib/utils'
 
 const DNA_ROLES = new Set(['admin'])
-
-type PillarKey = keyof Omit<HealthScores, 'overall'>
-
-const PILLAR_ORDER: PillarKey[] = ['product', 'icp', 'objections', 'competitors', 'pricing']
-
-const PILLAR_LABEL: Record<PillarKey, string> = {
-  product: 'Offer & narrative',
-  icp: 'ICP & buyers',
-  objections: 'Objections',
-  competitors: 'Competitors',
-  pricing: 'Pricing context',
-}
 
 function countSourceKinds(files: Record<string, unknown>[]) {
   const { urls, total } = countDnaSourceKinds(files)
@@ -49,15 +39,6 @@ function countSourceKinds(files: Record<string, unknown>[]) {
     else if (source === 'hubspot' || source === 'salesforce' || type === 'call') crm += 1
   }
   return { urls, docs, crm, total }
-}
-
-function weakestPillar(hs: HealthScores): { key: PillarKey; score: number } | null {
-  let best: { key: PillarKey; score: number } | null = null
-  for (const k of PILLAR_ORDER) {
-    const s = Math.min(100, Math.max(0, Number(hs[k]) || 0))
-    if (!best || s < best.score) best = { key: k, score: s }
-  }
-  return best
 }
 
 /** Fallback copy derived only from live `CompanyDnaWire` fields (no invented numbers). */
@@ -85,11 +66,14 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
     }
   }
 
-  const w = weakestPillar(hs)
-  if (w && w.score < 48) {
-    return {
-      headline: `Focus next: ${PILLAR_LABEL[w.key]}`,
-      detail: `This area is at ${w.score}% — open Company DNA to add what reps actually use.`,
+  const w = resolveNextIncompleteDnaDimension(dna)
+  if (w) {
+    const score = Math.min(100, Math.max(0, Math.round(Number(hs[w]) || 0)))
+    if (score < 48) {
+      return {
+        headline: `Focus next: ${profileStrengthDimensionLabel(w)}`,
+        detail: `This area is at ${score}% — Continue opens it so you can finish what reps need.`,
+      }
     }
   }
 
@@ -135,12 +119,8 @@ function resumeCopyFromBackend(dna: CompanyDnaWire, suggestions: ModuleSuggestio
 }
 
 /** Deep-link into Company DNA so “Continue” opens the right section. */
-export function companyDnaContinueHref(dna: CompanyDnaWire, suggestions: ModuleSuggestion[]): string {
-  const base = '/companydna'
-  const status = resolveCompanyDnaReadinessStatus(dna)
-  if (!status.isProfileReady && suggestions.some((s) => !s.ready)) {
-    return `${base}#company-dna-suggested-modules`
-  }
+export function companyDnaContinueHref(dna: CompanyDnaWire, _suggestions: ModuleSuggestion[]): string {
+  // Module blockers are reflected in banner copy; the CTA always targets the next DNA gap or source.
   return companyDnaContinueHrefFromWire(dna)
 }
 

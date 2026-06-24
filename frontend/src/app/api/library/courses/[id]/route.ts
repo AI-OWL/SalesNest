@@ -5,7 +5,7 @@ type Ctx = { params: Promise<{ id: string }> } | { params: { id: string } }
 
 async function getId(ctx: Ctx): Promise<string> {
   const p = 'then' in ctx.params ? await ctx.params : ctx.params
-  return encodeURIComponent(p.id)
+  return (p.id ?? '').trim()
 }
 
 export async function GET(req: NextRequest, ctx: Ctx) {

@@ -1,4 +1,4 @@
-import type { CompanyDnaWire, HealthScores } from '@/types/companyDna';
+import type { CompanyDnaWire, HealthScores, ProfileStrengthDimension } from '@/types/companyDna';
 
 /**
  * Company DNA readiness — single source of truth for workspace UI.
@@ -130,17 +130,32 @@ export function companyDnaStepHref(stepId: string): string {
   return `/companydna#company-dna-step-${stepId}`;
 }
 
-type PillarKey = keyof Omit<HealthScores, 'overall'>;
+/** Profile-strength pillars in the order admins should complete them. */
+export const DNA_PILLAR_ORDER: ProfileStrengthDimension[] = [
+  'product',
+  'icp',
+  'objections',
+  'competitors',
+  'pricing',
+];
 
-const STRIP_PILLAR_ORDER: PillarKey[] = ['product', 'icp', 'objections', 'competitors', 'pricing'];
+export const DNA_FOCUS_QUERY_KEY = 'dna_focus';
+export const DNA_ACTION_QUERY_KEY = 'dna_action';
 
-function weakestPillar(hs: HealthScores): { key: PillarKey; score: number } | null {
-  let best: { key: PillarKey; score: number } | null = null;
-  for (const k of STRIP_PILLAR_ORDER) {
-    const s = Math.min(100, Math.max(0, Number(hs[k]) || 0));
-    if (!best || s < best.score) best = { key: k, score: s };
+const PROFILE_STRENGTH_COMPLETE_PCT = 100;
+
+export function isProfileStrengthDimension(value: string): value is ProfileStrengthDimension {
+  return (DNA_PILLAR_ORDER as string[]).includes(value);
+}
+
+/** First pillar below 100% in {@link DNA_PILLAR_ORDER} — the next section to finish. */
+export function resolveNextIncompleteDnaDimension(dna: CompanyDnaWire): ProfileStrengthDimension | null {
+  const hs = dna.health_scores ?? ({} as HealthScores);
+  for (const dim of DNA_PILLAR_ORDER) {
+    const score = Math.min(100, Math.max(0, Math.round(Number(hs[dim]) || 0)));
+    if (score < PROFILE_STRENGTH_COMPLETE_PCT) return dim;
   }
-  return best;
+  return null;
 }
 
 /** @deprecated Prefer {@link resolveCompanyDnaReadinessStatus}. */
@@ -148,30 +163,22 @@ export function dnaNeedsResumeStripAttention(dna: CompanyDnaWire): boolean {
   return resolveCompanyDnaReadinessStatus(dna).showNaggingResumeStrip;
 }
 
-/** Continue CTA target on Company DNA — prefers sources, then weakest onboarding step. */
+/** Continue CTA — sources modal, then guided edit for the next incomplete profile-strength pillar. */
 export function companyDnaContinueHrefFromWire(dna: CompanyDnaWire): string {
   const status = resolveCompanyDnaReadinessStatus(dna);
   const base = '/companydna';
   const src = countDnaSourceKinds(dna.source_files);
 
   if (status.phase === 'needs_bootstrap' || src.total === 0 || src.urls < 1 || src.total < DNA_MIN_SOURCE_COUNT) {
-    return `${base}#company-dna-sources`;
+    return `${base}?${DNA_ACTION_QUERY_KEY}=add_source#company-dna-sources`;
   }
 
   if (status.phase === 'needs_profile') {
-    const w = weakestPillar(dna.health_scores);
-    if (w) {
-      const stepByPillar: Partial<Record<PillarKey, string>> = {
-        product: 'what_you_sell',
-        icp: 'icp',
-        objections: 'icp',
-        competitors: 'what_you_sell',
-        pricing: 'what_you_sell',
-      };
-      const step = stepByPillar[w.key];
-      if (step) return companyDnaStepHref(step);
+    const next = resolveNextIncompleteDnaDimension(dna);
+    if (next) {
+      return `${base}?${DNA_FOCUS_QUERY_KEY}=${next}#company-dna-fill-gaps`;
     }
-    return `${base}#company-dna-profile-checklist`;
+    return `${base}#company-dna-fill-gaps`;
   }
 
   return `${base}#company-dna-profile-checklist`;

@@ -4,7 +4,6 @@ import type { CSSProperties, ComponentType, ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import {
   ChevronDown,
   ChevronLeft,
@@ -14,7 +13,6 @@ import {
   Globe,
   Layers,
   Link2,
-  Lock,
   MessageSquare,
   Plug,
   Plus,
@@ -30,6 +28,7 @@ import {
   companyDnaWorkspaceQueryOptions,
 } from '@/lib/companyDnaQuery'
 import { fetchRefreshDnaFromCrmStatus, postRefreshDnaFromCrm } from '@/lib/api/companyDna'
+import { DNA_ACTION_QUERY_KEY, DNA_FOCUS_QUERY_KEY } from '@/lib/companyDna/dnaGuidance'
 import type {
   CompanyDnaWire,
   HealthScores,
@@ -146,7 +145,7 @@ function delay(ms: number): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaPageHeader({
-  dna, score, isRefreshing, onRefresh, onPickAddSource, showBack, onBack, canBuildModules,
+  dna, score, isRefreshing, onRefresh, onPickAddSource, showBack, onBack,
 }: {
   dna: CompanyDnaWire
   score: number
@@ -155,10 +154,8 @@ function DnaPageHeader({
   onPickAddSource: (choice: DnaAddSourceChoice) => void
   showBack: boolean
   onBack: () => void
-  canBuildModules: boolean
 }) {
   const barPct = Math.min(100, Math.round((score / MODULE_SCORE_MIN) * 100))
-  const remaining = Math.max(0, MODULE_SCORE_MIN - score)
 
   return (
     <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-6">
@@ -210,19 +207,6 @@ function DnaPageHeader({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          {canBuildModules ? (
-            <Link href="/library/create"
-              className="hidden items-center gap-1.5 rounded-[8px] border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-3 py-2 text-[12px] font-semibold text-[color:var(--blue)] transition hover:opacity-90 sm:inline-flex">
-              Build Course
-            </Link>
-          ) : (
-            <span
-              className="hidden items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)] sm:inline-flex"
-              title={`Need at least ${MODULE_SCORE_MIN}% profile strength (${remaining}% to go)`}>
-              <Lock className="size-3.5 opacity-50" aria-hidden />Build Course
-            </span>
-          )}
 
           <button type="button" onClick={onRefresh} disabled={isRefreshing}
             className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
@@ -827,6 +811,27 @@ export function CompanyDnaPageClient() {
     }
   }, [searchParams, completeWorkspaceOAuth, pushToast, router])
 
+  const handledSourceAction = useRef<string | null>(null)
+
+  useEffect(() => {
+    const action = searchParams.get(DNA_ACTION_QUERY_KEY)
+    if (action !== 'add_source') {
+      handledSourceAction.current = null
+      return
+    }
+    if (handledSourceAction.current === action) return
+    handledSourceAction.current = action
+
+    setAddTab('url')
+    setAddOpen(true)
+
+    const qs = new URLSearchParams(searchParams.toString())
+    qs.delete(DNA_ACTION_QUERY_KEY)
+    const hash = typeof window !== 'undefined' ? window.location.hash : ''
+    const nextQs = qs.toString()
+    router.replace(`${pathname}${nextQs ? `?${nextQs}` : ''}${hash}`, { scroll: false })
+  }, [pathname, router, searchParams])
+
   const { data: dna, isPending, isError, error } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),
     placeholderData: (p) => p,
@@ -919,9 +924,9 @@ export function CompanyDnaPageClient() {
     if (!el) return
     const t = window.setTimeout(() => {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 120)
+    }, searchParams.get(DNA_FOCUS_QUERY_KEY) ? 280 : 120)
     return () => window.clearTimeout(t)
-  }, [dna])
+  }, [dna, searchParams])
 
   useEffect(() => {
     if (searchParams.get('dna_ready') !== '1' || !dna) return
@@ -995,7 +1000,6 @@ export function CompanyDnaPageClient() {
           }}
           showBack={showBack}
           onBack={() => router.push(workspaceBackHref)}
-          canBuildModules={canBuildModules}
         />
 
         <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

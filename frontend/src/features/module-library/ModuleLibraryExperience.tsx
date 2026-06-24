@@ -41,6 +41,11 @@ import {
   CreationPath,
   ModuleLibraryCreateModal,
 } from '@/features/module-library/ModuleLibraryCreateModal';
+import {
+  buildLibraryCreateHref,
+  libraryCreateGenericHref,
+  libraryCreateFromDnaHref,
+} from '@/lib/library/courseCreateEntry';
 
 function BookCategoryIcon({ k }: { k: LibraryAccentKey }) {
   const cls = 'h-4 w-4 text-white';
@@ -614,11 +619,14 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
         onSelectPath={async (path) => {
           setCreateOpen(false);
           if (path === CreationPath.HATCH) {
-            router.push('/library/create');
+            router.push(libraryCreateGenericHref());
             return;
           }
-          const method = path === CreationPath.DNA ? 'dna' : 'upload';
-          router.push(`/library/create?method=${method}`);
+          const href =
+            path === CreationPath.DNA
+              ? libraryCreateFromDnaHref()
+              : buildLibraryCreateHref({ method: 'upload' });
+          router.push(href);
         }}
       />
       <ModuleLibraryAssignModal

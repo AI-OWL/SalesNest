@@ -7,6 +7,10 @@ const nextConfig = {
     if (dev && !isServer && config.output) {
       config.output.chunkLoadTimeout = 300000
     }
+    // Avoid writing large webpack pack caches to disk during dev (prevents ENOSPC 500s on low space).
+    if (dev) {
+      config.cache = { type: 'memory' }
+    }
     return config
   },
   // Spline is an ESM-only package — transpile it for webpack compatibility

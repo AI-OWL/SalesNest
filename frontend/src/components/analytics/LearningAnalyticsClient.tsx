@@ -209,7 +209,7 @@ export default function LearningAnalyticsClient() {
               </h1>
               <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
                 {showEmptySetup
-                  ? 'Invite reps, assign courses, and track progress here once practice sessions begin.'
+                  ? 'Track completion, engagement, and bottlenecks once your team starts training.'
                   : selectedDisplayName
                     ? 'Progress, engagement, and bottlenecks in one view.'
                     : 'Search a team member to drill in, or review team performance below.'}
@@ -247,11 +247,13 @@ export default function LearningAnalyticsClient() {
                   </button>
                 </>
               ) : null}
-              <AnalyticsDateRangeControl
-                value={dateRange}
-                onChange={setDateRange}
-                ariaLabel="Analytics time range"
-              />
+              {!showEmptySetup ? (
+                <AnalyticsDateRangeControl
+                  value={dateRange}
+                  onChange={setDateRange}
+                  ariaLabel="Analytics time range"
+                />
+              ) : null}
             </div>
           </div>
         </header>

@@ -448,7 +448,7 @@ export default function TeamSkillsAnalyticsView() {
                 </h1>
                 <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
                   {noTeamData
-                    ? 'Enroll reps and run practice sessions — skill profiles and radar charts appear here once data is recorded.'
+                    ? 'Skill profiles and radar charts appear here once reps complete practice sessions.'
                     : 'Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach from scored practice sessions.'}
                 </p>
               </div>
@@ -463,11 +463,13 @@ export default function TeamSkillsAnalyticsView() {
                   />
                 ) : null}
 
-                <AnalyticsDateRangeControl
-                  value={dateRange}
-                  onChange={setDateRange}
-                  ariaLabel="Team skills time range"
-                />
+                {!noTeamData ? (
+                  <AnalyticsDateRangeControl
+                    value={dateRange}
+                    onChange={setDateRange}
+                    ariaLabel="Team skills time range"
+                  />
+                ) : null}
 
                 {!noTeamData ? (
                   <button
@@ -522,8 +524,6 @@ export default function TeamSkillsAnalyticsView() {
               hasTeam={hasTeam}
               moduleCount={effectiveDashboard?.course_summary?.module_count ?? 0}
               totalEnrolled={effectiveDashboard?.team_stats?.total_enrolled ?? 0}
-              title="No team skill data yet"
-              description="Enroll reps on a training course and run practice sessions. Skill profiles, radar charts, and coaching focus appear here once sessions are recorded."
             />
           )}
 

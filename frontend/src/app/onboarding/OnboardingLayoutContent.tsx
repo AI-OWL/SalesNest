@@ -21,7 +21,7 @@ const SALESREP_ONBOARDING_PATHS = new Set([
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
   const router = useRouter();
-  const { initialized, role, profile } = useAuthStore();
+  const { initialized, role, profile, user } = useAuthStore();
   const isTeamFullScreen = pathname === '/onboarding/team';
   const isPathPickerLanding = pathname === '/onboarding';
   const isSalesRepOnboardingPath = SALESREP_ONBOARDING_PATHS.has(pathname.split('?')[0] ?? '');
@@ -29,19 +29,19 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
   useEffect(() => {
-    if (!initialized || role !== 'salesrep') return;
+    if (!initialized || !user || role !== 'salesrep') return;
     if (isSalesRepOnboardingPath) return;
     if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
       router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
       return;
     }
     router.replace(defaultAppHomeForRole(role));
-  }, [initialized, role, profile, router, isSalesRepOnboardingPath]);
+  }, [initialized, user, role, profile, router, isSalesRepOnboardingPath]);
 
   useEffect(() => {
-    if (!initialized || !profile?.onboarding_completed) return;
+    if (!initialized || !user || !profile?.onboarding_completed) return;
     router.replace(defaultAppHomeForRole(role));
-  }, [initialized, profile?.onboarding_completed, role, router]);
+  }, [initialized, user, profile?.onboarding_completed, role, router]);
 
   useEffect(() => {
     const id = window.setTimeout(() => hideLoginSplash(), 600);
@@ -49,7 +49,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   }, [hideLoginSplash]);
 
   // Don't flash admin onboarding UI for sales reps while redirect fires (rep onboarding pages render)
-  if (initialized && role === 'salesrep' && !isSalesRepOnboardingPath) return null;
+  if (initialized && user && role === 'salesrep' && !isSalesRepOnboardingPath) return null;
 
   return (
     <div

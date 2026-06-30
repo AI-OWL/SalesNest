@@ -198,6 +198,12 @@ export function LandingNav() {
             Log in
           </Link>
           <Link
+            href="/onboarding/team"
+            className="hidden rounded-md border border-dashed border-[color:color-mix(in_oklab,var(--brand)_45%,var(--border)_55%)] px-3 py-2 text-sm font-medium text-[color:var(--brand)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--brand)_12%,transparent)] sm:inline-block"
+          >
+            Test onboarding
+          </Link>
+          <Link
             href="/lp/request-demo"
             className="hidden rounded-md bg-[var(--teal)] px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)] md:inline-block"
           >
@@ -317,6 +323,13 @@ export function LandingNav() {
                 onClick={() => setOpen(false)}
               >
                 Log in
+              </Link>
+              <Link
+                href="/onboarding/team"
+                className="rounded-lg border border-dashed border-[color:color-mix(in_oklab,var(--brand)_45%,var(--border)_55%)] px-3 py-3 text-base font-medium text-[color:var(--brand)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--brand)_12%,transparent)]"
+                onClick={() => setOpen(false)}
+              >
+                Test onboarding
               </Link>
               <Link
                 href="/lp/request-demo"

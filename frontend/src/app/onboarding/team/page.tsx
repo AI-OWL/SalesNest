@@ -1,13 +1,13 @@
 'use client';
 
 import { Suspense } from 'react';
-import { TeamOnboardingFlow } from '@/features/onboarding/TeamOnboardingFlow';
+import { SimplifiedTeamOnboardingFlow } from '@/features/onboarding/SimplifiedTeamOnboardingFlow';
 import { TeamOnboardingLoadingScreen } from '@/components/ui/progress-loading-state';
 
 export default function TeamOnboardingPage() {
   return (
     <Suspense fallback={<TeamOnboardingLoadingScreen />}>
-      <TeamOnboardingFlow />
+      <SimplifiedTeamOnboardingFlow />
     </Suspense>
   );
 }

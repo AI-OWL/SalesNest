@@ -152,6 +152,7 @@ class AnalyticsOverviewResponse(BaseModel):
     score_distribution: list[ScoreBucket] = []
     heatmap: list[HeatmapCell] = []
     modules_published: int = 0
+    workspace_kpis: Optional[WorkspaceKpiSnapshot] = None
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None

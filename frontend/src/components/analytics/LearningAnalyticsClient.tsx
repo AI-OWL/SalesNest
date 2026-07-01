@@ -15,6 +15,7 @@ import { MemberAnalyticsDashboard } from '@/components/analytics/MemberAnalytics
 import { MemberSearchPicker, type MemberOption } from '@/components/analytics/MemberSearchPicker';
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
+import { KpiMetricsStrip, kpiFromWorkspaceSnapshot } from '@/components/workspace/KPICards';
 import {
   analyticsOverviewQueryKey,
   analyticsMemberQueryKey,
@@ -53,6 +54,7 @@ export default function LearningAnalyticsClient() {
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const rangeDays = effectiveRangeDays(dateRange);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   const membersQuery = useQuery({
     queryKey: analyticsSearchableMembersQueryKey(),
@@ -79,6 +81,13 @@ export default function LearningAnalyticsClient() {
   const reps = useMemo(() => overview?.reps ?? [], [overview?.reps]);
   const heatmap = overview?.heatmap ?? [];
   const completion = overview?.completion_over_time ?? [];
+  const workspaceKpis = overview?.workspace_kpis ?? null;
+  const headlineEnrolled = workspaceKpis?.enrolled ?? overview?.total_enrolled ?? reps.length;
+
+  const overviewKpi = useMemo(
+    () => (workspaceKpis ? kpiFromWorkspaceSnapshot(workspaceKpis) : null),
+    [workspaceKpis],
+  );
 
   const progressByUserId = useMemo(
     () => new Map(reps.map((r) => [r.user_id, r])),
@@ -123,46 +132,103 @@ export default function LearningAnalyticsClient() {
     return 'Member';
   }, [selectedMemberId, memberOptions, selectedRep]);
 
+  const canExport =
+    !overviewPending &&
+    Boolean(
+      reps.length ||
+        heatmap.length ||
+        completion.length ||
+        workspaceKpis ||
+        overview?.total_enrolled,
+    );
+
   const exportWorkbook = () => {
-    const wb = utils.book_new();
-    const scope = selectedRep ? repLabel(selectedRep) : 'Team';
-    utils.book_append_sheet(
-      wb,
-      utils.json_to_sheet([
-        { scope, range_key: analyticsRangeQueryKey(dateRange), range_days: rangeDays, exported_at: new Date().toISOString() },
-      ]),
-      'summary',
-    );
-    utils.book_append_sheet(
-      wb,
-      utils.json_to_sheet(
-        reps.map((r) => ({
-          name: repLabel(r),
-          team: teamLabel(r),
-          progress_percent: r.progress_percent,
-          avg_score: r.avg_score ?? '',
-          last_active_at: r.last_active_at ?? '',
-        })),
-      ),
-      'members',
-    );
-    const memberModules = memberQuery.data?.detail?.modules;
-    if (memberModules?.length) {
+    if (!canExport) return;
+    setExportMessage(null);
+    try {
+      const wb = utils.book_new();
+      const scope = selectedRep ? repLabel(selectedRep) : 'Team';
       utils.book_append_sheet(
         wb,
-        utils.json_to_sheet(
-          memberModules.map((m) => ({
-            module: m.module_title,
-            status: m.status,
-            blocks_completed: m.blocks_completed,
-            blocks_total: m.blocks_total,
-            time_spent_seconds: m.time_spent_seconds,
-          })),
-        ),
-        'member_modules',
+        utils.json_to_sheet([
+          {
+            scope,
+            range_key: analyticsRangeQueryKey(dateRange),
+            range_days: rangeDays,
+            enrolled: headlineEnrolled,
+            sessions: workspaceKpis?.sessions ?? '',
+            exported_at: new Date().toISOString(),
+          },
+        ]),
+        'summary',
+      );
+      if (reps.length) {
+        utils.book_append_sheet(
+          wb,
+          utils.json_to_sheet(
+            reps.map((r) => ({
+              name: repLabel(r),
+              team: teamLabel(r),
+              progress_percent: r.progress_percent,
+              avg_score: r.avg_score ?? '',
+              last_active_at: r.last_active_at ?? '',
+            })),
+          ),
+          'members',
+        );
+      }
+      if (completion.length) {
+        utils.book_append_sheet(
+          wb,
+          utils.json_to_sheet(
+            completion.map((row) => ({
+              date: row.date,
+              completion_pct: row.completion_pct,
+            })),
+          ),
+          'completion_trend',
+        );
+      }
+      if (heatmap.length) {
+        utils.book_append_sheet(
+          wb,
+          utils.json_to_sheet(
+            heatmap.map((cell) => ({
+              rep_name: cell.rep_name,
+              module_title: cell.module_title,
+              status: cell.status,
+              score: cell.score ?? '',
+            })),
+          ),
+          'module_heatmap',
+        );
+      }
+      const memberModules = memberQuery.data?.detail?.modules;
+      if (memberModules?.length) {
+        utils.book_append_sheet(
+          wb,
+          utils.json_to_sheet(
+            memberModules.map((m) => ({
+              module: m.module_title,
+              status: m.status,
+              blocks_completed: m.blocks_completed,
+              blocks_total: m.blocks_total,
+              time_spent_seconds: m.time_spent_seconds,
+            })),
+          ),
+          'member_modules',
+        );
+      }
+      writeFileXLSX(
+        wb,
+        `analytics-${scope.toLowerCase().replace(/\s+/g, '-')}-${analyticsRangeQueryKey(dateRange)}.xlsx`,
+      );
+      setExportMessage('Download started.');
+    } catch (err) {
+      setExportMessage(
+        err instanceof Error ? err.message : 'Export failed. Please try again.',
       );
     }
-    writeFileXLSX(wb, `analytics-${scope.toLowerCase().replace(/\s+/g, '-')}-${analyticsRangeQueryKey(dateRange)}.xlsx`);
   };
 
   const overviewPending = overviewQuery.isPending && !overview;
@@ -184,7 +250,7 @@ export default function LearningAnalyticsClient() {
       }));
 
   const { phase: onboardingPhase, onboardingReady, hasTeam } = useWorkspaceOnboardingPhase({
-    totalEnrolled: overview?.total_enrolled,
+    totalEnrolled: headlineEnrolled,
     moduleCount: overview?.modules_published,
     hasRepAnalyticsData: hasMeasurableAnalytics,
   });
@@ -240,11 +306,16 @@ export default function LearningAnalyticsClient() {
                   <button
                     type="button"
                     onClick={exportWorkbook}
-                    disabled={overviewPending || !reps.length}
+                    disabled={!canExport}
                     className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Download className="size-3.5" /> Export
                   </button>
+                  {exportMessage ? (
+                    <p className="w-full text-right text-[11px] text-[color:var(--t2)] sm:w-auto" role="status">
+                      {exportMessage}
+                    </p>
+                  ) : null}
                 </>
               ) : null}
               {!showEmptySetup ? (
@@ -280,7 +351,7 @@ export default function LearningAnalyticsClient() {
             onboardingReady={onboardingReady}
             hasTeam={hasTeam}
             moduleCount={overview?.modules_published ?? 0}
-            totalEnrolled={overview?.total_enrolled ?? 0}
+            totalEnrolled={headlineEnrolled}
           />
         ) : (
           <div
@@ -289,12 +360,18 @@ export default function LearningAnalyticsClient() {
               overviewQuery.isFetching && !overviewPending ? 'opacity-90' : 'opacity-100',
             )}
           >
+            {overviewKpi ? (
+              <div className="mt-6">
+                <KpiMetricsStrip dateRange={dateRange} kpi={overviewKpi} rangeScoped />
+              </div>
+            ) : null}
             <MemberAnalyticsDashboard
               memberId={selectedMemberId}
               memberRep={selectedRep}
               memberDetail={memberQuery.data?.detail ?? null}
               memberSessions={memberQuery.data?.sessions ?? []}
               reps={reps}
+              totalEnrolled={headlineEnrolled}
               heatmap={
                 selectedMemberId
                   ? heatmap.filter((h) => h.user_id === selectedMemberId)

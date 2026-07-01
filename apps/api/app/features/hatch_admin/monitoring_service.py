@@ -1015,6 +1015,7 @@ class HatchMonitoringService:
             bundle = _load_org_monitoring_bundle(db, organization_id)
             reps_resp = _build_all_reps_from_bundle(bundle, allowed)
             team = _build_team_analytics_from_bundle(bundle, reps_resp.reps, window, allowed)
+            kpis = _compute_workspace_kpis(db, bundle, window, allowed)
             return AnalyticsOverviewResponse(
                 reps=reps_resp.reps,
                 total_enrolled=reps_resp.total_enrolled,
@@ -1024,6 +1025,7 @@ class HatchMonitoringService:
                 score_distribution=team.score_distribution,
                 heatmap=team.heatmap,
                 modules_published=team.modules_published,
+                workspace_kpis=kpis,
                 range_days=window.days,
                 start_date=window.start.isoformat(),
                 end_date=window.end.isoformat(),

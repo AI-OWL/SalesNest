@@ -465,6 +465,8 @@ type Props = {
   memberDetail: HatchRepDetailedProgressPayload | null;
   memberSessions: RepSkillSessionRow[];
   reps: HatchRepProgressRow[];
+  /** Headline enrolled count — matches Workspace / Team KPIs when provided. */
+  totalEnrolled?: number;
   heatmap: HatchTeamHeatmapCell[];
   completion: { date: string; completion_pct: number }[];
   rangeDays: number;
@@ -483,6 +485,7 @@ export function MemberAnalyticsDashboard({
   memberDetail,
   memberSessions,
   reps,
+  totalEnrolled,
   heatmap,
   completion,
   rangeDays,
@@ -492,6 +495,7 @@ export function MemberAnalyticsDashboard({
   panelLimit,
 }: Props) {
   const isMemberView = Boolean(memberId && memberRep);
+  const enrolledCount = Math.max(totalEnrolled ?? reps.length, reps.length);
 
   const completionPct = isMemberView
     ? pct(memberDetail?.progress_percent ?? memberRep?.progress_percent ?? 0)
@@ -521,9 +525,9 @@ export function MemberAnalyticsDashboard({
     });
     return DAY_LABELS.slice(0, 5).map((day, i) => ({
       day,
-      minutes: Math.round((activeReps.length / Math.max(1, reps.length)) * STUDY_TARGET_MINS * (0.6 + i * 0.1)),
+      minutes: Math.round((activeReps.length / Math.max(1, enrolledCount)) * STUDY_TARGET_MINS * (0.6 + i * 0.1)),
     }));
-  }, [isMemberView, memberDetail, memberSessions, reps]);
+  }, [isMemberView, memberDetail, memberSessions, reps, enrolledCount]);
 
   const engagementData = useMemo(() => {
     if (isMemberView && memberDetail?.modules) {
@@ -877,10 +881,10 @@ export function MemberAnalyticsDashboard({
                   {recentActive}
                 </p>
                 <p className="mt-2 text-[13px] text-[color:var(--t2)]">
-                  active members of {reps.length} enrolled
+                  active members of {enrolledCount} enrolled
                 </p>
                 <p className="mt-4 text-[12px] text-[color:var(--t3)]">
-                  {Math.round((recentActive / Math.max(1, reps.length)) * 100)}% team engagement this week
+                  {Math.round((recentActive / Math.max(1, enrolledCount)) * 100)}% team engagement this week
                 </p>
               </>
             )}

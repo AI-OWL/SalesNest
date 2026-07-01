@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Activity, GraduationCap, PieChart, Users } from 'lucide-react';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
-import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
+import type { CommandCenterResponse, TeamAnalyticsLite, WorkspaceKpiSnapshot } from '@/features/hatch-admin/types/commandCenterTypes';
 import {
   analyticsRangeComparisonLead,
   analyticsRangeMetricsCaption,
@@ -140,9 +140,7 @@ export function hasWorkspaceKpiData(
   return kpi.enrolled > 0 || kpi.avg_completion > 0 || kpi.sessions > 0 || kpi.graduated > 0;
 }
 
-function buildKpiFromTeamAnalytics(teamAnalytics: TeamAnalyticsLite): KPIData | null {
-  const scoped = teamAnalytics?.workspace_kpis;
-  if (!scoped) return null;
+export function kpiFromWorkspaceSnapshot(scoped: WorkspaceKpiSnapshot): KPIData {
   return {
     enrolled: Math.max(0, scoped.enrolled),
     avg_completion: Math.max(0, Math.round(scoped.avg_completion)),
@@ -155,6 +153,12 @@ function buildKpiFromTeamAnalytics(teamAnalytics: TeamAnalyticsLite): KPIData | 
       graduated: scoped.graduated_delta,
     },
   };
+}
+
+function buildKpiFromTeamAnalytics(teamAnalytics: TeamAnalyticsLite): KPIData | null {
+  const scoped = teamAnalytics?.workspace_kpis;
+  if (!scoped) return null;
+  return kpiFromWorkspaceSnapshot(scoped);
 }
 
 function buildLegacyKpi(
@@ -196,9 +200,14 @@ function cardTitle(base: string, range: AnalyticsDateRange, rangeScoped: boolean
   return `${base} · ${period}`;
 }
 
-export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsProps) {
-  const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
-  const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
+export type KpiMetricsStripProps = {
+  dateRange: AnalyticsDateRange;
+  kpi: KPIData;
+  /** When true, the Sessions card title includes the selected range label. */
+  rangeScoped?: boolean;
+};
+
+export function KpiMetricsStrip({ dateRange, kpi, rangeScoped = true }: KpiMetricsStripProps) {
   const comparisonLead = analyticsRangeComparisonLead(dateRange);
   const metricsCaption = analyticsRangeMetricsCaption(dateRange);
 
@@ -208,26 +217,33 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsPr
         Key metrics · {metricsCaption}
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-      {CARDS.map((card, index) => {
-        const raw = kpi.deltas[card.deltaKey];
-        const { text, tone } = formatDelta(raw, card.deltaAsPercent);
-        const value = kpi[card.valueKey];
-        return (
-          <WorkspaceKpiStatisticCard
-            key={card.label}
-            title={cardTitle(card.label, dateRange, rangeScoped && card.rangeScopedTitle)}
-            valueDisplay={formatKpiValueDisplay(value, card.unit)}
-            deltaDisplay={text}
-            tone={tone}
-            comparisonLead={comparisonLead}
-            priorDisplay={formatKpiPriorDisplay(value, raw, card.unit, card.deltaAsPercent, card.valueKey)}
-            motionDelayMs={index * 55}
-            headerIcon={card.headerIcon}
-            headerIconShellClassName={card.headerIconShellClassName}
-          />
-        );
-      })}
+        {CARDS.map((card, index) => {
+          const raw = kpi.deltas[card.deltaKey];
+          const { text, tone } = formatDelta(raw, card.deltaAsPercent);
+          const value = kpi[card.valueKey];
+          return (
+            <WorkspaceKpiStatisticCard
+              key={card.label}
+              title={cardTitle(card.label, dateRange, rangeScoped && card.rangeScopedTitle)}
+              valueDisplay={formatKpiValueDisplay(value, card.unit)}
+              deltaDisplay={text}
+              tone={tone}
+              comparisonLead={comparisonLead}
+              priorDisplay={formatKpiPriorDisplay(value, raw, card.unit, card.deltaAsPercent, card.valueKey)}
+              motionDelayMs={index * 55}
+              headerIcon={card.headerIcon}
+              headerIconShellClassName={card.headerIconShellClassName}
+            />
+          );
+        })}
       </div>
     </section>
   );
+}
+
+export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsProps) {
+  const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
+  const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
+
+  return <KpiMetricsStrip dateRange={dateRange} kpi={kpi} rangeScoped={rangeScoped} />;
 }

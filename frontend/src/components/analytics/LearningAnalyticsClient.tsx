@@ -132,6 +132,8 @@ export default function LearningAnalyticsClient() {
     return 'Member';
   }, [selectedMemberId, memberOptions, selectedRep]);
 
+  const overviewPending = overviewQuery.isPending && !overview;
+
   const canExport =
     !overviewPending &&
     Boolean(
@@ -231,7 +233,6 @@ export default function LearningAnalyticsClient() {
     }
   };
 
-  const overviewPending = overviewQuery.isPending && !overview;
   const noData =
     !overviewPending && !overviewQuery.isError && isAnalyticsOverviewEmpty(overview);
   const memberDetailLoading = Boolean(selectedMemberId) && memberQuery.isFetching && !memberQuery.data?.detail;

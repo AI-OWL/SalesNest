@@ -385,7 +385,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     if (raw.length > 2 && raw.length < 8000) {
       sections.push({
         type: 'callout',
-        text: 'This lesson uses a custom interactive format in Hatch. Open Hatch editor to view or edit the full experience.',
+        text: 'This lesson uses a custom interactive format in Hatch. Open Edit with Hatch AI to view or edit the full experience.',
       })
     } else {
       sections.push({

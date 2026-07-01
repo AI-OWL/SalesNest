@@ -24,6 +24,11 @@ import {
 } from '@/lib/library/hatchCoursesForLibrary'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import {
+  LIBRARY_COURSE_EDITOR_LABEL,
+  LIBRARY_COURSE_EDITOR_OPEN_TITLE,
+  libraryCourseEditorOpenAriaLabel,
+} from '@/lib/library/libraryCourseDisplay'
 import { cn } from '@/lib/utils'
 
 function statusLabel(status: TrainingModule['status']): string {
@@ -269,12 +274,12 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
               <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center lg:flex-col lg:items-stretch">
                 <Link
                   href={hatchEditor}
-                  title="Open this course in the Hatch editor to add, edit, and arrange lessons."
-                  aria-label="Open in Hatch editor — add, edit, and arrange this course's lessons"
+                  title={LIBRARY_COURSE_EDITOR_OPEN_TITLE}
+                  aria-label={libraryCourseEditorOpenAriaLabel()}
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                 >
                   <PenLine className="size-4 shrink-0 opacity-95" aria-hidden />
-                  Open in Hatch editor
+                  {LIBRARY_COURSE_EDITOR_LABEL}
                 </Link>
               </div>
             </div>
@@ -380,7 +385,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                 <ol className="mx-auto mt-6 max-w-md space-y-3 text-left text-[13px] text-[color:var(--t2)] xl:mx-0 xl:max-w-none">
                   <li className="flex gap-3">
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">1</span>
-                    <span>Open <strong className="font-semibold text-[color:var(--t1)]">Hatch editor</strong> for this course.</span>
+                    <span>Open <strong className="font-semibold text-[color:var(--t1)]">{LIBRARY_COURSE_EDITOR_LABEL}</strong> for this course.</span>
                   </li>
                   <li className="flex gap-3">
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">2</span>
@@ -397,7 +402,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                   >
                     <PenLine className="size-4" aria-hidden />
-                    Add lessons in Hatch
+                    Add lessons with Hatch AI
                   </Link>
                   <Link
                     href="/library"

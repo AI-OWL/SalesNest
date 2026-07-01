@@ -33,6 +33,7 @@ import {
   waitForHatchGeneration,
 } from '@/lib/library/courseAdminApi'
 import { cn } from '@/lib/utils'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 
 type HatchCourseDetailPayload = {
   id: string
@@ -105,7 +106,7 @@ function payloadFromCache(courseId: string): HatchCourseDetailPayload | null {
   if (!cached) return null
   return {
     id: cached.id,
-    title: cached.title,
+    title: formatLibraryCourseTitle(cached.title),
     status: 'draft',
     modules: cached.modules ?? [],
   }
@@ -133,10 +134,10 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         }
         return
       }
-      setData(res.data)
+      setData({ ...res.data, title: formatLibraryCourseTitle(res.data.title) })
       setCachedLibraryCourse(courseId, {
         id: res.data.id,
-        title: res.data.title,
+        title: formatLibraryCourseTitle(res.data.title),
         modules: res.data.modules ?? [],
       })
     } finally {

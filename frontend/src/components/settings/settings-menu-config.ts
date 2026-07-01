@@ -5,6 +5,9 @@ import {
   Users,
   HelpCircle,
   Plug,
+  Bell,
+  Palette,
+  Bot,
 } from 'lucide-react';
 
 export type TabId =
@@ -12,7 +15,10 @@ export type TabId =
   | 'security'
   | 'team'
   | 'pricing'
-  | 'help';
+  | 'help'
+  | 'appearance'
+  | 'assistant'
+  | 'privacy';
 
 export type SettingsMenuRow =
   | { kind: 'tab'; id: TabId; label: string; icon: LucideIcon; badge?: string | null }
@@ -28,6 +34,14 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'profile', label: 'My profile', icon: User },
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
+    ],
+  },
+  {
+    rows: [
+      { kind: 'link', href: '/notifications', label: 'Notifications', icon: Bell, trailing: 'chevron' },
+      { kind: 'tab', id: 'appearance', label: 'Appearance', icon: Palette },
+      { kind: 'tab', id: 'assistant', label: 'AI coach', icon: Bot },
+      { kind: 'tab', id: 'privacy', label: 'Privacy & data', icon: Shield },
     ],
   },
   {
@@ -102,16 +116,12 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'team',
   'pricing',
   'help',
+  'appearance',
+  'assistant',
+  'privacy',
 ];
 
-const REMOVED_SETTINGS_TAB_QUERY = new Set([
-  'audit',
-  'integrations',
-  'appearance',
-  'privacy',
-  'assistant',
-  'notifications',
-]);
+const REMOVED_SETTINGS_TAB_QUERY = new Set(['audit', 'integrations', 'notifications']);
 
 /** Map query param to a valid tab; legacy / removed tabs → profile. */
 export function normalizeSettingsTabQuery(tab: string | null | undefined): TabId {

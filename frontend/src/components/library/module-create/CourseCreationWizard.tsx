@@ -1157,11 +1157,12 @@ export function CourseCreationWizard({
 
     const ensured = await ensureNewHireProgram()
     if (!ensured.ok || !ensured.courseId) {
-      setBuilding(false)
-      setError(
+      const friendly =
         ensured.error ??
-          "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing.",
-      )
+        "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing."
+      setBuilding(false)
+      setError(friendly)
+      setFatalGenerationError(friendly)
       return
     }
 
@@ -1187,6 +1188,7 @@ export function CourseCreationWizard({
       if (st.error) {
         setBuilding(false)
         setError(st.error)
+        setFatalGenerationError(st.error)
         return
       }
       setBuildPct(st.percent)
@@ -1223,7 +1225,9 @@ export function CourseCreationWizard({
       }
       if (st.status === 'failed') {
         setBuilding(false)
-        setError(st.error ?? 'Lesson generation failed. Open the course to retry empty modules.')
+        const msg = st.error ?? 'Lesson generation failed. Open the course to retry empty modules.'
+        setError(msg)
+        setFatalGenerationError(msg)
         return
       }
       await new Promise((r) => setTimeout(r, 3000))

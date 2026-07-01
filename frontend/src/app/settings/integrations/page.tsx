@@ -467,9 +467,21 @@ export default function IntegrationsPage() {
           : 'Back to workspace'
 
   const connectedWorkspaceCount = useMemo(
-    () =>
-      workspaceConnections.filter((c) => c.status === 'connected').length,
+    () => workspaceConnections.filter((c) => c.status === 'connected').length,
     [workspaceConnections],
+  )
+
+  const crmHealthyCount = useMemo(
+    () => pageData.integrations.filter((i) => i.status === 'connected').length,
+    [pageData.integrations],
+  )
+
+  const crmNeedsSetupCount = useMemo(
+    () =>
+      pageData.integrations.filter(
+        (i) => i.status === 'disconnected' || i.status === 'connected_warning',
+      ).length,
+    [pageData.integrations],
   )
 
   const workspaceOAuthReturn = fromPath
@@ -522,7 +534,7 @@ export default function IntegrationsPage() {
                   <div
                     className={cn(
                       'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold',
-                      (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
+                      (isSalesRep ? connectedWorkspaceCount : crmHealthyCount) > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
                     )}
@@ -530,14 +542,20 @@ export default function IntegrationsPage() {
                     <span
                       className={cn(
                         'size-1.5 rounded-full',
-                        (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
+                        (isSalesRep ? connectedWorkspaceCount : crmHealthyCount) > 0
                           ? 'bg-[color:var(--blue)]'
                           : 'bg-[color:var(--t2)]',
                       )}
                     />
-                    {(isSalesRep ? connectedWorkspaceCount : connections.length) > 0
-                      ? `${isSalesRep ? connectedWorkspaceCount : connections.length} connected`
-                      : 'None connected'}
+                    {isSalesRep
+                      ? connectedWorkspaceCount > 0
+                        ? `${connectedWorkspaceCount} connected`
+                        : 'None connected'
+                      : crmHealthyCount > 0
+                        ? `${crmHealthyCount} CRM connected`
+                        : crmNeedsSetupCount > 0
+                          ? `${crmNeedsSetupCount} need setup`
+                          : 'None connected'}
                   </div>
                 ) : null
               }

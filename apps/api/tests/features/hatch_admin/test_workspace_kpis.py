@@ -27,6 +27,7 @@ def _enrollment(
     enrolled_at: datetime,
     graduated_at: datetime | None = None,
     course_id=None,
+    status: str = "enrolled",
 ):
     return SimpleNamespace(
         id=uuid4(),
@@ -34,7 +35,7 @@ def _enrollment(
         course_id=course_id or uuid4(),
         enrolled_at=enrolled_at,
         graduated_at=graduated_at,
-        status="enrolled",
+        status=status,
     )
 
 
@@ -168,9 +169,18 @@ def test_compute_workspace_kpis_returns_deltas():
         enrolled_at=datetime(2026, 6, 10, tzinfo=timezone.utc),
         course_id=course_id,
     )
+    existing_graduate = _enrollment(
+        enrolled_at=datetime(2026, 5, 10, tzinfo=timezone.utc),
+        graduated_at=datetime(2026, 5, 30, tzinfo=timezone.utc),
+        course_id=course_id,
+        status="graduated",
+    )
     bundle = _OrgMonitoringBundle(
-        enrollments=[current_enrollment],
-        profiles_by_user={current_enrollment.user_id: _profile()},
+        enrollments=[current_enrollment, existing_graduate],
+        profiles_by_user={
+            current_enrollment.user_id: _profile(),
+            existing_graduate.user_id: _profile(),
+        },
         modules_by_course={course_id: [SimpleNamespace(id=module_id)]},
         progress_by_enrollment={
             current_enrollment.id: [
@@ -184,7 +194,10 @@ def test_compute_workspace_kpis_returns_deltas():
     window = AnalyticsWindow(start=date(2026, 6, 8), end=date(2026, 6, 14), days=7)
     kpis = _compute_workspace_kpis(_FakeDb(), bundle, window, None)
 
-    assert kpis.enrolled == 1
+    assert kpis.enrolled == 2
+    assert kpis.graduated == 1
     assert kpis.sessions == 1
-    assert kpis.avg_completion == 100.0
-    assert kpis.enrolled_delta == 1.0
+    assert kpis.avg_completion == 50.0
+    assert kpis.enrolled_delta is None
+    assert kpis.graduated_delta is None
+    assert kpis.sessions_delta == 1.0

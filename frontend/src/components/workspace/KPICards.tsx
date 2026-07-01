@@ -31,6 +31,7 @@ type CardDef = {
   deltaKey: keyof KPIData['deltas'];
   unit: string | null;
   deltaAsPercent: boolean;
+  rangeScopedTitle: boolean;
   headerIcon: LucideIcon;
   /** Ring color only; outer shell already applies `ring-1 ring-inset`. */
   headerIconShellClassName: string;
@@ -43,6 +44,7 @@ const CARDS: CardDef[] = [
     deltaKey: 'enrolled',
     unit: null,
     deltaAsPercent: false,
+    rangeScopedTitle: false,
     headerIcon: Users,
     headerIconShellClassName: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
   },
@@ -52,6 +54,7 @@ const CARDS: CardDef[] = [
     deltaKey: 'completion',
     unit: '%',
     deltaAsPercent: true,
+    rangeScopedTitle: false,
     headerIcon: PieChart,
     headerIconShellClassName: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
   },
@@ -61,6 +64,7 @@ const CARDS: CardDef[] = [
     deltaKey: 'sessions',
     unit: null,
     deltaAsPercent: false,
+    rangeScopedTitle: true,
     headerIcon: Activity,
     headerIconShellClassName: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
   },
@@ -70,6 +74,7 @@ const CARDS: CardDef[] = [
     deltaKey: 'graduated',
     unit: null,
     deltaAsPercent: false,
+    rangeScopedTitle: false,
     headerIcon: GraduationCap,
     headerIconShellClassName: 'bg-yellow-500/10 text-yellow-200 ring-yellow-400/35',
   },
@@ -210,7 +215,7 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsPr
         return (
           <WorkspaceKpiStatisticCard
             key={card.label}
-            title={cardTitle(card.label, dateRange, rangeScoped)}
+            title={cardTitle(card.label, dateRange, rangeScoped && card.rangeScopedTitle)}
             valueDisplay={formatKpiValueDisplay(value, card.unit)}
             deltaDisplay={text}
             tone={tone}

@@ -283,6 +283,26 @@ def _count_graduated_in_window(
     return count
 
 
+def _count_total_enrolled(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+) -> int:
+    """Total sales-rep enrollments in scope, matching Team/Analytics totals."""
+    return sum(1 for _enrollment, _profile in _iter_salesrep_enrollments(bundle, allowed_user_ids))
+
+
+def _count_total_graduated(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+) -> int:
+    """Total graduated enrollments in scope, matching Team/Analytics totals."""
+    return sum(
+        1
+        for enrollment, _profile in _iter_salesrep_enrollments(bundle, allowed_user_ids)
+        if enrollment.status == "graduated"
+    )
+
+
 def _avg_completion_as_of(
     bundle: _OrgMonitoringBundle,
     allowed_user_ids: Optional[set[UUID]],
@@ -372,11 +392,10 @@ def _compute_workspace_kpis(
     prior = _prior_analytics_window(window)
     user_ids = _scoped_salesrep_user_ids(bundle, allowed_user_ids)
 
-    enrolled = _count_enrolled_in_window(bundle, allowed_user_ids, window)
-    enrolled_prior = _count_enrolled_in_window(bundle, allowed_user_ids, prior)
-
-    graduated = _count_graduated_in_window(bundle, allowed_user_ids, window)
-    graduated_prior = _count_graduated_in_window(bundle, allowed_user_ids, prior)
+    # Headline people-count KPIs should match the Team page. Sessions remain
+    # range-scoped below because the date toggles are intended to inspect activity.
+    enrolled = _count_total_enrolled(bundle, allowed_user_ids)
+    graduated = _count_total_graduated(bundle, allowed_user_ids)
 
     avg_completion = _avg_completion_as_of(bundle, allowed_user_ids, window.end)
     avg_completion_prior = _avg_completion_as_of(bundle, allowed_user_ids, prior.end)
@@ -388,13 +407,13 @@ def _compute_workspace_kpis(
 
     return WorkspaceKpiSnapshot(
         enrolled=enrolled,
-        enrolled_delta=_kpi_delta(enrolled, enrolled_prior),
+        enrolled_delta=None,
         avg_completion=avg_completion,
         avg_completion_delta=_kpi_delta(avg_completion, avg_completion_prior),
         sessions=sessions,
         sessions_delta=_kpi_delta(sessions, sessions_prior),
         graduated=graduated,
-        graduated_delta=_kpi_delta(graduated, graduated_prior),
+        graduated_delta=None,
     )
 
 

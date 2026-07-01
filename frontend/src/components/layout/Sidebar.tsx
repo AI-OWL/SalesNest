@@ -232,11 +232,13 @@ export function Sidebar() {
   }, [mobileOpen, isMobile]);
 
   useEffect(() => {
-    if (!isMobile || !mobileOpen) return;
-    const prev = document.body.style.overflow;
+    if (!isMobile || !mobileOpen) {
+      if (!isMobile) document.body.style.removeProperty('overflow');
+      return;
+    }
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.removeProperty('overflow');
     };
   }, [isMobile, mobileOpen]);
 

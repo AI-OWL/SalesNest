@@ -38,13 +38,16 @@ class VoiceAgentSettings(BaseSettings):
     TTS_PROVIDER: Literal["openai", "coqui"] = "openai"
     TTS_OPENAI_MODEL: str = "gpt-4o-mini-tts"
     # Training compat WS: optional override (e.g. tts-1 for max speed, worse prosody). Empty = same as TTS_OPENAI_MODEL.
-    TTS_TRAINING_OPENAI_MODEL: str = ""
+    # Prefer low-latency voice for training sessions.
+    TTS_TRAINING_OPENAI_MODEL: str = "tts-1"
     TTS_OPENAI_DEFAULT_VOICE: str = "nova"
     # Only used with gpt-4o-mini-tts — steers delivery away from flat / corporate TTS
     TTS_NATURAL_INSTRUCTIONS: str = (
         "Casual phone call: warm, human pacing, contractions, light emotion; short clauses. "
         "Never corporate, never assistant-speak, never lists."
     )
+    # Upper bound per TTS request so a stuck provider cannot freeze a turn.
+    TTS_STREAM_TIMEOUT_SEC: float = 14.0
 
     # ── STT (Deepgram primary; see voice/core/stt_client.py) ─────────────────
     # Requires DEEPGRAM_API_KEY. Model: nova-2 via REST; on failure / no key → Whisper.
@@ -56,6 +59,13 @@ class VoiceAgentSettings(BaseSettings):
     # When True (default), relax STT gates + utterance classifier slightly for ESL / accents.
     # Set STT_ACCENT_FRIENDLY=false for the original stricter behaviour.
     STT_ACCENT_FRIENDLY: bool = True
+    # Realtime STT timeout window for Deepgram prerecorded /listen requests.
+    # Keep this tight so voice turns do not stall for 10-45s under network/API hiccups.
+    STT_DEEPGRAM_TIMEOUT_MIN_SEC: float = 4.0
+    STT_DEEPGRAM_TIMEOUT_MAX_SEC: float = 9.0
+    # Whisper fallback can be very slow on longer clips; cap both duration and timeout.
+    STT_WHISPER_FALLBACK_TIMEOUT_SEC: float = 7.0
+    STT_WHISPER_FALLBACK_MAX_AUDIO_SEC: float = 4.0
 
     # ── VAD thresholds ──────────────────────────────────────────────────────
     # Higher threshold + longer trailing silence + energy floor reduce laughter/noise triggers.
@@ -63,10 +73,10 @@ class VoiceAgentSettings(BaseSettings):
     # ~0.84 balances false noise triggers vs dropping quiet / distant mics (0.87 was too strict in the field).
     VAD_THRESHOLD: float = 0.84
     VAD_SILENCE_MS: int = 800
-    # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
-    # compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80) when FAST_TURN_MODE is on.
-    # max(FLOOR, TRAINING−80): e.g. max(195,220)=220ms trailing silence before STT.
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 300
+    # Training WS: trailing silence before an utterance is "complete" and we run STT -> LLM.
+    # Keep this higher than legacy fast values so reps can pause briefly without being cut off.
+    # compat_router applies a small fast-mode reduction and a floor.
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 420
     # Split very long monologues so STT still runs. Cap at 10 min continuous speech before forced flush.
     VAD_MAX_UTTERANCE_SEC: float = 20.0
     # Allow short backchannels (“yeah”, “ok”) to finalize without waiting for a long minimum.
@@ -96,6 +106,8 @@ class VoiceAgentSettings(BaseSettings):
 
     # Hard cap for closing / silence TTS so a stuck API cannot block the session for minutes.
     TTS_CLOSING_TIMEOUT_SEC: float = 18.0
+    # Guard against stuck turn generation (LLM/TTS/network). Prevents sessions that never answer.
+    VOICE_TURN_TIMEOUT_SEC: float = 24.0
 
     # ── LLM ─────────────────────────────────────────────────────────────────
     # Override LLM_MODEL in .env — gpt-4o-mini reduces time-to-first-token vs gpt-4o for voice turns.
@@ -140,7 +152,8 @@ class VoiceAgentSettings(BaseSettings):
     # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
     FAST_TURN_MODE: bool = True
     # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
-    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 195
+    # Prevent over-aggressive turn splits that interrupt users mid-sentence.
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 320
     # Earlier first TTS chunk: lower min/max chars for training clause flush.
     FAST_TURN_FLUSH_MIN_CHARS: int = 6
     FAST_TURN_FLUSH_MAX_CHARS: int = 32

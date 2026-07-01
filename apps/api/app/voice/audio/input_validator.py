@@ -221,6 +221,13 @@ class InputValidator:
         if letters > 0 and script_hits / letters >= 0.35:
             return True
 
+        # Training compat calls are realtime and noisy; lexical language guessing
+        # is too brittle here and can drop valid English turns (e.g. domain terms,
+        # short fragments), which makes the bot appear to "restart" mid-call.
+        # Keep only the robust non-Latin script gate above for training mode.
+        if self._compat_training:
+            return False
+
         tokens = re.findall(r"[A-Za-zÀ-ÿ']+", text.lower())
         if not tokens:
             return False

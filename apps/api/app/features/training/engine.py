@@ -26,7 +26,7 @@ def _objections_and_talking_points_from_scouting(
     scouting_report: Any,
 ) -> tuple[List[str], List[str]]:
     """
-    Map intelligence ScoutingReportResponse → fallback persona lists.
+    Map intelligence ScoutingReportResponse to fallback persona lists.
 
     Older code referenced common_objections / talking_points; current DTO uses
     conversation.pain_points, ice_breakers, shared_interests, etc.
@@ -72,7 +72,7 @@ class TrainingEngine:
             token: JWT token for user authentication (enables RLS)
         """
         self.data = TrainingData(token=token)
-        self.token = token  # ← ADDED: Store token for persona generation
+        self.token = token  # Added: store token for persona generation
         self.active_sessions: Dict[str, SessionOrchestrator] = {}
 
     async def list_sessions(
@@ -98,14 +98,12 @@ class TrainingEngine:
         3. Supporting both "Train on Leads" and "AI Practice" modes
         """
 
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         # NEW: Handle missing persona_id with fallback generation
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         if not session.persona_id:
             if session.lead_id:
                 # Case 1: "Train on Leads" mode - try to generate persona from lead
-                print(f" No persona_id provided for session with lead {session.lead_id}")
-                print(f" Attempting to generate persona from lead...")
 
                 try:
                     persona = await self._generate_persona_from_lead(
@@ -113,42 +111,33 @@ class TrainingEngine:
                     )
                     if persona and persona.id:
                         session.persona_id = persona.id
-                        print(f" Successfully generated persona: {persona.id}")
+                        pass
                     else:
-                        print(f" Persona generation returned None")
-                        print(f"ℹ Session will be created without persona")
+                        pass
 
                 except Exception as e:
                     print(f" Persona generation failed: {e}")
-                    print(f"ℹ Session will be created without persona")
                     # Continue without persona - that's OK now!
             else:
                 # Case 2: "AI Practice" mode - no lead, no persona needed
-                print(f"ℹ Creating session without persona or lead (AI Practice mode)")
+                pass
 
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         # Validate persona if provided
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         if session.persona_id:
             persona_engine = PersonaEngine()
             persona = await persona_engine.get_persona(session.persona_id)
 
             if not persona:
                 # Persona ID provided but doesn't exist - this is an error
-                print(f" Persona {session.persona_id} not found in database")
                 raise ValueError(f"Persona {session.persona_id} not found")
             else:
-                print(f" Validated persona: {session.persona_id}")
+                pass
 
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         # Create session in database
-        # ═══════════════════════════════════════════════════════════
-        print(f" Creating session:")
-        print(f"   - user_id: {session.user_id}")
-        print(f"   - persona_id: {session.persona_id or 'None'}")
-        print(f"   - lead_id: {session.lead_id or 'None'}")
-        print(f"   - session_type: {session.session_type}")
-
+        # ===========================================================
         return await self.data.create_session(session)
 
     async def _generate_persona_from_lead(self, lead_id: str, user_id: str):
@@ -208,7 +197,7 @@ class TrainingEngine:
                 )
             else:
                 print(
-                    f"Session {session_id}: no persona_id, no lead — AI Practice or generic fallback"
+                    f"Session {session_id}: no persona_id, no lead - AI Practice or generic fallback"
                 )
 
         return session
@@ -251,9 +240,9 @@ class TrainingEngine:
             print(f" Session {session_id} not found")
             return None
 
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         # NEW: Get persona if available, build fallback if not
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         persona = None
         persona_engine = PersonaEngine()
 
@@ -277,9 +266,9 @@ class TrainingEngine:
             print(f" No persona or lead data - using generic defaults")
             persona = self._build_generic_persona()
 
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         # Resolve organization_id and call_type for seller context
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         organization_id = None
         call_type = "playground"
         scouting_report_obj = None
@@ -316,9 +305,9 @@ class TrainingEngine:
             except Exception:
                 pass
 
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         # Create orchestrator with available persona + seller context
-        # ═══════════════════════════════════════════════════════════
+        # ===========================================================
         orchestrator = SessionOrchestrator(
             session_id=UUID(session_id),
             user_id=UUID(session.user_id),

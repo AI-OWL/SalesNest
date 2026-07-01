@@ -475,6 +475,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
         // Only update state if this is still the active websocket
         if (get().ws === ws) {
           const hadSessionEnded = !!get().sessionSummary;
+          const abnormalClose = event.code !== 1000 && event.code !== 1001;
+          const closeError =
+            hadSessionEnded
+              ? null
+              : get().connectionError ||
+                (abnormalClose
+                  ? 'Voice connection dropped. Please rejoin the call.'
+                  : null);
           set({
             isConnected: false,
             isConnecting: false,
@@ -485,7 +493,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
             isAISpeaking: false,
             userSpeechActive: false,
             // Graceful end (e.g. idle timeout goodbye): clear error so UI doesn't show "disconnected" as failure
-            connectionError: hadSessionEnded ? null : get().connectionError,
+            connectionError: closeError,
           });
         }
       };

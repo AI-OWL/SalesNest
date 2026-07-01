@@ -92,8 +92,24 @@ class DeepgramSTTClient:
             )
         return self._session
 
+    def _audio_duration_sec(self, audio_np: np.ndarray) -> float:
+        return float(len(audio_np)) / float(self.sample_rate) if len(audio_np) else 0.0
+
+    def _allow_whisper_fallback(self, audio_np: np.ndarray, realtime_mode: bool) -> bool:
+        """
+        Realtime training calls should fail fast instead of hanging on long Whisper jobs.
+        """
+        if not realtime_mode:
+            return True
+        max_sec = float(getattr(voice_settings, "STT_WHISPER_FALLBACK_MAX_AUDIO_SEC", 4.0) or 4.0)
+        return self._audio_duration_sec(audio_np) <= max_sec
+
     async def transcribe(
-        self, audio_np: np.ndarray, *, session_id: Optional[str] = None
+        self,
+        audio_np: np.ndarray,
+        *,
+        session_id: Optional[str] = None,
+        realtime_mode: bool = False,
     ) -> STTResult:
         """
         Transcribe a completed utterance (int16 numpy array).
@@ -106,7 +122,17 @@ class DeepgramSTTClient:
                     session_id, "stt_route", engine="whisper_only", reason="no_deepgram_key"
                 )
                 try:
-                    r = await self._transcribe_whisper(audio_np)
+                    if not self._allow_whisper_fallback(audio_np, realtime_mode):
+                        raise STTException(
+                            "Deepgram unavailable; realtime fallback skipped to keep turn latency low."
+                        )
+                    whisper_timeout = max(
+                        1.0,
+                        float(getattr(voice_settings, "STT_WHISPER_FALLBACK_TIMEOUT_SEC", 7.0) or 7.0),
+                    )
+                    r = await asyncio.wait_for(
+                        self._transcribe_whisper(audio_np), timeout=whisper_timeout
+                    )
                     voice_pipeline(
                         session_id,
                         "stt_done",
@@ -141,7 +167,17 @@ class DeepgramSTTClient:
                     log.warning("stt.deepgram_failed", error=err_s[:400], fallback="whisper")
                 voice_pipeline(session_id, "stt_deepgram_error", error=err_s[:200])
                 try:
-                    r = await self._transcribe_whisper(audio_np)
+                    if not self._allow_whisper_fallback(audio_np, realtime_mode):
+                        raise STTException(
+                            "Deepgram failed; realtime Whisper fallback skipped for latency."
+                        )
+                    whisper_timeout = max(
+                        1.0,
+                        float(getattr(voice_settings, "STT_WHISPER_FALLBACK_TIMEOUT_SEC", 7.0) or 7.0),
+                    )
+                    r = await asyncio.wait_for(
+                        self._transcribe_whisper(audio_np), timeout=whisper_timeout
+                    )
                     voice_pipeline(
                         session_id,
                         "stt_done",
@@ -179,8 +215,16 @@ class DeepgramSTTClient:
         pcm_bytes = pcm_i16.tobytes()
         duration_ms = int(len(audio_np) / self.sample_rate * 1000)
         dur_sec = max(0.01, len(audio_np) / float(self.sample_rate))
-        # Longer audio needs a longer HTTP window (nova processes whole buffer).
-        timeout_total = float(min(45.0, max(12.0, 4.0 + dur_sec * 1.2)))
+        timeout_min = max(
+            1.0,
+            float(getattr(voice_settings, "STT_DEEPGRAM_TIMEOUT_MIN_SEC", 4.0) or 4.0),
+        )
+        timeout_max = max(
+            timeout_min,
+            float(getattr(voice_settings, "STT_DEEPGRAM_TIMEOUT_MAX_SEC", 9.0) or 9.0),
+        )
+        # Realtime voice turns should never block for tens of seconds on STT.
+        timeout_total = float(min(timeout_max, max(timeout_min, 2.5 + dur_sec * 0.85)))
 
         # Model from env (voice_settings.DEEPGRAM_MODEL); default nova-2-general per Deepgram docs.
         dg_model = (self._dg_model or "nova-2-general").strip()
@@ -223,8 +267,6 @@ class DeepgramSTTClient:
             effective_headers[k] = "Token ****" if lk == "authorization" else str(v)
         for k, v in post_headers.items():
             effective_headers[k] = v
-        print(f"[stt.deepgram.request] POST {request_url}")
-        print(f"[stt.deepgram.request] headers={effective_headers}")
         log.info(
             "stt.deepgram.request_debug",
             url=request_url,

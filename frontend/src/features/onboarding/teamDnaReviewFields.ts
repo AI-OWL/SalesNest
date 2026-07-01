@@ -1,0 +1,363 @@
+import type { CompanyDnaWire, ObjectionItem } from '@/types/companyDna';
+
+export type DnaReviewFieldDef = {
+  id: string;
+  label: string;
+  sectionTitle: string;
+  /** Human labels from gap_report.missing_fields that flag this row. */
+  gapLabels: string[];
+  multiline?: boolean;
+  placeholder?: string;
+};
+
+export type DnaReviewValues = Record<string, string>;
+
+function s(v: unknown): string {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.filter(Boolean).join('\n');
+  return String(v).trim();
+}
+
+function blockText(block: unknown, key: string): string {
+  if (!block || typeof block !== 'object' || Array.isArray(block)) return '';
+  return s((block as Record<string, unknown>)[key]);
+}
+
+function linesFromList(items: unknown): string {
+  if (!Array.isArray(items)) return '';
+  return items
+    .map((item) => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object' && 'text' in item) {
+        return s((item as { text?: unknown }).text);
+      }
+      if (item && typeof item === 'object' && 'name' in item) {
+        return s((item as { name?: unknown }).name);
+      }
+      return '';
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
+export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
+  {
+    id: 'company_name',
+    label: 'Company name',
+    sectionTitle: 'Company',
+    gapLabels: ['Company name'],
+    placeholder: 'Your organization name',
+  },
+  {
+    id: 'industry',
+    label: 'Industry',
+    sectionTitle: 'Company',
+    gapLabels: ['Industry'],
+    placeholder: 'Industry or vertical',
+  },
+  {
+    id: 'market_niche',
+    label: 'Market niche',
+    sectionTitle: 'Company',
+    gapLabels: ['Market niche'],
+    placeholder: 'Specific niche or segment you serve',
+  },
+  {
+    id: 'product_description',
+    label: 'Product or service',
+    sectionTitle: 'Product',
+    gapLabels: ['Core product or service', 'One-line pitch'],
+    multiline: true,
+    placeholder: 'What you sell and how you describe it',
+  },
+  {
+    id: 'key_features',
+    label: 'Key features or differentiators',
+    sectionTitle: 'Product',
+    gapLabels: ['Key features or differentiators'],
+    multiline: true,
+    placeholder: 'What makes your offer distinct',
+  },
+  {
+    id: 'pricing_context',
+    label: 'Pricing & deal economics',
+    sectionTitle: 'Product',
+    gapLabels: [],
+    multiline: true,
+    placeholder: 'Pricing model, ACV, contract terms',
+  },
+  {
+    id: 'icp_description',
+    label: 'Ideal customer profile',
+    sectionTitle: 'ICP',
+    gapLabels: ['Ideal customer profile'],
+    multiline: true,
+    placeholder: 'Who you sell to',
+  },
+  {
+    id: 'buyer_role',
+    label: 'Primary buyer persona',
+    sectionTitle: 'ICP',
+    gapLabels: ['Primary buyer persona'],
+    placeholder: 'Title, role, or department',
+  },
+  {
+    id: 'pain_points',
+    label: 'Customer pain points',
+    sectionTitle: 'ICP',
+    gapLabels: ['Customer pain points'],
+    multiline: true,
+    placeholder: 'Problems your buyers face',
+  },
+  {
+    id: 'objections',
+    label: 'Common objections',
+    sectionTitle: 'Objections',
+    gapLabels: ['Common objections'],
+    multiline: true,
+    placeholder: 'One objection per line',
+  },
+  {
+    id: 'competitors',
+    label: 'Top competitors',
+    sectionTitle: 'Objections',
+    gapLabels: ['Top competitors'],
+    multiline: true,
+    placeholder: 'One competitor per line',
+  },
+  {
+    id: 'sales_motion',
+    label: 'Sales motion',
+    sectionTitle: 'Sales process',
+    gapLabels: ['Sales motion'],
+    multiline: true,
+    placeholder: 'How your team sells (inbound, outbound, PLG, etc.)',
+  },
+  {
+    id: 'scripts_closing',
+    label: 'Scripts & closing approach',
+    sectionTitle: 'Sales process',
+    gapLabels: ['Sales scripts and closing'],
+    multiline: true,
+    placeholder: 'Talk tracks, discovery, closing steps',
+  },
+  {
+    id: 'top_performer',
+    label: 'Top performer profile',
+    sectionTitle: 'Team & culture',
+    gapLabels: ['Top performer profile'],
+    multiline: true,
+    placeholder: 'What great looks like on your team',
+  },
+  {
+    id: 'core_values',
+    label: 'Core values',
+    sectionTitle: 'Team & culture',
+    gapLabels: ['Core values', 'Day-one culture message'],
+    multiline: true,
+    placeholder: 'Values and culture signals',
+  },
+];
+
+export function initialDnaReviewValues(
+  dna: CompanyDnaWire | null,
+  onboardingData: Record<string, unknown> | null | undefined,
+): DnaReviewValues {
+  const od = onboardingData ?? {};
+  const ci = od.company_identity;
+  const wyb = od.what_you_sell_block;
+  const icpB = od.icp_block;
+  const sp = od.sales_process_block;
+  const gt = od.great_looks_block;
+  const cult = od.culture_block;
+
+  const icp = dna?.icp;
+  const values: DnaReviewValues = {};
+
+  values.company_name =
+    s(dna?.company_name) ||
+    blockText(ci, 'organization_name') ||
+    blockText(ci, 'company_name');
+
+  values.industry = s(dna?.industry) || s(od.industry_label) || blockText(ci, 'industry_description');
+
+  values.market_niche =
+    blockText(ci, 'market_niche') || blockText(ci, 'market_niche_detail');
+
+  values.product_description =
+    s(dna?.product_description) ||
+    blockText(wyb, 'core_product') ||
+    blockText(wyb, 'one_line_pitch');
+
+  values.key_features =
+    linesFromList(dna?.value_propositions) ||
+    blockText(wyb, 'key_features') ||
+    blockText(wyb, 'key_features_or_differentiators');
+
+  values.pricing_context =
+    s(dna?.pricing_context) ||
+    [blockText(wyb, 'pricing_model'), blockText(wyb, 'deal_economics')]
+      .filter(Boolean)
+      .join('\n\n');
+
+  values.icp_description =
+    s(icp?.description) ||
+    blockText(icpB, 'ideal_customer_profile') ||
+    blockText(icpB, 'primary_buyer_persona');
+
+  values.buyer_role =
+    s(icp?.buyer_role) ||
+    blockText(icpB, 'primary_buyer_role') ||
+    blockText(icpB, 'primary_buyer_persona');
+
+  values.pain_points =
+    linesFromList(icp?.pain_points) || blockText(icpB, 'pain_points');
+
+  values.objections =
+    linesFromList(dna?.objections?.map((o) => o.text)) ||
+    blockText(icpB, 'common_objections');
+
+  values.competitors =
+    linesFromList(dna?.competitors?.map((c) => c.name)) ||
+    blockText(wyb, 'competitors') ||
+    blockText(wyb, 'top_competitors');
+
+  values.sales_motion =
+    s(dna?.winning_patterns) ||
+    blockText(sp, 'sales_motion');
+
+  values.scripts_closing = blockText(sp, 'scripts_and_closing');
+
+  values.top_performer = blockText(gt, 'top_performer_description');
+
+  values.core_values =
+    [blockText(cult, 'core_values'), blockText(cult, 'day_one_pride')]
+      .filter(Boolean)
+      .join('\n\n');
+
+  for (const def of DNA_REVIEW_FIELD_DEFS) {
+    if (!(def.id in values)) values[def.id] = '';
+  }
+  return values;
+}
+
+function splitLines(raw: string): string[] {
+  return raw
+    .split(/\n+/)
+    .map((line) => line.replace(/^[-*•]\s*/, '').trim())
+    .filter((line) => line.length > 0);
+}
+
+function splitObjections(raw: string): ObjectionItem[] {
+  return splitLines(raw).map((text) => ({
+    text: text.slice(0, 500),
+    frequency: 'common' as const,
+    ai_response: '',
+  }));
+}
+
+function splitCompetitors(raw: string) {
+  const lines = splitLines(raw);
+  return lines.map((name) => ({
+    name: name.slice(0, 160),
+    positioning: '',
+    our_differentiator: '',
+    intel_score: 42,
+  }));
+}
+
+/** Build a Company DNA PATCH from edited review values (only changed keys). */
+export function buildDnaPatchFromReviewValues(
+  values: DnaReviewValues,
+  baseline: DnaReviewValues,
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  const changed = (id: string) => (values[id] ?? '').trim() !== (baseline[id] ?? '').trim();
+
+  if (changed('company_name')) patch.company_name = values.company_name.trim().slice(0, 255);
+  if (changed('industry')) {
+    const industry = values.industry.trim();
+    const niche = values.market_niche.trim();
+    patch.industry = niche ? `${industry}\n\nNiche: ${niche}`.slice(0, 500) : industry.slice(0, 500);
+  } else if (changed('market_niche')) {
+    const industry = values.industry.trim();
+    const niche = values.market_niche.trim();
+    patch.industry = niche ? `${industry}\n\nNiche: ${niche}`.slice(0, 500) : industry.slice(0, 500);
+  }
+
+  if (changed('product_description')) {
+    patch.product_description = values.product_description.trim().slice(0, 16000);
+  }
+  if (changed('key_features')) {
+    patch.value_propositions = splitLines(values.key_features).map((line) => line.slice(0, 500));
+  }
+  if (changed('pricing_context')) {
+    patch.pricing_context = values.pricing_context.trim().slice(0, 4000);
+  }
+
+  const icpPatch: Record<string, unknown> = {};
+  if (changed('icp_description')) icpPatch.description = values.icp_description.trim().slice(0, 20000);
+  if (changed('buyer_role')) icpPatch.buyer_role = values.buyer_role.trim().slice(0, 500);
+  if (changed('pain_points')) {
+    icpPatch.pain_points = splitLines(values.pain_points).map((line) => line.slice(0, 500));
+  }
+  if (Object.keys(icpPatch).length) patch.icp = icpPatch;
+
+  if (changed('objections')) patch.objections = splitObjections(values.objections);
+  if (changed('competitors')) patch.competitors = splitCompetitors(values.competitors);
+
+  const motionParts = [values.sales_motion.trim(), values.scripts_closing.trim()].filter(Boolean);
+  const baselineMotion = [baseline.sales_motion.trim(), baseline.scripts_closing.trim()]
+    .filter(Boolean)
+    .join('\n\n');
+  const nextMotion = motionParts.join('\n\n');
+  if (nextMotion !== baselineMotion) {
+    patch.winning_patterns = nextMotion.slice(0, 16000);
+  }
+
+  return patch;
+}
+
+export function flaggedLabelsFromGapReport(
+  report: { sections?: { status?: string; missing_fields?: string[] }[] } | null | undefined,
+): Set<string> {
+  const labels = new Set<string>();
+  for (const section of report?.sections ?? []) {
+    if (section.status !== 'incomplete') continue;
+    for (const label of section.missing_fields ?? []) {
+      const t = label.trim();
+      if (t) labels.add(t);
+    }
+  }
+  return labels;
+}
+
+export function fieldGapStatus(
+  def: DnaReviewFieldDef,
+  value: string,
+  flaggedLabels: Set<string>,
+  editedFieldIds: Set<string>,
+): 'needs_attention' | 'confirmed' | 'updated' | null {
+  const flagged = def.gapLabels.some((label) => flaggedLabels.has(label));
+  const edited = editedFieldIds.has(def.id);
+  const hasValue = value.trim().length > 0;
+  if (edited) return 'updated';
+  if (flagged && hasValue) return 'confirmed';
+  if (flagged && !hasValue) return 'needs_attention';
+  return null;
+}
+
+export function groupReviewFieldsBySection(
+  defs: DnaReviewFieldDef[],
+): { title: string; fields: DnaReviewFieldDef[] }[] {
+  const order: string[] = [];
+  const map = new Map<string, DnaReviewFieldDef[]>();
+  for (const def of defs) {
+    if (!map.has(def.sectionTitle)) {
+      map.set(def.sectionTitle, []);
+      order.push(def.sectionTitle);
+    }
+    map.get(def.sectionTitle)!.push(def);
+  }
+  return order.map((title) => ({ title, fields: map.get(title)! }));
+}

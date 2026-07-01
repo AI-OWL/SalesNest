@@ -15,7 +15,7 @@ export const ONBOARDING_FLOW_STEP_LABELS = [
   'Complete',
 ] as const;
 
-export const ONBOARDING_CONTENT_MAX_W = 'max-w-4xl';
+export const ONBOARDING_CONTENT_MAX_W = 'max-w-6xl';
 
 export function OnboardingPageHeader({
   title,
@@ -73,6 +73,7 @@ export function OnboardingConfirmRow({
   onCheckedChange,
   title,
   description,
+  plain,
 }: {
   id: string;
   checked: boolean;
@@ -80,12 +81,16 @@ export function OnboardingConfirmRow({
   onCheckedChange: (value: boolean) => void;
   title: string;
   description: string;
+  plain?: boolean;
 }) {
   return (
     <label
       htmlFor={id}
       className={cn(
-        'flex items-start gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-4 py-3.5',
+        'flex items-start gap-3',
+        plain
+          ? 'py-0.5'
+          : 'rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-4 py-3.5',
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
       )}
     >

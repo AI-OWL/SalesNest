@@ -7,6 +7,11 @@ import { useAuthStore } from "@/store/authStore";
 import { resolveIncompleteOnboardingEntryHref } from "@/lib/resolvePostAuthOnboardingHref";
 import { profileMustChangePassword, requiredPasswordChangeHref } from "@/lib/auth/mustChangePassword";
 import {
+  dnaReviewGateAllowedPath,
+  profileNeedsDnaReview,
+  teamDnaReviewHref,
+} from "@/lib/auth/dnaReviewPending";
+import {
   REP_WORKSPACE_INTEGRATIONS_PATH,
   repNeedsWorkspaceIntegrationsOnboarding,
   repOnboardingAllowedPath,
@@ -135,6 +140,16 @@ export function ProtectedRoute({
       return;
     }
 
+    if (role !== "salesrep" && profileNeedsDnaReview(profile)) {
+      const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+      const params =
+        typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      if (!dnaReviewGateAllowedPath(currentPath, params)) {
+        router.replace(teamDnaReviewHref(profile.organization_id));
+      }
+      return;
+    }
+
     // Held-out reps go to the holding page (handled by the access-gate effect) and
     // must not also be routed into onboarding flows.
     if (role === "salesrep" && repBlocked === true) return;
@@ -215,6 +230,20 @@ export function ProtectedRoute({
 
   if (authState === "unauthenticated") {
     return <RouteMorphLoading label="Redirecting to sign in…" />;
+  }
+
+  const currentPath = pathname ?? "";
+  const dnaReviewBlocking =
+    role !== "salesrep" &&
+    profile &&
+    profileNeedsDnaReview(profile) &&
+    !dnaReviewGateAllowedPath(
+      currentPath,
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null,
+    );
+
+  if (dnaReviewBlocking) {
+    return <RouteMorphLoading label="Review your Company DNA to continue" />;
   }
 
   return (

@@ -145,25 +145,65 @@ class OnboardingEngine:
             if profile and profile.onboarding_completed:
                 raise ValueError("Onboarding already completed")
 
+            if profile and profile.organization_id:
+                bucket = dict(profile.onboarding_data or {})
+                if bucket.get("dna_review_pending"):
+                    org_id = profile.organization_id
+                    return {
+                        "success": True,
+                        "onboarding_completed": False,
+                        "account_type": profile.account_type or "team",
+                        "onboarding_path": profile.onboarding_path or "team",
+                        "organization_id": str(org_id),
+                        "redirect_to": f"/onboarding/team/review?org={org_id}",
+                    }
+
             team_ind_id, team_ind_label = resolve_industry_to_context(payload.industry)
 
             st: dict = {}
             if payload.company_website and str(payload.company_website).strip():
                 st["company_website"] = str(payload.company_website).strip()
-            organization = Organization(
-                id=uuid.uuid4(),
-                name=payload.organization_name,
-                industry=team_ind_label or payload.industry,
-                what_selling=payload.what_selling,
-                team_size=payload.team_size,
-                lead_acquisition_methods=payload.lead_acquisition_methods,
-                connection_method=payload.connection_method,
-                team_comparison_enabled=payload.team_comparison_enabled,
-                hatch_enabled=payload.hatch_enabled,
-                settings=st if st else None,
-            )
-            db.add(organization)
-            db.flush()
+
+            organization: Organization | None = None
+            reused_existing_org = False
+            if (
+                profile
+                and profile.organization_id
+                and profile.organization_id != _PLACEHOLDER_ORG_ID
+            ):
+                organization = (
+                    db.query(Organization)
+                    .filter(Organization.id == profile.organization_id)
+                    .first()
+                )
+                if organization:
+                    reused_existing_org = True
+                    organization.name = payload.organization_name
+                    organization.industry = team_ind_label or payload.industry
+                    organization.what_selling = payload.what_selling
+                    organization.team_size = payload.team_size
+                    organization.lead_acquisition_methods = payload.lead_acquisition_methods
+                    organization.connection_method = payload.connection_method
+                    organization.team_comparison_enabled = payload.team_comparison_enabled
+                    organization.hatch_enabled = payload.hatch_enabled
+                    organization.settings = st if st else organization.settings
+                    db.flush()
+
+            if organization is None:
+                organization = Organization(
+                    id=uuid.uuid4(),
+                    name=payload.organization_name,
+                    industry=team_ind_label or payload.industry,
+                    what_selling=payload.what_selling,
+                    team_size=payload.team_size,
+                    lead_acquisition_methods=payload.lead_acquisition_methods,
+                    connection_method=payload.connection_method,
+                    team_comparison_enabled=payload.team_comparison_enabled,
+                    hatch_enabled=payload.hatch_enabled,
+                    settings=st if st else None,
+                )
+                db.add(organization)
+                db.flush()
 
             if not profile:
                 profile = Profile(
@@ -173,12 +213,12 @@ class OnboardingEngine:
                     full_name="",
                 )
                 db.add(profile)
-
-            profile.organization_id = organization.id
+            elif not reused_existing_org:
+                profile.organization_id = organization.id
             profile.role = org_creator_role()
             profile.onboarding_path = "team"
             profile.account_type = "team"
-            profile.onboarding_completed = True
+            profile.onboarding_completed = False
             onboarding_blob: dict = {
                 "team_size": payload.team_size,
                 "connection_method": payload.connection_method,
@@ -208,6 +248,18 @@ class OnboardingEngine:
             )
             if cn:
                 onboarding_blob["onboarding_closing_notes"] = cn[:8000]
+            rag_sid = (payload.rag_session_id or "").strip()
+            if rag_sid:
+                try:
+                    from app.features.onboarding_rag import store as rag_store
+
+                    rag_row = rag_store.get_autofill_map(rag_sid)
+                    if rag_row and rag_row.get("gap_report"):
+                        onboarding_blob["gap_report"] = rag_row["gap_report"]
+                    onboarding_blob["rag_session_id"] = rag_sid
+                except Exception:  # noqa: BLE001
+                    logger.warning("Could not copy gap_report for session %s", rag_sid)
+            onboarding_blob["dna_review_pending"] = True
             profile.onboarding_data = onboarding_blob
             db.flush()
 
@@ -217,7 +269,8 @@ class OnboardingEngine:
             # before complete-team runs — the OAuth callback saves the connection
             # under the placeholder org (a0000000-...) because the real org doesn't
             # exist yet. Without this fix, the connection is orphaned.
-            _reassign_placeholder_crm_connections(db, organization.id)
+            if not reused_existing_org:
+                _reassign_placeholder_crm_connections(db, organization.id)
 
             try:
                 from app.features.company_dna.onboarding_bootstrap import (
@@ -240,11 +293,43 @@ class OnboardingEngine:
             except Exception:
                 logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
 
-            redirect_to = "/library/create?cohort=new_hire&from=onboarding"
+            gap_report = onboarding_blob.get("gap_report")
+            if rag_sid and (profile.email or "").strip():
+                try:
+                    from app.features.onboarding.gap_email_delivery import (
+                        set_gap_email_notify,
+                        try_deliver_gap_result_email,
+                    )
+
+                    set_gap_email_notify(
+                        rag_sid,
+                        to_email=profile.email.strip(),
+                        recipient_name=(profile.full_name or "").strip(),
+                        organization_id=str(organization.id),
+                        organization_name=payload.organization_name,
+                    )
+                    if not isinstance(gap_report, dict):
+                        try:
+                            from app.features.onboarding_rag import store as rag_store
+
+                            rag_row = rag_store.get_autofill_map(rag_sid)
+                            if rag_row and isinstance(rag_row.get("gap_report"), dict):
+                                gap_report = rag_row["gap_report"]
+                                onboarding_blob["gap_report"] = gap_report
+                                profile.onboarding_data = onboarding_blob
+                                db.flush()
+                        except Exception:  # noqa: BLE001
+                            pass
+                    if isinstance(gap_report, dict):
+                        try_deliver_gap_result_email(rag_sid, gap_report)
+                except Exception:  # noqa: BLE001
+                    logger.warning("onboarding.gap_email_exception", exc_info=True)
+
+            redirect_to = f"/onboarding/team/review?org={organization.id}"
 
             return {
                 "success": True,
-                "onboarding_completed": True,
+                "onboarding_completed": False,
                 "account_type": "team",
                 "onboarding_path": "team",
                 "organization_id": str(organization.id),
@@ -309,6 +394,35 @@ class OnboardingEngine:
             db.flush()
 
             return {"success": True}
+
+    def acknowledge_dna_review(self, user_id: str) -> dict:
+        """Step 9 confirm — marks onboarding complete and clears the DNA review gate."""
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
+
+            bucket = dict(profile.onboarding_data or {})
+            if not bucket.get("dna_review_pending"):
+                if profile.onboarding_completed:
+                    return {
+                        "success": True,
+                        "onboarding_completed": True,
+                        "redirect_to": "/library/create?cohort=new_hire&from=onboarding",
+                    }
+                raise ValueError("Company DNA review is not pending")
+
+            bucket["dna_review_pending"] = False
+            bucket["dna_review_confirmed_at"] = datetime.now(timezone.utc).isoformat()
+            profile.onboarding_data = bucket
+            profile.onboarding_completed = True
+            db.flush()
+
+            return {
+                "success": True,
+                "onboarding_completed": True,
+                "redirect_to": "/library/create?cohort=new_hire&from=onboarding",
+            }
 
     def skip_onboarding(self, user_id: str) -> dict:
         """Mark onboarding complete with minimal defaults so the user can enter the app."""

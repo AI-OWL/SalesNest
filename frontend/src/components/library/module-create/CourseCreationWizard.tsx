@@ -862,6 +862,8 @@ export function CourseCreationWizard({
   const [newHireScopeMode, setNewHireScopeMode] = useState<NewHireScopeMode>('standard')
   const scrollRef = useRef<HTMLDivElement>(null)
   const draftRestored = useRef(false)
+  const onboardingKickoffRef = useRef(false)
+  const [onboardingRampNote, setOnboardingRampNote] = useState<string | null>(null)
 
   const skipDraftRestore = useMemo(() => {
     const cohort = searchParams.get('cohort') ?? searchParams.get('audience') ?? initialAudience
@@ -967,6 +969,34 @@ export function CourseCreationWizard({
     applyStandardNewHireDefaults(setState, dna?.company_name)
     setNewHireScopeMode('standard')
   }, [searchParams, dna?.company_name])
+
+  // First-time onboarding: scaffold + generate Sales Ramp in the background before Generate is clicked.
+  useEffect(() => {
+    if (searchParams.get('from') !== 'onboarding') return
+    if (!brandNewHire || newHireScopeMode !== 'standard') return
+    if (onboardingKickoffRef.current) return
+    onboardingKickoffRef.current = true
+    setOnboardingRampNote('Building your Sales Ramp from Company DNA…')
+    void ensureNewHireProgram().then((ensured) => {
+      if (!ensured.ok) {
+        setOnboardingRampNote(null)
+        const friendly =
+          ensured.error ??
+          "We couldn't start Sales Ramp generation yet. You can try again from the Review step."
+        setError(friendly)
+        return
+      }
+      if (ensured.contentQueued) {
+        setOnboardingRampNote(
+          'Your Sales Ramp is generating in the background. Review or customize the outline below — you can continue without waiting.',
+        )
+      } else {
+        setOnboardingRampNote(
+          'Your Sales Ramp outline is ready. Customize anything below, or open the course from your library.',
+        )
+      }
+    })
+  }, [searchParams, brandNewHire, newHireScopeMode])
 
   const applyVerifiedCourseCompletion = useCallback(
     async (opts: {
@@ -2073,6 +2103,13 @@ export function CourseCreationWizard({
               <StepStrip step={step} total={STEPS.length} />
             </div>
           )}
+
+          {onboardingRampNote && !building && !completedCourseId && !fatalGenerationError ? (
+            <div className="mb-6 flex items-start gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
+              <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{onboardingRampNote}</p>
+            </div>
+          ) : null}
 
           {/* Step content card */}
           <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-8 sm:px-8">

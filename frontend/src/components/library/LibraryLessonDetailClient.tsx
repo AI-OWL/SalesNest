@@ -13,7 +13,9 @@ import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPrevie
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
   generateHatchBlockContent,
+  generateHatchModuleContent,
   saveLessonAdminContext,
+  waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import {
@@ -85,6 +87,7 @@ export function LibraryLessonDetailClient({
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
   const [regenerating, setRegenerating] = useState(false)
+  const [autoGenerating, setAutoGenerating] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [hatchOpen, setHatchOpen] = useState(false)
   const lessonContentRef = useRef<HTMLElement>(null)
@@ -184,14 +187,39 @@ export function LibraryLessonDetailClient({
     setNotes(lessonHatchNotes(lesson.content))
   }, [lesson])
 
-  useEffect(() => {
-    lessonContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [lessonId])
-
   const showToast = (msg: string) => {
     setToast(msg)
     setTimeout(() => setToast(null), 4000)
   }
+
+  const moduleNeedsContent = useMemo(() => {
+    if (!mod) return false
+    if ((mod.content_blocks?.length ?? 0) === 0) return true
+    return lessonBodyEmpty
+  }, [mod, lessonBodyEmpty])
+
+  const contentEnsureRef = useRef(false)
+  useEffect(() => {
+    if (!mod || !moduleNeedsContent || contentEnsureRef.current) return
+    contentEnsureRef.current = true
+    setAutoGenerating(true)
+    void (async () => {
+      const { error } = await generateHatchModuleContent(courseId, moduleId)
+      if (error) {
+        setAutoGenerating(false)
+        showToast(error)
+        contentEnsureRef.current = false
+        return
+      }
+      await waitForModuleLessons(courseId, moduleId)
+      await load({ silent: true })
+      setAutoGenerating(false)
+    })()
+  }, [mod, moduleNeedsContent, courseId, moduleId, load])
+
+  useEffect(() => {
+    lessonContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [lessonId])
 
   const handleSaveNotes = async () => {
     if (!lesson) return
@@ -226,13 +254,16 @@ export function LibraryLessonDetailClient({
   const shell = cn('mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10')
   const courseHref = `/library/courses/${encodeURIComponent(courseId)}`
 
-  if (loading) {
+  if (loading || autoGenerating) {
     return (
       <div
         className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]')}
         aria-busy="true"
       >
-        <RouteMorphLoading label="Loading lesson" variant="embedded" />
+        <RouteMorphLoading
+          label={autoGenerating ? 'Generating lesson from Company DNA' : 'Loading lesson'}
+          variant="embedded"
+        />
       </div>
     )
   }

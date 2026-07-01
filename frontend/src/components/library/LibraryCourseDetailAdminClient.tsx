@@ -27,7 +27,10 @@ import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/lib
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
+import {
+  ensureNewHireProgram,
+  pollNewHireContentStatus,
+} from '@/lib/library/ensureNewHireProgram'
 import {
   generateHatchModuleContent,
   waitForHatchGeneration,
@@ -170,6 +173,15 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         if (ensured.contentQueued) {
           const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
           await waitForNewHireContent()
+        } else if (dnaBackedEmpty) {
+          const st = await pollNewHireContentStatus()
+          if (st.status === 'queued' || st.status === 'running') {
+            const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
+            await waitForNewHireContent()
+          } else {
+            const { error } = await generateHatchModuleContent(courseId)
+            if (!error) await waitForHatchGeneration(courseId)
+          }
         }
         await load()
       })()

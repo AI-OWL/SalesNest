@@ -23,9 +23,21 @@ export type CompanyDnaDocumentFileUploadProps = {
 
 export function rejectionSummary(rejections: FileUploadFileRejection[]): string {
   const first = rejections[0]
-  if (!first) return 'Some files could not be added.'
-  const codes = first.errors.join(', ')
-  return `${first.file.name}: ${codes}`
+  if (!first) {
+    return 'That file type is not supported. Upload PDF or Word documents (.pdf, .doc, .docx).'
+  }
+  const name = first.file.name
+  const errors = first.errors.map((e) => String(e).toLowerCase())
+  if (errors.some((e) => e.includes('type') || e.includes('accept') || e.includes('format'))) {
+    return `"${name}" is not supported. Use PDF or Word (.pdf, .doc, .docx) only.`
+  }
+  if (errors.some((e) => e.includes('size') || e.includes('large'))) {
+    return `"${name}" is too large. Each file must be 100MB or less.`
+  }
+  if (errors.some((e) => e.includes('many') || e.includes('max'))) {
+    return 'You can upload up to 8 documents at a time.'
+  }
+  return `"${name}" could not be added. Use PDF or Word (.pdf, .doc, .docx).`
 }
 
 /** PDF / Word queue for Company DNA — dropzone + list, matches modal tokens. */

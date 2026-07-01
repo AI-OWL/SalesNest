@@ -156,7 +156,7 @@ function DnaPageHeader({
   showBack: boolean
   onBack: () => void
 }) {
-  const barPct = Math.min(100, Math.round((score / MODULE_SCORE_MIN) * 100))
+  const barPct = Math.min(100, Math.max(0, score))
 
   return (
     <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-6">

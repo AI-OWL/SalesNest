@@ -406,7 +406,9 @@ async def generate_single_screen(
 
         from hatch.new_hire_bundles.registry import is_dna_backed_module, payload_for_module_block
 
-        if is_dna_backed_module(module_title):
+        # Library Sales Ramp courses may reuse new-hire titles (e.g. "Discovery") but must
+        # not pull fixed DNA bundles — they use custom_course pedagogy + LLM above.
+        if is_dna_backed_module(module_title) and not module_uses_sales_ramp_pedagogy(meta):
             if block_type == "intro":
                 from hatch.new_hire_bundles.registry import build_module_intro
 
@@ -1062,10 +1064,22 @@ class ContentGenerator:
                             else None
                         )
 
+                actual_flow = [bt for _, bt, _, _ in screens]
+                module.block_flow = actual_flow
                 self._write_module_to_db(
                     db, module, blocks_data, milestone_config, assessment_config
                 )
-                module.status = "ready"
+                from app.features.hatch_courses.content_completion import (
+                    module_has_complete_content,
+                )
+
+                module.status = "ready" if module_has_complete_content(db, module) else "draft"
+                if module.status != "ready":
+                    logger.warning(
+                        "[Phase 3] Module '%s' has %d blocks but did not pass completion check",
+                        plan.title,
+                        len(blocks_data),
+                    )
 
             db.flush()
 
@@ -1338,22 +1352,34 @@ class ContentGenerator:
     # Keep old method name for any internal callers
     async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
         """Legacy wrapper — generates and writes in one shot (used by regenerate_single_block path)."""
+        block_flow = self._get_block_flow(module)
         blocks_data, milestone_config, assessment_config = (
             await self._generate_module_content_parallel(module, company_context)
         )
+        module.block_flow = [b["type"] for b in blocks_data] or list(block_flow)
         self._write_module_to_db(db, module, blocks_data, milestone_config, assessment_config)
+        from app.features.hatch_courses.content_completion import module_has_complete_content
+
+        module.status = "ready" if module_has_complete_content(db, module) else "draft"
 
     def _get_block_flow(self, module: HatchModule) -> List[str]:
+        """Resolve block flow for generation.
+
+        Prefer the persisted ``module.block_flow`` (library / Sales Ramp courses set this
+        at outline time). Only fall back to the fixed new-hire template when no flow is
+        stored — otherwise titles like "Discovery" would pick the 13-module template
+        instead of the admin outline and lesson generation would fail completion checks.
+        """
+        persisted = getattr(module, "block_flow", None)
+        if isinstance(persisted, list) and len(persisted) > 0:
+            return list(persisted)
+
         from app.features.hatch_courses.new_hire_course import default_content_types_for_title
 
         title = module.title or ""
         flow = default_content_types_for_title(title)
         if flow:
             return list(flow)
-        if getattr(module, "block_flow", None):
-            flow = module.block_flow
-            if isinstance(flow, list) and len(flow) > 0:
-                return flow
         return ["intro", "read", "read", "quiz", "complete"]
 
     async def _generate_milestone_config_for_plan(

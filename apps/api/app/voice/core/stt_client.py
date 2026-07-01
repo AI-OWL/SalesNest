@@ -128,7 +128,9 @@ class DeepgramSTTClient:
                         )
                     whisper_timeout = max(
                         1.0,
-                        float(getattr(voice_settings, "STT_WHISPER_FALLBACK_TIMEOUT_SEC", 7.0) or 7.0),
+                        float(
+                            getattr(voice_settings, "STT_WHISPER_FALLBACK_TIMEOUT_SEC", 7.0) or 7.0
+                        ),
                     )
                     r = await asyncio.wait_for(
                         self._transcribe_whisper(audio_np), timeout=whisper_timeout
@@ -173,7 +175,9 @@ class DeepgramSTTClient:
                         )
                     whisper_timeout = max(
                         1.0,
-                        float(getattr(voice_settings, "STT_WHISPER_FALLBACK_TIMEOUT_SEC", 7.0) or 7.0),
+                        float(
+                            getattr(voice_settings, "STT_WHISPER_FALLBACK_TIMEOUT_SEC", 7.0) or 7.0
+                        ),
                     )
                     r = await asyncio.wait_for(
                         self._transcribe_whisper(audio_np), timeout=whisper_timeout

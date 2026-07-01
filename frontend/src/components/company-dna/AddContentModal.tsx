@@ -652,7 +652,11 @@ export function AddContentModal({
                       setFileUploadHint(null)
                       setError(null)
                     }}
-                    onRejections={(rows) => setFileUploadHint(rejectionSummary(rows))}
+                    onRejections={(rows) => {
+                      const msg = rejectionSummary(rows)
+                      setFileUploadHint(msg)
+                      setError(msg)
+                    }}
                     fileSteps={fileSteps}
                     uploadHint={fileUploadHint}
                   />
@@ -689,9 +693,11 @@ export function AddContentModal({
                       className="mt-1.5 w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)] outline-none focus:border-[color:var(--bb)]"
                     />
                     <p className={cn('mt-1.5 text-[11px]', TXT_MUTED)}>
-                      {pasteText.trim().length < 40
-                        ? `${Math.max(0, 40 - pasteText.trim().length)} more characters for a useful minimum.`
-                        : 'Ready to add.'}
+                      {pasteText.trim().length === 0
+                        ? 'Enter notes above to enable Add to profile.'
+                        : pasteText.trim().length < 40
+                          ? `${Math.max(0, 40 - pasteText.trim().length)} more characters recommended for best results.`
+                          : 'Ready to add.'}
                     </p>
                   </div>
                 </div>
@@ -783,7 +789,7 @@ export function AddContentModal({
           {scope === 'file' && fileSubview === 'paste' ? (
             <button
               type="button"
-              disabled={busy || pasteText.trim().length < 40}
+              disabled={busy || pasteText.trim().length === 0}
               className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
               onClick={() => void runPasteSubmit()}
             >

@@ -202,7 +202,7 @@ export function SettingsAssistantSection({
         return;
       }
       writeLocalAssistant(body);
-      showToast('Hatch settings saved!');
+      showToast('AI coach settings saved!');
     } finally {
       setSaving(false);
     }
@@ -215,9 +215,9 @@ export function SettingsAssistantSection({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">Hatch Assistant</h1>
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">AI coach</h1>
         <p className="text-muted-foreground mt-1">
-          Configure your Hatch roleplay partner&apos;s behaviour and voice.
+          Configure your practice partner&apos;s behaviour and voice during roleplay sessions.
         </p>
       </div>
       <div className="h-px bg-border" />
@@ -228,7 +228,7 @@ export function SettingsAssistantSection({
             <Sliders className="w-4 h-4 text-primary shrink-0" />
             Persona Behaviour
           </CardTitle>
-          <CardDescription>Choose how your Hatch prospect behaves during calls</CardDescription>
+          <CardDescription>Choose how your practice prospect behaves during calls</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-3">

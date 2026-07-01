@@ -1571,6 +1571,7 @@ function StepCard({
   const progressPct = totalFields === 0
     ? (status === 'complete' ? 100 : 0)
     : Math.round((filledFields / totalFields) * 100)
+  const displayProgressPct = status === 'complete' ? 100 : progressPct
   const stats = effectiveStats(step.id, draft, step.getStats(draft), step.getValues, dna)
   const badges = effectiveBadges(step.id, draft, step.getBadges(draft), step.getValues, dna)
 
@@ -1648,7 +1649,7 @@ function StepCard({
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className={cn('text-[11px] font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Step {stepIndex}</p>
-                <p className={cn('text-[12px] font-semibold tabular-nums', DNA_CARD_MUTED)}>{progressPct}%</p>
+                <p className={cn('text-[12px] font-semibold tabular-nums', DNA_CARD_MUTED)}>{displayProgressPct}%</p>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s3)]">
                 <div
@@ -1656,7 +1657,7 @@ function StepCard({
                     'h-full rounded-full transition-all duration-500 ease-out',
                     status === 'complete' ? 'bg-[color:var(--blue)]' : status === 'partial' ? 'bg-amber-400' : 'bg-transparent',
                   )}
-                  style={{ width: `${progressPct}%` }}
+                  style={{ width: `${displayProgressPct}%` }}
                 />
               </div>
             </div>
@@ -1784,11 +1785,14 @@ export function DnaOnboardingSteps({
           <div>
             <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Onboarding profile</h2>
             <p className={cn('mt-0.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>
-              {completedCount} of {STEPS.length} steps done
+              {completedCount} of {STEPS.length} steps saved
               {strengthGaps ? (
                 <>
                   {' · '}
                   <span className="font-semibold text-[color:var(--t1)]">{strengthGaps.overall}%</span> profile strength
+                  {strengthGaps.remaining > 0 ? (
+                    <span className={DNA_CARD_MUTED}> ({strengthGaps.remaining}% to reach 100%)</span>
+                  ) : null}
                 </>
               ) : null}
               {' · tap a card to review'}

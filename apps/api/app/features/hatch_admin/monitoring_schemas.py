@@ -93,7 +93,13 @@ class HeatmapCell(BaseModel):
 
 
 class WorkspaceKpiSnapshot(BaseModel):
-    """Range-scoped workspace KPI strip — current window vs the prior period of equal length."""
+    """
+    Workspace KPI strip.
+
+    People-count totals match Team/Analytics enrollment totals. Sessions and
+    completion comparison remain scoped to the selected window vs the prior
+    equal-length period.
+    """
 
     enrolled: int = 0
     enrolled_delta: Optional[float] = None
@@ -146,6 +152,7 @@ class AnalyticsOverviewResponse(BaseModel):
     score_distribution: list[ScoreBucket] = []
     heatmap: list[HeatmapCell] = []
     modules_published: int = 0
+    workspace_kpis: Optional[WorkspaceKpiSnapshot] = None
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None

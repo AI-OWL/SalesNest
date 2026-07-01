@@ -10,6 +10,11 @@ import {
 } from '@/lib/library/courseAdminApi'
 import { useHatchCourseStore } from '@/store/hatchCourseStore'
 import { libraryAudienceReviewLabel } from '@/lib/library/libraryAudienceLabels'
+import {
+  LIBRARY_COURSE_EDITOR_LABEL,
+  LIBRARY_COURSE_EDITOR_OPEN_TITLE,
+  libraryCourseEditorOpenAriaLabel,
+} from '@/lib/library/libraryCourseDisplay'
 
 type LibraryHatchCourseJobReviewPanelProps = {
   courseId: string
@@ -140,12 +145,12 @@ export function LibraryHatchCourseJobReviewPanel({
         </Link>
         <Link
           href={editHref}
-          title="Open this course in the Hatch editor to add, edit, and arrange lessons."
-          aria-label="Open in Hatch editor — add, edit, and arrange this course's lessons"
+          title={LIBRARY_COURSE_EDITOR_OPEN_TITLE}
+          aria-label={libraryCourseEditorOpenAriaLabel()}
           className="inline-flex items-center justify-center rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s4)]"
           onClick={() => void onNavigateAway?.()}
         >
-          Open in Hatch editor
+          {LIBRARY_COURSE_EDITOR_LABEL}
         </Link>
         <Link
           href="/analytics"

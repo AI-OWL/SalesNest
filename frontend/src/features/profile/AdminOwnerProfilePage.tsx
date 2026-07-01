@@ -103,7 +103,7 @@ export function AdminOwnerProfilePage() {
   if (!user) {
     return (
       <ProtectedRoute>
-        <AppShell>
+        <AppShell enterpriseFrame>
           <div className="flex min-h-[50vh] items-center justify-center px-6">
             <Alert variant="destructive" className="max-w-md">
               <AlertDescription>Please log in to view your profile.</AlertDescription>
@@ -116,7 +116,7 @@ export function AdminOwnerProfilePage() {
 
   return (
     <ProtectedRoute>
-      <AppShell>
+      <AppShell enterpriseFrame>
         <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
           <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto">
             <PageHeader

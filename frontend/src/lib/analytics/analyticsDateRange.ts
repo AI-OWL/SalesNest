@@ -92,7 +92,7 @@ export function analyticsRangeLabel(range: AnalyticsDateRange): string {
 }
 
 export function analyticsRangeComparisonLead(range: AnalyticsDateRange): string {
-  if (range.mode === 'preset' && range.days === 1) return 'prior day';
+  if (effectiveRangeDays(range) === 1) return 'prior day';
   const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
   return `prior ${formatAnalyticsPeriod(count, unit)}`;
 }

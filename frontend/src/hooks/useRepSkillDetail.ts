@@ -38,10 +38,15 @@ export function useRepSkillDetail(
       setDeltas({});
       setTrend(0);
       setCourseRecs([]);
+      setLoading(false);
       return;
     }
 
     let cancelled = false;
+    setSessions([]);
+    setDeltas({});
+    setTrend(0);
+    setCourseRecs([]);
     setLoading(true);
     void (async () => {
       const res = await fetchRepSkillAnalytics(repId, dateRange);

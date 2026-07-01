@@ -144,7 +144,7 @@ export function SalesRepProfilePage() {
   if (!user) {
     return (
       <ProtectedRoute>
-        <AppShell>
+        <AppShell enterpriseFrame>
           <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
             <Alert variant="destructive" className="max-w-md">
               <AlertCircle className="h-4 w-4" />
@@ -159,7 +159,7 @@ export function SalesRepProfilePage() {
   if (mainLoading && !g && achievements.length === 0) {
     return (
       <ProtectedRoute>
-        <AppShell>
+        <AppShell enterpriseFrame>
           <div className="sn-dashboard-readable flex min-h-[50vh] flex-col bg-[color:var(--bg)]">
             <RouteMorphLoading label="Loading profile" variant="embedded" />
           </div>
@@ -171,7 +171,7 @@ export function SalesRepProfilePage() {
   if (error && !g && achievements.length === 0) {
     return (
       <ProtectedRoute>
-        <AppShell>
+        <AppShell enterpriseFrame>
           <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
             <Alert variant="destructive" className="max-w-md">
               <AlertCircle className="h-4 w-4" />
@@ -185,7 +185,7 @@ export function SalesRepProfilePage() {
 
   return (
     <ProtectedRoute>
-      <AppShell>
+      <AppShell enterpriseFrame>
         <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
           <div className="sn-dashboard-readable w-full space-y-8">
             {/* ── Header (matches analytics) ───────────────────────────── */}

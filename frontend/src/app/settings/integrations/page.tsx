@@ -482,7 +482,7 @@ export default function IntegrationsPage() {
 
   return (
     <ProtectedRoute>
-      <AppShell>
+      <AppShell enterpriseFrame>
         <div className="sn-integrations-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
           <div className="sn-scrollbar-none relative min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
             {toast ? (

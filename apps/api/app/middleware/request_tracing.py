@@ -42,10 +42,13 @@ class RequestTracingMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
         except BaseException:
             duration_ms = (time.perf_counter() - start) * 1000
-            log.exception(
-                "http.request.exception",
-                duration_ms=round(duration_ms, 2),
-            )
+            try:
+                log.exception(
+                    "http.request.exception",
+                    duration_ms=round(duration_ms, 2),
+                )
+            except Exception:
+                pass
             structlog.contextvars.clear_contextvars()
             raise
 
@@ -56,10 +59,14 @@ class RequestTracingMiddleware(BaseHTTPMiddleware):
         # Skip high-volume noise (optional tuning): health probes
         path = request.url.path
         if path not in ("/", "/health") or request.method != "GET":
-            log.info(
-                "http.request",
-                status_code=response.status_code,
-                duration_ms=round(duration_ms, 2),
-            )
+            try:
+                log.info(
+                    "http.request",
+                    status_code=response.status_code,
+                    duration_ms=round(duration_ms, 2),
+                )
+            except Exception:
+                # Never let observability logging fail the user request.
+                pass
         structlog.contextvars.clear_contextvars()
         return response

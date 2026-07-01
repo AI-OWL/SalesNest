@@ -135,6 +135,11 @@ class VADEngine:
         self._silence_frames_needed = int(
             cfg.silence_ms / (self.FRAME_SAMPLES / self.SAMPLE_RATE * 1000)
         )
+        self._last_chunk_mono = time.monotonic()
+        # If client chunking pauses while speech is active, force-finalize to avoid
+        # "stuck listening" turns waiting forever for trailing silence frames.
+        self._idle_flush_ms = max(260, int(cfg.silence_ms * 0.9))
+        self._idle_flush_task: Optional[asyncio.Task] = None
 
         # Load model (singleton)
         self._model, _ = _get_vad_model()
@@ -145,6 +150,37 @@ class VADEngine:
             self._torch = torch
         except ImportError as exc:
             raise RuntimeError("torch is required for VAD") from exc
+        self._idle_flush_task = asyncio.create_task(self._idle_flush_watchdog())
+
+    async def _idle_flush_watchdog(self) -> None:
+        from app.voice.core.session import State
+
+        try:
+            while self.session.state not in (State.ENDED, State.CLOSING):
+                await asyncio.sleep(0.08)
+                if not self._is_speech or not self._buffer:
+                    continue
+                idle_ms = (time.monotonic() - self._last_chunk_mono) * 1000.0
+                if idle_ms < float(self._idle_flush_ms):
+                    continue
+                audio_np = np.concatenate(self._buffer)
+                self._buffer = []
+                self._is_speech = False
+                self._silence_frames = 0
+                log.info(
+                    "vad.speech_end_idle_flush",
+                    session_id=self.session.session_id,
+                    frames=len(audio_np),
+                    idle_ms=round(idle_ms, 1),
+                    flush_ms=self._idle_flush_ms,
+                )
+                try:
+                    wf_mark_vad_speech_end(self.session)
+                except Exception:
+                    pass
+                self._finalize_utterance(audio_np)
+        except asyncio.CancelledError:
+            return
 
     def _is_in_grace_window(self) -> bool:
         """Return True if we're within the barge-in grace period."""
@@ -162,6 +198,7 @@ class VADEngine:
         """
         if len(pcm_bytes) < 2:
             return
+        self._last_chunk_mono = time.monotonic()
 
         # Convert int16 → float32 normalised
         pcm_int16 = np.frombuffer(pcm_bytes, dtype=np.int16)
@@ -258,7 +295,15 @@ class VADEngine:
                 if self._silence_frames >= self._silence_frames_needed:
                     # Utterance complete
                     self._is_speech = False
-                    audio_np = np.concatenate(self._buffer)
+                    # Remove most trailing silence frames before STT/energy checks.
+                    keep_tail_frames = 2
+                    drop_frames = max(0, self._silence_frames - keep_tail_frames)
+                    frames = (
+                        self._buffer[:-drop_frames]
+                        if 0 < drop_frames < len(self._buffer)
+                        else self._buffer
+                    )
+                    audio_np = np.concatenate(frames)
                     self._buffer = []
                     self._silence_frames = 0
                     log.debug(

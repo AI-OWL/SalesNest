@@ -507,8 +507,7 @@ async def voice_training_websocket(
 @router.get("/sessions/{session_id}/transcript")
 async def get_session_transcript(session_id: str, user=Depends(get_current_user)):
     """Get the conversation transcript for a training session"""
-    print("🎯 TRANSCRIPT ENDPOINT CALLED!")
-    print(f"Session ID: {session_id}")
+    logger.info("training.transcript.fetch_start", session_id=session_id, user_id=str(user.id))
 
     try:
         from uuid import UUID
@@ -524,14 +523,10 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
         session = await data.get_session_by_id(session_id)
 
         if not session:
-            print(f" Session not found")
             raise HTTPException(status_code=404, detail="Session not found")
 
         if str(session.user_id) != str(user_uuid):
-            print(f" Not authorized")
             raise HTTPException(status_code=403, detail="Not authorized")
-
-        print(f" Session verified, fetching transcripts...")
 
         # Fetch transcript messages
         with get_db_session() as db:
@@ -541,8 +536,6 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 .order_by(SessionTranscript.timestamp.asc())
                 .all()
             )
-
-            print(f" Found {len(transcript_records)} messages")
 
             # Convert to list of dicts
             messages = []
@@ -573,18 +566,20 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 "duration_seconds": duration_seconds,
                 "created_at": (session.created_at if hasattr(session, "created_at") else None),
             }
-
-            print(f"Returning transcript with {len(messages)} messages")
+            logger.info(
+                "training.transcript.fetch_done",
+                session_id=session_id,
+                user_id=str(user.id),
+                message_count=len(messages),
+                duration_seconds=duration_seconds,
+            )
             return response_data
 
     except ValueError as e:
-        print(f" Invalid UUID: {e}")
+        logger.warning("training.transcript.invalid_uuid", session_id=session_id, error=str(e))
         raise HTTPException(status_code=400, detail="Invalid session ID")
     except Exception as e:
-        print(f" Error: {e}")
-        import traceback
-
-        traceback.print_exc()
+        logger.exception("training.transcript.fetch_failed", session_id=session_id)
         raise HTTPException(status_code=500, detail=str(e))
 
 

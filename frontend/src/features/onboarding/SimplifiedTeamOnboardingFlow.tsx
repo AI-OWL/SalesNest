@@ -9,7 +9,7 @@ import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
 import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
 import { OnboardingTopProgress } from '@/app/onboarding/components/OnboardingTopProgress';
-import { ProgressLoadingState, useSimulatedProgress } from '@/components/ui/progress-loading-state';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import {
   TeamDocumentUploadStep,
   createEmptySectionUploadFiles,
@@ -19,7 +19,7 @@ import {
 } from '@/features/onboarding/TeamDocumentUploadStep';
 import { TeamOnboardingProcessingStep } from '@/features/onboarding/TeamOnboardingProcessingStep';
 import { TeamOnboardingLegalStep } from '@/features/onboarding/TeamOnboardingLegalStep';
-import { TeamOnboardingReviewTestStep } from '@/features/onboarding/TeamOnboardingReviewTestStep';
+import { TeamOnboardingReviewStep } from '@/features/onboarding/TeamOnboardingReviewStep';
 import { OnboardingRagProgress } from '@/features/onboarding/rag/OnboardingRagProgress';
 import { useOnboardingRagIngest } from '@/features/onboarding/rag/useOnboardingRagIngest';
 import { getRagSessionDocuments } from '@/features/onboarding/rag/onboardingRagApi';
@@ -43,10 +43,9 @@ import {
   submitSimplifiedTeamOnboarding,
 } from '@/features/onboarding/simplifiedTeamOnboardingSubmit';
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 3;
 
 const STEP_LABELS = [
-  'Welcome',
   'Upload documents',
   'Privacy & data use',
   'Complete',
@@ -167,7 +166,7 @@ export function SimplifiedTeamOnboardingFlow() {
     onboardingStore.setConnectionMethod('manual');
     onboardingStore.setLeadAcquisitionMethods(['Outbound Prospecting']);
 
-    if (user && !user.is_anonymous) {
+    if (user && !user.is_anonymous && !isTestFlow) {
       void selectOnboardingPath('team').catch(() => {});
 
       const em = user.email ?? '';
@@ -233,6 +232,10 @@ export function SimplifiedTeamOnboardingFlow() {
   );
 
   const runBackgroundSetup = useCallback(async () => {
+    if (isTestFlow) {
+      setBackgroundStatus('complete');
+      return;
+    }
     try {
       const files = flattenSectionFiles(sectionFiles);
       const notes = buildIngestNotes(sectionFiles, sectionNotes);
@@ -241,12 +244,8 @@ export function SimplifiedTeamOnboardingFlow() {
 
       const isAnonymous = !user || user.is_anonymous;
 
-      if (isTestFlow && isAnonymous) {
-        if (files.length || notes.trim()) {
-          void startIngestWithSections(files, notes);
-        }
-        setBackgroundStatus('complete');
-        return;
+      if (isAnonymous) {
+        throw new Error('Sign in required to complete setup.');
       }
 
       let ragJobId: string | null = null;
@@ -320,9 +319,14 @@ export function SimplifiedTeamOnboardingFlow() {
     }
 
     setStep(2);
-    setBackgroundStatus('running');
     setBackgroundError(null);
 
+    if (isTestFlow) {
+      setBackgroundStatus('complete');
+      return;
+    }
+
+    setBackgroundStatus('running');
     if (backgroundStartedRef.current || submitInFlightRef.current) return;
 
     backgroundStartedRef.current = true;
@@ -379,18 +383,16 @@ export function SimplifiedTeamOnboardingFlow() {
     router.push(defaultAppHomeForRole(role));
   }, [isTestFlow, role, router]);
 
+  const handleTestReviewComplete = useCallback(() => {
+    router.push('/onboarding?test=1');
+  }, [router]);
+
   const bootLoading = !initialized || !teamFlowReady;
-  const bootProgress = useSimulatedProgress(bootLoading);
 
   if (bootLoading) {
     return (
       <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-        <ProgressLoadingState
-          title="Loading team setup…"
-          label="Preparing your workspace"
-          pct={bootProgress}
-          className="min-h-0 flex-1"
-        />
+        <RouteMorphLoading label="Loading team setup…" variant="embedded" />
       </div>
     );
   }
@@ -398,7 +400,7 @@ export function SimplifiedTeamOnboardingFlow() {
   if (isResumeFlow) {
     return (
       <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-        <OnboardingRagProgress state={ragIngestState} />
+        {resumePhase !== 'processing' ? <OnboardingRagProgress state={ragIngestState} /> : null}
         <div className={cn(contentWrap, resumePhase === 'processing' && 'justify-start')}>
           {resumePhase === 'upload' ? (
             <div className="w-full shrink-0">
@@ -449,19 +451,21 @@ export function SimplifiedTeamOnboardingFlow() {
 
   return (
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-      <OnboardingRagProgress state={ragIngestState} />
+      {!isTestFlow && step < 2 ? <OnboardingRagProgress state={ragIngestState} /> : null}
 
-      <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 sm:pl-6 sm:pr-28">
-        <OnboardingTopProgress
-          fullWidthBar
-          onBack={step >= 2 ? undefined : handleFlowBack}
-          currentStep={step + 2}
-          totalSteps={TOTAL_STEPS}
-          label={STEP_LABELS[step + 1]}
-        />
-      </div>
+      {step < 3 ? (
+        <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 sm:pl-6 sm:pr-28">
+          <OnboardingTopProgress
+            fullWidthBar
+            onBack={step >= 2 ? undefined : handleFlowBack}
+            currentStep={Math.min(step + 1, TOTAL_STEPS)}
+            totalSteps={TOTAL_STEPS}
+            label={STEP_LABELS[Math.min(step, TOTAL_STEPS - 1)]}
+          />
+        </div>
+      ) : null}
 
-      <div className={cn(contentWrap, step >= 2 && 'justify-start')}>
+      <div className={cn(contentWrap, (step >= 2 || step === 3) && 'justify-start overflow-y-auto')}>
         {step === 0 ? (
           <div className={stepShell} key="upload-step">
             <TeamDocumentUploadStep
@@ -503,7 +507,7 @@ export function SimplifiedTeamOnboardingFlow() {
 
         {step === 3 && isTestFlow ? (
           <div className="w-full shrink-0" key="test-review-step">
-            <TeamOnboardingReviewTestStep onContinue={() => router.push('/')} />
+            <TeamOnboardingReviewStep embeddedTestMode onTestComplete={handleTestReviewComplete} />
           </div>
         ) : null}
       </div>

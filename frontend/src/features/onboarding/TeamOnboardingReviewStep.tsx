@@ -1,20 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import { ONBOARDING_FLOW_TOTAL_STEPS } from '@/lib/onboardingFlowMeta';
-import { acknowledgeDnaReview, teamOnboardingStep10Path } from '@/lib/onboardingDnaReview';
+import { acknowledgeDnaReview } from '@/lib/onboardingDnaReview';
+import { profileNeedsDnaReview } from '@/lib/auth/dnaReviewPending';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { parseGapReportFromProfile } from '@/lib/onboardingGapReport';
 import { fetchCompanyDna, patchCompanyDna } from '@/lib/api/companyDna';
 import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
-import { OnboardingTopProgress } from '@/app/onboarding/components/OnboardingTopProgress';
 import { onbCardShell, onbInputCls, onbStepPrimaryBtn } from '@/app/onboarding/onboardingBlockTheme';
 import {
-  ONBOARDING_CONTENT_MAX_W,
   OnboardingCardFooter,
   OnboardingPageHeader,
 } from '@/features/onboarding/onboardingStepChrome';
@@ -23,41 +22,32 @@ import {
   buildDnaPatchFromReviewValues,
   fieldGapStatus,
   flaggedLabelsFromGapReport,
-  groupReviewFieldsBySection,
+  groupReviewFieldsByUploadSection,
   initialDnaReviewValues,
+  testDnaReviewValues,
   type DnaReviewFieldDef,
   type DnaReviewValues,
 } from '@/features/onboarding/teamDnaReviewFields';
-import type { CompanyDnaWire } from '@/types/companyDna';
-import { ProgressLoadingState, useSimulatedProgress } from '@/components/ui/progress-loading-state';
+import { TEAM_DOCUMENT_UPLOAD_SECTION_COUNT } from '@/features/onboarding/teamDocumentUploadSections';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 const shell =
   'fixed inset-0 z-[1] flex flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]';
 const contentWrap =
-  'mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-hidden px-4 pb-4 pt-14 sm:px-6 sm:pt-16';
+  'mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-hidden px-4 pb-6 pt-[max(3.5rem,env(safe-area-inset-top))] sm:px-6';
+const REVIEW_CONTENT_MAX_W = 'max-w-4xl';
 
-function StatusBadge({ status }: { status: 'needs_attention' | 'confirmed' | 'updated' }) {
+function FieldStatus({ status }: { status: ReturnType<typeof fieldGapStatus> }) {
+  if (!status || status === 'confirmed') return null;
   if (status === 'needs_attention') {
     return (
-      <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
-        Needs info
+      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+        <AlertCircle className="h-3 w-3" aria-hidden />
+        Needs input
       </span>
     );
   }
-  if (status === 'confirmed') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-        <CheckCircle2 className="h-3 w-3" aria-hidden />
-        Confirmed
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--onb-blue-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--onb-blue)]">
-      <Sparkles className="h-3 w-3" aria-hidden />
-      Updated
-    </span>
-  );
+  return <span className="shrink-0 text-[11px] font-medium text-[color:var(--onb-blue)]">Edited</span>;
 }
 
 function ReviewFieldRow({
@@ -72,50 +62,75 @@ function ReviewFieldRow({
   onChange: (next: string) => void;
 }) {
   const InputTag = def.multiline ? 'textarea' : 'input';
+  const needsAttention = status === 'needs_attention';
 
   return (
-    <div
-      className={cn(
-        'rounded-xl border px-4 py-3.5 transition-colors',
-        status === 'needs_attention'
-          ? 'border-amber-500/35 bg-amber-500/[0.04]'
-          : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40',
-      )}
-    >
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+    <div className="space-y-1.5">
+      <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={`dna-review-${def.id}`} className="text-[13px] font-medium text-[color:var(--t1)]">
           {def.label}
         </label>
-        {status ? <StatusBadge status={status} /> : null}
+        <FieldStatus status={status} />
       </div>
       <InputTag
         id={`dna-review-${def.id}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={def.placeholder}
-        rows={def.multiline ? 4 : undefined}
+        rows={def.multiline ? 3 : undefined}
         className={cn(
           onbInputCls(false),
-          def.multiline ? 'min-h-[5.5rem] resize-y py-2.5' : 'h-10 py-2',
+          def.multiline ? 'min-h-[4.5rem] resize-y py-2.5' : 'h-10 py-2',
           'text-[14px]',
+          needsAttention && 'border-amber-500/35 focus-visible:ring-amber-500/25',
         )}
       />
     </div>
   );
 }
 
-export function TeamOnboardingReviewStep() {
+function ReviewCallout({
+  tone,
+  children,
+}: {
+  tone: 'info' | 'warn';
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-xl border px-4 py-3 text-[13px] leading-relaxed',
+        tone === 'warn'
+          ? 'border-amber-500/25 bg-amber-500/[0.04] text-[color:var(--t2)]'
+          : 'border-[color:var(--line2)] bg-[color:var(--s2)]/50 text-[color:var(--t2)]',
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export type TeamOnboardingReviewStepProps = {
+  /** In-flow step 4 of the `?test=1` UI walkthrough (no route change). */
+  embeddedTestMode?: boolean;
+  onTestComplete?: () => void;
+};
+
+export function TeamOnboardingReviewStep({
+  embeddedTestMode = false,
+  onTestComplete,
+}: TeamOnboardingReviewStepProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { profile, user, initialize, initialized } = useAuthStore();
+  const { profile, user, role, initialize, initialized } = useAuthStore();
   const { style: onbThemeStyle, colorSchemeClass } = useOnboardingShellTheme();
 
   const orgIdParam = searchParams.get('org')?.trim() || '';
+  const isTestMode = embeddedTestMode || searchParams.get('test') === '1';
   const onboardingData = profile?.onboarding_data as Record<string, unknown> | undefined;
   const gapReport = useMemo(() => parseGapReportFromProfile(onboardingData), [onboardingData]);
   const flaggedLabels = useMemo(() => flaggedLabelsFromGapReport(gapReport), [gapReport]);
 
-  const [dna, setDna] = useState<CompanyDnaWire | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingDna, setLoadingDna] = useState(true);
   const [values, setValues] = useState<DnaReviewValues>({});
@@ -125,11 +140,36 @@ export function TeamOnboardingReviewStep() {
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (embeddedTestMode) {
+      const initial = testDnaReviewValues();
+      baselineRef.current = initial;
+      setValues(initial);
+      setLoadingDna(false);
+      setLoadError(null);
+      return;
+    }
     if (!initialized) void initialize();
-  }, [initialized, initialize]);
+  }, [embeddedTestMode, initialized, initialize]);
 
   useEffect(() => {
-    if (!initialized || !user || user.is_anonymous) return;
+    if (isTestMode || !initialized || !profile) return;
+    if (!profileNeedsDnaReview(profile)) {
+      router.replace(defaultAppHomeForRole(role));
+    }
+  }, [isTestMode, initialized, profile, role, router]);
+
+  useEffect(() => {
+    if (embeddedTestMode) return;
+    if (!initialized) return;
+    if (isTestMode) {
+      const initial = testDnaReviewValues();
+      baselineRef.current = initial;
+      setValues(initial);
+      setLoadingDna(false);
+      setLoadError(null);
+      return;
+    }
+    if (!user || user.is_anonymous) return;
     let cancelled = false;
     setLoadingDna(true);
     setLoadError(null);
@@ -143,7 +183,6 @@ export function TeamOnboardingReviewStep() {
           setValues(initial);
           return;
         }
-        setDna(data ?? null);
         const initial = initialDnaReviewValues(data ?? null, onboardingData);
         baselineRef.current = initial;
         setValues(initial);
@@ -154,12 +193,21 @@ export function TeamOnboardingReviewStep() {
     return () => {
       cancelled = true;
     };
-  }, [initialized, user, onboardingData]);
+  }, [initialized, user, onboardingData, isTestMode, embeddedTestMode]);
 
   const orgMismatch =
     Boolean(orgIdParam && profile?.organization_id && orgIdParam !== profile.organization_id);
 
-  const sections = useMemo(() => groupReviewFieldsBySection(DNA_REVIEW_FIELD_DEFS), []);
+  const uploadSections = useMemo(() => groupReviewFieldsByUploadSection(DNA_REVIEW_FIELD_DEFS), []);
+
+  const needsAttentionCount = useMemo(
+    () =>
+      DNA_REVIEW_FIELD_DEFS.filter(
+        (def) =>
+          fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds) === 'needs_attention',
+      ).length,
+    [values, flaggedLabels, editedIds],
+  );
 
   const handleFieldChange = useCallback((fieldId: string, next: string) => {
     setValues((prev) => ({ ...prev, [fieldId]: next }));
@@ -177,153 +225,171 @@ export function TeamOnboardingReviewStep() {
     setConfirmBusy(true);
     setConfirmError(null);
     try {
+      if (isTestMode) {
+        if (onTestComplete) onTestComplete();
+        else router.push('/onboarding?test=1');
+        return;
+      }
       const patch = buildDnaPatchFromReviewValues(values, baselineRef.current);
       if (Object.keys(patch).length > 0) {
         const { error } = await patchCompanyDna(patch);
         if (error) throw new Error(error);
       }
-      const result = await acknowledgeDnaReview();
-      router.replace(teamOnboardingStep10Path(result));
+      await acknowledgeDnaReview();
+      router.replace(defaultAppHomeForRole(role));
     } catch (e) {
       setConfirmError(e instanceof Error ? e.message : 'Could not save your review. Please try again.');
       setConfirmBusy(false);
     }
-  }, [confirmBusy, values, router]);
+  }, [confirmBusy, values, router, isTestMode, role, onTestComplete]);
 
-  const bootLoading = !initialized || (loadingDna && !loadError);
-  const bootProgress = useSimulatedProgress(bootLoading);
+  const bootLoading = embeddedTestMode
+    ? false
+    : isTestMode
+      ? !initialized
+      : !initialized || user?.is_anonymous || (loadingDna && !loadError);
+  const reviewAllowed = isTestMode || Boolean(profile && profileNeedsDnaReview(profile));
 
-  if (!initialized || user?.is_anonymous) {
+  const sectionCountLabel = `${TEAM_DOCUMENT_UPLOAD_SECTION_COUNT} document topics`;
+
+  const reviewBody = (
+    <div className={cn('mx-auto flex w-full flex-col gap-5 py-2', REVIEW_CONTENT_MAX_W)}>
+      <OnboardingPageHeader
+        title="Review what we extracted"
+        description={
+          isTestMode
+            ? `Preview of the review screen — sample data from ${sectionCountLabel}.`
+            : `We pulled the following from your ${sectionCountLabel}. Edit anything that looks wrong, then confirm to open your dashboard.`
+        }
+      />
+
+      {isTestMode ? (
+        <ReviewCallout tone="warn">Test mode · sample data only — nothing is saved.</ReviewCallout>
+      ) : null}
+
+      {!isTestMode && orgMismatch ? (
+        <ReviewCallout tone="warn">
+          This review link is for a different organization. Sign in with the account that completed setup.
+        </ReviewCallout>
+      ) : null}
+
+      {!isTestMode && loadError ? (
+        <ReviewCallout tone="warn">
+          Could not load live DNA ({loadError}). Showing saved onboarding answers — you can still edit and confirm.
+        </ReviewCallout>
+      ) : null}
+
+      {!isTestMode && needsAttentionCount > 0 ? (
+        <ReviewCallout tone="warn">
+          {needsAttentionCount === 1
+            ? '1 field still needs input from your last upload.'
+            : `${needsAttentionCount} fields still need input from your last upload.`}
+        </ReviewCallout>
+      ) : null}
+
+      <div
+        className={cn(
+          onbCardShell,
+          'flex flex-col overflow-hidden rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)]',
+        )}
+      >
+        <div
+          className={cn(
+            'overflow-y-auto px-7 py-7 sm:px-9 sm:py-8',
+            embeddedTestMode ? 'max-h-[min(62vh,640px)]' : 'max-h-[min(68vh,720px)]',
+          )}
+        >
+          <div className="space-y-10">
+            {uploadSections.map((group, index) => {
+              const Icon = group.section.icon;
+              return (
+                <section
+                  key={group.section.id}
+                  className={cn(index > 0 && 'border-t border-[color:var(--line)] pt-8')}
+                >
+                  <div className="mb-5 flex gap-3.5">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--onb-blue)]">
+                      <Icon className="h-[18px] w-[18px]" aria-hidden />
+                    </span>
+                    <div className="min-w-0 pt-0.5">
+                      <h2 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
+                        {group.section.title}
+                      </h2>
+                      <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        {group.section.description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-5">
+                    {group.fields.map((def) => (
+                      <ReviewFieldRow
+                        key={def.id}
+                        def={def}
+                        value={values[def.id] ?? ''}
+                        status={fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds)}
+                        onChange={(next) => handleFieldChange(def.id, next)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </div>
+
+        <OnboardingCardFooter>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+              {isTestMode ? 'End of UI preview.' : 'Confirming saves your edits and completes setup.'}
+            </p>
+            <div className="flex flex-col gap-2 sm:items-end">
+              {confirmError ? (
+                <p className="text-[12px] text-red-600" role="alert">
+                  {confirmError}
+                </p>
+              ) : null}
+              <Button
+                type="button"
+                size="lg"
+                disabled={confirmBusy || (!isTestMode && orgMismatch)}
+                onClick={() => void handleConfirm()}
+                className={cn(onbStepPrimaryBtn, 'rounded-xl')}
+              >
+                {confirmBusy ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                    Saving…
+                  </>
+                ) : (
+                  <>
+                    {isTestMode ? 'Finish preview' : 'Confirm and open dashboard'}
+                    <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </OnboardingCardFooter>
+      </div>
+    </div>
+  );
+
+  if (bootLoading || (!isTestMode && initialized && profile && !reviewAllowed)) {
+    if (embeddedTestMode) return null;
     return (
       <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-        <ProgressLoadingState
-          title="Loading review…"
-          label="Preparing your workspace"
-          pct={bootProgress}
-          className="min-h-0 flex-1"
-        />
+        <RouteMorphLoading label="Loading review…" variant="embedded" />
       </div>
     );
   }
 
-  if (bootLoading) {
-    return (
-      <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-        <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 sm:pl-6 sm:pr-28">
-          <OnboardingTopProgress
-            fullWidthBar
-            currentStep={9}
-            totalSteps={ONBOARDING_FLOW_TOTAL_STEPS}
-            label="Review Company DNA"
-          />
-        </div>
-        <ProgressLoadingState
-          title="Loading extracted fields…"
-          label="Pulling from your documents"
-          pct={bootProgress}
-          className="min-h-0 flex-1"
-        />
-      </div>
-    );
+  if (embeddedTestMode) {
+    return <div className="w-full shrink-0">{reviewBody}</div>;
   }
 
   return (
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-      <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 sm:pl-6 sm:pr-28">
-        <OnboardingTopProgress
-          fullWidthBar
-          currentStep={9}
-          totalSteps={ONBOARDING_FLOW_TOTAL_STEPS}
-          label="Review Company DNA"
-        />
-      </div>
-
-      <div className={cn(contentWrap, 'justify-start overflow-y-auto')}>
-        <div className={cn('mx-auto w-full flex flex-col gap-5 py-2', ONBOARDING_CONTENT_MAX_W)}>
-          <OnboardingPageHeader
-            title="Review your Company DNA"
-            description="We extracted the following from your documents. Edit anything that needs correction, then confirm to finish setup."
-          />
-
-          {orgMismatch ? (
-            <p className="text-[13px] text-amber-600" role="alert">
-              This review link is for a different organization. Sign in with the account that completed setup.
-            </p>
-          ) : null}
-
-          {loadError ? (
-            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-[13px] text-[color:var(--t2)]">
-              Could not load live DNA ({loadError}). Showing saved onboarding answers — you can still edit and confirm.
-            </p>
-          ) : null}
-
-          {flaggedLabels.size > 0 ? (
-            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Fields marked <strong className="font-medium text-amber-700 dark:text-amber-500">Needs info</strong>{' '}
-              were missing after your last upload. Fill or confirm them before continuing.
-            </p>
-          ) : null}
-
-          <div className={cn(onbCardShell, 'flex flex-col overflow-hidden rounded-2xl')}>
-            <div className="max-h-[min(62vh,640px)] overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
-              <div className="space-y-8">
-                {sections.map((section) => (
-                  <section key={section.title}>
-                    <h2 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-                      {section.title}
-                    </h2>
-                    <div className="space-y-3">
-                      {section.fields.map((def) => (
-                        <ReviewFieldRow
-                          key={def.id}
-                          def={def}
-                          value={values[def.id] ?? ''}
-                          status={fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds)}
-                          onChange={(next) => handleFieldChange(def.id, next)}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            </div>
-
-            <OnboardingCardFooter>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[12px] text-[color:var(--t2)]">
-                  Step 9 of {ONBOARDING_FLOW_TOTAL_STEPS} · Required before entering your workspace
-                </p>
-                <div className="flex flex-col gap-2 sm:items-end">
-                  {confirmError ? (
-                    <p className="text-[12px] text-red-600" role="alert">
-                      {confirmError}
-                    </p>
-                  ) : null}
-                  <Button
-                    type="button"
-                    size="lg"
-                    disabled={confirmBusy || orgMismatch}
-                    onClick={() => void handleConfirm()}
-                    className={cn(onbStepPrimaryBtn, 'rounded-xl')}
-                  >
-                    {confirmBusy ? (
-                      <>
-                        <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
-                        Saving…
-                      </>
-                    ) : (
-                      <>
-                        Confirm and continue
-                        <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </OnboardingCardFooter>
-          </div>
-        </div>
-      </div>
+      <div className={cn(contentWrap, 'justify-start overflow-y-auto')}>{reviewBody}</div>
     </div>
   );
 }

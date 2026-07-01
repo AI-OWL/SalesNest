@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { profileMustChangePassword } from '@/lib/auth/mustChangePassword';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
 import { onbCardShell, onbInputCls, onbStepPrimaryBtn } from '@/app/onboarding/onboardingBlockTheme';
 import {
-  ONBOARDING_CONTENT_MAX_W,
   OnboardingCardFooter,
   OnboardingPageHeader,
 } from '@/features/onboarding/onboardingStepChrome';
@@ -169,19 +168,35 @@ function RequiredPasswordChangeContent() {
       )}
       style={onbThemeStyle}
     >
-      <div className="mx-auto flex min-h-0 w-full flex-1 flex-col justify-center overflow-y-auto px-4 py-8 sm:px-6">
-        <div className={cn('mx-auto flex w-full flex-col gap-5', ONBOARDING_CONTENT_MAX_W)}>
+      <div className="mx-auto flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 sm:px-6">
+        <div className="flex w-full max-w-[420px] flex-col gap-5">
           <OnboardingPageHeader
+            align="center"
             title="Create your password"
-            description={
-              userEmail
-                ? `Signed in as ${userEmail}. Replace your temporary password to continue into onboarding.`
-                : 'Replace the temporary password from your invite email with one only you know.'
-            }
+            description="Choose a secure password to continue into your workspace."
           />
 
-          <div className={cn(onbCardShell, 'overflow-hidden rounded-2xl')}>
-            <div className="px-7 py-7 sm:px-10 sm:py-8">
+          <div
+            className={cn(
+              onbCardShell,
+              'overflow-hidden rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)]',
+            )}
+          >
+            <div className="px-6 py-6 sm:px-7 sm:py-7">
+              {userEmail ? (
+                <div className="mb-5 flex items-center gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3.5 py-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--bg)] text-[color:var(--onb-blue)]">
+                    <KeyRound className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                      Signed in as
+                    </p>
+                    <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{userEmail}</p>
+                  </div>
+                </div>
+              ) : null}
+
               {isLocalMode ? (
                 <div className="mb-4 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-700">
                   Required password change is not available in local development mode.
@@ -189,7 +204,7 @@ function RequiredPasswordChangeContent() {
               ) : null}
 
               {checking ? (
-                <div className="flex items-center justify-center py-12">
+                <div className="flex items-center justify-center py-10">
                   <Loader2 className="size-6 animate-spin text-[color:var(--t2)]" aria-label="Loading" />
                 </div>
               ) : (
@@ -250,7 +265,7 @@ function RequiredPasswordChangeContent() {
                     </div>
                   </div>
 
-                  <ul className="space-y-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3 py-2.5">
+                  <ul className="space-y-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-3 py-2.5">
                     <PasswordRule met={rules.length} label="At least 8 characters" />
                     <PasswordRule met={rules.match} label="Passwords match" />
                   </ul>
@@ -266,15 +281,12 @@ function RequiredPasswordChangeContent() {
 
             {!checking ? (
               <OnboardingCardFooter>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-[11px] text-[color:var(--t2)]">
-                    Your password is encrypted and never shared with your team admin.
-                  </p>
+                <div className="flex flex-col gap-3">
                   <Button
                     type="submit"
                     form="password-change-form"
                     size="lg"
-                    className={cn(onbStepPrimaryBtn, 'shrink-0 rounded-xl')}
+                    className={cn(onbStepPrimaryBtn, 'w-full rounded-xl')}
                     disabled={!canSubmit}
                   >
                     {loading ? (
@@ -286,6 +298,9 @@ function RequiredPasswordChangeContent() {
                       'Continue'
                     )}
                   </Button>
+                  <p className="text-center text-[11px] leading-relaxed text-[color:var(--t3)]">
+                    Your password is encrypted and never shared with your team admin.
+                  </p>
                 </div>
               </OnboardingCardFooter>
             ) : null}

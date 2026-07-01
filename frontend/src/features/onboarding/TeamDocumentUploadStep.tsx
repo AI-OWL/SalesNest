@@ -17,7 +17,7 @@ import {
 } from '@/features/onboarding/teamOnboardingDocAttach';
 import {
   DocumentPreviewModal,
-  UploadedDocumentsPanel,
+  ScrollableUploadedDocumentsPanel,
 } from '@/features/onboarding/teamDocumentUploadFilesPanel';
 import {
   TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX,
@@ -323,7 +323,7 @@ export function TeamDocumentUploadStep({
           </div>
 
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="flex min-h-0 flex-col gap-3">
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
               <div className="flex shrink-0 items-center justify-between gap-2">
                 <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
                   Upload documents
@@ -339,8 +339,8 @@ export function TeamDocumentUploadStep({
                 role="presentation"
                 {...dropZoneHandlers}
                 className={cn(
-                  'flex shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 transition-colors',
-                  hasFiles ? 'py-3' : 'min-h-[10rem] flex-1 py-5 sm:min-h-0',
+                  'flex shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 transition-colors',
+                  hasFiles ? 'py-2.5' : 'min-h-[10rem] flex-1 py-5 sm:min-h-0',
                   dragOver
                     ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
                     : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40',
@@ -391,13 +391,11 @@ export function TeamDocumentUploadStep({
               ) : null}
 
               {hasFiles ? (
-                <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
-                  <UploadedDocumentsPanel
-                    files={activeFiles}
-                    onRemove={removeFile}
-                    onPreview={setPreviewEntry}
-                  />
-                </div>
+                <ScrollableUploadedDocumentsPanel
+                  files={activeFiles}
+                  onRemove={removeFile}
+                  onPreview={setPreviewEntry}
+                />
               ) : null}
             </div>
 

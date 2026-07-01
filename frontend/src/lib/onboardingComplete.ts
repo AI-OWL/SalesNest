@@ -144,7 +144,7 @@ function applyTeamSetupClientProfile(data: TeamOnboardingCompleteResponse) {
       onboarding_completed: false,
       organization_id: data.organization_id || cur.organization_id,
       role: adminRole,
-      onboarding_data: { ...prevOd, dna_review_pending: true },
+      onboarding_data: { ...prevOd, dna_review_pending: false },
     },
     role: adminRole,
   });
@@ -162,7 +162,7 @@ export async function completeTeamOnboarding(
   if (error) throw new Error(error);
   if (!data?.success) throw new Error('complete-team returned no data');
 
-  // Sync org + dna_review_pending from the API response (onboarding_completed stays false until step 9).
+  // Sync org from the API response; dna_review_pending stays false until 8a email (gaps complete).
   applyTeamSetupClientProfile(data);
   await useAuthStore.getState().fetchProfile();
   const profile = useAuthStore.getState().profile;

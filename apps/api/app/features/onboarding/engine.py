@@ -259,7 +259,6 @@ class OnboardingEngine:
                     onboarding_blob["rag_session_id"] = rag_sid
                 except Exception:  # noqa: BLE001
                     logger.warning("Could not copy gap_report for session %s", rag_sid)
-            onboarding_blob["dna_review_pending"] = True
             profile.onboarding_data = onboarding_blob
             db.flush()
 

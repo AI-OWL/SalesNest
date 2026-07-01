@@ -1,8 +1,15 @@
 import type { CompanyDnaWire, ObjectionItem } from '@/types/companyDna';
+import {
+  TEAM_DOCUMENT_UPLOAD_SECTIONS,
+  type TeamDocumentUploadSection,
+  type TeamDocumentUploadSectionId,
+} from '@/features/onboarding/teamDocumentUploadSections';
 
 export type DnaReviewFieldDef = {
   id: string;
   label: string;
+  /** Matches a document upload tab from team onboarding. */
+  uploadSectionId: TeamDocumentUploadSectionId;
   sectionTitle: string;
   /** Human labels from gap_report.missing_fields that flag this row. */
   gapLabels: string[];
@@ -44,6 +51,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'company_name',
     label: 'Company name',
+    uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Company name'],
     placeholder: 'Your organization name',
@@ -51,6 +59,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'industry',
     label: 'Industry',
+    uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Industry'],
     placeholder: 'Industry or vertical',
@@ -58,6 +67,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'market_niche',
     label: 'Market niche',
+    uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Market niche'],
     placeholder: 'Specific niche or segment you serve',
@@ -65,6 +75,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'product_description',
     label: 'Product or service',
+    uploadSectionId: 'product',
     sectionTitle: 'Product',
     gapLabels: ['Core product or service', 'One-line pitch'],
     multiline: true,
@@ -73,6 +84,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'key_features',
     label: 'Key features or differentiators',
+    uploadSectionId: 'product',
     sectionTitle: 'Product',
     gapLabels: ['Key features or differentiators'],
     multiline: true,
@@ -81,6 +93,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'pricing_context',
     label: 'Pricing & deal economics',
+    uploadSectionId: 'product',
     sectionTitle: 'Product',
     gapLabels: [],
     multiline: true,
@@ -89,6 +102,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'icp_description',
     label: 'Ideal customer profile',
+    uploadSectionId: 'icp',
     sectionTitle: 'ICP',
     gapLabels: ['Ideal customer profile'],
     multiline: true,
@@ -97,6 +111,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'buyer_role',
     label: 'Primary buyer persona',
+    uploadSectionId: 'icp',
     sectionTitle: 'ICP',
     gapLabels: ['Primary buyer persona'],
     placeholder: 'Title, role, or department',
@@ -104,6 +119,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'pain_points',
     label: 'Customer pain points',
+    uploadSectionId: 'icp',
     sectionTitle: 'ICP',
     gapLabels: ['Customer pain points'],
     multiline: true,
@@ -112,6 +128,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'objections',
     label: 'Common objections',
+    uploadSectionId: 'objections',
     sectionTitle: 'Objections',
     gapLabels: ['Common objections'],
     multiline: true,
@@ -120,6 +137,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'competitors',
     label: 'Top competitors',
+    uploadSectionId: 'objections',
     sectionTitle: 'Objections',
     gapLabels: ['Top competitors'],
     multiline: true,
@@ -128,6 +146,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'sales_motion',
     label: 'Sales motion',
+    uploadSectionId: 'sales-process',
     sectionTitle: 'Sales process',
     gapLabels: ['Sales motion'],
     multiline: true,
@@ -136,6 +155,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'scripts_closing',
     label: 'Scripts & closing approach',
+    uploadSectionId: 'sales-process',
     sectionTitle: 'Sales process',
     gapLabels: ['Sales scripts and closing'],
     multiline: true,
@@ -144,6 +164,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'top_performer',
     label: 'Top performer profile',
+    uploadSectionId: 'team-culture',
     sectionTitle: 'Team & culture',
     gapLabels: ['Top performer profile'],
     multiline: true,
@@ -152,10 +173,20 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'core_values',
     label: 'Core values',
+    uploadSectionId: 'team-culture',
     sectionTitle: 'Team & culture',
     gapLabels: ['Core values', 'Day-one culture message'],
     multiline: true,
     placeholder: 'Values and culture signals',
+  },
+  {
+    id: 'additional_notes',
+    label: 'Additional notes',
+    uploadSectionId: 'anything-else',
+    sectionTitle: 'Anything else',
+    gapLabels: [],
+    multiline: true,
+    placeholder: 'Extra context from your optional uploads or notes',
   },
 ];
 
@@ -234,6 +265,8 @@ export function initialDnaReviewValues(
     [blockText(cult, 'core_values'), blockText(cult, 'day_one_pride')]
       .filter(Boolean)
       .join('\n\n');
+
+  values.additional_notes = s(od.onboarding_closing_notes);
 
   for (const def of DNA_REVIEW_FIELD_DEFS) {
     if (!(def.id in values)) values[def.id] = '';
@@ -360,4 +393,43 @@ export function groupReviewFieldsBySection(
     map.get(def.sectionTitle)!.push(def);
   }
   return order.map((title) => ({ title, fields: map.get(title)! }));
+}
+
+/** One review block per document upload tab (7 sections). */
+export function groupReviewFieldsByUploadSection(
+  defs: DnaReviewFieldDef[],
+): { section: TeamDocumentUploadSection; fields: DnaReviewFieldDef[] }[] {
+  const map = new Map<TeamDocumentUploadSectionId, DnaReviewFieldDef[]>();
+  for (const def of defs) {
+    const list = map.get(def.uploadSectionId) ?? [];
+    list.push(def);
+    map.set(def.uploadSectionId, list);
+  }
+  return TEAM_DOCUMENT_UPLOAD_SECTIONS.map((section) => ({
+    section,
+    fields: map.get(section.id) ?? [],
+  })).filter((group) => group.fields.length > 0);
+}
+
+/** Sample values for `?test=1` review UI preview — no API calls. */
+export function testDnaReviewValues(): DnaReviewValues {
+  return {
+    company_name: 'Acme Corp',
+    industry: 'B2B SaaS',
+    market_niche: 'Mid-market revenue teams',
+    product_description:
+      'Sales enablement platform that turns company knowledge into practice-ready training and coaching.',
+    key_features: 'AI roleplay\nCall coaching\nCompany DNA grounding',
+    pricing_context: 'Seat-based annual contracts; typical ACV $24k–$80k',
+    icp_description: 'VP Sales and RevOps leaders at companies with 20–200 reps',
+    buyer_role: 'VP Sales / Chief Revenue Officer',
+    pain_points: 'Slow ramp time\nInconsistent messaging\nLow win rates on discovery calls',
+    objections: 'Too expensive\nWe already have an LMS\nImplementation timeline concerns',
+    competitors: 'Gong\nSeismic\nHighspot',
+    sales_motion: 'Outbound-led with inbound supplement; ~45-day average sales cycle',
+    scripts_closing: 'Discovery → tailored demo → pilot → security review → close',
+    top_performer: 'Runs tight discovery, multi-threads executives, uses customer proof early',
+    core_values: 'Customer obsession\nCraftsmanship\nBias for action',
+    additional_notes: 'North America mid-market focus; partner-led deals in EMEA.',
+  };
 }

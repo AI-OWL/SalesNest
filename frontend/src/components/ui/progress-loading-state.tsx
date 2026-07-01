@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
 import type { CourseBuildChecklistStep } from '@/lib/library/courseBuildChecklist'
 import { cn } from '@/lib/utils'
@@ -71,7 +72,7 @@ export function ProgressLoadingState({
             className="transition-all duration-700"
           />
         </svg>
-        <Sparkles className="size-9 text-[color:var(--blue)]" aria-hidden />
+        <Loader2 className="size-9 animate-spin text-[color:var(--blue)]" aria-hidden />
       </div>
       <div className="text-center">
         <p className="text-[20px] font-semibold text-[color:var(--t1)]">{title}</p>
@@ -93,16 +94,5 @@ export function ProgressLoadingState({
 
 /** Full-page loader for `/onboarding/team` (Suspense + initial boot). */
 export function TeamOnboardingLoadingScreen() {
-  const pct = useSimulatedProgress(true)
-  const label =
-    pct < 35 ? 'Verifying your session' : pct < 65 ? 'Loading saved progress' : 'Preparing team workspace'
-
-  return (
-    <ProgressLoadingState
-      title="Loading team setup…"
-      label={label}
-      pct={pct}
-      className="min-h-[100dvh] bg-[color:var(--bg)]"
-    />
-  )
+  return <RouteMorphLoading label="Loading team setup…" />;
 }

@@ -156,7 +156,7 @@ export function TeamOnboardingLegalStep({
               type="button"
               size="lg"
               disabled={!accepted}
-              className={cn(onbStepPrimaryBtn, 'rounded-xl')}
+              className={cn(onbStepPrimaryBtn, 'rounded-xl px-6 sm:px-8')}
               onClick={onContinue}
             >
               Start processing

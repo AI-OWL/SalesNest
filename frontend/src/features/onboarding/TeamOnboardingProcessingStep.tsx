@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { onbCardShell, onbStepPrimaryBtn } from '@/app/onboarding/onboardingBlockTheme';
 import {
-  ONBOARDING_CONTENT_MAX_W,
   OnboardingCardFooter,
   OnboardingPageHeader,
 } from '@/features/onboarding/onboardingStepChrome';
@@ -40,7 +39,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
   const isResume = variant === 'resume';
 
   return (
-    <div className={cn('mx-auto w-full flex flex-col gap-5', ONBOARDING_CONTENT_MAX_W)}>
+    <div className={cn('mx-auto w-full max-w-4xl flex flex-col gap-5')}>
       <OnboardingPageHeader
         title={isResume ? 'Updated documents received' : 'Documents received'}
         description={

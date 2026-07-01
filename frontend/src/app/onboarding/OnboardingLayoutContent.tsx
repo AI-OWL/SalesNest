@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useAuthStore } from '@/store/authStore';
 import { OnboardingHeaderActions } from '@/app/onboarding/components/OnboardingHeaderActions';
-import { OnboardingSkipControl } from '@/app/onboarding/components/OnboardingSkipControl';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
 import {
   REP_WORKSPACE_INTEGRATIONS_PATH,
@@ -81,10 +80,14 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   useEffect(() => {
     if (isTestOnboarding || !initialized || !user || user.is_anonymous) return;
     if (role === 'salesrep') return;
+    if (isTeamReview && !profileNeedsDnaReview(profile)) {
+      router.replace(defaultAppHomeForRole(role));
+      return;
+    }
     if (!profileNeedsDnaReview(profile)) return;
     if (dnaReviewGateAllowedPath(pathname, searchParams)) return;
     router.replace(teamDnaReviewHref(profile?.organization_id));
-  }, [initialized, user, profile, role, router, pathname, searchParams, isTestOnboarding]);
+  }, [initialized, user, profile, role, router, pathname, searchParams, isTestOnboarding, isTeamReview]);
 
   useEffect(() => {
     const id = window.setTimeout(() => hideLoginSplash(), 600);
@@ -111,11 +114,10 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
       className={cn(
         'flex min-h-0 flex-1 flex-col',
         isTeamFullScreen && 'min-h-0',
-        isPathPickerLanding && 'min-h-0 overflow-hidden'
+        isPathPickerLanding && 'min-h-0 overflow-hidden',
       )}
     >
       {children}
-      <OnboardingSkipControl />
       <OnboardingHeaderActions />
     </div>
   );

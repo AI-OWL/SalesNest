@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { OnboardingThemeToggle } from './OnboardingThemeToggle';
 
 const iconBtn =
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
 
 /**
  * Minimal top-right onboarding chrome: theme + optional sign-out.
@@ -35,14 +35,17 @@ export function OnboardingHeaderActions() {
       )}
     >
       <div
-        className="pointer-events-auto flex items-center gap-0.5"
+        className={cn(
+          'pointer-events-auto flex items-center gap-0.5 rounded-full border border-[color:var(--line2)]',
+          'bg-[color:var(--s1)]/95 p-1 shadow-[0_1px_4px_rgba(0,0,0,0.08)] backdrop-blur-sm',
+        )}
         role="toolbar"
         aria-label="Onboarding options"
       >
         <OnboardingThemeToggle className={iconBtn} />
         {showLogout ? (
           <>
-            <span className="mx-0.5 h-3.5 w-px bg-[color:var(--line)]" aria-hidden />
+            <span className="mx-0.5 h-4 w-px bg-[color:var(--line2)]" aria-hidden />
             <button
               type="button"
               onClick={handleLogout}
@@ -50,7 +53,7 @@ export function OnboardingHeaderActions() {
               aria-label="Log out"
               title="Log out"
             >
-              <LogOut className="size-[15px]" strokeWidth={1.75} aria-hidden />
+              <LogOut className="size-4" strokeWidth={2} aria-hidden />
             </button>
           </>
         ) : null}

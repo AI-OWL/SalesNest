@@ -9,9 +9,14 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Dict, Optional
+from uuid import UUID
 
+from sqlalchemy import func
+
+from app.database import get_db_session
 from app.features.onboarding.gap_emails import send_onboarding_gap_result_email
 from app.features.onboarding_rag import store as rag_store
+from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +38,50 @@ def set_gap_email_notify(
             "organization_name": (organization_name or "").strip(),
         },
     )
+
+
+def _sync_profile_after_gap_email(
+    notify: Dict[str, Any],
+    *,
+    gap_report: Dict[str, Any],
+    overall: str,
+) -> None:
+    """8a opens DNA review; 8b keeps the user in the gap loop until uploads are complete."""
+    org_id_raw = str(notify.get("organization_id") or "").strip()
+    to_email = str(notify.get("to_email") or "").strip().lower()
+    if not org_id_raw or not to_email:
+        return
+
+    try:
+        org_uuid = UUID(org_id_raw)
+    except ValueError:
+        return
+
+    with get_db_session() as db:
+        profile = (
+            db.query(Profile)
+            .filter(
+                Profile.organization_id == org_uuid,
+                func.lower(func.trim(Profile.email)) == to_email,
+            )
+            .first()
+        )
+        if not profile:
+            logger.warning(
+                "onboarding.gap_email_profile_sync_miss org=%s email=%s",
+                org_id_raw,
+                to_email,
+            )
+            return
+
+        bucket = dict(profile.onboarding_data or {})
+        bucket["gap_report"] = gap_report
+        if overall == "complete":
+            bucket["dna_review_pending"] = True
+        else:
+            bucket["dna_review_pending"] = False
+        profile.onboarding_data = bucket
+        db.flush()
 
 
 def try_deliver_gap_result_email(
@@ -81,6 +130,10 @@ def try_deliver_gap_result_email(
         return
 
     rag_store.mark_gap_email_sent(sid, sent=True)
+    try:
+        _sync_profile_after_gap_email(notify, gap_report=gap_report, overall=overall)
+    except Exception:  # noqa: BLE001
+        logger.warning("onboarding.gap_email_profile_sync_failed session=%s", sid, exc_info=True)
     if overall == "gaps_found":
         new_count = rag_store.increment_gap_8b_email_count(sid)
         logger.info(

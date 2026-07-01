@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
@@ -15,11 +15,18 @@ const iconBtn =
  */
 export function OnboardingHeaderActions() {
   const pathname = usePathname() ?? '';
+  const searchParams = useSearchParams();
   const initialized = useAuthStore((s) => s.initialized);
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
 
-  const showLogout = initialized && user && !user.is_anonymous;
+  const pathBase = pathname.split('?')[0] ?? '';
+  const isTeamReview = pathBase === '/onboarding/team/review';
+  const isTestTeamReview =
+    pathBase === '/onboarding/team' && searchParams.get('test') === '1';
+
+  const showLogout =
+    initialized && user && (!user.is_anonymous || isTeamReview || isTestTeamReview);
 
   const handleLogout = useCallback(() => {
     const here = pathname || '/onboarding';

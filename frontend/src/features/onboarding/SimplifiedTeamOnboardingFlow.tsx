@@ -387,6 +387,10 @@ export function SimplifiedTeamOnboardingFlow() {
     router.push('/onboarding?test=1');
   }, [router]);
 
+  const handleTestReviewBack = useCallback(() => {
+    setStep(2);
+  }, []);
+
   const bootLoading = !initialized || !teamFlowReady;
 
   if (bootLoading) {
@@ -507,7 +511,11 @@ export function SimplifiedTeamOnboardingFlow() {
 
         {step === 3 && isTestFlow ? (
           <div className="w-full shrink-0" key="test-review-step">
-            <TeamOnboardingReviewStep embeddedTestMode onTestComplete={handleTestReviewComplete} />
+            <TeamOnboardingReviewStep
+              embeddedTestMode
+              onTestComplete={handleTestReviewComplete}
+              onTestBack={handleTestReviewBack}
+            />
           </div>
         ) : null}
       </div>

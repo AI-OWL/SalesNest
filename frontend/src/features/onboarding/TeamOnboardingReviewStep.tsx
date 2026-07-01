@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, ChevronLeft, Loader2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -36,6 +36,17 @@ const shell =
 const contentWrap =
   'mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col overflow-hidden px-4 pb-6 pt-[max(3.5rem,env(safe-area-inset-top))] sm:px-6';
 const REVIEW_CONTENT_MAX_W = 'max-w-4xl';
+
+const reviewBackBtnCls =
+  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
+
+function ReviewBackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={reviewBackBtnCls} aria-label="Back">
+      <ChevronLeft className="h-5 w-5" aria-hidden />
+    </button>
+  );
+}
 
 function FieldStatus({ status }: { status: ReturnType<typeof fieldGapStatus> }) {
   if (!status || status === 'confirmed') return null;
@@ -114,11 +125,13 @@ export type TeamOnboardingReviewStepProps = {
   /** In-flow step 4 of the `?test=1` UI walkthrough (no route change). */
   embeddedTestMode?: boolean;
   onTestComplete?: () => void;
+  onTestBack?: () => void;
 };
 
 export function TeamOnboardingReviewStep({
   embeddedTestMode = false,
   onTestComplete,
+  onTestBack,
 }: TeamOnboardingReviewStepProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -220,6 +233,18 @@ export function TeamOnboardingReviewStep({
     });
   }, []);
 
+  const handleBack = useCallback(() => {
+    if (embeddedTestMode && onTestBack) {
+      onTestBack();
+      return;
+    }
+    if (isTestMode) {
+      router.push('/onboarding/team?test=1');
+      return;
+    }
+    router.push('/onboarding/team');
+  }, [embeddedTestMode, onTestBack, isTestMode, router]);
+
   const handleConfirm = useCallback(async () => {
     if (confirmBusy) return;
     setConfirmBusy(true);
@@ -262,10 +287,6 @@ export function TeamOnboardingReviewStep({
             : `We pulled the following from your ${sectionCountLabel}. Edit anything that looks wrong, then confirm to open your dashboard.`
         }
       />
-
-      {isTestMode ? (
-        <ReviewCallout tone="warn">Test mode · sample data only — nothing is saved.</ReviewCallout>
-      ) : null}
 
       {!isTestMode && orgMismatch ? (
         <ReviewCallout tone="warn">
@@ -384,11 +405,21 @@ export function TeamOnboardingReviewStep({
   }
 
   if (embeddedTestMode) {
-    return <div className="w-full shrink-0">{reviewBody}</div>;
+    return (
+      <div className="w-full shrink-0">
+        <div className="mb-4 flex items-center">
+          <ReviewBackButton onClick={handleBack} />
+        </div>
+        {reviewBody}
+      </div>
+    );
   }
 
   return (
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
+      <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 pt-[max(0.625rem,env(safe-area-inset-top))] sm:pl-6 sm:pr-28">
+        <ReviewBackButton onClick={handleBack} />
+      </div>
       <div className={cn(contentWrap, 'justify-start overflow-y-auto')}>{reviewBody}</div>
     </div>
   );

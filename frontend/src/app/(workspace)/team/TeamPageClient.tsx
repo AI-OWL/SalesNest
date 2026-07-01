@@ -116,13 +116,13 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     }
     if (managerTab === 'rankings') {
       return {
-        title: 'Team & rankings',
+        title: 'Rankings',
         description: 'See how everyone ranks on the practice board and open coaching insights.',
       };
     }
     return {
-      title: 'Team & rankings',
-      description: 'Manage your roster, coach reps, and see how everyone ranks.',
+      title: 'Team',
+      description: 'Manage your roster, coach reps, and track practice activity.',
     };
   })();
 

@@ -63,6 +63,7 @@ export function memberToSkillRep(member: TeamMember): SkillRadarRepSeries {
   return {
     name: member.full_name,
     initials: initialsFromLabel(member.full_name),
+    email: member.email,
     user_id: member.id,
     dimensions,
   };

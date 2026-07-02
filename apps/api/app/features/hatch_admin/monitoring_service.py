@@ -142,7 +142,9 @@ class _OrgMonitoringBundle:
     resolved_email_by_user: dict[UUID, str]
 
 
-def _bundle_profile_email(bundle: _OrgMonitoringBundle, profile: Optional[Profile]) -> Optional[str]:
+def _bundle_profile_email(
+    bundle: _OrgMonitoringBundle, profile: Optional[Profile]
+) -> Optional[str]:
     if not profile:
         return None
     resolved = bundle.resolved_email_by_user.get(profile.id, "").strip()
@@ -1009,7 +1011,11 @@ class HatchMonitoringService:
                     AnalyticsSearchableMember(
                         user_id=profile.id,
                         full_name=profile.full_name,
-                        email=rep.email if rep and rep.email else _bundle_profile_email(bundle, profile),
+                        email=(
+                            rep.email
+                            if rep and rep.email
+                            else _bundle_profile_email(bundle, profile)
+                        ),
                         progress_percent=rep.progress_percent if rep else 0.0,
                     )
                 )

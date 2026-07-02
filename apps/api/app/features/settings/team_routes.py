@@ -14,11 +14,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.features.auth import AuthContext, UserRole, get_auth_context, require_minimum_role_ctx
-from app.features.settings.profile_email import resolve_profile_email
 from app.features.invitations.service import (
     normalize_invite_role,
     sync_pending_invites_for_joined_members,
 )
+from app.features.settings.profile_email import resolve_profile_email
 from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)

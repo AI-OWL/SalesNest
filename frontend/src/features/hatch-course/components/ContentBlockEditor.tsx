@@ -189,11 +189,11 @@ export function ContentBlockEditor({
     const raw = getArray(blockContent as Record<string, unknown>, 'pitches') as unknown[];
     const withNulls = raw.map((p) => {
       const obj = (p ?? {}) as Record<string, unknown>;
-      const text = getString(obj, 'text');
+      const text = getString(obj, 'text') || getString(obj, 'quote') || getString(obj, 'pitch');
       if (!text) return null;
       return {
         text,
-        isStrong: Boolean(obj['isStrong']),
+        isStrong: Boolean(obj['isStrong'] ?? obj['strong'] ?? obj['is_strong'] ?? obj['correct']),
         feedback: getString(obj, 'feedback'),
         tag: getString(obj, 'tag'),
       } as PitchItem;
@@ -1306,8 +1306,19 @@ export function ContentBlockEditor({
 
           </div>
       ) : (
-        <div className="rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/20 px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t3)]">
-          No editable fields for this step type. Use the <span className="font-medium text-[color:var(--t2)]">Hatch help</span> button to draft or update content.
+        <div className="space-y-3">
+          <div className="rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/20 px-4 py-4 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            Structured editor for this activity is coming soon. Generated content is stored below — use{' '}
+            <span className="font-medium text-[color:var(--t1)]">Hatch help</span> to refine it, or regenerate the module.
+          </div>
+          <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]/30 p-4">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              Generated payload
+            </p>
+            <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words text-[11px] leading-relaxed text-[color:var(--t2)]">
+              {JSON.stringify(blockContent, null, 2)}
+            </pre>
+          </div>
         </div>
       )}
     </div>

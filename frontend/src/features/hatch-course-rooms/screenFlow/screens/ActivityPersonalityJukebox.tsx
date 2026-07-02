@@ -4,7 +4,6 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Radio } from "lucide-react";
 import type { PersonalityJukeboxScreen } from "../screenFlowTypes";
-import { mockPersonalityJukeboxPayload } from "../screenFlowMockData";
 
 const f = "var(--font-app)";
 
@@ -138,10 +137,7 @@ export interface ActivityPersonalityJukeboxProps {
 
 export function ActivityPersonalityJukebox({ screen, onComplete }: ActivityPersonalityJukeboxProps) {
   const rounds = useMemo(
-    () =>
-      (screen.payload?.rounds?.length ? screen.payload.rounds : mockPersonalityJukeboxPayload.rounds) as NonNullable<
-        PersonalityJukeboxScreen["payload"]["rounds"]
-      >,
+    () => (screen.payload?.rounds ?? []) as NonNullable<PersonalityJukeboxScreen["payload"]["rounds"]>,
     [screen.payload?.rounds],
   );
 

@@ -54,14 +54,6 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
 
   const total = pitches.length;
 
-  // If no pitches are configured, just auto-complete this step gracefully
-  useEffect(() => {
-    if (total === 0) {
-      onComplete();
-    }
-  }, [total, onComplete]);
-
-  // Count-up animation for score display
   useEffect(() => {
     if (displayScorePct === scorePct) return;
     const start = displayScorePct;

@@ -1192,13 +1192,19 @@ class HatchCourseService:
 
     @staticmethod
     def _serialize_block(block: HatchModuleContentBlock) -> dict:
+        content = block.content
+        block_type = block.block_type or ""
+        if block_type.startswith("activity_"):
+            from app.features.hatch_courses.activity_payload_coerce import coerce_activity_payload
+
+            content = coerce_activity_payload(block_type, content or {})
         return {
             "id": str(block.id),
             "module_id": str(block.module_id),
             "block_type": block.block_type,
             "order_index": block.order_index,
             "title": getattr(block, "title", None) or None,
-            "content": block.content,
+            "content": content,
             "created_at": block.created_at.isoformat() if block.created_at else "",
             "updated_at": block.updated_at.isoformat() if block.updated_at else "",
         }

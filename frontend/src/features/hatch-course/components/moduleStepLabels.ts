@@ -78,11 +78,53 @@ export function stepSummary(content: unknown, blockType: string): string {
   const title = typeof c.title === 'string' ? c.title.trim() : '';
   if (title) return title.length > 64 ? `${title.slice(0, 61)}…` : title;
 
-  for (const key of ['question', 'subtitle', 'heading', 'body', 'prompt', 'situation']) {
+  for (const key of ['question', 'subtitle', 'heading', 'body', 'prompt', 'situation', 'featurePrompt', 'initialSurface']) {
     const v = c[key];
     if (typeof v === 'string' && v.trim()) {
       const s = v.trim().replace(/\s+/g, ' ');
       return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+    }
+  }
+
+  const pitches = c.pitches;
+  if (Array.isArray(pitches) && pitches.length > 0) {
+    const first = pitches[0];
+    if (first && typeof first === 'object' && typeof (first as Record<string, unknown>).text === 'string') {
+      const s = String((first as Record<string, unknown>).text).trim().replace(/\s+/g, ' ');
+      if (s) return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+    }
+  }
+
+  const rounds = c.rounds;
+  if (Array.isArray(rounds) && rounds.length > 0) {
+    const first = rounds[0];
+    if (first && typeof first === 'object') {
+      const r = first as Record<string, unknown>;
+      for (const key of ['scenario', 'prospectName', 'situation']) {
+        const v = r[key];
+        if (typeof v === 'string' && v.trim()) {
+          const s = v.trim().replace(/\s+/g, ' ');
+          return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+        }
+      }
+    }
+  }
+
+  const scenarios = c.scenarios;
+  if (Array.isArray(scenarios) && scenarios.length > 0) {
+    const first = scenarios[0];
+    if (first && typeof first === 'object') {
+      const s = String((first as Record<string, unknown>).situation ?? '').trim().replace(/\s+/g, ' ');
+      if (s) return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+    }
+  }
+
+  const transcript = c.transcript;
+  if (Array.isArray(transcript) && transcript.length > 0) {
+    const first = transcript[0];
+    if (first && typeof first === 'object') {
+      const s = String((first as Record<string, unknown>).text ?? '').trim().replace(/\s+/g, ' ');
+      if (s) return s.length > 64 ? `${s.slice(0, 61)}…` : s;
     }
   }
 

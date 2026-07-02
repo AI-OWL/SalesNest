@@ -3,7 +3,6 @@
 import { useMemo, useState, useEffect, useRef, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { IcebergDigScreen } from "../screenFlowTypes";
-import { mockIcebergDigPayload } from "../screenFlowMockData";
 
 const f = "var(--font-app)";
 
@@ -539,8 +538,8 @@ function LayerProgress({
 export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIcebergDigProps) {
   const data = useMemo(
     () => ({
-      initialSurface: screen.payload?.initialSurface ?? mockIcebergDigPayload.initialSurface!,
-      rounds: screen.payload?.rounds?.length ? screen.payload.rounds! : mockIcebergDigPayload.rounds!,
+      initialSurface: screen.payload?.initialSurface ?? "",
+      rounds: screen.payload?.rounds ?? [],
     }),
     [screen.payload?.initialSurface, screen.payload?.rounds],
   );

@@ -295,23 +295,9 @@ async def payload_for_pedagogy_block(
         )
 
     if block_type.startswith("activity_"):
-        parsed = await _llm_pedagogy_json(
-            organization_id,
-            module_title=module_title,
-            focus="guided practice",
-            schema=(
-                f"{admin_section}\n\n"
-                f'Return {{"scenario":"buyer situation","prompts":["rep action 1","rep action 2"],'
-                f'"tips":["coaching tip"]}} for guided practice on «{module_title}».'
-            ),
-        )
-        if isinstance(parsed, dict) and parsed.get("scenario"):
-            return guided_practice(
-                [str(parsed.get("scenario") or "a realistic buyer")],
-                [str(p) for p in (parsed.get("prompts") or [])[:4] if str(p).strip()]
-                or ["respond clearly", "stay buyer-focused"],
-            )
-        return None  # fall back to block_registry generator
+        # Activity screens need block-specific payloads (rounds, pitches, scenarios, etc.).
+        # Fall through to block_registry + generate_single_screen LLM path.
+        return None
 
     if block_type == "module_assessment":
         parsed = await _llm_pedagogy_json(

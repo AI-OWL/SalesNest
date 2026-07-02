@@ -34,6 +34,7 @@ import { CompanyExamplesLesson } from "./CompanyExamplesLesson";
 import { CompanyMissionValuesLesson } from "./CompanyMissionValuesLesson";
 import { IcpPersonalityLesson } from "./IcpPersonalityLesson";
 import { isSalesRampReadScreenType } from "../salesRampReadTypes";
+import { renderActivityScreen } from "../renderActivityScreen";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -254,42 +255,62 @@ export function ScreenContent({
     case "quiz":
       return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
     case "activity_so_what":
-      return (
+      return renderActivityScreen(screen, onStepComplete, (s) => (
         <SoWhatMachine
-          screen={screen}
+          screen={s}
           onComplete={onStepComplete}
           showActivityPill={variant !== "admin"}
         />
-      );
+      ));
     case "activity_pitch_judge":
-      return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <PitchJudge screen={s} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />
+      ));
     case "activity_signal_decoder":
-      return <SignalWireDecoder screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <SignalWireDecoder screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_call_kill":
-      return (
+      return renderActivityScreen(screen, onStepComplete, (s) => (
         <CallKillSimulator
-          screen={screen}
+          screen={s}
           onComplete={onStepComplete}
           onWrong={onWrong}
           showActivityPill={variant !== "admin"}
         />
-      );
+      ));
     case "activity_objection_autopsy":
-      return <ObjectionAutopsy screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ObjectionAutopsy screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_qualification_funnel":
-      return <QualificationFunnel screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <QualificationFunnel screen={s} onComplete={onStepComplete} onWrong={onWrong} />
+      ));
     case "activity_linkedin_autopsy":
-      return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <LinkedInAutopsy screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_personality_jukebox":
-      return <ActivityPersonalityJukebox screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityPersonalityJukebox screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_iceberg_dig":
-      return <ActivityIcebergDig screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityIcebergDig screen={s} onComplete={onStepComplete} onWrong={onWrong} />
+      ));
     case "activity_push_or_pause":
-      return <ActivityPushOrPause screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityPushOrPause screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_wire_tap":
-      return <ActivityWireTap screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityWireTap screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_conversation_mix":
-      return <ActivityConversationMix screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityConversationMix screen={s} onComplete={onStepComplete} />
+      ));
     case "arena_intro":
       return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
     case "situation_brief":

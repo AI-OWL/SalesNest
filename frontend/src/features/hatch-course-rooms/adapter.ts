@@ -15,6 +15,7 @@ import type {
 } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
 import { normalizeIntroPayload } from './screenFlow/normalizeIntroPayload';
+import { normalizeActivityPayload } from './screenFlow/normalizeActivityPayload';
 import {
   isSalesRampReadScreenType,
   SALES_RAMP_READ_SCREEN_TYPES,
@@ -211,6 +212,9 @@ function contentToPayload(
   }
   if (screenType === 'intro') {
     return normalizeIntroPayload(content) as unknown as Record<string, unknown>;
+  }
+  if (screenType.startsWith('activity_')) {
+    return normalizeActivityPayload(screenType, content);
   }
   // Already screen payload or generic
   return content;

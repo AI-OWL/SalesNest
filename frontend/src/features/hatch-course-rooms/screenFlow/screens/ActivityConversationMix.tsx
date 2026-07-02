@@ -4,7 +4,6 @@ import { useMemo, useState, useEffect, useRef, useCallback, type CSSProperties }
 import { motion, AnimatePresence } from "framer-motion";
 import { GripVertical, SlidersHorizontal } from "lucide-react";
 import type { ConversationMixRound, ConversationMixScreen, WardrobePersonality } from "../screenFlowTypes";
-import { mockConversationMixPayload } from "../screenFlowMockData";
 
 const f = "var(--font-app)";
 const DRAG_TYPE = "application/x-conversation-mix";
@@ -248,7 +247,7 @@ export interface ActivityConversationMixProps {
 
 export function ActivityConversationMix({ screen, onComplete }: ActivityConversationMixProps) {
   const rounds = useMemo(
-    () => (screen.payload?.rounds?.length ? screen.payload.rounds! : mockConversationMixPayload.rounds!),
+    () => screen.payload?.rounds ?? [],
     [screen.payload?.rounds],
   );
 

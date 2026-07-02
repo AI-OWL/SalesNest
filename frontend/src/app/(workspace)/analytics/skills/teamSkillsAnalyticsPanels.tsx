@@ -260,7 +260,10 @@ export function RepProfileDrawer({
                   <h2 className="truncate text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                     {rep.name}
                   </h2>
-                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                  {rep.email ? (
+                    <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{rep.email}</p>
+                  ) : null}
+                  <p className={cn('text-[12px] text-[color:var(--t2)]', rep.email ? 'mt-1' : 'mt-0.5')}>
                     {sessions.length} sessions · avg{' '}
                     <span className="font-semibold tabular-nums" style={{ color: scoreColor(avg) }}>
                       {avg}

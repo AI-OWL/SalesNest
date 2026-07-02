@@ -6,7 +6,7 @@
  * All colours from app CSS tokens (var(--bg), var(--s1)…) to match workspace theme.
  */
 
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -52,6 +52,11 @@ import {
   type NewHireScopeAdjustmentId,
   type NewHireScopeMode,
 } from '@/lib/library/newHireCourseWizard'
+import {
+  clearCourseWizardDraft,
+  loadCourseWizardDraft,
+  saveCourseWizardDraft,
+} from '@/lib/library/courseWizardDraft'
 import type { CompanyDnaWire } from '@/types/companyDna'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
@@ -478,6 +483,7 @@ function TopicPill({
       onClick={onToggle}
       disabled={disabled}
       aria-disabled={disabled}
+      aria-pressed={selected}
       title={disabled ? disabledHint : undefined}
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-all duration-150',
@@ -855,6 +861,49 @@ export function CourseCreationWizard({
   const [buildingTitle, setBuildingTitle] = useState('Building your course…')
   const [newHireScopeMode, setNewHireScopeMode] = useState<NewHireScopeMode>('standard')
   const scrollRef = useRef<HTMLDivElement>(null)
+  const draftRestored = useRef(false)
+
+  const skipDraftRestore = useMemo(() => {
+    const cohort = searchParams.get('cohort') ?? searchParams.get('audience') ?? initialAudience
+    return cohort === 'new_hire' || searchParams.get('from') === 'onboarding'
+  }, [searchParams, initialAudience])
+
+  const handleClose = useCallback(() => {
+    clearCourseWizardDraft()
+    onClose()
+  }, [onClose])
+
+  useEffect(() => {
+    if (draftRestored.current || skipDraftRestore) return
+    draftRestored.current = true
+    const draft = loadCourseWizardDraft()
+    if (!draft) return
+    setStep(draft.step)
+    setState(draft.state)
+    setCustomAudienceText(draft.customAudienceText)
+    setShowCustomAudience(draft.showCustomAudience)
+    setNewHireScopeMode(draft.newHireScopeMode)
+  }, [skipDraftRestore])
+
+  useEffect(() => {
+    if (building || completedCourseId || fatalGenerationError) return
+    saveCourseWizardDraft({
+      step,
+      state,
+      customAudienceText,
+      showCustomAudience,
+      newHireScopeMode,
+    })
+  }, [
+    step,
+    state,
+    customAudienceText,
+    showCustomAudience,
+    newHireScopeMode,
+    building,
+    completedCourseId,
+    fatalGenerationError,
+  ])
 
   const applyNewHireScopeAdjustment = useCallback((id: NewHireScopeAdjustmentId) => {
     const option = NEW_HIRE_SCOPE_ADJUSTMENTS.find((o) => o.id === id)
@@ -943,6 +992,7 @@ export function CourseCreationWizard({
       setCompletedModuleCount(opts.moduleCount)
       setCompletedModulesWithLessons(opts.modulesWithLessons)
       setContentWarning(opts.warning ?? null)
+      clearCourseWizardDraft()
       window.dispatchEvent(new CustomEvent('library-modules-changed'))
       if (opts.dispatchComplete) {
         window.dispatchEvent(
@@ -1107,11 +1157,12 @@ export function CourseCreationWizard({
 
     const ensured = await ensureNewHireProgram()
     if (!ensured.ok || !ensured.courseId) {
-      setBuilding(false)
-      setError(
+      const friendly =
         ensured.error ??
-          "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing.",
-      )
+        "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing."
+      setBuilding(false)
+      setError(friendly)
+      setFatalGenerationError(friendly)
       return
     }
 
@@ -1137,6 +1188,7 @@ export function CourseCreationWizard({
       if (st.error) {
         setBuilding(false)
         setError(st.error)
+        setFatalGenerationError(st.error)
         return
       }
       setBuildPct(st.percent)
@@ -1173,7 +1225,9 @@ export function CourseCreationWizard({
       }
       if (st.status === 'failed') {
         setBuilding(false)
-        setError(st.error ?? 'Lesson generation failed. Open the course to retry empty modules.')
+        const msg = st.error ?? 'Lesson generation failed. Open the course to retry empty modules.'
+        setError(msg)
+        setFatalGenerationError(msg)
         return
       }
       await new Promise((r) => setTimeout(r, 3000))
@@ -1700,6 +1754,7 @@ export function CourseCreationWizard({
                   key={f}
                   type="button"
                   onClick={() => toggleTopic(f)}
+                  aria-pressed
                   className="flex items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-[color:var(--bt)] px-3.5 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:opacity-80"
                 >
                   {f}
@@ -1984,7 +2039,7 @@ export function CourseCreationWizard({
             <button
               type="button"
               aria-label="Back to Library"
-              onClick={onClose}
+              onClick={handleClose}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
             >
               <ArrowLeft className="size-4" aria-hidden />
@@ -2001,7 +2056,7 @@ export function CourseCreationWizard({
           <button
             type="button"
             aria-label="Close"
-            onClick={onClose}
+            onClick={handleClose}
             className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
           >
             <X className="size-4" aria-hidden />
@@ -2037,7 +2092,7 @@ export function CourseCreationWizard({
           >
             <button
               type="button"
-              onClick={step === 0 ? onClose : () => setStep((s) => Math.max(0, s - 1) as WizardStep)}
+              onClick={step === 0 ? handleClose : () => setStep((s) => Math.max(0, s - 1) as WizardStep)}
               className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
             >
               <ArrowLeft className="size-4" aria-hidden />

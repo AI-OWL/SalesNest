@@ -37,7 +37,7 @@ export function resolveRepContext(
   return {
     userId: rep.user_id ?? row?.user_id ?? null,
     teamId: rep.team_id ?? row?.course_id ?? null,
-    email: row?.email ?? null,
+    email: rep.email ?? row?.email ?? null,
     displayName: rep.name,
   };
 }
@@ -57,6 +57,7 @@ export function enrichSkillRadarReps(
       ...rep,
       user_id: ctx.userId ?? rep.user_id,
       team_id: ctx.teamId ?? rep.team_id,
+      email: rep.email ?? ctx.email ?? undefined,
       observed_skill_score: observed,
     };
   });

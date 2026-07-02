@@ -24,6 +24,9 @@ import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
 import { SettingsTeamInvitesSection } from '@/components/settings/SettingsTeamInvitesSection';
+import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
+import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
+import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -1067,6 +1070,9 @@ function SettingsContent() {
     if (searchTab === 'audit') {
       router.replace('/settings?tab=profile', { scroll: false });
     }
+    if (searchTab === 'notifications') {
+      router.replace('/notifications', { scroll: false });
+    }
     if (searchTab === 'integrations') {
       router.replace(
         isSalesRep ? SALES_REP_CONNECTED_APPS_PATH : '/settings?tab=profile',
@@ -1107,6 +1113,9 @@ function SettingsContent() {
           </SectionLayout>
         );
       case 'help':          return <HelpCenterContent embedded />;
+      case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
+      case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
+      case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
       default:              return <ProfileSection {...sectionProps} />;
     }
   };

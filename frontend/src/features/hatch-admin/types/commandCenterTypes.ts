@@ -39,6 +39,8 @@ export type SkillRadarDimension = (typeof SKILL_RADAR_DIMENSIONS)[number];
 export type SkillRadarRepSeries = {
   name: string;
   initials: string;
+  /** Canonical contact email when known (Team roster / Hatch progress). */
+  email?: string | null;
   /** Stable profile id when merged from heatmap / enrollment. */
   user_id?: string;
   /** Hatch course cohort id for team filtering. */

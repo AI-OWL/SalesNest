@@ -78,6 +78,33 @@ const PROFILE_CACHE_MS = 30_000;
 let lastProfileFetchAt = 0;
 let profileFetchInFlight: Promise<void> | null = null;
 
+/**
+ * Single in-flight token refresh, shared across all callers.
+ *
+ * Supabase rotates the refresh token on every `refreshSession()`. If two API
+ * calls hit a 401 (or an expiring token) at the same time — common when a page
+ * loads many widgets at once — they must NOT both call `refreshSession()`, or the
+ * second call sends an already-rotated (stale) refresh token and fails with
+ * "Invalid Refresh Token". That failure previously triggered a full sign-out,
+ * dropping the user's session mid-use. Coalescing into one promise fixes that.
+ */
+let refreshTokenInFlight: Promise<string | null> | null = null;
+
+/** Read the current access token from state if it is still comfortably valid. */
+function currentValidAccessToken(session: Session | null): string | null {
+  const token = session?.access_token;
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp && payload.exp - Math.floor(Date.now() / 1000) > 60) {
+      return token;
+    }
+  } catch {
+    /* unparseable — treat as not usable without a refresh */
+  }
+  return null;
+}
+
 /** Public site URL baked in at build (GitHub: FRONTEND_PUBLIC_URL → SITE_URL + APP_URL). */
 function getConfiguredPublicSiteRaw(): string {
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() || '';
@@ -1069,14 +1096,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   forceRefreshToken: async () => {
     if (isLocalMode) return 'dev-token';
-    try {
-      const { data, error } = await supabase.auth.refreshSession();
-      if (error || !data.session) return null;
-      set({ session: data.session, user: data.session.user });
-      return data.session.access_token;
-    } catch {
-      return null;
-    }
+
+    // Coalesce concurrent refreshes so we only rotate the refresh token once.
+    if (refreshTokenInFlight) return refreshTokenInFlight;
+
+    refreshTokenInFlight = (async () => {
+      try {
+        const { data, error } = await supabase.auth.refreshSession();
+        if (!error && data.session) {
+          set({ session: data.session, user: data.session.user });
+          return data.session.access_token;
+        }
+
+        // Refresh failed. This is expected when a parallel call already rotated
+        // the refresh token — Supabase persists the new session, so re-read it
+        // before concluding the session is actually gone.
+        const { data: latest } = await supabase.auth.getSession();
+        if (latest.session) {
+          set({ session: latest.session, user: latest.session.user });
+          const stillValid = currentValidAccessToken(latest.session);
+          if (stillValid) return stillValid;
+        }
+
+        if (error) log.warn('force_refresh_token_failed', withError(error));
+        return null;
+      } catch (error) {
+        log.warn('force_refresh_token_exception', withError(error));
+        // Fall back to any still-valid session already in memory.
+        return currentValidAccessToken(get().session);
+      } finally {
+        refreshTokenInFlight = null;
+      }
+    })();
+
+    return refreshTokenInFlight;
   },
 
   getToken: async () => {

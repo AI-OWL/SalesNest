@@ -149,38 +149,44 @@ function buildActivityLog(
 }
 
 function buildMetrics(
+  integrations: Integration[],
   connections: CRMConnection[],
-  providers: CRMProviderInfo[],
 ): IntegrationsMetrics {
-  const active = connections.filter((c) => c.status === 'connected' || c.status === 'syncing')
-  const names = active.map((c) => {
-    const p = providers.find((x) => x.id === c.provider)
-    return p?.name ?? c.provider
-  })
-  const connectedName =
-    active.length === 0
-      ? 'None'
-      : active.length === 1
-        ? `${names[0]} — active`
-        : `${names[0]} +${active.length - 1}`
+  const healthy = integrations.filter((i) => i.status === 'connected')
+  const needsAttention = integrations.filter((i) => i.status === 'connected_warning')
+  const disconnected = integrations.filter((i) => i.status === 'disconnected')
 
-  const leadsMapped = active.reduce((s, c) => s + (c.last_sync_deals_count || 0), 0)
-  const dealCapable = active.filter((c) => c.provider === 'hubspot' || c.provider === 'salesforce')
+  const healthyNames = healthy.map((i) => i.name)
+  const connectedName =
+    healthy.length === 0
+      ? needsAttention.length > 0
+        ? `${needsAttention.length} need attention`
+        : 'None'
+      : healthy.length === 1
+        ? `${healthyNames[0]} — active`
+        : `${healthyNames[0]} +${healthy.length - 1}`
+
+  const activeConnections = connections.filter(
+    (c) => c.status === 'connected' || c.status === 'syncing',
+  )
+  const leadsMapped = activeConnections.reduce((s, c) => s + (c.last_sync_deals_count || 0), 0)
+  const dealCapable = activeConnections.filter(
+    (c) => c.provider === 'hubspot' || c.provider === 'salesforce',
+  )
   const hasConnectedNoDeals = dealCapable.some((c) => (c.last_sync_deals_count || 0) === 0)
   const leadsStatus: LeadsMetricStatus =
-    active.length === 0 ? 'empty' : hasConnectedNoDeals ? 'warning' : 'good'
+    healthy.length === 0 && needsAttention.length === 0
+      ? 'empty'
+      : hasConnectedNoDeals
+        ? 'warning'
+        : 'good'
 
-  const disconnected = providers.filter(
-    (p) =>
-      !connections.some(
-        (c) => c.provider === p.id && (c.status === 'connected' || c.status === 'syncing'),
-      ),
-  )
+  const pendingItems = [...needsAttention, ...disconnected]
   const pendingNames =
-    disconnected.length === 0
+    pendingItems.length === 0
       ? '—'
-      : disconnected
-          .map((p) => p.name)
+      : pendingItems
+          .map((i) => i.name)
           .slice(0, 3)
           .join(' · ')
 
@@ -191,11 +197,11 @@ function buildMetrics(
   }).length
 
   return {
-    connected: active.length,
+    connected: healthy.length,
     connectedName,
     leadsMapped,
     leadsStatus,
-    pendingSetup: disconnected.length,
+    pendingSetup: pendingItems.length,
     pendingNames,
     syncedToday,
   }
@@ -273,11 +279,11 @@ export interface BuildIntegrationsInput {
  */
 export function buildIntegrationsPageData(input: BuildIntegrationsInput): IntegrationsPageData {
   const { providers, connections, connectingId, syncingId } = input
-  const metrics = buildMetrics(connections, providers)
   const integrations = providers.map((p) => {
     const c = connections.find((x) => x.provider === p.id)
     return mapProviderToIntegration(p, c, { connectingId, syncingId })
   })
+  const metrics = buildMetrics(integrations, connections)
 
   return {
     metrics,

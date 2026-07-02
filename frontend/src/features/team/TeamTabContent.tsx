@@ -145,7 +145,7 @@ function RoleBadge({ role }: { role: string }) {
 type TeamTabContentProps = { onViewRankings?: (userId: string) => void }
 
 export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
-  const { profile, role: actorRole } = useAuthStore()
+  const { role: actorRole } = useAuthStore()
   const { toast, show: showToast }   = useToast()
   const { flaggedRepIds, flagRep }   = useRepFlags()
 

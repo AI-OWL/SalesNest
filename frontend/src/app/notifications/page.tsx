@@ -273,8 +273,16 @@ function NotificationsContent() {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     setUnreadCount(0);
     syncUnreadBadge(0);
-    await api.post('/api/notifications/read-all');
+    const { error } = await api.post('/api/notifications/read-all');
+    if (error) {
+      setNotifications(previous);
+      setUnreadCount(prevCount);
+      syncUnreadBadge(prevCount);
+      setFetchError(error);
+      return;
+    }
     requestNotificationsRefresh();
+    void fetchNotifications(apiFilter, page);
     setUndoToast({
       message: 'Marked all as read.',
       onUndo: () => {
@@ -358,7 +366,7 @@ function NotificationsContent() {
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-            {activeUnreadInView > 0 ? (
+            {unreadCount > 0 ? (
               <button
                 type="button"
                 className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)]"

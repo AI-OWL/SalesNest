@@ -1,4 +1,5 @@
 import { authFetch } from '@/lib/api/authFetch'
+import { dedupeAsync } from '@/lib/async/inFlightDedupe'
 
 export type NewHireContentStatus = {
   status: 'idle' | 'queued' | 'running' | 'complete' | 'failed'
@@ -35,20 +36,22 @@ export async function ensureNewHireProgram(): Promise<{
   contentQueued: boolean
   error: string | null
 }> {
-  const res = await authFetch<{
-    course_id?: string
-    content_generation_status?: string
-    modules_queued_for_generation?: number
-  }>('/api/hatch/admin/new-hire-program/ensure', { method: 'POST', timeoutMs: 120_000 })
-  const ok = !res.error && Boolean(res.data?.course_id)
-  return {
-    ok,
-    courseId: res.data?.course_id ?? null,
-    contentQueued:
-      (res.data?.modules_queued_for_generation ?? 0) > 0 ||
-      res.data?.content_generation_status === 'generating',
-    error: ok ? null : formatEnsureNewHireError(res.error),
-  }
+  return dedupeAsync('library:new-hire-program:ensure', async () => {
+    const res = await authFetch<{
+      course_id?: string
+      content_generation_status?: string
+      modules_queued_for_generation?: number
+    }>('/api/hatch/admin/new-hire-program/ensure', { method: 'POST', timeoutMs: 120_000 })
+    const ok = !res.error && Boolean(res.data?.course_id)
+    return {
+      ok,
+      courseId: res.data?.course_id ?? null,
+      contentQueued:
+        (res.data?.modules_queued_for_generation ?? 0) > 0 ||
+        res.data?.content_generation_status === 'generating',
+      error: ok ? null : formatEnsureNewHireError(res.error),
+    }
+  })
 }
 
 export async function pollNewHireContentStatus(): Promise<NewHireContentStatus> {

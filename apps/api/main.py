@@ -78,6 +78,8 @@ from app.features.webhooks import router as webhooks_router
 from app.features.workspace import routes as workspace_routes
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.voice.compat_router import router as voice_compat_router
+from app.voice.core.openai_client import get_async_openai_client
+from app.voice.core.vad_engine import preload_vad_model
 
 app = FastAPI(
     title="SalesNest API",
@@ -121,6 +123,22 @@ app.add_middleware(
 # Compress JSON responses larger than 1KB (outer middleware runs first on request)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(RequestTracingMiddleware)
+
+
+@app.on_event("startup")
+async def prewarm_voice_stack() -> None:
+    """
+    Warm critical voice dependencies on process start so the first live call
+    does not absorb model/client cold-start latency.
+    """
+    try:
+        await preload_vad_model()
+    except Exception as exc:
+        logger.warning("VAD preload skipped: %s", exc)
+    try:
+        get_async_openai_client()
+    except Exception as exc:
+        logger.warning("OpenAI async client preload skipped: %s", exc)
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:

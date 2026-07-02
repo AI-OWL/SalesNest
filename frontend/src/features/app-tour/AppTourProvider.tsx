@@ -34,6 +34,8 @@ export function AppTourProvider() {
     if (active || autoStartedRef.current) return;
     if (!authInitialized || !session || !user?.id || user.is_anonymous || !roleReady || !role) return;
     if (isExcludedPath(pathname)) return;
+    // Local dev: skip auto-start so reps can navigate immediately (tour still available from Settings → Help).
+    if (process.env.NODE_ENV === 'development') return;
 
     const kind = tourKindForRole(role);
     if (hasCompletedAppTour(user.id, kind)) return;

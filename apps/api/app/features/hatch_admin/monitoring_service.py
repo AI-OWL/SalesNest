@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
+from app.features.settings.profile_email import resolve_profile_email
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
@@ -86,6 +87,7 @@ def _append_rep_summary(
     profile: Profile,
     modules: list,
     all_progress: list,
+    resolved_email: Optional[str] = None,
 ) -> RepProgressSummary:
     progress_map = {str(p.module_id): p for p in all_progress}
     completed_count = sum(1 for p in all_progress if p.status == "completed")
@@ -119,7 +121,7 @@ def _append_rep_summary(
         user_id=enrollment.user_id,
         course_id=enrollment.course_id,
         full_name=profile.full_name if profile else None,
-        email=profile.email if profile else None,
+        email=resolved_email or (profile.email if profile else None),
         enrollment_status=enrollment.status,
         enrolled_at=enrollment.enrolled_at,
         completed_modules=completed_count,
@@ -137,6 +139,17 @@ class _OrgMonitoringBundle:
     profiles_by_user: dict[UUID, Profile]
     modules_by_course: dict[UUID, list[HatchModule]]
     progress_by_enrollment: dict[UUID, list[HatchModuleProgress]]
+    resolved_email_by_user: dict[UUID, str]
+
+
+def _bundle_profile_email(bundle: _OrgMonitoringBundle, profile: Optional[Profile]) -> Optional[str]:
+    if not profile:
+        return None
+    resolved = bundle.resolved_email_by_user.get(profile.id, "").strip()
+    if resolved:
+        return resolved
+    legacy = (profile.email or "").strip()
+    return legacy or None
 
 
 def _load_org_monitoring_bundle(db, organization_id: UUID) -> _OrgMonitoringBundle:
@@ -145,11 +158,14 @@ def _load_org_monitoring_bundle(db, organization_id: UUID) -> _OrgMonitoringBund
         db.query(HatchEnrollment).filter(HatchEnrollment.organization_id == organization_id).all()
     )
     if not enrollments:
-        return _OrgMonitoringBundle([], {}, {}, {})
+        return _OrgMonitoringBundle([], {}, {}, {}, {})
 
     user_ids = list({e.user_id for e in enrollments})
     profiles = db.query(Profile).filter(Profile.id.in_(user_ids)).all()
     profiles_by_user = {p.id: p for p in profiles}
+    resolved_email_by_user = {
+        profile.id: resolve_profile_email(db, profile) for profile in profiles
+    }
 
     course_ids = list({e.course_id for e in enrollments if e.course_id})
     modules_by_course: dict[UUID, list[HatchModule]] = defaultdict(list)
@@ -180,6 +196,7 @@ def _load_org_monitoring_bundle(db, organization_id: UUID) -> _OrgMonitoringBund
         profiles_by_user=profiles_by_user,
         modules_by_course=dict(modules_by_course),
         progress_by_enrollment=dict(progress_by_enrollment),
+        resolved_email_by_user=resolved_email_by_user,
     )
 
 
@@ -283,6 +300,26 @@ def _count_graduated_in_window(
     return count
 
 
+def _count_total_enrolled(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+) -> int:
+    """Total sales-rep enrollments in scope, matching Team/Analytics totals."""
+    return sum(1 for _enrollment, _profile in _iter_salesrep_enrollments(bundle, allowed_user_ids))
+
+
+def _count_total_graduated(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]],
+) -> int:
+    """Total graduated enrollments in scope, matching Team/Analytics totals."""
+    return sum(
+        1
+        for enrollment, _profile in _iter_salesrep_enrollments(bundle, allowed_user_ids)
+        if enrollment.status == "graduated"
+    )
+
+
 def _avg_completion_as_of(
     bundle: _OrgMonitoringBundle,
     allowed_user_ids: Optional[set[UUID]],
@@ -372,11 +409,10 @@ def _compute_workspace_kpis(
     prior = _prior_analytics_window(window)
     user_ids = _scoped_salesrep_user_ids(bundle, allowed_user_ids)
 
-    enrolled = _count_enrolled_in_window(bundle, allowed_user_ids, window)
-    enrolled_prior = _count_enrolled_in_window(bundle, allowed_user_ids, prior)
-
-    graduated = _count_graduated_in_window(bundle, allowed_user_ids, window)
-    graduated_prior = _count_graduated_in_window(bundle, allowed_user_ids, prior)
+    # Headline people-count KPIs should match the Team page. Sessions remain
+    # range-scoped below because the date toggles are intended to inspect activity.
+    enrolled = _count_total_enrolled(bundle, allowed_user_ids)
+    graduated = _count_total_graduated(bundle, allowed_user_ids)
 
     avg_completion = _avg_completion_as_of(bundle, allowed_user_ids, window.end)
     avg_completion_prior = _avg_completion_as_of(bundle, allowed_user_ids, prior.end)
@@ -388,13 +424,13 @@ def _compute_workspace_kpis(
 
     return WorkspaceKpiSnapshot(
         enrolled=enrolled,
-        enrolled_delta=_kpi_delta(enrolled, enrolled_prior),
+        enrolled_delta=None,
         avg_completion=avg_completion,
         avg_completion_delta=_kpi_delta(avg_completion, avg_completion_prior),
         sessions=sessions,
         sessions_delta=_kpi_delta(sessions, sessions_prior),
         graduated=graduated,
-        graduated_delta=_kpi_delta(graduated, graduated_prior),
+        graduated_delta=None,
     )
 
 
@@ -421,6 +457,7 @@ def _build_all_reps_from_bundle(
                 profile=profile,
                 modules=modules,
                 all_progress=all_progress,
+                resolved_email=_bundle_profile_email(bundle, profile),
             )
         )
 
@@ -472,7 +509,7 @@ def _build_team_analytics_from_bundle(
         total_assigned_modules += len(modules)
         prog_rows = bundle.progress_by_enrollment.get(enrollment.id, [])
         pmap = {str(p.module_id): p for p in prog_rows}
-        rep_name = profile.full_name or profile.email or "Rep"
+        rep_name = profile.full_name or _bundle_profile_email(bundle, profile) or "Rep"
 
         for m in modules:
             p = pmap.get(str(m.id))
@@ -972,7 +1009,7 @@ class HatchMonitoringService:
                     AnalyticsSearchableMember(
                         user_id=profile.id,
                         full_name=profile.full_name,
-                        email=profile.email,
+                        email=rep.email if rep and rep.email else _bundle_profile_email(bundle, profile),
                         progress_percent=rep.progress_percent if rep else 0.0,
                     )
                 )
@@ -994,6 +1031,7 @@ class HatchMonitoringService:
             bundle = _load_org_monitoring_bundle(db, organization_id)
             reps_resp = _build_all_reps_from_bundle(bundle, allowed)
             team = _build_team_analytics_from_bundle(bundle, reps_resp.reps, window, allowed)
+            kpis = _compute_workspace_kpis(db, bundle, window, allowed)
             return AnalyticsOverviewResponse(
                 reps=reps_resp.reps,
                 total_enrolled=reps_resp.total_enrolled,
@@ -1003,6 +1041,7 @@ class HatchMonitoringService:
                 score_distribution=team.score_distribution,
                 heatmap=team.heatmap,
                 modules_published=team.modules_published,
+                workspace_kpis=kpis,
                 range_days=window.days,
                 start_date=window.start.isoformat(),
                 end_date=window.end.isoformat(),
@@ -1087,11 +1126,12 @@ class HatchMonitoringService:
 
             total_modules = len(modules)
             progress_pct = (completed_count / total_modules * 100) if total_modules > 0 else 0
+            member_email = resolve_profile_email(db, profile) if profile else None
 
             detail = RepDetailedProgress(
                 user_id=enrollment.user_id,
                 full_name=profile.full_name if profile else None,
-                email=profile.email if profile else None,
+                email=member_email or (profile.email if profile else None),
                 enrollment_id=enrollment.id,
                 enrollment_status=enrollment.status,
                 enrolled_at=enrollment.enrolled_at,
@@ -1173,11 +1213,12 @@ class HatchMonitoringService:
 
             total_modules = len(modules)
             progress_pct = (completed_count / total_modules * 100) if total_modules > 0 else 0
+            member_email = resolve_profile_email(db, profile) if profile else None
 
             return RepDetailedProgress(
                 user_id=enrollment.user_id,
                 full_name=profile.full_name if profile else None,
-                email=profile.email if profile else None,
+                email=member_email or (profile.email if profile else None),
                 enrollment_id=enrollment.id,
                 enrollment_status=enrollment.status,
                 enrolled_at=enrollment.enrolled_at,

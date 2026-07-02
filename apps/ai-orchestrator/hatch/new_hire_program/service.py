@@ -4,6 +4,7 @@ Ensure every org has a DNA-backed new-hire course (Sales Ramp) and keep Module 1
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 from typing import Any, Dict, Optional
@@ -34,6 +35,7 @@ PROGRAM_TITLE_SUFFIX = "Sales Ramp"
 
 # In-process org → course content jobs (first-login / DNA sync)
 _NEW_HIRE_CONTENT_JOBS: Dict[str, Dict[str, Any]] = {}
+_ENSURE_LOCKS: Dict[str, asyncio.Lock] = {}
 
 
 def dna_content_fingerprint(organization_id: UUID) -> str:
@@ -140,6 +142,15 @@ async def run_new_hire_content_generation(
         job["error"] = str(e)[:500]
 
 
+def _ensure_lock_for(org_id: UUID) -> asyncio.Lock:
+    key = str(org_id)
+    lock = _ENSURE_LOCKS.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        _ENSURE_LOCKS[key] = lock
+    return lock
+
+
 async def ensure_new_hire_program(
     organization_id: UUID,
     user_id: UUID,
@@ -155,6 +166,30 @@ async def ensure_new_hire_program(
     Create or refresh the org new-hire course (13 modules). Regenerates DNA-backed
     modules when empty/stale or when explicit regenerate_* flags are set.
     """
+    async with _ensure_lock_for(organization_id):
+        return await _ensure_new_hire_program_locked(
+            organization_id,
+            user_id,
+            regenerate_module_one=regenerate_module_one,
+            regenerate_module_two=regenerate_module_two,
+            regenerate_module_three=regenerate_module_three,
+            regenerate_module_four=regenerate_module_four,
+            regenerate_all_dna_modules=regenerate_all_dna_modules,
+            background_content=background_content,
+        )
+
+
+async def _ensure_new_hire_program_locked(
+    organization_id: UUID,
+    user_id: UUID,
+    *,
+    regenerate_module_one: bool,
+    regenerate_module_two: bool,
+    regenerate_module_three: bool,
+    regenerate_module_four: bool,
+    regenerate_all_dna_modules: bool,
+    background_content: bool,
+) -> Dict[str, Any]:
     course_service = HatchCourseService()
     fingerprint = dna_content_fingerprint(organization_id)
 
@@ -185,9 +220,33 @@ async def ensure_new_hire_program(
     with get_db_session() as db:
         module_count = db.query(HatchModule).filter(HatchModule.course_id == course_id).count()
 
-    if module_count != len(NEW_HIRE_MODULE_SPECS):
-        scaffolding = await _build_full_scaffolding(organization_id)
-        course_service.create_modules_from_scaffolding(course_id, organization_id, scaffolding)
+    expected_modules = len(NEW_HIRE_MODULE_SPECS)
+    if module_count != expected_modules:
+        static_fallback = new_hire_static_course_template()
+        static_fallback["title"] = _course_title_from_dna(organization_id)
+        try:
+            scaffolding = await _build_full_scaffolding(organization_id)
+            if len(scaffolding.get("modules") or []) != expected_modules:
+                logger.warning(
+                    "plan_block_flows returned %s modules, using static Sales Ramp template",
+                    len(scaffolding.get("modules") or []),
+                )
+                scaffolding = static_fallback
+        except Exception as e:
+            logger.warning("plan_block_flows failed, using static Sales Ramp template: %s", e)
+            scaffolding = static_fallback
+        try:
+            course_service.create_modules_from_scaffolding(course_id, organization_id, scaffolding)
+        except ValueError as first_err:
+            if scaffolding is static_fallback:
+                raise
+            logger.warning(
+                "create_modules_from_scaffolding failed (%s), retrying static template",
+                first_err,
+            )
+            course_service.create_modules_from_scaffolding(
+                course_id, organization_id, static_fallback
+            )
 
     module_ids_by_title: Dict[str, UUID] = {}
     with get_db_session() as db:

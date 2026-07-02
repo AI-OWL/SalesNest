@@ -14,7 +14,7 @@ export default function ProfilePage() {
   if (!role) {
     return (
       <ProtectedRoute>
-        <AppShell>
+        <AppShell enterpriseFrame>
           <div className="flex min-h-[40vh] items-center justify-center bg-[color:var(--bg)] px-6">
             <RouteMorphLoading label="Loading profile" variant="embedded" />
           </div>

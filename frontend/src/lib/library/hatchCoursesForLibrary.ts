@@ -1,5 +1,6 @@
 import { authFetch } from '@/lib/api/authFetch'
 import { dedupeAsync } from '@/lib/async/inFlightDedupe'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
@@ -93,7 +94,7 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
         : null
     return {
       id: r.id,
-      title: (r.title || 'Untitled course').slice(0, 500),
+      title: formatLibraryCourseTitle((r.title || 'Untitled course').slice(0, 500)),
       description: (typeof r.description === 'string' ? r.description : '').slice(0, 2000),
       module_ids: ids,
       status: normalizeLibraryStatus(String(r.status || 'draft')),
@@ -167,17 +168,21 @@ function friendlyLibraryListError(status: number, raw: string | null): string {
  * Tries Next proxy `/api/library/courses` first, then direct `GET /api/hatch/courses/list`
  * (production fix when the frontend container has no `API_URL` for server-side proxy).
  */
-export async function fetchHatchCoursesForLibraryWithMeta(): Promise<FetchLibraryCoursesResult> {
+export async function fetchHatchCoursesForLibraryWithMeta(
+  opts?: { force?: boolean },
+): Promise<FetchLibraryCoursesResult> {
+  if (!opts?.force) {
+    const cached = peekLibraryCoursesListCache()
+    if (cached) return cached
+  }
+
   try {
     return await dedupeAsync(
     'library:courses:list',
     async () => {
       const fetchOpts = { timeoutMs: LIBRARY_API_TIMEOUT_MS }
-      const [proxied, direct] = await Promise.all([
-        authFetch<unknown>('/api/library/courses', fetchOpts),
-        authFetch<unknown>('/api/hatch/courses/list', fetchOpts),
-      ])
 
+      const proxied = await authFetch<unknown>('/api/library/courses', fetchOpts)
       if (!proxied.error && proxied.data != null) {
         const hit: FetchLibraryCoursesResult = {
           courses: hatchCourseListRowsToLibraryCourses(proxied.data),
@@ -188,6 +193,7 @@ export async function fetchHatchCoursesForLibraryWithMeta(): Promise<FetchLibrar
         return hit
       }
 
+      const direct = await authFetch<unknown>('/api/hatch/courses/list', fetchOpts)
       if (!direct.error && direct.data != null) {
         const hit: FetchLibraryCoursesResult = {
           courses: hatchCourseListRowsToLibraryCourses(direct.data),
@@ -275,7 +281,7 @@ export function hatchCourseDetailToTrainingModule(course: HatchCourseDetailWire)
   const minutes = Math.max(5, lessons.length * 5)
   return {
     id: course.id,
-    title: (course.title || 'Untitled course').slice(0, 500),
+    title: formatLibraryCourseTitle((course.title || 'Untitled course').slice(0, 500)),
     description: (course.description || '').slice(0, 2000),
     type_label: 'Hatch course',
     category: 'custom' as ModuleCategory,

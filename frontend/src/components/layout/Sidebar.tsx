@@ -2,11 +2,9 @@
 
 import { useState, useEffect, useMemo, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Bell,
-  Briefcase,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -49,6 +47,7 @@ import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
+import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -232,11 +231,13 @@ export function Sidebar() {
   }, [mobileOpen, isMobile]);
 
   useEffect(() => {
-    if (!isMobile || !mobileOpen) return;
-    const prev = document.body.style.overflow;
+    if (!isMobile || !mobileOpen) {
+      if (!isMobile) document.body.style.removeProperty('overflow');
+      return;
+    }
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.removeProperty('overflow');
     };
   }, [isMobile, mobileOpen]);
 
@@ -260,8 +261,6 @@ export function Sidebar() {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join('') || 'SN';
-
-  const router = useRouter();
 
   const companyDna = useHatchAdminStore((s) => s.companyDna);
   const [libraryCourseCount, setLibraryCourseCount] = useState(0);
@@ -402,7 +401,7 @@ export function Sidebar() {
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
+      { label: 'Integrations', href: '/settings/integrations', icon: Plug },
     )
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
@@ -629,38 +628,16 @@ export function Sidebar() {
         </div>
 
         <div className="sn-sidebar__user-footer">
-          <button
-            type="button"
-            className={cn(
-              'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border-0 bg-transparent p-0 text-left',
-              'cursor-pointer transition-opacity hover:opacity-80 sn-focus-ring',
-            )}
-            aria-label={`Open ${displayName}'s profile`}
-            title="Profile"
-            onClick={() => router.push('/profile')}
-          >
-            {showAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element -- auth provider URL
-              <img
-                src={avatarUrl}
-                alt=""
-                className="size-6 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
-                width={24}
-                height={24}
-                onError={() => setAvatarError(true)}
-              />
-            ) : (
-              <div className="sn-sidebar__avatar" aria-hidden>
-                {initials}
-              </div>
-            )}
-            <div className="sn-sidebar__user-text hide-on-collapse">
-              <p className="sn-sidebar__user-name">{displayName}</p>
-              <p className="sn-sidebar__user-role">
-                {role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
-              </p>
-            </div>
-          </button>
+          <SidebarProfileMenu
+            displayName={displayName}
+            roleLabel={role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
+            initials={initials}
+            avatarUrl={avatarUrl}
+            showAvatar={showAvatar}
+            collapsed={effectiveCollapsed}
+            isAdmin={role === 'admin'}
+            onAvatarError={() => setAvatarError(true)}
+          />
           <div className="sn-sidebar__footer-actions">
             <SidebarThemeToggle collapsed={effectiveCollapsed} />
             <button

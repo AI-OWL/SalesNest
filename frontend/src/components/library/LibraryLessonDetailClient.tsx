@@ -31,6 +31,11 @@ import {
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import {
+  LIBRARY_COURSE_EDITOR_LABEL,
+  LIBRARY_LESSON_EDITOR_OPEN_TITLE,
+  libraryLessonEditorOpenAriaLabel,
+} from '@/lib/library/libraryCourseDisplay'
+import {
   getCachedLibraryCourse,
   setCachedLibraryCourse,
   type CachedLibraryCoursePayload,
@@ -321,11 +326,11 @@ export function LibraryLessonDetailClient({
             {canManage ? (
               <Link
                 href={libraryModuleEditorHref(moduleId, courseId, lesson.id)}
-                title="Open this lesson in the Hatch editor to edit its content and blocks."
-                aria-label="Open in Hatch editor — edit this lesson's content and blocks"
+                title={LIBRARY_LESSON_EDITOR_OPEN_TITLE}
+                aria-label={libraryLessonEditorOpenAriaLabel()}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
               >
-                Open in Hatch editor
+                {LIBRARY_COURSE_EDITOR_LABEL}
                 <ExternalLink className="size-3.5 opacity-60" aria-hidden="true" />
               </Link>
             ) : null}
@@ -372,7 +377,7 @@ export function LibraryLessonDetailClient({
             <div className="mt-5 rounded-lg bg-[color:var(--at)]/20 px-4 py-3">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
                 This lesson has no generated body yet. Wait for Sales Ramp content generation on the course
-                page, or open <strong className="font-medium text-[color:var(--t1)]">Edit with Hatch</strong>{' '}
+                page, or open <strong className="font-medium text-[color:var(--t1)]">{LIBRARY_COURSE_EDITOR_LABEL}</strong>{' '}
                 to regenerate.
               </p>
             </div>

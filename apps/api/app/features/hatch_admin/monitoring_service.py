@@ -808,9 +808,7 @@ def _build_coaching_focus(
     if voice_pending > 0 and _end_of_module_voice_enabled(meta):
         bullets.append(
             ModuleCoachingBullet(
-                text=(
-                    f"{voice_pending} rep(s) still need to pass the end-of-module " "voice drill."
-                )
+                text=(f"{voice_pending} rep(s) still need to pass the end-of-module voice drill.")
             )
         )
     if not bullets:

@@ -130,10 +130,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
           maxWidth: 960,
           position: "relative",
           userSelect: "none",
-          padding: 28,
-          background: "var(--s1)",
-          border: "1px solid var(--line2)",
-          borderRadius: 18,
+          padding: "8px 0",
         }}
       >
         {/* canvas — bezier wire lines */}
@@ -148,7 +145,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
           }}
         />
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40, position: "relative", zIndex: 1, minWidth: 0 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, columnGap: 80, position: "relative", zIndex: 1, minWidth: 0 }}>
 
           {/* LEFT — signals */}
           <div style={{ minWidth: 0 }}>

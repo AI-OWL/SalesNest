@@ -31,7 +31,7 @@ export type ContentBlockType =
   | 'reflection' | 'debrief' | 'module_intro' | 'concept'
   | 'checkpoint' | 'good_bad' | 'roleplay'
   | 'activity_personality_jukebox' | 'activity_iceberg_dig'
-  | 'activity_push_or_pause' | 'activity_wire_tap' | 'activity_dressing_room'
+  | 'activity_push_or_pause' | 'activity_wire_tap' | 'activity_conversation_mix'
   | 'read_personality_types' | 'note_icp_verify' | 'note_personality_adapt';
 
 export interface CourseSummary {

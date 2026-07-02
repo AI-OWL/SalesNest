@@ -14,18 +14,16 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   complete: 'Complete',
   activity_so_what: 'So What',
   activity_pitch_judge: 'Pitch Judge',
-  activity_prospect_newspaper: 'Prospect Newspaper',
   activity_signal_decoder: 'Signal Decoder',
   activity_call_kill: 'Call Kill',
   activity_objection_autopsy: 'Objection Autopsy',
   activity_qualification_funnel: 'Qualification Funnel',
   activity_linkedin_autopsy: 'LinkedIn Autopsy',
-  activity_discovery_call_scanner: 'Discovery Call Scanner',
   activity_personality_jukebox: 'Personality Jukebox',
   activity_iceberg_dig: 'Iceberg Dig',
   activity_push_or_pause: 'Push or Pause',
   activity_wire_tap: 'Wire Tap',
-  activity_dressing_room: 'Dressing Room',
+  activity_conversation_mix: 'Conversation Mix',
   arena_intro: 'Arena Intro',
   situation_brief: 'Situation Brief',
   situation_brief_2: 'Situation Brief 2',
@@ -204,23 +202,6 @@ export function ContentBlockEditor({
     return mapped.length ? mapped : [{ text: '', isStrong: true }];
   });
 
-  // activity_prospect_newspaper
-  const [npHeadlinesText, setNpHeadlinesText] = useState(() => {
-    const headlines = getArray(blockContent as Record<string, unknown>, 'headlines')
-      .map((h) => (typeof h === 'string' ? h : ''))
-      .filter(Boolean);
-    return headlines.join('\n');
-  });
-  const [npInstruction, setNpInstruction] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'instruction'),
-  );
-  const [npAccountName, setNpAccountName] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'accountName'),
-  );
-  const [npAccountMeta, setNpAccountMeta] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'accountMeta'),
-  );
-
   // activity_call_kill
   const [callKillSuccessMessage, setCallKillSuccessMessage] = useState(() =>
     getString(blockContent as Record<string, unknown>, 'successMessage'),
@@ -307,26 +288,6 @@ export function ContentBlockEditor({
       : [{ displayName: '', painOrGoal: '', styleCue: '', personalStake: '', correctVerdict: 'qualify' as const }];
   });
 
-  // activity_discovery_call_scanner
-  const [dcTranscriptText, setDcTranscriptText] = useState(() => {
-    const transcript = getArray(blockContent as Record<string, unknown>, 'transcript')
-      .map((l) => (typeof l === 'string' ? l : ''))
-      .filter(Boolean);
-    return transcript.join('\n');
-  });
-  const [dcSignalIndicesText, setDcSignalIndicesText] = useState(() => {
-    const indices = getArray(blockContent as Record<string, unknown>, 'signalSentenceIndices')
-      .map((n) => (typeof n === 'number' ? n : -1))
-      .filter((n) => n >= 0);
-    return indices.join(', ');
-  });
-  const [dcInstruction, setDcInstruction] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'instruction'),
-  );
-  const [dcCallTitle, setDcCallTitle] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'callTitle'),
-  );
-
   // note_icp_verify
   type IcpFieldRow = { label: string; placeholder: string };
   const [icpPromptText, setIcpPromptText] = useState(() =>
@@ -362,11 +323,9 @@ export function ContentBlockEditor({
       blockType === 'activity_linkedin_autopsy' ||
       blockType === 'activity_so_what' ||
       blockType === 'activity_pitch_judge' ||
-      blockType === 'activity_prospect_newspaper' ||
       blockType === 'activity_call_kill' ||
       blockType === 'activity_objection_autopsy' ||
       blockType === 'activity_qualification_funnel' ||
-      blockType === 'activity_discovery_call_scanner' ||
       blockType === 'note_icp_verify' ||
       blockType === 'note_personality_adapt',
     [blockType]
@@ -454,18 +413,6 @@ export function ContentBlockEditor({
         ...content,
         pitches: cleaned.length ? cleaned : [{ text: '', isStrong: true }],
       };
-    } else if (blockType === 'activity_prospect_newspaper') {
-      const headlines = npHeadlinesText
-        .split('\n')
-        .map((h) => h.trim())
-        .filter(Boolean);
-      content = {
-        ...content,
-        headlines,
-        instruction: npInstruction || undefined,
-        accountName: npAccountName || undefined,
-        accountMeta: npAccountMeta || undefined,
-      };
     } else if (blockType === 'activity_call_kill') {
       content = {
         ...content,
@@ -504,22 +451,6 @@ export function ContentBlockEditor({
         instruction: qfInstruction || undefined,
         initialScore: qfInitialScore,
         prospects: prospects.length ? prospects : [],
-      };
-    } else if (blockType === 'activity_discovery_call_scanner') {
-      const transcript = dcTranscriptText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean);
-      const indices = dcSignalIndicesText
-        .split(',')
-        .map((s) => Number(s.trim()))
-        .filter((n) => Number.isFinite(n) && n >= 0);
-      content = {
-        ...content,
-        transcript,
-        signalSentenceIndices: indices,
-        instruction: dcInstruction || undefined,
-        callTitle: dcCallTitle || undefined,
       };
     } else if (blockType === 'note_icp_verify') {
       const fields = icpFields
@@ -1040,59 +971,6 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'activity_prospect_newspaper' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Headlines (one per line)
-                  </Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={4}
-                    value={npHeadlinesText}
-                    onChange={(e) => setNpHeadlinesText(e.target.value)}
-                    placeholder="Headline 1&#10;Headline 2&#10;Headline 3"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={2}
-                    value={npInstruction}
-                    onChange={(e) => setNpInstruction(e.target.value)}
-                    placeholder="What should the learner do in this exercise?"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Account name and meta (optional)
-                  </Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      className={inputClass}
-                      value={npAccountName}
-                      onChange={(e) => setNpAccountName(e.target.value)}
-                      placeholder="Account name"
-                    />
-                    <input
-                      className={inputClass}
-                      value={npAccountMeta}
-                      onChange={(e) => setNpAccountMeta(e.target.value)}
-                      placeholder="Account meta (e.g. ARR, region)"
-                    />
-                  </div>
-                </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
-              </div>
-            )}
-
             {blockType === 'activity_call_kill' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -1302,62 +1180,6 @@ export function ContentBlockEditor({
                   >
                     + Add prospect
                   </button>
-                </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
-              </div>
-            )}
-
-            {blockType === 'activity_discovery_call_scanner' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Transcript (one sentence per line)
-                  </Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={6}
-                    value={dcTranscriptText}
-                    onChange={(e) => setDcTranscriptText(e.target.value)}
-                    placeholder="Line 1&#10;Line 2&#10;Line 3"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>
-                      Signal sentence indices (comma-separated)
-                    </Label>
-                    <input
-                      className={inputClass}
-                      value={dcSignalIndicesText}
-                      onChange={(e) => setDcSignalIndicesText(e.target.value)}
-                      placeholder="e.g. 1, 3, 4"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Call title (optional)</Label>
-                    <input
-                      className={inputClass}
-                      value={dcCallTitle}
-                      onChange={(e) => setDcCallTitle(e.target.value)}
-                      placeholder="Discovery call with Acme"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={2}
-                    value={dcInstruction}
-                    onChange={(e) => setDcInstruction(e.target.value)}
-                    placeholder="Explain what signals the learner should highlight."
-                  />
                 </div>
                 <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
                   {saving ? (

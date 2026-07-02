@@ -2,16 +2,31 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, XCircle, Crosshair } from "lucide-react";
+import { CheckCircle2, XCircle, Crosshair, Linkedin } from "lucide-react";
 import type { LinkedInAutopsyScreen } from "../screenFlowTypes";
 
 const fontApp = "var(--font-app)";
+
+const SIGNAL_THEME = {
+  color: "var(--blue)",
+  border: "var(--bb)",
+  bg: "var(--bt)",
+  glow: "0 0 18px color-mix(in oklab, var(--blue) 22%, transparent)",
+} as const;
+
+const WRONG_THEME = {
+  color: "var(--a)",
+  border: "var(--ab)",
+  bg: "var(--at)",
+  glow: "0 0 14px color-mix(in oklab, var(--a) 18%, transparent)",
+} as const;
 
 export interface LinkedInAutopsyProps {
   screen: LinkedInAutopsyScreen;
   onComplete: () => void;
 }
 
+type ViewPhase = "brief" | "live";
 type TaggableItem = { sectionTitle?: string; line: string; globalIndex: number };
 
 function buildTaggableItems(
@@ -31,10 +46,10 @@ function buildTaggableItems(
   return items;
 }
 
-// ─── Signal progress tracker (sticky top bar) ─────────────────────────────────
 function SignalTracker({ found, total }: { found: number; total: number }) {
   const pct = total > 0 ? (found / total) * 100 : 0;
   const done = found === total && total > 0;
+
   return (
     <motion.div
       layout
@@ -42,23 +57,15 @@ function SignalTracker({ found, total }: { found: number; total: number }) {
         display: "flex",
         alignItems: "center",
         gap: 14,
-        padding: "10px 18px",
-        borderRadius: 14,
-        background: done
-          ? "hsl(var(--success) / 0.12)"
-          : "var(--s2)",
-        border: done
-          ? "1px solid hsl(var(--success) / 0.4)"
-          : "1px solid var(--line2)",
-        marginBottom: 16,
-        boxShadow: done ? "0 0 20px hsl(var(--success) / 0.12)" : "none",
-        transition: "background 0.3s, border 0.3s, box-shadow 0.3s",
+        padding: "10px 16px",
+        borderRadius: 12,
+        background: done ? SIGNAL_THEME.bg : "var(--s2)",
+        border: done ? `1px solid ${SIGNAL_THEME.border}` : "1px solid var(--line2)",
+        marginBottom: 14,
+        transition: "background 0.3s, border 0.3s",
       }}
     >
-      <Crosshair
-        size={16}
-        style={{ color: done ? "hsl(var(--success))" : "var(--blue)", flexShrink: 0 }}
-      />
+      <Crosshair size={16} style={{ color: SIGNAL_THEME.color, flexShrink: 0 }} />
       <div style={{ flex: 1 }}>
         <div
           style={{
@@ -69,11 +76,11 @@ function SignalTracker({ found, total }: { found: number; total: number }) {
             fontWeight: 700,
             letterSpacing: "0.08em",
             textTransform: "uppercase",
-            color: done ? "hsl(var(--success))" : "hsl(var(--muted-foreground))",
+            color: done ? SIGNAL_THEME.color : "hsl(var(--muted-foreground))",
             marginBottom: 5,
           }}
         >
-          <span>ICP Signals</span>
+          <span>ICP signals found</span>
           <span>{found} / {total}</span>
         </div>
         <div
@@ -90,12 +97,8 @@ function SignalTracker({ found, total }: { found: number; total: number }) {
             style={{
               height: "100%",
               borderRadius: 99,
-              background: done
-                ? "hsl(var(--success))"
-                : "var(--blue)",
-              boxShadow: done
-                ? "0 0 10px hsl(var(--success) / 0.6)"
-                : "0 0 8px color-mix(in oklab, var(--blue) 55%, transparent)",
+              background: SIGNAL_THEME.color,
+              boxShadow: "0 0 8px color-mix(in oklab, var(--blue) 55%, transparent)",
             }}
           />
         </div>
@@ -107,7 +110,7 @@ function SignalTracker({ found, total }: { found: number; total: number }) {
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 18 }}
           >
-            <CheckCircle2 size={20} style={{ color: "hsl(var(--success))" }} />
+            <CheckCircle2 size={20} style={{ color: SIGNAL_THEME.color }} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -115,7 +118,6 @@ function SignalTracker({ found, total }: { found: number; total: number }) {
   );
 }
 
-// ─── Signal row ───────────────────────────────────────────────────────────────
 function SignalRow({
   item,
   isSelected,
@@ -145,54 +147,45 @@ function SignalRow({
       style={{
         width: "100%",
         textAlign: "left",
-        padding: "14px 16px",
+        padding: "13px 14px",
         marginBottom: 8,
         borderRadius: 12,
         border: isWrong
-          ? "1.5px solid hsl(var(--destructive) / 0.5)"
+          ? `1.5px solid ${WRONG_THEME.border}`
           : isSelected
-          ? "1.5px solid hsl(var(--success) / 0.55)"
+          ? `1.5px solid ${SIGNAL_THEME.border}`
           : hover
-          ? "1.5px solid color-mix(in oklab, var(--blue) 45%, transparent)"
-          : "1.5px solid var(--line2)",
+          ? `1.5px solid color-mix(in oklab, var(--blue) 45%, transparent)`
+          : "1px solid var(--line2)",
         background: isWrong
-          ? "hsl(var(--destructive) / 0.07)"
+          ? WRONG_THEME.bg
           : isSelected
-          ? "hsl(var(--success) / 0.09)"
+          ? SIGNAL_THEME.bg
           : hover
-          ? "color-mix(in oklab, var(--blue) 6%, var(--s1))"
+          ? "color-mix(in oklab, var(--blue) 5%, var(--s1))"
           : "var(--s1)",
         cursor: isSelected ? "default" : "pointer",
         outline: "none",
         display: "flex",
         alignItems: "center",
-        justifyContent: "space-between",
         gap: 12,
-        boxShadow: isSelected
-          ? "0 0 18px hsl(var(--success) / 0.12), 0 2px 8px hsl(var(--foreground) / 0.04)"
-          : isWrong
-          ? "0 0 14px hsl(var(--destructive) / 0.1)"
-          : hover
-          ? "0 2px 12px color-mix(in oklab, var(--blue) 15%, transparent)"
-          : "0 1px 3px hsl(var(--foreground) / 0.04)",
+        boxShadow: isSelected ? SIGNAL_THEME.glow : isWrong ? WRONG_THEME.glow : "none",
         transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s",
       }}
     >
-      {/* Left accent bar */}
       <div
         style={{
           width: 3,
           alignSelf: "stretch",
           borderRadius: 99,
           background: isWrong
-            ? "hsl(var(--destructive) / 0.7)"
+            ? WRONG_THEME.color
             : isSelected
-            ? "hsl(var(--success))"
+            ? SIGNAL_THEME.color
             : hover
             ? "color-mix(in oklab, var(--blue) 55%, transparent)"
             : "transparent",
           flexShrink: 0,
-          transition: "background 0.15s",
           minHeight: 18,
         }}
       />
@@ -200,18 +193,15 @@ function SignalRow({
         style={{
           flex: 1,
           fontFamily: fontApp,
-          fontSize: "0.92rem",
+          fontSize: "0.9rem",
           lineHeight: 1.55,
-          color: isSelected
-            ? "hsl(var(--foreground))"
-            : "hsl(var(--foreground) / 0.88)",
+          color: "hsl(var(--foreground)/0.92)",
           fontWeight: isSelected ? 600 : 400,
         }}
       >
         {item.line}
       </span>
 
-      {/* Right badge */}
       <AnimatePresence mode="wait">
         {isSelected && (
           <motion.span
@@ -227,18 +217,18 @@ function SignalRow({
               gap: 5,
               padding: "4px 10px",
               borderRadius: 99,
-              background: "hsl(var(--success) / 0.15)",
-              border: "1px solid hsl(var(--success) / 0.45)",
+              background: SIGNAL_THEME.bg,
+              border: `1px solid ${SIGNAL_THEME.border}`,
               fontFamily: fontApp,
-              fontSize: "0.7rem",
+              fontSize: "0.68rem",
               fontWeight: 700,
-              color: "hsl(var(--success))",
+              color: SIGNAL_THEME.color,
               letterSpacing: "0.04em",
               whiteSpace: "nowrap",
             }}
           >
             <CheckCircle2 size={11} />
-            ICP Signal
+            ICP signal
           </motion.span>
         )}
         {isWrong && (
@@ -255,12 +245,12 @@ function SignalRow({
               gap: 5,
               padding: "4px 10px",
               borderRadius: 99,
-              background: "hsl(var(--destructive) / 0.12)",
-              border: "1px solid hsl(var(--destructive) / 0.4)",
+              background: WRONG_THEME.bg,
+              border: `1px solid ${WRONG_THEME.border}`,
               fontFamily: fontApp,
-              fontSize: "0.7rem",
+              fontSize: "0.68rem",
               fontWeight: 700,
-              color: "hsl(var(--destructive))",
+              color: WRONG_THEME.color,
               letterSpacing: "0.04em",
               whiteSpace: "nowrap",
             }}
@@ -269,31 +259,11 @@ function SignalRow({
             Not a signal
           </motion.span>
         )}
-        {!isSelected && !isWrong && hover && (
-          <motion.span
-            key="hint"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              flexShrink: 0,
-              fontFamily: fontApp,
-              fontSize: "0.68rem",
-              fontWeight: 600,
-              color: "color-mix(in oklab, var(--blue) 72%, transparent)",
-              letterSpacing: "0.06em",
-              whiteSpace: "nowrap",
-            }}
-          >
-            tap to mark
-          </motion.span>
-        )}
       </AnimatePresence>
     </motion.button>
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
 export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
   const {
     profileSections: rawProfileSections,
@@ -322,8 +292,10 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
   const signalSet = useMemo(() => new Set(signalIndices), [signalIndices]);
   const totalSignals = signalIndices.length;
 
+  const [viewPhase, setViewPhase] = useState<ViewPhase>("brief");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [wrongIndex, setWrongIndex] = useState<number | null>(null);
+  const [wrongHint, setWrongHint] = useState(false);
 
   const allSignalsFound =
     totalSignals > 0 &&
@@ -331,11 +303,18 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
     [...selected].every((i) => signalSet.has(i));
 
   useEffect(() => {
-    if (allSignalsFound) {
+    if (viewPhase === "live" && allSignalsFound) {
       const t = setTimeout(() => onComplete(), 800);
       return () => clearTimeout(t);
     }
-  }, [allSignalsFound, onComplete]);
+  }, [viewPhase, allSignalsFound, onComplete]);
+
+  function startReview() {
+    setViewPhase("live");
+    setSelected(new Set());
+    setWrongIndex(null);
+    setWrongHint(false);
+  }
 
   function handleClick(globalIndex: number) {
     if (selected.has(globalIndex)) return;
@@ -343,11 +322,286 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
       setSelected((prev) => new Set(prev).add(globalIndex));
     } else {
       setWrongIndex(globalIndex);
+      setWrongHint(true);
       setTimeout(() => setWrongIndex(null), 700);
+      setTimeout(() => setWrongHint(false), 2200);
     }
   }
 
+  const howItWorks = [
+    {
+      title: "Review the profile",
+      detail: "Read each section of the LinkedIn profile carefully.",
+    },
+    {
+      title: "Mark ICP signals",
+      detail: "Tap lines that reveal fit — pain, urgency, or buying context.",
+    },
+    {
+      title: "Find them all",
+      detail: "Highlight every signal to complete the exercise.",
+    },
+  ];
+
   const initial = profileName ? profileName.trim().charAt(0).toUpperCase() : "?";
+
+  if (profileSections.length === 0) {
+    return (
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <p style={{ fontFamily: fontApp, color: "hsl(var(--muted-foreground))" }}>No profile configured.</p>
+      </div>
+    );
+  }
+
+  if (viewPhase === "brief") {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        style={{
+          flex: 1,
+          padding: "28px 20px 100px",
+          maxWidth: 520,
+          margin: "0 auto",
+          width: "100%",
+        }}
+      >
+        <div
+          style={{
+            padding: "24px 22px",
+            borderRadius: 16,
+            background: "var(--s1)",
+            marginBottom: 16,
+            boxShadow: "0 16px 40px hsl(var(--foreground)/0.06)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 18 }}>
+            <div
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                background: "var(--bt)",
+                border: "1px solid var(--bb)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <Linkedin size={20} style={{ color: "var(--blue)" }} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <p
+                style={{
+                  margin: "0 0 6px",
+                  fontFamily: fontApp,
+                  fontSize: "0.58rem",
+                  fontWeight: 800,
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  color: "var(--blue)",
+                }}
+              >
+                Profile analysis
+              </p>
+              <h2
+                style={{
+                  margin: 0,
+                  fontFamily: fontApp,
+                  fontWeight: 800,
+                  fontSize: "1.35rem",
+                  lineHeight: 1.25,
+                  color: "hsl(var(--foreground))",
+                }}
+              >
+                ICP Signal Finder
+              </h2>
+            </div>
+          </div>
+
+          <div
+            style={{
+              padding: "14px 16px",
+              borderRadius: 12,
+              background: "var(--s2)",
+              border: "1px solid var(--line2)",
+              marginBottom: 20,
+            }}
+          >
+            <p
+              style={{
+                margin: "0 0 8px",
+                fontFamily: fontApp,
+                fontSize: "0.94rem",
+                fontWeight: 600,
+                color: "hsl(var(--foreground))",
+                lineHeight: 1.55,
+              }}
+            >
+              {instruction ??
+                "Review this LinkedIn profile and identify lines that reveal ICP fit."}
+            </p>
+            <p
+              style={{
+                margin: 0,
+                fontFamily: fontApp,
+                fontSize: "0.86rem",
+                color: "hsl(var(--muted-foreground))",
+                lineHeight: 1.6,
+              }}
+            >
+              Look for pain, urgency, role context, or buying signals — not generic filler.
+            </p>
+          </div>
+
+          {(profileName || profileHeadline) && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                padding: "12px 14px",
+                borderRadius: 12,
+                background: "var(--s2)",
+                border: "1px solid var(--line2)",
+                marginBottom: 20,
+              }}
+            >
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  background: SIGNAL_THEME.bg,
+                  border: `1px solid ${SIGNAL_THEME.border}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontFamily: fontApp,
+                  fontWeight: 800,
+                  fontSize: "1rem",
+                  color: SIGNAL_THEME.color,
+                  flexShrink: 0,
+                }}
+              >
+                {initial}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                {profileName && (
+                  <div style={{ fontFamily: fontApp, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--foreground))" }}>
+                    {profileName}
+                  </div>
+                )}
+                {profileHeadline && (
+                  <div style={{ fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))", marginTop: 2 }}>
+                    {profileHeadline}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div
+            style={{
+              fontFamily: fontApp,
+              fontSize: "0.65rem",
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "hsl(var(--muted-foreground))",
+              marginBottom: 10,
+              fontWeight: 700,
+            }}
+          >
+            Your task
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {howItWorks.map((step, i) => (
+              <div
+                key={i}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "12px 14px",
+                  borderRadius: 10,
+                  background: "var(--s1)",
+                  border: "1px solid var(--line2)",
+                }}
+              >
+                <span
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    background: "var(--bt)",
+                    border: "1px solid var(--bb)",
+                    color: "var(--blue)",
+                    fontFamily: fontApp,
+                    fontSize: "0.68rem",
+                    fontWeight: 800,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    marginTop: 1,
+                  }}
+                >
+                  {i + 1}
+                </span>
+                <div>
+                  <div
+                    style={{
+                      fontFamily: fontApp,
+                      fontSize: "0.88rem",
+                      fontWeight: 700,
+                      color: "hsl(var(--foreground))",
+                      lineHeight: 1.4,
+                      marginBottom: 2,
+                    }}
+                  >
+                    {step.title}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: fontApp,
+                      fontSize: "0.82rem",
+                      color: "hsl(var(--muted-foreground))",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {step.detail}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <motion.button
+          type="button"
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={startReview}
+          style={{
+            width: "100%",
+            padding: "16px",
+            borderRadius: 12,
+            border: "none",
+            cursor: "pointer",
+            fontFamily: fontApp,
+            fontWeight: 700,
+            fontSize: "0.9rem",
+            background: "var(--blue)",
+            color: "white",
+            boxShadow: "0 10px 32px color-mix(in oklab, var(--blue) 35%, transparent)",
+          }}
+        >
+          Open profile
+        </motion.button>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
@@ -364,73 +618,69 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
       }}
     >
       <div style={{ width: "100%", maxWidth: 580 }}>
+        <AnimatePresence>
+          {wrongHint && !allSignalsFound && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              style={{
+                padding: "10px 14px",
+                borderRadius: 10,
+                background: WRONG_THEME.bg,
+                border: `1px solid ${WRONG_THEME.border}`,
+                fontFamily: fontApp,
+                fontSize: "0.82rem",
+                fontWeight: 600,
+                color: WRONG_THEME.color,
+                textAlign: "center",
+                marginBottom: 12,
+              }}
+            >
+              Not a signal — keep reviewing the profile.
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        {/* Instruction pill */}
-        <div
-          style={{
-            fontFamily: fontApp,
-            fontSize: "0.84rem",
-            color: "hsl(var(--foreground) / 0.75)",
-            lineHeight: 1.5,
-            marginBottom: 14,
-            textAlign: "center",
-            padding: "11px 20px",
-            background: "var(--s2)",
-            borderRadius: 12,
-            border: "1px solid var(--line2)",
-          }}
-        >
-          {instruction ?? "Highlight the ICP signals in this LinkedIn profile. Click a line to mark it."}
-        </div>
-
-        {/* Signal progress tracker */}
         <SignalTracker found={selected.size} total={totalSignals} />
 
-        {/* Profile card */}
         <div
           style={{
             background: "var(--s1)",
-            border: "1px solid var(--line2)",
-            borderRadius: 20,
+            borderRadius: 16,
             overflow: "hidden",
-            boxShadow:
-              "0 12px 48px hsl(var(--foreground) / 0.1), 0 4px 16px hsl(var(--foreground) / 0.06)",
+            boxShadow: "0 12px 40px hsl(var(--foreground)/0.08)",
           }}
         >
-          {/* Profile info */}
-          <div style={{ padding: "20px 28px 24px", marginTop: 0 }}>
-            {/* Avatar */}
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 220, damping: 18, delay: 0.1 }}
+          <div style={{ padding: "20px 24px 22px" }}>
+            <div
               style={{
-                width: 84,
-                height: 84,
+                width: 72,
+                height: 72,
                 borderRadius: "50%",
-                background: "linear-gradient(145deg, color-mix(in oklab, var(--blue) 28%, var(--s1)), color-mix(in oklab, var(--blue) 12%, var(--s1)))",
-                border: "4px solid var(--s1)",
-                marginBottom: 14,
+                background: SIGNAL_THEME.bg,
+                border: `3px solid var(--s1)`,
+                outline: `2px solid ${SIGNAL_THEME.border}`,
+                marginBottom: 12,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontFamily: fontApp,
                 fontWeight: 800,
-                fontSize: "1.9rem",
-                color: "var(--blue)",
-                boxShadow:
-                  "0 0 0 2px color-mix(in oklab, var(--blue) 28%, transparent), 0 8px 24px hsl(var(--foreground) / 0.15)",
+                fontSize: "1.6rem",
+                color: SIGNAL_THEME.color,
+                boxShadow: "0 8px 24px hsl(var(--foreground)/0.1)",
               }}
             >
               {initial}
-            </motion.div>
+            </div>
 
             {profileName && (
               <div
                 style={{
                   fontFamily: fontApp,
                   fontWeight: 800,
-                  fontSize: "1.45rem",
+                  fontSize: "1.3rem",
                   letterSpacing: "-0.02em",
                   color: "hsl(var(--foreground))",
                   lineHeight: 1.2,
@@ -443,56 +693,25 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
               <div
                 style={{
                   fontFamily: fontApp,
-                  fontSize: "0.9rem",
+                  fontSize: "0.88rem",
                   color: "hsl(var(--muted-foreground))",
-                  marginTop: 5,
+                  marginTop: 4,
                   lineHeight: 1.45,
                 }}
               >
                 {profileHeadline}
               </div>
             )}
-            <div
-              style={{
-                marginTop: 12,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "5px 13px",
-                borderRadius: 20,
-                background: "color-mix(in oklab, var(--blue) 8%, var(--s1))",
-                border: "1px solid color-mix(in oklab, var(--blue) 22%, transparent)",
-                fontSize: "0.78rem",
-                fontFamily: fontApp,
-                color: "hsl(var(--foreground) / 0.85)",
-                fontWeight: 600,
-              }}
-            >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  background: "var(--blue)",
-                  display: "inline-block",
-                  boxShadow: "0 0 6px color-mix(in oklab, var(--blue) 60%, transparent)",
-                }}
-              />
-              500+ connections
-            </div>
           </div>
 
-          {/* Divider */}
-          <div style={{ height: 1, background: "var(--line2)", margin: "0 28px" }} />
+          <div style={{ height: 1, background: "var(--line2)", margin: "0 24px" }} />
 
-          {/* Sections */}
-          <div style={{ padding: "16px 20px 28px" }}>
+          <div style={{ padding: "16px 18px 24px" }}>
             {items.map((item, i) => {
               const isSelected = selected.has(item.globalIndex);
               const isWrong = wrongIndex === item.globalIndex;
               const prev = items[i - 1];
-              const showSectionTitle =
-                !prev || prev.sectionTitle !== item.sectionTitle;
+              const showSectionTitle = !prev || prev.sectionTitle !== item.sectionTitle;
 
               return (
                 <div key={item.globalIndex}>
@@ -502,38 +721,31 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                         display: "flex",
                         alignItems: "center",
                         gap: 10,
-                        marginTop: i > 0 ? 26 : 8,
-                        marginBottom: 12,
+                        marginTop: i > 0 ? 22 : 6,
+                        marginBottom: 10,
                       }}
                     >
                       <div
                         style={{
                           width: 3,
-                          height: 16,
+                          height: 14,
                           borderRadius: 2,
-                          background: "var(--blue)",
-                          boxShadow: "0 0 6px color-mix(in oklab, var(--blue) 55%, transparent)",
+                          background: SIGNAL_THEME.color,
                         }}
                       />
                       <span
                         style={{
                           fontFamily: fontApp,
                           fontWeight: 700,
-                          fontSize: "0.68rem",
-                          letterSpacing: "0.14em",
-                          color: "color-mix(in oklab, var(--blue) 80%, white)",
+                          fontSize: "0.65rem",
+                          letterSpacing: "0.12em",
+                          color: "hsl(var(--muted-foreground))",
                           textTransform: "uppercase",
                         }}
                       >
                         {item.sectionTitle}
                       </span>
-                      <div
-                        style={{
-                          flex: 1,
-                          height: 1,
-                          background: "var(--line2)",
-                        }}
-                      />
+                      <div style={{ flex: 1, height: 1, background: "var(--line2)" }} />
                     </div>
                   )}
                   <SignalRow

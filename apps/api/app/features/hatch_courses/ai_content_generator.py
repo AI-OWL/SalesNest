@@ -723,7 +723,7 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                 {"id": "s2", "t": 12, "label": "Price without value (red flag)"},
             ],
         },
-        "activity_dressing_room": {
+        "activity_conversation_mix": {
             "rounds": [
                 {
                     "personality": "analytical",

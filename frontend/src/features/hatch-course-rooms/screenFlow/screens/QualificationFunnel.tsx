@@ -14,6 +14,21 @@ export interface QualificationFunnelProps {
 
 const fontApp = "var(--font-app)";
 
+/** Qualify = theme blue; Disqualify = theme amber — matches Pitch Judge. */
+const QUALIFY_THEME = {
+  color: "var(--blue)",
+  border: "var(--bb)",
+  bg: "var(--bt)",
+  hoverGlow: "0 0 20px color-mix(in oklab, var(--blue) 30%, transparent)",
+} as const;
+
+const DISQUALIFY_THEME = {
+  color: "var(--a)",
+  border: "var(--ab)",
+  bg: "var(--at)",
+  hoverGlow: "0 0 20px color-mix(in oklab, var(--a) 28%, transparent)",
+} as const;
+
 const INITIAL_SCORE = 100;
 const SCORE_CORRECT = 10;
 const SCORE_WRONG = -15;
@@ -60,35 +75,23 @@ function FlowingArrows() {
   return (
     <div
       style={{
-        position: "absolute",
-        top: 0,
-        left: "50%",
-        transform: "translateX(-50%)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         gap: 2,
-        paddingTop: 6,
+        paddingBottom: 8,
       }}
     >
-      <div
-        style={{
-          fontFamily: fontApp,
-          fontSize: "0.62rem",
-          color: "var(--blue)",
-          letterSpacing: "0.14em",
-          fontWeight: 700,
-          marginBottom: 2,
-        }}
-      >
-        LEADS
-      </div>
       {[0, 1, 2].map((i) => (
         <motion.div
           key={i}
-          animate={{ opacity: [0.2, 0.9, 0.2], y: [0, 4, 0] }}
+          animate={{ opacity: [0.25, 0.85, 0.25], y: [0, 4, 0] }}
           transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.28, ease: "easeInOut" }}
-          style={{ color: "color-mix(in oklab, var(--blue) 80%, transparent)", fontSize: "0.75rem", lineHeight: 1 }}
+          style={{
+            color: "hsl(var(--muted-foreground))",
+            fontSize: "0.8rem",
+            lineHeight: 1,
+          }}
         >
           ↓
         </motion.div>
@@ -485,8 +488,6 @@ color: "hsl(var(--warning))",
               display: "flex",
               flexDirection: "column",
               gap: 16,
-              position: "relative",
-              minHeight: 540,
             }}
           >
             {/* Pipeline bar + progress dots row */}
@@ -499,65 +500,37 @@ color: "hsl(var(--warning))",
               <ProgressDots total={prospects.length} current={idx} />
             </div>
 
-            {/* Drop channel */}
+            {/* Arrows + prospect card */}
             <div
-              aria-hidden
               style={{
-                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 4,
                 minHeight: 420,
-                position: "relative",
-                borderRadius: 18,
-                border: "2px dashed var(--line2)",
-                background:
-                  "linear-gradient(180deg, hsl(var(--muted) / 0.18) 0%, color-mix(in oklab, var(--blue) 7%, transparent) 50%, hsl(var(--muted) / 0.12) 100%)",
-                overflow: "hidden",
+                justifyContent: "center",
               }}
             >
               <FlowingArrows />
 
-              {/* Subtle vertical guide line */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: 52,
-                  bottom: 0,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  width: 1,
-                  background:
-                    "linear-gradient(180deg, color-mix(in oklab, var(--blue) 16%, transparent) 0%, color-mix(in oklab, var(--blue) 8%, transparent) 100%)",
-                  pointerEvents: "none",
-                }}
-              />
-
-              {/* Card drop zone */}
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+              <div style={{ width: "100%", maxWidth: 760 }}>
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={idx}
-                    initial={{ y: -480, opacity: 0, scale: 0.88, rotate: -3 }}
-                    animate={{ y: 0, opacity: 1, scale: 1, rotate: 0 }}
+                    initial={{ y: -36, opacity: 0, scale: 0.96 }}
+                    animate={{ y: 0, opacity: 1, scale: 1 }}
                     exit={{
-                      y: 260,
+                      y: 24,
                       opacity: 0,
-                      scale: 0.9,
-                      transition: { duration: 0.32, ease: "easeIn" },
+                      scale: 0.98,
+                      transition: { duration: 0.28, ease: "easeIn" },
                     }}
                     transition={{
                       type: "spring",
-                      stiffness: 90,
-                      damping: 16,
-                      mass: 0.9,
+                      stiffness: 120,
+                      damping: 18,
+                      mass: 0.85,
                     }}
-                    style={{ width: "100%", maxWidth: 760 }}
                   >
                     <motion.div animate={cardControls}>
                       <ProspectCard
@@ -597,8 +570,45 @@ function ProspectCard({
   disabled: boolean;
 }) {
   const showFeedback = verdict !== null && correct !== null;
-  const [hoverQ, setHoverQ] = useState(false);
-  const [hoverD, setHoverD] = useState(false);
+
+  function verdictButtonStyle(theme: typeof QUALIFY_THEME, disabled: boolean): React.CSSProperties {
+    return {
+      flex: 1,
+      padding: "13px 14px",
+      border: `1px solid ${disabled ? "var(--line2)" : theme.border}`,
+      background: disabled ? "hsl(var(--muted))" : "var(--s1)",
+      color: disabled ? "hsl(var(--muted-foreground))" : theme.color,
+      borderRadius: 11,
+      fontFamily: fontApp,
+      fontWeight: 800,
+      fontSize: "0.84rem",
+      letterSpacing: "0.06em",
+      textTransform: "uppercase",
+      cursor: disabled ? "not-allowed" : "pointer",
+      opacity: disabled ? 0.55 : 1,
+      outline: "none",
+      transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s",
+    };
+  }
+
+  function handleVerdictHover(
+    e: React.MouseEvent<HTMLButtonElement>,
+    theme: typeof QUALIFY_THEME,
+    active: boolean
+  ) {
+    const btn = e.currentTarget;
+    if (active) {
+      btn.style.background = theme.bg;
+      btn.style.borderColor = theme.color;
+      btn.style.boxShadow = theme.hoverGlow;
+      btn.style.transform = "translateY(-1px)";
+    } else {
+      btn.style.background = "var(--s1)";
+      btn.style.borderColor = theme.border;
+      btn.style.boxShadow = "none";
+      btn.style.transform = "none";
+    }
+  }
 
   return (
     <div
@@ -681,74 +691,18 @@ function ProspectCard({
           <button
             onClick={onDisqualify}
             disabled={disabled}
-            onMouseEnter={() => setHoverD(true)}
-            onMouseLeave={() => setHoverD(false)}
-            style={{
-              flex: 1,
-              padding: "13px 14px",
-              border: `1.5px solid ${
-                disabled
-                  ? "var(--line2)"
-                  : hoverD
-                  ? "hsl(var(--destructive) / 0.8)"
-                  : "hsl(var(--destructive) / 0.45)"
-              }`,
-              background: disabled
-                ? "hsl(var(--muted))"
-                : hoverD
-                ? "hsl(var(--destructive) / 0.22)"
-                : "hsl(var(--destructive) / 0.1)",
-              color: disabled ? "hsl(var(--muted-foreground))" : "hsl(var(--destructive))",
-              borderRadius: 11,
-              fontFamily: fontApp,
-              fontWeight: 800,
-              fontSize: "0.84rem",
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              cursor: disabled ? "not-allowed" : "pointer",
-              opacity: disabled ? 0.55 : 1,
-              outline: "none",
-              boxShadow: hoverD && !disabled ? "0 0 14px hsl(var(--destructive) / 0.2)" : "none",
-              transform: hoverD && !disabled ? "translateY(-1px)" : "none",
-              transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s",
-            }}
+            style={verdictButtonStyle(DISQUALIFY_THEME, disabled)}
+            onMouseEnter={(e) => !disabled && handleVerdictHover(e, DISQUALIFY_THEME, true)}
+            onMouseLeave={(e) => handleVerdictHover(e, DISQUALIFY_THEME, false)}
           >
             ✕ Disqualify
           </button>
           <button
             onClick={onQualify}
             disabled={disabled}
-            onMouseEnter={() => setHoverQ(true)}
-            onMouseLeave={() => setHoverQ(false)}
-            style={{
-              flex: 1,
-              padding: "13px 14px",
-              border: `1.5px solid ${
-                disabled
-                  ? "var(--line2)"
-                  : hoverQ
-                  ? "hsl(var(--success) / 0.8)"
-                  : "hsl(var(--success) / 0.45)"
-              }`,
-              background: disabled
-                ? "hsl(var(--muted))"
-                : hoverQ
-                ? "hsl(var(--success) / 0.22)"
-                : "hsl(var(--success) / 0.12)",
-              color: disabled ? "hsl(var(--muted-foreground))" : "hsl(var(--success))",
-              borderRadius: 11,
-              fontFamily: fontApp,
-              fontWeight: 800,
-              fontSize: "0.84rem",
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              cursor: disabled ? "not-allowed" : "pointer",
-              opacity: disabled ? 0.55 : 1,
-              outline: "none",
-              boxShadow: hoverQ && !disabled ? "0 0 14px hsl(var(--success) / 0.22)" : "none",
-              transform: hoverQ && !disabled ? "translateY(-1px)" : "none",
-              transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s",
-            }}
+            style={verdictButtonStyle(QUALIFY_THEME, disabled)}
+            onMouseEnter={(e) => !disabled && handleVerdictHover(e, QUALIFY_THEME, true)}
+            onMouseLeave={(e) => handleVerdictHover(e, QUALIFY_THEME, false)}
           >
             ✓ Qualify
           </button>

@@ -6,21 +6,20 @@ import type { SoWhatScreen } from "../screenFlowTypes";
 
 const fontApp = "var(--font-app)";
 
-/** Typing indicator (bouncing dots) when assistant is "asking". */
+/** Typing indicator when coach is "thinking". */
 function TypingDots() {
   return (
-    <div style={{ display: "flex", gap: 5, alignItems: "center", padding: "6px 0" }}>
+    <div style={{ display: "flex", gap: 5, alignItems: "center", padding: "8px 0 4px" }}>
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
-          animate={{ y: [0, -6, 0], opacity: [0.6, 1, 0.6] }}
+          animate={{ y: [0, -5, 0], opacity: [0.45, 1, 0.45] }}
           transition={{ duration: 0.55, repeat: Infinity, delay: i * 0.14 }}
           style={{
-            width: 7,
-            height: 7,
+            width: 6,
+            height: 6,
             borderRadius: "50%",
-            background: "var(--blue)",
-            boxShadow: "0 1px 2px color-mix(in oklab, var(--blue) 40%, transparent)",
+            background: "hsl(var(--muted-foreground) / 0.55)",
           }}
         />
       ))}
@@ -254,7 +253,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
           </div>
         )}
 
-        {/* Chat: coach bubbles + user bubbles (ref: target icon, COACH · LEVEL N, pill, question; user = red border) */}
+        {/* Chat: coach bubbles + user bubbles */}
         <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", gap: 20, marginTop: 24 }}>
           <AnimatePresence>
             {phase === "so_what" && (
@@ -272,18 +271,27 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                   if (!show) return null;
                   return (
                     <div key={i} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                      <ChatRow align="left">
+                      <ChatRow align="left" wide>
                         {isTyping ? (
                           <SoWhatCoachBubble level={i + 1} pill={LADDER_LEVELS[i].pill} typing />
                         ) : (
-                          <>
+                          <div style={{ width: "100%" }}>
                             <SoWhatCoachBubble
                               level={i + 1}
                               pill={LADDER_LEVELS[i].pill}
                               text={prompts[i]}
                               replySlot={
                                 isCurrent && !answered ? (
-                                  <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "center" }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: 10,
+                                      marginTop: 16,
+                                      paddingTop: 16,
+                                      borderTop: "1px solid var(--line2)",
+                                      alignItems: "center",
+                                    }}
+                                  >
                                     <input
                                       autoFocus
                                       type="text"
@@ -297,7 +305,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                                       style={{
                                         flex: 1,
                                         minWidth: 0,
-                                        background: "var(--s1)",
+                                        background: "var(--s2)",
                                         border: "1px solid var(--line2)",
                                         borderRadius: 10,
                                         padding: "12px 16px",
@@ -332,9 +340,18 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                               }
                             />
                             {isCurrent && !answered && replyHint && (
-                              <p style={{ marginTop: 8, fontFamily: fontApp, fontSize: "0.78rem", color: "hsl(var(--warning))" }}>{replyHint}</p>
+                              <p
+                                style={{
+                                  marginTop: 8,
+                                  fontFamily: fontApp,
+                                  fontSize: "0.78rem",
+                                  color: "hsl(var(--warning))",
+                                }}
+                              >
+                                {replyHint}
+                              </p>
                             )}
-                          </>
+                          </div>
                         )}
                       </ChatRow>
                       {answered && (
@@ -368,8 +385,13 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                         </span>
                       </motion.div>
                     </ChatRow>
-                    <ChatRow align="left">
-                      <SoWhatCoachBubble level={3} pill="CORE" text="That's it. This is what your buyer actually cares about. Lead with this on every call." final />
+                    <ChatRow align="left" wide>
+                      <SoWhatCoachBubble
+                        level={3}
+                        pill="CORE"
+                        text="That's it. This is what your buyer actually cares about. Lead with this on every call."
+                        final
+                      />
                     </ChatRow>
                   </>
                 )}
@@ -385,9 +407,11 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
 function ChatRow({
   align,
   children,
+  wide,
 }: {
   align: "left" | "right" | "center";
   children: React.ReactNode;
+  wide?: boolean;
 }) {
   return (
     <div
@@ -395,14 +419,15 @@ function ChatRow({
         display: "flex",
         justifyContent: align === "right" ? "flex-end" : align === "center" ? "center" : "flex-start",
         alignItems: "flex-end",
+        width: "100%",
       }}
     >
-      <div style={{ maxWidth: "85%" }}>{children}</div>
+      <div style={{ width: "100%", maxWidth: wide ? "100%" : align === "right" ? "88%" : "100%" }}>{children}</div>
     </div>
   );
 }
 
-/** Coach bubble: target icon, COACH · LEVEL N, pill (SURFACE/DEEPER/CORE), question. */
+/** Coach bubble: level badge + question with left accent stripe. */
 function SoWhatCoachBubble({
   level,
   pill,
@@ -418,78 +443,129 @@ function SoWhatCoachBubble({
   typing?: boolean;
   final?: boolean;
 }) {
+  const accentColor = final ? "hsl(var(--success))" : "var(--blue)";
+  const accentSoft = final ? "hsl(var(--success) / 0.1)" : "var(--bt)";
+  const accentBorder = final ? "hsl(var(--success) / 0.35)" : "var(--bb)";
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28 }}
       style={{
+        position: "relative",
+        width: "100%",
         background: "var(--s1)",
-        border: "1px solid var(--line2)",
-        borderRadius: 14,
-        padding: "14px 18px",
-        boxShadow: "0 2px 10px hsl(var(--foreground) / 0.04)",
-        display: "flex",
-        flexDirection: "row",
-        gap: 12,
-        alignItems: "flex-start",
+        border: `1px solid ${final ? accentBorder : "var(--line2)"}`,
+        borderRadius: 16,
+        padding: "16px 18px 18px 20px",
+        boxShadow: "0 8px 24px hsl(var(--foreground) / 0.05)",
+        overflow: "hidden",
       }}
     >
       <div
+        aria-hidden
         style={{
-          width: 36,
-          height: 36,
-          borderRadius: "50%",
-          border: "2px solid color-mix(in oklab, var(--blue) 48%, transparent)",
-          background: "color-mix(in oklab, var(--blue) 12%, var(--s1))",
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 3,
+          background: accentColor,
+        }}
+      />
+
+      <div
+        style={{
           display: "flex",
           alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
+          justifyContent: "space-between",
+          gap: 12,
+          marginBottom: 12,
+          flexWrap: "wrap",
         }}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <circle cx="12" cy="12" r="6" />
-          <circle cx="12" cy="12" r="2" />
-        </svg>
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: fontApp, fontSize: "0.65rem", color: "hsl(var(--muted-foreground))", letterSpacing: "0.06em", marginBottom: 6 }}>
-          COACH · LEVEL {level}
-        </div>
+        <span
+          style={{
+            fontFamily: fontApp,
+            fontSize: "0.58rem",
+            fontWeight: 800,
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            color: accentColor,
+          }}
+        >
+          Coach
+        </span>
         {!final && (
           <span
             style={{
-              display: "inline-block",
-              background: "var(--blue)",
-              color: "white",
-              fontSize: "0.6rem",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              borderRadius: 999,
+              border: `1px solid ${accentBorder}`,
+              background: accentSoft,
+              padding: "4px 10px",
+              fontFamily: fontApp,
+              fontSize: "0.58rem",
               fontWeight: 700,
               letterSpacing: "0.08em",
-              padding: "3px 8px",
-              borderRadius: 4,
-              marginBottom: 8,
-              fontFamily: fontApp,
+              textTransform: "uppercase",
+              color: "var(--t2)",
             }}
           >
-            {pill}
+            <span style={{ color: accentColor }}>{pill}</span>
+            <span style={{ opacity: 0.45 }}>·</span>
+            <span>Level {level}/3</span>
           </span>
         )}
-        {typing ? (
-          <TypingDots />
-        ) : (
-          <div style={{ fontFamily: fontApp, fontSize: "0.92rem", lineHeight: 1.55, color: "hsl(var(--foreground))", fontWeight: 600 }}>
-            {text}
-          </div>
+        {final && (
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              borderRadius: 999,
+              border: `1px solid ${accentBorder}`,
+              background: accentSoft,
+              padding: "4px 10px",
+              fontFamily: fontApp,
+              fontSize: "0.58rem",
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: "hsl(var(--success))",
+            }}
+          >
+            Wrap-up
+          </span>
         )}
-        {replySlot}
       </div>
+
+      {typing ? (
+        <TypingDots />
+      ) : (
+        <p
+          style={{
+            margin: 0,
+            fontFamily: fontApp,
+            fontSize: final ? "0.94rem" : "1rem",
+            lineHeight: 1.62,
+            fontWeight: final ? 600 : 500,
+            color: "var(--t1)",
+            letterSpacing: "-0.01em",
+          }}
+        >
+          {text}
+        </p>
+      )}
+
+      {replySlot}
     </motion.div>
   );
 }
 
-/** User response: dark card with thin red border (ref). */
+/** Learner reply bubble. */
 function ChatBubble({ type, text = "" }: { type: "user"; text?: string }) {
   return (
     <motion.div
@@ -497,17 +573,41 @@ function ChatBubble({ type, text = "" }: { type: "user"; text?: string }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
       style={{
-        background: "color-mix(in oklab, var(--blue) 8%, var(--s1))",
-        border: "1px solid color-mix(in oklab, var(--blue) 40%, transparent)",
-        padding: "12px 16px",
-        borderRadius: 12,
-        fontFamily: fontApp,
-        fontSize: "0.9rem",
-        lineHeight: 1.5,
-        color: "hsl(var(--foreground))",
+        marginLeft: "auto",
+        maxWidth: "92%",
+        background: "var(--s2)",
+        border: "1px solid var(--line2)",
+        padding: "12px 16px 14px",
+        borderRadius: "16px 16px 4px 16px",
+        boxShadow: "0 4px 14px hsl(var(--foreground) / 0.04)",
       }}
     >
-      {text}
+      <div
+        style={{
+          fontFamily: fontApp,
+          fontSize: "0.56rem",
+          fontWeight: 800,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          color: "var(--t2)",
+          marginBottom: 6,
+          textAlign: "right",
+        }}
+      >
+        You
+      </div>
+      <p
+        style={{
+          margin: 0,
+          fontFamily: fontApp,
+          fontSize: "0.9rem",
+          lineHeight: 1.55,
+          color: "var(--t1)",
+          textAlign: "right",
+        }}
+      >
+        {text}
+      </p>
     </motion.div>
   );
 }

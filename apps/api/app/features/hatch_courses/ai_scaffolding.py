@@ -44,7 +44,7 @@ MODULE_GENERATION_ORDER: list[tuple[str, str, list[str]]] = [
         "Discovery Questions",
         "discovery",
         build_module_block_flow(
-            4, activity="activity_discovery_call_scanner", module_title="Discovery"
+            4, activity="activity_linkedin_autopsy", module_title="Discovery"
         ),
     ),
     (
@@ -336,18 +336,16 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "quiz"
 - "activity_so_what"
 - "activity_pitch_judge"
-- "activity_prospect_newspaper"
 - "activity_signal_decoder"
 - "activity_call_kill"
 - "activity_objection_autopsy"
 - "activity_qualification_funnel"
 - "activity_linkedin_autopsy"
-- "activity_discovery_call_scanner"
 - "activity_personality_jukebox"
 - "activity_iceberg_dig"
 - "activity_push_or_pause"
 - "activity_wire_tap"
-- "activity_dressing_room"
+- "activity_conversation_mix"
 - "read_personality_types"
 - "note_icp_verify"
 - "note_personality_adapt"

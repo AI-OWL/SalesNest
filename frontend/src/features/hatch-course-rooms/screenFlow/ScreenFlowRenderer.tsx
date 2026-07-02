@@ -66,6 +66,20 @@ export interface ScreenFlowRendererProps {
   initialBlockId?: string | null;
   /** Override top back label (library admin preview). */
   backLabel?: string;
+  /** When true, footer Continue is always enabled so blocks can be skimmed for UI review. */
+  uiTestMode?: boolean;
+}
+
+function UiTestSkipButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="absolute right-4 top-4 z-20 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
+    >
+      Skip block →
+    </button>
+  );
 }
 
 export function ScreenFlowRenderer({
@@ -74,6 +88,7 @@ export function ScreenFlowRenderer({
   onCompleteModule,
   initialBlockId = null,
   backLabel,
+  uiTestMode = false,
 }: ScreenFlowRendererProps) {
   const screens = flow.screens;
   const [currentIndex, setCurrentIndex] = useState(() =>
@@ -121,11 +136,19 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor";
   const canContinue =
+    uiTestMode ||
     stepComplete ||
     isCompleteScreen ||
     isIntroScreen ||
     canContinueWithoutStep ||
     (isReadScreen && currentIndex > 0);
+
+  const hideFooterForScreen =
+    (isIntroScreen && !isArenaIntroScreen) ||
+    screen?.type === "situation_brief" ||
+    screen?.type === "situation_brief_2";
+  const hideFooter = uiTestMode ? false : hideFooterForScreen;
+  const continueLabel = uiTestMode ? "Skip" : "Continue";
 
   const handleStepComplete = useCallback(
     (passed?: boolean) => {
@@ -239,6 +262,7 @@ export function ScreenFlowRenderer({
           <ChevronLeft className="w-5 h-5" />
           Back
         </button>
+        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
         <div className="flex-1 min-h-0 flex flex-col">
           <ArenaIntro
             screen={screen}
@@ -264,6 +288,7 @@ export function ScreenFlowRenderer({
           <ChevronLeft className="h-5 w-5" />
           Back
         </button>
+        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
         <div className="flex min-h-0 flex-1 flex-col pt-12">
           <ModuleAssessment
             screen={screen}
@@ -288,6 +313,7 @@ export function ScreenFlowRenderer({
           <ChevronLeft className="h-5 w-5" />
           Back
         </button>
+        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
         <div className="flex min-h-0 flex-1 flex-col pt-12">
           <ModuleAssessmentReport
             screen={screen as ModuleAssessmentReportScreen}
@@ -309,14 +335,11 @@ export function ScreenFlowRenderer({
       onContinue={handleContinue}
       onStepBack={currentIndex > 0 ? handleStepBack : undefined}
       continueDisabled={!canContinue}
+      continueLabel={continueLabel}
       showBackButton={currentIndex > 0}
-      hideFooter={
-        (isIntroScreen && !isArenaIntroScreen) ||
-        screen?.type === "situation_brief" ||
-        screen?.type === "situation_brief_2"
-      }
-      successFlash={successFlash}
-      failFlash={failFlash}
+      hideFooter={hideFooter}
+      successFlash={uiTestMode ? false : successFlash}
+      failFlash={uiTestMode ? false : failFlash}
       minimalHeader={minimalHeader}
       backLabel={backLabel}
     >
@@ -388,12 +411,11 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "complete") return "Complete";
   if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
-  if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
   if (screen.type === "activity_personality_jukebox") return "Personality Jukebox";
   if (screen.type === "activity_iceberg_dig") return "Iceberg Dig";
   if (screen.type === "activity_push_or_pause") return "Push or Pause";
   if (screen.type === "activity_wire_tap") return "Wire Tap";
-  if (screen.type === "activity_dressing_room") return "Dressing Room";
+  if (screen.type === "activity_conversation_mix") return "Conversation Mix";
   if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
     return (screen.payload as { title?: string }).title;
   }

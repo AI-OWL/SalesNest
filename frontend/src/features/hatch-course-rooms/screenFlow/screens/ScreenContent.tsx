@@ -10,18 +10,16 @@ import { ReadCard } from "./ReadCard";
 import { MCQ } from "./MCQ";
 import { SoWhatMachine } from "./SoWhatMachine";
 import { PitchJudge } from "./PitchJudge";
-import { ProspectNewspaper } from "./ProspectNewspaper";
 import { SignalWireDecoder } from "./SignalWireDecoder";
 import { CallKillSimulator } from "./CallKillSimulator";
 import { ObjectionAutopsy } from "./ObjectionAutopsy";
 import { QualificationFunnel } from "./QualificationFunnel";
 import { LinkedInAutopsy } from "./LinkedInAutopsy";
-import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
 import { ActivityPersonalityJukebox } from "./ActivityPersonalityJukebox";
 import { ActivityIcebergDig } from "./ActivityIcebergDig";
 import { ActivityPushOrPause } from "./ActivityPushOrPause";
 import { ActivityWireTap } from "./ActivityWireTap";
-import { ActivityDressingRoom } from "./ActivityDressingRoom";
+import { ActivityConversationMix } from "./ActivityConversationMix";
 import { NoteIcpVerify } from "./NoteIcpVerify";
 import { NotePersonalityAdapt } from "./NotePersonalityAdapt";
 import { ArenaIntro } from "./ArenaIntro";
@@ -265,8 +263,6 @@ export function ScreenContent({
       );
     case "activity_pitch_judge":
       return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />;
-    case "activity_prospect_newspaper":
-      return <ProspectNewspaper screen={screen} onComplete={onStepComplete} />;
     case "activity_signal_decoder":
       return <SignalWireDecoder screen={screen} onComplete={onStepComplete} />;
     case "activity_call_kill":
@@ -284,8 +280,6 @@ export function ScreenContent({
       return <QualificationFunnel screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
     case "activity_linkedin_autopsy":
       return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
-    case "activity_discovery_call_scanner":
-      return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
     case "activity_personality_jukebox":
       return <ActivityPersonalityJukebox screen={screen} onComplete={onStepComplete} />;
     case "activity_iceberg_dig":
@@ -294,8 +288,8 @@ export function ScreenContent({
       return <ActivityPushOrPause screen={screen} onComplete={onStepComplete} />;
     case "activity_wire_tap":
       return <ActivityWireTap screen={screen} onComplete={onStepComplete} />;
-    case "activity_dressing_room":
-      return <ActivityDressingRoom screen={screen} onComplete={onStepComplete} />;
+    case "activity_conversation_mix":
+      return <ActivityConversationMix screen={screen} onComplete={onStepComplete} />;
     case "arena_intro":
       return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
     case "situation_brief":

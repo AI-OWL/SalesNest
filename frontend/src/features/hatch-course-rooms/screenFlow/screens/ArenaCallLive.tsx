@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Mic, MicOff, PhoneOff, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ArenaCallScreen } from "../screenFlowTypes";
+import { ArenaCallEnded, type ArenaCallEndedPhase } from "./ArenaCallEnded";
 import { useAuthStore } from "@/store/authStore";
 import { useVoiceSessionStore } from "@/store/voiceSessionStore";
 import { useAudioRecorder } from "@/lib/audio/useAudioRecorder";
@@ -14,6 +15,8 @@ import type { CreateTrainingSessionInput } from "@/types";
 
 export interface ArenaCallLiveProps {
   screen: ArenaCallScreen;
+  /** True while parent submits call results to the API */
+  submitting?: boolean;
   onComplete: (data: {
     repTranscript: { speaker: string; text: string; timestamp?: string }[];
     botTranscript: { speaker: string; text: string; timestamp?: string }[];
@@ -101,7 +104,9 @@ function Waveform({ speaking, colorVar, bars = 24 }: { speaking: boolean; colorV
 
 const DEFAULT_TIME_LIMIT_SECONDS = 60;
 
-export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
+const SESSION_WRAP_TIMEOUT_MS = 8000;
+
+export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaCallLiveProps) {
   const { stageTitle, prospectName, prospectSubtitle, timeLimitSeconds = DEFAULT_TIME_LIMIT_SECONDS } = screen.payload;
   const stageIndex = ["opening", "discovery", "objections", "closing"].findIndex((s) =>
     stageTitle?.toLowerCase().includes(s),
@@ -119,6 +124,7 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
   const [timerStarted, setTimerStarted] = useState(false);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const completedRef = useRef(false);
 
   const { getToken, user } = useAuthStore();
   const {
@@ -226,9 +232,9 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
     }
   }, [isConnected, isRecording, callEnded, startRecording]);
 
-  // When backend signals session end and we have transcript, notify parent
-  useEffect(() => {
-    if (!callEnded || !sessionSummary) return;
+  const finalizeCall = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
 
     stopRecording();
     clearQueue();
@@ -246,7 +252,22 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
       botTranscript,
       durationSeconds: elapsed,
     });
-  }, [callEnded, sessionSummary, transcript, elapsed, onComplete, stopRecording, clearQueue, disconnect]);
+  }, [transcript, elapsed, onComplete, stopRecording, clearQueue, disconnect]);
+
+  // When backend signals session end, notify parent
+  useEffect(() => {
+    if (!callEnded || !sessionSummary) return;
+    finalizeCall();
+  }, [callEnded, sessionSummary, finalizeCall]);
+
+  // Fallback if session summary is slow or missing
+  useEffect(() => {
+    if (!callEnded || sessionSummary) return;
+    const timeout = setTimeout(finalizeCall, SESSION_WRAP_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [callEnded, sessionSummary, finalizeCall]);
+
+  const endedPhase: ArenaCallEndedPhase = submitting ? "scoring" : sessionSummary ? "scoring" : "wrapping";
 
   const stageAccentVar = stage.accentVar;
   const m = String(Math.floor(remaining / 60)).padStart(2, "0");
@@ -270,18 +291,17 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
           `,
         }}
       />
-      {callEnded && (
-        <motion.div
-          className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-background/95"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2 }}
-        >
-          <PhoneOff className="w-14 h-14 text-muted-foreground mb-4" />
-          <p className="text-xl font-semibold text-foreground">Call ended</p>
-          <p className="text-sm text-muted-foreground mt-1">Talking to your mentor next…</p>
-        </motion.div>
-      )}
+      <AnimatePresence>
+        {callEnded && (
+          <ArenaCallEnded
+            prospectName={name}
+            prospectSubtitle={subtitle || undefined}
+            stageLabel={stageTitle}
+            durationSeconds={elapsed}
+            phase={endedPhase}
+          />
+        )}
+      </AnimatePresence>
 
       {/* ── CENTRAL HUB ── */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-4 relative z-10">

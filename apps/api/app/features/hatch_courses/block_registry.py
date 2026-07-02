@@ -436,39 +436,6 @@ BLOCK_CATALOG = {
             ],
         },
     },
-    # ── ACTIVITY: PROSPECT NEWSPAPER ─────────────────────
-    "activity_prospect_newspaper": {
-        "description": "Prospect Newspaper: learner spots buying signals in a wall of news headlines about a prospect account.",
-        "content_schema": {
-            "headlines": "string[] — 8-10 news headlines about a fictional company",
-            "signalIndices": "number[] — indices of headlines that are real buying signals",
-            "instruction": "string? — optional instruction text",
-            "accountName": "string? — company name for the headlines",
-            "accountMeta": "string? — company description (e.g. 'Series B SaaS, 200 employees')",
-        },
-        "generation_guidelines": (
-            "Create 8-10 realistic news headlines about a fictional prospect company. "
-            "4-5 should be genuine buying signals (new funding, leadership change, expansion, tech migration, hiring spree). "
-            "The rest should be noise (awards, CSR, industry news). "
-            "signalIndices points to the buying signal headlines (0-based). "
-            "Account should fit the company's actual ICP."
-        ),
-        "example": {
-            "headlines": [
-                "TechFlow Raises $40M Series C to Expand Enterprise Sales",
-                "TechFlow Named 'Best Place to Work' by Glassdoor",
-                "TechFlow Hires New VP of Revenue Operations",
-                "TechFlow Sponsors Annual AI Summit",
-                "TechFlow Reports 3x YoY Growth in Mid-Market Segment",
-                "TechFlow Launches New CSR Initiative",
-                "TechFlow Migrating CRM to Salesforce Enterprise",
-                "TechFlow CEO Speaks at Industry Conference",
-            ],
-            "signalIndices": [0, 2, 4, 6],
-            "accountName": "TechFlow",
-            "accountMeta": "Series C SaaS · 350 employees · Sales automation",
-        },
-    },
     # ── ACTIVITY: SIGNAL DECODER ─────────────────────────
     "activity_signal_decoder": {
         "description": "Signal Wire Decoder: match what the prospect said to what they actually meant.",
@@ -714,41 +681,6 @@ BLOCK_CATALOG = {
             "profileHeadline": "VP Revenue Operations | Scaling B2B SaaS Sales Teams",
         },
     },
-    # ── ACTIVITY: DISCOVERY CALL SCANNER ─────────────────
-    "activity_discovery_call_scanner": {
-        "description": "Discovery Call Scanner: highlight sentences in a call transcript that reveal ICP/buying signals.",
-        "content_schema": {
-            "transcript": "string[] — 12-15 sentences from a discovery call",
-            "signalSentenceIndices": "number[] — indices of sentences containing buying/ICP signals (0-based)",
-            "instruction": "string? — optional instruction",
-            "callTitle": "string? — title for the call (e.g. 'Discovery Call: Sarah @ TechFlow')",
-        },
-        "generation_guidelines": (
-            "Create a 12-15 sentence call transcript between a rep and prospect. "
-            "4-5 sentences should contain key signals: budget mentions, timeline urgency, "
-            "pain points, decision-maker involvement, tech stack mentions, competitor dissatisfaction. "
-            "Rest is normal conversation (introductions, small talk, logistics). "
-            "signalSentenceIndices points to the signal sentences."
-        ),
-        "example": {
-            "transcript": [
-                "Hey Sarah, thanks for taking the time today.",
-                "Of course, happy to chat.",
-                "So tell me a bit about your current setup.",
-                "We're using Salesforce and a bunch of spreadsheets for onboarding.",
-                "Our new reps take about 6 weeks to ramp right now.",
-                "That's pretty standard. What's driving the urgency to change?",
-                "Our CEO wants us at 3 weeks by Q3.",
-                "Got it. And who else is involved in this decision?",
-                "Me, our CRO, and the Head of Enablement.",
-                "Perfect. What's your budget range for a solution like this?",
-                "We've allocated about $50K for this quarter.",
-                "Great. Let me walk you through how we might help.",
-            ],
-            "signalSentenceIndices": [4, 6, 8, 10],
-            "callTitle": "Discovery Call: Sarah @ TechFlow",
-        },
-    },
     # ── ACTIVITY: PERSONALITY JUKEBOX ────────────────────
     "activity_personality_jukebox": {
         "description": (
@@ -987,11 +919,11 @@ BLOCK_CATALOG = {
             ],
         },
     },
-    # ── ACTIVITY: DRESSING ROOM ──────────────────────────
-    "activity_dressing_room": {
+    # ── ACTIVITY: CONVERSATION MIX ───────────────────────
+    "activity_conversation_mix": {
         "description": (
-            "Dressing Room: for each buyer personality, learner picks three 'moves' from a fixed wardrobe. "
-            "correctItemIds must be three ids from the allowed list."
+            "Conversation Mix: for each buyer personality, learner picks three opening moves from a fixed "
+            "channel rack (content, pace, trust, structure). correctItemIds must be three ids from the allowed list."
         ),
         "content_schema": {
             "rounds": (
@@ -1003,12 +935,14 @@ BLOCK_CATALOG = {
                 "\n  - correctItemIds: string[3] — three distinct ids from: "
                 "lead_data, open_story, ask_pitch, match_pace, give_control, rapport, vision, "
                 "challenge, validate, team, proof, time"
+                "\n  - optionIds: string[6] — six ids shown to the learner (must include all correctItemIds)"
             ),
         },
         "generation_guidelines": (
             "Each round targets one personality; cues must clearly point to that style. "
             "correctItemIds must be exactly three valid wardrobe ids and match the personality "
-            "(e.g. analytical → often lead_data, time, ask_pitch; amiable → rapport, validate, team)."
+            "(e.g. analytical → often lead_data, time, ask_pitch; amiable → rapport, validate, team). "
+            "optionIds must list exactly six ids including all three correctItemIds plus three plausible distractors."
         ),
         "example": {
             "rounds": [

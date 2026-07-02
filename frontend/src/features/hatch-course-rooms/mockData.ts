@@ -148,7 +148,7 @@ export const mockCourseSalesFundamentals = {
       id: 'mod-prototype-ui-blocks',
       title: 'Game activities (prototype)',
       description:
-        'Preview game-like Hatch activities: Jukebox, Iceberg Dig, Push or Pause, Wire Tap, Dressing Room. Flow is driven from screenFlowMockData.',
+        'Preview game-like Hatch activities: Jukebox, Iceberg Dig, Push or Pause, Wire Tap, Conversation Mix. Flow is driven from screenFlowMockData.',
       difficulty: 'easy',
       estMinutes: 10,
       blocks: [

@@ -60,7 +60,7 @@ Hard rules:
 5. For every screen type that starts with "activity_", the two screens immediately before it MUST be
    "read" or "read_personality_types" first, then "quiz" (in that order: ... read-or-read_personality_types, quiz, activity_* ...)
 6. Choose activities that fit the document: e.g. objection-heavy docs → activity_objection_autopsy or activity_call_kill;
-   personality / buyer-style content → activity_personality_jukebox or activity_dressing_room or read_personality_types;
+   personality / buyer-style content → activity_personality_jukebox or activity_conversation_mix or read_personality_types;
    product / value content → activity_so_what or activity_pitch_judge;
    competitive intel → reads + quizzes plus a relevant practice activity
 7. Prefer "read" unless the document is clearly about personality types (then read_personality_types is OK)

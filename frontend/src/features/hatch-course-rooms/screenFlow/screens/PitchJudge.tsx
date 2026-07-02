@@ -14,6 +14,29 @@ export interface PitchJudgeProps {
 // Uses global design tokens (dashboard/home) — no hex codes
 const fontApp = "var(--font-app)";
 
+/** Strong = theme blue; weak = theme amber — no green/red. */
+const STRONG_THEME = {
+  color: "var(--blue)",
+  border: "var(--bb)",
+  bg: "var(--bt)",
+  glow: "color-mix(in oklab, var(--blue) 24%, transparent)",
+  shadow: "0 4px 20px color-mix(in oklab, var(--blue) 28%, transparent)",
+  hoverGlow: "0 0 20px color-mix(in oklab, var(--blue) 30%, transparent)",
+} as const;
+
+const WEAK_THEME = {
+  color: "var(--a)",
+  border: "var(--ab)",
+  bg: "var(--at)",
+  glow: "color-mix(in oklab, var(--a) 22%, transparent)",
+  shadow: "0 4px 20px color-mix(in oklab, var(--a) 22%, transparent)",
+  hoverGlow: "0 0 20px color-mix(in oklab, var(--a) 28%, transparent)",
+} as const;
+
+function pitchTheme(isStrong: boolean) {
+  return isStrong ? STRONG_THEME : WEAK_THEME;
+}
+
 export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudgeProps) {
   const rawPitches = screen.payload?.pitches;
   const pitches = Array.isArray(rawPitches) ? rawPitches : [];
@@ -96,15 +119,15 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
   const baseBorder = "1px solid var(--line2)";
 
   const cardBorder = stamp === "fire"
-    ? "1px solid hsl(var(--success) / 0.5)"
+    ? `1px solid ${STRONG_THEME.border}`
     : stamp === "weak"
-    ? "1px solid hsl(var(--destructive) / 0.5)"
+    ? `1px solid ${WEAK_THEME.border}`
     : baseBorder;
 
   const cardGlow = stamp === "fire"
-    ? "0 0 0 1px hsl(var(--success) / 0.22), 0 8px 32px hsl(var(--success) / 0.18)"
+    ? `0 0 0 1px ${STRONG_THEME.glow}, 0 8px 32px ${STRONG_THEME.glow}`
     : stamp === "weak"
-    ? "0 0 0 1px hsl(var(--destructive) / 0.2), 0 8px 32px hsl(var(--destructive) / 0.12)"
+    ? `0 0 0 1px ${WEAK_THEME.glow}, 0 8px 32px ${WEAK_THEME.glow}`
     : "0 8px 24px hsl(var(--foreground) / 0.08)";
 
   return (
@@ -125,7 +148,7 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
 
         {/* .pj-counter */}
         <div style={{ fontFamily: fontApp, fontSize: "0.68rem", color: "hsl(var(--muted-foreground))", letterSpacing: "0.18em", textAlign: "center" }}>
-          PITCH <span style={{ color: "hsl(var(--success))" }}>{Math.min(idx + 1, total)}</span> OF{" "}
+          PITCH <span style={{ color: "var(--blue)" }}>{Math.min(idx + 1, total)}</span> OF{" "}
           <span style={{ color: "hsl(var(--muted-foreground))" }}>{total}</span>
         </div>
 
@@ -306,12 +329,12 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
                           letterSpacing: "0.12em",
                           textTransform: "uppercase",
                           padding: "8px 24px",
-                          border: "3px solid hsl(var(--success))",
-                          color: "hsl(var(--success))",
-                          background: "hsl(var(--success) / 0.14)",
+                          border: `3px solid ${STRONG_THEME.color}`,
+                          color: STRONG_THEME.color,
+                          background: STRONG_THEME.bg,
                           pointerEvents: "none",
                           zIndex: 10,
-                          boxShadow: "0 4px 20px hsl(var(--success) / 0.28)",
+                          boxShadow: STRONG_THEME.shadow,
                         }}
                       >
                         Strong
@@ -337,12 +360,12 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
                           letterSpacing: "0.12em",
                           textTransform: "uppercase",
                           padding: "8px 24px",
-                          border: "3px solid hsl(var(--destructive))",
-                          color: "hsl(var(--destructive))",
-                          background: "hsl(var(--destructive) / 0.12)",
+                          border: `3px solid ${WEAK_THEME.color}`,
+                          color: WEAK_THEME.color,
+                          background: WEAK_THEME.bg,
                           pointerEvents: "none",
                           zIndex: 10,
-                          boxShadow: "0 4px 20px hsl(var(--destructive) / 0.2)",
+                          boxShadow: WEAK_THEME.shadow,
                         }}
                       >
                         Weak
@@ -378,8 +401,8 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
             <div style={{
               height: "100%",
               width: `${displayScorePct}%`,
-              background: "linear-gradient(90deg, var(--blue), hsl(var(--success)))",
-              boxShadow: "0 0 8px hsl(var(--success) / 0.25)",
+              background: "linear-gradient(90deg, var(--blue-h), var(--blue))",
+              boxShadow: "0 0 8px color-mix(in oklab, var(--blue) 25%, transparent)",
               transition: "width 0.4s cubic-bezier(.34,1.2,.64,1)",
             }} />
           </div>
@@ -400,11 +423,7 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
   disabled: boolean;
   onClick: () => void;
 }) {
-  const isFire = variant === "fire";
-  const baseColor = isFire ? "hsl(var(--success))" : "hsl(var(--destructive))";
-  const baseBorder = isFire ? "hsl(var(--success) / 0.45)" : "hsl(var(--destructive) / 0.45)";
-  const hoverBg = isFire ? "hsl(var(--success) / 0.12)" : "hsl(var(--destructive) / 0.1)";
-  const hoverGlow = isFire ? "0 0 20px hsl(var(--success) / 0.3)" : "0 0 20px hsl(var(--destructive) / 0.35)";
+  const theme = variant === "fire" ? STRONG_THEME : WEAK_THEME;
 
   return (
     <button
@@ -413,7 +432,7 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
       style={{
         flex: 1,
         padding: 14,
-        border: `1px solid ${baseBorder}`,
+        border: `1px solid ${theme.border}`,
         background: "var(--s1)",
         cursor: disabled ? "not-allowed" : "pointer",
         fontFamily: fontApp,
@@ -421,7 +440,7 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
         fontSize: "1.05rem",
         letterSpacing: "0.1em",
         textTransform: "uppercase",
-        color: baseColor,
+        color: theme.color,
         borderRadius: 12,
         display: "flex",
         alignItems: "center",
@@ -434,15 +453,15 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
       onMouseEnter={(e) => {
         if (disabled) return;
         const b = e.currentTarget as HTMLButtonElement;
-        b.style.background   = hoverBg;
-        b.style.borderColor  = baseColor;
-        b.style.boxShadow    = hoverGlow;
+        b.style.background = theme.bg;
+        b.style.borderColor = theme.color;
+        b.style.boxShadow = theme.hoverGlow;
       }}
       onMouseLeave={(e) => {
         const b = e.currentTarget as HTMLButtonElement;
-        b.style.background   = "var(--s1)";
-        b.style.borderColor  = baseBorder;
-        b.style.boxShadow    = "none";
+        b.style.background = "var(--s1)";
+        b.style.borderColor = theme.border;
+        b.style.boxShadow = "none";
       }}
     >
       {label}
@@ -453,7 +472,7 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
 // ── VerdictSlide  ·  .pj-verdict-slide ──────────────────────────────────────
 
 function VerdictSlide({ pitch }: { pitch: PitchJudgeProps["screen"]["payload"]["pitches"][0] }) {
-  const isFire = pitch.isStrong;
+  const theme = pitchTheme(pitch.isStrong);
 
   return (
     <motion.div
@@ -479,12 +498,12 @@ function VerdictSlide({ pitch }: { pitch: PitchJudgeProps["screen"]["payload"]["
           fontSize: "0.85rem",
           letterSpacing: "0.1em",
           textTransform: "uppercase",
-          background: isFire ? "hsl(var(--success) / 0.14)" : "hsl(var(--destructive) / 0.1)",
-          color: isFire ? "hsl(var(--success))" : "hsl(var(--destructive))",
-          borderRight: isFire ? "1px solid hsl(var(--success) / 0.35)" : "1px solid hsl(var(--destructive) / 0.25)",
+          background: theme.bg,
+          color: theme.color,
+          borderRight: `1px solid ${theme.border}`,
           flexShrink: 0,
         }}>
-          {isFire ? "Strong" : "Weak"}
+          {pitch.isStrong ? "Strong" : "Weak"}
         </div>
         {/* .pj-verdict-quote */}
         <div style={{
@@ -525,7 +544,7 @@ function DoneBanner({ pct }: { pct: number }) {
         padding: 16,
         textAlign: "center",
         background: "color-mix(in oklab, var(--blue) 7%, var(--s1))",
-        border: "1px solid hsl(var(--success) / 0.3)",
+        border: `1px solid ${STRONG_THEME.border}`,
         borderRadius: 12,
       }}
     >
@@ -535,7 +554,7 @@ function DoneBanner({ pct }: { pct: number }) {
         fontSize: "1.3rem",
         letterSpacing: "0.05em",
         textTransform: "uppercase",
-        color: "hsl(var(--success))",
+        color: "var(--blue)",
         marginBottom: 4,
       }}>
         CALIBRATION COMPLETE · {pct}% ACCURACY

@@ -67,6 +67,7 @@ from app.features.intelligence.location_routes import router as location_intel_r
 from app.features.invitations import routes as invitation_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.onboarding_rag import routes as onboarding_rag_routes
+from app.features.org_provision import routes as org_provision_routes
 from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
@@ -299,6 +300,11 @@ app.include_router(
     tags=["Hatch Placement"],
 )
 app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
+app.include_router(
+    org_provision_routes.router,
+    prefix="/api/internal",
+    tags=["Internal Provisioning"],
+)
 app.include_router(settings_routes.router, prefix="/api", tags=["Settings"])
 app.include_router(
     hatch_courses_routes.router,

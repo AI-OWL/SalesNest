@@ -24,6 +24,7 @@ from .embeddings import embed_query, embed_texts
 from .extraction import ExtractedDocument, approx_token_count, extract_document, text_to_document
 from .extractor_llm import ContextChunk, ExtractedField, extract_group
 from .field_registry import FIELD_BY_KEY, FieldSpec, groups
+from .gap_check import evaluate_gap_report
 from .schemas import AutofillFieldValue, AutofillSource
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ class SourceInput:
     filename: str = ""
     source_type: str = "document"
     text: Optional[str] = None  # for note / pre-scraped website inputs
+    section_id: Optional[str] = None  # upload tab id (company, product, …)
 
 
 def _decide_tier(total_tokens: int) -> str:
@@ -179,7 +181,12 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
 
         # Persist documents + chunks (embed for medium/large).
         chunk_offset = 0
+        section_by_filename = {
+            s.filename: s.section_id for s in sources if s.filename and s.section_id
+        }
         for doc in docs:
+            section_id = section_by_filename.get(doc.filename)
+            doc_meta = {"section_id": section_id} if section_id else {}
             doc_id = store.add_document(
                 session_id,
                 job_id,
@@ -188,6 +195,7 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                 num_pages=doc.num_pages,
                 char_count=doc.char_count,
                 extraction_backend=doc.backend,
+                metadata=doc_meta,
             )
             chunks: List[Chunk] = chunk_document(doc, start_index=chunk_offset)
             chunk_offset += len(chunks)
@@ -233,14 +241,31 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                     session_id, job_id=job_id, status="partial", fields=dict(accumulated)
                 )
 
+        gap_report = evaluate_gap_report(session_id, job_id, accumulated)
         store.upsert_autofill_map(
-            session_id, job_id=job_id, status="completed", fields=accumulated, generated=True
+            session_id,
+            job_id=job_id,
+            status="completed",
+            fields=accumulated,
+            generated=True,
+            gap_report=gap_report,
         )
+        try:
+            from app.features.onboarding.gap_email_delivery import try_deliver_gap_result_email
+
+            try_deliver_gap_result_email(session_id, gap_report)
+        except Exception:  # noqa: BLE001
+            logger.warning("onboarding.gap_email_pipeline_hook_failed", exc_info=True)
         store.update_job(
             job_id,
             status="completed",
             progress=100,
-            stats={"documents": len(docs), "fields_filled": len(accumulated), "tier": tier},
+            stats={
+                "documents": len(docs),
+                "fields_filled": len(accumulated),
+                "tier": tier,
+                "gap_overall": gap_report.get("overall"),
+            },
         )
     except Exception as exc:  # noqa: BLE001
         logger.exception("onboarding_rag ingestion failed job=%s", job_id)

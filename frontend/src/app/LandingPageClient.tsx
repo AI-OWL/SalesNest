@@ -30,7 +30,7 @@ export function LandingPageClient({ heroSubtitle }: LandingPageClientProps) {
       return
     }
     if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
-      router.replace('/onboarding/company-dna')
+      router.replace('/onboarding/team')
     }
   }, [initialized, user, profile, router, role])
 

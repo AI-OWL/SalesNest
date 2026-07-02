@@ -18,7 +18,7 @@ export function OnboardingThemeToggle({ className }: { className?: string }) {
   }, []);
 
   const baseCls = cn(
-    'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[color:var(--t3)]',
+    'inline-flex size-9 shrink-0 items-center justify-center rounded-full text-[color:var(--t2)]',
     'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]',
     className,
@@ -43,9 +43,9 @@ export function OnboardingThemeToggle({ className }: { className?: string }) {
       title={isDark ? 'Light mode' : 'Dark mode'}
     >
       {isDark ? (
-        <Sun className="size-[15px]" strokeWidth={1.75} aria-hidden />
+        <Sun className="size-4" strokeWidth={2} aria-hidden />
       ) : (
-        <Moon className="size-[15px]" strokeWidth={1.75} aria-hidden />
+        <Moon className="size-4" strokeWidth={2} aria-hidden />
       )}
     </button>
   );

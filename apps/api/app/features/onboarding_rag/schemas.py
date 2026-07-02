@@ -26,6 +26,21 @@ class DocumentSummary(BaseModel):
     extraction_backend: Optional[str] = None
 
 
+class SessionDocumentItem(BaseModel):
+    id: str
+    filename: str
+    source_type: str
+    num_pages: int = 0
+    char_count: int = 0
+    section_id: Optional[str] = None
+    extraction_backend: Optional[str] = None
+
+
+class SessionDocumentsResponse(BaseModel):
+    session_id: str
+    documents: List[SessionDocumentItem] = Field(default_factory=list)
+
+
 class JobStatusResponse(BaseModel):
     job_id: str
     session_id: str
@@ -59,6 +74,22 @@ class AutofillMapResponse(BaseModel):
     status: MapStatus
     generated_at: Optional[str] = None
     fields: Dict[str, AutofillFieldValue] = Field(default_factory=dict)
+    gap_report: Optional["GapReportResponse"] = None
+
+
+class GapReportSection(BaseModel):
+    section_id: str
+    label: str
+    status: Literal["complete", "incomplete"]
+    missing_fields: List[str] = Field(default_factory=list)
+
+
+class GapReportResponse(BaseModel):
+    session_id: str
+    job_id: Optional[str] = None
+    evaluated_at: str
+    overall: Literal["complete", "gaps_found"]
+    sections: List[GapReportSection] = Field(default_factory=list)
 
 
 class RefreshFieldRequest(BaseModel):

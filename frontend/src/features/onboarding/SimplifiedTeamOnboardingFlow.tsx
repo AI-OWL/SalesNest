@@ -1,0 +1,524 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/store/authStore';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { useOnboardingStore } from '@/lib/onboardingStore';
+import { selectOnboardingPath } from '@/lib/onboardingComplete';
+import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
+import { OnboardingTopProgress } from '@/app/onboarding/components/OnboardingTopProgress';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import {
+  TeamDocumentUploadStep,
+  createEmptySectionUploadFiles,
+  createEmptySectionUploadNotes,
+  type SectionUploadFiles,
+  type SectionUploadNotes,
+} from '@/features/onboarding/TeamDocumentUploadStep';
+import { TeamOnboardingProcessingStep } from '@/features/onboarding/TeamOnboardingProcessingStep';
+import { TeamOnboardingLegalStep } from '@/features/onboarding/TeamOnboardingLegalStep';
+import { TeamOnboardingReviewStep } from '@/features/onboarding/TeamOnboardingReviewStep';
+import { OnboardingRagProgress } from '@/features/onboarding/rag/OnboardingRagProgress';
+import { useOnboardingRagIngest } from '@/features/onboarding/rag/useOnboardingRagIngest';
+import { getRagSessionDocuments } from '@/features/onboarding/rag/onboardingRagApi';
+import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession';
+import {
+  firstGapTabIndex,
+  incompleteSectionIdSet,
+  parseGapReportFromProfile,
+  parseGapSectionIdsParam,
+} from '@/lib/onboardingGapReport';
+import {
+  buildFileSectionMap,
+  buildSectionNotesMap,
+  hydrateSectionFilesFromDocuments,
+  mergeHydratedSectionFiles,
+} from '@/lib/onboardingResumeHydration';
+import {
+  buildIngestNotes,
+  combineSectionNotes,
+  flattenSectionFiles,
+  submitSimplifiedTeamOnboarding,
+} from '@/features/onboarding/simplifiedTeamOnboardingSubmit';
+
+const TOTAL_STEPS = 3;
+
+const STEP_LABELS = [
+  'Upload documents',
+  'Privacy & data use',
+  'Complete',
+] as const;
+
+type ResumePhase = 'upload' | 'legal' | 'processing';
+
+const shell =
+  'fixed inset-0 z-[1] flex flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]';
+const contentWrap =
+  'mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col items-stretch justify-center overflow-hidden px-4 pb-4 pt-14 sm:px-6 sm:pt-16';
+const stepShell = 'flex min-h-0 w-full flex-1 flex-col overflow-hidden';
+
+function extractDomainFromEmail(email: string): string | null {
+  const at = email.lastIndexOf('@');
+  if (at < 0) return null;
+  const domain = email.slice(at + 1).trim().toLowerCase();
+  return domain || null;
+}
+
+function companyGuessFromDomain(domain: string): string {
+  const base = domain.split('.')[0] ?? domain;
+  return base
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+const PERSONAL_DOMAINS = new Set([
+  'gmail.com',
+  'yahoo.com',
+  'hotmail.com',
+  'outlook.com',
+  'icloud.com',
+  'proton.me',
+  'protonmail.com',
+  'aol.com',
+  'live.com',
+  'me.com',
+]);
+
+export function SimplifiedTeamOnboardingFlow() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isTestFlow = searchParams.get('test') === '1';
+  const isResumeFlow = searchParams.get('resume') === '1';
+  const onboardingEntryPath = isTestFlow ? '/onboarding?test=1' : '/onboarding';
+  const { user, profile, role, initialize, initialized, signInAnonymously } = useAuthStore();
+  const onboardingStore = useOnboardingStore();
+  const { style: onbThemeStyle, colorSchemeClass } = useOnboardingShellTheme();
+  const { startIngest: startRagIngest, state: ragIngestState } = useOnboardingRagIngest();
+
+  const resumeSessionId = useMemo(() => {
+    const fromUrl = searchParams.get('session')?.trim();
+    if (fromUrl) return fromUrl;
+    const od = profile?.onboarding_data as Record<string, unknown> | undefined;
+    const fromProfile = od?.rag_session_id;
+    return typeof fromProfile === 'string' ? fromProfile.trim() : '';
+  }, [searchParams, profile?.onboarding_data]);
+
+  const gapSectionIds = useMemo(() => {
+    const fromUrl = parseGapSectionIdsParam(searchParams.get('gaps'));
+    if (fromUrl.size) return fromUrl;
+    const od = profile?.onboarding_data as Record<string, unknown> | undefined;
+    return incompleteSectionIdSet(parseGapReportFromProfile(od));
+  }, [searchParams, profile?.onboarding_data]);
+
+  const [step, setStep] = useState(0);
+  const [resumePhase, setResumePhase] = useState<ResumePhase>('upload');
+  const [sectionFiles, setSectionFiles] = useState<SectionUploadFiles>(() => createEmptySectionUploadFiles());
+  const [sectionNotes, setSectionNotes] = useState<SectionUploadNotes>(() => createEmptySectionUploadNotes());
+  const [uploadConfirmed, setUploadConfirmed] = useState(false);
+  const [activeTabIndex, setActiveTabIndex] = useState(0);
+  const [visitedTabIndices, setVisitedTabIndices] = useState<Set<number>>(() => new Set([0]));
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [backgroundStatus, setBackgroundStatus] = useState<'running' | 'complete' | 'error'>('running');
+  const [backgroundError, setBackgroundError] = useState<string | null>(null);
+  const [resumeHydrated, setResumeHydrated] = useState(false);
+
+  const submitInFlightRef = useRef(false);
+  const backgroundStartedRef = useRef(false);
+  const workspacePrimedForEmailRef = useRef<string | null>(null);
+  const [teamFlowReady, setTeamFlowReady] = useState(false);
+
+  const markTabVisited = useCallback((index: number) => {
+    setVisitedTabIndices((prev) => {
+      if (prev.has(index)) return prev;
+      const next = new Set(prev);
+      next.add(index);
+      return next;
+    });
+  }, []);
+
+  const handleFlowBack = useCallback(() => {
+    if (step >= 2) return;
+    if (step > 0) {
+      setStep((s) => s - 1);
+      return;
+    }
+    router.push(onboardingEntryPath);
+  }, [router, step, onboardingEntryPath]);
+
+  useEffect(() => {
+    if (!initialized) initialize();
+  }, [initialized, initialize]);
+
+  useEffect(() => {
+    if (!initialized || !isTestFlow || user) return;
+    void signInAnonymously();
+  }, [initialized, isTestFlow, user, signInAnonymously]);
+
+  useEffect(() => {
+    if (!initialized) return;
+
+    onboardingStore.setPath('team');
+    onboardingStore.setHatchEnabled(true);
+    onboardingStore.setConnectionMethod('manual');
+    onboardingStore.setLeadAcquisitionMethods(['Outbound Prospecting']);
+
+    if (user && !user.is_anonymous && !isTestFlow) {
+      void selectOnboardingPath('team').catch(() => {});
+
+      const em = user.email ?? '';
+      if (workspacePrimedForEmailRef.current !== em) {
+        workspacePrimedForEmailRef.current = em;
+        const domain = extractDomainFromEmail(em);
+        if (domain && !PERSONAL_DOMAINS.has(domain)) {
+          if (!onboardingStore.organizationName.trim()) {
+            onboardingStore.setOrganizationName(companyGuessFromDomain(domain));
+          }
+          if (!onboardingStore.teamCompanyWebsite.trim()) {
+            onboardingStore.setTeamCompanyWebsite(`https://${domain}`);
+          }
+        }
+      }
+    }
+
+    setTeamFlowReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- zustand setters stable; gate on auth snapshot
+  }, [initialized, initialize, user]);
+
+  useEffect(() => {
+    if (isResumeFlow) return;
+    const params = searchParams.toString();
+    if (!params || params === 'test=1') return;
+    const next = isTestFlow ? '/onboarding/team?test=1' : '/onboarding/team';
+    router.replace(next, { scroll: false });
+  }, [router, searchParams, isTestFlow, isResumeFlow]);
+
+  useEffect(() => {
+    if (!isResumeFlow || gapSectionIds.size === 0) return;
+    setActiveTabIndex(firstGapTabIndex(gapSectionIds));
+  }, [isResumeFlow, gapSectionIds]);
+
+  useEffect(() => {
+    if (!isResumeFlow || resumeHydrated) return;
+    const sessionId =
+      resumeSessionId ||
+      (profile?.onboarding_data as Record<string, unknown> | undefined)?.rag_session_id?.toString() ||
+      getOnboardingRagSessionId();
+    let cancelled = false;
+    void getRagSessionDocuments(String(sessionId)).then((docs) => {
+      if (cancelled || !docs.length) {
+        if (!cancelled) setResumeHydrated(true);
+        return;
+      }
+      const hydrated = hydrateSectionFilesFromDocuments(docs);
+      setSectionFiles((prev) => mergeHydratedSectionFiles(prev, hydrated));
+      setResumeHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isResumeFlow, resumeHydrated, resumeSessionId, profile?.onboarding_data]);
+
+  const startIngestWithSections = useCallback(
+    (files: File[], notes: string, sessionId?: string) => {
+      const fileSections = buildFileSectionMap(sectionFiles);
+      const sectionNotesMap = buildSectionNotesMap(sectionNotes);
+      return startRagIngest(files, { notes, sessionId, fileSections, sectionNotes: sectionNotesMap });
+    },
+    [sectionFiles, sectionNotes, startRagIngest],
+  );
+
+  const runBackgroundSetup = useCallback(async () => {
+    if (isTestFlow) {
+      setBackgroundStatus('complete');
+      return;
+    }
+    try {
+      const files = flattenSectionFiles(sectionFiles);
+      const notes = buildIngestNotes(sectionFiles, sectionNotes);
+      const combinedNotes = combineSectionNotes(sectionNotes);
+      onboardingStore.setTeamExtraNotes(combinedNotes);
+
+      const isAnonymous = !user || user.is_anonymous;
+
+      if (isAnonymous) {
+        throw new Error('Sign in required to complete setup.');
+      }
+
+      let ragJobId: string | null = null;
+      let ragSessionId: string | null = null;
+
+      if (files.length || notes.trim()) {
+        const ingestResult = await startIngestWithSections(files, notes);
+        ragJobId = ingestResult?.jobId ?? null;
+        ragSessionId = ingestResult?.sessionId ?? null;
+      }
+
+      const storeSnapshot = useOnboardingStore.getState();
+      await submitSimplifiedTeamOnboarding({
+        store: {
+          organizationName: storeSnapshot.organizationName,
+          industry: storeSnapshot.industry,
+          whatSelling: storeSnapshot.whatSelling,
+          teamSize: storeSnapshot.teamSize,
+          teamCompanyWebsite: storeSnapshot.teamCompanyWebsite,
+          teamExtraNotes: storeSnapshot.teamExtraNotes,
+        },
+        sectionFiles,
+        sectionNotes,
+        email: user?.email,
+        ragJobId,
+        ragSessionId,
+      });
+
+      try {
+        useOnboardingStore.getState().reset();
+      } catch {
+        /* ignore */
+      }
+      setBackgroundStatus('complete');
+    } catch (e) {
+      setBackgroundError(
+        e instanceof Error ? e.message : 'Could not complete setup. Please try again.',
+      );
+      setBackgroundStatus('error');
+      backgroundStartedRef.current = false;
+    }
+  }, [user, sectionFiles, sectionNotes, onboardingStore, startIngestWithSections, isTestFlow]);
+
+  const runResumeBackgroundIngest = useCallback(async () => {
+    try {
+      const files = flattenSectionFiles(sectionFiles);
+      const notes = buildIngestNotes(sectionFiles, sectionNotes);
+      const sessionId = resumeSessionId || getOnboardingRagSessionId();
+      if (files.length || notes.trim()) {
+        const result = await startIngestWithSections(files, notes, sessionId);
+        if (!result) {
+          throw new Error('Could not start document processing. Please try again.');
+        }
+      }
+      // Gap outcome (review vs another gap email) is delivered by email after RAG completes.
+      setBackgroundStatus('complete');
+    } catch (e) {
+      setBackgroundError(
+        e instanceof Error ? e.message : 'Could not process your updates. Please try again.',
+      );
+      setBackgroundStatus('error');
+      backgroundStartedRef.current = false;
+    }
+  }, [sectionFiles, sectionNotes, resumeSessionId, startIngestWithSections]);
+
+  const handleConsentSubmit = useCallback(() => {
+    const isAnonymous = !user || user.is_anonymous;
+    if (isAnonymous && !isTestFlow) {
+      router.replace(`/auth/login?redirect=${encodeURIComponent('/onboarding/team')}`);
+      return;
+    }
+
+    setStep(2);
+    setBackgroundError(null);
+
+    if (isTestFlow) {
+      setBackgroundStatus('complete');
+      return;
+    }
+
+    setBackgroundStatus('running');
+    if (backgroundStartedRef.current || submitInFlightRef.current) return;
+
+    backgroundStartedRef.current = true;
+    submitInFlightRef.current = true;
+    void runBackgroundSetup().finally(() => {
+      submitInFlightRef.current = false;
+    });
+  }, [user, router, isTestFlow, runBackgroundSetup]);
+
+  const handleResumeConsentSubmit = useCallback(() => {
+    const isAnonymous = !user || user.is_anonymous;
+    if (isAnonymous) {
+      const returnTo = `/onboarding/team?${searchParams.toString()}`;
+      router.replace(`/auth/login?redirect=${encodeURIComponent(returnTo)}`);
+      return;
+    }
+
+    setResumePhase('processing');
+    setBackgroundStatus('running');
+    setBackgroundError(null);
+
+    if (backgroundStartedRef.current || submitInFlightRef.current) return;
+
+    backgroundStartedRef.current = true;
+    submitInFlightRef.current = true;
+    void runResumeBackgroundIngest().finally(() => {
+      submitInFlightRef.current = false;
+    });
+  }, [user, router, searchParams, runResumeBackgroundIngest]);
+
+  const handleRetryBackgroundSetup = useCallback(() => {
+    if (submitInFlightRef.current) return;
+
+    backgroundStartedRef.current = true;
+    submitInFlightRef.current = true;
+    setBackgroundStatus('running');
+    setBackgroundError(null);
+    const runner = isResumeFlow ? runResumeBackgroundIngest : runBackgroundSetup;
+    void runner().finally(() => {
+      submitInFlightRef.current = false;
+    });
+  }, [runBackgroundSetup, runResumeBackgroundIngest, isResumeFlow]);
+
+  const handleResumeUploadContinue = useCallback(() => {
+    setResumePhase('legal');
+    setLegalAccepted(false);
+  }, []);
+
+  const handleProcessingClose = useCallback(() => {
+    if (isTestFlow) {
+      setStep(3);
+      return;
+    }
+    router.push(defaultAppHomeForRole(role));
+  }, [isTestFlow, role, router]);
+
+  const handleTestReviewComplete = useCallback(() => {
+    router.push('/onboarding?test=1');
+  }, [router]);
+
+  const handleTestReviewBack = useCallback(() => {
+    setStep(2);
+  }, []);
+
+  const bootLoading = !initialized || !teamFlowReady;
+
+  if (bootLoading) {
+    return (
+      <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
+        <RouteMorphLoading label="Loading team setup…" variant="embedded" />
+      </div>
+    );
+  }
+
+  if (isResumeFlow) {
+    return (
+      <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
+        {resumePhase !== 'processing' ? <OnboardingRagProgress state={ragIngestState} /> : null}
+        <div className={cn(contentWrap, resumePhase === 'processing' && 'justify-start')}>
+          {resumePhase === 'upload' ? (
+            <div className="w-full shrink-0">
+              <TeamDocumentUploadStep
+                sectionFiles={sectionFiles}
+                onSectionFilesChange={setSectionFiles}
+                sectionNotes={sectionNotes}
+                onSectionNotesChange={setSectionNotes}
+                confirmed={uploadConfirmed}
+                onConfirmedChange={setUploadConfirmed}
+                activeTabIndex={activeTabIndex}
+                onActiveTabIndexChange={setActiveTabIndex}
+                visitedTabIndices={visitedTabIndices}
+                onTabVisited={markTabVisited}
+                onContinue={handleResumeUploadContinue}
+                resumeMode
+                gapSectionIds={gapSectionIds}
+              />
+            </div>
+          ) : null}
+
+          {resumePhase === 'legal' ? (
+            <div className={stepShell} key="resume-legal">
+              <TeamOnboardingLegalStep
+                email={user?.email}
+                accepted={legalAccepted}
+                onAcceptedChange={setLegalAccepted}
+                onBack={() => setResumePhase('upload')}
+                onContinue={handleResumeConsentSubmit}
+                variant="reconfirm"
+              />
+            </div>
+          ) : null}
+
+          {resumePhase === 'processing' ? (
+            <div className="w-full shrink-0" key="resume-processing">
+              <TeamOnboardingProcessingStep
+                email={user?.email}
+                variant="resume"
+                onClose={() => router.push(defaultAppHomeForRole(role))}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
+      {!isTestFlow && step < 2 ? <OnboardingRagProgress state={ragIngestState} /> : null}
+
+      {step < 3 ? (
+        <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 sm:pl-6 sm:pr-28">
+          <OnboardingTopProgress
+            fullWidthBar
+            onBack={step >= 2 ? undefined : handleFlowBack}
+            currentStep={Math.min(step + 1, TOTAL_STEPS)}
+            totalSteps={TOTAL_STEPS}
+            label={STEP_LABELS[Math.min(step, TOTAL_STEPS - 1)]}
+          />
+        </div>
+      ) : null}
+
+      <div className={cn(contentWrap, (step >= 2 || step === 3) && 'justify-start overflow-y-auto')}>
+        {step === 0 ? (
+          <div className={stepShell} key="upload-step">
+            <TeamDocumentUploadStep
+              sectionFiles={sectionFiles}
+              onSectionFilesChange={setSectionFiles}
+              sectionNotes={sectionNotes}
+              onSectionNotesChange={setSectionNotes}
+              confirmed={uploadConfirmed}
+              onConfirmedChange={setUploadConfirmed}
+              activeTabIndex={activeTabIndex}
+              onActiveTabIndexChange={setActiveTabIndex}
+              visitedTabIndices={visitedTabIndices}
+              onTabVisited={markTabVisited}
+              onContinue={() => setStep(1)}
+            />
+          </div>
+        ) : null}
+
+        {step === 1 ? (
+          <div className={stepShell} key="legal-step">
+            <TeamOnboardingLegalStep
+              email={user?.email}
+              accepted={legalAccepted}
+              onAcceptedChange={setLegalAccepted}
+              onBack={() => setStep(0)}
+              onContinue={handleConsentSubmit}
+            />
+          </div>
+        ) : null}
+
+        {step === 2 ? (
+          <div className="w-full shrink-0" key="processing-step">
+            <TeamOnboardingProcessingStep
+              email={user?.email}
+              onClose={handleProcessingClose}
+            />
+          </div>
+        ) : null}
+
+        {step === 3 && isTestFlow ? (
+          <div className="w-full shrink-0" key="test-review-step">
+            <TeamOnboardingReviewStep
+              embeddedTestMode
+              onTestComplete={handleTestReviewComplete}
+              onTestBack={handleTestReviewBack}
+            />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

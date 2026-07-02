@@ -105,6 +105,11 @@ class CompleteTeamOnboardingPayload(BaseModel):
         max_length=8000,
         description="Optional last-minute notes after final review (included in DNA seed, trimmed server-side)",
     )
+    rag_session_id: Optional[str] = Field(
+        default=None,
+        max_length=128,
+        description="Onboarding RAG session id — copies gap_report onto profile onboarding_data",
+    )
 
 
 class TeamOnboardingDraftPayload(BaseModel):
@@ -305,3 +310,9 @@ class OnboardingExtractDocumentResponse(BaseModel):
     text: str
     char_count: int
     source_type: str
+
+
+class AcknowledgeDnaReviewResponse(BaseModel):
+    success: bool
+    onboarding_completed: bool = True
+    redirect_to: str = "/library/create?cohort=new_hire&from=onboarding"

@@ -13,7 +13,7 @@ import {
   isAcceptedOnboardingDoc,
 } from '@/features/onboarding/teamOnboardingDocAttach';
 import { analyzeOnboardingSources } from '@/features/onboarding/analyzeOnboardingSources';
-import { onbCardShell } from '@/app/onboarding/onboardingBlockTheme';
+import { onbCardShell, onbStepPrimaryBtn } from '@/app/onboarding/onboardingBlockTheme';
 import { TeamSizePicker, useTeamSizePickerState } from './TeamSizePicker';
 import type { OnboardingPathChoice } from './PathSelector';
 
@@ -231,7 +231,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
             type="button"
             onClick={onEnterprise}
             disabled={busy}
-            className="inline-flex items-center gap-2 text-left text-[12px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--onb-blue)] sm:text-[13px]"
+            className="inline-flex items-center gap-2 text-left text-[12px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--onb-blue)] sm:text-[13px]"
           >
             <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
             Enterprise workspace? Contact sales
@@ -240,7 +240,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
             type="button"
             size="lg"
             disabled={!canContinue || busy}
-            className="h-11 w-full border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none hover:brightness-110 disabled:opacity-40 sm:w-auto sm:min-w-[12rem]"
+            className={cn(onbStepPrimaryBtn, 'rounded-xl sm:min-w-[12rem]')}
             onClick={() => void handleContinue()}
           >
             {busy ? 'Continuing…' : 'Continue to setup'}
@@ -250,7 +250,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
       </div>
 
       {!canContinue && !busy ? (
-        <p className="text-center text-[12px] text-[color:var(--t3)]">
+        <p className="text-center text-[12px] text-[color:var(--t2)]">
           Add at least one source and pick a team size to continue.
         </p>
       ) : null}

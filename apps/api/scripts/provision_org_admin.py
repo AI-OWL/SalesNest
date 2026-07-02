@@ -42,8 +42,12 @@ from app.features.org_provision.service import provision_org_admin  # noqa: E402
 def main() -> int:
     parser = argparse.ArgumentParser(description="Provision org + org-admin (SalesNest backend)")
     parser.add_argument("--email", required=True, help="Org admin login email")
-    parser.add_argument("--org-name", required=True, dest="org_name", help="Organization display name")
-    parser.add_argument("--admin-name", dest="admin_name", default=None, help="Optional admin display name")
+    parser.add_argument(
+        "--org-name", required=True, dest="org_name", help="Organization display name"
+    )
+    parser.add_argument(
+        "--admin-name", dest="admin_name", default=None, help="Optional admin display name"
+    )
     args = parser.parse_args()
 
     if settings.DB_MODE == "local":

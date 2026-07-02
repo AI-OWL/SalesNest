@@ -14,7 +14,16 @@ import uuid
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 
 from app.config import settings
 from app.database import get_db_session
@@ -112,9 +121,7 @@ async def ingest(
         try:
             parsed = json.loads(file_sections)
             if isinstance(parsed, dict):
-                section_by_filename = {
-                    str(k): str(v) for k, v in parsed.items() if k and v
-                }
+                section_by_filename = {str(k): str(v) for k, v in parsed.items() if k and v}
         except json.JSONDecodeError:
             raise HTTPException(status_code=400, detail="Invalid file_sections JSON")
 

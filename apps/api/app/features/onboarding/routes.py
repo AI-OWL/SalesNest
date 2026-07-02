@@ -29,6 +29,7 @@ from app.models.organizations import Organization
 from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
 from .schemas import (
+    AcknowledgeDnaReviewResponse,
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,
     CompleteTeamOnboardingPayload,
@@ -45,7 +46,6 @@ from .schemas import (
     OnboardingStepSuggestionsRequest,
     OnboardingStepSuggestionsResponse,
     SkipOnboardingResponse,
-    AcknowledgeDnaReviewResponse,
     TeamOnboardingDraftPayload,
     TeamOnboardingDraftResponse,
     TeamOnboardingResponse,

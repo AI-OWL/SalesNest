@@ -848,19 +848,18 @@ def _onboarding_gaps_found_html(
     ]
     if section_labels:
         if len(section_labels) == 1:
-            sections_phrase = f"<strong style=\"color:#111827;\">{section_labels[0]}</strong>"
+            sections_phrase = f'<strong style="color:#111827;">{section_labels[0]}</strong>'
         elif len(section_labels) == 2:
             sections_phrase = (
-                f"<strong style=\"color:#111827;\">{section_labels[0]}</strong>"
-                f" and <strong style=\"color:#111827;\">{section_labels[1]}</strong>"
+                f'<strong style="color:#111827;">{section_labels[0]}</strong>'
+                f' and <strong style="color:#111827;">{section_labels[1]}</strong>'
             )
         else:
             joined = ", ".join(
-                f"<strong style=\"color:#111827;\">{label}</strong>"
-                for label in section_labels[:-1]
+                f'<strong style="color:#111827;">{label}</strong>' for label in section_labels[:-1]
             )
             sections_phrase = (
-                f"{joined}, and <strong style=\"color:#111827;\">{section_labels[-1]}</strong>"
+                f'{joined}, and <strong style="color:#111827;">{section_labels[-1]}</strong>'
             )
     else:
         sections_phrase = "one or more sections"

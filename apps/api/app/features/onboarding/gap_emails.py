@@ -22,7 +22,9 @@ def _frontend_base() -> str:
 def onboarding_team_review_url(*, organization_id: str) -> str:
     base = _frontend_base()
     org = quote(str(organization_id), safe="")
-    return f"{base}/onboarding/team/review?org={org}" if base else f"/onboarding/team/review?org={org}"
+    return (
+        f"{base}/onboarding/team/review?org={org}" if base else f"/onboarding/team/review?org={org}"
+    )
 
 
 def onboarding_team_resume_url(
@@ -104,9 +106,7 @@ def send_onboarding_gap_result_email(
         sid = str(s.get("section_id") or "")
         gap_items.append(
             {
-                "label": section_display_name(sid)
-                if sid
-                else str(s.get("label") or "Section"),
+                "label": section_display_name(sid) if sid else str(s.get("label") or "Section"),
             }
         )
 

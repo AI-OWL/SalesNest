@@ -16,7 +16,14 @@ from fastapi import HTTPException
 from starlette.background import BackgroundTasks
 from starlette.datastructures import Headers, UploadFile
 
-from app.features.onboarding_rag import chunking, embeddings, extraction, field_registry, gap_check, pipeline
+from app.features.onboarding_rag import (
+    chunking,
+    embeddings,
+    extraction,
+    field_registry,
+    gap_check,
+    pipeline,
+)
 from app.features.onboarding_rag import routes as rag_routes
 from app.features.onboarding_rag import vector_store
 from app.features.onboarding_rag.extraction import ExtractedDocument, ExtractedPage
@@ -371,7 +378,9 @@ class FakeStore:
             )
         return out
 
-    def upsert_autofill_map(self, session_id, *, job_id, status, fields, generated=False, gap_report=None):
+    def upsert_autofill_map(
+        self, session_id, *, job_id, status, fields, generated=False, gap_report=None
+    ):
         self.maps[session_id] = {
             "status": status,
             "fields": dict(fields),

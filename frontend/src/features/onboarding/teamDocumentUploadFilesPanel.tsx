@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import {
   Eye,
   FileSpreadsheet,
@@ -98,11 +99,9 @@ function FileThumbnail({ file }: { file: File }) {
 
   if (kind === 'image' && url) {
     return (
-      <img
-        src={url}
-        alt=""
-        className="h-full w-full object-cover"
-      />
+      <div className="relative h-full w-full">
+        <Image src={url} alt="" fill unoptimized className="object-cover" sizes="64px" />
+      </div>
     );
   }
 
@@ -238,10 +237,14 @@ function DocumentPreviewDialog({
         <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--s2)]/40">
           {entry && file && kind === 'image' && url ? (
             <div className="flex min-h-[280px] flex-1 items-center justify-center overflow-auto p-4">
-              <img
+              <Image
                 src={url}
                 alt={file.name}
+                width={1600}
+                height={1200}
+                unoptimized
                 className="max-h-[min(70vh,720px)] max-w-full rounded-lg border border-[color:var(--line2)] object-contain shadow-sm"
+                style={{ width: 'auto', height: 'auto', maxHeight: 'min(70vh, 720px)' }}
               />
             </div>
           ) : null}

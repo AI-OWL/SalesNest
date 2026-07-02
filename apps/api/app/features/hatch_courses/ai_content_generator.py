@@ -1219,7 +1219,10 @@ class ContentGenerator:
                                     idx,
                                     block_type,
                                     brief,
-                                    _get_placeholder(block_type, plan.title),
+                                    _get_placeholder(
+                                        block_type,
+                                        str(brief.get("topic") or plan.title),
+                                    ),
                                 )
                             )
                     screens = sorted(screens, key=lambda x: x[0])

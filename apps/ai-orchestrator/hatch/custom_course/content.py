@@ -11,9 +11,7 @@ from uuid import UUID
 
 from hatch.company_dna.context_chunks import build_chunked_prompt
 from hatch.new_hire_bundles.shared import (
-    examples_lesson,
     guided_practice,
-    sections_lesson,
     standard_assessment,
     standard_quiz,
 )
@@ -39,6 +37,34 @@ def _admin_brief_section(module_metadata: Dict[str, Any]) -> str:
     if exp:
         parts.append(f"EXPECTED OUTCOMES:\n{exp[:3000]}")
     return "\n\n".join(parts)
+
+
+def _read_payload_valid(payload: dict) -> bool:
+    moments = payload.get("moments")
+    if not isinstance(moments, list) or not moments:
+        return False
+    valid_kinds = {"point", "quote", "avoid"}
+    for m in moments:
+        if not isinstance(m, dict):
+            return False
+        if m.get("kind") not in valid_kinds:
+            return False
+        if not str(m.get("text") or "").strip():
+            return False
+    return True
+
+
+def _read_fallback(topic: str, module_title: str) -> dict:
+    return {
+        "eyebrow": module_title,
+        "title": topic or f"About {module_title}",
+        "moments": [
+            {
+                "kind": "point",
+                "text": f"Content for this lesson on {topic or module_title} is being prepared.",
+            }
+        ],
+    }
 
 
 async def _llm_pedagogy_json(
@@ -161,104 +187,82 @@ async def payload_for_pedagogy_block(
         }
 
     if block_type == "read":
-        role = classify_read_screen(block_flow, block_index)
         topic = lesson_topic_for_read_index(lesson_topics, block_flow, block_index)
         planner_hint = (brief or {}).get("topic", topic)
+        lesson_title = topic[:120] or module_title
+        read_role = classify_read_screen(block_flow, block_index)
 
-        if role == "examples":
-            parsed = await _llm_pedagogy_json(
-                organization_id,
-                module_title=module_title,
-                focus="examples",
-                schema=(
-                    f"{admin_section}\n\n"
-                    f'Return {{"cards":[{{"label":"Good","quote":"...","why":"..."}},'
-                    f'{{"label":"Bad","quote":"...","why":"..."}}]}} with 2-4 cards for «{module_title}».'
-                ),
-                extra="Good/bad must be short, conversational, company-specific.",
+        read_schema_base = (
+            'Return {"eyebrow":"one short category label for this moment (e.g. company name, topic area)",'
+            '"title":"a short specific title for this screen","moments":[{"kind":"point|quote|avoid",'
+            '"label":"optional short caption above this line","text":"the actual content","caption":"optional '
+            'short supporting note below"}]}'
+        )
+        read_moment_rules = (
+            '2. "quote" moments must be LITERAL, FIRST-PERSON, ready-to-speak sentences — not descriptions '
+            'of what to say. Never use phrasing like "explain that..." or "a strong rep might say..."; '
+            "write the actual words the rep would say, as if speaking them right now.\n"
+            '3. Every "quote" and "avoid" moment must reference something SPECIFIC and concrete from '
+            "Company DNA (actual product name, real objection, ICP, pricing model, process) — never "
+            "generic sales phrasing that could apply to any company.\n"
+            '4. "label" on a "quote" moment should frame WHEN or WHY to say this '
+            '(e.g. "Say this when they ask what you do:"), not just repeat the heading.\n'
+            "5. Do NOT write in third person about what a rep should do — write the rep's actual words."
+        )
+
+        if read_role == "examples":
+            read_schema = (
+                f"{admin_section}\n\n"
+                f"Examples screen for module «{module_title}» — planner focus: {planner_hint}\n"
+                f"{read_schema_base} with 2-4 moments. "
+                'Use ONLY "quote" and "avoid" kinds — no "point" moments. '
+                'Include at least one "quote" (strong rep language) and one "avoid" (weak rep language) '
+                "that contrast on the same situation."
             )
-            cards = (parsed or {}).get("cards") if isinstance(parsed, dict) else None
-            if isinstance(cards, list) and cards:
-                return examples_lesson("Examples", "Examples", cards[:4])
-            return examples_lesson(
-                "Examples",
-                "Examples",
-                [
-                    {
-                        "label": "Good",
-                        "quote": "We help teams like yours shorten ramp with practice before live calls.",
-                        "why": "Clear, simple, buyer-focused.",
-                    },
-                    {
-                        "label": "Bad",
-                        "quote": "We leverage innovative synergistic enablement infrastructures.",
-                        "why": "Buzzwords — buyer tunes out.",
-                    },
-                ],
+            read_extra = (
+                "This is the GOOD vs BAD EXAMPLES read — reps study contrasting language before practice. "
+                "No placeholders.\n"
+                "Rules for moments:\n"
+                '1. Every moment must be either kind "quote" (what a strong rep says) or kind "avoid" '
+                "(what a weak rep says). Pair them so the contrast is obvious on the same buyer situation.\n"
+                f"{read_moment_rules}\n"
+                '6. Ground each pair in a realistic moment from this module (objection, pitch, discovery, '
+                "ICP talk track, etc.) using Company DNA specifics.\n"
+                '7. Optional "caption" on an "avoid" moment may briefly say why the weak line fails — '
+                "still in short rep-coaching tone, not third-person essay."
             )
+            llm_focus = f"examples: {(planner_hint or topic or module_title)[:60]}"
+        else:
+            read_schema = (
+                f"{admin_section}\n\n"
+                f"Lesson topic: {planner_hint}\n"
+                f"{read_schema_base} with 3-5 moments."
+            )
+            read_extra = (
+                "This is a READ lesson — reps will study it before practice. No placeholders.\n"
+                "Rules for moments:\n"
+                '1. Include at least one "quote" moment wherever the rep would say something on a call. '
+                'Purely informational topics (company facts, mission statements) may use "point" moments only — '
+                "do not force scripting where it does not fit.\n"
+                f"{read_moment_rules}\n"
+                '6. When a "quote" shows the right way to say something, pair it with an "avoid" moment '
+                "nearby showing a wrong way — the contrast should be obvious and instructive.\n"
+                '7. Multiple interchangeable "quote" options for the same moment are welcome when natural — '
+                "give reps a couple of ways to say the same thing, not one robotic canonical line."
+            )
+            llm_focus = (planner_hint or topic or module_title)[:80]
 
         parsed = await _llm_pedagogy_json(
             organization_id,
             module_title=module_title,
-            focus=topic[:80],
-            schema=(
-                f"{admin_section}\n\n"
-                f"Lesson topic: {planner_hint}\n"
-                'Return {"sections":[{"heading":"...","body":"2-4 sentences reps can use on a call","items":[]}]} '
-                "with exactly 3 or 4 sections. Each body must be substantive (80+ chars). "
-                "Include at least one section contrasting what a strong rep says vs a weak rep."
-            ),
-            extra="This is a READ lesson — reps will study it before practice. No placeholders.",
+            focus=llm_focus,
+            schema=read_schema,
+            extra=read_extra,
         )
-        sections = (parsed or {}).get("sections") if isinstance(parsed, dict) else None
-        if isinstance(sections, list) and sections:
-            cleaned = []
-            for sec in sections[:6]:
-                if not isinstance(sec, dict):
-                    continue
-                body = str(sec.get("body") or "").strip()
-                heading = str(sec.get("heading") or "").strip()
-                if len(body) < 40 and not heading:
-                    continue
-                cleaned.append(sec)
-            if len(cleaned) >= 2:
-                return sections_lesson(
-                    topic[:120] or module_title,
-                    f"Lesson {block_index}",
-                    cleaned,
-                )
-        return sections_lesson(
-            topic[:120] or module_title,
-            "Lesson",
-            [
-                {
-                    "heading": planner_hint or topic or module_title,
-                    "body": (
-                        f"In this lesson you will learn how top reps at your company handle "
-                        f"«{planner_hint or topic}» on live calls — with language pulled from your "
-                        f"Company DNA, not generic scripts."
-                    ),
-                    "items": [],
-                },
-                {
-                    "heading": "On the call",
-                    "body": (
-                        "Lead with the buyer's situation, name one concrete outcome your solution enables, "
-                        "and check understanding before moving on. If the buyer pushes back, pause and "
-                        "reflect their words before responding."
-                    ),
-                    "items": [],
-                },
-                {
-                    "heading": "Strong vs weak",
-                    "body": (
-                        "Strong reps sound like partners — short sentences, buyer's words echoed back. "
-                        "Weak reps feature-dump and use jargon the buyer did not use."
-                    ),
-                    "items": [],
-                },
-            ],
-        )
+        if isinstance(parsed, dict) and _read_payload_valid(parsed):
+            return parsed
+        logger.warning("Invalid read payload — using fallback")
+        return _read_fallback(lesson_title, module_title)
 
     if block_type == "quiz":
         q = (brief or {}).get("topic") or f"Check your understanding of {module_title}"

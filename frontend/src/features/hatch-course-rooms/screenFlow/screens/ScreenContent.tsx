@@ -1,12 +1,7 @@
 "use client";
 
-import type {
-  CompanyExamplesPayload,
-  CompanyMissionValuesPayload,
-  Screen,
-} from "../screenFlowTypes";
+import type { Screen } from "../screenFlowTypes";
 import { IntroCard } from "./IntroCard";
-import { ReadCard } from "./ReadCard";
 import { MCQ } from "./MCQ";
 import { SoWhatMachine } from "./SoWhatMachine";
 import { PitchJudge } from "./PitchJudge";
@@ -29,12 +24,10 @@ import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
 import { ModuleAssessment } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
-import { CompanyWhoWeAreLesson } from "./CompanyWhoWeAreLesson";
-import { CompanyExamplesLesson } from "./CompanyExamplesLesson";
-import { CompanyMissionValuesLesson } from "./CompanyMissionValuesLesson";
-import { IcpPersonalityLesson } from "./IcpPersonalityLesson";
-import { isSalesRampReadScreenType } from "../salesRampReadTypes";
 import { renderActivityScreen } from "../renderActivityScreen";
+import { isReadScreenType } from "../standardReadTypes";
+import { normalizeReadPayload } from "../normalizeReadPayload";
+import { StandardReadLesson } from "./StandardReadLesson";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -74,28 +67,10 @@ export function ScreenContent({
   onBack,
   backLabel,
 }: ScreenContentProps) {
-  if (isSalesRampReadScreenType(screen.type)) {
-    const rampPayload = screen.payload as CompanyMissionValuesPayload | CompanyExamplesPayload;
-    if (screen.type.endsWith("_examples")) {
-      return (
-        <CompanyExamplesLesson
-          screen={{
-            type: "read_company_examples",
-            id: screen.id,
-            payload: rampPayload as CompanyExamplesPayload,
-          }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    }
+  if (isReadScreenType(screen.type)) {
     return (
-      <CompanyMissionValuesLesson
-        screen={{
-          type: "read_company_mission_values",
-          id: screen.id,
-          payload: rampPayload as CompanyMissionValuesPayload,
-        }}
+      <StandardReadLesson
+        payload={normalizeReadPayload(screen.type, screen.payload ?? {})}
         onComplete={onStepComplete}
         variant={variant}
       />
@@ -112,140 +87,6 @@ export function ScreenContent({
           showModuleLabelBadge={variant !== "admin"}
           onBack={onBack}
           backLabel={backLabel}
-        />
-      );
-    case "read": {
-      const payload = screen.payload as unknown as Record<string, unknown>;
-      if (Array.isArray(payload?.sections) && payload.sections.length > 0) {
-        return (
-          <CompanyMissionValuesLesson
-            screen={{
-              type: "read_company_mission_values",
-              id: screen.id,
-              payload: screen.payload as CompanyMissionValuesPayload,
-            }}
-            onComplete={onStepComplete}
-            variant={variant}
-          />
-        );
-      }
-      if (Array.isArray(payload?.cards) && payload.cards.length > 0) {
-        return (
-          <CompanyExamplesLesson
-            screen={{
-              type: "read_company_examples",
-              id: screen.id,
-              payload: screen.payload as CompanyExamplesPayload,
-            }}
-            onComplete={onStepComplete}
-            variant={variant}
-          />
-        );
-      }
-      return (
-        <ReadCard
-          screen={screen}
-          onComplete={onStepComplete}
-          showSectionTag={variant !== "admin"}
-        />
-      );
-    }
-    case "read_company_who_we_are":
-      return <CompanyWhoWeAreLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
-    case "read_company_examples":
-      return <CompanyExamplesLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
-    case "read_company_mission_values":
-      return <CompanyMissionValuesLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
-    case "read_role_understanding":
-    case "read_role_business_impact":
-      return (
-        <CompanyWhoWeAreLesson
-          screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_role_examples":
-    case "read_role_kpi_examples":
-      return (
-        <CompanyExamplesLesson
-          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_role_performance":
-      return (
-        <CompanyMissionValuesLesson
-          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_prospect":
-      return (
-        <CompanyWhoWeAreLesson
-          screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_examples":
-    case "read_icp_pain_examples":
-    case "read_icp_motivation_examples":
-      return (
-        <CompanyExamplesLesson
-          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_pain":
-    case "read_icp_emotions":
-    case "read_icp_motivations":
-    case "read_icp_communication":
-      return (
-        <CompanyMissionValuesLesson
-          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_personality_conscientious":
-    case "read_icp_personality_dominant":
-    case "read_icp_personality_influencer":
-    case "read_icp_personality_skeptical":
-    case "read_icp_personality_steady":
-      return <IcpPersonalityLesson screen={screen} onComplete={onStepComplete} />;
-    case "read_pitch_structure":
-    case "read_pitch_practice_intro":
-    case "read_pitch_delivery":
-    case "read_pitch_delivery_practice":
-    case "read_pitch_customer_focus":
-    case "read_pitch_engagement_practice":
-      return (
-        <CompanyMissionValuesLesson
-          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_pitch_examples":
-    case "read_pitch_delivery_examples":
-    case "read_pitch_customer_examples":
-      return (
-        <CompanyExamplesLesson
-          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_personality_types":
-      return (
-        <ReadCard
-          screen={{ type: "read", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          showSectionTag={variant !== "admin"}
         />
       );
     case "note_icp_verify":

@@ -64,3 +64,35 @@ def mark_pending_admin_review(
         org_id_raw,
         rag_session_id,
     )
+
+
+def mark_onboarding_admin_review_approved(*, organization_id: str) -> None:
+    """Mark platform onboarding review approved after DNA reaches the completeness threshold."""
+    org_id_raw = str(organization_id or "").strip()
+    if not org_id_raw:
+        return
+
+    try:
+        org_uuid = UUID(org_id_raw)
+    except ValueError:
+        logger.warning("onboarding.admin_review_invalid_org_id org=%s", org_id_raw)
+        return
+
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == org_uuid).first()
+        if not org:
+            logger.warning("onboarding.admin_review_org_missing org=%s", org_id_raw)
+            return
+
+        settings = dict(org.settings or {})
+        review = _parse_review(settings)
+        settings["onboarding_admin_review"] = {
+            **review,
+            "status": "approved",
+            "approved_at": datetime.now(timezone.utc).isoformat(),
+            "organization_name": (review.get("organization_name") or org.name or "").strip(),
+        }
+        org.settings = settings
+        db.flush()
+
+    logger.info("onboarding.admin_review_approved org=%s", org_id_raw)

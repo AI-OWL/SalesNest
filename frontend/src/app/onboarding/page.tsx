@@ -52,6 +52,7 @@ function OnboardingPageContent() {
     }
 
     if (
+      !isTestFlow &&
       user &&
       !user.is_anonymous &&
       profile &&
@@ -104,7 +105,7 @@ function OnboardingPageContent() {
     setPath(path);
     if (choice.path === 'team') setTeamSize(choice.teamSize);
 
-    if (user && !user.is_anonymous) {
+    if (user && !user.is_anonymous && !isTestFlow) {
       try {
         await selectOnboardingPath(path);
       } catch (error) {

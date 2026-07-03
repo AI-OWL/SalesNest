@@ -241,7 +241,17 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                     session_id, job_id=job_id, status="partial", fields=dict(accumulated)
                 )
 
-        gap_report = evaluate_gap_report(session_id, job_id, accumulated)
+        try:
+            gap_report = evaluate_gap_report(session_id, job_id, accumulated)
+        except Exception:  # noqa: BLE001
+            logger.warning("onboarding.gap_report_eval_failed session=%s", session_id, exc_info=True)
+            from .gap_check import _evaluate_from_upload_presence
+
+            gap_report = {
+                "session_id": session_id,
+                "job_id": job_id,
+                **_evaluate_from_upload_presence(session_id),
+            }
         store.upsert_autofill_map(
             session_id,
             job_id=job_id,

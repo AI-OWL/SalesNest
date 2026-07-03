@@ -5,9 +5,13 @@ import {
   type TeamDocumentUploadSectionId,
 } from '@/features/onboarding/teamDocumentUploadSections';
 
+export const DNA_REVIEW_COMPLETENESS_THRESHOLD = 80;
+
 export type DnaReviewFieldDef = {
   id: string;
   label: string;
+  /** Full question shown in the review Q&A UI. */
+  question: string;
   /** Matches a document upload tab from team onboarding. */
   uploadSectionId: TeamDocumentUploadSectionId;
   sectionTitle: string;
@@ -51,6 +55,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'company_name',
     label: 'Company name',
+    question: 'What is your company name?',
     uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Company name'],
@@ -59,6 +64,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'industry',
     label: 'Industry',
+    question: 'What industry are you in?',
     uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Industry'],
@@ -67,6 +73,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'market_niche',
     label: 'Market niche',
+    question: 'What is your market niche or specialisation?',
     uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Market niche'],
@@ -75,6 +82,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'product_description',
     label: 'Product or service',
+    question: 'What is your main product or service?',
     uploadSectionId: 'product',
     sectionTitle: 'Product',
     gapLabels: ['Core product or service', 'One-line pitch'],
@@ -84,6 +92,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'key_features',
     label: 'Key features or differentiators',
+    question: 'What are the key features or differentiators?',
     uploadSectionId: 'product',
     sectionTitle: 'Product',
     gapLabels: ['Key features or differentiators'],
@@ -93,6 +102,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'pricing_context',
     label: 'Pricing & deal economics',
+    question: 'What does your pricing look like?',
     uploadSectionId: 'product',
     sectionTitle: 'Product',
     gapLabels: [],
@@ -102,6 +112,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'icp_description',
     label: 'Ideal customer profile',
+    question: 'Who is your ideal customer profile?',
     uploadSectionId: 'icp',
     sectionTitle: 'ICP',
     gapLabels: ['Ideal customer profile'],
@@ -111,6 +122,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'buyer_role',
     label: 'Primary buyer persona',
+    question: 'Who is your primary buyer persona?',
     uploadSectionId: 'icp',
     sectionTitle: 'ICP',
     gapLabels: ['Primary buyer persona'],
@@ -119,6 +131,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'pain_points',
     label: 'Customer pain points',
+    question: "What are your customers' biggest pain points?",
     uploadSectionId: 'icp',
     sectionTitle: 'ICP',
     gapLabels: ['Customer pain points'],
@@ -128,6 +141,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'objections',
     label: 'Common objections',
+    question: 'What are the most common objections you hear?',
     uploadSectionId: 'objections',
     sectionTitle: 'Objections',
     gapLabels: ['Common objections'],
@@ -137,6 +151,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'competitors',
     label: 'Top competitors',
+    question: 'Who are your top competitors?',
     uploadSectionId: 'objections',
     sectionTitle: 'Objections',
     gapLabels: ['Top competitors'],
@@ -146,6 +161,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'sales_motion',
     label: 'Sales motion',
+    question: 'What is your sales motion?',
     uploadSectionId: 'sales-process',
     sectionTitle: 'Sales process',
     gapLabels: ['Sales motion'],
@@ -155,6 +171,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'scripts_closing',
     label: 'Scripts & closing approach',
+    question: 'What are your sales scripts or closing techniques?',
     uploadSectionId: 'sales-process',
     sectionTitle: 'Sales process',
     gapLabels: ['Sales scripts and closing'],
@@ -164,6 +181,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'top_performer',
     label: 'Top performer profile',
+    question: 'What does your top performer look like?',
     uploadSectionId: 'team-culture',
     sectionTitle: 'Team & culture',
     gapLabels: ['Top performer profile'],
@@ -173,6 +191,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'core_values',
     label: 'Core values',
+    question: 'What are your core values or culture principles?',
     uploadSectionId: 'team-culture',
     sectionTitle: 'Team & culture',
     gapLabels: ['Core values', 'Day-one culture message'],
@@ -182,6 +201,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
   {
     id: 'additional_notes',
     label: 'Additional notes',
+    question: 'Is there anything else we should know about your business?',
     uploadSectionId: 'anything-else',
     sectionTitle: 'Anything else',
     gapLabels: [],
@@ -409,6 +429,58 @@ export function groupReviewFieldsByUploadSection(
     section,
     fields: map.get(section.id) ?? [],
   })).filter((group) => group.fields.length > 0);
+}
+
+export function isFieldFlaggedMissing(
+  def: DnaReviewFieldDef,
+  flaggedLabels: Set<string>,
+): boolean {
+  return def.gapLabels.some((label) => flaggedLabels.has(label));
+}
+
+/** Local review completeness: filled fields / total fields (0–100). */
+export function computeReviewCompletenessPct(values: DnaReviewValues): number {
+  const total = DNA_REVIEW_FIELD_DEFS.length;
+  if (total === 0) return 0;
+  const filled = DNA_REVIEW_FIELD_DEFS.filter((def) => (values[def.id] ?? '').trim().length > 0).length;
+  return Math.round((filled / total) * 100);
+}
+
+/** True when every field flagged in gap_report.missing_fields has a local value. */
+export function allFlaggedMissingFieldsFilled(
+  values: DnaReviewValues,
+  flaggedLabels: Set<string>,
+): boolean {
+  if (flaggedLabels.size === 0) return false;
+  const flaggedDefs = DNA_REVIEW_FIELD_DEFS.filter((def) => isFieldFlaggedMissing(def, flaggedLabels));
+  if (flaggedDefs.length === 0) return false;
+  return flaggedDefs.every((def) => (values[def.id] ?? '').trim().length > 0);
+}
+
+/** Confirm gate: server DNA % or all gap-report flagged fields filled locally. */
+export function canConfirmDnaReview(
+  serverDnaPct: number,
+  values: DnaReviewValues,
+  flaggedLabels: Set<string>,
+): boolean {
+  if (serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD) return true;
+  return allFlaggedMissingFieldsFilled(values, flaggedLabels);
+}
+
+/** Unfilled flagged fields in a upload tab (for tab badge count). */
+export function sectionOpenGapCount(
+  fields: DnaReviewFieldDef[],
+  values: DnaReviewValues,
+  flaggedLabels: Set<string>,
+): number {
+  return fields.filter((def) => {
+    const empty = !(values[def.id] ?? '').trim();
+    return empty && isFieldFlaggedMissing(def, flaggedLabels);
+  }).length;
+}
+
+export function sectionAllFieldsFilled(fields: DnaReviewFieldDef[], values: DnaReviewValues): boolean {
+  return fields.every((def) => (values[def.id] ?? '').trim().length > 0);
 }
 
 /** Sample values for `?test=1` review UI preview — no API calls. */

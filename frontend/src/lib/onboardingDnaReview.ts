@@ -44,8 +44,11 @@ export async function acknowledgeDnaReview(): Promise<AcknowledgeDnaReviewRespon
   return data;
 }
 
-export function teamOnboardingStep10Path(data?: AcknowledgeDnaReviewResponse | null): string {
+export function teamOnboardingStep10Path(
+  data?: AcknowledgeDnaReviewResponse | null,
+  fallback?: string,
+): string {
   const hint = data?.redirect_to?.trim();
   if (hint?.startsWith('/') && !hint.startsWith('//')) return hint;
-  return TEAM_ONBOARDING_STEP10_PATH;
+  return fallback ?? TEAM_ONBOARDING_STEP10_PATH;
 }

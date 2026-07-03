@@ -44,11 +44,19 @@ import {
 } from '@/features/onboarding/simplifiedTeamOnboardingSubmit';
 
 const TOTAL_STEPS = 3;
+const TEST_TOTAL_STEPS = 4;
 
 const STEP_LABELS = [
   'Upload documents',
   'Privacy & data use',
   'Complete',
+] as const;
+
+const TEST_STEP_LABELS = [
+  'Upload documents',
+  'Privacy & data use',
+  'Complete',
+  'Review workspace',
 ] as const;
 
 type ResumePhase = 'upload' | 'legal' | 'processing';
@@ -141,13 +149,13 @@ export function SimplifiedTeamOnboardingFlow() {
   }, []);
 
   const handleFlowBack = useCallback(() => {
-    if (step >= 2) return;
+    if (!isTestFlow && step >= 2) return;
     if (step > 0) {
       setStep((s) => s - 1);
       return;
     }
     router.push(onboardingEntryPath);
-  }, [router, step, onboardingEntryPath]);
+  }, [router, step, onboardingEntryPath, isTestFlow]);
 
   useEffect(() => {
     if (!initialized) initialize();
@@ -457,14 +465,18 @@ export function SimplifiedTeamOnboardingFlow() {
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
       {!isTestFlow && step < 2 ? <OnboardingRagProgress state={ragIngestState} /> : null}
 
-      {step < 3 ? (
+      {((isTestFlow && step <= 3) || (!isTestFlow && step < 3)) ? (
         <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 sm:pl-6 sm:pr-28">
           <OnboardingTopProgress
             fullWidthBar
-            onBack={step >= 2 ? undefined : handleFlowBack}
-            currentStep={Math.min(step + 1, TOTAL_STEPS)}
-            totalSteps={TOTAL_STEPS}
-            label={STEP_LABELS[Math.min(step, TOTAL_STEPS - 1)]}
+            onBack={isTestFlow ? (step > 0 ? handleFlowBack : undefined) : step >= 2 ? undefined : handleFlowBack}
+            currentStep={step + 1}
+            totalSteps={isTestFlow ? TEST_TOTAL_STEPS : TOTAL_STEPS}
+            label={
+              isTestFlow
+                ? TEST_STEP_LABELS[Math.min(step, TEST_STEP_LABELS.length - 1)]
+                : STEP_LABELS[Math.min(step, STEP_LABELS.length - 1)]
+            }
           />
         </div>
       ) : null}
@@ -505,6 +517,7 @@ export function SimplifiedTeamOnboardingFlow() {
             <TeamOnboardingProcessingStep
               email={user?.email}
               onClose={handleProcessingClose}
+              testPreview={isTestFlow}
             />
           </div>
         ) : null}

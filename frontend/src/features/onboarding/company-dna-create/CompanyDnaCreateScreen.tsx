@@ -1710,7 +1710,7 @@ export function CompanyDnaCreateScreen(props: CompanyDnaCreateScreenProps) {
       <div className="mx-auto flex w-full max-w-[920px] flex-col px-4 pb-32 pt-16 sm:px-6 sm:pb-28 sm:pt-20">
         <div className="mb-8 flex flex-col gap-3 sm:mb-10">
           <Link href="/" className="w-fit" aria-label="SalesNest home">
-            <SalesNestLogo className="h-8 w-auto max-w-[180px] sm:h-9" />
+            <SalesNestLogo className="text-base sm:text-lg" />
           </Link>
           <Link
             href="/"

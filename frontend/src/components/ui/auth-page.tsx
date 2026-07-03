@@ -13,7 +13,6 @@ import {
   Loader2,
   Eye,
   EyeOff,
-  Grid2x2Plus,
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { formatAuthErrorForUser } from '@/lib/auth/formatAuthErrorForUser'
@@ -31,6 +30,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
 import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
@@ -319,13 +319,8 @@ export function AuthPage() {
         <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
         <div className="sn-auth-left relative hidden h-full min-h-0 flex-col border-r border-[color:var(--border)] p-8 lg:flex">
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[color:var(--cosmos-base)] via-transparent to-[color:color-mix(in_oklab,var(--cosmos-base)_72%,transparent)]" />
-          <div className="relative z-20 flex shrink-0 items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--brand)]">
-              <Grid2x2Plus className="size-5 text-white" aria-hidden />
-            </div>
-            <span className="font-display text-lg font-bold tracking-tight text-[color:var(--text)]">
-              Sales<span className="text-[color:var(--brand)]">Nest</span>
-            </span>
+          <div className="relative z-20 flex shrink-0 items-center">
+            <SalesNestLogo variant="full" priority className="text-lg sm:text-xl" />
           </div>
           <div className="relative z-[5] min-h-0 flex-1 overflow-hidden">
             <AuthLoginLeft3dTestimonials />
@@ -364,11 +359,8 @@ export function AuthPage() {
           </div>
 
           <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-3 pt-10 sm:pt-8 lg:pt-0">
-            <div className="flex items-center gap-2 lg:hidden">
-              <Grid2x2Plus className="size-5 text-[color:var(--brand)]" aria-hidden />
-              <span className="font-display text-base font-bold tracking-tight text-[color:var(--text)]">
-                Sales<span className="text-[color:var(--brand)]">Nest</span>
-              </span>
+            <div className="flex items-center lg:hidden">
+              <SalesNestLogo variant="full" className="text-base sm:text-lg" />
             </div>
 
             <div className="space-y-0.5">

@@ -56,6 +56,14 @@ export function getTeamOnboardingDraft(profile: Record<string, unknown> | null |
   return draft;
 }
 
+export function parseTeamUploadMode(
+  draft: Record<string, unknown> | null | undefined,
+): 'single' | 'sections' | null {
+  if (!draft) return null;
+  const raw = draft.upload_mode;
+  return raw === 'single' || raw === 'sections' ? raw : null;
+}
+
 export function shouldOfferTeamResume(draft: Record<string, unknown> | null | undefined): boolean {
   if (!draft || !isRecord(draft)) return false;
   const fp = draft.flow_progress;

@@ -108,6 +108,8 @@ export interface TeamOnboardingDraftPayload {
   flow_progress?: TeamOnboardingFlowProgress;
   /** Final-review closing notes — merged onto team_onboarding_draft */
   onboarding_closing_notes?: string;
+  /** Simplified team onboarding: single comprehensive doc vs per-topic tabs */
+  upload_mode?: 'single' | 'sections';
 }
 
 export async function saveTeamOnboardingDraft(payload: TeamOnboardingDraftPayload): Promise<{ success: boolean }> {

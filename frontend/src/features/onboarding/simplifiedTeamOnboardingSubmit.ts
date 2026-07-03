@@ -269,7 +269,7 @@ export async function waitForRagAutofill(
   sessionId: string,
   opts?: { timeoutMs?: number; pollMs?: number },
 ): Promise<RagAutofillMap | null> {
-  const timeoutMs = opts?.timeoutMs ?? 60_000;
+  const timeoutMs = opts?.timeoutMs ?? 180_000;
   const pollMs = opts?.pollMs ?? 1500;
   const started = Date.now();
 
@@ -297,12 +297,16 @@ export async function submitSimplifiedTeamOnboarding(input: {
   email?: string | null;
   ragJobId?: string | null;
   ragSessionId?: string | null;
+  /** When set (e.g. after waitForRagAutofill), used to populate complete-team payload. */
+  ragMap?: RagAutofillMap | null;
 }): Promise<SimplifiedTeamSubmitResult> {
   const sessionId = input.ragSessionId || getOnboardingRagSessionId();
-  // Do not block complete-team on RAG — gap check runs in the pipeline; DNA review lets users fix fields.
-  const ragMap: RagAutofillMap | null = input.ragJobId
-    ? null
-    : await getRagAutofillMap(sessionId);
+  let ragMap: RagAutofillMap | null = null;
+  if (input.ragMap !== undefined) {
+    ragMap = input.ragMap;
+  } else if (!input.ragJobId) {
+    ragMap = await getRagAutofillMap(sessionId);
+  }
 
   const payload = buildSimplifiedTeamPayload({
     store: input.store,

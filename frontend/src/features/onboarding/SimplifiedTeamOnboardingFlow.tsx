@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useOnboardingStore } from '@/lib/onboardingStore';
-import { selectOnboardingPath } from '@/lib/onboardingComplete';
+import { selectOnboardingPath, saveTeamOnboardingDraft } from '@/lib/onboardingComplete';
+import { getTeamOnboardingDraft, parseTeamUploadMode } from '@/lib/teamOnboardingPersistence';
 import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
 import { OnboardingTopProgress } from '@/app/onboarding/components/OnboardingTopProgress';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -17,8 +17,11 @@ import {
   type SectionUploadFiles,
   type SectionUploadNotes,
 } from '@/features/onboarding/TeamDocumentUploadStep';
-import { TeamOnboardingProcessingStep } from '@/features/onboarding/TeamOnboardingProcessingStep';
+import { TeamOnboardingAnalysisStep } from '@/features/onboarding/TeamOnboardingAnalysisStep';
+import type { TeamUploadMode } from '@/features/onboarding/TeamUploadModeSelector';
+import { dnaPctFromGapReport } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import { TeamOnboardingLegalStep } from '@/features/onboarding/TeamOnboardingLegalStep';
+import { TeamOnboardingProcessingStep } from '@/features/onboarding/TeamOnboardingProcessingStep';
 import { TeamOnboardingReviewStep } from '@/features/onboarding/TeamOnboardingReviewStep';
 import { OnboardingRagProgress } from '@/features/onboarding/rag/OnboardingRagProgress';
 import { useOnboardingRagIngest } from '@/features/onboarding/rag/useOnboardingRagIngest';
@@ -41,31 +44,38 @@ import {
   combineSectionNotes,
   flattenSectionFiles,
   submitSimplifiedTeamOnboarding,
+  waitForRagAutofill,
 } from '@/features/onboarding/simplifiedTeamOnboardingSubmit';
+import { waitForCompanyDnaHealth } from '@/features/onboarding/waitForCompanyDnaHealth';
+import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
+import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
+import type { TeamDocumentUploadSectionId } from '@/features/onboarding/teamDocumentUploadSections';
 
 const TOTAL_STEPS = 3;
 const TEST_TOTAL_STEPS = 4;
 
 const STEP_LABELS = [
   'Upload documents',
-  'Privacy & data use',
-  'Complete',
+  'Analyze documents',
+  'Review & confirm',
 ] as const;
 
 const TEST_STEP_LABELS = [
   'Upload documents',
-  'Privacy & data use',
-  'Complete',
+  'Analyze documents',
+  'Review & confirm',
   'Review workspace',
 ] as const;
 
 type ResumePhase = 'upload' | 'legal' | 'processing';
 
 const shell =
-  'fixed inset-0 z-[1] flex flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]';
-const contentWrap =
-  'mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col items-stretch justify-center overflow-hidden px-4 pb-4 pt-14 sm:px-6 sm:pt-16';
-const stepShell = 'flex min-h-0 w-full flex-1 flex-col overflow-hidden';
+  'fixed inset-0 z-[1] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]';
+const headerSlot =
+  'shrink-0 border-b border-[color:var(--line)] bg-[color:var(--bg)]/95 px-4 pb-2.5 pt-[max(0.375rem,env(safe-area-inset-top))] backdrop-blur-sm sm:px-6 sm:pr-28';
+const mainScroll =
+  'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-5';
+const stepShell = 'flex w-full flex-col';
 
 function extractDomainFromEmail(email: string): string | null {
   const at = email.lastIndexOf('@');
@@ -122,6 +132,26 @@ export function SimplifiedTeamOnboardingFlow() {
     return incompleteSectionIdSet(parseGapReportFromProfile(od));
   }, [searchParams, profile?.onboarding_data]);
 
+  const [uploadMode, setUploadMode] = useState<TeamUploadMode>('sections');
+  const uploadModeHydratedRef = useRef(false);
+
+  useEffect(() => {
+    if (uploadModeHydratedRef.current || isTestFlow || !profile) return;
+    const draft = getTeamOnboardingDraft(profile as Record<string, unknown>);
+    const saved = parseTeamUploadMode(draft);
+    if (saved) setUploadMode(saved);
+    uploadModeHydratedRef.current = true;
+  }, [profile, isTestFlow]);
+
+  const handleUploadModeChange = useCallback(
+    (mode: TeamUploadMode) => {
+      setUploadMode(mode);
+      if (isTestFlow || !user || user.is_anonymous) return;
+      void saveTeamOnboardingDraft({ upload_mode: mode }).catch(() => {});
+    },
+    [isTestFlow, user],
+  );
+
   const [step, setStep] = useState(0);
   const [resumePhase, setResumePhase] = useState<ResumePhase>('upload');
   const [sectionFiles, setSectionFiles] = useState<SectionUploadFiles>(() => createEmptySectionUploadFiles());
@@ -133,6 +163,12 @@ export function SimplifiedTeamOnboardingFlow() {
   const [backgroundStatus, setBackgroundStatus] = useState<'running' | 'complete' | 'error'>('running');
   const [backgroundError, setBackgroundError] = useState<string | null>(null);
   const [resumeHydrated, setResumeHydrated] = useState(false);
+  const [pipelineBusy, setPipelineBusy] = useState(false);
+  const [analysisDnaPct, setAnalysisDnaPct] = useState(0);
+  const [analysisGapReport, setAnalysisGapReport] = useState<RagGapReport | null>(null);
+  const [uploadGapSectionIds, setUploadGapSectionIds] = useState<Set<TeamDocumentUploadSectionId>>(
+    () => new Set(),
+  );
 
   const submitInFlightRef = useRef(false);
   const backgroundStartedRef = useRef(false);
@@ -242,6 +278,7 @@ export function SimplifiedTeamOnboardingFlow() {
   const runBackgroundSetup = useCallback(async () => {
     if (isTestFlow) {
       setBackgroundStatus('complete');
+      setAnalysisDnaPct(85);
       return;
     }
     try {
@@ -251,18 +288,28 @@ export function SimplifiedTeamOnboardingFlow() {
       onboardingStore.setTeamExtraNotes(combinedNotes);
 
       const isAnonymous = !user || user.is_anonymous;
-
       if (isAnonymous) {
         throw new Error('Sign in required to complete setup.');
       }
 
-      let ragJobId: string | null = null;
-      let ragSessionId: string | null = null;
+      let ragSessionId: string | null = getOnboardingRagSessionId();
+      let ragMap = null;
 
       if (files.length || notes.trim()) {
-        const ingestResult = await startIngestWithSections(files, notes);
-        ragJobId = ingestResult?.jobId ?? null;
-        ragSessionId = ingestResult?.sessionId ?? null;
+        const ingestResult = await startIngestWithSections(files, notes, ragSessionId);
+        if (!ingestResult) {
+          throw new Error('Could not start document processing. Check your connection and try again.');
+        }
+        ragSessionId = ingestResult.sessionId;
+        ragMap = await waitForRagAutofill(ingestResult.jobId, ingestResult.sessionId, {
+          timeoutMs: 180_000,
+        });
+        if (!ragMap) {
+          throw new Error('Document analysis timed out. Please try again.');
+        }
+        if (ragMap.status === 'failed') {
+          throw new Error('Document analysis failed. Try a different file format or add notes.');
+        }
       }
 
       const storeSnapshot = useOnboardingStore.getState();
@@ -278,9 +325,31 @@ export function SimplifiedTeamOnboardingFlow() {
         sectionFiles,
         sectionNotes,
         email: user?.email,
-        ragJobId,
         ragSessionId,
+        ragMap,
       });
+
+      await useAuthStore.getState().fetchProfile({ force: true });
+      const refreshedProfile = useAuthStore.getState().profile;
+      const od = refreshedProfile?.onboarding_data as Record<string, unknown> | undefined;
+      const gapFromProfile = parseGapReportFromProfile(od);
+      const gapReport = gapFromProfile ?? ragMap?.gap_report ?? null;
+
+      const health = await waitForCompanyDnaHealth({ timeoutMs: 90_000 });
+      const dnaPct =
+        typeof gapReport?.dna_pct === 'number' && gapReport.dna_pct > 0
+          ? Math.round(gapReport.dna_pct)
+          : health.overall;
+
+      setAnalysisGapReport(
+        gapReport
+          ? { ...gapReport, dna_pct: dnaPct, scoring_mode: gapReport.scoring_mode ?? 'dna_health' }
+          : null,
+      );
+      setAnalysisDnaPct(dnaPct);
+      if (gapReport) {
+        setUploadGapSectionIds(incompleteSectionIdSet(gapReport));
+      }
 
       try {
         useOnboardingStore.getState().reset();
@@ -319,30 +388,56 @@ export function SimplifiedTeamOnboardingFlow() {
     }
   }, [sectionFiles, sectionNotes, resumeSessionId, startIngestWithSections]);
 
-  const handleConsentSubmit = useCallback(() => {
+  const handleUploadContinue = useCallback(() => {
     const isAnonymous = !user || user.is_anonymous;
     if (isAnonymous && !isTestFlow) {
       router.replace(`/auth/login?redirect=${encodeURIComponent('/onboarding/team')}`);
       return;
     }
+    if (pipelineBusy || submitInFlightRef.current) return;
 
-    setStep(2);
+    setStep(1);
     setBackgroundError(null);
-
-    if (isTestFlow) {
-      setBackgroundStatus('complete');
-      return;
-    }
-
     setBackgroundStatus('running');
-    if (backgroundStartedRef.current || submitInFlightRef.current) return;
-
+    setAnalysisDnaPct(0);
+    setAnalysisGapReport(null);
     backgroundStartedRef.current = true;
     submitInFlightRef.current = true;
+    setPipelineBusy(true);
     void runBackgroundSetup().finally(() => {
       submitInFlightRef.current = false;
+      setPipelineBusy(false);
     });
-  }, [user, router, isTestFlow, runBackgroundSetup]);
+  }, [user, router, isTestFlow, runBackgroundSetup, pipelineBusy]);
+
+  const effectiveDnaPct = useMemo(() => {
+    if (analysisDnaPct > 0) return analysisDnaPct;
+    return dnaPctFromGapReport(analysisGapReport ?? ragIngestState.gapReport);
+  }, [analysisDnaPct, analysisGapReport, ragIngestState.gapReport]);
+
+  const dnaReady = effectiveDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;
+
+  const handleAnalysisContinue = useCallback(() => {
+    if (isTestFlow) {
+      setStep(3);
+      return;
+    }
+    if (!dnaReady) return;
+    setStep(2);
+    setLegalAccepted(false);
+  }, [isTestFlow, dnaReady]);
+
+  const handleAddMoreInfo = useCallback(() => {
+    backgroundStartedRef.current = false;
+    submitInFlightRef.current = false;
+    setBackgroundStatus('running');
+    setPipelineBusy(false);
+    setStep(0);
+    setUploadConfirmed(false);
+    if (uploadGapSectionIds.size > 0) {
+      setActiveTabIndex(firstGapTabIndex(uploadGapSectionIds));
+    }
+  }, [uploadGapSectionIds]);
 
   const handleResumeConsentSubmit = useCallback(() => {
     const isAnonymous = !user || user.is_anonymous;
@@ -383,20 +478,12 @@ export function SimplifiedTeamOnboardingFlow() {
     setLegalAccepted(false);
   }, []);
 
-  const handleProcessingClose = useCallback(() => {
-    if (isTestFlow) {
-      setStep(3);
-      return;
-    }
-    router.push(defaultAppHomeForRole(role));
-  }, [isTestFlow, role, router]);
-
   const handleTestReviewComplete = useCallback(() => {
     router.push('/onboarding?test=1');
   }, [router]);
 
   const handleTestReviewBack = useCallback(() => {
-    setStep(2);
+    setStep(1);
   }, []);
 
   const bootLoading = !initialized || !teamFlowReady;
@@ -413,7 +500,7 @@ export function SimplifiedTeamOnboardingFlow() {
     return (
       <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
         {resumePhase !== 'processing' ? <OnboardingRagProgress state={ragIngestState} /> : null}
-        <div className={cn(contentWrap, resumePhase === 'processing' && 'justify-start')}>
+        <main className={mainScroll}>
           {resumePhase === 'upload' ? (
             <div className="w-full shrink-0">
               <TeamDocumentUploadStep
@@ -452,23 +539,28 @@ export function SimplifiedTeamOnboardingFlow() {
               <TeamOnboardingProcessingStep
                 email={user?.email}
                 variant="resume"
-                onClose={() => router.push(defaultAppHomeForRole(role))}
+                onClose={() => router.push('/onboarding/team/review')}
               />
             </div>
           ) : null}
-        </div>
+        </main>
       </div>
     );
   }
+
+  const analysisReady = backgroundStatus === 'complete' || isTestFlow;
+
+  const mergedGapReport = analysisGapReport ?? ragIngestState.gapReport;
+
+  const showProgressHeader = (isTestFlow && step <= 3) || (!isTestFlow && step < 3);
 
   return (
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
       {!isTestFlow && step < 2 ? <OnboardingRagProgress state={ragIngestState} /> : null}
 
-      {((isTestFlow && step <= 3) || (!isTestFlow && step < 3)) ? (
-        <div className="fixed left-0 right-0 top-0 z-[3] bg-[color:var(--bg)] px-4 sm:pl-6 sm:pr-28">
+      {showProgressHeader ? (
+        <header className={headerSlot}>
           <OnboardingTopProgress
-            fullWidthBar
             onBack={isTestFlow ? (step > 0 ? handleFlowBack : undefined) : step >= 2 ? undefined : handleFlowBack}
             currentStep={step + 1}
             totalSteps={isTestFlow ? TEST_TOTAL_STEPS : TOTAL_STEPS}
@@ -478,10 +570,10 @@ export function SimplifiedTeamOnboardingFlow() {
                 : STEP_LABELS[Math.min(step, STEP_LABELS.length - 1)]
             }
           />
-        </div>
+        </header>
       ) : null}
 
-      <div className={cn(contentWrap, (step >= 2 || step === 3) && 'justify-start overflow-y-auto')}>
+      <main className={mainScroll}>
         {step === 0 ? (
           <div className={stepShell} key="upload-step">
             <TeamDocumentUploadStep
@@ -495,29 +587,43 @@ export function SimplifiedTeamOnboardingFlow() {
               onActiveTabIndexChange={setActiveTabIndex}
               visitedTabIndices={visitedTabIndices}
               onTabVisited={markTabVisited}
-              onContinue={() => setStep(1)}
+              onContinue={handleUploadContinue}
+              uploadMode={uploadMode}
+              onUploadModeChange={handleUploadModeChange}
+              pipelineBusy={pipelineBusy}
+              gapSectionIds={uploadGapSectionIds.size > 0 ? uploadGapSectionIds : undefined}
             />
           </div>
         ) : null}
 
         {step === 1 ? (
-          <div className={stepShell} key="legal-step">
-            <TeamOnboardingLegalStep
-              email={user?.email}
-              accepted={legalAccepted}
-              onAcceptedChange={setLegalAccepted}
-              onBack={() => setStep(0)}
-              onContinue={handleConsentSubmit}
+          <div className="w-full shrink-0" key="analysis-step">
+            <TeamOnboardingAnalysisStep
+              ragState={ragIngestState}
+              setupComplete={backgroundStatus === 'complete' || isTestFlow}
+              setupError={backgroundError}
+              dnaPct={effectiveDnaPct}
+              gapReport={mergedGapReport}
+              dnaReady={dnaReady}
+              onRetry={handleRetryBackgroundSetup}
+              onContinue={handleAnalysisContinue}
+              onAddMoreInfo={handleAddMoreInfo}
+              canProceed={analysisReady && dnaReady}
             />
           </div>
         ) : null}
 
-        {step === 2 ? (
-          <div className="w-full shrink-0" key="processing-step">
-            <TeamOnboardingProcessingStep
-              email={user?.email}
-              onClose={handleProcessingClose}
-              testPreview={isTestFlow}
+        {step === 2 && !isTestFlow ? (
+          <div className="w-full shrink-0" key="review-step">
+            <TeamOnboardingReviewStep
+              embeddedInFlow
+              gapReport={mergedGapReport}
+              dnaPct={effectiveDnaPct}
+              requireLegal
+              legalAccepted={legalAccepted}
+              onLegalAcceptedChange={setLegalAccepted}
+              onAddMoreInfo={handleAddMoreInfo}
+              enterAdminOnComplete
             />
           </div>
         ) : null}
@@ -531,7 +637,7 @@ export function SimplifiedTeamOnboardingFlow() {
             />
           </div>
         ) : null}
-      </div>
+      </main>
     </div>
   );
 }

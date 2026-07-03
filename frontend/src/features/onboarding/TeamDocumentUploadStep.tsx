@@ -1,12 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Paperclip, Plus, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Paperclip, Plus, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { onbCardShell, onbInputCls, onbStepPrimaryBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
 import {
-  ONBOARDING_CONTENT_MAX_W,
   OnboardingCardFooter,
   OnboardingConfirmRow,
   OnboardingPageHeader,
@@ -19,6 +18,8 @@ import {
   DocumentPreviewModal,
   ScrollableUploadedDocumentsPanel,
 } from '@/features/onboarding/teamDocumentUploadFilesPanel';
+import type { TeamUploadMode } from '@/features/onboarding/TeamUploadModeSelector';
+import { TeamUploadModeSelector } from '@/features/onboarding/TeamUploadModeSelector';
 import {
   TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX,
   TEAM_DOCUMENT_UPLOAD_SECTIONS,
@@ -54,6 +55,10 @@ type Props = {
   onContinue: () => void;
   resumeMode?: boolean;
   gapSectionIds?: Set<TeamDocumentUploadSectionId>;
+  /** Single comprehensive doc vs per-topic tabs. */
+  uploadMode?: TeamUploadMode;
+  onUploadModeChange?: (mode: TeamUploadMode) => void;
+  pipelineBusy?: boolean;
 };
 
 function emptySectionFiles(): SectionUploadFiles {
@@ -84,6 +89,11 @@ export function createEmptySectionUploadNotes(): SectionUploadNotes {
   return emptySectionNotes();
 }
 
+function combineAllSectionNotes(notes: SectionUploadNotes): string {
+  const parts = TEAM_DOCUMENT_UPLOAD_SECTIONS.map((s) => (notes[s.id] ?? '').trim()).filter(Boolean);
+  return parts.join('\n\n');
+}
+
 function sectionNotesPlaceholder(sectionId: TeamDocumentUploadSectionId): string {
   const section = TEAM_DOCUMENT_UPLOAD_SECTIONS.find((s) => s.id === sectionId);
   const example = section?.examples[0];
@@ -110,17 +120,27 @@ export function TeamDocumentUploadStep({
   onContinue,
   resumeMode = false,
   gapSectionIds,
+  uploadMode = 'sections',
+  onUploadModeChange,
+  pipelineBusy = false,
 }: Props) {
+  const isSingleMode = uploadMode === 'single' && !resumeMode;
   const [docError, setDocError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [previewEntry, setPreviewEntry] = useState<SectionUploadEntry | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const activeSection = TEAM_DOCUMENT_UPLOAD_SECTIONS[activeTabIndex];
+  const activeSection = isSingleMode
+    ? TEAM_DOCUMENT_UPLOAD_SECTIONS[0]
+    : TEAM_DOCUMENT_UPLOAD_SECTIONS[activeTabIndex];
   const ActiveIcon = activeSection.icon;
-  const isLastTab = activeTabIndex === TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX;
-  const activeFiles = sectionFiles[activeSection.id];
-  const activeNotes = sectionNotes[activeSection.id] ?? '';
+  const isLastTab = isSingleMode || activeTabIndex === TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX;
+  const activeFiles = isSingleMode
+    ? TEAM_DOCUMENT_UPLOAD_SECTIONS.flatMap((s) => sectionFiles[s.id] ?? [])
+    : sectionFiles[activeSection.id];
+  const activeNotes = isSingleMode
+    ? combineAllSectionNotes(sectionNotes)
+    : (sectionNotes[activeSection.id] ?? '');
   const visitedLastTab = visitedTabIndices.has(TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX);
   const totalFiles = TEAM_DOCUMENT_UPLOAD_SECTIONS.reduce(
     (sum, s) => sum + (sectionFiles[s.id]?.length ?? 0),
@@ -131,6 +151,7 @@ export function TeamDocumentUploadStep({
     (files: FileList | null) => {
       setDocError(null);
       if (!files?.length) return;
+      const targetSectionId = isSingleMode ? ('company' as TeamDocumentUploadSectionId) : activeSection.id;
       const additions: SectionUploadEntry[] = [];
       for (const file of Array.from(files)) {
         if (!isAcceptedOnboardingDoc(file.name)) {
@@ -138,28 +159,36 @@ export function TeamDocumentUploadStep({
           continue;
         }
         additions.push({
-          id: `${activeSection.id}-${file.name}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          id: `${targetSectionId}-${file.name}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
           file,
         });
       }
       if (!additions.length) return;
       onSectionFilesChange({
         ...sectionFiles,
-        [activeSection.id]: [...sectionFiles[activeSection.id], ...additions],
+        [targetSectionId]: [...sectionFiles[targetSectionId], ...additions],
       });
     },
-    [activeSection.id, onSectionFilesChange, sectionFiles],
+    [activeSection.id, isSingleMode, onSectionFilesChange, sectionFiles],
   );
 
   const removeFile = useCallback(
     (fileId: string) => {
       setPreviewEntry((cur) => (cur?.id === fileId ? null : cur));
+      if (isSingleMode) {
+        const next = { ...sectionFiles };
+        for (const section of TEAM_DOCUMENT_UPLOAD_SECTIONS) {
+          next[section.id] = sectionFiles[section.id].filter((f) => f.id !== fileId);
+        }
+        onSectionFilesChange(next);
+        return;
+      }
       onSectionFilesChange({
         ...sectionFiles,
         [activeSection.id]: sectionFiles[activeSection.id].filter((f) => f.id !== fileId),
       });
     },
-    [activeSection.id, onSectionFilesChange, sectionFiles],
+    [activeSection.id, isSingleMode, onSectionFilesChange, sectionFiles],
   );
 
   useEffect(() => {
@@ -168,12 +197,19 @@ export function TeamDocumentUploadStep({
 
   const updateSectionNotes = useCallback(
     (value: string) => {
+      if (isSingleMode) {
+        onSectionNotesChange({
+          ...sectionNotes,
+          company: value,
+        });
+        return;
+      }
       onSectionNotesChange({
         ...sectionNotes,
         [activeSection.id]: value,
       });
     },
-    [activeSection.id, onSectionNotesChange, sectionNotes],
+    [activeSection.id, isSingleMode, onSectionNotesChange, sectionNotes],
   );
 
   const goToTab = (index: number) => {
@@ -182,11 +218,11 @@ export function TeamDocumentUploadStep({
   };
 
   const goNext = () => {
-    if (activeTabIndex < TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX) {
+    if (!isSingleMode && activeTabIndex < TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX) {
       goToTab(activeTabIndex + 1);
       return;
     }
-    if (confirmed) onContinue();
+    if (canContinueFromLastTab && !pipelineBusy) onContinue();
   };
 
   const goPrev = () => {
@@ -199,7 +235,7 @@ export function TeamDocumentUploadStep({
   const sectionIsCompleteInResume = (sectionId: TeamDocumentUploadSectionId) =>
     Boolean(resumeMode && gapSectionIds && !gapSectionIds.has(sectionId));
 
-  const canContinueFromLastTab = resumeMode ? true : visitedLastTab && confirmed;
+  const canContinueFromLastTab = resumeMode ? true : isSingleMode ? confirmed && totalFiles > 0 : visitedLastTab && confirmed;
   const notesFieldId = `onb-section-notes-${activeSection.id}`;
   const hasFiles = activeFiles.length > 0;
 
@@ -221,224 +257,248 @@ export function TeamDocumentUploadStep({
   };
 
   return (
-    <div className={cn('mx-auto flex h-full min-h-0 w-full flex-col gap-4', ONBOARDING_CONTENT_MAX_W)}>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 sm:gap-5">
       <DocumentPreviewModal entry={previewEntry} onClose={() => setPreviewEntry(null)} />
+
       <OnboardingPageHeader
+        compact
         title={resumeMode ? 'Add missing information' : 'Share your company knowledge'}
         description={
           resumeMode
-            ? 'Upload additional documents or add notes for the topics marked below. We will reprocess them to finish your workspace setup.'
-            : 'For each topic, upload documents and add optional notes with extra context.'
+            ? 'Upload additional documents or notes for the topics marked below.'
+            : isSingleMode
+              ? 'Upload your company document — we extract details into your DNA template.'
+              : 'Upload documents per topic and add optional notes where helpful.'
         }
       />
 
-      <div className={cn(onbCardShell, 'flex min-h-0 flex-1 flex-col overflow-hidden')}>
-        <div className="shrink-0 border-b border-[color:var(--line)] px-6 pt-4 sm:px-9">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
-              Topics
+      <div className={cn(onbCardShell, 'flex flex-col overflow-hidden rounded-2xl')}>
+        {!resumeMode && onUploadModeChange ? (
+          <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-4 sm:px-6 sm:py-5">
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+              How would you like to upload?
             </p>
-            <p className="text-[12px] text-[color:var(--t2)]">
-              {totalFiles} file{totalFiles === 1 ? '' : 's'} added
+            <TeamUploadModeSelector mode={uploadMode} onModeChange={onUploadModeChange} />
+          </div>
+        ) : null}
+
+        {!isSingleMode ? (
+          <div className="shrink-0 border-b border-[color:var(--line)] px-5 pt-4 sm:px-8 sm:pt-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                Topics
+              </p>
+              <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                {totalFiles} file{totalFiles === 1 ? '' : 's'}
+              </p>
+            </div>
+            <nav
+              className="-mx-1 flex gap-0.5 overflow-x-auto pb-0"
+              role="tablist"
+              aria-label="Document sections"
+            >
+              {TEAM_DOCUMENT_UPLOAD_SECTIONS.map((section, index) => {
+                const count = sectionUploadCount(section.id);
+                const isActive = index === activeTabIndex;
+                const needsAttention = Boolean(gapSectionIds?.has(section.id));
+                const completeInResume = sectionIsCompleteInResume(section.id);
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => goToTab(index)}
+                    className={cn(
+                      'relative shrink-0 rounded-t-lg px-3.5 pb-3 pt-2 text-[13px] font-medium transition-colors',
+                      isActive
+                        ? 'text-[color:var(--t1)]'
+                        : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                    )}
+                  >
+                    {section.shortLabel}
+                    {needsAttention ? (
+                      <span className="ml-1.5 text-[10px] font-semibold uppercase text-amber-600">Gap</span>
+                    ) : completeInResume ? (
+                      <CheckCircle2 className="ml-1 inline h-3.5 w-3.5 text-emerald-600" aria-label="Complete" />
+                    ) : null}
+                    {!needsAttention && !completeInResume && count > 0 ? (
+                      <span className="ml-1 text-[11px] text-[color:var(--onb-blue)]">({count})</span>
+                    ) : null}
+                    {isActive ? (
+                      <span
+                        className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[color:var(--onb-blue)]"
+                        aria-hidden
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        ) : (
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line)] px-5 py-4 sm:px-8">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+              Your document
+            </p>
+            <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+              {totalFiles} file{totalFiles === 1 ? '' : 's'}
             </p>
           </div>
-          <nav
-            className="-mx-1 flex gap-1 overflow-x-auto pb-px"
-            role="tablist"
-            aria-label="Document sections"
-          >
-            {TEAM_DOCUMENT_UPLOAD_SECTIONS.map((section, index) => {
-              const count = sectionUploadCount(section.id);
-              const isActive = index === activeTabIndex;
-              const needsAttention = Boolean(gapSectionIds?.has(section.id));
-              const completeInResume = sectionIsCompleteInResume(section.id);
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => goToTab(index)}
-                  className={cn(
-                    'relative shrink-0 px-3 pb-3 pt-1 text-[13px] font-medium transition-colors',
-                    isActive
-                      ? 'text-[color:var(--t1)]'
-                      : completeInResume
-                        ? 'text-[color:var(--t2)]/80'
-                        : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+        )}
+
+        <div role="tabpanel">
+          <div className="flex flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6">
+            {(resumeMode || gapSectionIds?.size) && gapSectionIds?.has(activeSection.id) ? (
+              <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <span className="font-medium text-amber-700 dark:text-amber-500">Needs attention.</span>{' '}
+                Add files or notes for this topic.
+              </div>
+            ) : null}
+
+            {!isSingleMode ? (
+              <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-4 py-4 sm:px-5 sm:py-5">
+                <div className="flex gap-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--onb-blue)]">
+                    <ActiveIcon className="h-[18px] w-[18px]" aria-hidden />
+                  </span>
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="text-[15px] font-medium text-[color:var(--t1)]">{activeSection.title}</p>
+                    <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{activeSection.description}</p>
+                    <p className="text-[12px] text-[color:var(--t3)]">{activeSection.documentHints.join(' · ')}</p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-5 sm:gap-6',
+                !isSingleMode && 'lg:grid-cols-2 lg:items-start',
+              )}
+            >
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                    Upload documents
+                  </p>
+                  {hasFiles ? (
+                    <span className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                      {activeFiles.length} file{activeFiles.length === 1 ? '' : 's'}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div
+                  role="presentation"
+                  {...dropZoneHandlers}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-5 py-6 transition-colors',
+                  hasFiles ? 'min-h-[6.5rem]' : 'min-h-[8.5rem] sm:min-h-[9rem]',
+                    dragOver
+                      ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
+                      : 'border-[color:var(--line2)] bg-[color:var(--s2)]/30',
                   )}
                 >
-                  {section.shortLabel}
-                  {needsAttention ? (
-                    <span className="ml-1 text-[10px] font-semibold uppercase tracking-wide text-amber-600">
-                      Needs info
-                    </span>
-                  ) : completeInResume ? (
-                    <CheckCircle2
-                      className="ml-1 inline h-3.5 w-3.5 text-emerald-600"
-                      aria-label="Complete"
-                    />
-                  ) : null}
-                  {!needsAttention && !completeInResume && count > 0 ? (
-                    <span className="ml-1 text-[11px] text-[color:var(--onb-blue)]">({count})</span>
-                  ) : null}
-                  {isActive ? (
-                    <span
-                      className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[color:var(--onb-blue)]"
-                      aria-hidden
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+                  {hasFiles ? (
+                    <>
+                      <Plus className="h-5 w-5 text-[color:var(--onb-blue)]" aria-hidden />
+                      <p className="text-[14px] font-medium text-[color:var(--t1)]">Add more files</p>
+                      <p className="text-center text-[12px] text-[color:var(--t2)]">Drop here or browse</p>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-6 w-6 text-[color:var(--t2)]" aria-hidden />
+                      <p className="text-[15px] font-medium text-[color:var(--t1)]">Drop files here</p>
+                      <p className="max-w-xs text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        PDF, Word, PowerPoint, Excel, HTML, or images
+                      </p>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="mt-1 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                  >
+                    <Paperclip className="h-4 w-4 text-[color:var(--onb-blue)]" aria-hidden />
+                    {hasFiles ? 'Browse files' : 'Choose files'}
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept={TEAM_ONBOARDING_DOC_ACCEPT}
+                    className="sr-only"
+                    onChange={(e) => {
+                      addFiles(e.target.files);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
 
-        <div
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 py-5 sm:px-9 sm:py-6"
-          role="tabpanel"
-        >
-          {resumeMode && gapSectionIds?.has(activeSection.id) ? (
-            <div className="shrink-0 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
-              <span className="font-medium text-amber-700 dark:text-amber-500">Needs attention.</span>{' '}
-              We could not extract enough information for this topic. Add files or notes below.
-            </div>
-          ) : null}
+                {docError ? (
+                  <p role="alert" className="text-[13px] text-[color:var(--r)]">
+                    {docError}
+                  </p>
+                ) : null}
 
-          <div className="shrink-0 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-4 py-4 sm:px-5">
-            <div className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--onb-blue)]">
-                <ActiveIcon className="h-4 w-4" aria-hidden />
-              </span>
-              <div className="min-w-0 space-y-1">
-                <p className="text-[14px] font-medium text-[color:var(--t1)]">{activeSection.title}</p>
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  {activeSection.description}
-                </p>
-                <p className="text-[12px] text-[color:var(--t2)]">
-                  {activeSection.documentHints.join(' · ')}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="flex shrink-0 items-center justify-between gap-2">
-                <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
-                  Upload documents
-                </p>
                 {hasFiles ? (
-                  <span className="text-[11px] text-[color:var(--t2)]">
-                    {activeFiles.length} file{activeFiles.length === 1 ? '' : 's'}
-                  </span>
+                  <ScrollableUploadedDocumentsPanel
+                    files={activeFiles}
+                    onRemove={removeFile}
+                    onPreview={setPreviewEntry}
+                  />
                 ) : null}
               </div>
 
-              <div
-                role="presentation"
-                {...dropZoneHandlers}
-                className={cn(
-                  'flex shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 transition-colors',
-                  hasFiles ? 'py-2.5' : 'min-h-[10rem] flex-1 py-5 sm:min-h-0',
-                  dragOver
-                    ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
-                    : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40',
-                )}
-              >
-                {hasFiles ? (
-                  <>
-                    <Plus className="h-4 w-4 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
-                    <p className="text-[13px] font-medium text-[color:var(--t1)]">Add more files</p>
-                    <p className="text-center text-[11px] text-[color:var(--t2)]">
-                      Drop here or browse — multiple files supported
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-5 w-5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-                    <p className="text-[14px] font-medium text-[color:var(--t1)]">Drop files here</p>
-                    <p className="text-center text-[12px] text-[color:var(--t2)]">
-                      PDF, Word, PowerPoint, Excel, HTML, or images · multiple files OK
-                    </p>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="mt-0.5 inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-1.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+              <div className="flex flex-col gap-4">
+                <label
+                  htmlFor={notesFieldId}
+                  className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]"
                 >
-                  <Paperclip className="h-3.5 w-3.5 text-[color:var(--onb-blue)]" aria-hidden />
-                  {hasFiles ? 'Browse files' : 'Choose files'}
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept={TEAM_ONBOARDING_DOC_ACCEPT}
-                  className="sr-only"
-                  onChange={(e) => {
-                    addFiles(e.target.files);
-                    e.target.value = '';
-                  }}
+                  Additional information <span className="font-normal normal-case tracking-normal">(optional)</span>
+                </label>
+                <textarea
+                  id={notesFieldId}
+                  value={activeNotes}
+                  onChange={(e) => updateSectionNotes(e.target.value)}
+                  placeholder={sectionNotesPlaceholder(activeSection.id)}
+                  rows={isSingleMode ? 3 : 4}
+                  className={cn(onbInputCls(false), 'min-h-[5.5rem] resize-y py-2.5 text-[14px] leading-relaxed sm:min-h-[6rem]')}
                 />
               </div>
+            </div>
 
-              {docError ? (
-                <p role="alert" className="shrink-0 text-[12px] text-[color:var(--r)]">
-                  {docError}
-                </p>
-              ) : null}
-
-              {hasFiles ? (
-                <ScrollableUploadedDocumentsPanel
-                  files={activeFiles}
-                  onRemove={removeFile}
-                  onPreview={setPreviewEntry}
+            {(isLastTab || isSingleMode) && !resumeMode ? (
+              <div className="border-t border-[color:var(--line)] pt-5">
+                <OnboardingConfirmRow
+                  id="onb-upload-confirm"
+                  checked={confirmed}
+                  disabled={isSingleMode ? false : !visitedLastTab}
+                  onCheckedChange={onConfirmedChange}
+                  title="I confirm I've shared what I can"
+                  description={
+                    isSingleMode
+                      ? 'We will analyze your document and populate your Company DNA template.'
+                      : visitedLastTab
+                        ? 'You can add more documents later from Company DNA settings.'
+                        : 'Review each topic above, then confirm to continue.'
+                  }
                 />
-              ) : null}
-            </div>
-
-            <div className="flex min-h-0 flex-col gap-3">
-              <label
-                htmlFor={notesFieldId}
-                className="shrink-0 text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]"
-              >
-                Additional information
-              </label>
-              <textarea
-                id={notesFieldId}
-                value={activeNotes}
-                onChange={(e) => updateSectionNotes(e.target.value)}
-                placeholder={sectionNotesPlaceholder(activeSection.id)}
-                className={cn(onbInputCls(false), 'min-h-[10rem] flex-1 resize-none py-2.5 sm:min-h-0')}
-              />
-            </div>
+              </div>
+            ) : null}
           </div>
-
-          {isLastTab && !resumeMode ? (
-            <OnboardingConfirmRow
-              id="onb-upload-confirm"
-              checked={confirmed}
-              disabled={!visitedLastTab}
-              onCheckedChange={onConfirmedChange}
-              plain
-              title="I confirm I've shared what I can"
-              description={
-                visitedLastTab
-                  ? 'You can add more documents later from Company DNA settings.'
-                  : 'Review each topic above, then confirm to continue.'
-              }
-            />
-          ) : null}
         </div>
 
-        <OnboardingCardFooter>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[12px] text-[color:var(--t2)]">
-              Topic {activeTabIndex + 1} of {TEAM_DOCUMENT_UPLOAD_SECTIONS.length} · optional per section
+        <div className="sticky bottom-0 z-[1] shrink-0 bg-[color:var(--s1)]/95 backdrop-blur-sm">
+          <OnboardingCardFooter>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+              {isSingleMode
+                ? 'Single document · all sections extracted automatically'
+                : `Topic ${activeTabIndex + 1} of ${TEAM_DOCUMENT_UPLOAD_SECTIONS.length} · optional per section`}
             </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-3">
               {!resumeMode || activeTabIndex > 0 ? (
                 <button
                   type="button"
@@ -477,12 +537,21 @@ export function TeamDocumentUploadStep({
                 <Button
                   type="button"
                   size="lg"
-                  disabled={!canContinueFromLastTab}
+                  disabled={!canContinueFromLastTab || pipelineBusy}
                   className={cn(onbStepPrimaryBtn, 'rounded-xl')}
                   onClick={goNext}
                 >
-                  Continue
-                  <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                  {pipelineBusy ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                      Processing…
+                    </>
+                  ) : (
+                    <>
+                      Continue
+                      <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                    </>
+                  )}
                 </Button>
               ) : (
                 <Button
@@ -496,8 +565,9 @@ export function TeamDocumentUploadStep({
                 </Button>
               )}
             </div>
-          </div>
-        </OnboardingCardFooter>
+            </div>
+          </OnboardingCardFooter>
+        </div>
       </div>
     </div>
   );

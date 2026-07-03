@@ -11,18 +11,14 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const hasSupabaseEnv = Boolean(supabaseUrl) && Boolean(supabaseAnonKey);
 const explicitAuthMode = process.env.NEXT_PUBLIC_AUTH_MODE; // 'local' | 'supabase' (optional)
-const forceSupabase = explicitAuthMode === 'supabase';
 
-// Default behavior: if Supabase env vars are missing, fall back to local auth
-// unless the user explicitly forces Supabase mode.
-const isLocalAuthMode = explicitAuthMode === 'local' || (!hasSupabaseEnv && !forceSupabase);
-
-// In local auth mode we don't require Supabase keys (authStore bypasses Supabase entirely),
-// but the module is still imported during SSR, so we must not throw here.
-if (!hasSupabaseEnv && forceSupabase) {
-  throw new Error(
-    'Supabase auth mode is enabled but Supabase env vars are missing. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in frontend/.env.local.'
-  );
+// Local mock auth is opt-in only (NEXT_PUBLIC_AUTH_MODE=local). Otherwise require Supabase env at build/runtime.
+if (!hasSupabaseEnv && explicitAuthMode !== 'local') {
+  if (explicitAuthMode === 'supabase' || process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'Supabase auth requires NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in frontend/.env.local.'
+    );
+  }
 }
 
 const resolvedUrl = supabaseUrl || 'http://localhost:54321';

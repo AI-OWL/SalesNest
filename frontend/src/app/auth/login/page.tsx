@@ -1,5 +1,6 @@
 'use client'
 
+import '@/styles/obsidian-cosmos.css'
 import { Suspense } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AuthPage } from '@/components/ui/auth-page'

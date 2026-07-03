@@ -94,7 +94,10 @@ export default function RootLayout({
         <link rel="preconnect" href="https://prod.spline.design" />
         <link rel="dns-prefetch" href="https://prod.spline.design" />
       </head>
-      <body className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}>
+      <body
+        className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}
+        suppressHydrationWarning
+      >
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script
             id="salesnest-canonical-host"

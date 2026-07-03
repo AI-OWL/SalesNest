@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { seedRagSuggestion } from '@/features/onboarding/onboardingSuggestionCache';
 import {
   getRagAutofillMap,
+  getRagGapReport,
   getRagJobStatus,
   ingestOnboardingDocuments,
   type RagAutofillField,
   type RagAutofillMap,
+  type RagGapReport,
   type RagJobStatus,
 } from '@/features/onboarding/rag/onboardingRagApi';
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession';
@@ -21,6 +23,7 @@ export type RagIngestState = {
   jobId: string | null;
   /** Latest extracted fields from the AutofillMap (updates as the pipeline progresses). */
   fields: RagAutofillField[];
+  gapReport: RagGapReport | null;
 };
 
 const TERMINAL: RagJobStatus[] = ['completed', 'failed'];
@@ -63,6 +66,7 @@ export function useOnboardingRagIngest() {
     sessionId: null,
     jobId: null,
     fields: [],
+    gapReport: null,
   });
 
   const pollRef = useRef<number | null>(null);
@@ -86,16 +90,24 @@ export function useOnboardingRagIngest() {
 
   const pollOnce = useCallback(
     async (jobId: string, sessionId: string) => {
-      const [status, map] = await Promise.all([
+      const [status, map, gapReport] = await Promise.all([
         getRagJobStatus(jobId),
         getRagAutofillMap(sessionId),
+        getRagGapReport(sessionId),
       ]);
       if (!activeRef.current) return;
 
       if (map && map.fields) {
         seedFromMap(map, seededRef.current);
         const fields = Object.values(map.fields);
-        setState((s) => ({ ...s, filledCount: seededRef.current.size, fields }));
+        setState((s) => ({
+          ...s,
+          filledCount: seededRef.current.size,
+          fields,
+          gapReport: map.gap_report ?? gapReport ?? s.gapReport,
+        }));
+      } else if (gapReport) {
+        setState((s) => ({ ...s, gapReport }));
       }
 
       if (status) {
@@ -107,6 +119,11 @@ export function useOnboardingRagIngest() {
         }));
         if (TERMINAL.includes(status.status)) {
           stopPolling();
+          // Final gap report fetch after pipeline completes.
+          const finalGap = await getRagGapReport(sessionId);
+          if (finalGap && activeRef.current) {
+            setState((s) => ({ ...s, gapReport: finalGap }));
+          }
         }
       }
     },
@@ -131,7 +148,7 @@ export function useOnboardingRagIngest() {
       stopPolling();
       setState({
         status: 'pending', progress: 0, filledCount: 0, error: null,
-        sessionId, jobId: null, fields: [],
+        sessionId, jobId: null, fields: [], gapReport: null,
       });
 
       const { data, error } = await ingestOnboardingDocuments({

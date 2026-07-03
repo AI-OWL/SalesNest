@@ -21,16 +21,19 @@ export function OnboardingPageHeader({
   title,
   description,
   align = 'left',
+  compact = false,
 }: {
   title: string;
   description?: string;
   align?: 'left' | 'center';
+  compact?: boolean;
 }) {
   return (
-    <header className={cn('shrink-0 space-y-1.5', align === 'center' && 'text-center')}>
+    <header className={cn('shrink-0', compact ? 'space-y-1' : 'space-y-2', align === 'center' && 'text-center')}>
       <h1
         className={cn(
-          'text-balance text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl',
+          'text-balance font-semibold tracking-tight text-[color:var(--t1)]',
+          compact ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl',
           align === 'center' && 'text-center',
         )}
       >
@@ -39,7 +42,8 @@ export function OnboardingPageHeader({
       {description ? (
         <p
           className={cn(
-            'text-pretty text-sm leading-relaxed text-[color:var(--t2)]',
+            'text-pretty leading-relaxed text-[color:var(--t2)]',
+            compact ? 'text-[13px] sm:text-sm' : 'text-sm',
             align === 'center' && 'mx-auto max-w-md',
           )}
         >
@@ -60,7 +64,7 @@ export function OnboardingSectionHelp({ children }: { children: ReactNode }) {
 
 export function OnboardingCardFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="shrink-0 border-t border-[color:var(--line)] px-6 py-4 sm:px-9 sm:py-4">
+    <div className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s1)]/30 px-5 py-5 sm:px-8 sm:py-5">
       {children}
     </div>
   );

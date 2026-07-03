@@ -461,11 +461,10 @@ export function allFlaggedMissingFieldsFilled(
 /** Confirm gate: server DNA % or all gap-report flagged fields filled locally. */
 export function canConfirmDnaReview(
   serverDnaPct: number,
-  values: DnaReviewValues,
-  flaggedLabels: Set<string>,
+  _values: DnaReviewValues,
+  _flaggedLabels: Set<string>,
 ): boolean {
-  if (serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD) return true;
-  return allFlaggedMissingFieldsFilled(values, flaggedLabels);
+  return serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;
 }
 
 /** Unfilled flagged fields in a upload tab (for tab badge count). */

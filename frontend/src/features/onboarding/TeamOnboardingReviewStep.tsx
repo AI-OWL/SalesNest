@@ -36,6 +36,9 @@ import {
   TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX,
   TEAM_DOCUMENT_UPLOAD_SECTIONS,
 } from '@/features/onboarding/teamDocumentUploadSections';
+import { OnboardingDnaProgressPanel } from '@/features/onboarding/OnboardingDnaProgressPanel';
+import { OnboardingConfirmRow } from '@/features/onboarding/onboardingStepChrome';
+import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
 import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
@@ -122,6 +125,16 @@ export type TeamOnboardingReviewStepProps = {
   embeddedTestMode?: boolean;
   onTestComplete?: () => void;
   onTestBack?: () => void;
+  /** Inline onboarding — show legal consent before confirm when DNA >= threshold. */
+  requireLegal?: boolean;
+  legalAccepted?: boolean;
+  onLegalAcceptedChange?: (value: boolean) => void;
+  /** Return to upload step to add missing documents. */
+  onAddMoreInfo?: () => void;
+  /** Inline team onboarding flow — skip dna_review_pending route gate. */
+  embeddedInFlow?: boolean;
+  /** After confirm, land on admin workspace instead of library create. */
+  enterAdminOnComplete?: boolean;
 };
 
 export function TeamOnboardingReviewStep({
@@ -130,6 +143,12 @@ export function TeamOnboardingReviewStep({
   embeddedTestMode = false,
   onTestComplete,
   onTestBack,
+  requireLegal = false,
+  legalAccepted = false,
+  onLegalAcceptedChange,
+  onAddMoreInfo,
+  embeddedInFlow = false,
+  enterAdminOnComplete = false,
 }: TeamOnboardingReviewStepProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -144,12 +163,6 @@ export function TeamOnboardingReviewStep({
   const gapReport = gapReportProp ?? gapReportFromProfile;
   const flaggedLabels = useMemo(() => flaggedLabelsFromGapReport(gapReport), [gapReport]);
 
-  const serverDnaPct = useMemo(() => {
-    if (typeof dnaPctProp === 'number' && dnaPctProp > 0) return dnaPctProp;
-    const fromReport = gapReport?.dna_pct;
-    return typeof fromReport === 'number' ? fromReport : 0;
-  }, [dnaPctProp, gapReport]);
-
   void onTestBack;
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -160,6 +173,7 @@ export function TeamOnboardingReviewStep({
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [activeTabIndex, setActiveTabIndex] = useState(0);
+  const [liveDnaPct, setLiveDnaPct] = useState<number>(0);
 
   const uploadSections = useMemo(() => groupReviewFieldsByUploadSection(DNA_REVIEW_FIELD_DEFS), []);
   const activeGroup = uploadSections[activeTabIndex] ?? uploadSections[0];
@@ -167,8 +181,18 @@ export function TeamOnboardingReviewStep({
   const ActiveIcon = activeSection.icon;
   const isLastTab = activeTabIndex >= TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX;
 
+  const serverDnaPct = useMemo(() => {
+    if (liveDnaPct > 0) return liveDnaPct;
+    if (typeof dnaPctProp === 'number' && dnaPctProp > 0) return dnaPctProp;
+    const fromReport = gapReport?.dna_pct;
+    return typeof fromReport === 'number' ? fromReport : 0;
+  }, [liveDnaPct, dnaPctProp, gapReport]);
+
+  const dnaReady = serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;
+  const legalOk = !requireLegal || legalAccepted;
+
   const canConfirm =
-    isTestMode || canConfirmDnaReview(serverDnaPct, values, flaggedLabels);
+    isTestMode || (canConfirmDnaReview(serverDnaPct, values, flaggedLabels) && legalOk);
 
   useEffect(() => {
     if (embeddedTestMode) {
@@ -183,11 +207,11 @@ export function TeamOnboardingReviewStep({
   }, [embeddedTestMode, initialized, initialize]);
 
   useEffect(() => {
-    if (isTestMode || embeddedTestMode || !initialized || !profile) return;
+    if (isTestMode || embeddedTestMode || embeddedInFlow || !initialized || !profile) return;
     if (!profileNeedsDnaReview(profile)) {
       router.replace(defaultAppHomeForRole(role));
     }
-  }, [isTestMode, embeddedTestMode, initialized, profile, role, router]);
+  }, [isTestMode, embeddedTestMode, embeddedInFlow, initialized, profile, role, router]);
 
   useEffect(() => {
     if (embeddedTestMode) return;
@@ -217,6 +241,8 @@ export function TeamOnboardingReviewStep({
         const initial = initialDnaReviewValues(data ?? null, onboardingData);
         baselineRef.current = initial;
         setValues(initial);
+        const overall = data?.health_scores?.overall;
+        if (typeof overall === 'number') setLiveDnaPct(Math.round(overall));
       })
       .finally(() => {
         if (!cancelled) setLoadingDna(false);
@@ -262,19 +288,24 @@ export function TeamOnboardingReviewStep({
         if (error) throw new Error(error);
       }
       const result = await acknowledgeDnaReview();
-      router.replace(teamOnboardingStep10Path(result, defaultAppHomeForRole(role)));
+      router.replace(
+        enterAdminOnComplete
+          ? defaultAppHomeForRole(role)
+          : teamOnboardingStep10Path(result, defaultAppHomeForRole(role)),
+      );
     } catch (e) {
       setConfirmError(e instanceof Error ? e.message : 'Could not save your review. Please try again.');
       setConfirmBusy(false);
     }
-  }, [confirmBusy, canConfirm, values, router, isTestMode, role, onTestComplete]);
+  }, [confirmBusy, canConfirm, values, router, isTestMode, role, onTestComplete, enterAdminOnComplete]);
 
   const bootLoading = embeddedTestMode
     ? false
     : isTestMode
       ? !initialized
       : !initialized || user?.is_anonymous || (loadingDna && !loadError);
-  const reviewAllowed = isTestMode || Boolean(profile && profileNeedsDnaReview(profile));
+  const reviewAllowed =
+    isTestMode || embeddedInFlow || Boolean(profile && profileNeedsDnaReview(profile));
 
   const reviewBody = (
     <div className={cn('mx-auto flex w-full flex-col gap-5 py-2', REVIEW_CONTENT_MAX_W)}>
@@ -286,6 +317,8 @@ export function TeamOnboardingReviewStep({
             : 'We pulled answers from your uploads. Review each topic, fill any gaps, then confirm to open your dashboard.'
         }
       />
+
+      <OnboardingDnaProgressPanel dnaPct={serverDnaPct} gapReport={gapReport} />
 
       {!isTestMode && orgMismatch ? (
         <ReviewCallout tone="warn">
@@ -389,20 +422,40 @@ export function TeamOnboardingReviewStep({
           </div>
         </div>
 
+        {requireLegal && dnaReady ? (
+          <div className="border-t border-[color:var(--line)] px-6 py-5 sm:px-9">
+            <OnboardingConfirmRow
+              id="onb-review-legal"
+              checked={legalAccepted}
+              onCheckedChange={(v) => onLegalAcceptedChange?.(v)}
+              plain
+              title="I consent to SalesNest processing my documents"
+              description="Your data stays yours, is not used for model training, and is handled securely. SalesNest uses AI for simulated practice and coaching based on your company materials."
+            />
+          </div>
+        ) : null}
+
         <OnboardingCardFooter>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
               {isTestMode
                 ? 'End of UI preview.'
-                : canConfirm
-                  ? 'Your Company DNA is ready — confirm to finish setup.'
-                  : 'Fill in all highlighted fields to continue.'}
+                : dnaReady && legalOk
+                  ? 'Your Company DNA is ready — confirm to finish setup and enter your workspace.'
+                  : !dnaReady
+                    ? `Company DNA must reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% before you can enter. Add missing information below.`
+                    : 'Accept the legal terms above to continue.'}
             </p>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {confirmError ? (
                 <p className="w-full text-[12px] text-[hsl(var(--destructive))] sm:w-auto" role="alert">
                   {confirmError}
                 </p>
+              ) : null}
+              {!dnaReady && onAddMoreInfo ? (
+                <Button type="button" variant="outline" size="lg" className="rounded-xl" onClick={onAddMoreInfo}>
+                  Add more information
+                </Button>
               ) : null}
               <Button
                 type="button"
@@ -429,7 +482,7 @@ export function TeamOnboardingReviewStep({
                   </>
                 ) : (
                   <>
-                    {isTestMode ? 'Finish preview' : 'Confirm and continue'}
+                    {isTestMode ? 'Finish preview' : dnaReady ? 'Enter workspace' : 'Confirm and continue'}
                     <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
                   </>
                 )}

@@ -414,6 +414,10 @@ class OnboardingEngine:
             if payload.onboarding_closing_notes is not None:
                 cn = str(payload.onboarding_closing_notes or "").strip()
                 team_draft["onboarding_closing_notes"] = cn[:8000]
+            if payload.upload_mode is not None:
+                mode = str(payload.upload_mode).strip()
+                if mode in ("single", "sections"):
+                    team_draft["upload_mode"] = mode
 
             team_draft["updated_at"] = datetime.now(timezone.utc).isoformat()
             bucket["team_onboarding_draft"] = team_draft
@@ -447,15 +451,12 @@ class OnboardingEngine:
             if not profile:
                 raise ValueError("Profile not found")
 
-            bucket = dict(profile.onboarding_data or {})
-            if not bucket.get("dna_review_pending"):
-                if profile.onboarding_completed:
-                    return {
-                        "success": True,
-                        "onboarding_completed": True,
-                        "redirect_to": "/library/create?cohort=new_hire&from=onboarding",
-                    }
-                raise ValueError("Company DNA review is not pending")
+            if profile.onboarding_completed:
+                return {
+                    "success": True,
+                    "onboarding_completed": True,
+                    "redirect_to": "/library/create?cohort=new_hire&from=onboarding",
+                }
 
             org_id = profile.organization_id
             if not org_id:
@@ -477,6 +478,7 @@ class OnboardingEngine:
                     f"Company DNA completeness is {dna_pct}% — {DNA_COMPLETENESS_THRESHOLD}% required to complete onboarding."
                 )
 
+            bucket = dict(profile.onboarding_data or {})
             bucket["dna_review_pending"] = False
             bucket["dna_review_confirmed_at"] = datetime.now(timezone.utc).isoformat()
             profile.onboarding_data = bucket

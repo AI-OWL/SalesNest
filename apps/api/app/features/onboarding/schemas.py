@@ -156,6 +156,10 @@ class TeamOnboardingDraftPayload(BaseModel):
         max_length=8000,
         description="Optional closing notes (final review); merged onto team_onboarding_draft",
     )
+    upload_mode: Optional[Literal["single", "sections"]] = Field(
+        default=None,
+        description="Simplified team onboarding: one comprehensive document vs per-topic tabs",
+    )
 
 
 class TeamOnboardingDraftResponse(BaseModel):

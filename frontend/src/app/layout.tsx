@@ -5,6 +5,7 @@ import '@/styles/sn-tokens-v3.css'
 import './globals.css'
 import { Providers } from '@/providers/Providers'
 import { cn } from '@/lib/utils'
+import { BRAND_ASSETS } from '@/lib/branding/brandAssets'
 import { SALESNEST_THEME_INIT_SCRIPT } from '@/lib/theme/salesnestThemeStorageKey'
 
 const inter = Inter({
@@ -46,9 +47,12 @@ export const metadata: Metadata = {
   title: 'SalesNest',
   description: 'Hatch-powered sales training platform',
   icons: {
-    icon: '/SalesNestlogo.svg',
-    shortcut: '/SalesNestlogo.svg',
-    apple: '/SalesNestlogo.svg',
+    icon: [
+      { url: BRAND_ASSETS.favicon32, sizes: '32x32', type: 'image/png' },
+      { url: BRAND_ASSETS.favicon512, sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: BRAND_ASSETS.favicon32,
+    apple: BRAND_ASSETS.favicon512,
   },
 }
 

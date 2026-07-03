@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { DIcons } from 'dicons'
 import { useTheme } from 'next-themes'
 import type { ComponentType } from 'react'
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 
 function handleScrollTop() {
   window.scroll({
@@ -106,9 +107,7 @@ export function Footer() {
     <footer className="mx-auto w-full border-b border-t border-white/10 px-2 text-white/80">
       <div className="relative mx-auto grid max-w-7xl items-center justify-center gap-4 px-6 pb-0 pt-6 md:flex">
         <Link href="/" aria-label="SalesNest home">
-          <p className="flex items-center justify-center rounded-full">
-            <Icon name="Designali" className="w-8 text-teal-400" />
-          </p>
+          <SalesNestLogo variant="full" className="text-base sm:text-lg" />
         </Link>
         <p className="bg-transparent text-center text-xs leading-4 text-white/60 md:text-left">
           SalesNest helps enablement teams build repeatable training systems with Hatch-driven coaching, reporting, and

@@ -531,7 +531,7 @@ export function CompanyDnaOnboardingWizard() {
           <div className="mb-4 flex items-start justify-between gap-4">
             <div className="flex flex-col gap-2">
               <Link href="/" className="w-fit" aria-label="SalesNest home">
-                <SalesNestLogo className="h-8 w-auto max-w-[180px] sm:h-9" />
+                <SalesNestLogo className="text-base sm:text-lg" />
               </Link>
               {step > 0 && step < 5 ? (
                 <Button

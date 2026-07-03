@@ -2,8 +2,8 @@
 
 import { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Grid2x2Plus } from 'lucide-react';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 
 export { LOGIN_SPLASH_STORAGE_KEY } from '@/store/loginSplashStore';
 
@@ -42,40 +42,7 @@ function LoginSplashOverlay() {
         boxSizing: 'border-box',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 16,
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            height: 64,
-            width: 64,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 16,
-            backgroundColor: '#4f8ef7',
-            boxShadow: '0 10px 40px rgba(79, 142, 247, 0.35)',
-          }}
-        >
-          <Grid2x2Plus size={36} color="#ffffff" aria-hidden />
-        </div>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 24,
-            fontWeight: 700,
-            letterSpacing: '-0.02em',
-            fontFamily: 'var(--font-plus-jakarta, system-ui, sans-serif)',
-          }}
-        >
-          Sales<span style={{ color: '#4f8ef7' }}>Nest</span>
-        </p>
-      </div>
+      <SalesNestLogo variant="full" priority className="text-4xl sm:text-5xl" />
 
       <div
         style={{

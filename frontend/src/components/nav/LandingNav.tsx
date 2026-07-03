@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { BarChart3, BrainCircuit, Library, Menu, Mic2, Plug, ShieldCheck, Users, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 
 const NAV_LINKS = [
   { href: '/lp/product', label: 'Product' },
@@ -157,10 +158,11 @@ export function LandingNav() {
       <nav className="relative mx-auto flex h-full w-full max-w-[min(100%,160rem)] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
         <Link
           href="/"
-          className="shrink-0 font-[family-name:var(--font-display)] text-lg font-extrabold tracking-tight text-[color:var(--text)]"
+          className="shrink-0 leading-none"
           onClick={() => setOpen(false)}
+          aria-label="SalesNest home"
         >
-          SalesNest
+          <SalesNestLogo variant="full" priority className="text-lg sm:text-xl" />
         </Link>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1 md:flex lg:gap-2">

@@ -286,11 +286,13 @@ export function AppTourOverlay() {
   }, [active, skipTour]);
 
   useEffect(() => {
-    if (!active) return;
-    const prev = document.body.style.overflow;
+    if (!active) {
+      document.body.style.removeProperty('overflow');
+      return;
+    }
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.removeProperty('overflow');
     };
   }, [active]);
 

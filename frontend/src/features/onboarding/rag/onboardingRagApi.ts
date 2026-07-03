@@ -1,8 +1,11 @@
 /**
  * Client for the onboarding RAG autofill API (/api/onboarding/rag/*).
  *
- * Unauthenticated (pre-org onboarding); all calls are scoped by session_id.
+ * Most calls are unauthenticated (pre-org onboarding); scoped by session_id.
+ * GET /documents requires auth — session must belong to the signed-in user/org.
  */
+
+import { api } from '@/lib/api/authFetch';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const BASE = `${API_URL}/api/onboarding/rag`;
@@ -59,11 +62,29 @@ export type RagJobStatusResult = {
   stats: Record<string, unknown>;
 };
 
+export type RagSectionGapStatus = 'complete' | 'incomplete';
+
+export type RagGapReportSection = {
+  section_id: string;
+  label: string;
+  status: RagSectionGapStatus;
+  missing_fields: string[];
+};
+
+export type RagGapReport = {
+  session_id: string;
+  job_id?: string | null;
+  evaluated_at: string;
+  overall: 'complete' | 'gaps_found';
+  sections: RagGapReportSection[];
+};
+
 export type RagAutofillMap = {
   session_id: string;
   status: RagMapStatus;
   generated_at?: string | null;
   fields: Record<string, RagAutofillField>;
+  gap_report?: RagGapReport | null;
 };
 
 export type IngestInput = {
@@ -71,6 +92,18 @@ export type IngestInput = {
   files: File[];
   notes?: string;
   websiteText?: string;
+  fileSections?: Record<string, string>;
+  sectionNotes?: Record<string, string>;
+};
+
+export type RagSessionDocument = {
+  id: string;
+  filename: string;
+  source_type: string;
+  num_pages: number;
+  char_count: number;
+  section_id?: string | null;
+  extraction_backend?: string | null;
 };
 
 export async function ingestOnboardingDocuments(
@@ -81,6 +114,12 @@ export async function ingestOnboardingDocuments(
     form.append('session_id', input.sessionId);
     if (input.notes?.trim()) form.append('notes', input.notes);
     if (input.websiteText?.trim()) form.append('website_text', input.websiteText);
+    if (input.fileSections && Object.keys(input.fileSections).length) {
+      form.append('file_sections', JSON.stringify(input.fileSections));
+    }
+    if (input.sectionNotes && Object.keys(input.sectionNotes).length) {
+      form.append('section_notes', JSON.stringify(input.sectionNotes));
+    }
     for (const file of input.files) form.append('files', file);
 
     const res = await fetch(`${BASE}/ingest`, { method: 'POST', body: form });
@@ -109,6 +148,31 @@ export async function getRagAutofillMap(sessionId: string): Promise<RagAutofillM
     const res = await fetch(`${BASE}/autofill-map?session_id=${encodeURIComponent(sessionId)}`);
     if (!res.ok) return null;
     return (await res.json()) as RagAutofillMap;
+  } catch {
+    return null;
+  }
+}
+
+export async function getRagSessionDocuments(
+  sessionId: string,
+): Promise<RagSessionDocument[]> {
+  try {
+    const { data, error } = await api.get<{
+      session_id: string;
+      documents: RagSessionDocument[];
+    }>(`/api/onboarding/rag/documents?session_id=${encodeURIComponent(sessionId)}`);
+    if (error || !data?.documents) return [];
+    return data.documents;
+  } catch {
+    return [];
+  }
+}
+
+export async function getRagGapReport(sessionId: string): Promise<RagGapReport | null> {
+  try {
+    const res = await fetch(`${BASE}/gap-report?session_id=${encodeURIComponent(sessionId)}`);
+    if (!res.ok) return null;
+    return (await res.json()) as RagGapReport;
   } catch {
     return null;
   }

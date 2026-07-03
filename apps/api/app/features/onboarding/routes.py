@@ -29,6 +29,7 @@ from app.models.organizations import Organization
 from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
 from .schemas import (
+    AcknowledgeDnaReviewResponse,
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,
     CompleteTeamOnboardingPayload,
@@ -464,6 +465,16 @@ def skip_onboarding(user=Depends(get_current_user)):
     user_id = str(user.id)
     try:
         return engine.skip_onboarding(user_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/acknowledge-dna-review", response_model=AcknowledgeDnaReviewResponse)
+def acknowledge_dna_review(user=Depends(get_current_user)):
+    """Step 9 — user confirmed Company DNA review; clears layout gate to step 10."""
+    user_id = str(user.id)
+    try:
+        return engine.acknowledge_dna_review(user_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

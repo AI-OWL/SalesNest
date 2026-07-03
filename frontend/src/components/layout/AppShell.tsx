@@ -163,9 +163,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   return (
     <div
       className={cn(
-        'flex min-w-0 bg-[var(--bg)]',
-        enterpriseFrame && 'sn-app-shell sn-inner-app h-[100dvh] max-h-[100dvh] min-h-0 overflow-hidden',
-        !enterpriseFrame && 'min-h-screen',
+        'flex min-h-0 min-w-0 bg-[var(--bg)]',
+        'h-[100dvh] max-h-[100dvh] overflow-hidden',
+        enterpriseFrame && 'sn-app-shell sn-inner-app',
       )}
     >
       <Sidebar />
@@ -174,8 +174,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       {!suppressLearnerChrome ? <StreakAtRiskReminder /> : null}
       <main
         className={cn(
-          'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
-          enterpriseFrame ? 'bg-[var(--bg)] text-[var(--t1)]' : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
+          'relative flex min-h-0 min-w-0 flex-1 flex-col font-sans not-italic',
+          enterpriseFrame
+            ? 'overflow-hidden bg-[var(--bg)] text-[var(--t1)]'
+            : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
           !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}

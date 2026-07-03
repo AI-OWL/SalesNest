@@ -103,8 +103,8 @@ export default function RootLayout({
           />
         ) : null}
         <Providers>
-          <div className="sn-headings-consistent flex min-h-screen min-h-[100dvh] flex-col">
-            <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">{children}</div>
+          <div className="sn-headings-consistent flex h-[100dvh] min-h-0 flex-col overflow-hidden">
+            <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">{children}</div>
           </div>
         </Providers>
       </body>

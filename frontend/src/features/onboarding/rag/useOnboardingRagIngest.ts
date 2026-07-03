@@ -116,7 +116,13 @@ export function useOnboardingRagIngest() {
   const startIngest = useCallback(
     async (
       files: File[],
-      opts?: { notes?: string; websiteText?: string; sessionId?: string },
+      opts?: {
+        notes?: string;
+        websiteText?: string;
+        sessionId?: string;
+        fileSections?: Record<string, string>;
+        sectionNotes?: Record<string, string>;
+      },
     ) => {
       if (!files.length && !opts?.notes && !opts?.websiteText) return null;
 
@@ -133,6 +139,8 @@ export function useOnboardingRagIngest() {
         files,
         notes: opts?.notes,
         websiteText: opts?.websiteText,
+        fileSections: opts?.fileSections,
+        sectionNotes: opts?.sectionNotes,
       });
 
       if (error || !data) {

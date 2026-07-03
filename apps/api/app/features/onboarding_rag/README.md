@@ -25,8 +25,9 @@ upload -> extract (Docling | pypdf/docx) -> chunk (page-aware) -> embed (pgvecto
 | `embeddings.py` | OpenAI embeddings (batched) + pgvector literal formatting |
 | `vector_store.py` | pgvector insert + cosine similarity search (per session) |
 | `extractor_llm.py` | Batched, schema-guided group extraction (value + confidence + citations) |
-| `pipeline.py` | Orchestration: extract -> tier -> chunk/embed -> retrieve -> extract -> map |
-| `store.py` | Jobs / documents / AutofillMap persistence (raw SQL) |
+| `pipeline.py` | Orchestration: extract -> tier -> chunk/embed -> retrieve -> extract -> map -> gap check |
+| `gap_check.py` | Per-upload-section completeness vs required autofill fields |
+| `store.py` | Jobs / documents / AutofillMap + gap_report persistence (raw SQL) |
 | `routes.py` | `/api/onboarding/rag/*` endpoints |
 
 ## API
@@ -35,7 +36,8 @@ upload -> extract (Docling | pypdf/docx) -> chunk (page-aware) -> embed (pgvecto
 |--------|------|---------|
 | POST | `/api/onboarding/rag/ingest` | Upload files (+ notes/website_text), returns `job_id` |
 | GET | `/api/onboarding/rag/status/{job_id}` | Job progress + documents |
-| GET | `/api/onboarding/rag/autofill-map?session_id=` | The deliverable (partial or complete) |
+| GET | `/api/onboarding/rag/autofill-map?session_id=` | The deliverable (partial or complete) + gap_report when ready |
+| GET | `/api/onboarding/rag/gap-report?session_id=` | Section completeness only (404 until extraction finishes) |
 | POST | `/api/onboarding/rag/refresh-field` | Re-extract a single field |
 | DELETE | `/api/onboarding/rag/session/{session_id}` | Purge a session's chunks |
 
@@ -47,8 +49,18 @@ Requires the `vector` extension (built into Supabase). Run against your DB:
 
 ```bash
 psql "$DIRECT_URL" -f apps/api/migrations/onboarding_rag.sql
-# or paste the file into the Supabase SQL editor
+psql "$DIRECT_URL" -f apps/api/migrations/onboarding_rag_gap_report.sql
+# or paste the files into the Supabase SQL editor
 ```
+
+### Gap check (completeness)
+
+After ingest completes, each of the 7 upload tabs is evaluated by **document presence**:
+a section passes when at least one ingested document has that tab's `section_id` in metadata.
+Results are stored in `onboarding_rag_autofill_maps.gap_report` and copied to
+`profile.onboarding_data.gap_report` on `complete-team` when `rag_session_id` is provided.
+
+See `gap_check.py` for section IDs and display labels.
 
 ### 2. Environment variables (`apps/api/.env`)
 

@@ -14,8 +14,8 @@ export const onboardingBlockThemeVarsDark = {
   '--line': 'rgba(255, 255, 255, 0.06)',
   '--line2': 'rgba(255, 255, 255, 0.1)',
   '--t1': '#ffffff',
-  '--t2': '#9ca3af',
-  '--t3': '#6b7280',
+  '--t2': '#c4c9d1',
+  '--t3': '#9ca3af',
   '--onb-blue': '#3b82f6',
   '--onb-blue-soft': 'rgba(59, 130, 246, 0.14)',
   '--onb-primary-cta': '#2d4369',
@@ -35,8 +35,8 @@ export const onboardingBlockThemeVarsLight = {
   '--line': 'rgba(37, 56, 88, 0.10)',
   '--line2': 'rgba(37, 56, 88, 0.16)',
   '--t1': '#102033',
-  '--t2': '#40536b',
-  '--t3': '#6b7c93',
+  '--t2': '#344962',
+  '--t3': '#4a5d75',
   '--onb-blue': '#3b82f6',
   '--onb-blue-soft': 'rgba(59, 130, 246, 0.14)',
   '--onb-primary-cta': '#2d4369',
@@ -121,13 +121,17 @@ export function onbQuizSelectCls() {
   );
 }
 
-/** Primary CTA (steel blue — welcome path). */
+/** Primary CTA — theme blue (all onboarding forward actions). */
 export const onbPrimaryCta =
-  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-primary-cta)] text-sm font-semibold text-white shadow-none transition-colors hover:bg-[color:var(--onb-primary-cta-hover)] disabled:opacity-40 sm:text-[15px]';
+  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-sm font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:text-[15px]';
 
 /** Accent CTA (blue — forward steps, matches progress bar). */
 export const onbAccentPrimaryCta =
   'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:h-[52px] sm:text-base';
+
+/** Compact primary button for team onboarding steps (upload, legal, processing). */
+export const onbStepPrimaryBtn =
+  'h-11 w-full border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-[10rem]';
 
 /** Wizard footer — primary forward (crisp blue when enabled, clearly muted when disabled). */
 export const onbWizardNextBtn =

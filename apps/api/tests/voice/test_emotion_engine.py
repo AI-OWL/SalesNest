@@ -40,3 +40,10 @@ def test_input_validator_accepts_english():
     assert v.validate("Hello, I wanted to follow up about pricing today.").is_valid
     assert v.validate("What is the total cost for ten seats?").is_valid
     assert v.validate("Absolutely yes").is_valid
+
+
+def test_input_validator_training_mode_keeps_domain_english_fragments():
+    v = InputValidator(min_stt_confidence=None, compat_training=True)
+    # This previously got flagged as likely_non_english in compat mode.
+    assert v.validate("Asked me one discovery question.").is_valid
+    assert v.validate("Need pricing timeline and integration details.").is_valid

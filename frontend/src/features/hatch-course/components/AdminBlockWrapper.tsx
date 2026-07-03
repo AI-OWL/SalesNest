@@ -1,16 +1,17 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import { cn } from '@/lib/utils';
-import { blockKind, blockLabel, stepSummary } from './moduleStepLabels';
+import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { blockKind, blockLabel, stepSummary } from './moduleStepLabels'
 
 interface AdminBlockWrapperProps {
-  stepIndex: number;
-  blockType: string;
-  content: unknown;
-  isActive: boolean;
-  onSelect: () => void;
-  onDelete: () => void;
+  stepIndex: number
+  blockType: string
+  content: unknown
+  isActive: boolean
+  onSelect: () => void
+  onDelete: () => void
 }
 
 export function AdminBlockWrapper({
@@ -21,77 +22,58 @@ export function AdminBlockWrapper({
   onSelect,
   onDelete,
 }: AdminBlockWrapperProps) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const summary = stepSummary(content, blockType);
-  const label = blockLabel(blockType);
-  const kind = blockKind(blockType);
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const summary = stepSummary(content, blockType)
+  const label = blockLabel(blockType)
+  const kind = blockKind(blockType)
 
   const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
+    e.stopPropagation()
     if (confirmDelete) {
-      onDelete();
-      setConfirmDelete(false);
+      onDelete()
+      setConfirmDelete(false)
     } else {
-      setConfirmDelete(true);
+      setConfirmDelete(true)
     }
-  };
+  }
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
+    <div
       className={cn(
-        'group flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors duration-150',
+        'group relative flex w-full items-start gap-3 rounded-md py-2 pl-3 pr-2 text-left transition-colors',
         isActive
-          ? 'bg-[color:var(--bt)] ring-1 ring-inset ring-[color:var(--bb)]'
-          : 'hover:bg-[color:var(--s3)]',
+          ? 'bg-[color:var(--s2)] before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-[color:var(--blue)]'
+          : 'hover:bg-[color:var(--s2)]/60',
       )}
     >
-      {/* Step number badge */}
-      <span
-        className={cn(
-          'flex size-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold tabular-nums',
-          isActive
-            ? 'bg-[color:var(--blue)] text-white shadow-[0_1px_4px_rgba(79,142,247,0.4)]'
-            : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
-        )}
-      >
-        {stepIndex}
-      </span>
-
-      {/* Label + kind + summary */}
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-[12px] font-semibold text-[color:var(--t1)]">{label}</span>
-          <span className="shrink-0 rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[color:var(--t3)]">
-            {kind}
+      <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+        <span
+          className={cn(
+            'mt-0.5 flex size-6 shrink-0 items-center justify-center text-[12px] font-medium tabular-nums',
+            isActive ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
+          )}
+        >
+          {stepIndex}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-medium text-[color:var(--t1)]">{label}</span>
+          <span className="mt-0.5 block truncate text-[12px] text-[color:var(--t3)]">
+            {summary && summary !== label ? summary : kind}
           </span>
         </span>
-        {summary && summary !== label ? (
-          <span className="mt-0.5 block truncate text-[11px] text-[color:var(--t3)]">{summary}</span>
-        ) : null}
-      </span>
+      </button>
 
-      {/* Delete control */}
-      <span
-        role="button"
-        tabIndex={0}
+      <button
+        type="button"
         onClick={handleDelete}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            handleDelete(e as unknown as React.MouseEvent);
-          }
-        }}
         className={cn(
-          'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium opacity-0 transition-opacity group-hover:opacity-100',
-          confirmDelete
-            ? 'bg-[color:var(--r)]/15 text-[color:var(--r)] opacity-100'
-            : 'text-[color:var(--t3)] hover:text-[color:var(--r)]',
+          'mt-0.5 shrink-0 rounded-md p-1 opacity-0 transition-opacity group-hover:opacity-100',
+          confirmDelete ? 'text-[color:var(--r)] opacity-100' : 'text-[color:var(--t3)] hover:text-[color:var(--r)]',
         )}
+        aria-label={confirmDelete ? 'Confirm delete step' : 'Delete step'}
       >
-        {confirmDelete ? 'Delete?' : '×'}
-      </span>
-    </button>
-  );
+        <Trash2 className="size-3.5" aria-hidden />
+      </button>
+    </div>
+  )
 }

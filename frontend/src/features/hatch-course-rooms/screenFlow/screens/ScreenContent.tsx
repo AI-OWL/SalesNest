@@ -1,27 +1,20 @@
 "use client";
 
-import type {
-  CompanyExamplesPayload,
-  CompanyMissionValuesPayload,
-  Screen,
-} from "../screenFlowTypes";
+import type { Screen } from "../screenFlowTypes";
 import { IntroCard } from "./IntroCard";
-import { ReadCard } from "./ReadCard";
 import { MCQ } from "./MCQ";
 import { SoWhatMachine } from "./SoWhatMachine";
 import { PitchJudge } from "./PitchJudge";
-import { ProspectNewspaper } from "./ProspectNewspaper";
 import { SignalWireDecoder } from "./SignalWireDecoder";
 import { CallKillSimulator } from "./CallKillSimulator";
 import { ObjectionAutopsy } from "./ObjectionAutopsy";
 import { QualificationFunnel } from "./QualificationFunnel";
 import { LinkedInAutopsy } from "./LinkedInAutopsy";
-import { DiscoveryCallScanner } from "./DiscoveryCallScanner";
 import { ActivityPersonalityJukebox } from "./ActivityPersonalityJukebox";
 import { ActivityIcebergDig } from "./ActivityIcebergDig";
 import { ActivityPushOrPause } from "./ActivityPushOrPause";
 import { ActivityWireTap } from "./ActivityWireTap";
-import { ActivityDressingRoom } from "./ActivityDressingRoom";
+import { ActivityConversationMix } from "./ActivityConversationMix";
 import { NoteIcpVerify } from "./NoteIcpVerify";
 import { NotePersonalityAdapt } from "./NotePersonalityAdapt";
 import { ArenaIntro } from "./ArenaIntro";
@@ -31,11 +24,10 @@ import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
 import { ModuleAssessment } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
-import { CompanyWhoWeAreLesson } from "./CompanyWhoWeAreLesson";
-import { CompanyExamplesLesson } from "./CompanyExamplesLesson";
-import { CompanyMissionValuesLesson } from "./CompanyMissionValuesLesson";
-import { IcpPersonalityLesson } from "./IcpPersonalityLesson";
-import { isSalesRampReadScreenType } from "../salesRampReadTypes";
+import { renderActivityScreen } from "../renderActivityScreen";
+import { isReadScreenType } from "../standardReadTypes";
+import { normalizeReadPayload } from "../normalizeReadPayload";
+import { StandardReadLesson } from "./StandardReadLesson";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -53,6 +45,8 @@ export interface ScreenContentProps {
   moduleId?: string;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
+  /** Admin editor: render learner UI without interactive actions (certification, debrief, complete). */
+  preview?: boolean;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -70,33 +64,16 @@ export function ScreenContent({
   onContinue,
   moduleId,
   variant = "learner",
+  preview = false,
   moduleAssessmentSessionId,
   onModuleAssessmentCallFinished,
   onBack,
   backLabel,
 }: ScreenContentProps) {
-  if (isSalesRampReadScreenType(screen.type)) {
-    const rampPayload = screen.payload as CompanyMissionValuesPayload | CompanyExamplesPayload;
-    if (screen.type.endsWith("_examples")) {
-      return (
-        <CompanyExamplesLesson
-          screen={{
-            type: "read_company_examples",
-            id: screen.id,
-            payload: rampPayload as CompanyExamplesPayload,
-          }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    }
+  if (isReadScreenType(screen.type)) {
     return (
-      <CompanyMissionValuesLesson
-        screen={{
-          type: "read_company_mission_values",
-          id: screen.id,
-          payload: rampPayload as CompanyMissionValuesPayload,
-        }}
+      <StandardReadLesson
+        payload={normalizeReadPayload(screen.type, screen.payload ?? {})}
         onComplete={onStepComplete}
         variant={variant}
       />
@@ -111,142 +88,9 @@ export function ScreenContent({
           onComplete={onStepComplete}
           onEnterBuilding={onEnterBuilding}
           showModuleLabelBadge={variant !== "admin"}
+          variant={variant}
           onBack={onBack}
           backLabel={backLabel}
-        />
-      );
-    case "read": {
-      const payload = screen.payload as unknown as Record<string, unknown>;
-      if (Array.isArray(payload?.sections) && payload.sections.length > 0) {
-        return (
-          <CompanyMissionValuesLesson
-            screen={{
-              type: "read_company_mission_values",
-              id: screen.id,
-              payload: screen.payload as CompanyMissionValuesPayload,
-            }}
-            onComplete={onStepComplete}
-            variant={variant}
-          />
-        );
-      }
-      if (Array.isArray(payload?.cards) && payload.cards.length > 0) {
-        return (
-          <CompanyExamplesLesson
-            screen={{
-              type: "read_company_examples",
-              id: screen.id,
-              payload: screen.payload as CompanyExamplesPayload,
-            }}
-            onComplete={onStepComplete}
-            variant={variant}
-          />
-        );
-      }
-      return (
-        <ReadCard
-          screen={screen}
-          onComplete={onStepComplete}
-          showSectionTag={variant !== "admin"}
-        />
-      );
-    }
-    case "read_company_who_we_are":
-      return <CompanyWhoWeAreLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
-    case "read_company_examples":
-      return <CompanyExamplesLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
-    case "read_company_mission_values":
-      return <CompanyMissionValuesLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
-    case "read_role_understanding":
-    case "read_role_business_impact":
-      return (
-        <CompanyWhoWeAreLesson
-          screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_role_examples":
-    case "read_role_kpi_examples":
-      return (
-        <CompanyExamplesLesson
-          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_role_performance":
-      return (
-        <CompanyMissionValuesLesson
-          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_prospect":
-      return (
-        <CompanyWhoWeAreLesson
-          screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_examples":
-    case "read_icp_pain_examples":
-    case "read_icp_motivation_examples":
-      return (
-        <CompanyExamplesLesson
-          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_pain":
-    case "read_icp_emotions":
-    case "read_icp_motivations":
-    case "read_icp_communication":
-      return (
-        <CompanyMissionValuesLesson
-          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_icp_personality_conscientious":
-    case "read_icp_personality_dominant":
-    case "read_icp_personality_influencer":
-    case "read_icp_personality_skeptical":
-    case "read_icp_personality_steady":
-      return <IcpPersonalityLesson screen={screen} onComplete={onStepComplete} />;
-    case "read_pitch_structure":
-    case "read_pitch_practice_intro":
-    case "read_pitch_delivery":
-    case "read_pitch_delivery_practice":
-    case "read_pitch_customer_focus":
-    case "read_pitch_engagement_practice":
-      return (
-        <CompanyMissionValuesLesson
-          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_pitch_examples":
-    case "read_pitch_delivery_examples":
-    case "read_pitch_customer_examples":
-      return (
-        <CompanyExamplesLesson
-          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          variant={variant}
-        />
-      );
-    case "read_personality_types":
-      return (
-        <ReadCard
-          screen={{ type: "read", id: screen.id, payload: screen.payload }}
-          onComplete={onStepComplete}
-          showSectionTag={variant !== "admin"}
         />
       );
     case "note_icp_verify":
@@ -256,46 +100,62 @@ export function ScreenContent({
     case "quiz":
       return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
     case "activity_so_what":
-      return (
+      return renderActivityScreen(screen, onStepComplete, (s) => (
         <SoWhatMachine
-          screen={screen}
+          screen={s}
           onComplete={onStepComplete}
           showActivityPill={variant !== "admin"}
         />
-      );
+      ));
     case "activity_pitch_judge":
-      return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />;
-    case "activity_prospect_newspaper":
-      return <ProspectNewspaper screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <PitchJudge screen={s} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />
+      ));
     case "activity_signal_decoder":
-      return <SignalWireDecoder screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <SignalWireDecoder screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_call_kill":
-      return (
+      return renderActivityScreen(screen, onStepComplete, (s) => (
         <CallKillSimulator
-          screen={screen}
+          screen={s}
           onComplete={onStepComplete}
           onWrong={onWrong}
           showActivityPill={variant !== "admin"}
         />
-      );
+      ));
     case "activity_objection_autopsy":
-      return <ObjectionAutopsy screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ObjectionAutopsy screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_qualification_funnel":
-      return <QualificationFunnel screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <QualificationFunnel screen={s} onComplete={onStepComplete} onWrong={onWrong} />
+      ));
     case "activity_linkedin_autopsy":
-      return <LinkedInAutopsy screen={screen} onComplete={onStepComplete} />;
-    case "activity_discovery_call_scanner":
-      return <DiscoveryCallScanner screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <LinkedInAutopsy screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_personality_jukebox":
-      return <ActivityPersonalityJukebox screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityPersonalityJukebox screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_iceberg_dig":
-      return <ActivityIcebergDig screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityIcebergDig screen={s} onComplete={onStepComplete} onWrong={onWrong} />
+      ));
     case "activity_push_or_pause":
-      return <ActivityPushOrPause screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityPushOrPause screen={s} onComplete={onStepComplete} />
+      ));
     case "activity_wire_tap":
-      return <ActivityWireTap screen={screen} onComplete={onStepComplete} />;
-    case "activity_dressing_room":
-      return <ActivityDressingRoom screen={screen} onComplete={onStepComplete} />;
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityWireTap screen={s} onComplete={onStepComplete} />
+      ));
+    case "activity_conversation_mix":
+      return renderActivityScreen(screen, onStepComplete, (s) => (
+        <ActivityConversationMix screen={s} onComplete={onStepComplete} />
+      ));
     case "arena_intro":
       return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
     case "situation_brief":
@@ -316,6 +176,7 @@ export function ScreenContent({
         <ModuleAssessment
           screen={screen}
           moduleId={moduleId}
+          preview={preview}
           onAssessmentCallFinished={onModuleAssessmentCallFinished}
           onComplete={() => {
             onContinue?.();
@@ -327,6 +188,7 @@ export function ScreenContent({
         <ModuleAssessmentReport
           screen={screen}
           moduleId={moduleId}
+          preview={preview}
           sessionIdFromFlow={moduleAssessmentSessionId}
           onComplete={() => {
             onContinue?.();
@@ -334,7 +196,7 @@ export function ScreenContent({
         />
       );
     case "complete":
-      return <CompleteScreen screen={screen} onContinue={onContinue} />;
+      return <CompleteScreen screen={screen} preview={preview} onContinue={onContinue} />;
     default:
       return null;
   }

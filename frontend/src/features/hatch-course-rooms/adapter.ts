@@ -14,7 +14,10 @@ import type {
   ModulePracticeProgress,
 } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
+import { blockContentRecord } from '@/lib/hatch/normalizeBlockContent';
 import { normalizeIntroPayload } from './screenFlow/normalizeIntroPayload';
+import { normalizeActivityPayload } from './screenFlow/normalizeActivityPayload';
+import { normalizeReadPayload } from './screenFlow/normalizeReadPayload';
 import {
   isSalesRampReadScreenType,
   SALES_RAMP_READ_SCREEN_TYPES,
@@ -112,18 +115,16 @@ const SCREEN_TYPES: ScreenType[] = [
   'complete',
   'activity_so_what',
   'activity_pitch_judge',
-  'activity_prospect_newspaper',
   'activity_signal_decoder',
   'activity_call_kill',
   'activity_objection_autopsy',
   'activity_qualification_funnel',
   'activity_linkedin_autopsy',
-  'activity_discovery_call_scanner',
   'activity_personality_jukebox',
   'activity_iceberg_dig',
   'activity_push_or_pause',
   'activity_wire_tap',
-  'activity_dressing_room',
+  'activity_conversation_mix',
   'read_personality_types',
   'note_icp_verify',
   'note_personality_adapt',
@@ -145,6 +146,10 @@ function isScreenType(raw: string): raw is ScreenType {
 const LEGACY_TO_SCREEN: Record<string, ScreenType> = {
   /** Removed screen type; old course rows map to read so the flow does not break. */
   activity_bridge_builder: 'read',
+  activity_prospect_newspaper: 'read',
+  activity_discovery_call_scanner: 'read',
+  /** Renamed activity — same payload, new UI. */
+  activity_dressing_room: 'activity_conversation_mix',
   reading: 'read',
   inline_quiz: 'quiz',
   inline_call: 'arena_call',
@@ -210,6 +215,9 @@ function contentToPayload(
   if (screenType === 'intro') {
     return normalizeIntroPayload(content) as unknown as Record<string, unknown>;
   }
+  if (screenType.startsWith('activity_')) {
+    return normalizeActivityPayload(screenType, content);
+  }
   // Already screen payload or generic
   return content;
 }
@@ -217,6 +225,48 @@ function contentToPayload(
 // ---------------------------------------------------------------------------
 // Public adapters
 // ---------------------------------------------------------------------------
+
+/**
+ * Normalize raw DB / API block content for the admin editor (same coercion as learner flow).
+ * Unwraps nested payload keys, legacy quiz shapes, activity aliases, and read moments.
+ */
+export function normalizeBlockContentForEditor(
+  blockType: string,
+  rawContent: unknown,
+): Record<string, unknown> {
+  const content = blockContentRecord(rawContent);
+  const screenType = mapToScreenType(blockType);
+
+  if (
+    screenType.startsWith('read') ||
+    blockType === 'reading' ||
+    blockType === 'concept' ||
+    blockType.startsWith('read_')
+  ) {
+    const read = normalizeReadPayload(blockType, content);
+    const out: Record<string, unknown> = {
+      title: read.title,
+      moments: read.moments ?? [],
+    };
+    if (read.eyebrow) out.eyebrow = read.eyebrow;
+    if (Array.isArray(content.cards) && content.cards.length > 0) {
+      out.cards = content.cards;
+    }
+    if (
+      (!read.moments || read.moments.length === 0) &&
+      Array.isArray(content.blocks) &&
+      content.blocks.length > 0
+    ) {
+      out.blocks = content.blocks;
+    }
+    if (typeof content.body === 'string' && content.body.trim()) {
+      out.body = content.body;
+    }
+    return out;
+  }
+
+  return contentToPayload(blockType, screenType, content);
+}
 
 /** Transform a backend content block to a Screen (Block). */
 export function adaptBlock(backendBlock: BackendContentBlock): Block {

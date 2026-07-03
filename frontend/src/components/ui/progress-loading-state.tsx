@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { Layers, Users, type LucideIcon } from 'lucide-react'
 import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
 import type { CourseBuildChecklistStep } from '@/lib/library/courseBuildChecklist'
 import { cn } from '@/lib/utils'
@@ -32,6 +31,8 @@ export type ProgressLoadingStateProps = {
   label: string
   pct: number
   className?: string
+  /** Icon shown in the progress ring center. */
+  centerIcon?: LucideIcon
   /** Optional step-by-step checklist shown below the progress bar. */
   checklistSteps?: CourseBuildChecklistStep[]
   activeChecklistIndex?: number
@@ -42,6 +43,7 @@ export function ProgressLoadingState({
   label,
   pct,
   className,
+  centerIcon: CenterIcon = Layers,
   checklistSteps,
   activeChecklistIndex = 0,
 }: ProgressLoadingStateProps) {
@@ -72,7 +74,7 @@ export function ProgressLoadingState({
             className="transition-all duration-700"
           />
         </svg>
-        <Loader2 className="size-9 animate-spin text-[color:var(--blue)]" aria-hidden />
+        <CenterIcon className="size-9 text-[color:var(--blue)]" strokeWidth={1.5} aria-hidden />
       </div>
       <div className="text-center">
         <p className="text-[20px] font-semibold text-[color:var(--t1)]">{title}</p>
@@ -94,5 +96,17 @@ export function ProgressLoadingState({
 
 /** Full-page loader for `/onboarding/team` (Suspense + initial boot). */
 export function TeamOnboardingLoadingScreen() {
-  return <RouteMorphLoading label="Loading team setup…" />;
+  const pct = useSimulatedProgress(true)
+  const label =
+    pct < 35 ? 'Verifying your session' : pct < 65 ? 'Loading saved progress' : 'Preparing team workspace'
+
+  return (
+    <ProgressLoadingState
+      title="Loading team setup…"
+      label={label}
+      pct={pct}
+      centerIcon={Users}
+      className="min-h-[100dvh] bg-[color:var(--bg)]"
+    />
+  )
 }

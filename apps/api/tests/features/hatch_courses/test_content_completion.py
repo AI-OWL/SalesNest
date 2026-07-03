@@ -19,7 +19,21 @@ def test_expected_block_count_ignores_empty_strings():
     assert expected_block_count(["intro", "", "read"]) == 2
 
 
-def test_module_has_complete_content_requires_ready_status():
+def test_module_has_complete_content_false_when_blocks_below_threshold():
+    """Draft status does not block the check — insufficient blocks does."""
+    module = SimpleNamespace(
+        id=uuid4(),
+        block_flow=["intro", "read", "read", "quiz", "complete"],
+        status="draft",
+    )
+    db = MagicMock()
+    # expected=5, threshold=max(3, 4)=4 — only 3 blocks is below threshold
+    db.query.return_value.filter.return_value.count.return_value = 3
+    assert module_has_complete_content(db, module) is False
+
+
+def test_module_has_complete_content_true_for_draft_when_blocks_meet_threshold():
+    """Content completeness ignores module.status (callers set status from this result)."""
     module = SimpleNamespace(
         id=uuid4(),
         block_flow=["intro", "read", "read", "quiz", "complete"],
@@ -27,7 +41,7 @@ def test_module_has_complete_content_requires_ready_status():
     )
     db = MagicMock()
     db.query.return_value.filter.return_value.count.return_value = 5
-    assert module_has_complete_content(db, module) is False
+    assert module_has_complete_content(db, module) is True
 
 
 def test_module_has_complete_content_passes_at_threshold():

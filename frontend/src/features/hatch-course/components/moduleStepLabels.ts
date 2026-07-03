@@ -1,3 +1,5 @@
+import { blockContentRecord } from '@/lib/hatch/normalizeBlockContent'
+
 export const BLOCK_TYPE_LABELS: Record<string, string> = {
   intro: 'Introduction',
   read: 'Read',
@@ -5,18 +7,16 @@ export const BLOCK_TYPE_LABELS: Record<string, string> = {
   complete: 'Complete',
   activity_so_what: 'Practice',
   activity_pitch_judge: 'Practice',
-  activity_prospect_newspaper: 'Practice',
   activity_signal_decoder: 'Practice',
   activity_call_kill: 'Practice',
   activity_objection_autopsy: 'Practice',
   activity_qualification_funnel: 'Practice',
   activity_linkedin_autopsy: 'Practice',
-  activity_discovery_call_scanner: 'Practice',
   activity_personality_jukebox: 'Practice',
   activity_iceberg_dig: 'Practice',
   activity_push_or_pause: 'Practice',
   activity_wire_tap: 'Practice',
-  activity_dressing_room: 'Practice',
+  activity_conversation_mix: 'Practice',
   arena_intro: 'Arena',
   situation_brief: 'Brief',
   situation_brief_2: 'Brief',
@@ -76,15 +76,66 @@ export function blockKind(blockType: string): string {
 }
 
 export function stepSummary(content: unknown, blockType: string): string {
-  const c = content && typeof content === 'object' ? (content as Record<string, unknown>) : {};
+  const c = blockContentRecord(content);
   const title = typeof c.title === 'string' ? c.title.trim() : '';
   if (title) return title.length > 64 ? `${title.slice(0, 61)}…` : title;
 
-  for (const key of ['question', 'subtitle', 'heading', 'body', 'prompt', 'situation']) {
+  const moments = c.moments;
+  if (Array.isArray(moments) && moments.length > 0) {
+    const first = moments[0];
+    if (first && typeof first === 'object') {
+      const text = String((first as Record<string, unknown>).text ?? '').trim().replace(/\s+/g, ' ');
+      if (text) return text.length > 64 ? `${text.slice(0, 61)}…` : text;
+    }
+  }
+
+  for (const key of ['question', 'subtitle', 'heading', 'body', 'prompt', 'situation', 'featurePrompt', 'initialSurface']) {
     const v = c[key];
     if (typeof v === 'string' && v.trim()) {
       const s = v.trim().replace(/\s+/g, ' ');
       return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+    }
+  }
+
+  const pitches = c.pitches;
+  if (Array.isArray(pitches) && pitches.length > 0) {
+    const first = pitches[0];
+    if (first && typeof first === 'object' && typeof (first as Record<string, unknown>).text === 'string') {
+      const s = String((first as Record<string, unknown>).text).trim().replace(/\s+/g, ' ');
+      if (s) return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+    }
+  }
+
+  const rounds = c.rounds;
+  if (Array.isArray(rounds) && rounds.length > 0) {
+    const first = rounds[0];
+    if (first && typeof first === 'object') {
+      const r = first as Record<string, unknown>;
+      for (const key of ['scenario', 'prospectName', 'situation']) {
+        const v = r[key];
+        if (typeof v === 'string' && v.trim()) {
+          const s = v.trim().replace(/\s+/g, ' ');
+          return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+        }
+      }
+    }
+  }
+
+  const scenarios = c.scenarios;
+  if (Array.isArray(scenarios) && scenarios.length > 0) {
+    const first = scenarios[0];
+    if (first && typeof first === 'object') {
+      const s = String((first as Record<string, unknown>).situation ?? '').trim().replace(/\s+/g, ' ');
+      if (s) return s.length > 64 ? `${s.slice(0, 61)}…` : s;
+    }
+  }
+
+  const transcript = c.transcript;
+  if (Array.isArray(transcript) && transcript.length > 0) {
+    const first = transcript[0];
+    if (first && typeof first === 'object') {
+      const s = String((first as Record<string, unknown>).text ?? '').trim().replace(/\s+/g, ' ');
+      if (s) return s.length > 64 ? `${s.slice(0, 61)}…` : s;
     }
   }
 

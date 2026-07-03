@@ -4,7 +4,6 @@ import { useMemo, useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Pause, Zap } from "lucide-react";
 import type { PushOrPauseScreen, TensionLevel } from "../screenFlowTypes";
-import { mockPushOrPausePayload } from "../screenFlowMockData";
 
 const fontApp = "var(--font-app)";
 
@@ -89,7 +88,7 @@ export interface ActivityPushOrPauseProps {
 
 export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseProps) {
   const scenarios = useMemo(
-    () => screen.payload?.scenarios?.length ? screen.payload.scenarios : mockPushOrPausePayload.scenarios!,
+    () => screen.payload?.scenarios ?? [],
     [screen.payload?.scenarios],
   );
 

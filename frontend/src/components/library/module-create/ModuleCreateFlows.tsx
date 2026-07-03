@@ -39,7 +39,7 @@ import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { humanizeCourseGenerationError } from '@/lib/library/courseGenerationErrors'
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession'
 import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
-import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
+import { extractCourseTitleForLibraryJob, extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
 import { LibraryHatchCourseJobReviewPanel } from '@/components/library/module-create/LibraryHatchCourseJobReviewPanel'
 import { verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
 import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep, postStartLibraryCourseJob } from '@/lib/api/companyDna'
@@ -943,6 +943,8 @@ export function WizardCreateFlow({
     fd.set('pasted_text', pastedParts.join('\n\n').slice(0, 24000))
     const brief = `${generationBrief || userBlob}\n\n--- Session playbook depth: ${moduleLength} ---`.slice(0, 12000)
     fd.set('wizard_brief', brief)
+    const courseTitle = extractCourseTitleForLibraryJob(brief)
+    if (courseTitle) fd.set('course_title', courseTitle)
     fd.set('extract_goals', JSON.stringify([]))
     const chip = LIBRARY_PRIMARY_AUDIENCE_CHIPS.find((c) => c.tag === libraryAudienceTag)
     fd.set('audience', JSON.stringify(chip ? [chip.audienceForm] : ['Mixed audience']))

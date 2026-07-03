@@ -4,7 +4,6 @@ import { useMemo } from 'react'
 import { BlockPreview } from '@/features/hatch-course/components/BlockPreview'
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter'
 import type { Block } from '@/features/hatch-course-rooms/types'
-import { LessonContentPreview } from '@/components/library/LessonContentPreview'
 import {
   lessonDisplayTitle,
   lessonListPrimary,
@@ -18,18 +17,7 @@ type LessonBlock = {
   content?: unknown
 }
 
-function normalizeBlockContent(
-  content: unknown,
-): Record<string, unknown> | string | null {
-  if (content == null) return null
-  if (typeof content === 'string') return content
-  if (typeof content === 'object' && !Array.isArray(content)) {
-    return content as Record<string, unknown>
-  }
-  return null
-}
-
-/** DNA payloads use internal "Lesson 1 — …" labels; map to this curriculum step's topic. */
+import { normalizeBlockContent } from '@/lib/hatch/normalizeBlockContent'
 export function previewContentTitle(lesson: LessonBlock, lessonIndex: number): string {
   const raw = lessonDisplayTitle(lesson)
   const stripped = raw.replace(/^Lesson\s+\d+\s*[—–-]\s*/i, '').trim()
@@ -55,8 +43,8 @@ type LibraryLessonBlockPreviewProps = {
 }
 
 /**
- * Library admin preview: intro = readable overview (no "Enter module" gamer shell).
- * Other blocks = learner UI with curriculum-aligned headings (not internal Lesson 1/2 DNA labels).
+ * Library admin preview: same learner UI as other blocks (IntroCard, reads, activities).
+ * Curriculum-aligned headings for non-intro blocks (not internal Lesson 1/2 DNA labels).
  */
 export function LibraryLessonBlockPreview({ lesson, lessonIndex }: LibraryLessonBlockPreviewProps) {
   const blockType = lesson.block_type.toLowerCase()
@@ -73,21 +61,12 @@ export function LibraryLessonBlockPreview({ lesson, lessonIndex }: LibraryLesson
     [lesson],
   )
 
-  if (blockType === 'intro') {
-    return (
-      <LessonContentPreview
-        content={lesson.content}
-        blockType={lesson.block_type}
-        className="px-1 py-2"
-      />
-    )
-  }
-
-  const patched = patchBlockForLibraryPreview(adapted, lesson, lessonIndex)
+  const block =
+    blockType === 'intro' ? adapted : patchBlockForLibraryPreview(adapted, lesson, lessonIndex)
 
   return (
-    <div className="library-lesson-preview w-full [&_.max-w-6xl]:max-w-none">
-      <BlockPreview block={patched} />
+    <div className="library-lesson-preview w-full text-foreground [&_.max-w-6xl]:max-w-none">
+      <BlockPreview block={block} />
     </div>
   )
 }

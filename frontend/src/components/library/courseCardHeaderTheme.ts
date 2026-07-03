@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { BookOpen, GraduationCap, Layers, Sparkles, Users } from 'lucide-react'
+import { BookOpen, GraduationCap, Layers, Users } from 'lucide-react'
 
 const AUDIENCE_ICON: Record<string, LucideIcon> = {
   new_hire: GraduationCap,
@@ -8,7 +8,7 @@ const AUDIENCE_ICON: Record<string, LucideIcon> = {
   manager: Users,
   all_reps: Layers,
   mixed: BookOpen,
-  custom: Sparkles,
+  custom: Layers,
 }
 
 const DEFAULT_ICON = BookOpen

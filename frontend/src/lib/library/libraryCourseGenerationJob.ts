@@ -38,3 +38,11 @@ export function clearLibraryCourseJob(): void {
     /* ignore */
   }
 }
+
+/** Stop resume polling when the course row was deleted from the library. */
+export function clearLibraryCourseJobForCourse(courseId: string): void {
+  const stored = loadLibraryCourseJob()
+  if (stored?.courseId === courseId.trim()) {
+    clearLibraryCourseJob()
+  }
+}

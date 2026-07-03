@@ -1544,3 +1544,15 @@ async def _run_pipeline(
         HatchAdminService().compute_checklist_progress(organization_id)
     except Exception as e:
         logger.warning("checklist recompute after deep enrich: %s", e)
+
+    try:
+        from hatch.new_hire_program import kickoff_new_hire_program_after_dna, primary_org_user_id
+
+        admin_id = primary_org_user_id(organization_id)
+        if admin_id:
+            await kickoff_new_hire_program_after_dna(organization_id, admin_id)
+    except Exception:
+        logger.exception(
+            "Sales Ramp lesson regeneration after deep DNA enrich failed org=%s",
+            organization_id,
+        )

@@ -61,7 +61,7 @@ function blockTypeLabel(t: ContentBlockType): string {
     activity_iceberg_dig: 'Activity',
     activity_push_or_pause: 'Activity',
     activity_wire_tap: 'Activity',
-    activity_dressing_room: 'Activity',
+    activity_conversation_mix: 'Activity',
     read_personality_types: 'Reading',
     note_icp_verify: 'Notes',
     note_personality_adapt: 'Notes',

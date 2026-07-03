@@ -4,7 +4,7 @@
 
 import type {
   ArenaMentorScreen,
-  DressingRoomScreen,
+  ConversationMixScreen,
   IcebergDigScreen,
   JukeboxTrack,
   ModuleFlowConfig,
@@ -201,7 +201,7 @@ export const mockNotePersonalityAdaptPayload: NotePersonalityAdaptScreen["payloa
   personalityTypes: ["Driver", "Expressive", "Analytical", "Amiable"],
 };
 
-export const mockDressingRoomPayload: DressingRoomScreen["payload"] = {
+export const mockConversationMixPayload: ConversationMixScreen["payload"] = {
   rounds: [
     {
       personality: "expressive",
@@ -213,6 +213,7 @@ export const mockDressingRoomPayload: DressingRoomScreen["payload"] = {
         "LinkedIn banner: launch campaign imagery; posts are story-led.",
       ],
       correctItemIds: ["vision", "open_story", "validate"],
+      optionIds: ["vision", "open_story", "validate", "lead_data", "match_pace", "challenge"],
     },
     {
       personality: "driver",
@@ -224,6 +225,7 @@ export const mockDressingRoomPayload: DressingRoomScreen["payload"] = {
         "No greeting in email — bullet asks only.",
       ],
       correctItemIds: ["lead_data", "give_control", "match_pace"],
+      optionIds: ["lead_data", "give_control", "match_pace", "rapport", "open_story", "time"],
     },
     {
       personality: "analytical",
@@ -235,6 +237,7 @@ export const mockDressingRoomPayload: DressingRoomScreen["payload"] = {
         "“I’ll need to read this asynchronously — no surprises in the room.”",
       ],
       correctItemIds: ["lead_data", "time", "ask_pitch"],
+      optionIds: ["lead_data", "time", "ask_pitch", "vision", "rapport", "challenge"],
     },
     {
       personality: "amiable",
@@ -246,6 +249,7 @@ export const mockDressingRoomPayload: DressingRoomScreen["payload"] = {
         "CC’d two peers without being asked.",
       ],
       correctItemIds: ["rapport", "validate", "team"],
+      optionIds: ["rapport", "validate", "team", "lead_data", "challenge", "match_pace"],
     },
   ],
 };
@@ -1002,7 +1006,7 @@ export const objectionsFlow: ModuleFlowConfig = {
   ],
 };
 
-const arenaStages = [
+export const arenaStages = [
   { id: "opening", title: "Your pitch", debrief: "Sharp hook tied to their world. Next time, name one outcome hypothesis before your first question." },
   { id: "discovery", title: "Discovery", debrief: 'Good use of "What happens if you don\'t solve this?" — that drives emotional buy-in. Keep summarizing back before you propose.' },
   { id: "objections", title: "Objection handling", debrief: 'Acknowledge → clarify → reframe → path forward. You stayed curious instead of defending.' },
@@ -1010,7 +1014,7 @@ const arenaStages = [
   { id: "full", title: "Final conversation", debrief: "Full run: you connected discovery to the close and handled pushback without collapsing." },
 ];
 
-const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
+export const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
   {
     stageTitle: "Your pitch",
     prospectName: "Marcus Webb",
@@ -1122,7 +1126,7 @@ const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
   },
 ];
 
-const arenaProspectProfile: SituationBriefProfile = {
+export const arenaProspectProfile: SituationBriefProfile = {
   url: "linkedin.com/in/marcus-webb-vpsales",
   companyBanner: "TechFlow Inc.",
   name: "Marcus Webb",
@@ -1221,7 +1225,7 @@ export const prototypeBlocksFlow: ModuleFlowConfig = {
           "Iceberg Dig — probe below the surface",
           "Push or Pause — rapid judgment calls",
           "Wire Tap — tap signals on a live transcript",
-          "Dressing Room — build a 3-piece approach per buyer",
+          "Conversation Mix — compose a 3-move opening per buyer personality",
         ],
       },
     },
@@ -1229,7 +1233,7 @@ export const prototypeBlocksFlow: ModuleFlowConfig = {
     { type: "activity_iceberg_dig", id: "proto-iceberg", payload: mockIcebergDigPayload },
     { type: "activity_push_or_pause", id: "proto-push-pause", payload: mockPushOrPausePayload },
     { type: "activity_wire_tap", id: "proto-wire", payload: mockWireTapPayload },
-    { type: "activity_dressing_room", id: "proto-dressing", payload: mockDressingRoomPayload },
+    { type: "activity_conversation_mix", id: "proto-conversation-mix", payload: mockConversationMixPayload },
     {
       type: "complete",
       id: "proto-complete",

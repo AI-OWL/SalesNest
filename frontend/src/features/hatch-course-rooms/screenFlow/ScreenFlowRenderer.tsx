@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "./components/LessonShell";
+import { isReadScreenType } from "./standardReadTypes";
 import { ScreenContent } from "./screens/ScreenContent";
 import { ArenaIntro } from "./screens/ArenaIntro";
 import { ModuleAssessment } from "./screens/ModuleAssessment";
@@ -66,6 +67,20 @@ export interface ScreenFlowRendererProps {
   initialBlockId?: string | null;
   /** Override top back label (library admin preview). */
   backLabel?: string;
+  /** When true, footer Continue is always enabled so blocks can be skimmed for UI review. */
+  uiTestMode?: boolean;
+}
+
+function UiTestSkipButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="absolute right-4 top-4 z-20 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
+    >
+      Skip block →
+    </button>
+  );
 }
 
 export function ScreenFlowRenderer({
@@ -74,6 +89,7 @@ export function ScreenFlowRenderer({
   onCompleteModule,
   initialBlockId = null,
   backLabel,
+  uiTestMode = false,
 }: ScreenFlowRendererProps) {
   const screens = flow.screens;
   const [currentIndex, setCurrentIndex] = useState(() =>
@@ -104,8 +120,8 @@ export function ScreenFlowRenderer({
   }, [flow.moduleId, currentIndex, total]);
 
   const screen = screens[currentIndex];
+  const isReadScreen = screen ? isReadScreenType(screen.type) : false;
   const isCompleteScreen = screen?.type === "complete";
-  const isReadScreen = screen?.type === "read";
   const isIntroScreen = screen?.type === "intro";
   const isArenaIntroScreen = screen?.type === "arena_intro";
   const isModuleAssessmentScreen = screen?.type === "module_assessment";
@@ -121,11 +137,18 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor";
   const canContinue =
+    uiTestMode ||
     stepComplete ||
     isCompleteScreen ||
     isIntroScreen ||
-    canContinueWithoutStep ||
-    (isReadScreen && currentIndex > 0);
+    canContinueWithoutStep;
+
+  const hideFooterForScreen =
+    (isIntroScreen && !isArenaIntroScreen) ||
+    screen?.type === "situation_brief" ||
+    screen?.type === "situation_brief_2";
+  const hideFooter = uiTestMode ? false : hideFooterForScreen;
+  const continueLabel = uiTestMode ? "Skip" : "Continue";
 
   const handleStepComplete = useCallback(
     (passed?: boolean) => {
@@ -138,8 +161,7 @@ export function ScreenFlowRenderer({
       }
       // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
       if (
-        screen?.type !== "read" &&
-        screen?.type !== "read_personality_types" &&
+        !isReadScreenType(screen?.type ?? "") &&
         screen?.type !== "note_icp_verify" &&
         screen?.type !== "note_personality_adapt" &&
         screen?.type !== "intro" &&
@@ -239,6 +261,7 @@ export function ScreenFlowRenderer({
           <ChevronLeft className="w-5 h-5" />
           Back
         </button>
+        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
         <div className="flex-1 min-h-0 flex flex-col">
           <ArenaIntro
             screen={screen}
@@ -264,6 +287,7 @@ export function ScreenFlowRenderer({
           <ChevronLeft className="h-5 w-5" />
           Back
         </button>
+        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
         <div className="flex min-h-0 flex-1 flex-col pt-12">
           <ModuleAssessment
             screen={screen}
@@ -288,6 +312,7 @@ export function ScreenFlowRenderer({
           <ChevronLeft className="h-5 w-5" />
           Back
         </button>
+        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
         <div className="flex min-h-0 flex-1 flex-col pt-12">
           <ModuleAssessmentReport
             screen={screen as ModuleAssessmentReportScreen}
@@ -309,14 +334,11 @@ export function ScreenFlowRenderer({
       onContinue={handleContinue}
       onStepBack={currentIndex > 0 ? handleStepBack : undefined}
       continueDisabled={!canContinue}
+      continueLabel={continueLabel}
       showBackButton={currentIndex > 0}
-      hideFooter={
-        (isIntroScreen && !isArenaIntroScreen) ||
-        screen?.type === "situation_brief" ||
-        screen?.type === "situation_brief_2"
-      }
-      successFlash={successFlash}
-      failFlash={failFlash}
+      hideFooter={hideFooter}
+      successFlash={uiTestMode ? false : successFlash}
+      failFlash={uiTestMode ? false : failFlash}
       minimalHeader={minimalHeader}
       backLabel={backLabel}
     >
@@ -328,22 +350,26 @@ export function ScreenFlowRenderer({
           exit={{ opacity: 0, x: -12 }}
           transition={{ duration: 0.2 }}
           className={
-            isIntroScreen
-              ? "w-full min-h-0 flex flex-col flex-1"
-              : screen?.type === "arena_mentor"
+            isReadScreen
+              ? "w-full flex flex-col"
+              : isIntroScreen
                 ? "w-full min-h-0 flex flex-col flex-1"
-                : "w-full min-h-0 flex flex-col flex-1"
+                : screen?.type === "arena_mentor"
+                  ? "w-full min-h-0 flex flex-col flex-1"
+                  : "w-full min-h-0 flex flex-col flex-1"
           }
         >
           <div
             className={
-              screen?.type === "arena_mentor"
-                ? "w-full flex-1 flex flex-col min-h-0"
-                : isIntroScreen
-                  ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
-                  : isArenaScreen && !isArenaIntroScreen
-                    ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                    : "w-full flex-1 flex flex-col min-h-0 min-w-0"
+              isReadScreen
+                ? "w-full flex flex-col min-w-0"
+                : screen?.type === "arena_mentor"
+                  ? "w-full flex-1 flex flex-col min-h-0"
+                  : isIntroScreen
+                    ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                    : isArenaScreen && !isArenaIntroScreen
+                      ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
+                      : "w-full flex-1 flex flex-col min-h-0 min-w-0"
             }
           >
             {screen && (
@@ -388,12 +414,11 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "complete") return "Complete";
   if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";
-  if (screen.type === "activity_discovery_call_scanner") return "Discovery Call Scanner";
   if (screen.type === "activity_personality_jukebox") return "Personality Jukebox";
   if (screen.type === "activity_iceberg_dig") return "Iceberg Dig";
   if (screen.type === "activity_push_or_pause") return "Push or Pause";
   if (screen.type === "activity_wire_tap") return "Wire Tap";
-  if (screen.type === "activity_dressing_room") return "Dressing Room";
+  if (screen.type === "activity_conversation_mix") return "Conversation Mix";
   if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
     return (screen.payload as { title?: string }).title;
   }

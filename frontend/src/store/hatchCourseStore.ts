@@ -31,7 +31,7 @@ export type ContentBlockType =
   | 'reflection' | 'debrief' | 'module_intro' | 'concept'
   | 'checkpoint' | 'good_bad' | 'roleplay'
   | 'activity_personality_jukebox' | 'activity_iceberg_dig'
-  | 'activity_push_or_pause' | 'activity_wire_tap' | 'activity_dressing_room'
+  | 'activity_push_or_pause' | 'activity_wire_tap' | 'activity_conversation_mix'
   | 'read_personality_types' | 'note_icp_verify' | 'note_personality_adapt';
 
 export interface CourseSummary {
@@ -299,8 +299,10 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
 
   fetchCourseWithFallback: async (opts) => {
     const force = opts?.force === true;
-    const { initialized, loading } = get();
-    if (loading) return;
+    if (get().loading) {
+      await waitForHatchCourseLoading();
+    }
+    const { initialized } = get();
     if (!force && initialized) return;
     set({ loading: true, error: null });
     try {
@@ -1162,3 +1164,27 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     });
   },
 }));
+
+/** Wait until an in-flight Hatch course fetch finishes (avoids stuck loaders on nested routes). */
+export function waitForHatchCourseLoading(maxMs = 30_000): Promise<void> {
+  if (!useHatchCourseStore.getState().loading) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const unsub = useHatchCourseStore.subscribe((state, prev) => {
+      if (!state.loading && prev.loading) {
+        unsub();
+        resolve();
+        return;
+      }
+      if (Date.now() - start > maxMs) {
+        unsub();
+        resolve();
+      }
+    });
+    if (!useHatchCourseStore.getState().loading) {
+      unsub();
+      resolve();
+    }
+  });
+}

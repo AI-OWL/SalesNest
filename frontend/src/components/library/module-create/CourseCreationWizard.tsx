@@ -14,8 +14,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Dna,
+  Layers,
   Plus,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -543,6 +544,7 @@ function BuildingOverlay({
       label={label}
       pct={pct}
       className="flex-1 py-24"
+      centerIcon={Layers}
       checklistSteps={stepsForBuildMode(checklistMode)}
       activeChecklistIndex={activeChecklistIndex}
     />
@@ -862,6 +864,8 @@ export function CourseCreationWizard({
   const [newHireScopeMode, setNewHireScopeMode] = useState<NewHireScopeMode>('standard')
   const scrollRef = useRef<HTMLDivElement>(null)
   const draftRestored = useRef(false)
+  const onboardingKickoffRef = useRef(false)
+  const [onboardingRampNote, setOnboardingRampNote] = useState<string | null>(null)
 
   const skipDraftRestore = useMemo(() => {
     const cohort = searchParams.get('cohort') ?? searchParams.get('audience') ?? initialAudience
@@ -968,6 +972,34 @@ export function CourseCreationWizard({
     setNewHireScopeMode('standard')
   }, [searchParams, dna?.company_name])
 
+  // First-time onboarding: scaffold + generate Sales Ramp in the background before Generate is clicked.
+  useEffect(() => {
+    if (searchParams.get('from') !== 'onboarding') return
+    if (!brandNewHire || newHireScopeMode !== 'standard') return
+    if (onboardingKickoffRef.current) return
+    onboardingKickoffRef.current = true
+    setOnboardingRampNote('Building your Sales Ramp from Company DNA…')
+    void ensureNewHireProgram().then((ensured) => {
+      if (!ensured.ok) {
+        setOnboardingRampNote(null)
+        const friendly =
+          ensured.error ??
+          "We couldn't start Sales Ramp generation yet. You can try again from the Review step."
+        setError(friendly)
+        return
+      }
+      if (ensured.contentQueued) {
+        setOnboardingRampNote(
+          'Your Sales Ramp is generating in the background. Review or customize the outline below — you can continue without waiting.',
+        )
+      } else {
+        setOnboardingRampNote(
+          'Your Sales Ramp outline is ready. Customize anything below, or open the course from your library.',
+        )
+      }
+    })
+  }, [searchParams, brandNewHire, newHireScopeMode])
+
   const applyVerifiedCourseCompletion = useCallback(
     async (opts: {
       courseId: string
@@ -1042,6 +1074,10 @@ export function CourseCreationWizard({
         return
       }
       setBuildLabel('Confirming your course…')
+      const wizardTitle = state.courseName.trim()
+      if (wizardTitle.length >= 3) {
+        await patchLibraryCourseTitle(courseId, wizardTitle)
+      }
       await applyVerifiedCourseCompletion({
         courseId,
         moduleCount: j.module_count ?? 0,
@@ -1050,7 +1086,7 @@ export function CourseCreationWizard({
         dispatchComplete: true,
       })
       setBuilding(false)
-    }, [applyVerifiedCourseCompletion]),
+    }, [applyVerifiedCourseCompletion, state.courseName]),
     useCallback((msg) => {
       setBuilding(false)
       const friendly = humanizeCourseGenerationError(msg)
@@ -1297,6 +1333,7 @@ export function CourseCreationWizard({
 
     const fd = new FormData()
     fd.set('wizard_brief', brief)
+    fd.set('course_title', resolvedCourseName)
     fd.set('outcome', state.courseGoal || resolvedCourseName)
     fd.set('audience_type', aud)
     fd.set('team', tm)
@@ -1585,7 +1622,7 @@ export function CourseCreationWizard({
               </ul>
             </div>
             <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
-              <Sparkles className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+              <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
               <p className="text-[13px] text-[color:var(--t2)]">
                 <span className="font-semibold text-[color:var(--t1)]">
                   {STANDARD_NEW_HIRE_MODULE_COUNT} modules
@@ -1670,7 +1707,7 @@ export function CourseCreationWizard({
         </div>
 
         <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
-          <Sparkles className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+          <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
           <p className="text-[13px] text-[color:var(--t2)]">
             <span className="font-semibold text-[color:var(--t1)]">
               {state.numModules * state.lessonsPerModule} lessons
@@ -1718,7 +1755,7 @@ export function CourseCreationWizard({
             </div>
             {atTopicMax && (
               <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
-                <Sparkles className="size-3 text-[color:var(--blue)]" aria-hidden />
+                <Dna className="size-3 text-[color:var(--blue)]" aria-hidden />
                 {topicLimitHint}
               </p>
             )}
@@ -1728,7 +1765,7 @@ export function CourseCreationWizard({
           <div className="flex flex-col gap-3">
             {suggestions.length > 0 && (
               <div className="flex items-center gap-1.5 pb-0.5">
-                <Sparkles className="size-3 text-[color:var(--blue)]" aria-hidden />
+                <Dna className="size-3 text-[color:var(--blue)]" aria-hidden />
                 <span className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
                   Suggested from your Company DNA
                 </span>
@@ -2005,7 +2042,7 @@ export function CourseCreationWizard({
 
         {dna && (
           <div className="flex items-start gap-3 rounded-[var(--r-xl)] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+            <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
               Lessons pull from your Company DNA — product, ICP, objections, competitors, and methodology — so content fits{' '}
               <span className="font-semibold text-[color:var(--t1)]">{dna.company_name}</span>.
@@ -2074,6 +2111,13 @@ export function CourseCreationWizard({
             </div>
           )}
 
+          {onboardingRampNote && !building && !completedCourseId && !fatalGenerationError ? (
+            <div className="mb-6 flex items-start gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
+              <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{onboardingRampNote}</p>
+            </div>
+          ) : null}
+
           {/* Step content card */}
           <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-8 sm:px-8">
             {renderStep()}
@@ -2115,7 +2159,7 @@ export function CourseCreationWizard({
                 onClick={() => void generate()}
                 className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-[13px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-all hover:bg-[color:var(--blue-h)] hover:shadow-[0_4px_20px_rgba(79,142,247,0.38)]"
               >
-                <Sparkles className="size-4" aria-hidden />
+                <Layers className="size-4" aria-hidden />
                 Generate course
               </button>
             )}

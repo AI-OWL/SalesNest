@@ -417,6 +417,13 @@ def complete_team(
     if oid:
         try:
             org_uuid = UUID(oid)
+            user_uuid = UUID(user_id)
+
+            from hatch.new_hire_program import schedule_new_hire_program_sync
+
+            # Scaffold Sales Ramp + queue lesson generation from bootstrap DNA immediately.
+            schedule_new_hire_program_sync(background_tasks, org_uuid, user_uuid)
+
             prims = _load_org_enrich_primitives_team(org_uuid, payload)
             if not prims:
                 logger.error("deep enrich: org %s not found for scheduling", org_uuid)
@@ -435,7 +442,7 @@ def complete_team(
                     prims["settings_company_website"],
                 )
         except Exception as e:  # noqa: BLE001
-            logger.warning("Failed to schedule deep DNA enrichment: %s", e)
+            logger.warning("Failed to schedule post-onboarding DNA / Sales Ramp jobs: %s", e)
     return result
 
 

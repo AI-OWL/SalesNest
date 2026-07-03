@@ -203,6 +203,7 @@ async def run_library_course_job(
     *,
     pasted_text: str,
     wizard_brief: str = "",
+    user_course_title: str = "",
     file_name: Optional[str],
     file_bytes: Optional[bytes],
     file_content_type: Optional[str],
@@ -301,6 +302,7 @@ async def run_library_course_job(
                 course_id=course_uuid,
                 library_audience=la,
                 creation_brief=wizard_brief or "",
+                user_course_title=(user_course_title or "").strip(),
                 difficulty=(difficulty or "standard").strip()[:32],
                 expectations=(expectations or "").strip(),
             )

@@ -1,5 +1,5 @@
 import { authFetch } from '@/lib/api/authFetch'
-import { dedupeAsync } from '@/lib/async/inFlightDedupe'
+import { clearInflightDedupe, dedupeAsync } from '@/lib/async/inFlightDedupe'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
@@ -131,6 +131,8 @@ export type FetchLibraryCoursesResult = {
   source: 'proxy' | 'direct' | 'none'
 }
 
+export const LIBRARY_COURSES_LIST_DEDUPE_KEY = 'library:courses:list'
+
 const LIBRARY_LIST_CACHE_MS = 45_000
 let libraryListCache: FetchLibraryCoursesResult | null = null
 let libraryListCachedAt = 0
@@ -139,6 +141,7 @@ let libraryListCachedAt = 0
 export function invalidateLibraryCoursesListCache(): void {
   libraryListCache = null
   libraryListCachedAt = 0
+  clearInflightDedupe(LIBRARY_COURSES_LIST_DEDUPE_KEY)
 }
 
 /** Recent list fetch (e.g. sidebar prefetch) — lets Library mount without a blank wait. */
@@ -149,6 +152,9 @@ export function peekLibraryCoursesListCache(): FetchLibraryCoursesResult | null 
 }
 
 function rememberLibraryListCache(result: FetchLibraryCoursesResult): void {
+  // Never cache failures — sidebar prefetch can run before auth is ready and would
+  // otherwise hide courses for up to 45s even after a successful retry.
+  if (result.error) return
   libraryListCache = result
   libraryListCachedAt = Date.now()
 }
@@ -157,6 +163,9 @@ function friendlyLibraryListError(status: number, raw: string | null): string {
   const t = (raw || '').trim()
   if (status === 401) return 'Your session expired. Sign in again to load courses.'
   if (status === 403) return 'You do not have permission to view library courses in this workspace.'
+  if (status === 400 && /no organization/i.test(t)) {
+    return 'Your account is not linked to a workspace yet. Finish onboarding or ask an admin to invite you.'
+  }
   if (t && t !== 'Not Found' && t !== 'Not found') return t
   if (status === 404) return 'Course list API is unavailable. Try refreshing; if this persists, contact support.'
   if (status === 0) return 'Could not reach the server. Check your connection and try again.'
@@ -178,7 +187,7 @@ export async function fetchHatchCoursesForLibraryWithMeta(
 
   try {
     return await dedupeAsync(
-    'library:courses:list',
+    LIBRARY_COURSES_LIST_DEDUPE_KEY,
     async () => {
       const fetchOpts = { timeoutMs: LIBRARY_API_TIMEOUT_MS }
 
@@ -208,11 +217,10 @@ export async function fetchHatchCoursesForLibraryWithMeta(
         proxied.status || direct.status,
         proxied.error || direct.error,
       )
-      const miss: FetchLibraryCoursesResult = { courses: [], error: err, source: 'none' }
-      rememberLibraryListCache(miss)
-      return miss
+      return { courses: [], error: err, source: 'none' }
     },
-    { timeoutMs: LIBRARY_API_TIMEOUT_MS + 2_000 },
+    // Proxy + direct fallback can each use LIBRARY_API_TIMEOUT_MS sequentially.
+    { timeoutMs: LIBRARY_API_TIMEOUT_MS * 2 + 4_000 },
   )
   } catch (e) {
     const timedOut = e instanceof Error && /timed out/i.test(e.message)

@@ -44,10 +44,8 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   const [courses, setCourses] = useState<LibraryCourse[]>(
     () => cachedList?.courses ?? initialCourses,
   )
-  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList)
-  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(
-    () => cachedList?.error ?? null,
-  )
+  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList?.courses?.length)
+  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(null)
   const coursesLoadedOnce = useRef(Boolean(cachedList))
   const newHireEnsureAttempted = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
@@ -234,6 +232,12 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
           backLabel="Back to workspace"
           actions={
             <>
+              <Link
+                href="/library/lesson-ui-test"
+                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
+              >
+                Lesson UI test
+              </Link>
               <button
                 type="button"
                 className="btn-primary text-[12px] font-semibold"

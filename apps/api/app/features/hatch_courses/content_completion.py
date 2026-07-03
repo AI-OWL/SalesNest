@@ -24,6 +24,13 @@ def module_has_complete_content(
 ) -> bool:
     """
     True when the module has enough content blocks matching its planned flow.
+
+    Purely a content-completeness check — does NOT read module.status, since
+    callers (e.g. ContentGenerator.generate_content) use this result to DECIDE
+    module.status. Checking status here would make that circular: a freshly
+    scaffolded module starts as "draft", so gating on status=="ready" means
+    this always returns False on first generation, regardless of how much
+    content actually landed.
     """
     flow = list(getattr(module, "block_flow", None) or [])
     expected = expected_block_count(flow)
@@ -36,10 +43,6 @@ def module_has_complete_content(
         .count()
     )
     if block_count == 0:
-        return False
-
-    status = (getattr(module, "status", None) or "").lower()
-    if status != "ready":
         return False
 
     threshold = max(3, int(expected * min_ratio))

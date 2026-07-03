@@ -438,20 +438,56 @@ def schedule_new_hire_content_from_result(
     )
 
 
+def primary_org_user_id(organization_id: UUID) -> Optional[UUID]:
+    """First profile on the org (org creator during onboarding)."""
+    from app.models.profiles import Profile
+
+    with get_db_session() as db:
+        row = (
+            db.query(Profile)
+            .filter(Profile.organization_id == organization_id)
+            .order_by(Profile.created_at.asc())
+            .first()
+        )
+        return row.id if row else None
+
+
+async def kickoff_new_hire_program_after_dna(
+    organization_id: UUID,
+    user_id: UUID,
+) -> Dict[str, Any]:
+    """
+    Ensure Sales Ramp scaffolding exists and run lesson generation when modules need content.
+    Used after onboarding, Company DNA saves, and post-enrichment refreshes.
+    """
+    result = await sync_program_on_dna_change(organization_id, user_id)
+    if result.get("content_generation_status") != "generating":
+        return result
+    course_id_raw = result.get("course_id")
+    module_ids_raw = result.get("module_ids_to_generate") or []
+    if not course_id_raw or not module_ids_raw:
+        return result
+    await run_new_hire_content_generation(
+        organization_id,
+        UUID(str(course_id_raw)),
+        module_ids=[UUID(x) for x in module_ids_raw],
+    )
+    return result
+
+
 def schedule_new_hire_program_sync(
     background_tasks: Any,
     organization_id: UUID,
     user_id: UUID,
 ) -> None:
     """
-    Fast DNA → Sales Ramp sync in background, then a separate task for lesson content.
+    Fast DNA → Sales Ramp sync in background, then lesson content generation.
     DNA HTTP handlers return immediately; poll /new-hire-program/content-status for progress.
     """
 
     async def _run() -> None:
         try:
-            result = await sync_program_on_dna_change(organization_id, user_id)
-            schedule_new_hire_content_from_result(background_tasks, organization_id, result)
+            await kickoff_new_hire_program_after_dna(organization_id, user_id)
         except Exception:
             logger.exception("new-hire program sync after Company DNA update failed")
 

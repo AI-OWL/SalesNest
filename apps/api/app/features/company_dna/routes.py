@@ -13,7 +13,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.features.auth import AuthContext
 from app.features.company_dna.deps import require_manager
-from app.features.company_dna.library_course_hatch_persist import title_from_wizard_brief
+from app.features.company_dna.library_course_hatch_persist import (
+    resolve_user_course_title,
+    title_from_wizard_brief,
+)
 from app.features.company_dna.library_course_jobs import (
     create_library_course_job,
     get_library_course_job,
@@ -318,6 +321,7 @@ async def start_generate_library_course(
     background_tasks: BackgroundTasks,
     pasted_text: str = Form(""),
     wizard_brief: str = Form(""),
+    course_title: str = Form(""),
     extract_goals: str = Form("[]"),
     audience: str = Form("[]"),
     outcome: str = Form(""),
@@ -377,7 +381,10 @@ async def start_generate_library_course(
         fname = file.filename
         ct = file.content_type or "application/octet-stream"
 
-    placeholder_title = title_from_wizard_brief(
+    placeholder_title = resolve_user_course_title(
+        user_course_title=course_title or "",
+        creation_brief=wizard_brief or "",
+    ) or title_from_wizard_brief(
         wizard_brief or "",
         fallback=(outcome or "").strip() or "Generating course…",
     )
@@ -403,6 +410,7 @@ async def start_generate_library_course(
         auth.user_id,
         pasted_text=pasted_text or "",
         wizard_brief=wizard_brief or "",
+        user_course_title=(course_title or "").strip(),
         file_name=fname,
         file_bytes=raw_bytes,
         file_content_type=ct,

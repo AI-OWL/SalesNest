@@ -1,4 +1,5 @@
 import type { CompanyDnaWire, ObjectionItem } from '@/types/companyDna';
+import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
 import {
   TEAM_DOCUMENT_UPLOAD_SECTIONS,
   type TeamDocumentUploadSection,
@@ -483,15 +484,50 @@ export function sectionAllFieldsFilled(fields: DnaReviewFieldDef[], values: DnaR
   return fields.every((def) => (values[def.id] ?? '').trim().length > 0);
 }
 
+/** Sample gap report for `?test=1` review UI preview. */
+export function testDnaReviewGapReport(): RagGapReport {
+  return {
+    session_id: 'ui-preview',
+    evaluated_at: new Date().toISOString(),
+    overall: 'gaps_found',
+    dna_pct: 65,
+    scoring_mode: 'dna_health',
+    sections: TEAM_DOCUMENT_UPLOAD_SECTIONS.map((section) => {
+      if (section.id === 'company') {
+        return {
+          section_id: section.id,
+          label: section.title,
+          status: 'incomplete' as const,
+          missing_fields: ['Market niche'],
+        };
+      }
+      if (section.id === 'product') {
+        return {
+          section_id: section.id,
+          label: section.title,
+          status: 'incomplete' as const,
+          missing_fields: ['Key features or differentiators'],
+        };
+      }
+      return {
+        section_id: section.id,
+        label: section.title,
+        status: 'complete' as const,
+        missing_fields: [],
+      };
+    }),
+  };
+}
+
 /** Sample values for `?test=1` review UI preview — no API calls. */
 export function testDnaReviewValues(): DnaReviewValues {
   return {
     company_name: 'Acme Corp',
     industry: 'B2B SaaS',
-    market_niche: 'Mid-market revenue teams',
+    market_niche: '',
     product_description:
       'Sales enablement platform that turns company knowledge into practice-ready training and coaching.',
-    key_features: 'AI roleplay\nCall coaching\nCompany DNA grounding',
+    key_features: '',
     pricing_context: 'Seat-based annual contracts; typical ACV $24k–$80k',
     icp_description: 'VP Sales and RevOps leaders at companies with 20–200 reps',
     buyer_role: 'VP Sales / Chief Revenue Officer',

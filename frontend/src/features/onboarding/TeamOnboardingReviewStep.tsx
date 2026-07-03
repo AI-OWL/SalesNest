@@ -18,11 +18,9 @@ import {
   OnboardingPageHeader,
 } from '@/features/onboarding/onboardingStepChrome';
 import {
-  DNA_REVIEW_COMPLETENESS_THRESHOLD,
   DNA_REVIEW_FIELD_DEFS,
   buildDnaPatchFromReviewValues,
   canConfirmDnaReview,
-  computeReviewCompletenessPct,
   fieldGapStatus,
   flaggedLabelsFromGapReport,
   groupReviewFieldsByUploadSection,
@@ -68,46 +66,6 @@ function ReviewCallout({
   );
 }
 
-function DnaScoreBar({ pct }: { pct: number }) {
-  const atThreshold = pct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;
-  const clamped = Math.min(100, Math.max(0, pct));
-
-  return (
-    <div className="border-b border-[color:var(--line)] px-6 py-3 sm:px-9">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] font-medium text-[color:var(--t1)]">Company DNA</p>
-        <p className="text-[12px] tabular-nums text-[color:var(--t3)]">
-          {atThreshold ? (
-            <span className="text-[color:var(--t2)]">{clamped}%</span>
-          ) : (
-            <>
-              <span className="font-medium text-[color:var(--t1)]">{clamped}%</span>
-              <span className="mx-1 text-[color:var(--line2)]">·</span>
-              <span>{DNA_REVIEW_COMPLETENESS_THRESHOLD}% to continue</span>
-            </>
-          )}
-        </p>
-      </div>
-      <div
-        className="mt-2.5 h-0.5 w-full overflow-hidden rounded-full bg-[color:var(--line2)]"
-        role="progressbar"
-        aria-valuenow={clamped}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label="Company DNA completeness"
-      >
-        <div
-          className={cn(
-            'h-full rounded-full transition-[width] duration-300 ease-out',
-            atThreshold ? 'bg-[hsl(var(--success))]' : 'bg-[color:var(--onb-blue)]',
-          )}
-          style={{ width: `${clamped}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
 function ReviewQuestionRow({
   def,
   value,
@@ -146,7 +104,7 @@ function ReviewQuestionRow({
       />
       {showMissingTag ? (
         <p className="text-[11px] font-medium text-[hsl(var(--destructive))]">
-          Not extracted — add this to reach {DNA_REVIEW_COMPLETENESS_THRESHOLD}%
+          We couldn&apos;t find this in your uploads. Add a quick answer here.
         </p>
       ) : status === 'updated' ? (
         <p className="text-[11px] font-medium text-[color:var(--onb-blue)]">Edited</p>
@@ -158,7 +116,7 @@ function ReviewQuestionRow({
 export type TeamOnboardingReviewStepProps = {
   /** Gap report from profile or API — drives tab badges and missing-field highlights. */
   gapReport?: RagGapReport | null;
-  /** Server DNA % (seeds display; bar updates live from field fill state). */
+  /** Server DNA % — used for confirm gate baseline. */
   dnaPct?: number;
   /** In-flow step 4 of the `?test=1` UI walkthrough (no route change). */
   embeddedTestMode?: boolean;
@@ -209,11 +167,6 @@ export function TeamOnboardingReviewStep({
   const ActiveIcon = activeSection.icon;
   const isLastTab = activeTabIndex >= TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX;
 
-  const localCompletenessPct = useMemo(() => computeReviewCompletenessPct(values), [values]);
-  const displayDnaPct = useMemo(
-    () => Math.max(serverDnaPct, localCompletenessPct),
-    [serverDnaPct, localCompletenessPct],
-  );
   const canConfirm =
     isTestMode || canConfirmDnaReview(serverDnaPct, values, flaggedLabels);
 
@@ -300,7 +253,7 @@ export function TeamOnboardingReviewStep({
     try {
       if (isTestMode) {
         if (onTestComplete) onTestComplete();
-        else router.push('/onboarding?test=1');
+        else router.push('/');
         return;
       }
       const patch = buildDnaPatchFromReviewValues(values, baselineRef.current);
@@ -329,7 +282,7 @@ export function TeamOnboardingReviewStep({
         title="Review what we extracted"
         description={
           isTestMode
-            ? `Answer each question below. Fill in missing details until Company DNA reaches ${DNA_REVIEW_COMPLETENESS_THRESHOLD}%.`
+            ? undefined
             : 'We pulled answers from your uploads. Review each topic, fill any gaps, then confirm to open your dashboard.'
         }
       />
@@ -352,8 +305,6 @@ export function TeamOnboardingReviewStep({
           'flex flex-col overflow-hidden rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)]',
         )}
       >
-        {!isTestMode ? <DnaScoreBar pct={displayDnaPct} /> : null}
-
         <div className="shrink-0 border-b border-[color:var(--line)] px-6 pt-4 sm:px-9">
           <p className="mb-3 text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
             Topics

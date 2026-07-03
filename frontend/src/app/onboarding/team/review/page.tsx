@@ -6,6 +6,9 @@ import { TeamOnboardingReviewStep } from '@/features/onboarding/TeamOnboardingRe
 import { TeamOnboardingLoadingScreen } from '@/components/ui/progress-loading-state';
 import { useAuthStore } from '@/store/authStore';
 import { parseGapReportFromProfile } from '@/lib/onboardingGapReport';
+import { testDnaReviewGapReport } from '@/features/onboarding/teamDnaReviewFields';
+
+const TEST_REVIEW_DNA_PCT = 65;
 
 function TeamOnboardingReviewPageContent() {
   const searchParams = useSearchParams();
@@ -26,21 +29,22 @@ function TeamOnboardingReviewPageContent() {
   }, [fetchProfile, isTestPreview]);
 
   const onboardingData = profile?.onboarding_data as Record<string, unknown> | undefined;
-  const gapReport = useMemo(() => parseGapReportFromProfile(onboardingData), [onboardingData]);
+  const gapReport = useMemo(
+    () => (isTestPreview ? testDnaReviewGapReport() : parseGapReportFromProfile(onboardingData)),
+    [isTestPreview, onboardingData],
+  );
   const dnaPct = useMemo(() => {
+    if (isTestPreview) return TEST_REVIEW_DNA_PCT;
     const fromReport = gapReport?.dna_pct;
     return typeof fromReport === 'number' ? fromReport : 0;
-  }, [gapReport]);
+  }, [isTestPreview, gapReport]);
 
   if (!profileReady) {
     return <TeamOnboardingLoadingScreen />;
   }
 
   return (
-    <TeamOnboardingReviewStep
-      gapReport={isTestPreview ? null : gapReport}
-      dnaPct={isTestPreview ? 0 : dnaPct}
-    />
+    <TeamOnboardingReviewStep gapReport={gapReport} dnaPct={dnaPct} />
   );
 }
 

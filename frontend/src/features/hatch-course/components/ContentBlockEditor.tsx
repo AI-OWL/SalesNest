@@ -164,7 +164,7 @@ export function ContentBlockEditor({
   const blockType = (block as { block_type: string }).block_type;
   const blockContent = useMemo(
     () => normalizeBlockContentForEditor(blockType, block.content),
-    [blockType, block.content, block.id],
+    [blockType, block.content],
   );
 
   const [introTitle, setIntroTitle] = useState(() =>

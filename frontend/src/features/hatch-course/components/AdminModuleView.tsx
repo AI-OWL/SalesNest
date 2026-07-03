@@ -120,7 +120,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [moduleLoadPhase, setModuleLoadPhase] = useState<'loading' | 'ready' | 'missing'>('loading');
 
   useEffect(() => {
-    if (!courseId || !course || course.id !== courseId) return;
+    if (!courseId || course?.id !== courseId) return;
 
     let cancelled = false;
     setModuleLoadPhase('loading');

@@ -171,6 +171,8 @@ class Settings(BaseSettings):
     INTEGRATION_REQUEST_TO_EMAIL: str = "SalesNest Team <jaya@aiowl.org>"
     # Post-call feedback / skip notifications (Resend)
     POST_CALL_NOTIFY_EMAIL: str = "info@salesnest.org"
+    # Team onboarding document submission alerts for internal ops
+    ONBOARDING_OPS_NOTIFY_EMAIL: str = "info@salesnest.org"
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

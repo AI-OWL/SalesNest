@@ -324,6 +324,25 @@ class OnboardingEngine:
                 except Exception:  # noqa: BLE001
                     logger.warning("onboarding.gap_email_exception", exc_info=True)
 
+            try:
+                from app.features.onboarding.ops_submission_notification import (
+                    queue_admin_review_without_rag,
+                    try_queue_admin_review,
+                )
+
+                if rag_sid:
+                    try_queue_admin_review(rag_sid)
+                else:
+                    queue_admin_review_without_rag(
+                        organization_id=str(organization.id),
+                        organization_name=payload.organization_name,
+                        admin_email=(profile.email or "").strip(),
+                        admin_name=(profile.full_name or "").strip(),
+                        onboarding_data=onboarding_blob,
+                    )
+            except Exception:  # noqa: BLE001
+                logger.warning("onboarding.admin_review_queue_exception", exc_info=True)
+
             redirect_to = f"/onboarding/team/review?org={organization.id}"
 
             return {

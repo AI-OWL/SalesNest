@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Literal, Optional, Set, Tuple, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Literal, Optional, Set, Tuple
 from uuid import UUID
 
 if TYPE_CHECKING:
@@ -131,7 +131,9 @@ SECTION_DNA_FIELD_CHECKS: Dict[str, List[Tuple[str, FieldChecker]]] = {
     "icp": [
         (
             "Ideal customer profile",
-            lambda d: bool((_icp_dict(d).get("description") or getattr(d, "icp_description", "") or "").strip()),
+            lambda d: bool(
+                (_icp_dict(d).get("description") or getattr(d, "icp_description", "") or "").strip()
+            ),
         ),
         ("Primary buyer persona", lambda d: bool((_icp_dict(d).get("buyer_role") or "").strip())),
         (
@@ -153,7 +155,9 @@ SECTION_DNA_FIELD_CHECKS: Dict[str, List[Tuple[str, FieldChecker]]] = {
         (
             "Sales scripts and closing",
             lambda d: bool(
-                _block_field(_team_onboarding_blocks(d), "sales_process_block", "scripts_and_closing")
+                _block_field(
+                    _team_onboarding_blocks(d), "sales_process_block", "scripts_and_closing"
+                )
                 or _block_field(_team_onboarding_blocks(d), "sales_process_block", "sales_motion")
             )
             or _text_nonempty(d, "winning_patterns"),
@@ -184,7 +188,9 @@ SECTION_DNA_FIELD_CHECKS: Dict[str, List[Tuple[str, FieldChecker]]] = {
 }
 
 
-def _resolve_organization_id(session_id: str, organization_id: Optional[str] = None) -> Optional[str]:
+def _resolve_organization_id(
+    session_id: str, organization_id: Optional[str] = None
+) -> Optional[str]:
     org_raw = str(organization_id or "").strip()
     if org_raw:
         return org_raw
@@ -224,11 +230,7 @@ def _load_company_dna(organization_id: str, db: Optional["Session"] = None) -> A
 
     def _query(session: "Session") -> Any | None:
         try:
-            row = (
-                session.query(CompanyDna)
-                .filter(CompanyDna.organization_id == org_uuid)
-                .first()
-            )
+            row = session.query(CompanyDna).filter(CompanyDna.organization_id == org_uuid).first()
             if row is None:
                 return None
             # Detach before the session commits/closes so attributes stay usable downstream.

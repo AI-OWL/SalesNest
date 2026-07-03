@@ -947,7 +947,171 @@ def send_onboarding_gaps_found_email(
         return str(e)
 
 
-# ── 7. Streak at-risk email ───────────────────────────────────
+# ── 7. Onboarding submission ops notify ───────────────────────
+
+
+def _ops_notify_recipient() -> str:
+    addr = (settings.ONBOARDING_OPS_NOTIFY_EMAIL or settings.POST_CALL_NOTIFY_EMAIL or "").strip()
+    return _normalize_email_address(addr)
+
+
+def _onboarding_submission_ops_html(
+    *,
+    organization_id: str,
+    organization_name: str,
+    admin_email: str,
+    admin_name: str,
+    rag_session_id: Optional[str],
+    upload_sections: list[tuple[str, str]],
+    qa_rows: list[dict[str, str]],
+) -> str:
+    app_label = _public_app_label()
+    summary_rows = [
+        ("Organization", organization_name or "—"),
+        ("Org ID", organization_id),
+        ("Submitted by", admin_name or "—"),
+        ("Admin email", admin_email or "—"),
+    ]
+    if rag_session_id:
+        summary_rows.append(("RAG session", rag_session_id))
+
+    upload_html = ""
+    if upload_sections:
+        upload_html = (
+            '<h2 style="margin:28px 0 12px;font-size:16px;font-weight:700;color:#111827;">'
+            "Document uploads</h2>"
+            + _info_box(upload_sections)
+        )
+
+    qa_html = ""
+    if qa_rows:
+        current_group = None
+        blocks: list[str] = []
+        for row in qa_rows:
+            group = row.get("group") or "Other"
+            if group != current_group:
+                if current_group is not None:
+                    blocks.append("</table>")
+                current_group = group
+                blocks.append(
+                    f'<p style="margin:20px 0 8px;font-size:13px;font-weight:700;color:#374151;'
+                    f'text-transform:uppercase;letter-spacing:0.05em;">{_html_escape(group)}</p>'
+                    f'<table style="width:100%;border-collapse:collapse;font-size:13px;'
+                    f'border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">'
+                )
+            answer = row.get("answer") or "—"
+            status = row.get("status") or "—"
+            confidence = row.get("confidence") or ""
+            meta = status if not confidence else f"{status} · {confidence} confidence"
+            blocks.append(
+                "<tr>"
+                f'<td style="padding:12px 14px;border-top:1px solid #e5e7eb;width:34%;vertical-align:top;'
+                f'font-weight:600;color:#374151;">{_html_escape(row.get("question") or "Question")}</td>'
+                f'<td style="padding:12px 14px;border-top:1px solid #e5e7eb;color:#111827;'
+                f'white-space:pre-wrap;line-height:1.55;">{_html_escape(answer)}</td>'
+                f'<td style="padding:12px 14px;border-top:1px solid #e5e7eb;width:22%;vertical-align:top;'
+                f'color:#6b7280;font-size:12px;">{_html_escape(meta)}</td>'
+                "</tr>"
+            )
+        if current_group is not None:
+            blocks.append("</table>")
+        qa_html = (
+            '<h2 style="margin:28px 0 12px;font-size:16px;font-weight:700;color:#111827;">'
+            "Autofill questions & answers</h2>"
+            + "".join(blocks)
+        )
+    elif not upload_sections:
+        qa_html = (
+            '<p style="margin:20px 0 0;font-size:14px;color:#6b7280;">'
+            "No autofill map was available for this submission."
+            "</p>"
+        )
+
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        New onboarding submission
+      </h1>
+      <p style="margin:0 0 20px;font-size:15px;color:#6b7280;line-height:1.6;">
+        <strong style="color:#111827;">{_html_escape(organization_name or "A workspace")}</strong>
+        submitted team onboarding documents and completed setup.
+      </p>
+      {_info_box(summary_rows)}
+      {upload_html}
+      {qa_html}
+      <p style="font-size:12px;color:#9ca3af;margin-top:24px;">
+        Review this client in the admin dashboard Clients tab.
+      </p>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_onboarding_submission_ops_email(
+    *,
+    organization_id: str,
+    organization_name: str,
+    admin_email: str,
+    admin_name: str,
+    rag_session_id: Optional[str],
+    upload_sections: list[tuple[str, str]],
+    qa_rows: list[dict[str, str]],
+) -> Optional[str]:
+    """Notify internal ops that a client submitted onboarding documents."""
+    to_addr = _ops_notify_recipient()
+    if not to_addr:
+        logger.info(
+            "Onboarding ops email skipped — ONBOARDING_OPS_NOTIFY_EMAIL unset org=%s",
+            organization_id,
+        )
+        return None
+
+    if not _resend_configured():
+        logger.info(
+            "Onboarding ops email (not sent - RESEND_API_KEY unset): to=%s org=%s admin=%s qa=%s",
+            to_addr,
+            organization_name,
+            admin_email,
+            len(qa_rows),
+        )
+        return None
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _onboarding_submission_ops_html(
+            organization_id=organization_id,
+            organization_name=organization_name,
+            admin_email=admin_email,
+            admin_name=admin_name,
+            rag_session_id=rag_session_id,
+            upload_sections=upload_sections,
+            qa_rows=qa_rows,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"[Ops] Onboarding submitted — {organization_name or 'New client'}",
+                "html": html,
+            }
+        )
+        logger.info(
+            "Onboarding ops submission email sent to %s for org=%s",
+            to_addr,
+            organization_id,
+        )
+        return None
+    except Exception as e:
+        logger.exception(
+            "Failed onboarding ops submission email to %s org=%s: %s",
+            to_addr,
+            organization_id,
+            e,
+        )
+        return str(e)
+
+
+# ── 8. Streak at-risk email ───────────────────────────────────
 
 
 def _streak_at_risk_email_html(*, streak_days: int, practice_url: str) -> str:

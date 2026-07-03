@@ -256,6 +256,12 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
             try_deliver_gap_result_email(session_id, gap_report)
         except Exception:  # noqa: BLE001
             logger.warning("onboarding.gap_email_pipeline_hook_failed", exc_info=True)
+        try:
+            from app.features.onboarding.ops_submission_notification import try_queue_admin_review
+
+            try_queue_admin_review(session_id)
+        except Exception:  # noqa: BLE001
+            logger.warning("onboarding.admin_review_pipeline_hook_failed", exc_info=True)
         store.update_job(
             job_id,
             status="completed",

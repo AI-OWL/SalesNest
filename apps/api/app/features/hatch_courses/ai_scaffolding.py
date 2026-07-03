@@ -43,9 +43,7 @@ MODULE_GENERATION_ORDER: list[tuple[str, str, list[str]]] = [
     (
         "Discovery Questions",
         "discovery",
-        build_module_block_flow(
-            4, activity="activity_linkedin_autopsy", module_title="Discovery"
-        ),
+        build_module_block_flow(4, activity="activity_linkedin_autopsy", module_title="Discovery"),
     ),
     (
         "Pain Killers",

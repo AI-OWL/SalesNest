@@ -43,7 +43,7 @@ export function BulkDeleteCoursesModal({ courses, onClose, onConfirmed }: BulkDe
         .map((c) => ({ course: c, id: c.id.trim() }))
         .filter(({ id }) => isValidHatchCourseId(id))
 
-      for (const { course } of deletable) {
+      for (const course of deletable) {
         const id = course.id.trim()
         if (!isValidHatchCourseId(id)) {
           failures.push(`${course.title || 'Course'}: invalid course id`)

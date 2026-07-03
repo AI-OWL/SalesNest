@@ -80,7 +80,9 @@ def _coerce_so_what(payload: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-def _coerce_rounds_activity(payload: Dict[str, Any], *, rounds_key: str = "rounds") -> Dict[str, Any]:
+def _coerce_rounds_activity(
+    payload: Dict[str, Any], *, rounds_key: str = "rounds"
+) -> Dict[str, Any]:
     rounds = payload.get(rounds_key)
     if not isinstance(rounds, list):
         rounds = payload.get("items") or payload.get("scenarios") or []
@@ -107,8 +109,12 @@ def _coerce_signal_decoder(payload: Dict[str, Any]) -> Dict[str, Any]:
         signals = payload.get("items") or payload.get("statements") or []
     if not isinstance(meanings, list):
         meanings = payload.get("decoded") or payload.get("intents") or []
-    signals = [str(s).strip() for s in signals if str(s).strip()] if isinstance(signals, list) else []
-    meanings = [str(m).strip() for m in meanings if str(m).strip()] if isinstance(meanings, list) else []
+    signals = (
+        [str(s).strip() for s in signals if str(s).strip()] if isinstance(signals, list) else []
+    )
+    meanings = (
+        [str(m).strip() for m in meanings if str(m).strip()] if isinstance(meanings, list) else []
+    )
     if signals:
         out["signals"] = signals
     if meanings:
@@ -228,7 +234,10 @@ def unwrap_activity_payload(block_type: str, payload: Any) -> Dict[str, Any]:
     for key in ("payload", "content", "data", "screen"):
         wrapped = result.get(key)
         if isinstance(wrapped, dict):
-            if len(result) == 1 or any(k in wrapped for k in ("pitches", "rounds", "scenarios", "script", "transcript", "signals")):
+            if len(result) == 1 or any(
+                k in wrapped
+                for k in ("pitches", "rounds", "scenarios", "script", "transcript", "signals")
+            ):
                 result = wrapped
                 break
 
@@ -245,7 +254,11 @@ def coerce_activity_payload(block_type: str, payload: Any) -> Dict[str, Any]:
         return {}
 
     # Legacy pedagogy guided_practice copy — cannot map reliably; leave for regen.
-    if "learningContentItems" in unwrapped and "pitches" not in unwrapped and "rounds" not in unwrapped:
+    if (
+        "learningContentItems" in unwrapped
+        and "pitches" not in unwrapped
+        and "rounds" not in unwrapped
+    ):
         return {}
 
     coerce = _COERCERS.get(block_type)

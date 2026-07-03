@@ -14,20 +14,27 @@ export interface QualificationFunnelProps {
 
 const fontApp = "var(--font-app)";
 
+type VerdictTheme = {
+  color: string;
+  border: string;
+  bg: string;
+  hoverGlow: string;
+};
+
 /** Qualify = theme blue; Disqualify = theme amber — matches Pitch Judge. */
-const QUALIFY_THEME = {
+const QUALIFY_THEME: VerdictTheme = {
   color: "var(--blue)",
   border: "var(--bb)",
   bg: "var(--bt)",
   hoverGlow: "0 0 20px color-mix(in oklab, var(--blue) 30%, transparent)",
-} as const;
+};
 
-const DISQUALIFY_THEME = {
+const DISQUALIFY_THEME: VerdictTheme = {
   color: "var(--a)",
   border: "var(--ab)",
   bg: "var(--at)",
   hoverGlow: "0 0 20px color-mix(in oklab, var(--a) 28%, transparent)",
-} as const;
+};
 
 const INITIAL_SCORE = 100;
 const SCORE_CORRECT = 10;
@@ -571,7 +578,7 @@ function ProspectCard({
 }) {
   const showFeedback = verdict !== null && correct !== null;
 
-  function verdictButtonStyle(theme: typeof QUALIFY_THEME, disabled: boolean): React.CSSProperties {
+  function verdictButtonStyle(theme: VerdictTheme, disabled: boolean): React.CSSProperties {
     return {
       flex: 1,
       padding: "13px 14px",
@@ -593,7 +600,7 @@ function ProspectCard({
 
   function handleVerdictHover(
     e: React.MouseEvent<HTMLButtonElement>,
-    theme: typeof QUALIFY_THEME,
+    theme: VerdictTheme,
     active: boolean
   ) {
     const btn = e.currentTarget;

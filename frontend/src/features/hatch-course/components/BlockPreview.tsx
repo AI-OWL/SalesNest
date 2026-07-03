@@ -10,7 +10,7 @@ const noop = () => {};
  */
 export function BlockPreview({ block }: { block: Block }) {
   const isIntro = block.type === 'intro';
-  const isRead = block.type === 'read' || block.type === 'reading' || block.type.startsWith('read_');
+  const isRead = block.type === 'read' || block.type.startsWith('read_');
   return (
     <div
       className={cn(

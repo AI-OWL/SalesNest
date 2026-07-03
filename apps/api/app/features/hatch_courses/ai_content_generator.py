@@ -91,7 +91,11 @@ def _normalize_screen_payload(block_type: str, payload: Any) -> Dict[str, Any]:
 
 
 def _activity_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
-    coerced = coerce_activity_payload(block_type, payload) if block_type.startswith("activity_") else payload
+    coerced = (
+        coerce_activity_payload(block_type, payload)
+        if block_type.startswith("activity_")
+        else payload
+    )
     required = _ACTIVITY_REQUIRED_KEYS.get(block_type)
     if not required:
         return bool(coerced)
@@ -554,7 +558,9 @@ KEY POINTS TO COVER:
             model="gpt-4o-mini",
         )
         normalized = _normalize_screen_payload(block_type, result)
-        if block_type.startswith("activity_") and not _activity_payload_valid(block_type, normalized):
+        if block_type.startswith("activity_") and not _activity_payload_valid(
+            block_type, normalized
+        ):
             logger.warning(
                 "Generated %s payload missing required fields (keys=%s) — using registry placeholder",
                 block_type,

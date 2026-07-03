@@ -25,7 +25,6 @@ from app.features.hatch_courses.course_pedagogy import (  # noqa: E402
 ensure_hatch_importable()
 from hatch.custom_course.content import payload_for_pedagogy_block  # noqa: E402
 
-
 TEST_MODULES = [
     {
         "label": "ICP / factual",

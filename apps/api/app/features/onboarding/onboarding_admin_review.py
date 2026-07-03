@@ -53,7 +53,8 @@ def mark_pending_admin_review(
             "organization_name": (organization_name or org.name or "").strip(),
             "admin_email": (admin_email or "").strip(),
             "admin_name": (admin_name or "").strip(),
-            "rag_session_id": (rag_session_id or review.get("rag_session_id") or "").strip() or None,
+            "rag_session_id": (rag_session_id or review.get("rag_session_id") or "").strip()
+            or None,
         }
         org.settings = settings
         db.flush()

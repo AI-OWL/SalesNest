@@ -979,8 +979,7 @@ def _onboarding_submission_ops_html(
     if upload_sections:
         upload_html = (
             '<h2 style="margin:28px 0 12px;font-size:16px;font-weight:700;color:#111827;">'
-            "Document uploads</h2>"
-            + _info_box(upload_sections)
+            "Document uploads</h2>" + _info_box(upload_sections)
         )
 
     qa_html = ""
@@ -1017,8 +1016,7 @@ def _onboarding_submission_ops_html(
             blocks.append("</table>")
         qa_html = (
             '<h2 style="margin:28px 0 12px;font-size:16px;font-weight:700;color:#111827;">'
-            "Autofill questions & answers</h2>"
-            + "".join(blocks)
+            "Autofill questions & answers</h2>" + "".join(blocks)
         )
     elif not upload_sections:
         qa_html = (

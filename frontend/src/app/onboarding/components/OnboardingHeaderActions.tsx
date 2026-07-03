@@ -23,7 +23,8 @@ export function OnboardingHeaderActions() {
   const pathBase = pathname.split('?')[0] ?? '';
   const isTeamReview = pathBase === '/onboarding/team/review';
   const isTestTeamReview =
-    pathBase === '/onboarding/team' && searchParams.get('test') === '1';
+    (pathBase === '/onboarding/team/review' || pathBase === '/onboarding/team') &&
+    searchParams.get('test') === '1';
 
   const showLogout =
     initialized && user && (!user.is_anonymous || isTeamReview || isTestTeamReview);

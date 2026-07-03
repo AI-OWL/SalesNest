@@ -83,6 +83,14 @@
     "typescript": "^5"
   },
   "optionalDependencies": {
-    "@next/swc-darwin-arm64": "^14.1.0"
+    "@next/swc-darwin-arm64": "14.1.0",
+    "@next/swc-darwin-x64": "14.1.0",
+    "@next/swc-linux-arm64-gnu": "14.1.0",
+    "@next/swc-linux-arm64-musl": "14.1.0",
+    "@next/swc-linux-x64-gnu": "14.1.0",
+    "@next/swc-linux-x64-musl": "14.1.0",
+    "@next/swc-win32-arm64-msvc": "14.1.0",
+    "@next/swc-win32-ia32-msvc": "14.1.0",
+    "@next/swc-win32-x64-msvc": "14.1.0"
   }
 }

@@ -14,6 +14,8 @@ type Props = {
   onClose?: () => void;
   /** Resume gap-resolution re-upload uses shorter copy. */
   variant?: 'first-time' | 'resume';
+  /** UI walkthrough (`?test=1`) — Continue advances to embedded review preview. */
+  testPreview?: boolean;
 };
 
 const NEXT_STEPS = [
@@ -34,7 +36,7 @@ const NEXT_STEPS = [
   },
 ] as const;
 
-export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-time' }: Props) {
+export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-time', testPreview = false }: Props) {
   const displayEmail = email?.trim() || 'your work email';
   const isResume = variant === 'resume';
 
@@ -132,7 +134,9 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
           <OnboardingCardFooter>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-                We will email you when processing is complete
+                {testPreview
+                  ? 'Preview the review screen next — no email or processing required.'
+                  : 'We will email you when processing is complete'}
               </p>
               <Button
                 type="button"
@@ -140,7 +144,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
                 onClick={onClose}
                 className={cn(onbStepPrimaryBtn, 'rounded-xl')}
               >
-                Continue
+                {testPreview ? 'Continue to review' : 'Continue'}
                 <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
               </Button>
             </div>

@@ -117,25 +117,18 @@ def try_deliver_gap_result_email(
     include_support_line = overall == "gaps_found" and gap_8b_count >= 3
 
     if overall == "complete":
-        from app.features.onboarding.onboarding_admin_review import mark_pending_admin_review
+        from app.features.onboarding.onboarding_admin_review import (
+            mark_onboarding_admin_review_approved,
+        )
 
-        mark_pending_admin_review(
+        mark_onboarding_admin_review_approved(
             organization_id=str(notify.get("organization_id") or ""),
-            organization_name=str(notify.get("organization_name") or "your workspace"),
-            admin_email=to_email,
-            admin_name=str(notify.get("recipient_name") or ""),
-            rag_session_id=sid,
         )
-        notify_update = dict(notify)
-        notify_update["admin_review_queued"] = True
-        rag_store.set_gap_email_notify(sid, notify_update)
-        rag_store.mark_gap_email_sent(sid, sent=True)
-        logger.info(
-            "onboarding.gap_email_deferred_for_admin_review session=%s org=%s",
-            sid,
-            notify.get("organization_id"),
-        )
-        return
+
+    try:
+        _sync_profile_after_gap_email(notify, gap_report=gap_report, overall=overall)
+    except Exception:  # noqa: BLE001
+        logger.warning("onboarding.gap_email_profile_sync_failed session=%s", sid, exc_info=True)
 
     err = send_onboarding_gap_result_email(
         to_email=to_email,
@@ -151,10 +144,6 @@ def try_deliver_gap_result_email(
         return
 
     rag_store.mark_gap_email_sent(sid, sent=True)
-    try:
-        _sync_profile_after_gap_email(notify, gap_report=gap_report, overall=overall)
-    except Exception:  # noqa: BLE001
-        logger.warning("onboarding.gap_email_profile_sync_failed session=%s", sid, exc_info=True)
     if overall == "gaps_found":
         new_count = rag_store.increment_gap_8b_email_count(sid)
         logger.info(

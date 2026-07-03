@@ -33,7 +33,7 @@ from app.features.onboarding_rag.vector_store import RetrievedChunk
 
 
 # ---------------------------------------------------------------------------
-# Gap check (section upload presence)
+# Gap check (DNA health >= 80% when org DNA exists; upload presence fallback)
 # ---------------------------------------------------------------------------
 def test_gap_check_section_complete_when_document_uploaded(monkeypatch):
     monkeypatch.setattr(
@@ -41,8 +41,10 @@ def test_gap_check_section_complete_when_document_uploaded(monkeypatch):
         "get_uploaded_section_ids",
         lambda sid: {"company", "product", "icp", "objections", "sales-process", "team-culture"},
     )
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: None)
     report = gap_check.evaluate_gap_report("sess-1", "job-1")
-    assert report["overall"] == "gaps_found"  # anything-else still missing
+    assert report["overall"] == "gaps_found"  # anything-else still missing (presence fallback)
+    assert report["scoring_mode"] == "upload_presence"
     company = next(s for s in report["sections"] if s["section_id"] == "company")
     assert company["status"] == "complete"
     assert company["missing_fields"] == []
@@ -52,6 +54,7 @@ def test_gap_check_section_complete_when_document_uploaded(monkeypatch):
 
 def test_gap_check_section_incomplete_when_no_uploads(monkeypatch):
     monkeypatch.setattr(gap_check, "get_uploaded_section_ids", lambda sid: set())
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: None)
     report = gap_check.evaluate_gap_report("sess-2", "job-2")
     assert report["overall"] == "gaps_found"
     icp = next(s for s in report["sections"] if s["section_id"] == "icp")
@@ -62,16 +65,90 @@ def test_gap_check_section_incomplete_when_no_uploads(monkeypatch):
     assert report["missing"] == 7
 
 
-def test_gap_check_all_sections_uploaded_is_complete(monkeypatch):
+def test_gap_check_all_sections_uploaded_is_complete_presence_fallback(monkeypatch):
     monkeypatch.setattr(
         gap_check,
         "get_uploaded_section_ids",
         lambda sid: set(gap_check.REQUIRED_SECTIONS),
     )
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: None)
     report = gap_check.evaluate_gap_report("sess-3", None)
     assert report["overall"] == "complete"
     assert report["missing"] == 0
     assert report["uploaded"] == 7
+    assert report["scoring_mode"] == "upload_presence"
+
+
+def test_gap_check_dna_below_threshold_is_gaps_found(monkeypatch):
+    class _FakeDna:
+        company_name = "Acme"
+
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: "org-1")
+    monkeypatch.setattr(gap_check, "_load_company_dna", lambda org_id, db=None: _FakeDna())
+    monkeypatch.setattr(
+        gap_check,
+        "_evaluate_from_dna",
+        lambda dna: (
+            [
+                {
+                    "section_id": "company",
+                    "label": "Company Overview",
+                    "status": "incomplete",
+                    "missing_fields": ["Industry", "Market niche"],
+                },
+                {
+                    "section_id": "product",
+                    "label": "Products & Services",
+                    "status": "incomplete",
+                    "missing_fields": ["Core product or service"],
+                },
+            ]
+            + [
+                {
+                    "section_id": sid,
+                    "label": gap_check.section_display_name(sid),
+                    "status": "incomplete",
+                    "missing_fields": ["Field"],
+                }
+                for sid in gap_check.REQUIRED_SECTIONS[2:]
+            ],
+            "gaps_found",
+            43,
+        ),
+    )
+    report = gap_check.evaluate_gap_report("sess-dna", "job-dna", organization_id="org-1")
+    assert report["overall"] == "gaps_found"
+    assert report["dna_pct"] == 43
+    assert report["scoring_mode"] == "dna_health"
+    company = next(s for s in report["sections"] if s["section_id"] == "company")
+    assert company["missing_fields"] == ["Industry", "Market niche"]
+
+
+def test_gap_check_dna_at_threshold_is_complete(monkeypatch):
+    class _FakeDna:
+        company_name = "Acme Corp"
+
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: "org-2")
+    monkeypatch.setattr(gap_check, "_load_company_dna", lambda org_id, db=None: _FakeDna())
+
+    def _all_complete(dna):
+        sections = [
+            {
+                "section_id": sid,
+                "label": gap_check.section_display_name(sid),
+                "status": "complete",
+                "missing_fields": [],
+            }
+            for sid in gap_check.REQUIRED_SECTIONS
+        ]
+        return sections, "complete", 80
+
+    monkeypatch.setattr(gap_check, "_evaluate_from_dna", _all_complete)
+    report = gap_check.evaluate_gap_report("sess-ok", None, organization_id="org-2")
+    assert report["overall"] == "complete"
+    assert report["dna_pct"] == 80
+    assert report["missing"] == 0
+    assert all(s["missing_fields"] == [] for s in report["sections"])
 
 
 def test_gap_check_get_uploaded_section_ids_from_documents(monkeypatch):

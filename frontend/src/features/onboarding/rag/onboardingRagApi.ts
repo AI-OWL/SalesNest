@@ -77,6 +77,8 @@ export type RagGapReport = {
   evaluated_at: string;
   overall: 'complete' | 'gaps_found';
   sections: RagGapReportSection[];
+  dna_pct?: number | null;
+  scoring_mode?: string | null;
 };
 
 export type RagAutofillMap = {

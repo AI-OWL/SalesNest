@@ -293,6 +293,33 @@ class OnboardingEngine:
                 logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
 
             gap_report = onboarding_blob.get("gap_report")
+            if rag_sid:
+                try:
+                    from app.features.onboarding_rag import store as rag_store
+                    from app.features.onboarding_rag.gap_check import evaluate_gap_report
+
+                    rag_row = rag_store.get_autofill_map(rag_sid) or {}
+                    gap_report = evaluate_gap_report(
+                        rag_sid,
+                        rag_row.get("job_id"),
+                        rag_row.get("fields") if isinstance(rag_row.get("fields"), dict) else None,
+                        organization_id=str(organization.id),
+                        db=db,
+                    )
+                    onboarding_blob["gap_report"] = gap_report
+                    profile.onboarding_data = onboarding_blob
+                    rag_store.upsert_autofill_map(
+                        rag_sid,
+                        job_id=rag_row.get("job_id"),
+                        status=str(rag_row.get("status") or "completed"),
+                        fields=dict(rag_row.get("fields") or {}),
+                        generated=bool(rag_row.get("generated")),
+                        gap_report=gap_report,
+                    )
+                    db.flush()
+                except Exception:  # noqa: BLE001
+                    logger.warning("onboarding.gap_report_re_eval_failed", exc_info=True)
+
             if rag_sid and (profile.email or "").strip():
                 try:
                     from app.features.onboarding.gap_email_delivery import (
@@ -429,6 +456,26 @@ class OnboardingEngine:
                         "redirect_to": "/library/create?cohort=new_hire&from=onboarding",
                     }
                 raise ValueError("Company DNA review is not pending")
+
+            org_id = profile.organization_id
+            if not org_id:
+                raise ValueError("Organization not found for DNA review")
+
+            from app.features.company_dna.service import recalculate_health_scores
+            from app.models.company_dna import CompanyDna
+
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
+            if not dna:
+                raise ValueError("Company DNA not found — complete onboarding uploads first")
+
+            health = recalculate_health_scores(dna)
+            dna_pct = int(round(float(health.get("overall", 0) or 0)))
+            from app.features.onboarding_rag.gap_check import DNA_COMPLETENESS_THRESHOLD
+
+            if dna_pct < DNA_COMPLETENESS_THRESHOLD:
+                raise ValueError(
+                    f"Company DNA completeness is {dna_pct}% — {DNA_COMPLETENESS_THRESHOLD}% required to complete onboarding."
+                )
 
             bucket["dna_review_pending"] = False
             bucket["dna_review_confirmed_at"] = datetime.now(timezone.utc).isoformat()

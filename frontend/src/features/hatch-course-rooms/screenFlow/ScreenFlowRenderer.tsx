@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "./components/LessonShell";
+import { isReadScreenType } from "./standardReadTypes";
 import { ScreenContent } from "./screens/ScreenContent";
 import { ArenaIntro } from "./screens/ArenaIntro";
 import { ModuleAssessment } from "./screens/ModuleAssessment";
@@ -119,8 +120,8 @@ export function ScreenFlowRenderer({
   }, [flow.moduleId, currentIndex, total]);
 
   const screen = screens[currentIndex];
+  const isReadScreen = screen ? isReadScreenType(screen.type) : false;
   const isCompleteScreen = screen?.type === "complete";
-  const isReadScreen = screen?.type === "read";
   const isIntroScreen = screen?.type === "intro";
   const isArenaIntroScreen = screen?.type === "arena_intro";
   const isModuleAssessmentScreen = screen?.type === "module_assessment";
@@ -140,8 +141,7 @@ export function ScreenFlowRenderer({
     stepComplete ||
     isCompleteScreen ||
     isIntroScreen ||
-    canContinueWithoutStep ||
-    (isReadScreen && currentIndex > 0);
+    canContinueWithoutStep;
 
   const hideFooterForScreen =
     (isIntroScreen && !isArenaIntroScreen) ||
@@ -161,8 +161,7 @@ export function ScreenFlowRenderer({
       }
       // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
       if (
-        screen?.type !== "read" &&
-        screen?.type !== "read_personality_types" &&
+        !isReadScreenType(screen?.type ?? "") &&
         screen?.type !== "note_icp_verify" &&
         screen?.type !== "note_personality_adapt" &&
         screen?.type !== "intro" &&
@@ -351,22 +350,26 @@ export function ScreenFlowRenderer({
           exit={{ opacity: 0, x: -12 }}
           transition={{ duration: 0.2 }}
           className={
-            isIntroScreen
-              ? "w-full min-h-0 flex flex-col flex-1"
-              : screen?.type === "arena_mentor"
+            isReadScreen
+              ? "w-full flex flex-col"
+              : isIntroScreen
                 ? "w-full min-h-0 flex flex-col flex-1"
-                : "w-full min-h-0 flex flex-col flex-1"
+                : screen?.type === "arena_mentor"
+                  ? "w-full min-h-0 flex flex-col flex-1"
+                  : "w-full min-h-0 flex flex-col flex-1"
           }
         >
           <div
             className={
-              screen?.type === "arena_mentor"
-                ? "w-full flex-1 flex flex-col min-h-0"
-                : isIntroScreen
-                  ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
-                  : isArenaScreen && !isArenaIntroScreen
-                    ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                    : "w-full flex-1 flex flex-col min-h-0 min-w-0"
+              isReadScreen
+                ? "w-full flex flex-col min-w-0"
+                : screen?.type === "arena_mentor"
+                  ? "w-full flex-1 flex flex-col min-h-0"
+                  : isIntroScreen
+                    ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                    : isArenaScreen && !isArenaIntroScreen
+                      ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
+                      : "w-full flex-1 flex flex-col min-h-0 min-w-0"
             }
           >
             {screen && (

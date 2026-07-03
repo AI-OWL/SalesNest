@@ -15,6 +15,8 @@ type DeleteConfirmModalProps =
       courseStatus?: string
       onClose: () => void
       onConfirmed: () => void
+      /** Called when optimistic removal must be rolled back after API failure. */
+      onFailed?: (message: string) => void
     }
   | {
       target: 'module'
@@ -53,16 +55,18 @@ export function DeleteConfirmModal(props: DeleteConfirmModalProps) {
           setError('This course cannot be deleted from the library (invalid id). Refresh and try again.')
           return
         }
+        invalidateLibraryCoursesListCache()
+        onConfirmed()
+
         const res = await authFetch<{ message?: string }>(
           `/api/hatch/courses/${encodeURIComponent(courseId)}`,
           { method: 'DELETE' },
         )
         if (res.error) {
-          setError(friendlyHatchCourseDeleteError(res.error, res.status))
-          return
+          const message = friendlyHatchCourseDeleteError(res.error, res.status)
+          props.onFailed?.(message)
+          window.dispatchEvent(new CustomEvent('library-modules-changed'))
         }
-        invalidateLibraryCoursesListCache()
-        onConfirmed()
         return
       }
       const res = await fetch(`/api/modules/${props.moduleId}`, { method: 'DELETE' })

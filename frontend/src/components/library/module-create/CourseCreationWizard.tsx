@@ -1072,6 +1072,10 @@ export function CourseCreationWizard({
         return
       }
       setBuildLabel('Confirming your course…')
+      const wizardTitle = state.courseName.trim()
+      if (wizardTitle.length >= 3) {
+        await patchLibraryCourseTitle(courseId, wizardTitle)
+      }
       await applyVerifiedCourseCompletion({
         courseId,
         moduleCount: j.module_count ?? 0,
@@ -1080,7 +1084,7 @@ export function CourseCreationWizard({
         dispatchComplete: true,
       })
       setBuilding(false)
-    }, [applyVerifiedCourseCompletion]),
+    }, [applyVerifiedCourseCompletion, state.courseName]),
     useCallback((msg) => {
       setBuilding(false)
       const friendly = humanizeCourseGenerationError(msg)
@@ -1327,6 +1331,7 @@ export function CourseCreationWizard({
 
     const fd = new FormData()
     fd.set('wizard_brief', brief)
+    fd.set('course_title', resolvedCourseName)
     fd.set('outcome', state.courseGoal || resolvedCourseName)
     fd.set('audience_type', aud)
     fd.set('team', tm)

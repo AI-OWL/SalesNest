@@ -17,6 +17,8 @@ export interface IntroCardProps {
   /** Exit intro / return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
+  /** Library / editor preview — readable layout without gamer shell or Enter CTA. */
+  variant?: "learner" | "admin";
 }
 
 /**
@@ -57,6 +59,7 @@ export function IntroCard({
   showModuleLabelBadge = true,
   onBack,
   backLabel = "Back",
+  variant = "learner",
 }: IntroCardProps) {
   const p = useMemo(
     () => normalizeIntroPayload(screen.payload as unknown as Record<string, unknown>),
@@ -89,6 +92,38 @@ export function IntroCard({
   useEffect(() => {
     onComplete();
   }, [onComplete]);
+
+  if (variant === "admin") {
+    if (useOverviewLayout && overview) {
+      return (
+        <CompanyOverviewIntro
+          title={title}
+          titleAccent={titleAccent}
+          subtitle={subtitle || introBody}
+          overview={overview}
+          showEnter={false}
+          onBack={onBack}
+          backLabel={backLabel}
+          onEnter={() => {
+            p.onEnter?.();
+            onEnterBuilding?.();
+          }}
+        />
+      );
+    }
+    return (
+      <AdminIntroPreview
+        title={title}
+        titleAccent={titleAccent}
+        subtitle={subtitle}
+        introBody={introBody}
+        floorLabel={floorLabel}
+        missionTitle={missionTitle}
+        objectives={objectives}
+        reward={reward}
+      />
+    );
+  }
 
   if (useOverviewLayout && overview) {
     return (
@@ -478,6 +513,142 @@ function DefaultBookIcon({ accent }: { accent: string }) {
   );
 }
 
+function AdminIntroPreview({
+  title,
+  titleAccent,
+  subtitle,
+  introBody,
+  floorLabel,
+  missionTitle,
+  objectives,
+  reward,
+}: {
+  title: string;
+  titleAccent?: string;
+  subtitle?: string;
+  introBody?: string;
+  floorLabel?: string;
+  missionTitle?: string;
+  objectives: ObjectiveItem[];
+  reward: { icon: string; label: string; text: string };
+}) {
+  const fontApp = "var(--font-app)";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="flex w-full shrink-0 flex-col px-6 pb-8 pt-8"
+    >
+      <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
+        {floorLabel ? (
+          <p
+            className="text-sm font-medium text-[color:var(--muted-foreground)]"
+            style={{ fontFamily: fontApp }}
+          >
+            {floorLabel}
+          </p>
+        ) : null}
+        <h1
+          className={cn(
+            "text-3xl font-extrabold tracking-tight text-[color:var(--foreground)] md:text-4xl",
+            floorLabel && "mt-1",
+          )}
+          style={{ fontFamily: fontApp }}
+        >
+          {title}
+          {titleAccent ? (
+            <span className="mt-1 block text-[color:var(--blue)]">{titleAccent}</span>
+          ) : null}
+        </h1>
+        <motion.div
+          aria-hidden
+          className="mt-3 h-[3px] w-14 rounded-full bg-[color:var(--blue)]"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.4, delay: 0.08 }}
+          style={{ originX: 0 }}
+        />
+      </header>
+
+      <div className="mx-auto w-full max-w-3xl space-y-6">
+        {subtitle ? (
+          <p
+            className="text-[15px] leading-[1.75] text-[color:var(--foreground)]"
+            style={{ fontFamily: fontApp }}
+          >
+            {subtitle}
+          </p>
+        ) : null}
+
+        {introBody ? (
+          <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 sm:p-6">
+            <h2
+              className="mb-3 text-lg font-bold text-[color:var(--foreground)]"
+              style={{ fontFamily: fontApp }}
+            >
+              {missionTitle ?? "About this module"}
+            </h2>
+            <p
+              className="text-[15px] leading-[1.75] text-[color:var(--muted-foreground)] whitespace-pre-wrap"
+              style={{ fontFamily: fontApp }}
+            >
+              {introBody}
+            </p>
+          </div>
+        ) : missionTitle && !introBody ? (
+          <h2
+            className="text-lg font-bold text-[color:var(--foreground)]"
+            style={{ fontFamily: fontApp }}
+          >
+            {missionTitle}
+          </h2>
+        ) : null}
+
+        {objectives.length > 0 ? (
+          <div className="space-y-3">
+            <p
+              className="text-sm font-semibold text-[color:var(--blue)]"
+              style={{ fontFamily: fontApp }}
+            >
+              What you&apos;ll do
+            </p>
+            {objectives.map((obj) => (
+              <ObjectiveRow
+                key={obj.num}
+                num={obj.num}
+                text={obj.text}
+                tag={obj.tag}
+                compact
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {reward.text ? (
+          <div className="rounded-2xl border border-[color:var(--bb)] border-l-4 border-l-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] p-5 sm:p-6">
+            <p
+              className="text-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]"
+              style={{ fontFamily: fontApp }}
+            >
+              {reward.label}
+            </p>
+            <p
+              className="mt-2 flex items-start gap-3 text-[15px] font-medium leading-snug text-[color:var(--foreground)]"
+              style={{ fontFamily: fontApp }}
+            >
+              <span className="text-xl" aria-hidden>
+                {reward.icon}
+              </span>
+              {reward.text}
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </motion.div>
+  );
+}
+
 function CompanyOverviewIntro({
   title,
   titleAccent,
@@ -486,6 +657,7 @@ function CompanyOverviewIntro({
   onEnter,
   onBack,
   backLabel = "Back",
+  showEnter = true,
 }: {
   title: string;
   titleAccent?: string;
@@ -494,9 +666,10 @@ function CompanyOverviewIntro({
   onEnter: () => void;
   onBack?: () => void;
   backLabel?: string;
+  showEnter?: boolean;
 }) {
   const colClass =
-    "rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 text-left";
+    "rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 sm:p-6 text-left";
 
   return (
     <motion.div
@@ -506,16 +679,26 @@ function CompanyOverviewIntro({
       className="relative flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[color:var(--s1)] p-6 sm:p-8"
     >
       {onBack ? <IntroBackButton onBack={onBack} label={backLabel} /> : null}
-      <header className={cn("mb-6 shrink-0", onBack && "pt-10")}>
-        <h1 className="text-2xl font-bold tracking-tight text-[color:var(--t1)] sm:text-3xl">
+      <header className={cn("mb-6 shrink-0 border-b border-[color:var(--line2)] pb-6", onBack && "pt-10")}>
+        <h1 className="text-2xl font-extrabold tracking-tight text-[color:var(--foreground)] sm:text-3xl md:text-4xl">
           {title}
           {titleAccent ? (
             <span className="mt-1 block text-[color:var(--blue)]">{titleAccent}</span>
           ) : null}
         </h1>
         {subtitle ? (
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
+          <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-[color:var(--muted-foreground)]">
+            {subtitle}
+          </p>
         ) : null}
+        <motion.div
+          aria-hidden
+          className="mt-4 h-[3px] w-14 rounded-full bg-[color:var(--blue)]"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.4, delay: 0.08 }}
+          style={{ originX: 0 }}
+        />
       </header>
 
       <motion.div
@@ -524,7 +707,7 @@ function CompanyOverviewIntro({
         animate={{ opacity: 1 }}
         transition={{ delay: 0.08 }}
       >
-        <section className={colClass}>
+        <section className={cn(colClass, "shadow-[0_12px_32px_hsl(var(--foreground)/0.05)]")}>
           <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[color:var(--t1)]">
             {overview.learnHeading ?? "Understanding the company you represent"}
           </h2>
@@ -536,7 +719,7 @@ function CompanyOverviewIntro({
           </ul>
         </section>
 
-        <section className={colClass}>
+        <section className={cn(colClass, "shadow-[0_12px_32px_hsl(var(--foreground)/0.05)]")}>
           <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[color:var(--t1)]">
             {overview.outcomesHeading ?? "By the end of this module you should be able to"}
           </h2>
@@ -547,7 +730,7 @@ function CompanyOverviewIntro({
           </ul>
         </section>
 
-        <section className={colClass}>
+        <section className={cn(colClass, "shadow-[0_12px_32px_hsl(var(--foreground)/0.05)]")}>
           <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[color:var(--t1)]">
             {overview.certificationHeading ?? "Certification preview"}
           </h2>
@@ -567,15 +750,17 @@ function CompanyOverviewIntro({
         </section>
       </motion.div>
 
-      <div className="mt-6 flex shrink-0 justify-center sm:justify-end">
-        <button
-          type="button"
-          onClick={onEnter}
-          className="rounded-xl bg-[color:var(--blue)] px-8 py-3 text-sm font-semibold text-white shadow-none transition-opacity hover:opacity-90"
-        >
-          Enter module
-        </button>
-      </div>
+      {showEnter ? (
+        <div className="mt-6 flex shrink-0 justify-center sm:justify-end">
+          <button
+            type="button"
+            onClick={onEnter}
+            className="rounded-xl bg-[color:var(--blue)] px-8 py-3 text-sm font-semibold text-white shadow-none transition-opacity hover:opacity-90"
+          >
+            Enter module
+          </button>
+        </div>
+      ) : null}
     </motion.div>
   );
 }

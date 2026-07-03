@@ -331,14 +331,30 @@ class HatchCourseService:
     def delete_course(self, course_id: UUID, organization_id: UUID) -> None:
         """Delete a draft or archived course. Published courses cannot be deleted."""
         with get_db_session() as db:
-            course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
-            if not course:
+            row = (
+                db.query(HatchCourse.id, HatchCourse.status)
+                .filter(
+                    HatchCourse.id == course_id,
+                    HatchCourse.organization_id == organization_id,
+                )
+                .first()
+            )
+            if not row:
                 raise ValueError("Course not found")
-            if course.organization_id != organization_id:
-                raise PermissionError("Course does not belong to this organization")
-            if course.status == "published":
+            if row.status == "published":
                 raise ValueError("Cannot delete a published course")
-            db.delete(course)
+
+            # SQL DELETE + DB FK cascades — avoids ORM loading every module/block.
+            deleted = (
+                db.query(HatchCourse)
+                .filter(
+                    HatchCourse.id == course_id,
+                    HatchCourse.organization_id == organization_id,
+                )
+                .delete(synchronize_session=False)
+            )
+            if not deleted:
+                raise ValueError("Course not found")
             db.flush()
 
     def publish_course(self, course_id: UUID, organization_id: UUID) -> dict:

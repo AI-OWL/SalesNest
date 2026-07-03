@@ -58,7 +58,7 @@ def title_from_wizard_brief(wizard_brief: str, *, fallback: str = "Generating co
             if len(t) >= 2:
                 return t[:255]
 
-    m = re.search(r"^\s*-\s*Program title:\s*(.+)\s*$", text, re.I | re.M)
+    m = re.search(r"^\s*(?:-\s*)?Program title:\s*(.+)\s*$", text, re.I | re.M)
     if m:
         t = m.group(1).strip()
         if len(t) >= 2 and not re.match(r"^\(edit", t, re.I):
@@ -73,23 +73,46 @@ def title_from_wizard_brief(wizard_brief: str, *, fallback: str = "Generating co
     return (fallback or "Generating course…")[:255]
 
 
-def _resolve_persist_course_title(
-    outline: LibraryCourseGenResponse,
+def resolve_user_course_title(
     *,
+    user_course_title: str = "",
     creation_brief: str = "",
     existing_title: Optional[str] = None,
 ) -> str:
-    """
-    Prefer the name the admin entered in the create-lesson wizard over the LLM outline title.
-    """
-    user_title = title_from_wizard_brief(creation_brief, fallback="").strip()
-    if user_title and user_title not in _GENERIC_COURSE_TITLES:
-        return user_title[:255]
+    """Best-effort admin-entered title — never fall through to LLM here."""
+    explicit = (user_course_title or "").strip()
+    if explicit and explicit not in _GENERIC_COURSE_TITLES:
+        return explicit[:255]
+
+    from_brief = title_from_wizard_brief(creation_brief, fallback="").strip()
+    if from_brief and from_brief not in _GENERIC_COURSE_TITLES:
+        return from_brief[:255]
 
     if existing_title:
         existing = str(existing_title).strip()
         if existing and existing not in _GENERIC_COURSE_TITLES:
             return existing[:255]
+
+    return ""
+
+
+def _resolve_persist_course_title(
+    outline: LibraryCourseGenResponse,
+    *,
+    creation_brief: str = "",
+    existing_title: Optional[str] = None,
+    user_course_title: str = "",
+) -> str:
+    """
+    Prefer the name the admin entered in the create-lesson wizard over the LLM outline title.
+    """
+    user_title = resolve_user_course_title(
+        user_course_title=user_course_title,
+        creation_brief=creation_brief,
+        existing_title=existing_title,
+    )
+    if user_title:
+        return user_title
 
     llm_title = (outline.course_title or "").strip()
     if llm_title and llm_title not in _GENERIC_COURSE_TITLES:
@@ -107,6 +130,7 @@ def persist_outline_to_hatch(
     creation_brief: str = "",
     difficulty: str = "standard",
     expectations: str = "",
+    user_course_title: str = "",
 ) -> Dict[str, Any]:
     """
     Create or update a HatchCourse and one HatchModule per outline module.
@@ -116,9 +140,14 @@ def persist_outline_to_hatch(
     cd = (outline.course_description or "").strip()
     la = (library_audience or "").strip()[:32] or None
     brief = (creation_brief or "").strip()
+    user_title = (user_course_title or "").strip()
 
     if course_id is None:
-        title = _resolve_persist_course_title(outline, creation_brief=brief)
+        title = _resolve_persist_course_title(
+            outline,
+            creation_brief=brief,
+            user_course_title=user_title,
+        )
         course = svc.create_course(
             organization_id=organization_id,
             created_by=user_id,
@@ -140,6 +169,7 @@ def persist_outline_to_hatch(
                 outline,
                 creation_brief=brief,
                 existing_title=row.title,
+                user_course_title=user_title,
             )
             row.title = title
             row.description = cd[:8000] if cd else row.description

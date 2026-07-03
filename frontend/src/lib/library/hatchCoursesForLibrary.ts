@@ -1,5 +1,5 @@
 import { authFetch } from '@/lib/api/authFetch'
-import { dedupeAsync } from '@/lib/async/inFlightDedupe'
+import { clearInflightDedupe, dedupeAsync } from '@/lib/async/inFlightDedupe'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
@@ -131,6 +131,8 @@ export type FetchLibraryCoursesResult = {
   source: 'proxy' | 'direct' | 'none'
 }
 
+export const LIBRARY_COURSES_LIST_DEDUPE_KEY = 'library:courses:list'
+
 const LIBRARY_LIST_CACHE_MS = 45_000
 let libraryListCache: FetchLibraryCoursesResult | null = null
 let libraryListCachedAt = 0
@@ -139,6 +141,7 @@ let libraryListCachedAt = 0
 export function invalidateLibraryCoursesListCache(): void {
   libraryListCache = null
   libraryListCachedAt = 0
+  clearInflightDedupe(LIBRARY_COURSES_LIST_DEDUPE_KEY)
 }
 
 /** Recent list fetch (e.g. sidebar prefetch) — lets Library mount without a blank wait. */
@@ -178,7 +181,7 @@ export async function fetchHatchCoursesForLibraryWithMeta(
 
   try {
     return await dedupeAsync(
-    'library:courses:list',
+    LIBRARY_COURSES_LIST_DEDUPE_KEY,
     async () => {
       const fetchOpts = { timeoutMs: LIBRARY_API_TIMEOUT_MS }
 

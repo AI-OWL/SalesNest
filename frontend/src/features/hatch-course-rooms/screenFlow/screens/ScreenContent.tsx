@@ -85,6 +85,7 @@ export function ScreenContent({
           onComplete={onStepComplete}
           onEnterBuilding={onEnterBuilding}
           showModuleLabelBadge={variant !== "admin"}
+          variant={variant}
           onBack={onBack}
           backLabel={backLabel}
         />

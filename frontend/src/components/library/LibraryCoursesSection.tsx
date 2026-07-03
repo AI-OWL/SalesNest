@@ -1,8 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Layers, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
@@ -13,9 +12,10 @@ import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/
 import { authFetch } from '@/lib/api/authFetch'
 import {
   countHiddenEmptyDraftShells,
-  fetchHatchCoursesForLibrary,
+  fetchHatchCoursesForLibraryWithMeta,
   filterCatalogLibraryCourses,
 } from '@/lib/library/hatchCoursesForLibrary'
+import { clearLibraryCourseJobForCourse } from '@/lib/library/libraryCourseGenerationJob'
 import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
@@ -110,61 +110,46 @@ function LibraryCoursesEmptyPanel({
 }
 
 export function LibraryCoursesSection({
-  initialCourses,
+  initialCourses: courses,
   coursesLoading = false,
   modules,
   tracks,
   onCoursesChange,
   libraryCourseView = 'catalog',
 }: LibraryCoursesSectionProps) {
-  const router = useRouter()
-  const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
   const [busy, setBusy] = useState(false)
-  const [createError, setCreateError] = useState<string | null>(null)
   const [attachFor, setAttachFor] = useState<string | null>(null)
   const [statusScope, setStatusScope] = useState<'all' | 'draft' | 'published'>('all')
   const [audienceScope, setAudienceScope] = useState<LibraryAudienceScope>('all')
   const [showEmptyShells, setShowEmptyShells] = useState(false)
   const [enrollCourse, setEnrollCourse] = useState<LibraryCourse | null>(null)
   const [courseToDelete, setCourseToDelete] = useState<LibraryCourse | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
 
-  useEffect(() => {
-    setCourses(initialCourses)
-  }, [initialCourses])
-
   const refresh = useCallback(async () => {
-    const data = await fetchHatchCoursesForLibrary()
-    setCourses(data)
+    const { courses: data } = await fetchHatchCoursesForLibraryWithMeta({ force: true })
     onCoursesChange?.(data)
   }, [onCoursesChange])
+
+  const applyCourseRemoval = useCallback(
+    (removedIds: string[]) => {
+      const removed = new Set(removedIds.map((id) => id.trim()).filter(Boolean))
+      if (removed.size === 0) return
+      for (const id of removed) {
+        clearLibraryCourseJobForCourse(id)
+      }
+      onCoursesChange?.(courses.filter((c) => !removed.has(c.id)))
+    },
+    [courses, onCoursesChange],
+  )
 
   const unassignedModules = useMemo(
     () => modules.filter((m) => !m.course_id && m.status !== 'archived'),
     [modules],
   )
-
-  const createCourse = async (rawTitle: string) => {
-    setBusy(true)
-    setCreateError(null)
-    try {
-      const title = rawTitle.trim() || 'Untitled course'
-      const res = await authFetch<{ id: string }>(`/api/library/courses`, {
-        method: 'POST',
-        body: JSON.stringify({ title, description: '' }),
-      })
-      if (res.error || !res.data?.id) {
-        setCreateError(res.error ?? 'Could not create course. Try again.')
-        return
-      }
-      await refresh()
-      router.push(libraryCourseDetailHref(res.data.id))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const attachModule = async (courseId: string, moduleId: string) => {
     setBusy(true)
@@ -334,6 +319,16 @@ export function LibraryCoursesSection({
       )}
     >
 
+      {deleteError ? (
+        <p
+          className="rounded-lg border px-3 py-2 text-[13px] font-medium"
+          style={{ borderColor: 'var(--line2)', background: 'var(--rt)', color: 'var(--r)' }}
+          role="alert"
+        >
+          {deleteError}
+        </p>
+      ) : null}
+
       {/* CATALOG FILTERS */}
       {courses.length > 0 && libraryCourseView === 'catalog' ? (
         <div className="flex flex-col gap-3">
@@ -467,11 +462,7 @@ export function LibraryCoursesSection({
           <RouteMorphLoading label="Loading courses" variant="embedded" />
         </div>
       ) : courses.length === 0 ? (
-        <LibraryCreateCourseEmptyState
-          busy={busy}
-          error={createError}
-          onCreate={createCourse}
-        />
+        <LibraryCreateCourseEmptyState />
       ) : courses.length > 0 &&
         libraryCourseView === 'catalog' &&
         coursesForBrowse.length === 0 &&
@@ -661,18 +652,17 @@ export function LibraryCoursesSection({
           onConfirmed={() => {
             const removedId = courseToDelete.id
             setCourseToDelete(null)
+            setDeleteError(null)
             setSelectedIds((prev) => {
               const next = new Set(prev)
               next.delete(removedId)
               return next
             })
-            setCourses((prev) => {
-              const next = prev.filter((x) => x.id !== removedId)
-              onCoursesChange?.(next)
-              return next
-            })
+            applyCourseRemoval([removedId])
+          }}
+          onFailed={(message) => {
+            setDeleteError(message)
             void refresh()
-            window.dispatchEvent(new CustomEvent('library-modules-changed'))
           }}
         />
       ) : null}
@@ -696,13 +686,7 @@ export function LibraryCoursesSection({
               for (const id of removedIds) next.delete(id)
               return next
             })
-            setCourses((prev) => {
-              const next = prev.filter((c) => !removedIds.includes(c.id))
-              onCoursesChange?.(next)
-              return next
-            })
-            void refresh()
-            window.dispatchEvent(new CustomEvent('library-modules-changed'))
+            applyCourseRemoval(removedIds)
           }}
         />
       ) : null}

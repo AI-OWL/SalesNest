@@ -7,6 +7,8 @@ import type { CompleteScreen as CompleteScreenType } from "../screenFlowTypes";
 export interface CompleteScreenProps {
   screen: CompleteScreenType;
   onContinue?: () => void;
+  /** Admin editor: same visual, no interactive continue. */
+  preview?: boolean;
 }
 
 const CONFETTI_COLORS = [

@@ -14,8 +14,10 @@ import type {
   ModulePracticeProgress,
 } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
+import { blockContentRecord } from '@/lib/hatch/normalizeBlockContent';
 import { normalizeIntroPayload } from './screenFlow/normalizeIntroPayload';
 import { normalizeActivityPayload } from './screenFlow/normalizeActivityPayload';
+import { normalizeReadPayload } from './screenFlow/normalizeReadPayload';
 import {
   isSalesRampReadScreenType,
   SALES_RAMP_READ_SCREEN_TYPES,
@@ -223,6 +225,48 @@ function contentToPayload(
 // ---------------------------------------------------------------------------
 // Public adapters
 // ---------------------------------------------------------------------------
+
+/**
+ * Normalize raw DB / API block content for the admin editor (same coercion as learner flow).
+ * Unwraps nested payload keys, legacy quiz shapes, activity aliases, and read moments.
+ */
+export function normalizeBlockContentForEditor(
+  blockType: string,
+  rawContent: unknown,
+): Record<string, unknown> {
+  const content = blockContentRecord(rawContent);
+  const screenType = mapToScreenType(blockType);
+
+  if (
+    screenType.startsWith('read') ||
+    blockType === 'reading' ||
+    blockType === 'concept' ||
+    blockType.startsWith('read_')
+  ) {
+    const read = normalizeReadPayload(blockType, content);
+    const out: Record<string, unknown> = {
+      title: read.title,
+      moments: read.moments ?? [],
+    };
+    if (read.eyebrow) out.eyebrow = read.eyebrow;
+    if (Array.isArray(content.cards) && content.cards.length > 0) {
+      out.cards = content.cards;
+    }
+    if (
+      (!read.moments || read.moments.length === 0) &&
+      Array.isArray(content.blocks) &&
+      content.blocks.length > 0
+    ) {
+      out.blocks = content.blocks;
+    }
+    if (typeof content.body === 'string' && content.body.trim()) {
+      out.body = content.body;
+    }
+    return out;
+  }
+
+  return contentToPayload(blockType, screenType, content);
+}
 
 /** Transform a backend content block to a Screen (Block). */
 export function adaptBlock(backendBlock: BackendContentBlock): Block {

@@ -44,10 +44,8 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   const [courses, setCourses] = useState<LibraryCourse[]>(
     () => cachedList?.courses ?? initialCourses,
   )
-  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList)
-  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(
-    () => cachedList?.error ?? null,
-  )
+  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList?.courses?.length)
+  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(null)
   const coursesLoadedOnce = useRef(Boolean(cachedList))
   const newHireEnsureAttempted = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)

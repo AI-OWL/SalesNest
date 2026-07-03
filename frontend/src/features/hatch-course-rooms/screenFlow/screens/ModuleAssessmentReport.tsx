@@ -36,6 +36,8 @@ export interface ModuleAssessmentReportProps {
   sessionIdFromFlow?: string | null;
   /** Hatch module UUID — required for mentor API when URL is not under /hatch/learn/modules/... */
   moduleId?: string;
+  /** Admin editor: show debrief layout with representative placeholder content. */
+  preview?: boolean;
 }
 
 type ChatMsg = { role: "coach" | "you"; text: string };
@@ -104,6 +106,7 @@ function ModuleAssessmentReportInner({
   onComplete,
   sessionIdFromFlow,
   moduleId: moduleIdProp,
+  preview = false,
 }: ModuleAssessmentReportProps) {
   const router = useRouter();
   const pathname = usePathname() || "";
@@ -188,6 +191,81 @@ function ModuleAssessmentReportInner({
     "What should I fix first next time?",
     "How did I handle objections?",
   ];
+
+  if (preview) {
+    const sampleCoachText = `## What went well\nYou opened with context tied to the prospect's role and kept the conversation moving.\n\n## Focus next\nPractice handling the first objection without over-explaining.`;
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+        style={{ fontFamily: fontApp }}
+      >
+        <ReportAmbientBg />
+        <div className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col px-4 py-6 sm:px-6 sm:py-8">
+          <div className="flex h-[min(78vh,760px)] min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 shadow-[0_24px_56px_-34px_rgba(0,0,0,0.7)] backdrop-blur-sm">
+            <div className="shrink-0 border-b border-[color:var(--line2)] px-4 py-4 sm:px-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[color:var(--blue)]">
+                <Sparkles className="h-3 w-3" aria-hidden />
+                Hatch mentor debrief
+              </span>
+              <h1 className="mt-3 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Ask follow-ups about this call — your coach uses the transcript and scenario context.
+              </p>
+            </div>
+
+            <div className="sn-scrollbar-none min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
+              <div className="w-full rounded-2xl border border-[color:var(--line2)] bg-gradient-to-b from-[color:var(--s1)]/95 to-[color:var(--s2)]/75 px-4 py-4 shadow-sm sm:px-6 sm:py-5">
+                <CoachMessageBody text={sampleCoachText} />
+              </div>
+            </div>
+
+            <div className="shrink-0 border-t border-[color:var(--line2)] px-4 py-4 sm:px-6">
+              <p className="mb-3 text-center text-xs text-muted-foreground sm:text-left">
+                Learners receive AI-generated feedback after completing the voice assessment.
+              </p>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {quickQuestions.map((q) => (
+                  <span
+                    key={q}
+                    className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-xs font-medium text-[color:var(--t3)]"
+                  >
+                    {q}
+                  </span>
+                ))}
+              </div>
+              <div className="mb-4 flex gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-2 opacity-60">
+                <Input
+                  readOnly
+                  value=""
+                  placeholder="Ask the mentor about this call…"
+                  className="border-0 bg-transparent shadow-none focus-visible:ring-0"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled
+                  className="shrink-0 bg-[color:var(--blue)] font-bold text-white"
+                >
+                  Send
+                </Button>
+              </div>
+              <Button
+                type="button"
+                size="lg"
+                disabled
+                className="h-12 w-full shrink-0 rounded-2xl bg-[color:var(--blue)] text-base font-black tracking-wide text-white opacity-90"
+              >
+                Continue to complete module →
+              </Button>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
 
   if (!sessionId) {
     return (

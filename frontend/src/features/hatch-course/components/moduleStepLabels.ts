@@ -1,3 +1,5 @@
+import { blockContentRecord } from '@/lib/hatch/normalizeBlockContent'
+
 export const BLOCK_TYPE_LABELS: Record<string, string> = {
   intro: 'Introduction',
   read: 'Read',
@@ -74,9 +76,18 @@ export function blockKind(blockType: string): string {
 }
 
 export function stepSummary(content: unknown, blockType: string): string {
-  const c = content && typeof content === 'object' ? (content as Record<string, unknown>) : {};
+  const c = blockContentRecord(content);
   const title = typeof c.title === 'string' ? c.title.trim() : '';
   if (title) return title.length > 64 ? `${title.slice(0, 61)}…` : title;
+
+  const moments = c.moments;
+  if (Array.isArray(moments) && moments.length > 0) {
+    const first = moments[0];
+    if (first && typeof first === 'object') {
+      const text = String((first as Record<string, unknown>).text ?? '').trim().replace(/\s+/g, ' ');
+      if (text) return text.length > 64 ? `${text.slice(0, 61)}…` : text;
+    }
+  }
 
   for (const key of ['question', 'subtitle', 'heading', 'body', 'prompt', 'situation', 'featurePrompt', 'initialSurface']) {
     const v = c[key];

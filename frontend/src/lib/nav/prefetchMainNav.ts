@@ -8,13 +8,20 @@ import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange
 import { fetchHatchCoursesForLibraryWithMeta } from '@/lib/library/hatchCoursesForLibrary'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import { setCachedLibraryCourse } from '@/lib/library/courseLessonNavCache'
+import { getAuthToken } from '@/lib/api/authFetch'
 import { useHatchAdminStore } from '@/store/hatchAdminStore'
+import { useAuthStore } from '@/store/authStore'
 
 /** Warm library course list before navigation (sidebar hover / focus). */
 export function prefetchLibraryNav(): void {
-  void fetchHatchCoursesForLibraryWithMeta().catch(() => {
-    /* LibraryBody surfaces errors */
-  })
+  void (async () => {
+    await useAuthStore.getState().awaitInitialized()
+    const token = await getAuthToken()
+    if (!token) return
+    await fetchHatchCoursesForLibraryWithMeta().catch(() => {
+      /* LibraryBody surfaces errors */
+    })
+  })()
 }
 
 /** Warm workspace command center payload. */

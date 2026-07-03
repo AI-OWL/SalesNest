@@ -17,18 +17,7 @@ type LessonBlock = {
   content?: unknown
 }
 
-function normalizeBlockContent(
-  content: unknown,
-): Record<string, unknown> | string | null {
-  if (content == null) return null
-  if (typeof content === 'string') return content
-  if (typeof content === 'object' && !Array.isArray(content)) {
-    return content as Record<string, unknown>
-  }
-  return null
-}
-
-/** DNA payloads use internal "Lesson 1 — …" labels; map to this curriculum step's topic. */
+import { normalizeBlockContent } from '@/lib/hatch/normalizeBlockContent'
 export function previewContentTitle(lesson: LessonBlock, lessonIndex: number): string {
   const raw = lessonDisplayTitle(lesson)
   const stripped = raw.replace(/^Lesson\s+\d+\s*[—–-]\s*/i, '').trim()

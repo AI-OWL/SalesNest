@@ -45,6 +45,8 @@ export interface ScreenContentProps {
   moduleId?: string;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
+  /** Admin editor: render learner UI without interactive actions (certification, debrief, complete). */
+  preview?: boolean;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -62,6 +64,7 @@ export function ScreenContent({
   onContinue,
   moduleId,
   variant = "learner",
+  preview = false,
   moduleAssessmentSessionId,
   onModuleAssessmentCallFinished,
   onBack,
@@ -173,6 +176,7 @@ export function ScreenContent({
         <ModuleAssessment
           screen={screen}
           moduleId={moduleId}
+          preview={preview}
           onAssessmentCallFinished={onModuleAssessmentCallFinished}
           onComplete={() => {
             onContinue?.();
@@ -184,6 +188,7 @@ export function ScreenContent({
         <ModuleAssessmentReport
           screen={screen}
           moduleId={moduleId}
+          preview={preview}
           sessionIdFromFlow={moduleAssessmentSessionId}
           onComplete={() => {
             onContinue?.();
@@ -191,7 +196,7 @@ export function ScreenContent({
         />
       );
     case "complete":
-      return <CompleteScreen screen={screen} onContinue={onContinue} />;
+      return <CompleteScreen screen={screen} preview={preview} onContinue={onContinue} />;
     default:
       return null;
   }

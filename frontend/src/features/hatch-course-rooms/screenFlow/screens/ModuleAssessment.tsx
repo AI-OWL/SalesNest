@@ -52,6 +52,8 @@ export interface ModuleAssessmentProps {
    * (no `router.replace` query round-trip).
    */
   onAssessmentCallFinished?: (sessionId: string) => void;
+  /** Admin editor: show brief UI without starting a voice session. */
+  preview?: boolean;
 }
 
 function ModuleAssessmentInner({
@@ -59,6 +61,7 @@ function ModuleAssessmentInner({
   onComplete,
   moduleId: moduleIdProp,
   onAssessmentCallFinished,
+  preview = false,
 }: ModuleAssessmentProps) {
   const router = useRouter();
   const pathname = usePathname() || "";
@@ -68,10 +71,11 @@ function ModuleAssessmentInner({
   const autoAdvancedRef = useRef(false);
 
   useEffect(() => {
+    if (preview) return;
     if (!assessmentDone || !sessionIdFromUrl || autoAdvancedRef.current) return;
     autoAdvancedRef.current = true;
     onComplete();
-  }, [assessmentDone, sessionIdFromUrl, onComplete]);
+  }, [preview, assessmentDone, sessionIdFromUrl, onComplete]);
 
   const moduleId = useMemo(() => {
     const fromProp = moduleIdProp?.trim();
@@ -99,6 +103,7 @@ function ModuleAssessmentInner({
   const voiceSessionIdRef = useRef<string | null>(null);
 
   const startCall = async () => {
+    if (preview) return;
     if (!moduleId) {
       setError("Could not resolve module from the URL.");
       return;
@@ -259,7 +264,7 @@ function ModuleAssessmentInner({
         <div className="mt-auto flex flex-col gap-3 pb-4 pt-2">
           <Button
             size="lg"
-            disabled={posting}
+            disabled={posting || preview}
             className="h-14 w-full rounded-2xl bg-[var(--sn-red)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(45,212,191,0.5)] hover:bg-[var(--sn-red-hover)]"
             onClick={() => void startCall()}
           >

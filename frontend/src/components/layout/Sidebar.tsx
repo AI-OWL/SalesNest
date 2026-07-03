@@ -48,19 +48,9 @@ import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
-
-function LogoMarkSvg() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-      <rect x="1" y="1" width="5" height="5" fill="white" />
-      <rect x="8" y="1" width="5" height="5" fill="white" fillOpacity="0.45" />
-      <rect x="1" y="8" width="5" height="5" fill="white" fillOpacity="0.45" />
-      <rect x="8" y="8" width="5" height="5" fill="white" fillOpacity="0.2" />
-    </svg>
-  );
-}
 
 function IconWorkspaceGrid({ className }: { className?: string }) {
   return (
@@ -480,15 +470,11 @@ export function Sidebar() {
             <Link
               href={brandHomeHref}
               onClick={closeMobileMenu}
-              className="sn-sidebar__logo-mark"
+              className="sn-sidebar__logo-full min-w-0 flex-1"
               aria-label="SalesNest home"
             >
-              <LogoMarkSvg />
+              <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
             </Link>
-            <span className="hide-on-collapse sn-sidebar__brand-wordmark">
-              <span className="sn-sidebar__brand-sales">Sales</span>
-              <span className="sn-sidebar__brand-nest">Nest</span>
-            </span>
             <button
               type="button"
               onClick={closeMobileMenu}
@@ -503,15 +489,15 @@ export function Sidebar() {
             <Link
               href={brandHomeHref}
               onClick={closeMobileMenu}
-              className="sn-sidebar__logo-mark"
+              className={effectiveCollapsed ? 'sn-sidebar__logo-mark' : 'sn-sidebar__logo-full min-w-0'}
               aria-label="SalesNest home"
             >
-              <LogoMarkSvg />
+              {effectiveCollapsed ? (
+                <SalesNestLogo variant="mark" className="h-8 w-8" />
+              ) : (
+                <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
+              )}
             </Link>
-            <span className="hide-on-collapse sn-sidebar__brand-wordmark min-w-0">
-              <span className="sn-sidebar__brand-sales">Sales</span>
-              <span className="sn-sidebar__brand-nest">Nest</span>
-            </span>
             <button
               type="button"
               className="sn-sidebar__collapse-btn md:flex hidden"

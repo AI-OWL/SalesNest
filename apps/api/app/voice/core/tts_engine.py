@@ -163,10 +163,17 @@ async def _stream_openai_tts(
                         session._voice_timing_tts_logged = True  # type: ignore[attr-defined]
                     first_chunk_logged = True
 
+    stream_timeout = max(
+        4.0, float(getattr(voice_settings, "TTS_STREAM_TIMEOUT_SEC", 14.0) or 14.0)
+    )
+
+    async def _stream_with_timeout(model_id: str, **extra) -> None:
+        await asyncio.wait_for(_stream(model_id, **extra), timeout=stream_timeout)
+
     try:
         if use_mini:
             try:
-                await _stream(model, instructions=inst)
+                await _stream_with_timeout(model, instructions=inst)
             except Exception as exc:
                 log.warning(
                     "tts.mini_fallback_hd",
@@ -174,11 +181,33 @@ async def _stream_openai_tts(
                     session_id=session.session_id,
                 )
                 first_chunk_logged = False
-                await _stream("tts-1-hd", speed=speed)
+                await _stream_with_timeout("tts-1", speed=speed)
         else:
-            await _stream(model, speed=speed)
+            try:
+                await _stream_with_timeout(model, speed=speed)
+            except asyncio.TimeoutError:
+                if model != "tts-1":
+                    log.warning(
+                        "tts.timeout_fallback_tts1",
+                        model=model,
+                        timeout_sec=stream_timeout,
+                        session_id=session.session_id,
+                    )
+                    first_chunk_logged = False
+                    await _stream_with_timeout("tts-1", speed=speed)
+                else:
+                    raise
     except asyncio.CancelledError:
         raise
+    except asyncio.TimeoutError as exc:
+        log.error(
+            "error.tts_timeout",
+            provider="openai",
+            model=model,
+            timeout_sec=stream_timeout,
+            error=str(exc),
+            session_id=session.session_id,
+        )
     except Exception as exc:
         log.error("error.tts", provider="openai", error=str(exc), session_id=session.session_id)
 

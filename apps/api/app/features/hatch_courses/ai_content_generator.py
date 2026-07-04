@@ -21,6 +21,7 @@ Null bytes from OpenAI are stripped before DB writes (_strip_null_bytes).
 """
 
 import asyncio
+import copy
 import json
 import logging
 from dataclasses import dataclass
@@ -49,11 +50,56 @@ class _ModuleGenPlan:
     module_metadata: Dict[str, Any]
 
 
+from .activity_payload_coerce import coerce_activity_payload
 from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
 from .generation_prompts import planner_system_prompt, screen_system_prompt
 
 logger = logging.getLogger(__name__)
+
+# Minimum keys per activity type — used to detect wrong schemas (e.g. guided_practice copy).
+_ACTIVITY_REQUIRED_KEYS: Dict[str, frozenset] = {
+    "activity_so_what": frozenset({"soWhatPrompts"}),
+    "activity_pitch_judge": frozenset({"pitches"}),
+    "activity_signal_decoder": frozenset({"signals", "meanings", "pairs"}),
+    "activity_call_kill": frozenset({"script"}),
+    "activity_objection_autopsy": frozenset({"transcript", "killerLineIndex"}),
+    "activity_qualification_funnel": frozenset({"prospects"}),
+    "activity_linkedin_autopsy": frozenset({"profileSections"}),
+    "activity_personality_jukebox": frozenset({"rounds"}),
+    "activity_iceberg_dig": frozenset({"rounds"}),
+    "activity_push_or_pause": frozenset({"scenarios"}),
+    "activity_wire_tap": frozenset({"lines", "signals"}),
+    "activity_conversation_mix": frozenset({"rounds"}),
+}
+
+
+def _normalize_screen_payload(block_type: str, payload: Any) -> Dict[str, Any]:
+    """Unwrap common LLM nesting mistakes and coerce activity payloads."""
+    if block_type.startswith("activity_"):
+        return coerce_activity_payload(block_type, payload)
+    if not isinstance(payload, dict):
+        return {}
+    result = payload
+    if block_type in result and isinstance(result[block_type], dict) and len(result) == 1:
+        result = result[block_type]
+    for wrap_key in ("payload", "content", "data"):
+        wrapped = result.get(wrap_key)
+        if isinstance(wrapped, dict) and len(result) == 1:
+            result = wrapped
+    return result
+
+
+def _activity_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
+    coerced = (
+        coerce_activity_payload(block_type, payload)
+        if block_type.startswith("activity_")
+        else payload
+    )
+    required = _ACTIVITY_REQUIRED_KEYS.get(block_type)
+    if not required:
+        return bool(coerced)
+    return all(key in coerced and coerced[key] for key in required)
 
 
 def _strip_null_bytes(obj):
@@ -402,18 +448,38 @@ async def generate_single_screen(
                 brief=brief,
             )
             if pedagogy_payload is not None:
-                return pedagogy_payload
+                normalized = _normalize_screen_payload(block_type, pedagogy_payload)
+                if block_type.startswith("activity_") and not _activity_payload_valid(
+                    block_type, normalized
+                ):
+                    logger.warning(
+                        "Invalid pedagogy payload for %s — using block_registry generator",
+                        block_type,
+                    )
+                else:
+                    return normalized or pedagogy_payload
 
         from hatch.new_hire_bundles.registry import is_dna_backed_module, payload_for_module_block
 
-        if is_dna_backed_module(module_title):
+        # Library Sales Ramp courses may reuse new-hire titles (e.g. "Discovery") but must
+        # not pull fixed DNA bundles — they use custom_course pedagogy + LLM above.
+        if is_dna_backed_module(module_title) and not module_uses_sales_ramp_pedagogy(meta):
             if block_type == "intro":
                 from hatch.new_hire_bundles.registry import build_module_intro
 
                 return await build_module_intro(organization_id, module_title)
             dna_payload = await payload_for_module_block(organization_id, module_title, block_type)
             if dna_payload:
-                return dna_payload
+                normalized_dna = _normalize_screen_payload(block_type, dna_payload)
+                if block_type.startswith("activity_") and not _activity_payload_valid(
+                    block_type, normalized_dna
+                ):
+                    logger.warning(
+                        "Invalid DNA-backed payload for %s — falling through to LLM generator",
+                        block_type,
+                    )
+                else:
+                    return normalized_dna or dna_payload
 
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
@@ -491,10 +557,35 @@ KEY POINTS TO COVER:
             semaphore=semaphore,
             model="gpt-4o-mini",
         )
-        return result
+        normalized = _normalize_screen_payload(block_type, result)
+        if block_type.startswith("activity_") and not _activity_payload_valid(
+            block_type, normalized
+        ):
+            logger.warning(
+                "Generated %s payload missing required fields (keys=%s) — using registry placeholder",
+                block_type,
+                list(normalized.keys()) if isinstance(normalized, dict) else type(normalized),
+            )
+            return _get_placeholder(block_type, topic)
+        return normalized if normalized else result
     except Exception as e:
         logger.error(f"Failed to generate {block_type}: {e}")
         return _get_placeholder(block_type, topic)
+
+
+def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
+    """Coerce activity payloads; fall back to registry placeholder when invalid."""
+    if block_type.startswith("activity_"):
+        coerced = coerce_activity_payload(block_type, payload)
+        if not _activity_payload_valid(block_type, coerced):
+            logger.warning(
+                "Invalid %s payload at write time — using placeholder (topic=%s)",
+                block_type,
+                topic[:80],
+            )
+            return _get_placeholder(block_type, topic)
+        return coerced
+    return payload if isinstance(payload, dict) else {}
 
 
 def _get_placeholder(block_type: str, topic: str) -> dict:
@@ -603,6 +694,135 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "prospectRole": "",
             "prospectCompany": "",
             "quickQuestions": ["What could I improve?", "What did I miss?"],
+        },
+        "activity_so_what": {
+            "featurePrompt": f"Placeholder: type one feature related to {topic}.",
+            "soWhatPrompts": [
+                "So what does that mean for the buyer's daily workflow?",
+                "So what happens to their team if they don't have that?",
+                "So what's the one business outcome they actually care about?",
+            ],
+        },
+        "activity_pitch_judge": {
+            "pitches": [
+                {
+                    "text": f"Placeholder pitch about {topic} — feature-heavy and vague.",
+                    "isStrong": False,
+                    "feedback": "Placeholder — replace with module-specific copy.",
+                    "tag": "Feature dump",
+                },
+                {
+                    "text": f"Placeholder: lead with the buyer's situation around {topic}, then one outcome.",
+                    "isStrong": True,
+                    "feedback": "Placeholder — outcome-led and concise.",
+                    "tag": "Value-led",
+                },
+            ],
+        },
+        "activity_signal_decoder": {
+            "signals": [
+                f"Placeholder signal 1 for {topic}.",
+                "We're just exploring options right now.",
+                "Can you send me some materials?",
+            ],
+            "meanings": [
+                "Placeholder meaning — replace with generated copy.",
+                "They're trying to end the call politely.",
+                "They're actively evaluating and might have a timeline.",
+            ],
+            "pairs": [[0, 0], [1, 1], [2, 2]],
+        },
+        "activity_call_kill": {
+            "script": [
+                {
+                    "prospect": f"Placeholder: the prospect pushes back on {topic}.",
+                    "choices": [
+                        {
+                            "text": "Placeholder — dismissive response.",
+                            "correct": False,
+                            "why": "Replace with generated feedback.",
+                        },
+                        {
+                            "text": "Placeholder — acknowledge and ask a clarifying question.",
+                            "correct": True,
+                            "why": "Replace with generated feedback.",
+                        },
+                        {
+                            "text": "Placeholder — jump to a demo.",
+                            "correct": False,
+                            "why": "Replace with generated feedback.",
+                        },
+                    ],
+                },
+            ],
+            "contactName": "Placeholder Prospect",
+            "contactTitle": "VP Operations",
+            "contactCompany": "Placeholder Co",
+        },
+        "activity_objection_autopsy": {
+            "transcript": [
+                {
+                    "speaker": "prospect",
+                    "text": f"Placeholder objection related to {topic}.",
+                    "timestamp": "0:30",
+                },
+                {
+                    "speaker": "rep",
+                    "text": "Placeholder — rep panics and feature-dumps instead of exploring.",
+                    "timestamp": "0:35",
+                },
+                {
+                    "speaker": "prospect",
+                    "text": "That's not really the issue we need to solve.",
+                    "timestamp": "0:50",
+                },
+            ],
+            "killerLineIndex": 1,
+            "verdict": {
+                "finding": "Placeholder finding — replace with module-specific autopsy.",
+                "fix": "Placeholder fix — replace with coaching copy.",
+            },
+            "caseLabel": f"Placeholder case: {topic}",
+        },
+        "activity_qualification_funnel": {
+            "instruction": "Placeholder — qualify from the person's need, buying style, and stake.",
+            "prospects": [
+                {
+                    "displayName": "Jordan Placeholder",
+                    "painOrGoal": f"Placeholder pain related to {topic}.",
+                    "styleCue": "Wants proof before committing.",
+                    "personalStake": "Owns the outcome on their team.",
+                    "correctVerdict": "qualify",
+                    "hint": "Placeholder — replace with generated reasoning.",
+                },
+                {
+                    "displayName": "Alex Placeholder",
+                    "painOrGoal": "No concrete problem — just browsing.",
+                    "styleCue": "Won't name timeline or process.",
+                    "personalStake": "Low urgency; no one accountable.",
+                    "correctVerdict": "disqualify",
+                    "hint": "Placeholder — replace with generated reasoning.",
+                },
+            ],
+        },
+        "activity_linkedin_autopsy": {
+            "profileSections": [
+                {
+                    "title": "Headline",
+                    "content": f"Placeholder headline related to {topic}.",
+                },
+                {
+                    "title": "About",
+                    "content": "Placeholder about section — replace with ICP-relevant copy.",
+                },
+                {
+                    "title": "Experience",
+                    "content": "Placeholder experience — replace with role and company signals.",
+                },
+            ],
+            "signalIndices": [0, 1],
+            "profileName": "Placeholder Prospect",
+            "profileHeadline": f"Placeholder role · {topic}",
         },
         "activity_personality_jukebox": {
             "rounds": [
@@ -721,7 +941,7 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                 {"id": "s2", "t": 12, "label": "Price without value (red flag)"},
             ],
         },
-        "activity_dressing_room": {
+        "activity_conversation_mix": {
             "rounds": [
                 {
                     "personality": "analytical",
@@ -748,7 +968,13 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             ],
         },
     }
-    return defaults.get(block_type, {"placeholder": True, "topic": topic})
+    if block_type in defaults:
+        return defaults[block_type]
+    entry = get_block_prompt(block_type)
+    example = entry.get("example") if entry else None
+    if isinstance(example, dict) and example:
+        return copy.deepcopy(example)
+    return {"placeholder": True, "topic": topic}
 
 
 # ============================================================
@@ -999,7 +1225,10 @@ class ContentGenerator:
                                     idx,
                                     block_type,
                                     brief,
-                                    _get_placeholder(block_type, plan.title),
+                                    _get_placeholder(
+                                        block_type,
+                                        str(brief.get("topic") or plan.title),
+                                    ),
                                 )
                             )
                     screens = sorted(screens, key=lambda x: x[0])
@@ -1029,7 +1258,13 @@ class ContentGenerator:
                             _strip_null_bytes(str(brief.get("topic") or bt))
                         )
                         or bt,
-                        "content": _strip_null_bytes(payload),
+                        "content": _strip_null_bytes(
+                            _finalize_block_content(
+                                bt,
+                                payload,
+                                str(brief.get("topic") or bt),
+                            )
+                        ),
                     }
                     for _, bt, brief, payload in screens
                 ]
@@ -1062,10 +1297,22 @@ class ContentGenerator:
                             else None
                         )
 
+                actual_flow = [bt for _, bt, _, _ in screens]
+                module.block_flow = actual_flow
                 self._write_module_to_db(
                     db, module, blocks_data, milestone_config, assessment_config
                 )
-                module.status = "ready"
+                from app.features.hatch_courses.content_completion import (
+                    module_has_complete_content,
+                )
+
+                module.status = "ready" if module_has_complete_content(db, module) else "draft"
+                if module.status != "ready":
+                    logger.warning(
+                        "[Phase 3] Module '%s' has %d blocks but did not pass completion check",
+                        plan.title,
+                        len(blocks_data),
+                    )
 
             db.flush()
 
@@ -1160,7 +1407,13 @@ class ContentGenerator:
                     _strip_null_bytes(str(brief.get("topic") or block_type))
                 )
                 or block_type,
-                "content": _strip_null_bytes(payload),
+                "content": _strip_null_bytes(
+                    _finalize_block_content(
+                        block_type,
+                        payload,
+                        str(brief.get("topic") or block_type),
+                    )
+                ),
             }
             for block_type, brief, payload in zip(block_flow, briefs, payloads)
         ]
@@ -1197,8 +1450,8 @@ class ContentGenerator:
         db.flush()
 
         for order, block_data in enumerate(blocks_data, start=1):
-            raw_content = block_data.get("content", {})
             raw_title = block_data.get("title", "")
+            raw_content = block_data.get("content", {})
             block = HatchModuleContentBlock(
                 module_id=module.id,
                 block_type=block_data["type"],
@@ -1338,22 +1591,34 @@ class ContentGenerator:
     # Keep old method name for any internal callers
     async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
         """Legacy wrapper — generates and writes in one shot (used by regenerate_single_block path)."""
+        block_flow = self._get_block_flow(module)
         blocks_data, milestone_config, assessment_config = (
             await self._generate_module_content_parallel(module, company_context)
         )
+        module.block_flow = [b["type"] for b in blocks_data] or list(block_flow)
         self._write_module_to_db(db, module, blocks_data, milestone_config, assessment_config)
+        from app.features.hatch_courses.content_completion import module_has_complete_content
+
+        module.status = "ready" if module_has_complete_content(db, module) else "draft"
 
     def _get_block_flow(self, module: HatchModule) -> List[str]:
+        """Resolve block flow for generation.
+
+        Prefer the persisted ``module.block_flow`` (library / Sales Ramp courses set this
+        at outline time). Only fall back to the fixed new-hire template when no flow is
+        stored — otherwise titles like "Discovery" would pick the 13-module template
+        instead of the admin outline and lesson generation would fail completion checks.
+        """
+        persisted = getattr(module, "block_flow", None)
+        if isinstance(persisted, list) and len(persisted) > 0:
+            return list(persisted)
+
         from app.features.hatch_courses.new_hire_course import default_content_types_for_title
 
         title = module.title or ""
         flow = default_content_types_for_title(title)
         if flow:
             return list(flow)
-        if getattr(module, "block_flow", None):
-            flow = module.block_flow
-            if isinstance(flow, list) and len(flow) > 0:
-                return flow
         return ["intro", "read", "read", "quiz", "complete"]
 
     async def _generate_milestone_config_for_plan(

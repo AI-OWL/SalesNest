@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BarChart3, BrainCircuit, Library, Menu, Mic2, Plug, ShieldCheck, Users, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
+import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 
 const NAV_LINKS = [
   { href: '/lp/product', label: 'Product' },
@@ -157,10 +158,11 @@ export function LandingNav() {
       <nav className="relative mx-auto flex h-full w-full max-w-[min(100%,160rem)] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
         <Link
           href="/"
-          className="shrink-0 font-[family-name:var(--font-display)] text-lg font-extrabold tracking-tight text-[color:var(--text)]"
+          className="shrink-0 leading-none"
           onClick={() => setOpen(false)}
+          aria-label="SalesNest home"
         >
-          SalesNest
+          <SalesNestLogo variant="full" priority className="text-lg sm:text-xl" />
         </Link>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1 md:flex lg:gap-2">
@@ -190,7 +192,7 @@ export function LandingNav() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <MarketingThemeToggle className="flex" />
+          <ThemeToggleButton />
           <Link
             href="/auth/login"
             className="hidden rounded-md px-3 py-2 text-sm font-medium text-[color:var(--text-40)] transition-colors hover:text-[color:var(--text)] sm:inline-block"

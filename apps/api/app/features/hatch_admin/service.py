@@ -350,6 +350,12 @@ class HatchAdminService:
             )
             org = db.query(Organization).filter(Organization.id == organization_id).first()
 
+            from app.features.company_dna.org_display_name import resolve_organization_display_name
+
+            organization_label = resolve_organization_display_name(
+                db, organization_id, org=org, dna=dna
+            )
+
             invited_count = (
                 db.query(func.count(TeamInvitation.id))
                 .filter(TeamInvitation.organization_id == organization_id)
@@ -359,7 +365,7 @@ class HatchAdminService:
 
             return DashboardResponse(
                 checklist=checklist,
-                organization_name=org.name if org else "",
+                organization_name=organization_label,
                 has_company_dna=dna is not None,
                 has_hatch_config=config is not None,
                 invited_count=invited_count,
@@ -376,6 +382,12 @@ class HatchAdminService:
                 db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
             )
             org = db.query(Organization).filter(Organization.id == organization_id).first()
+
+            from app.features.company_dna.org_display_name import resolve_organization_display_name
+
+            organization_label = resolve_organization_display_name(
+                db, organization_id, org=org, dna=dna
+            )
 
             # Prefer new-hire Sales Ramp program for admin dashboard
             course = (
@@ -478,15 +490,58 @@ class HatchAdminService:
                 or 0
             )
 
+            dna_overall_pct = 0
+            dna_industry = None
+            if dna:
+                hs = dna.health_scores if isinstance(dna.health_scores, dict) else {}
+                try:
+                    dna_overall_pct = int(round(float(hs.get("overall", 0) or 0)))
+                except (TypeError, ValueError):
+                    dna_overall_pct = 0
+                dna_industry = (dna.industry or "").strip() or None
+
+            # Keep admin dashboard DNA % aligned with onboarding display (never lower than setup).
+            admin_profile = (
+                db.query(Profile)
+                .filter(Profile.organization_id == organization_id)
+                .order_by(Profile.updated_at.desc())
+                .first()
+            )
+            if admin_profile and isinstance(admin_profile.onboarding_data, dict):
+                od = admin_profile.onboarding_data
+                for key in ("display_dna_pct",):
+                    val = od.get(key)
+                    if isinstance(val, (int, float)):
+                        dna_overall_pct = max(dna_overall_pct, int(round(float(val))))
+                gap = od.get("gap_report")
+                if isinstance(gap, dict):
+                    gap_pct = gap.get("dna_pct")
+                    if isinstance(gap_pct, (int, float)):
+                        dna_overall_pct = max(dna_overall_pct, int(round(float(gap_pct))))
+            dna_overall_pct = min(100, max(0, dna_overall_pct))
+
+            try:
+                from hatch.new_hire_program.service import build_new_hire_course_title
+
+                new_hire_course_title = build_new_hire_course_title(organization_id)
+            except Exception:  # noqa: BLE001
+                org_label = (org.name if org else "").strip() or "client"
+                slug = re.sub(r"[^\w\-]+", "_", org_label.lower()).strip("_")[:48] or "client"
+                new_hire_course_title = f"{slug}_new_hire"
+
             return EnhancedDashboardResponse(
                 checklist=checklist,
-                organization_name=org.name if org else "",
+                organization_name=organization_label,
                 has_company_dna=dna is not None,
                 has_hatch_config=config is not None,
                 invited_count=invited_count,
                 setup_completed=config.setup_completed if config else False,
                 team_stats=team_stats,
                 course_summary=course_summary,
+                dna_overall_pct=dna_overall_pct,
+                dna_industry=dna_industry,
+                new_hire_module_target=13,
+                new_hire_course_title=new_hire_course_title,
             )
 
     # --- Course Preview ---

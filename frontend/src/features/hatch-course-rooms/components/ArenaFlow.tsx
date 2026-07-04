@@ -225,17 +225,17 @@ export function ArenaFlow({
       } as import('../screenFlow/screenFlowTypes').ArenaCallScreen['payload'],
     };
     return (
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
-        <p className="text-sm text-muted-foreground">
-          Stage: {session.stage_title} — Time limit: {Math.floor((session.time_limit_seconds ?? 180) / 60)} min
-        </p>
-        <ArenaCallLive screen={screen as any} onComplete={handleCallComplete} />
-        {loading && (
-          <div className="flex justify-center py-4">
-            <Loader2 className="h-6 w-6 animate-spin text-hatchFlow-accent" />
-          </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <ArenaCallLive
+          screen={screen as any}
+          submitting={loading}
+          onComplete={handleCallComplete}
+        />
+        {error && (
+          <p className="absolute bottom-6 left-0 right-0 z-[60] text-center text-sm text-destructive">
+            {error}
+          </p>
         )}
-        {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
     );
   }

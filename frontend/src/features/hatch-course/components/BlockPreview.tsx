@@ -10,11 +10,14 @@ const noop = () => {};
  */
 export function BlockPreview({ block }: { block: Block }) {
   const isIntro = block.type === 'intro';
+  const isRead = block.type === 'read' || block.type.startsWith('read_');
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-lg bg-[color:var(--s2)]/60',
-        isIntro && 'min-h-[min(480px,65dvh)]',
+        'rounded-lg bg-[color:var(--s1)]',
+        isIntro && 'min-h-0 overflow-y-auto overscroll-contain',
+        isRead && 'max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain',
+        !isIntro && !isRead && 'overflow-visible',
       )}
     >
       <ScreenContent screen={block} onStepComplete={noop} onWrong={noop} variant="admin" />

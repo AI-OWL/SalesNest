@@ -4,13 +4,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { seedRagSuggestion } from '@/features/onboarding/onboardingSuggestionCache';
 import {
   getRagAutofillMap,
+  getRagGapReport,
   getRagJobStatus,
   ingestOnboardingDocuments,
   type RagAutofillField,
   type RagAutofillMap,
+  type RagGapReport,
   type RagJobStatus,
 } from '@/features/onboarding/rag/onboardingRagApi';
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession';
+import { normalizeRagProgress } from '@/features/onboarding/normalizeRagProgress';
 
 export type RagIngestState = {
   status: 'idle' | RagJobStatus;
@@ -21,6 +24,7 @@ export type RagIngestState = {
   jobId: string | null;
   /** Latest extracted fields from the AutofillMap (updates as the pipeline progresses). */
   fields: RagAutofillField[];
+  gapReport: RagGapReport | null;
 };
 
 const TERMINAL: RagJobStatus[] = ['completed', 'failed'];
@@ -63,6 +67,7 @@ export function useOnboardingRagIngest() {
     sessionId: null,
     jobId: null,
     fields: [],
+    gapReport: null,
   });
 
   const pollRef = useRef<number | null>(null);
@@ -86,27 +91,40 @@ export function useOnboardingRagIngest() {
 
   const pollOnce = useCallback(
     async (jobId: string, sessionId: string) => {
-      const [status, map] = await Promise.all([
+      const [status, map, gapReport] = await Promise.all([
         getRagJobStatus(jobId),
         getRagAutofillMap(sessionId),
+        getRagGapReport(sessionId),
       ]);
       if (!activeRef.current) return;
 
       if (map && map.fields) {
         seedFromMap(map, seededRef.current);
         const fields = Object.values(map.fields);
-        setState((s) => ({ ...s, filledCount: seededRef.current.size, fields }));
+        setState((s) => ({
+          ...s,
+          filledCount: seededRef.current.size,
+          fields,
+          gapReport: map.gap_report ?? gapReport ?? s.gapReport,
+        }));
+      } else if (gapReport) {
+        setState((s) => ({ ...s, gapReport }));
       }
 
       if (status) {
         setState((s) => ({
           ...s,
           status: status.status,
-          progress: status.progress,
+          progress: normalizeRagProgress(status.progress),
           error: status.error ?? null,
         }));
         if (TERMINAL.includes(status.status)) {
           stopPolling();
+          // Final gap report fetch after pipeline completes.
+          const finalGap = await getRagGapReport(sessionId);
+          if (finalGap && activeRef.current) {
+            setState((s) => ({ ...s, gapReport: finalGap }));
+          }
         }
       }
     },
@@ -116,7 +134,13 @@ export function useOnboardingRagIngest() {
   const startIngest = useCallback(
     async (
       files: File[],
-      opts?: { notes?: string; websiteText?: string; sessionId?: string },
+      opts?: {
+        notes?: string;
+        websiteText?: string;
+        sessionId?: string;
+        fileSections?: Record<string, string>;
+        sectionNotes?: Record<string, string>;
+      },
     ) => {
       if (!files.length && !opts?.notes && !opts?.websiteText) return null;
 
@@ -125,7 +149,7 @@ export function useOnboardingRagIngest() {
       stopPolling();
       setState({
         status: 'pending', progress: 0, filledCount: 0, error: null,
-        sessionId, jobId: null, fields: [],
+        sessionId, jobId: null, fields: [], gapReport: null,
       });
 
       const { data, error } = await ingestOnboardingDocuments({
@@ -133,6 +157,8 @@ export function useOnboardingRagIngest() {
         files,
         notes: opts?.notes,
         websiteText: opts?.websiteText,
+        fileSections: opts?.fileSections,
+        sectionNotes: opts?.sectionNotes,
       });
 
       if (error || !data) {
@@ -155,5 +181,19 @@ export function useOnboardingRagIngest() {
     [pollOnce, stopPolling],
   );
 
-  return { state, startIngest } as const;
+  /** Stop polling and sync UI when the orchestrator finishes waiting on RAG. */
+  const settleIngest = useCallback(
+    (patch: Partial<RagIngestState> & { status?: RagIngestState['status'] }) => {
+      stopPolling();
+      setState((s) => ({
+        ...s,
+        ...patch,
+        status: patch.status ?? 'completed',
+        progress: patch.progress ?? 100,
+      }));
+    },
+    [stopPolling],
+  );
+
+  return { state, startIngest, settleIngest } as const;
 }

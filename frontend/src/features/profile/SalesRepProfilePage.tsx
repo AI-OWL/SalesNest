@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { AppShell } from '@/components/layout';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ActivityHeatmap } from '@/components/profile/ActivityHeatmap';
@@ -143,50 +141,36 @@ export function SalesRepProfilePage() {
 
   if (!user) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
-            <Alert variant="destructive" className="max-w-md">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>Please log in to view your profile.</AlertDescription>
-            </Alert>
-          </div>
-        </AppShell>
-      </ProtectedRoute>
+      <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
+        <Alert variant="destructive" className="max-w-md">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>Please log in to view your profile.</AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
   if (mainLoading && !g && achievements.length === 0) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="sn-dashboard-readable flex min-h-[50vh] flex-col bg-[color:var(--bg)]">
-            <RouteMorphLoading label="Loading profile" variant="embedded" />
-          </div>
-        </AppShell>
-      </ProtectedRoute>
+      <div className="sn-dashboard-readable flex min-h-[50vh] flex-col bg-[color:var(--bg)]">
+        <RouteMorphLoading label="Loading profile" variant="embedded" />
+      </div>
     );
   }
 
   if (error && !g && achievements.length === 0) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
-            <Alert variant="destructive" className="max-w-md">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          </div>
-        </AppShell>
-      </ProtectedRoute>
+      <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
+        <Alert variant="destructive" className="max-w-md">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
           <div className="sn-dashboard-readable w-full space-y-8">
             {/* ── Header (matches analytics) ───────────────────────────── */}
             <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
@@ -565,7 +549,5 @@ export function SalesRepProfilePage() {
             </section>
           </div>
         </HatchLearnDashboardShell>
-      </AppShell>
-    </ProtectedRoute>
   );
 }

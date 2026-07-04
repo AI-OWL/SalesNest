@@ -235,7 +235,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
-    void import('@/app/training/[sessionId]/page');
+    void import('@/app/(shell)/training/[sessionId]/page');
   }, []);
 
   const handleConfirmPreviewStart = useCallback(async () => {

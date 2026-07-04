@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import styles from './Nav.module.css'
 
 const NAV_LINKS = [
@@ -35,8 +36,8 @@ export function Nav() {
         borderBottom: scrolled ? '1px solid rgba(255,255,255,0.05)' : '1px solid transparent',
       }}
     >
-      <Link href="/" className={styles.logo}>
-        SalesNest
+      <Link href="/" className={styles.logo} aria-label="SalesNest home">
+        <SalesNestLogo variant="full" priority className="text-lg sm:text-xl" />
       </Link>
 
       <div className={styles.links}>

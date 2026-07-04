@@ -329,6 +329,10 @@ class EnhancedDashboardResponse(BaseModel):
     setup_completed: bool
     team_stats: TeamStats
     course_summary: CourseSummary
+    dna_overall_pct: int = 0
+    dna_industry: Optional[str] = None
+    new_hire_module_target: int = 13
+    new_hire_course_title: Optional[str] = None
 
 
 class DnaModuleGenerationJobStatusResponse(BaseModel):

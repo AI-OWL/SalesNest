@@ -73,6 +73,8 @@ export interface CompleteTeamPayload {
   culture_block?: Record<string, unknown>;
   /** Optional notes captured after final review */
   onboarding_closing_notes?: string;
+  /** RAG session id — server copies gap_report onto profile onboarding_data */
+  rag_session_id?: string;
 }
 
 /** Persisted on profile under onboarding_data.team_onboarding_draft.flow_progress */
@@ -106,6 +108,39 @@ export interface TeamOnboardingDraftPayload {
   flow_progress?: TeamOnboardingFlowProgress;
   /** Final-review closing notes — merged onto team_onboarding_draft */
   onboarding_closing_notes?: string;
+  /** Simplified team onboarding: single comprehensive doc vs per-topic tabs */
+  upload_mode?: 'single' | 'sections';
+  /** Highest DNA % reached during onboarding — persisted for workspace display */
+  display_dna_pct?: number;
+  gap_report?: Record<string, unknown>;
+}
+
+/** Persist onboarding DNA % so the admin workspace matches what the user saw in setup. */
+export async function syncOnboardingDnaDisplay(opts: {
+  dnaPct: number;
+  gapReport?: Record<string, unknown> | null;
+}): Promise<void> {
+  const pct = Math.min(100, Math.max(0, Math.round(opts.dnaPct)));
+  await saveTeamOnboardingDraft({
+    display_dna_pct: pct,
+    ...(opts.gapReport ? { gap_report: opts.gapReport } : {}),
+  });
+  const cur = useAuthStore.getState().profile;
+  if (!cur) return;
+  const prevOd =
+    cur.onboarding_data && typeof cur.onboarding_data === 'object' && !Array.isArray(cur.onboarding_data)
+      ? cur.onboarding_data
+      : {};
+  useAuthStore.setState({
+    profile: {
+      ...cur,
+      onboarding_data: {
+        ...prevOd,
+        display_dna_pct: pct,
+        ...(opts.gapReport ? { gap_report: opts.gapReport } : {}),
+      },
+    },
+  });
 }
 
 export async function saveTeamOnboardingDraft(payload: TeamOnboardingDraftPayload): Promise<{ success: boolean }> {
@@ -126,18 +161,23 @@ export type TeamOnboardingCompleteResponse = {
   redirect_to: string;
 };
 
-/** Apply complete-team outcome so ProtectedRoute sees onboarding_completed before /me catches up. */
-function applyTeamCompleteClientProfile(data: TeamOnboardingCompleteResponse) {
-  if (!data.onboarding_completed) return;
+/** Apply complete-team org setup without marking onboarding complete (step 9 does that). */
+function applyTeamSetupClientProfile(data: TeamOnboardingCompleteResponse) {
+  if (!data.success) return;
   const cur = useAuthStore.getState().profile;
   if (!cur) return;
   const adminRole = 'admin' as UserRole;
+  const prevOd =
+    cur.onboarding_data && typeof cur.onboarding_data === 'object' && !Array.isArray(cur.onboarding_data)
+      ? cur.onboarding_data
+      : {};
   useAuthStore.setState({
     profile: {
       ...cur,
-      onboarding_completed: true,
+      onboarding_completed: false,
       organization_id: data.organization_id || cur.organization_id,
       role: adminRole,
+      onboarding_data: { ...prevOd, dna_review_pending: false },
     },
     role: adminRole,
   });
@@ -149,19 +189,18 @@ export async function completeTeamOnboarding(
   const { data, error } = await api.post<TeamOnboardingCompleteResponse>(
     '/api/onboarding/complete-team',
     payload,
-    { timeoutMs: 120_000 },
+    { timeoutMs: 300_000 },
   );
 
   if (error) throw new Error(error);
   if (!data?.success) throw new Error('complete-team returned no data');
 
-  // Must await: ProtectedRoute sends users to /onboarding when profile.onboarding_completed is false.
-  // Sync from the API response first (avoids race where /me or /onboarding/status lags the commit).
-  applyTeamCompleteClientProfile(data);
+  // Sync org from the API response; dna_review_pending stays false until 8a email (gaps complete).
+  applyTeamSetupClientProfile(data);
   await useAuthStore.getState().fetchProfile();
   const profile = useAuthStore.getState().profile;
-  if (data.onboarding_completed && profile && !profile.onboarding_completed) {
-    applyTeamCompleteClientProfile(data);
+  if (data.success && profile && !profile.organization_id && data.organization_id) {
+    applyTeamSetupClientProfile(data);
   }
 
   return data;

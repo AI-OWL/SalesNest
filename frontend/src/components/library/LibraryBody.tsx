@@ -44,10 +44,8 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   const [courses, setCourses] = useState<LibraryCourse[]>(
     () => cachedList?.courses ?? initialCourses,
   )
-  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList)
-  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(
-    () => cachedList?.error ?? null,
-  )
+  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList?.courses?.length)
+  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(null)
   const coursesLoadedOnce = useRef(Boolean(cachedList))
   const newHireEnsureAttempted = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
@@ -94,10 +92,11 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   }, [])
 
   const refreshCoursesFromApi = useCallback(async (opts?: { skipEnsure?: boolean }) => {
+    const warm = peekLibraryCoursesListCache()
     const isInitial = !coursesLoadedOnce.current
-    if (isInitial) setCoursesLoading(true)
+    if (isInitial && !warm) setCoursesLoading(true)
     try {
-      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta()
+      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({ force: true })
       setCourses(next)
       setCoursesLoadError(error)
       coursesLoadedOnce.current = true
@@ -110,26 +109,33 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
       }
       if (!opts?.skipEnsure && !newHireEnsureAttempted.current && !error) {
         newHireEnsureAttempted.current = true
-        void ensureNewHireProgram().then(async (ensured) => {
-          const refreshAfterEnsure = async () => {
-            const refreshed = await fetchHatchCoursesForLibraryWithMeta()
-            setCourses(refreshed.courses)
-            setCoursesLoadError(refreshed.error)
-            window.dispatchEvent(
-              new CustomEvent('library-courses-loaded', {
-                detail: { count: filterCatalogLibraryCourses(refreshed.courses).length },
-              }),
-            )
-          }
-          if (ensured.contentQueued) {
-            const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
-            void waitForNewHireContent({ maxAttempts: 40, intervalMs: 3000 }).then(() =>
-              refreshAfterEnsure(),
-            )
-          } else if (ensured.ok) {
-            void refreshAfterEnsure()
-          }
-        })
+        const runEnsure = () => {
+          void ensureNewHireProgram().then(async (ensured) => {
+            const refreshAfterEnsure = async () => {
+              const refreshed = await fetchHatchCoursesForLibraryWithMeta({ force: true })
+              setCourses(refreshed.courses)
+              setCoursesLoadError(refreshed.error)
+              window.dispatchEvent(
+                new CustomEvent('library-courses-loaded', {
+                  detail: { count: filterCatalogLibraryCourses(refreshed.courses).length },
+                }),
+              )
+            }
+            if (ensured.contentQueued) {
+              const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
+              void waitForNewHireContent({ maxAttempts: 40, intervalMs: 3000 }).then(() =>
+                refreshAfterEnsure(),
+              )
+            } else if (ensured.ok) {
+              void refreshAfterEnsure()
+            }
+          })
+        }
+        if (typeof window !== 'undefined') {
+          window.setTimeout(runEnsure, 200)
+        } else {
+          runEnsure()
+        }
       }
     } finally {
       if (isInitial) setCoursesLoading(false)
@@ -225,15 +231,13 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
           backHref="/workspace"
           backLabel="Back to workspace"
           actions={
-            <>
-              <button
-                type="button"
-                className="btn-primary text-[12px] font-semibold"
-                onClick={() => router.push('/library/create')}
-              >
-                + New lesson
-              </button>
-            </>
+            <button
+              type="button"
+              className="btn-primary text-[12px] font-semibold"
+              onClick={() => router.push('/library/create')}
+            >
+              + New lesson
+            </button>
           }
         />
 

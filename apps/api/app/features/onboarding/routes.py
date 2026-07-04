@@ -29,6 +29,8 @@ from app.models.organizations import Organization
 from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
 from .schemas import (
+    AcknowledgeDnaReviewRequest,
+    AcknowledgeDnaReviewResponse,
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,
     CompleteTeamOnboardingPayload,
@@ -416,6 +418,13 @@ def complete_team(
     if oid:
         try:
             org_uuid = UUID(oid)
+            user_uuid = UUID(user_id)
+
+            from hatch.new_hire_program import schedule_new_hire_program_sync
+
+            # Scaffold Sales Ramp + queue lesson generation from bootstrap DNA immediately.
+            schedule_new_hire_program_sync(background_tasks, org_uuid, user_uuid)
+
             prims = _load_org_enrich_primitives_team(org_uuid, payload)
             if not prims:
                 logger.error("deep enrich: org %s not found for scheduling", org_uuid)
@@ -434,7 +443,7 @@ def complete_team(
                     prims["settings_company_website"],
                 )
         except Exception as e:  # noqa: BLE001
-            logger.warning("Failed to schedule deep DNA enrichment: %s", e)
+            logger.warning("Failed to schedule post-onboarding DNA / Sales Ramp jobs: %s", e)
     return result
 
 
@@ -459,6 +468,30 @@ def skip_onboarding(user=Depends(get_current_user)):
         return engine.skip_onboarding(user_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/acknowledge-dna-review", response_model=AcknowledgeDnaReviewResponse)
+def acknowledge_dna_review(
+    background_tasks: BackgroundTasks,
+    body: Optional[AcknowledgeDnaReviewRequest] = None,
+    user=Depends(get_current_user),
+):
+    """Step 9 — user confirmed Company DNA review; clears layout gate to step 10."""
+    user_id = str(user.id)
+    client_pct = body.dna_pct if body else None
+    try:
+        result = engine.acknowledge_dna_review(user_id, client_dna_pct=client_pct)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    oid = result.get("organization_id")
+    if oid:
+        try:
+            from hatch.new_hire_program import schedule_new_hire_program_sync
+
+            schedule_new_hire_program_sync(background_tasks, UUID(oid), UUID(user_id))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Failed to schedule Sales Ramp after DNA review: %s", e)
+    return result
 
 
 @router.post("/reset")

@@ -5,6 +5,18 @@ import { Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { normalizeBlockContentForEditor } from '@/features/hatch-course-rooms/adapter';
+import type { StandardReadMoment, StandardReadMomentKind } from '@/features/hatch-course-rooms/screenFlow/standardReadTypes';
+import type { CompanyExampleCard } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes';
+import { ExampleCardsEditor } from './ExampleCardsEditor';
+import { JsonContentEditor } from './JsonContentEditor';
+import { AdminLearnerStepPreview, isLearnerPreviewOnlyBlock } from './AdminLearnerStepPreview';
+import { ReadMomentsEditor } from './ReadMomentsEditor';
+import { EditorField } from './EditorField';
+import { HairlineField } from './HairlineField';
+import { BulletListEditor } from './BulletListEditor';
+import { EditorSaveRow } from './EditorSaveRow';
+import { editorFieldLabel, editorInputClass, editorTextareaClass } from './adminEditorStyles';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 
 const BLOCK_TYPE_LABELS: Record<string, string> = {
@@ -14,18 +26,16 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   complete: 'Complete',
   activity_so_what: 'So What',
   activity_pitch_judge: 'Pitch Judge',
-  activity_prospect_newspaper: 'Prospect Newspaper',
   activity_signal_decoder: 'Signal Decoder',
   activity_call_kill: 'Call Kill',
   activity_objection_autopsy: 'Objection Autopsy',
   activity_qualification_funnel: 'Qualification Funnel',
   activity_linkedin_autopsy: 'LinkedIn Autopsy',
-  activity_discovery_call_scanner: 'Discovery Call Scanner',
   activity_personality_jukebox: 'Personality Jukebox',
   activity_iceberg_dig: 'Iceberg Dig',
   activity_push_or_pause: 'Push or Pause',
   activity_wire_tap: 'Wire Tap',
-  activity_dressing_room: 'Dressing Room',
+  activity_conversation_mix: 'Conversation Mix',
   arena_intro: 'Arena Intro',
   situation_brief: 'Situation Brief',
   situation_brief_2: 'Situation Brief 2',
@@ -38,12 +48,11 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   note_personality_adapt: 'Personality mindset',
 };
 
-const fieldLabelClass = 'text-[10px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]';
+const fieldLabelClass = editorFieldLabel;
 
-const inputClass =
-  'w-full rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--bb)] focus:ring-1 focus:ring-[color:var(--bb)]';
+const inputClass = editorInputClass;
 
-const textareaClass = cn(inputClass, 'min-h-[5rem] resize-y leading-snug sn-scrollbar-none');
+const textareaClass = editorTextareaClass;
 
 const saveBtnClass =
   'inline-flex h-8 items-center gap-1.5 rounded-[8px] px-4 text-[12px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40';
@@ -62,6 +71,82 @@ function clampInt(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }
 
+function readBodyFromContent(content: Record<string, unknown>): string {
+  const blocks = getArray(content, 'blocks');
+  const first = (blocks[0] ?? {}) as Record<string, unknown>;
+  const fromBlocks = getString(first, 'content');
+  if (fromBlocks.trim()) return fromBlocks;
+
+  const moments = getArray(content, 'moments');
+  if (moments.length > 0) {
+    return moments
+      .map((m) => {
+        if (!m || typeof m !== 'object') return '';
+        const rec = m as Record<string, unknown>;
+        const label = getString(rec, 'label');
+        const text = getString(rec, 'text');
+        if (!text.trim()) return '';
+        return label.trim() ? `${label.trim()}: ${text}` : text;
+      })
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  const cards = getArray(content, 'cards');
+  if (cards.length > 0) {
+    return cards
+      .map((c) => {
+        if (!c || typeof c !== 'object') return '';
+        const rec = c as Record<string, unknown>;
+        const heading = getString(rec, 'heading') || getString(rec, 'title');
+        const body = getString(rec, 'body') || getString(rec, 'text');
+        if (!body.trim()) return heading;
+        return heading.trim() ? `${heading.trim()}\n${body}` : body;
+      })
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  return getString(content, 'body');
+}
+
+function isReadLikeBlockType(blockType: string): boolean {
+  return blockType === 'read' || blockType === 'read_personality_types' || blockType.startsWith('read_');
+}
+
+function parseMomentsFromContent(content: Record<string, unknown>): StandardReadMoment[] {
+  return getArray(content, 'moments')
+    .filter((m) => m && typeof m === 'object')
+    .map((m) => {
+      const rec = m as Record<string, unknown>;
+      const kindRaw = rec.kind;
+      const kind: StandardReadMomentKind =
+        kindRaw === 'quote' || kindRaw === 'avoid' ? kindRaw : 'point';
+      return {
+        kind,
+        label: typeof rec.label === 'string' ? rec.label : undefined,
+        text: typeof rec.text === 'string' ? rec.text : '',
+        caption: typeof rec.caption === 'string' ? rec.caption : undefined,
+      };
+    });
+}
+
+function parseCardsFromContent(content: Record<string, unknown>): CompanyExampleCard[] {
+  return getArray(content, 'cards')
+    .filter((c) => c && typeof c === 'object')
+    .map((c) => {
+      const rec = c as Record<string, unknown>;
+      return {
+        topic: typeof rec.topic === 'string' ? rec.topic : undefined,
+        prospectQuestion: typeof rec.prospectQuestion === 'string' ? rec.prospectQuestion : '',
+        goodResponse: typeof rec.goodResponse === 'string' ? rec.goodResponse : '',
+        goodWhyItems: getArray(rec, 'goodWhyItems').filter((x) => typeof x === 'string') as string[],
+        badResponse: typeof rec.badResponse === 'string' ? rec.badResponse : '',
+        badWhyItems: getArray(rec, 'badWhyItems').filter((x) => typeof x === 'string') as string[],
+      };
+    });
+}
+
 interface ContentBlockEditorProps {
   block: ContentBlock;
   moduleId: string;
@@ -77,27 +162,40 @@ export function ContentBlockEditor({
   const [saved, setSaved] = useState(false);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blockType = (block as { block_type: string }).block_type;
-  const blockContent = (block as { content?: Record<string, unknown> }).content ?? {};
+  const blockContent = useMemo(
+    () => normalizeBlockContentForEditor(blockType, block.content),
+    [blockType, block.content],
+  );
 
   const [introTitle, setIntroTitle] = useState(() =>
     getString(blockContent as Record<string, unknown>, 'title')
   );
-  const [introBody, setIntroBody] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'body')
-  );
+  const [introBody, setIntroBody] = useState(() => {
+    const c = blockContent as Record<string, unknown>;
+    return getString(c, 'body') || getString(c, 'subtitle');
+  });
   const [introBullets, setIntroBullets] = useState<string[]>(() => {
-    const arr = getArray(blockContent as Record<string, unknown>, 'whatYoullDo');
-    return arr.map((b) => (typeof b === 'string' ? b : '')).filter(Boolean);
+    const c = blockContent as Record<string, unknown>;
+    const fromBullets = getArray(c, 'whatYoullDo')
+      .map((b) => (typeof b === 'string' ? b : ''))
+      .filter(Boolean);
+    if (fromBullets.length > 0) return fromBullets;
+    return getArray(c, 'objectives')
+      .map((o) => {
+        if (typeof o === 'string') return o;
+        if (o && typeof o === 'object') return getString(o as Record<string, unknown>, 'text');
+        return '';
+      })
+      .filter(Boolean);
   });
 
-  const [readTitle, setReadTitle] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'title')
-  );
-  const [readBody, setReadBody] = useState(() => {
-    const blocks = getArray(blockContent as Record<string, unknown>, 'blocks');
-    const first = (blocks[0] ?? {}) as Record<string, unknown>;
-    return getString(first, 'content');
-  });
+  const [readTitle, setReadTitle] = useState(() => getString(blockContent, 'title'));
+  const [readEyebrow, setReadEyebrow] = useState(() => getString(blockContent, 'eyebrow'));
+  const [readBody, setReadBody] = useState(() => readBodyFromContent(blockContent));
+  const [readMoments, setReadMoments] = useState<StandardReadMoment[]>(() => parseMomentsFromContent(blockContent));
+  const [exampleCards, setExampleCards] = useState<CompanyExampleCard[]>(() => parseCardsFromContent(blockContent));
+  const usesMomentsEditor = readMoments.length > 0 || getArray(blockContent, 'moments').length > 0;
+  const usesCardsEditor = exampleCards.length > 0 || getArray(blockContent, 'cards').length > 0;
 
   const [quizQuestion, setQuizQuestion] = useState(() =>
     getString(blockContent as Record<string, unknown>, 'question')
@@ -191,11 +289,11 @@ export function ContentBlockEditor({
     const raw = getArray(blockContent as Record<string, unknown>, 'pitches') as unknown[];
     const withNulls = raw.map((p) => {
       const obj = (p ?? {}) as Record<string, unknown>;
-      const text = getString(obj, 'text');
+      const text = getString(obj, 'text') || getString(obj, 'quote') || getString(obj, 'pitch');
       if (!text) return null;
       return {
         text,
-        isStrong: Boolean(obj['isStrong']),
+        isStrong: Boolean(obj['isStrong'] ?? obj['strong'] ?? obj['is_strong'] ?? obj['correct']),
         feedback: getString(obj, 'feedback'),
         tag: getString(obj, 'tag'),
       } as PitchItem;
@@ -203,23 +301,6 @@ export function ContentBlockEditor({
     const mapped = withNulls.filter((p): p is PitchItem => p != null);
     return mapped.length ? mapped : [{ text: '', isStrong: true }];
   });
-
-  // activity_prospect_newspaper
-  const [npHeadlinesText, setNpHeadlinesText] = useState(() => {
-    const headlines = getArray(blockContent as Record<string, unknown>, 'headlines')
-      .map((h) => (typeof h === 'string' ? h : ''))
-      .filter(Boolean);
-    return headlines.join('\n');
-  });
-  const [npInstruction, setNpInstruction] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'instruction'),
-  );
-  const [npAccountName, setNpAccountName] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'accountName'),
-  );
-  const [npAccountMeta, setNpAccountMeta] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'accountMeta'),
-  );
 
   // activity_call_kill
   const [callKillSuccessMessage, setCallKillSuccessMessage] = useState(() =>
@@ -307,26 +388,6 @@ export function ContentBlockEditor({
       : [{ displayName: '', painOrGoal: '', styleCue: '', personalStake: '', correctVerdict: 'qualify' as const }];
   });
 
-  // activity_discovery_call_scanner
-  const [dcTranscriptText, setDcTranscriptText] = useState(() => {
-    const transcript = getArray(blockContent as Record<string, unknown>, 'transcript')
-      .map((l) => (typeof l === 'string' ? l : ''))
-      .filter(Boolean);
-    return transcript.join('\n');
-  });
-  const [dcSignalIndicesText, setDcSignalIndicesText] = useState(() => {
-    const indices = getArray(blockContent as Record<string, unknown>, 'signalSentenceIndices')
-      .map((n) => (typeof n === 'number' ? n : -1))
-      .filter((n) => n >= 0);
-    return indices.join(', ');
-  });
-  const [dcInstruction, setDcInstruction] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'instruction'),
-  );
-  const [dcCallTitle, setDcCallTitle] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'callTitle'),
-  );
-
   // note_icp_verify
   type IcpFieldRow = { label: string; placeholder: string };
   const [icpPromptText, setIcpPromptText] = useState(() =>
@@ -355,18 +416,15 @@ export function ContentBlockEditor({
   const hasFormSupport = useMemo(
     () =>
       blockType === 'intro' ||
-      blockType === 'read' ||
-      blockType === 'read_personality_types' ||
+      isReadLikeBlockType(blockType) ||
       blockType === 'quiz' ||
       blockType === 'activity_signal_decoder' ||
       blockType === 'activity_linkedin_autopsy' ||
       blockType === 'activity_so_what' ||
       blockType === 'activity_pitch_judge' ||
-      blockType === 'activity_prospect_newspaper' ||
       blockType === 'activity_call_kill' ||
       blockType === 'activity_objection_autopsy' ||
       blockType === 'activity_qualification_funnel' ||
-      blockType === 'activity_discovery_call_scanner' ||
       blockType === 'note_icp_verify' ||
       blockType === 'note_personality_adapt',
     [blockType]
@@ -382,17 +440,34 @@ export function ContentBlockEditor({
         body: introBody,
         whatYoullDo: introBullets.filter((b) => b.trim().length > 0),
       };
-    } else if (blockType === 'read' || blockType === 'read_personality_types') {
-      content = {
-        ...content,
-        title: readTitle || 'Read',
-        blocks: [
-          {
-            type: 'paragraph',
-            content: readBody,
-          },
-        ],
-      };
+    } else if (isReadLikeBlockType(blockType)) {
+      if (usesMomentsEditor || readMoments.length > 0) {
+        content = {
+          ...content,
+          title: readTitle || getString(content, 'title') || 'Read',
+          ...(readEyebrow.trim() ? { eyebrow: readEyebrow.trim() } : {}),
+          moments: readMoments.filter((m) => m.text.trim()),
+        };
+      } else if (usesCardsEditor || exampleCards.length > 0) {
+        content = {
+          ...content,
+          title: readTitle || getString(content, 'title') || 'Read',
+          cards: exampleCards.filter(
+            (c) => c.prospectQuestion.trim() || c.goodResponse.trim() || c.badResponse.trim(),
+          ),
+        };
+      } else {
+        content = {
+          ...content,
+          title: readTitle || 'Read',
+          blocks: [
+            {
+              type: 'paragraph',
+              content: readBody,
+            },
+          ],
+        };
+      }
     } else if (blockType === 'quiz') {
       content = {
         ...content,
@@ -454,18 +529,6 @@ export function ContentBlockEditor({
         ...content,
         pitches: cleaned.length ? cleaned : [{ text: '', isStrong: true }],
       };
-    } else if (blockType === 'activity_prospect_newspaper') {
-      const headlines = npHeadlinesText
-        .split('\n')
-        .map((h) => h.trim())
-        .filter(Boolean);
-      content = {
-        ...content,
-        headlines,
-        instruction: npInstruction || undefined,
-        accountName: npAccountName || undefined,
-        accountMeta: npAccountMeta || undefined,
-      };
     } else if (blockType === 'activity_call_kill') {
       content = {
         ...content,
@@ -505,22 +568,6 @@ export function ContentBlockEditor({
         initialScore: qfInitialScore,
         prospects: prospects.length ? prospects : [],
       };
-    } else if (blockType === 'activity_discovery_call_scanner') {
-      const transcript = dcTranscriptText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean);
-      const indices = dcSignalIndicesText
-        .split(',')
-        .map((s) => Number(s.trim()))
-        .filter((n) => Number.isFinite(n) && n >= 0);
-      content = {
-        ...content,
-        transcript,
-        signalSentenceIndices: indices,
-        instruction: dcInstruction || undefined,
-        callTitle: dcCallTitle || undefined,
-      };
     } else if (blockType === 'note_icp_verify') {
       const fields = icpFields
         .filter((f) => f.label.trim() || f.placeholder.trim())
@@ -550,104 +597,94 @@ export function ContentBlockEditor({
     savedTimerRef.current = setTimeout(() => setSaved(false), 2200);
   };
 
+  const handleSaveJson = async (next: Record<string, unknown>) => {
+    await updateContentBlock(moduleId, block.id, { content: next });
+    setSaved(true);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setSaved(false), 2200);
+  };
+
 
   return (
-    <div className="space-y-4">
-      {hasFormSupport ? (
-        <div className="space-y-5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]/30 p-4">
+    <div>
+      {isLearnerPreviewOnlyBlock(blockType) ? (
+        <AdminLearnerStepPreview block={block} moduleId={moduleId} />
+      ) : hasFormSupport ? (
+        <div>
             {blockType === 'intro' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Title</Label>
-                  <input
-                    className={inputClass}
-                    value={introTitle}
-                    onChange={(e) => setIntroTitle(e.target.value)}
-                    placeholder="Module intro title"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Body</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={3}
-                    value={introBody}
-                    onChange={(e) => setIntroBody(e.target.value)}
-                    placeholder="Welcome copy (2–3 sentences)"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    What you&apos;ll do (one per line)
-                  </Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={3}
-                    value={introBullets.join('\n')}
-                    onChange={(e) =>
-                      setIntroBullets(
-                        e.target.value.split('\n').map((b) => b.trim())
-                      )
-                    }
-                    placeholder={'Bullet 1\nBullet 2\nBullet 3'}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+              <div className="space-y-8">
+                <HairlineField
+                  label="Title"
+                  value={introTitle}
+                  onChange={setIntroTitle}
+                  placeholder="Module intro title"
+                />
+                <HairlineField
+                  label="Body"
+                  value={introBody}
+                  onChange={setIntroBody}
+                  placeholder="Welcome copy (2–3 sentences)"
+                  multiline
+                  rows={3}
+                />
+                <BulletListEditor
+                  label="What you'll do"
+                  items={introBullets.length > 0 ? introBullets : ['']}
+                  onChange={setIntroBullets}
+                  placeholder="Bullet text"
+                />
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
-            {(blockType === 'read' || blockType === 'read_personality_types') && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Title</Label>
-                  <input
-                    className={inputClass}
-                    value={readTitle}
-                    onChange={(e) => setReadTitle(e.target.value)}
-                    placeholder={
-                      blockType === 'read_personality_types'
-                        ? 'Personality types read title'
-                        : 'Read screen title'
-                    }
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Body</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={6}
-                    value={readBody}
-                    onChange={(e) => setReadBody(e.target.value)}
-                    placeholder="Main body (saved as first paragraph block)"
-                  />
-                </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+            {isReadLikeBlockType(blockType) && (
+              <div className="space-y-6">
+                <HairlineField
+                  label="Title"
+                  value={readTitle}
+                  onChange={setReadTitle}
+                  placeholder="Lesson title"
+                />
+
+                {(usesMomentsEditor || readMoments.length > 0) ? (
+                  <>
+                    {readEyebrow.trim() || usesMomentsEditor ? (
+                      <HairlineField
+                        label="Section label"
+                        value={readEyebrow}
+                        onChange={setReadEyebrow}
+                        placeholder="Optional, e.g. Company DNA"
+                      />
+                    ) : null}
+                    <ReadMomentsEditor moments={readMoments} onChange={setReadMoments} />
+                  </>
+                ) : (usesCardsEditor || exampleCards.length > 0) ? (
+                  <ExampleCardsEditor cards={exampleCards} onChange={setExampleCards} />
+                ) : (
+                  <div className="space-y-3">
+                    <HairlineField
+                      label="Body"
+                      value={readBody}
+                      onChange={setReadBody}
+                      placeholder="Main reading content"
+                      multiline
+                      rows={8}
+                    />
+                    <button
+                      type="button"
+                      className="text-[13px] font-medium text-[color:var(--blue)] hover:underline"
+                      onClick={() =>
+                        setReadMoments([
+                          { kind: 'point', text: readBody.trim() || '' },
+                        ])
+                      }
+                    >
+                      Split into content blocks
+                    </button>
+                  </div>
+                )}
+
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1040,59 +1077,6 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'activity_prospect_newspaper' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Headlines (one per line)
-                  </Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={4}
-                    value={npHeadlinesText}
-                    onChange={(e) => setNpHeadlinesText(e.target.value)}
-                    placeholder="Headline 1&#10;Headline 2&#10;Headline 3"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={2}
-                    value={npInstruction}
-                    onChange={(e) => setNpInstruction(e.target.value)}
-                    placeholder="What should the learner do in this exercise?"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Account name and meta (optional)
-                  </Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <input
-                      className={inputClass}
-                      value={npAccountName}
-                      onChange={(e) => setNpAccountName(e.target.value)}
-                      placeholder="Account name"
-                    />
-                    <input
-                      className={inputClass}
-                      value={npAccountMeta}
-                      onChange={(e) => setNpAccountMeta(e.target.value)}
-                      placeholder="Account meta (e.g. ARR, region)"
-                    />
-                  </div>
-                </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
-              </div>
-            )}
-
             {blockType === 'activity_call_kill' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -1313,62 +1297,6 @@ export function ContentBlockEditor({
               </div>
             )}
 
-            {blockType === 'activity_discovery_call_scanner' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Transcript (one sentence per line)
-                  </Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={6}
-                    value={dcTranscriptText}
-                    onChange={(e) => setDcTranscriptText(e.target.value)}
-                    placeholder="Line 1&#10;Line 2&#10;Line 3"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>
-                      Signal sentence indices (comma-separated)
-                    </Label>
-                    <input
-                      className={inputClass}
-                      value={dcSignalIndicesText}
-                      onChange={(e) => setDcSignalIndicesText(e.target.value)}
-                      placeholder="e.g. 1, 3, 4"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Call title (optional)</Label>
-                    <input
-                      className={inputClass}
-                      value={dcCallTitle}
-                      onChange={(e) => setDcCallTitle(e.target.value)}
-                      placeholder="Discovery call with Acme"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Instruction (optional)</Label>
-                  <textarea
-                    className={textareaClass}
-                    rows={2}
-                    value={dcInstruction}
-                    onChange={(e) => setDcInstruction(e.target.value)}
-                    placeholder="Explain what signals the learner should highlight."
-                  />
-                </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
-              </div>
-            )}
-
             {blockType === 'note_icp_verify' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -1484,9 +1412,13 @@ export function ContentBlockEditor({
 
           </div>
       ) : (
-        <div className="rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/20 px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t3)]">
-          No editable fields for this step type. Use the <span className="font-medium text-[color:var(--t2)]">Hatch help</span> button to draft or update content.
-        </div>
+        <JsonContentEditor
+          blockId={block.id}
+          value={blockContent}
+          saving={saving}
+          saved={saved}
+          onSave={handleSaveJson}
+        />
       )}
     </div>
   );

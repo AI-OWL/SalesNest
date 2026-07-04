@@ -165,10 +165,14 @@ class Settings(BaseSettings):
     # Transactional email (Resend). If RESEND_API_KEY is unset, invite emails are only logged.
     RESEND_API_KEY: str = ""
     EMAIL_FROM: str = "SalesNest Team <noreply@resend.dev>"
+    # Internal org-admin provisioning (POST /api/internal/provision-org). Unset = route returns 503.
+    PROVISION_SERVICE_KEY: str = ""
     # CRM "Request integration" form — replace with your real SalesNest inbox before production
     INTEGRATION_REQUEST_TO_EMAIL: str = "SalesNest Team <jaya@aiowl.org>"
     # Post-call feedback / skip notifications (Resend)
     POST_CALL_NOTIFY_EMAIL: str = "info@salesnest.org"
+    # Team onboarding document submission alerts for internal ops
+    ONBOARDING_OPS_NOTIFY_EMAIL: str = "info@salesnest.org"
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

@@ -254,6 +254,114 @@ def send_invite_email(
         return str(e)
 
 
+# ── 1b. Org admin welcome (backend-provisioned workspace) ─────
+
+
+def _org_admin_welcome_email_html(
+    *,
+    org_name: str,
+    admin_email: str,
+    temporary_password: str,
+    login_url: str,
+    app_label: str,
+    recipient_name: str,
+) -> str:
+    safe_org = _html_escape(org_name or "your workspace")
+    safe_name = _html_escape(recipient_name or "there")
+    login_info = _info_box(
+        [
+            ("Your email", admin_email),
+            ("Temporary password", temporary_password),
+        ],
+        raw_values={"Temporary password"},
+    )
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        Welcome to { _html_escape(app_label) }!
+      </h1>
+      <p style="margin:0 0 16px;font-size:15px;color:#6b7280;">
+        Hi {safe_name} — your workspace for <strong style="color:#111827;">{safe_org}</strong>
+        is ready to set up.
+      </p>
+      <p style="margin:0 0 20px;font-size:15px;color:#6b7280;">
+        Sign in with the credentials below. You&apos;ll choose a new password on first login,
+        then walk through team onboarding to upload company documents and configure your workspace.
+      </p>
+
+      <div style="margin-bottom:20px;">
+        {login_info}
+      </div>
+
+      <p style="font-size:13px;color:#6b7280;margin:0 0 20px;">
+        This is a temporary password. After signing in, you&apos;ll be asked to choose a new
+        password before continuing.
+      </p>
+
+      <div style="margin-bottom:8px;">
+        {_btn("Sign in to SalesNest →", login_url)}
+      </div>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_org_admin_welcome_email(
+    *,
+    to_email: str,
+    org_name: str,
+    temporary_password: str,
+    recipient_name: str = "",
+) -> Optional[str]:
+    """
+    Welcome email for backend-provisioned org admins (temp password + login link).
+    Returns None on success, error string on failure.
+    """
+    if not _resend_configured():
+        logger.warning(
+            "Org admin welcome email NOT sent (RESEND_API_KEY unset): to=%s org=%s",
+            to_email,
+            org_name,
+        )
+        return None
+
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email for org admin welcome email"
+    if not (temporary_password or "").strip():
+        return "Temporary password is required for org admin welcome email"
+
+    app_label = _public_app_label()
+    login_url = (
+        f"{(settings.FRONTEND_URL or '').rstrip('/')}/auth/login"
+        f"?redirect={quote('/onboarding/team', safe='')}"
+    )
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _org_admin_welcome_email_html(
+            org_name=org_name,
+            admin_email=to_addr,
+            temporary_password=temporary_password.strip(),
+            login_url=login_url,
+            app_label=app_label,
+            recipient_name=recipient_name,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"Welcome to {app_label} — your workspace is ready",
+                "html": html,
+            }
+        )
+        logger.info("Org admin welcome email sent to %s (org=%s)", to_addr, org_name)
+        return None
+    except Exception as e:
+        logger.exception("Failed to send org admin welcome email to %s: %s", to_addr, e)
+        return str(e)
+
+
 # ── 2. Welcome email (on invite acceptance) ───────────────────
 
 
@@ -645,7 +753,363 @@ def send_post_call_notify_email(
         return str(e)
 
 
-# ── 6. Streak at-risk email ───────────────────────────────────
+# ── 6. Onboarding gap-result emails (steps 8a / 8b) ───────────
+
+
+def _onboarding_workspace_ready_html(
+    *,
+    recipient_name: str,
+    organization_name: str,
+    review_url: str,
+    app_label: str,
+) -> str:
+    safe_name = _html_escape(recipient_name or "there")
+    safe_org = _html_escape(organization_name or "your workspace")
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        Your workspace is ready
+      </h1>
+      <p style="margin:0 0 24px;font-size:15px;color:#6b7280;line-height:1.6;">
+        Hi {safe_name}, we finished processing your documents for
+        <strong style="color:#111827;">{safe_org}</strong> on
+        <strong style="color:#111827;">{_html_escape(app_label)}</strong>.
+        Review what we extracted and confirm everything looks right before you dive in.
+      </p>
+      <div style="margin-bottom:16px;">
+        {_btn("Review your workspace →", review_url)}
+      </div>
+      <p style="font-size:12px;color:#9ca3af;word-break:break-all;">
+        Or copy this link: {_html_escape(review_url)}
+      </p>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_onboarding_workspace_ready_email(
+    *,
+    to_email: str,
+    recipient_name: str,
+    organization_name: str,
+    review_url: str,
+) -> Optional[str]:
+    """Step 8a — all sections complete."""
+    if not _resend_configured():
+        logger.info(
+            "Onboarding workspace ready email (not sent - RESEND_API_KEY unset): to=%s org=%s",
+            to_email,
+            organization_name,
+        )
+        return None
+
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email for workspace ready email"
+
+    app_label = _public_app_label()
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _onboarding_workspace_ready_html(
+            recipient_name=recipient_name,
+            organization_name=organization_name,
+            review_url=review_url,
+            app_label=app_label,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"Your {organization_name or 'workspace'} is ready to review",
+                "html": html,
+            }
+        )
+        logger.info("Onboarding workspace ready email sent to %s", to_addr)
+        return None
+    except Exception as e:
+        logger.exception("Failed onboarding workspace ready email to %s: %s", to_addr, e)
+        return str(e)
+
+
+def _onboarding_gaps_found_html(
+    *,
+    recipient_name: str,
+    organization_name: str,
+    resume_url: str,
+    gap_sections: List[dict],
+    app_label: str,
+    include_support_line: bool = False,
+) -> str:
+    safe_name = _html_escape(recipient_name or "there")
+    safe_org = _html_escape(organization_name or "your workspace")
+
+    section_labels = [
+        _html_escape(str(section.get("label") or "Section")) for section in gap_sections
+    ]
+    if section_labels:
+        if len(section_labels) == 1:
+            sections_phrase = f'<strong style="color:#111827;">{section_labels[0]}</strong>'
+        elif len(section_labels) == 2:
+            sections_phrase = (
+                f'<strong style="color:#111827;">{section_labels[0]}</strong>'
+                f' and <strong style="color:#111827;">{section_labels[1]}</strong>'
+            )
+        else:
+            joined = ", ".join(
+                f'<strong style="color:#111827;">{label}</strong>' for label in section_labels[:-1]
+            )
+            sections_phrase = (
+                f'{joined}, and <strong style="color:#111827;">{section_labels[-1]}</strong>'
+            )
+    else:
+        sections_phrase = "one or more sections"
+
+    support_html = (
+        '<p style="margin:0 0 16px;font-size:14px;color:#6b7280;line-height:1.6;">'
+        "Having trouble? Reply to this email and we&apos;ll help you get set up."
+        "</p>"
+        if include_support_line
+        else ""
+    )
+
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        Uploads still needed
+      </h1>
+      <p style="margin:0 0 20px;font-size:15px;color:#6b7280;line-height:1.6;">
+        Hi {safe_name}, we couldn&apos;t find documents for the following sections for
+        <strong style="color:#111827;">{safe_org}</strong>:
+        {sections_phrase}.
+      </p>
+      <p style="margin:0 0 24px;font-size:15px;color:#6b7280;line-height:1.6;">
+        Please log back in and upload at least one document for each missing section so we can
+        finish setting up your workspace.
+      </p>
+      <div style="margin-bottom:16px;">
+        {_btn("Upload missing documents →", resume_url)}
+      </div>
+      {support_html}
+      <p style="font-size:12px;color:#9ca3af;word-break:break-all;">
+        Or copy this link: {_html_escape(resume_url)}
+      </p>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_onboarding_gaps_found_email(
+    *,
+    to_email: str,
+    recipient_name: str,
+    organization_name: str,
+    resume_url: str,
+    gap_sections: List[dict],
+    include_support_line: bool = False,
+) -> Optional[str]:
+    """Step 8b — one or more upload sections incomplete."""
+    if not _resend_configured():
+        logger.info(
+            "Onboarding gaps email (not sent - RESEND_API_KEY unset): to=%s org=%s gaps=%s",
+            to_email,
+            organization_name,
+            len(gap_sections),
+        )
+        return None
+
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email for gaps email"
+
+    app_label = _public_app_label()
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _onboarding_gaps_found_html(
+            recipient_name=recipient_name,
+            organization_name=organization_name,
+            resume_url=resume_url,
+            gap_sections=gap_sections,
+            app_label=app_label,
+            include_support_line=include_support_line,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"Upload needed: {organization_name or 'workspace'} setup",
+                "html": html,
+            }
+        )
+        logger.info("Onboarding gaps email sent to %s", to_addr)
+        return None
+    except Exception as e:
+        logger.exception("Failed onboarding gaps email to %s: %s", to_addr, e)
+        return str(e)
+
+
+# ── 7. Onboarding submission ops notify ───────────────────────
+
+
+def _ops_notify_recipient() -> str:
+    addr = (settings.ONBOARDING_OPS_NOTIFY_EMAIL or settings.POST_CALL_NOTIFY_EMAIL or "").strip()
+    return _normalize_email_address(addr)
+
+
+def _onboarding_submission_ops_html(
+    *,
+    organization_id: str,
+    organization_name: str,
+    admin_email: str,
+    admin_name: str,
+    rag_session_id: Optional[str],
+    upload_sections: list[tuple[str, str]],
+    qa_rows: list[dict[str, str]],
+) -> str:
+    app_label = _public_app_label()
+    summary_rows = [
+        ("Organization", organization_name or "—"),
+        ("Org ID", organization_id),
+        ("Submitted by", admin_name or "—"),
+        ("Admin email", admin_email or "—"),
+    ]
+    if rag_session_id:
+        summary_rows.append(("RAG session", rag_session_id))
+
+    upload_html = ""
+    if upload_sections:
+        upload_html = (
+            '<h2 style="margin:28px 0 12px;font-size:16px;font-weight:700;color:#111827;">'
+            "Document uploads</h2>" + _info_box(upload_sections)
+        )
+
+    qa_html = ""
+    if qa_rows:
+        current_group = None
+        blocks: list[str] = []
+        for row in qa_rows:
+            group = row.get("group") or "Other"
+            if group != current_group:
+                if current_group is not None:
+                    blocks.append("</table>")
+                current_group = group
+                blocks.append(
+                    f'<p style="margin:20px 0 8px;font-size:13px;font-weight:700;color:#374151;'
+                    f'text-transform:uppercase;letter-spacing:0.05em;">{_html_escape(group)}</p>'
+                    f'<table style="width:100%;border-collapse:collapse;font-size:13px;'
+                    f'border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">'
+                )
+            answer = row.get("answer") or "—"
+            status = row.get("status") or "—"
+            confidence = row.get("confidence") or ""
+            meta = status if not confidence else f"{status} · {confidence} confidence"
+            blocks.append(
+                "<tr>"
+                f'<td style="padding:12px 14px;border-top:1px solid #e5e7eb;width:34%;vertical-align:top;'
+                f'font-weight:600;color:#374151;">{_html_escape(row.get("question") or "Question")}</td>'
+                f'<td style="padding:12px 14px;border-top:1px solid #e5e7eb;color:#111827;'
+                f'white-space:pre-wrap;line-height:1.55;">{_html_escape(answer)}</td>'
+                f'<td style="padding:12px 14px;border-top:1px solid #e5e7eb;width:22%;vertical-align:top;'
+                f'color:#6b7280;font-size:12px;">{_html_escape(meta)}</td>'
+                "</tr>"
+            )
+        if current_group is not None:
+            blocks.append("</table>")
+        qa_html = (
+            '<h2 style="margin:28px 0 12px;font-size:16px;font-weight:700;color:#111827;">'
+            "Autofill questions & answers</h2>" + "".join(blocks)
+        )
+    elif not upload_sections:
+        qa_html = (
+            '<p style="margin:20px 0 0;font-size:14px;color:#6b7280;">'
+            "No autofill map was available for this submission."
+            "</p>"
+        )
+
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        New onboarding submission
+      </h1>
+      <p style="margin:0 0 20px;font-size:15px;color:#6b7280;line-height:1.6;">
+        <strong style="color:#111827;">{_html_escape(organization_name or "A workspace")}</strong>
+        submitted team onboarding documents and completed setup.
+      </p>
+      {_info_box(summary_rows)}
+      {upload_html}
+      {qa_html}
+      <p style="font-size:12px;color:#9ca3af;margin-top:24px;">
+        Review this client in the admin dashboard Clients tab.
+      </p>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_onboarding_submission_ops_email(
+    *,
+    organization_id: str,
+    organization_name: str,
+    admin_email: str,
+    admin_name: str,
+    rag_session_id: Optional[str],
+    upload_sections: list[tuple[str, str]],
+    qa_rows: list[dict[str, str]],
+) -> Optional[str]:
+    """Notify internal ops that a client submitted onboarding documents."""
+    to_addr = _ops_notify_recipient()
+    if not to_addr:
+        logger.info(
+            "Onboarding ops email skipped — ONBOARDING_OPS_NOTIFY_EMAIL unset org=%s",
+            organization_id,
+        )
+        return None
+
+    if not _resend_configured():
+        logger.info(
+            "Onboarding ops email (not sent - RESEND_API_KEY unset): to=%s org=%s admin=%s qa=%s",
+            to_addr,
+            organization_name,
+            admin_email,
+            len(qa_rows),
+        )
+        return None
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _onboarding_submission_ops_html(
+            organization_id=organization_id,
+            organization_name=organization_name,
+            admin_email=admin_email,
+            admin_name=admin_name,
+            rag_session_id=rag_session_id,
+            upload_sections=upload_sections,
+            qa_rows=qa_rows,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"[Ops] Onboarding submitted — {organization_name or 'New client'}",
+                "html": html,
+            }
+        )
+        logger.info(
+            "Onboarding ops submission email sent to %s for org=%s",
+            to_addr,
+            organization_id,
+        )
+        return None
+    except Exception as e:
+        logger.exception(
+            "Failed onboarding ops submission email to %s org=%s: %s",
+            to_addr,
+            organization_id,
+            e,
+        )
+        return str(e)
+
+
+# ── 8. Streak at-risk email ───────────────────────────────────
 
 
 def _streak_at_risk_email_html(*, streak_days: int, practice_url: str) -> str:

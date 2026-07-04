@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Mic, MicOff, PhoneOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ArenaCallScreen } from "../screenFlowTypes";
+import { ArenaCallEnded } from "./ArenaCallEnded";
 
 export interface ArenaCallProps {
   screen: ArenaCallScreen;
@@ -178,18 +179,17 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
           `,
         }}
       />
-      {callEnded && (
-        <motion.div
-          className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-background/95"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2 }}
-        >
-          <PhoneOff className="w-14 h-14 text-muted-foreground mb-4" />
-          <p className="text-xl font-semibold text-foreground">Call ended</p>
-          <p className="text-sm text-muted-foreground mt-1">Click continue to talk to your mentor...</p>
-        </motion.div>
-      )}
+      <AnimatePresence>
+        {callEnded && (
+          <ArenaCallEnded
+            prospectName={name}
+            prospectSubtitle={subtitle || undefined}
+            stageLabel={stageTitle}
+            durationSeconds={elapsed}
+            phase="mentor"
+          />
+        )}
+      </AnimatePresence>
 
       {/* ── CENTRAL HUB ── */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-4 relative z-10">

@@ -5,6 +5,7 @@ import '@/styles/sn-tokens-v3.css'
 import './globals.css'
 import { Providers } from '@/providers/Providers'
 import { cn } from '@/lib/utils'
+import { BRAND_ASSETS } from '@/lib/branding/brandAssets'
 import { SALESNEST_THEME_INIT_SCRIPT } from '@/lib/theme/salesnestThemeStorageKey'
 
 const inter = Inter({
@@ -46,9 +47,12 @@ export const metadata: Metadata = {
   title: 'SalesNest',
   description: 'Hatch-powered sales training platform',
   icons: {
-    icon: '/SalesNestlogo.svg',
-    shortcut: '/SalesNestlogo.svg',
-    apple: '/SalesNestlogo.svg',
+    icon: [
+      { url: BRAND_ASSETS.favicon32, sizes: '32x32', type: 'image/png' },
+      { url: BRAND_ASSETS.favicon512, sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: BRAND_ASSETS.favicon32,
+    apple: BRAND_ASSETS.favicon512,
   },
 }
 
@@ -94,7 +98,10 @@ export default function RootLayout({
         <link rel="preconnect" href="https://prod.spline.design" />
         <link rel="dns-prefetch" href="https://prod.spline.design" />
       </head>
-      <body className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}>
+      <body
+        className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}
+        suppressHydrationWarning
+      >
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script
             id="salesnest-canonical-host"
@@ -103,8 +110,8 @@ export default function RootLayout({
           />
         ) : null}
         <Providers>
-          <div className="sn-headings-consistent flex min-h-screen min-h-[100dvh] flex-col">
-            <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">{children}</div>
+          <div className="sn-headings-consistent flex h-[100dvh] min-h-0 flex-col overflow-hidden">
+            <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">{children}</div>
           </div>
         </Providers>
       </body>

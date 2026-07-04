@@ -24,6 +24,7 @@ import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader'
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
+import { buildOrgNewHireCourseTitle } from '@/lib/orgNewHireCourseTitle';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
@@ -184,6 +185,23 @@ export function WorkspaceDashboard({
   const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
   const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
+  const workspaceContextLine = useMemo(() => {
+    const parts: string[] = [];
+    const dnaPct = Math.min(100, Math.max(0, Math.round(dashboard.dna_overall_pct ?? 0)));
+    if (dnaPct > 0) parts.push(`Company DNA ${dnaPct}%`);
+    const courseTitle =
+      dashboard.course_summary?.title?.trim() ||
+      dashboard.new_hire_course_title?.trim() ||
+      buildOrgNewHireCourseTitle(dashboard.organization_name || 'client');
+    if (courseTitle) parts.push(courseTitle);
+    const modules = dashboard.course_summary?.module_count ?? 0;
+    const target = dashboard.new_hire_module_target ?? 13;
+    if (modules > 0 || courseTitle) {
+      parts.push(`${modules > 0 ? modules : target}/${target} training modules`);
+    }
+    return parts.length ? parts.join(' · ') : null;
+  }, [dashboard]);
+
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
       <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-7 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -193,6 +211,7 @@ export function WorkspaceDashboard({
           displayFirstName={displayFirstName}
           company={dashboard.organization_name}
           industryLine={industryLine}
+          contextLine={workspaceContextLine}
           dateRange={dateRange}
           onDateRangeChange={onDateRangeChange}
           showDateRange={showDateRange}

@@ -17,6 +17,8 @@ from sqlalchemy import text
 
 from app.core.database import get_db_session
 
+from .gap_check import evaluate_gap_report
+
 logger = logging.getLogger(__name__)
 
 
@@ -138,7 +140,7 @@ def list_documents(session_id: str) -> List[Dict[str, Any]]:
             db.execute(
                 text(
                     """
-                SELECT filename, source_type, num_pages, char_count, extraction_backend
+                SELECT id, filename, source_type, num_pages, char_count, extraction_backend, metadata
                 FROM onboarding_rag_documents WHERE session_id = :sid
                 ORDER BY created_at ASC
                 """
@@ -148,7 +150,30 @@ def list_documents(session_id: str) -> List[Dict[str, Any]]:
             .mappings()
             .all()
         )
-    return [dict(r) for r in rows]
+    out: List[Dict[str, Any]] = []
+    for r in rows:
+        row = dict(r)
+        meta = row.get("metadata")
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except ValueError:
+                meta = {}
+        if not isinstance(meta, dict):
+            meta = {}
+        section_id = meta.get("section_id")
+        out.append(
+            {
+                "id": str(row["id"]),
+                "filename": row["filename"],
+                "source_type": row["source_type"],
+                "num_pages": int(row.get("num_pages") or 0),
+                "char_count": int(row.get("char_count") or 0),
+                "extraction_backend": row.get("extraction_backend"),
+                "section_id": str(section_id) if section_id else None,
+            }
+        )
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -161,11 +186,41 @@ def upsert_autofill_map(
     status: str,
     fields: Dict[str, Any],
     generated: bool = False,
+    gap_report: Optional[Dict[str, Any]] = None,
 ) -> None:
+    gap_json = json.dumps(gap_report, default=str) if gap_report is not None else None
     with get_db_session() as db:
-        db.execute(
-            text(
+        if gap_report is not None:
+            db.execute(
+                text(
+                    """
+                INSERT INTO onboarding_rag_autofill_maps
+                    (session_id, job_id, status, fields, gap_report, generated_at, updated_at)
+                VALUES
+                    (:sid, :jid, :status, CAST(:fields AS jsonb), CAST(:gap_report AS jsonb),
+                     CASE WHEN :generated THEN NOW() ELSE NULL END, NOW())
+                ON CONFLICT (session_id) DO UPDATE SET
+                    job_id = EXCLUDED.job_id,
+                    status = EXCLUDED.status,
+                    fields = EXCLUDED.fields,
+                    gap_report = EXCLUDED.gap_report,
+                    generated_at = COALESCE(EXCLUDED.generated_at, onboarding_rag_autofill_maps.generated_at),
+                    updated_at = NOW()
                 """
+                ),
+                {
+                    "sid": session_id,
+                    "jid": job_id,
+                    "status": status,
+                    "fields": json.dumps(fields, default=str),
+                    "gap_report": gap_json,
+                    "generated": generated,
+                },
+            )
+        else:
+            db.execute(
+                text(
+                    """
                 INSERT INTO onboarding_rag_autofill_maps
                     (session_id, job_id, status, fields, generated_at, updated_at)
                 VALUES
@@ -178,15 +233,15 @@ def upsert_autofill_map(
                     generated_at = COALESCE(EXCLUDED.generated_at, onboarding_rag_autofill_maps.generated_at),
                     updated_at = NOW()
                 """
-            ),
-            {
-                "sid": session_id,
-                "jid": job_id,
-                "status": status,
-                "fields": json.dumps(fields, default=str),
-                "generated": generated,
-            },
-        )
+                ),
+                {
+                    "sid": session_id,
+                    "jid": job_id,
+                    "status": status,
+                    "fields": json.dumps(fields, default=str),
+                    "generated": generated,
+                },
+            )
 
 
 def merge_autofill_fields(session_id: str, new_fields: Dict[str, Any]) -> None:
@@ -195,8 +250,14 @@ def merge_autofill_fields(session_id: str, new_fields: Dict[str, Any]) -> None:
     fields = dict(existing.get("fields") or {}) if existing else {}
     fields.update(new_fields)
     job_id = existing.get("job_id") if existing else None
+    gap_report = evaluate_gap_report(session_id, job_id, fields)
     upsert_autofill_map(
-        session_id, job_id=job_id, status="completed", fields=fields, generated=True
+        session_id,
+        job_id=job_id,
+        status="completed",
+        fields=fields,
+        generated=True,
+        gap_report=gap_report,
     )
 
 
@@ -206,7 +267,8 @@ def get_autofill_map(session_id: str) -> Optional[Dict[str, Any]]:
             db.execute(
                 text(
                     """
-                SELECT session_id, job_id, status, fields, generated_at, updated_at
+                SELECT session_id, job_id, status, fields, gap_report,
+                       gap_email_sent, gap_email_notify, generated_at, updated_at
                 FROM onboarding_rag_autofill_maps WHERE session_id = :sid
                 """
                 ),
@@ -223,4 +285,87 @@ def get_autofill_map(session_id: str) -> Optional[Dict[str, Any]]:
             out["fields"] = json.loads(out["fields"])
         except ValueError:
             out["fields"] = {}
+    if isinstance(out.get("gap_report"), str):
+        try:
+            out["gap_report"] = json.loads(out["gap_report"])
+        except ValueError:
+            out["gap_report"] = None
+    if isinstance(out.get("gap_email_notify"), str):
+        try:
+            out["gap_email_notify"] = json.loads(out["gap_email_notify"])
+        except ValueError:
+            out["gap_email_notify"] = None
     return out
+
+
+def set_gap_email_notify(session_id: str, notify: Dict[str, Any]) -> None:
+    with get_db_session() as db:
+        db.execute(
+            text(
+                """
+                INSERT INTO onboarding_rag_autofill_maps
+                    (session_id, status, fields, gap_email_notify, updated_at)
+                VALUES
+                    (:sid, 'pending', '{}', CAST(:notify AS jsonb), NOW())
+                ON CONFLICT (session_id) DO UPDATE SET
+                    gap_email_notify = EXCLUDED.gap_email_notify,
+                    updated_at = NOW()
+                """
+            ),
+            {"sid": session_id, "notify": json.dumps(notify, default=str)},
+        )
+
+
+def mark_gap_email_sent(session_id: str, *, sent: bool = True) -> None:
+    with get_db_session() as db:
+        db.execute(
+            text(
+                """
+                UPDATE onboarding_rag_autofill_maps
+                SET gap_email_sent = :sent, updated_at = NOW()
+                WHERE session_id = :sid
+                """
+            ),
+            {"sid": session_id, "sent": bool(sent)},
+        )
+
+
+def reset_gap_email_delivery(session_id: str) -> None:
+    """Allow a fresh 8a/8b send after re-ingest (gap-resolution loop)."""
+    with get_db_session() as db:
+        db.execute(
+            text(
+                """
+                UPDATE onboarding_rag_autofill_maps
+                SET gap_email_sent = FALSE, updated_at = NOW()
+                WHERE session_id = :sid
+                """
+            ),
+            {"sid": session_id},
+        )
+
+
+def get_gap_8b_email_count(session_id: str) -> int:
+    row = get_autofill_map(session_id)
+    if not row:
+        return 0
+    notify = row.get("gap_email_notify")
+    if not isinstance(notify, dict):
+        return 0
+    try:
+        return max(0, int(notify.get("gap_8b_count") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def increment_gap_8b_email_count(session_id: str) -> int:
+    """Increment 8b (gaps found) send counter stored in gap_email_notify. Returns new count."""
+    row = get_autofill_map(session_id)
+    notify = dict(row.get("gap_email_notify") or {}) if row else {}
+    try:
+        current = max(0, int(notify.get("gap_8b_count") or 0))
+    except (TypeError, ValueError):
+        current = 0
+    notify["gap_8b_count"] = current + 1
+    set_gap_email_notify(session_id, notify)
+    return notify["gap_8b_count"]

@@ -3,6 +3,8 @@
 /**
  * Team workspace onboarding — Company identity → What you sell → CRM / doc enrichment.
  * Requires a signed-in non-anonymous user; anonymous users are sent to login with return URL.
+ *
+ * @deprecated Legacy multi-step flow — disabled. Use `SimplifiedTeamOnboardingFlow` at `/onboarding/team`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';

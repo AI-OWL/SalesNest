@@ -5,7 +5,7 @@ import {
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import type { TeamMember } from '@/features/settings/api';
 import type { AssignedRep } from '@/types/module';
-import { initialsFromLabel } from '@/app/(workspace)/analytics/skills/teamSkillsRepUtils';
+import { initialsFromLabel } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsRepUtils';
 
 export function isRepRole(role: string): boolean {
   return role === 'salesrep' || role === 'rep';
@@ -63,6 +63,7 @@ export function memberToSkillRep(member: TeamMember): SkillRadarRepSeries {
   return {
     name: member.full_name,
     initials: initialsFromLabel(member.full_name),
+    email: member.email,
     user_id: member.id,
     dimensions,
   };

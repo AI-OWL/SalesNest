@@ -35,6 +35,7 @@ from app.features.company_dna.schemas import (
 from app.models.company_dna import CompanyDna
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.organizations import Organization
+from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)
 
@@ -301,6 +302,50 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool | None = None) -> CompanyDnaW
     )
 
 
+def _profile_display_dna_pct(db, organization_id: UUID) -> int:
+    """Highest DNA % persisted during onboarding — keeps workspace aligned with setup."""
+    row = (
+        db.query(Profile)
+        .filter(Profile.organization_id == organization_id)
+        .order_by(Profile.updated_at.desc())
+        .first()
+    )
+    if not row or not isinstance(row.onboarding_data, dict):
+        return 0
+    od = row.onboarding_data
+    pct = 0
+    display_raw = od.get("display_dna_pct")
+    if isinstance(display_raw, (int, float)):
+        pct = max(pct, int(round(float(display_raw))))
+    gap = od.get("gap_report")
+    if isinstance(gap, dict):
+        gap_raw = gap.get("dna_pct")
+        if isinstance(gap_raw, (int, float)):
+            pct = max(pct, int(round(float(gap_raw))))
+        elif gap.get("overall") == "complete":
+            pct = max(pct, 80)
+    return min(100, max(0, pct))
+
+
+def _wire_with_profile_display_dna(
+    wire: CompanyDnaWire, db, organization_id: UUID
+) -> CompanyDnaWire:
+    from .org_display_name import resolve_organization_display_name
+
+    display_pct = _profile_display_dna_pct(db, organization_id)
+    updates: dict = {}
+    if display_pct > wire.health_scores.overall:
+        updates["health_scores"] = wire.health_scores.model_copy(update={"overall": display_pct})
+
+    canonical_name = resolve_organization_display_name(db, organization_id)
+    if canonical_name and canonical_name != (wire.company_name or "").strip():
+        updates["company_name"] = canonical_name
+
+    if not updates:
+        return wire
+    return wire.model_copy(update=updates)
+
+
 class CompanyDnaSalesnestService:
     """Workspace-scoped DNA (organization_id)."""
 
@@ -333,7 +378,7 @@ class CompanyDnaSalesnestService:
                     row.updated_at = _utcnow()
                     db.flush()
                     apply_admin_brief_if_needed(db, row, allow_llm=False)
-                return _dna_to_wire(row)
+                return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
             org = db.query(Organization).filter(Organization.id == organization_id).first()
             if not org:
@@ -356,7 +401,7 @@ class CompanyDnaSalesnestService:
             row.health_scores = recalculate_health_scores(row)
             db.flush()
             apply_admin_brief_if_needed(db, row, allow_llm=False)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def patch(self, organization_id: UUID, patch: CompanyDnaPatch) -> CompanyDnaWire:
         data = patch.model_dump(exclude_none=True)
@@ -394,12 +439,26 @@ class CompanyDnaSalesnestService:
             if "call_recordings_summary" in data:
                 row.call_summary = data["call_recordings_summary"]
 
+            if "onboarding_blocks" in data and isinstance(data["onboarding_blocks"], dict):
+                insights: dict = dict(row.ai_insights) if isinstance(row.ai_insights, dict) else {}
+                blocks: dict = dict(insights.get("team_onboarding_blocks") or {})
+                for block_key, block_data in data["onboarding_blocks"].items():
+                    if not isinstance(block_data, dict):
+                        continue
+                    existing = dict(blocks.get(block_key) or {})
+                    for field_key, field_val in block_data.items():
+                        if field_val is not None and str(field_val).strip():
+                            existing[str(field_key)] = str(field_val).strip()[:8000]
+                    blocks[str(block_key)] = existing
+                insights["team_onboarding_blocks"] = blocks
+                row.ai_insights = insights
+
             row.updated_at = _utcnow()
             row.health_scores = recalculate_health_scores(row)
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def _insert_default_row(self, db, organization_id: UUID) -> CompanyDna:
         row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()

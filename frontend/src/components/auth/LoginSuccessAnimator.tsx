@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Flame, Zap, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 
 type Phase = 'welcome' | 'xp' | 'streak' | 'done';
 
@@ -70,8 +71,8 @@ function WelcomeOverlay({ firstName, visible }: { firstName: string; visible: bo
         )}
       >
         {/* Logo mark */}
-        <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center shadow-[0_0_32px_rgba(220,38,38,0.35)]">
-          <span className="text-primary-foreground font-black text-2xl">S</span>
+        <div className="w-24 h-24 rounded-2xl bg-primary/10 flex items-center justify-center shadow-[0_0_32px_rgba(220,38,38,0.35)] p-4">
+          <SalesNestLogo variant="mark" className="h-full w-full" priority />
         </div>
         <div className="text-center space-y-1">
           <h1 className="text-3xl font-black text-foreground">

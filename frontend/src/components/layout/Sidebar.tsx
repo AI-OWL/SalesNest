@@ -2,16 +2,12 @@
 
 import { useState, useEffect, useMemo, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Bell,
-  Briefcase,
   ChevronLeft,
   ChevronRight,
-  LogOut,
+  Dna,
   Menu,
-  Settings,
   Users,
   Phone,
   X,
@@ -19,7 +15,6 @@ import {
   BookOpen,
   History,
   Plus,
-  Sparkles,
   Trophy,
   Plug,
 } from 'lucide-react';
@@ -47,21 +42,14 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
+import { getTrainingDashboard } from '@/features/training/api';
+import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
-import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
+import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
-
-function LogoMarkSvg() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-      <rect x="1" y="1" width="5" height="5" fill="white" />
-      <rect x="8" y="1" width="5" height="5" fill="white" fillOpacity="0.45" />
-      <rect x="1" y="8" width="5" height="5" fill="white" fillOpacity="0.45" />
-      <rect x="8" y="8" width="5" height="5" fill="white" fillOpacity="0.2" />
-    </svg>
-  );
-}
 
 function IconWorkspaceGrid({ className }: { className?: string }) {
   return (
@@ -188,7 +176,7 @@ function SidebarNavLink({
 export function Sidebar() {
   const pathname = usePathname();
   const queryClient = useQueryClient();
-  const { user, profile, signOut } = useAuthStore();
+  const { user, profile } = useAuthStore();
   const role = useAuthRole();
   useGamificationStore();
   const [collapsed, setCollapsed] = useState(() => {
@@ -232,11 +220,13 @@ export function Sidebar() {
   }, [mobileOpen, isMobile]);
 
   useEffect(() => {
-    if (!isMobile || !mobileOpen) return;
-    const prev = document.body.style.overflow;
+    if (!isMobile || !mobileOpen) {
+      if (!isMobile) document.body.style.removeProperty('overflow');
+      return;
+    }
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.removeProperty('overflow');
     };
   }, [isMobile, mobileOpen]);
 
@@ -260,8 +250,6 @@ export function Sidebar() {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join('') || 'SN';
-
-  const router = useRouter();
 
   const companyDna = useHatchAdminStore((s) => s.companyDna);
   const [libraryCourseCount, setLibraryCourseCount] = useState(0);
@@ -349,6 +337,20 @@ export function Sidebar() {
 
   const navPrefetchForHref = useCallback(
     (href: string) => {
+      if (href === '/home' || href === '/home/programs') {
+        if (user?.id) {
+          void prefetchRepHomeCourseData(queryClient, user.id).catch(() => {});
+        }
+        return;
+      }
+      if (href === '/training' && user?.id) {
+        void queryClient.prefetchQuery({
+          queryKey: trainingDashboardQueryKey(user.id),
+          queryFn: ({ signal }) => getTrainingDashboard(signal),
+          staleTime: TRAINING_DASHBOARD_STALE_MS,
+        });
+        return;
+      }
       if (href === '/library' || href === '/library/create') {
         prefetchLibraryNav();
         return;
@@ -365,7 +367,7 @@ export function Sidebar() {
         prefetchCompanyDnaNav(queryClient);
       }
     },
-    [queryClient],
+    [queryClient, user?.id],
   );
 
   const primaryMenu = useMemo(() => {
@@ -393,7 +395,7 @@ export function Sidebar() {
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Team', href: '/team', icon: Users },
       ...(role === 'admin'
-        ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
+        ? [{ label: 'Company DNA', href: '/companydna', icon: Dna }]
         : []),
       {
         label: 'Library',
@@ -402,13 +404,10 @@ export function Sidebar() {
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
+      { label: 'Integrations', href: '/settings/integrations', icon: Plug },
     )
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
-
-  /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
-  const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);
 
   const desktopWidth = effectiveCollapsed ? 52 : 240;
 
@@ -481,15 +480,11 @@ export function Sidebar() {
             <Link
               href={brandHomeHref}
               onClick={closeMobileMenu}
-              className="sn-sidebar__logo-mark"
+              className="sn-sidebar__logo-full min-w-0 flex-1"
               aria-label="SalesNest home"
             >
-              <LogoMarkSvg />
+              <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
             </Link>
-            <span className="hide-on-collapse sn-sidebar__brand-wordmark">
-              <span className="sn-sidebar__brand-sales">Sales</span>
-              <span className="sn-sidebar__brand-nest">Nest</span>
-            </span>
             <button
               type="button"
               onClick={closeMobileMenu}
@@ -504,15 +499,15 @@ export function Sidebar() {
             <Link
               href={brandHomeHref}
               onClick={closeMobileMenu}
-              className="sn-sidebar__logo-mark"
+              className={effectiveCollapsed ? 'sn-sidebar__logo-mark' : 'sn-sidebar__logo-full min-w-0'}
               aria-label="SalesNest home"
             >
-              <LogoMarkSvg />
+              {effectiveCollapsed ? (
+                <SalesNestLogo variant="mark" className="h-8 w-8" />
+              ) : (
+                <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
+              )}
             </Link>
-            <span className="hide-on-collapse sn-sidebar__brand-wordmark min-w-0">
-              <span className="sn-sidebar__brand-sales">Sales</span>
-              <span className="sn-sidebar__brand-nest">Nest</span>
-            </span>
             <button
               type="button"
               className="sn-sidebar__collapse-btn md:flex hidden"
@@ -581,32 +576,12 @@ export function Sidebar() {
             </>
           ) : null}
 
-          {accountMenu.map((item) => (
-            <SidebarNavLink
-              key={item.href}
-              href={item.href}
-              label={item.label}
-              icon={item.icon}
-              active={isActiveHref(item.href)}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-            />
-          ))}
         </nav>
 
-        <div className="sn-sidebar__utility-section">
-          <div className="sn-sidebar__divider" />
-          <div className="px-[7px] pb-1">
-            <SidebarNavLink
-              href="/notifications"
-              label="Notifications"
-              icon={Bell}
-              active={isActiveHref('/notifications')}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-              tourId="nav-notifications"
-            />
-            {role === 'salesrep' ? (
+        {role === 'salesrep' ? (
+          <div className="sn-sidebar__utility-section">
+            <div className="sn-sidebar__divider" />
+            <div className="px-[7px] pb-1">
               <SidebarNavLink
                 href={SALES_REP_CONNECTED_APPS_PATH}
                 label="Connected apps"
@@ -615,64 +590,21 @@ export function Sidebar() {
                 collapsed={effectiveCollapsed}
                 onNavigate={isMobile ? closeMobileMenu : undefined}
               />
-            ) : null}
-            <SidebarNavLink
-              href="/settings"
-              label="Settings"
-              icon={Settings}
-              active={isActiveHref('/settings')}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-              tourId="nav-settings"
-            />
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div className="sn-sidebar__user-footer">
-          <button
-            type="button"
-            className={cn(
-              'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border-0 bg-transparent p-0 text-left',
-              'cursor-pointer transition-opacity hover:opacity-80 sn-focus-ring',
-            )}
-            aria-label={`Open ${displayName}'s profile`}
-            title="Profile"
-            onClick={() => router.push('/profile')}
-          >
-            {showAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element -- auth provider URL
-              <img
-                src={avatarUrl}
-                alt=""
-                className="size-6 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
-                width={24}
-                height={24}
-                onError={() => setAvatarError(true)}
-              />
-            ) : (
-              <div className="sn-sidebar__avatar" aria-hidden>
-                {initials}
-              </div>
-            )}
-            <div className="sn-sidebar__user-text hide-on-collapse">
-              <p className="sn-sidebar__user-name">{displayName}</p>
-              <p className="sn-sidebar__user-role">
-                {role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
-              </p>
-            </div>
-          </button>
-          <div className="sn-sidebar__footer-actions">
-            <SidebarThemeToggle collapsed={effectiveCollapsed} />
-            <button
-              type="button"
-              className="sn-sidebar__logout-btn sn-focus-ring"
-              aria-label="Log out"
-              title="Log out"
-              onClick={() => void signOut('/auth/login')}
-            >
-              <LogOut className="sn-sidebar__logout-icon" strokeWidth={2} aria-hidden />
-            </button>
-          </div>
+          <SidebarProfileMenu
+            displayName={displayName}
+            roleLabel={role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
+            initials={initials}
+            avatarUrl={avatarUrl}
+            showAvatar={showAvatar}
+            collapsed={effectiveCollapsed}
+            isAdmin={role === 'admin'}
+            onAvatarError={() => setAvatarError(true)}
+          />
         </div>
       </aside>
 

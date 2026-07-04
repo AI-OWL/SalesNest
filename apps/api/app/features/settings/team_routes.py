@@ -10,16 +10,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.features.auth import AuthContext, UserRole, get_auth_context, require_minimum_role_ctx
 from app.features.invitations.service import (
     normalize_invite_role,
     sync_pending_invites_for_joined_members,
 )
+from app.features.settings.profile_email import resolve_profile_email
 from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)
@@ -48,24 +47,6 @@ class UpdateMemberRoleBody(BaseModel):
 def _display_role(role: Optional[str]) -> str:
     normalized = normalize_invite_role(role)
     return "rep" if normalized == "salesrep" else normalized
-
-
-def _resolve_profile_email(db: Session, profile: Profile) -> str:
-    email = (profile.email or "").strip()
-    if email:
-        return email
-    if settings.DB_MODE != "supabase":
-        return ""
-    try:
-        row = db.execute(
-            text("SELECT email FROM auth.users WHERE id = CAST(:uid AS uuid) LIMIT 1"),
-            {"uid": str(profile.id)},
-        ).fetchone()
-        if row and row[0]:
-            return str(row[0]).strip()
-    except Exception as exc:
-        logger.debug("auth.users email lookup failed for %s: %s", profile.id, exc)
-    return ""
 
 
 def _member_status(profile: Profile) -> str:
@@ -119,7 +100,7 @@ async def list_team_members(
 
     members: list[TeamMemberResponse] = []
     for profile in profiles:
-        email = _resolve_profile_email(db, profile)
+        email = resolve_profile_email(db, profile)
         members.append(_serialize_member(profile, email, auth.user_id))
 
     return TeamMembersListResponse(members=members)
@@ -151,7 +132,7 @@ async def update_team_member_role(
     db.commit()
     db.refresh(target)
 
-    email = _resolve_profile_email(db, target)
+    email = resolve_profile_email(db, target)
     return _serialize_member(target, email, auth.user_id)
 
 

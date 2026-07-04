@@ -337,7 +337,8 @@ async def voice_agent_websocket(
 
     _sil_ms = int(voice_settings.TRAINING_COMPAT_VAD_SILENCE_MS)
     if getattr(voice_settings, "FAST_TURN_MODE", True):
-        _sil_ms = max(int(voice_settings.FAST_TURN_VAD_SILENCE_MS_FLOOR), _sil_ms - 80)
+        # Keep fast mode responsive, but avoid sub-300ms turn cuts that interrupt reps mid-thought.
+        _sil_ms = max(int(voice_settings.FAST_TURN_VAD_SILENCE_MS_FLOOR), _sil_ms - 40)
     _grace_ms = int(voice_settings.BARGE_IN_GRACE_MS)
     if getattr(voice_settings, "AGGRESSIVE_BARGE_IN", False):
         _grace_ms = max(260, _grace_ms - 220)
@@ -451,6 +452,11 @@ async def voice_agent_websocket(
                         if not _audio_pre.is_speech_energy(gated, _energy_floor):
                             if _audio_pre.is_speech_energy(pcm_b, _soft_bypass):
                                 chunk_for_vad = pcm_b
+                            # If speech is already active, keep forwarding low-energy frames so
+                            # VAD can count trailing silence and emit speech_end (otherwise turns
+                            # can hang indefinitely when the mic falls to near-zero after speech).
+                            elif bool(getattr(vad, "_is_speech", False)):
+                                chunk_for_vad = gated
                             else:
                                 continue
                         if should_drop_as_echo(session, pcm_16k):

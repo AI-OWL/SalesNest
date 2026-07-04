@@ -39,20 +39,31 @@ export function BulkDeleteCoursesModal({ courses, onClose, onConfirmed }: BulkDe
     const failures: string[] = []
 
     try {
-      for (const c of deletable) {
-        const id = c.id.trim()
-        if (!isValidHatchCourseId(id)) {
-          failures.push(`${c.title || 'Course'}: invalid course id`)
-          continue
-        }
+      const targets = deletable
+        .map((c) => ({ course: c, id: c.id.trim() }))
+        .filter(({ id }) => isValidHatchCourseId(id))
 
-        const res = await authFetch<{ message?: string }>(
-          `/api/hatch/courses/${encodeURIComponent(id)}`,
-          { method: 'DELETE' },
-        )
+      for (const course of deletable) {
+        const id = course.id.trim()
+        if (!isValidHatchCourseId(id)) {
+          failures.push(`${course.title || 'Course'}: invalid course id`)
+        }
+      }
+
+      const results = await Promise.all(
+        targets.map(async ({ course, id }) => {
+          const res = await authFetch<{ message?: string }>(
+            `/api/hatch/courses/${encodeURIComponent(id)}`,
+            { method: 'DELETE' },
+          )
+          return { course, id, res }
+        }),
+      )
+
+      for (const { course, id, res } of results) {
         if (res.error) {
           failures.push(
-            `${c.title || 'Course'}: ${friendlyHatchCourseDeleteError(res.error, res.status)}`,
+            `${course.title || 'Course'}: ${friendlyHatchCourseDeleteError(res.error, res.status)}`,
           )
           continue
         }

@@ -12,7 +12,7 @@ import {
   PauseCircle,
   Phone,
   Radio,
-  Shirt,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -36,18 +36,16 @@ const CONTENT_TYPE_CONFIG: Record<
   quiz: { label: 'Quiz', icon: HelpCircle, variant: 'accent' },
   activity_so_what: { label: 'So What', icon: HelpCircle, variant: 'accent' },
   activity_pitch_judge: { label: 'Pitch Judge', icon: HelpCircle, variant: 'accent' },
-  activity_prospect_newspaper: { label: 'Prospect News', icon: BookOpen, variant: 'secondary' },
   activity_signal_decoder: { label: 'Signal Decoder', icon: HelpCircle, variant: 'accent' },
   activity_call_kill: { label: 'Call Kill', icon: Phone, variant: 'default' },
   activity_objection_autopsy: { label: 'Objection Autopsy', icon: BookOpen, variant: 'secondary' },
   activity_qualification_funnel: { label: 'Qual Funnel', icon: HelpCircle, variant: 'accent' },
   activity_linkedin_autopsy: { label: 'LinkedIn Autopsy', icon: BookOpen, variant: 'secondary' },
-  activity_discovery_call_scanner: { label: 'Call Scanner', icon: Phone, variant: 'default' },
   activity_personality_jukebox: { label: 'Personality Jukebox', icon: Radio, variant: 'accent' },
   activity_iceberg_dig: { label: 'Iceberg Dig', icon: Layers, variant: 'accent' },
   activity_push_or_pause: { label: 'Push or Pause', icon: PauseCircle, variant: 'accent' },
   activity_wire_tap: { label: 'Wire Tap', icon: AudioLines, variant: 'default' },
-  activity_dressing_room: { label: 'Dressing Room', icon: Shirt, variant: 'accent' },
+  activity_conversation_mix: { label: 'Conversation Mix', icon: SlidersHorizontal, variant: 'accent' },
   read_personality_types: { label: 'Read · Personalities', icon: BookOpen, variant: 'secondary' },
   note_icp_verify: { label: 'ICP checkpoint', icon: ClipboardCheck, variant: 'outline' },
   note_personality_adapt: { label: 'Personality pause', icon: ClipboardCheck, variant: 'outline' },

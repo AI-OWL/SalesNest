@@ -126,6 +126,10 @@ export interface CourseSummary {
 export interface EnhancedDashboardData extends DashboardData {
   team_stats: TeamStats;
   course_summary: CourseSummary;
+  dna_overall_pct?: number;
+  dna_industry?: string | null;
+  new_hire_module_target?: number;
+  new_hire_course_title?: string | null;
 }
 
 export interface ContentBlockPreview {
@@ -528,6 +532,16 @@ export type AnalyticsOverviewPayload = {
   score_distribution: { label: string; count: number }[];
   heatmap: HatchTeamHeatmapCell[];
   modules_published: number;
+  workspace_kpis?: {
+    enrolled: number;
+    enrolled_delta: number | null;
+    avg_completion: number;
+    avg_completion_delta: number | null;
+    sessions: number;
+    sessions_delta: number | null;
+    graduated: number;
+    graduated_delta: number | null;
+  } | null;
   range_days: number;
   start_date?: string | null;
   end_date?: string | null;

@@ -9,6 +9,8 @@ export type WorkspacePageHeaderProps = {
   displayFirstName: string;
   company: string;
   industryLine?: string | null;
+  /** Client context line — DNA %, new-hire course, module count. */
+  contextLine?: string | null;
   dateRange: AnalyticsDateRange;
   onDateRangeChange: (range: AnalyticsDateRange) => void;
   /** When false, hides the date range filter (e.g. all KPIs are zero). */
@@ -21,6 +23,7 @@ export function WorkspacePageHeader({
   displayFirstName,
   company,
   industryLine,
+  contextLine,
   dateRange,
   onDateRangeChange,
   showDateRange = true,
@@ -41,6 +44,9 @@ export function WorkspacePageHeader({
             </>
           ) : null}
         </p>
+        {contextLine?.trim() ? (
+          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t3)]">{contextLine.trim()}</p>
+        ) : null}
       </div>
       {showDateRange ? (
         <div className="flex shrink-0 items-center gap-2">

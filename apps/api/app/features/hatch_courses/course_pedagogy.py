@@ -29,7 +29,7 @@ def pick_module_activity(module_title: str) -> str:
     if any(k in t for k in ("objection", "pushback", "resistance")):
         return "activity_objection_autopsy"
     if any(k in t for k in ("discovery", "question", "qualif")):
-        return "activity_discovery_call_scanner"
+        return "activity_linkedin_autopsy"
     if any(k in t for k in ("pitch", "opening", "voicemail")):
         return "activity_pitch_judge"
     if any(k in t for k in ("icp", "persona", "rapport", "personality")):

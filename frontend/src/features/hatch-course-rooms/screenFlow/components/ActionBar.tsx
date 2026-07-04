@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -45,13 +45,10 @@ export function ActionBar({
         /* fixed only — do not add relative; it overrides fixed and breaks lesson layout vs hatch-lesson-main */
         "fixed bottom-0 left-0 right-0 z-[100] flex flex-wrap items-center justify-end gap-2 sm:gap-3",
         "min-h-[4.25rem] px-4 sm:px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]",
-        "border-t shadow-[0_-2px_12px_hsl(var(--foreground)/0.04)]",
+        "border-t border-[color:var(--line2)] bg-[color:var(--s3)]",
+        "shadow-[0_-2px_12px_hsl(var(--foreground)/0.04)]",
         "transition-colors duration-300",
-        showFail
-          ? "bg-[color:var(--s1)] border-[hsl(var(--destructive)/0.35)]"
-          : successFlash
-          ? "bg-[color:var(--s1)] border-[hsl(var(--success)/0.45)]"
-          : "bg-[color:var(--s1)] border-[color:var(--line2)]",
+        showFail && "border-[hsl(var(--destructive)/0.35)]",
         className
       )}
     >
@@ -66,10 +63,9 @@ export function ActionBar({
           initial={{ opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.2 }}
-          className="mr-auto inline-flex max-w-[min(100%,18rem)] items-center gap-1.5 truncate text-sm font-bold text-[hsl(var(--success))] sm:max-w-[45%]"
+          className="mr-auto max-w-[min(100%,18rem)] truncate text-sm font-bold text-[color:var(--blue)] sm:max-w-[45%]"
         >
-          <Sparkles className="h-4 w-4 shrink-0" />
-          Correct — Continue
+          Correct Continue
         </motion.span>
       )}
 
@@ -78,7 +74,7 @@ export function ActionBar({
           initial={{ opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.2 }}
-          className="mr-auto max-w-[min(100%,12rem)] truncate text-sm font-bold text-[hsl(var(--destructive))] sm:max-w-[40%]"
+          className="mr-auto max-w-[min(100%,12rem)] truncate text-sm font-bold text-[color:var(--blue)] sm:max-w-[40%]"
         >
           Wrong
         </motion.span>
@@ -111,14 +107,12 @@ export function ActionBar({
           "inline-flex items-center justify-center",
           "transition-all duration-150",
           continueDisabled
-            ? "bg-muted/80 text-muted-foreground cursor-not-allowed"
+            ? "cursor-not-allowed bg-[color:var(--s4)] text-[color:var(--t3)]"
             : showFail
             ? "bg-[hsl(var(--destructive))] text-[hsl(var(--destructive-foreground))] hover:opacity-90"
-            : successFlash
-            ? "bg-[hsl(var(--success))] text-[hsl(var(--success-foreground))] hover:brightness-95 shadow-[0_0_0_1px_hsl(var(--success)/0.32),0_8px_22px_hsl(var(--success)/0.28)]"
             : isCyan
-            ? "bg-hatchFlow-accent text-hatchFlow-foreground hover:bg-hatchFlow-accent/90"
-            : "bg-hatchFlow-accent text-hatchFlow-foreground hover:bg-hatchFlow-accent/90"
+            ? "bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)] shadow-[0_4px_14px_rgba(79,140,255,0.28)]"
+            : "bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)] shadow-[0_4px_14px_rgba(79,140,255,0.28)]"
         )}
       >
         {continueLabel} →

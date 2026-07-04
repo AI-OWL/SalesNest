@@ -12,7 +12,8 @@ const LEGACY_STEP: Record<string, number> = {
 export default function TeamLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const segment = pathname.split('/').pop() || '';
-  const unified = pathname === '/onboarding/team';
+  const unified =
+    pathname === '/onboarding/team' || (pathname.split('?')[0] ?? '') === '/onboarding/team/review';
   const step = LEGACY_STEP[segment] ?? 1;
 
   if (unified) {

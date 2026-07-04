@@ -107,6 +107,15 @@ class _PendingGeneration:
 
 _classifier = UtteranceClassifier()
 _COMPLETENESS = UtteranceCompletenessChecker()
+_COMPAT_GREETING_RE = re.compile(
+    r"^(?:hi|hello|hey|yo|hi there|hello there|hey there|good morning|good afternoon|good evening)[.!?]*$",
+    re.IGNORECASE,
+)
+
+
+def _is_short_compat_greeting(text: str) -> bool:
+    t = re.sub(r"\s+", " ", (text or "").strip())
+    return bool(_COMPAT_GREETING_RE.match(t))
 
 
 def _sentiment_to_score(label: str) -> float:
@@ -313,12 +322,44 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
                     transcript_preview=(pending.transcript or "")[:120],
                     gen_lock_wait_ms=session._pipeline_gen_lock_wait_ms,
                 )
-                await process_full_utterance(
-                    pending.transcript,
-                    session,
-                    topic_change=pending.topic_change,
-                    utterance_duration_sec=pending.utterance_duration_sec,
+                turn_timeout_sec = max(
+                    5.0,
+                    float(getattr(voice_settings, "VOICE_TURN_TIMEOUT_SEC", 24.0) or 24.0),
                 )
+                await asyncio.wait_for(
+                    process_full_utterance(
+                        pending.transcript,
+                        session,
+                        topic_change=pending.topic_change,
+                        utterance_duration_sec=pending.utterance_duration_sec,
+                    ),
+                    timeout=turn_timeout_sec,
+                )
+        except asyncio.TimeoutError:
+            clear_pipeline_ms(session)
+            log.warning(
+                "turn.timeout",
+                session_id=session.session_id,
+                timeout_sec=float(getattr(voice_settings, "VOICE_TURN_TIMEOUT_SEC", 24.0) or 24.0),
+            )
+            await session.cancel_bot_speech()
+            session.transition(State.LISTENING)
+            await send_state(session.ws, State.LISTENING)
+            await send_response_complete(session.ws)
+            try:
+                await session.ws.send_json(
+                    {
+                        "type": "error",
+                        "message": "Response timed out. Please try that once more.",
+                    }
+                )
+            except Exception:
+                pass
+            if getattr(session, "_compat_training_ws", False):
+                try:
+                    await session.ws.send_json({"type": "voice_listen_resume"})
+                except Exception:
+                    pass
         except asyncio.CancelledError:
             clear_pipeline_ms(session)
             raise
@@ -421,7 +462,11 @@ async def _handle_utterance_ingest(
     stt = reuse
     _stt0 = time.monotonic()
     try:
-        result: STTResult = await stt.transcribe(audio_np, session_id=str(session.session_id))
+        result: STTResult = await stt.transcribe(
+            audio_np,
+            session_id=str(session.session_id),
+            realtime_mode=bool(getattr(session, "_compat_training_ws", False)),
+        )
     except STTException:
         await error_recovery.handle_stt_failure(session)
         return None
@@ -491,10 +536,11 @@ async def _handle_utterance_ingest(
         trailing_silence_ms=trailing_ms,
         utterance_duration_ms=stt_dur_ms,
     )
-    # Training WS: short greetings ("Hello", "Hi") were stuck in completeness merge for many turns.
-    if _compat:
+    # Training WS: keep normal completeness gating (prevents mid-thought filler cutoffs),
+    # but allow very short greetings to flush immediately.
+    if _compat and _is_short_compat_greeting(merged):
         ok_merge = True
-        merge_reason = "compat_training_single_segment"
+        merge_reason = "compat_short_greeting"
     force_flush = len(merged) > 1400 or getattr(session, "_consecutive_incomplete_turns", 0) >= 6
     if not ok_merge and not force_flush:
         session._pending_user_transcript = merged

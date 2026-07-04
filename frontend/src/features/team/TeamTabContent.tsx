@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
 import { getTeamMembers, removeMember, updateMemberRole, type TeamMember } from '@/features/settings/api'
-import { useToast, Toast } from '@/app/settings/settings-sections'
-import { RepProfileDrawer } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsPanels'
+import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
+import { RepProfileDrawer } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
 import { useRepFlags } from '@/hooks/useRepFlags'
@@ -145,7 +145,7 @@ function RoleBadge({ role }: { role: string }) {
 type TeamTabContentProps = { onViewRankings?: (userId: string) => void }
 
 export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
-  const { profile, role: actorRole } = useAuthStore()
+  const { role: actorRole } = useAuthStore()
   const { toast, show: showToast }   = useToast()
   const { flaggedRepIds, flagRep }   = useRepFlags()
 

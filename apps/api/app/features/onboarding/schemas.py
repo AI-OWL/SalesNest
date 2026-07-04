@@ -105,6 +105,11 @@ class CompleteTeamOnboardingPayload(BaseModel):
         max_length=8000,
         description="Optional last-minute notes after final review (included in DNA seed, trimmed server-side)",
     )
+    rag_session_id: Optional[str] = Field(
+        default=None,
+        max_length=128,
+        description="Onboarding RAG session id — copies gap_report onto profile onboarding_data",
+    )
 
 
 class TeamOnboardingDraftPayload(BaseModel):
@@ -150,6 +155,20 @@ class TeamOnboardingDraftPayload(BaseModel):
         default=None,
         max_length=8000,
         description="Optional closing notes (final review); merged onto team_onboarding_draft",
+    )
+    upload_mode: Optional[Literal["single", "sections"]] = Field(
+        default=None,
+        description="Simplified team onboarding: one comprehensive document vs per-topic tabs",
+    )
+    display_dna_pct: Optional[int] = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="Highest DNA % shown during onboarding (gap fill / review); never lowered on merge",
+    )
+    gap_report: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Latest RAG gap report snapshot for admin dashboard DNA % alignment",
     )
 
 
@@ -305,3 +324,15 @@ class OnboardingExtractDocumentResponse(BaseModel):
     text: str
     char_count: int
     source_type: str
+
+
+class AcknowledgeDnaReviewResponse(BaseModel):
+    success: bool
+    onboarding_completed: bool = True
+    redirect_to: str = "/library/create?cohort=new_hire&from=onboarding"
+
+
+class AcknowledgeDnaReviewRequest(BaseModel):
+    """Optional client DNA % — must match the score shown during review (>= 80%)."""
+
+    dna_pct: Optional[int] = Field(None, ge=0, le=100)

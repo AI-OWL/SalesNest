@@ -7,7 +7,7 @@ import { X } from 'lucide-react';
 import { Dialog, DialogPortal, DialogOverlay } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { SettingsMenuPanel } from '@/components/settings/SettingsMenuPanel';
-import { SettingsSectionView, useToast, Toast } from '@/app/settings/settings-sections';
+import { SettingsSectionView, useToast, Toast } from '@/app/(shell)/settings/settings-sections';
 import { useSettingsModalStore } from '@/store/settingsModalStore';
 import { useAuthStore } from '@/store/authStore';
 import { isSettingsTabVisibleForRole } from '@/components/settings/settings-menu-config';

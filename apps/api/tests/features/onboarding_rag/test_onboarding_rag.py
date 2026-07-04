@@ -16,13 +16,158 @@ from fastapi import HTTPException
 from starlette.background import BackgroundTasks
 from starlette.datastructures import Headers, UploadFile
 
-from app.features.onboarding_rag import chunking, embeddings, extraction, field_registry, pipeline
+from app.features.onboarding_rag import (
+    chunking,
+    embeddings,
+    extraction,
+    field_registry,
+    gap_check,
+    pipeline,
+)
 from app.features.onboarding_rag import routes as rag_routes
-from app.features.onboarding_rag import vector_store
+from app.features.onboarding_rag import (
+    vector_store,
+)
 from app.features.onboarding_rag.extraction import ExtractedDocument, ExtractedPage
 from app.features.onboarding_rag.extractor_llm import ContextChunk, ExtractedField
 from app.features.onboarding_rag.field_registry import FIELD_BY_KEY
 from app.features.onboarding_rag.vector_store import RetrievedChunk
+
+
+# ---------------------------------------------------------------------------
+# Gap check (DNA health >= 80% when org DNA exists; upload presence fallback)
+# ---------------------------------------------------------------------------
+def test_gap_check_section_complete_when_document_uploaded(monkeypatch):
+    monkeypatch.setattr(
+        gap_check,
+        "get_uploaded_section_ids",
+        lambda sid: {"company", "product", "icp", "objections", "sales-process", "team-culture"},
+    )
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: None)
+    report = gap_check.evaluate_gap_report("sess-1", "job-1")
+    assert report["overall"] == "gaps_found"  # anything-else still missing (presence fallback)
+    assert report["scoring_mode"] == "upload_presence"
+    company = next(s for s in report["sections"] if s["section_id"] == "company")
+    assert company["status"] == "complete"
+    assert company["missing_fields"] == []
+    assert report["missing"] == 1
+    assert report["gap_sections"] == ["anything-else"]
+
+
+def test_gap_check_section_incomplete_when_no_uploads(monkeypatch):
+    monkeypatch.setattr(gap_check, "get_uploaded_section_ids", lambda sid: set())
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: None)
+    report = gap_check.evaluate_gap_report("sess-2", "job-2")
+    assert report["overall"] == "gaps_found"
+    icp = next(s for s in report["sections"] if s["section_id"] == "icp")
+    assert icp["status"] == "incomplete"
+    assert icp["label"] == "Ideal Customer Profile"
+    assert icp["missing_fields"] == []
+    assert report["uploaded"] == 0
+    assert report["missing"] == 7
+
+
+def test_gap_check_all_sections_uploaded_is_complete_presence_fallback(monkeypatch):
+    monkeypatch.setattr(
+        gap_check,
+        "get_uploaded_section_ids",
+        lambda sid: set(gap_check.REQUIRED_SECTIONS),
+    )
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: None)
+    report = gap_check.evaluate_gap_report("sess-3", None)
+    assert report["overall"] == "complete"
+    assert report["missing"] == 0
+    assert report["uploaded"] == 7
+    assert report["scoring_mode"] == "upload_presence"
+
+
+def test_gap_check_dna_below_threshold_is_gaps_found(monkeypatch):
+    class _FakeDna:
+        company_name = "Acme"
+
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: "org-1")
+    monkeypatch.setattr(gap_check, "_load_company_dna", lambda org_id, db=None: _FakeDna())
+    monkeypatch.setattr(
+        gap_check,
+        "_evaluate_from_dna",
+        lambda dna: (
+            [
+                {
+                    "section_id": "company",
+                    "label": "Company Overview",
+                    "status": "incomplete",
+                    "missing_fields": ["Industry", "Market niche"],
+                },
+                {
+                    "section_id": "product",
+                    "label": "Products & Services",
+                    "status": "incomplete",
+                    "missing_fields": ["Core product or service"],
+                },
+            ]
+            + [
+                {
+                    "section_id": sid,
+                    "label": gap_check.section_display_name(sid),
+                    "status": "incomplete",
+                    "missing_fields": ["Field"],
+                }
+                for sid in gap_check.REQUIRED_SECTIONS[2:]
+            ],
+            "gaps_found",
+            43,
+        ),
+    )
+    report = gap_check.evaluate_gap_report("sess-dna", "job-dna", organization_id="org-1")
+    assert report["overall"] == "gaps_found"
+    assert report["dna_pct"] == 43
+    assert report["scoring_mode"] == "dna_health"
+    company = next(s for s in report["sections"] if s["section_id"] == "company")
+    assert company["missing_fields"] == ["Industry", "Market niche"]
+
+
+def test_gap_check_dna_at_threshold_is_complete(monkeypatch):
+    class _FakeDna:
+        company_name = "Acme Corp"
+
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: "org-2")
+    monkeypatch.setattr(gap_check, "_load_company_dna", lambda org_id, db=None: _FakeDna())
+
+    def _all_complete(dna):
+        sections = [
+            {
+                "section_id": sid,
+                "label": gap_check.section_display_name(sid),
+                "status": "complete",
+                "missing_fields": [],
+            }
+            for sid in gap_check.REQUIRED_SECTIONS
+        ]
+        return sections, "complete", 80
+
+    monkeypatch.setattr(gap_check, "_evaluate_from_dna", _all_complete)
+    report = gap_check.evaluate_gap_report("sess-ok", None, organization_id="org-2")
+    assert report["overall"] == "complete"
+    assert report["dna_pct"] == 80
+    assert report["missing"] == 0
+    assert all(s["missing_fields"] == [] for s in report["sections"])
+
+
+def test_gap_check_get_uploaded_section_ids_from_documents(monkeypatch):
+    from app.features.onboarding_rag import store
+
+    monkeypatch.setattr(
+        store,
+        "list_documents",
+        lambda sid: [
+            {"section_id": "company"},
+            {"section_id": "icp"},
+            {"section_id": None},
+            {"section_id": "unknown-tab"},
+        ],
+    )
+    uploaded = gap_check.get_uploaded_section_ids("sess-x")
+    assert uploaded == {"company", "icp"}
 
 
 # ---------------------------------------------------------------------------
@@ -294,8 +439,33 @@ class FakeStore:
         self.docs.append({"session_id": session_id, **kw})
         return f"doc-{len(self.docs)}"
 
-    def upsert_autofill_map(self, session_id, *, job_id, status, fields, generated=False):
-        self.maps[session_id] = {"status": status, "fields": dict(fields), "generated": generated}
+    def list_documents(self, session_id):
+        out = []
+        for d in self.docs:
+            if d.get("session_id") != session_id:
+                continue
+            meta = d.get("metadata") or {}
+            if isinstance(meta, str):
+                meta = {}
+            section_id = meta.get("section_id") if isinstance(meta, dict) else None
+            out.append(
+                {
+                    "id": d.get("id", ""),
+                    "filename": d.get("filename", ""),
+                    "section_id": section_id,
+                }
+            )
+        return out
+
+    def upsert_autofill_map(
+        self, session_id, *, job_id, status, fields, generated=False, gap_report=None
+    ):
+        self.maps[session_id] = {
+            "status": status,
+            "fields": dict(fields),
+            "generated": generated,
+            "gap_report": gap_report,
+        }
 
     def get_autofill_map(self, session_id):
         return self.maps.get(session_id)
@@ -306,8 +476,19 @@ class FakeStore:
 
 
 def _patch_pipeline(monkeypatch, *, tier_chunks, extract_result):
+    from app.features.onboarding_rag import gap_check
+
     fake = FakeStore()
     monkeypatch.setattr(pipeline, "store", fake)
+    monkeypatch.setattr(
+        gap_check,
+        "get_uploaded_section_ids",
+        lambda session_id: {
+            str(d["section_id"]).strip()
+            for d in fake.list_documents(session_id)
+            if d.get("section_id") and str(d["section_id"]).strip() in gap_check.REQUIRED_SECTIONS
+        },
+    )
 
     # No real embeddings / DB writes.
     async def fake_embed_texts(texts):
@@ -364,6 +545,9 @@ async def test_run_ingestion_small_tier_fills_map(monkeypatch):
     for fv in final["fields"].values():
         assert fv["autofill"] == "auto_apply"
         assert fv["sources"], "expected a source citation"
+    assert final.get("gap_report") is not None
+    assert final["gap_report"]["overall"] in ("complete", "gaps_found")
+    assert len(final["gap_report"]["sections"]) == 7
 
 
 async def test_run_ingestion_medium_tier_embeds_and_retrieves(monkeypatch):
@@ -454,6 +638,7 @@ def _upload(filename: str, data: bytes = b"x", content_type: str | None = None) 
 async def test_ingest_route_accepts_files_and_schedules_job(monkeypatch):
     monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "job-xyz")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
 
     scheduled = {}
 
@@ -469,6 +654,7 @@ async def test_ingest_route_accepts_files_and_schedules_job(monkeypatch):
         session_id="sess-1",
         notes="we sell CRM software",
         website_text=None,
+        file_sections='{"brief.pdf": "company"}',
         files=[_upload("brief.pdf", b"%PDF-1.4 fake", "application/pdf")],
     )
     assert resp.session_id == "sess-1"
@@ -484,6 +670,7 @@ async def test_ingest_route_accepts_files_and_schedules_job(monkeypatch):
 async def test_ingest_rejects_unsupported_file(monkeypatch):
     monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "j")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
     bt = BackgroundTasks()
     with pytest.raises(HTTPException) as ei:
         await rag_routes.ingest(
@@ -491,6 +678,7 @@ async def test_ingest_rejects_unsupported_file(monkeypatch):
             session_id="s",
             notes=None,
             website_text=None,
+            file_sections='{"malware.exe": "company"}',
             files=[_upload("malware.exe", b"x", "application/octet-stream")],
         )
     assert ei.value.status_code == 400
@@ -500,10 +688,71 @@ async def test_ingest_rejects_unsupported_file(monkeypatch):
 async def test_ingest_requires_some_source(monkeypatch):
     monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "j")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
     bt = BackgroundTasks()
     with pytest.raises(HTTPException) as ei:
         await rag_routes.ingest(bt, session_id="s", notes=None, website_text=None, files=[])
     assert ei.value.status_code == 400
+
+
+async def test_ingest_rejects_files_without_file_sections(monkeypatch):
+    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "j")
+    monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
+    bt = BackgroundTasks()
+    with pytest.raises(HTTPException) as ei:
+        await rag_routes.ingest(
+            bt,
+            session_id="s",
+            notes=None,
+            website_text=None,
+            files=[_upload("brief.pdf", b"%PDF-1.4 fake", "application/pdf")],
+        )
+    assert ei.value.status_code == 400
+    assert "file_sections" in str(ei.value.detail)
+
+
+async def test_ingest_section_notes_create_per_section_sources(monkeypatch):
+    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "job-notes")
+    monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
+    monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
+
+    scheduled = {}
+
+    async def fake_run(job_id, session_id, sources):
+        scheduled["sources"] = sources
+
+    monkeypatch.setattr(rag_routes, "run_ingestion", fake_run)
+
+    bt = BackgroundTasks()
+    resp = await rag_routes.ingest(
+        bt,
+        session_id="sess-notes",
+        notes=None,
+        website_text=None,
+        section_notes='{"icp": "We sell to mid-market SaaS"}',
+        files=[],
+    )
+    assert resp.session_id == "sess-notes"
+    await bt()
+    sources = scheduled["sources"]
+    assert len(sources) == 1
+    assert sources[0].filename == "notes-icp.txt"
+    assert sources[0].section_id == "icp"
+
+
+def test_session_documents_requires_session_access(monkeypatch):
+    class FakeUser:
+        id = "user-1"
+
+    monkeypatch.setattr(
+        rag_routes,
+        "_assert_rag_session_access",
+        lambda user, sid: (_ for _ in ()).throw(HTTPException(status_code=403, detail="nope")),
+    )
+    with pytest.raises(HTTPException) as ei:
+        rag_routes.session_documents(session_id="sess-secret", user=FakeUser())
+    assert ei.value.status_code == 403
 
 
 def test_status_route(monkeypatch):
@@ -543,6 +792,63 @@ def test_status_route_404(monkeypatch):
     monkeypatch.setattr(rag_routes.store, "get_job", lambda jid: None)
     with pytest.raises(HTTPException) as ei:
         rag_routes.job_status("missing")
+    assert ei.value.status_code == 404
+
+
+def test_autofill_map_route_includes_gap_report(monkeypatch):
+    gap = {
+        "session_id": "s1",
+        "job_id": "j",
+        "evaluated_at": "2026-01-01T00:00:00+00:00",
+        "overall": "gaps_found",
+        "sections": [
+            {
+                "section_id": "icp",
+                "label": "Ideal Customer Profile",
+                "status": "incomplete",
+                "missing_fields": [],
+            }
+        ],
+    }
+    monkeypatch.setattr(
+        rag_routes.store,
+        "get_autofill_map",
+        lambda sid: {
+            "session_id": sid,
+            "job_id": "j",
+            "status": "completed",
+            "fields": {},
+            "generated_at": None,
+            "gap_report": gap,
+        },
+    )
+    resp = rag_routes.autofill_map(session_id="s1")
+    assert resp.gap_report is not None
+    assert resp.gap_report.overall == "gaps_found"
+    assert resp.gap_report.sections[0].missing_fields == []
+
+
+def test_gap_report_route(monkeypatch):
+    gap = {
+        "session_id": "s1",
+        "job_id": "j",
+        "evaluated_at": "2026-01-01T00:00:00+00:00",
+        "overall": "complete",
+        "sections": [],
+    }
+    monkeypatch.setattr(
+        rag_routes.store,
+        "get_autofill_map",
+        lambda sid: {"gap_report": gap},
+    )
+    resp = rag_routes.gap_report(session_id="s1")
+    assert resp.overall == "complete"
+
+
+def test_gap_report_route_404(monkeypatch):
+    monkeypatch.setattr(rag_routes.store, "get_autofill_map", lambda sid: None)
+    with pytest.raises(HTTPException) as ei:
+        rag_routes.gap_report(session_id="missing")
     assert ei.value.status_code == 404
 
 

@@ -128,7 +128,7 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "Questions that surface pain, context, and urgency — and get the buyer talking "
             "more than you."
         ),
-        "activities": ["activity_discovery_call_scanner"],
+        "activities": ["activity_linkedin_autopsy"],
         "default_content_types": _flow(
             "read_discovery_purpose",
             "read_discovery_questions",
@@ -138,7 +138,7 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
             "read_discovery_flow",
             "read_discovery_examples",
             "read_discovery_practice_intro",
-            "activity_discovery_call_scanner",
+            "activity_linkedin_autopsy",
             "quiz",
         ),
     },

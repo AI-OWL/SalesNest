@@ -21,9 +21,22 @@ These scripts are written for **PostgreSQL**, matching SalesNest backend models 
 |------|---------|
 | `backend/scripts/sql/dba/dba_delete_all_users.sql` | Nuclear: remove **all** user-linked rows, all `profiles`, then auth. |
 | `backend/scripts/sql/dba/dba_delete_specific_user.sql` | Remove **one** user by UUID. |
-| `backend/scripts/sql/dba/dba_insert_user_email_password.sql` | Email/password user + identity + profile. |
+| `backend/scripts/sql/dba/dba_insert_user_email_password.sql` | Email/password user + identity + profile (any role). |
+| `backend/scripts/sql/dba/dba_insert_admin_user.sql` | **Workspace admin**: org + auth user + `profiles.role = admin`. |
 | `backend/scripts/sql/dba/dba_update_specific_user.sql` | Update profile (+ optional auth email/password). |
 
 ## After mass delete
 
 Organizations, Hatch courses/modules, personas, CRM connections, etc., may remain. If you intend a **full tenant reset**, add separate truncation steps (commented hints in delete-all script).
+
+## Create a workspace admin (`dba_insert_admin_user.sql`)
+
+1. Open `apps/api/scripts/sql/dba/dba_insert_admin_user.sql`.
+2. Edit the `DECLARE` block at the top:
+   - `v_email`, `v_password`, `v_full_name`
+   - `v_org_name` (new workspace) or set `v_create_new_org := false` and `v_existing_org_id`
+   - `v_onboarding_completed` — `false` (default) sends the user through onboarding; `true` lands them in the app immediately
+3. Run in Supabase SQL Editor (or `psql`).
+4. Sign in at `/auth/login`.
+
+For a simple rep or generic user without a new org, use `dba_insert_user_email_password.sql` instead.

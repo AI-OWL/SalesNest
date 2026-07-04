@@ -4,8 +4,10 @@ Ensure every org has a DNA-backed new-hire course (Sales Ramp) and keep Module 1
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
+import re
 from typing import Any, Dict, Optional
 from uuid import UUID
 
@@ -27,13 +29,24 @@ from app.features.hatch_courses.service import HatchCourseService
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_modules import HatchModule
+from app.models.organizations import Organization
+from app.models.company_dna import CompanyDna
 
 logger = logging.getLogger(__name__)
 
 PROGRAM_TITLE_SUFFIX = "Sales Ramp"
+NEW_HIRE_MODULE_COUNT = len(NEW_HIRE_MODULE_SPECS)
+
+
+def _org_slug_for_course_title(name: str) -> str:
+    slug = re.sub(r"[^\w\-]+", "_", (name or "").strip().lower())
+    slug = re.sub(r"_+", "_", slug).strip("_")
+    return (slug[:48] or "client")
+
 
 # In-process org → course content jobs (first-login / DNA sync)
 _NEW_HIRE_CONTENT_JOBS: Dict[str, Dict[str, Any]] = {}
+_ENSURE_LOCKS: Dict[str, asyncio.Lock] = {}
 
 
 def dna_content_fingerprint(organization_id: UUID) -> str:
@@ -41,14 +54,33 @@ def dna_content_fingerprint(organization_id: UUID) -> str:
     return hashlib.sha256(ctx.encode("utf-8")).hexdigest()[:16]
 
 
+def _resolve_org_name_for_course_title(organization_id: UUID) -> str:
+    """Company display name for any org — DNA first, then Organization.name."""
+    with get_db_session() as db:
+        dna = (
+            db.query(CompanyDna)
+            .filter(CompanyDna.organization_id == organization_id)
+            .first()
+        )
+        if dna and (dna.company_name or "").strip():
+            return str(dna.company_name).strip()
+        org = (
+            db.query(Organization)
+            .filter(Organization.id == organization_id)
+            .first()
+        )
+        if org and (org.name or "").strip():
+            return str(org.name).strip()
+    return "client"
+
+
+def build_new_hire_course_title(organization_id: UUID) -> str:
+    """Canonical title for every client: `{org_slug}_new_hire`."""
+    return f"{_org_slug_for_course_title(_resolve_org_name_for_course_title(organization_id))}_new_hire"
+
+
 def _course_title_from_dna(organization_id: UUID) -> str:
-    ctx = build_full_generation_context(organization_id)
-    name = "Your team"
-    for line in ctx.splitlines():
-        if line.startswith("COMPANY:"):
-            name = line.replace("COMPANY:", "").strip() or name
-            break
-    return f"{name} {PROGRAM_TITLE_SUFFIX}"
+    return build_new_hire_course_title(organization_id)
 
 
 def _find_new_hire_course(db, organization_id: UUID) -> Optional[HatchCourse]:
@@ -140,6 +172,15 @@ async def run_new_hire_content_generation(
         job["error"] = str(e)[:500]
 
 
+def _ensure_lock_for(org_id: UUID) -> asyncio.Lock:
+    key = str(org_id)
+    lock = _ENSURE_LOCKS.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        _ENSURE_LOCKS[key] = lock
+    return lock
+
+
 async def ensure_new_hire_program(
     organization_id: UUID,
     user_id: UUID,
@@ -155,6 +196,30 @@ async def ensure_new_hire_program(
     Create or refresh the org new-hire course (13 modules). Regenerates DNA-backed
     modules when empty/stale or when explicit regenerate_* flags are set.
     """
+    async with _ensure_lock_for(organization_id):
+        return await _ensure_new_hire_program_locked(
+            organization_id,
+            user_id,
+            regenerate_module_one=regenerate_module_one,
+            regenerate_module_two=regenerate_module_two,
+            regenerate_module_three=regenerate_module_three,
+            regenerate_module_four=regenerate_module_four,
+            regenerate_all_dna_modules=regenerate_all_dna_modules,
+            background_content=background_content,
+        )
+
+
+async def _ensure_new_hire_program_locked(
+    organization_id: UUID,
+    user_id: UUID,
+    *,
+    regenerate_module_one: bool,
+    regenerate_module_two: bool,
+    regenerate_module_three: bool,
+    regenerate_module_four: bool,
+    regenerate_all_dna_modules: bool,
+    background_content: bool,
+) -> Dict[str, Any]:
     course_service = HatchCourseService()
     fingerprint = dna_content_fingerprint(organization_id)
 
@@ -185,9 +250,33 @@ async def ensure_new_hire_program(
     with get_db_session() as db:
         module_count = db.query(HatchModule).filter(HatchModule.course_id == course_id).count()
 
-    if module_count != len(NEW_HIRE_MODULE_SPECS):
-        scaffolding = await _build_full_scaffolding(organization_id)
-        course_service.create_modules_from_scaffolding(course_id, organization_id, scaffolding)
+    expected_modules = len(NEW_HIRE_MODULE_SPECS)
+    if module_count != expected_modules:
+        static_fallback = new_hire_static_course_template()
+        static_fallback["title"] = _course_title_from_dna(organization_id)
+        try:
+            scaffolding = await _build_full_scaffolding(organization_id)
+            if len(scaffolding.get("modules") or []) != expected_modules:
+                logger.warning(
+                    "plan_block_flows returned %s modules, using static Sales Ramp template",
+                    len(scaffolding.get("modules") or []),
+                )
+                scaffolding = static_fallback
+        except Exception as e:
+            logger.warning("plan_block_flows failed, using static Sales Ramp template: %s", e)
+            scaffolding = static_fallback
+        try:
+            course_service.create_modules_from_scaffolding(course_id, organization_id, scaffolding)
+        except ValueError as first_err:
+            if scaffolding is static_fallback:
+                raise
+            logger.warning(
+                "create_modules_from_scaffolding failed (%s), retrying static template",
+                first_err,
+            )
+            course_service.create_modules_from_scaffolding(
+                course_id, organization_id, static_fallback
+            )
 
     module_ids_by_title: Dict[str, UUID] = {}
     with get_db_session() as db:
@@ -379,20 +468,56 @@ def schedule_new_hire_content_from_result(
     )
 
 
+def primary_org_user_id(organization_id: UUID) -> Optional[UUID]:
+    """First profile on the org (org creator during onboarding)."""
+    from app.models.profiles import Profile
+
+    with get_db_session() as db:
+        row = (
+            db.query(Profile)
+            .filter(Profile.organization_id == organization_id)
+            .order_by(Profile.created_at.asc())
+            .first()
+        )
+        return row.id if row else None
+
+
+async def kickoff_new_hire_program_after_dna(
+    organization_id: UUID,
+    user_id: UUID,
+) -> Dict[str, Any]:
+    """
+    Ensure Sales Ramp scaffolding exists and run lesson generation when modules need content.
+    Used after onboarding, Company DNA saves, and post-enrichment refreshes.
+    """
+    result = await sync_program_on_dna_change(organization_id, user_id)
+    if result.get("content_generation_status") != "generating":
+        return result
+    course_id_raw = result.get("course_id")
+    module_ids_raw = result.get("module_ids_to_generate") or []
+    if not course_id_raw or not module_ids_raw:
+        return result
+    await run_new_hire_content_generation(
+        organization_id,
+        UUID(str(course_id_raw)),
+        module_ids=[UUID(x) for x in module_ids_raw],
+    )
+    return result
+
+
 def schedule_new_hire_program_sync(
     background_tasks: Any,
     organization_id: UUID,
     user_id: UUID,
 ) -> None:
     """
-    Fast DNA → Sales Ramp sync in background, then a separate task for lesson content.
+    Fast DNA → Sales Ramp sync in background, then lesson content generation.
     DNA HTTP handlers return immediately; poll /new-hire-program/content-status for progress.
     """
 
     async def _run() -> None:
         try:
-            result = await sync_program_on_dna_change(organization_id, user_id)
-            schedule_new_hire_content_from_result(background_tasks, organization_id, result)
+            await kickoff_new_hire_program_after_dna(organization_id, user_id)
         except Exception:
             logger.exception("new-hire program sync after Company DNA update failed")
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, FileSearch, Loader2, X } from 'lucide-react';
 import type { RagIngestState } from '@/features/onboarding/rag/useOnboardingRagIngest';
+import { normalizeRagProgress } from '@/features/onboarding/normalizeRagProgress';
 
 const STATUS_COPY: Record<string, string> = {
   pending: 'Preparing…',
@@ -49,7 +50,7 @@ export function OnboardingRagProgress({ state }: { state: RagIngestState }) {
   const label = STATUS_COPY[state.status] ?? 'Working…';
   const filled = state.filledCount;
   const labelWithCount = filled > 0 && !isFailed ? `${label} · ${filled}` : label;
-  const pct = Math.max(5, Math.min(100, state.progress || (isActive ? 10 : isDone ? 100 : 0)));
+  const pct = Math.max(5, normalizeRagProgress(state.progress) || (isActive ? 10 : isDone ? 100 : 0));
 
   return (
     <div

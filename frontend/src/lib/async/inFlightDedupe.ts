@@ -34,3 +34,8 @@ export function dedupeAsync<T>(
   inflight.set(key, promise);
   return promise;
 }
+
+/** Drop a pending deduped request so the next call starts fresh (e.g. after delete). */
+export function clearInflightDedupe(key: string): void {
+  inflight.delete(key);
+}

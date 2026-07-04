@@ -75,8 +75,57 @@ const initPromise = new Promise<void>((resolve) => {
 let authStateChangeUnsubscribe: (() => void) | null = null;
 let initializing = false;
 const PROFILE_CACHE_MS = 30_000;
+const PROFILE_FETCH_TIMEOUT_MS = 15_000;
 let lastProfileFetchAt = 0;
 let profileFetchInFlight: Promise<void> | null = null;
+let permissionsFetchInFlight: Promise<void> | null = null;
+
+/** Fetch with timeout; returns null on network/CORS/abort instead of throwing. */
+async function safeApiFetch(
+  url: string,
+  headers: Record<string, string>,
+  timeoutMs = PROFILE_FETCH_TIMEOUT_MS,
+): Promise<Response | null> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { headers, signal: controller.signal });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : '';
+    const msg = error instanceof Error ? error.message : 'Network error';
+    log.warn('safe_api_fetch_failed', { url, name, msg });
+    return null;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Single in-flight token refresh, shared across all callers.
+ *
+ * Supabase rotates the refresh token on every `refreshSession()`. If two API
+ * calls hit a 401 (or an expiring token) at the same time — common when a page
+ * loads many widgets at once — they must NOT both call `refreshSession()`, or the
+ * second call sends an already-rotated (stale) refresh token and fails with
+ * "Invalid Refresh Token". That failure previously triggered a full sign-out,
+ * dropping the user's session mid-use. Coalescing into one promise fixes that.
+ */
+let refreshTokenInFlight: Promise<string | null> | null = null;
+
+/** Read the current access token from state if it is still comfortably valid. */
+function currentValidAccessToken(session: Session | null): string | null {
+  const token = session?.access_token;
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp && payload.exp - Math.floor(Date.now() / 1000) > 60) {
+      return token;
+    }
+  } catch {
+    /* unparseable — treat as not usable without a refresh */
+  }
+  return null;
+}
 
 /** Public site URL baked in at build (GitHub: FRONTEND_PUBLIC_URL → SITE_URL + APP_URL). */
 function getConfiguredPublicSiteRaw(): string {
@@ -131,6 +180,7 @@ function profileIdFromRow(row: unknown): string | null {
 function clearStaleAuthIdentity(set: (partial: Partial<AuthState>) => void) {
   lastProfileFetchAt = 0;
   profileFetchInFlight = null;
+  permissionsFetchInFlight = null;
   set({
     profile: null,
     permissions: [],
@@ -211,146 +261,191 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    * reflect a trigger row (wrong role / placeholder org) after register.
    */
   fetchProfile: async (options?: { force?: boolean }) => {
-    const user = get().user;
-    if (!user || isLocalMode) return;
-
-    const now = Date.now();
-    const cachedProfile = get().profile;
-    const cachedProfileId = profileIdFromRow(cachedProfile);
-    const profileMatchesUser = Boolean(cachedProfileId && cachedProfileId === user.id);
-    if (
-      !options?.force &&
-      cachedProfile &&
-      profileMatchesUser &&
-      now - lastProfileFetchAt < PROFILE_CACHE_MS
-    ) {
-      return;
-    }
-    if (cachedProfile && !profileMatchesUser) {
-      clearStaleAuthIdentity(set);
-    }
-
-    if (profileFetchInFlight && !options?.force) {
-      await profileFetchInFlight;
-      return;
-    }
-
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-    const run = async () => {
-      try {
-        const token = await get().getToken();
-        if (!token) {
-          log.warn('fetch_profile_no_token');
-          return;
-        }
-
-        const mePromise = fetch(`${API_BASE}/api/auth/me`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
-        const onboardingPromise = fetch(`${API_BASE}/api/onboarding/status`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
-
-        const [meRes] = await Promise.all([mePromise, get().fetchPermissions()]);
-
-        let row: Record<string, unknown> | null = null;
-        if (meRes.ok) {
-          const body = (await meRes.json()) as {
-            profile?: Record<string, unknown> | null;
-            email?: string | null;
-          };
-          row = body.profile ? { ...body.profile } : null;
-          const authEmail = typeof body.email === 'string' ? body.email.trim() : '';
-          if (row && authEmail) {
-            const rowEmail = typeof row.email === 'string' ? String(row.email).trim() : '';
-            if (!rowEmail) {
-              row = { ...row, email: authEmail };
-            }
-          }
-          log.info('profile_loaded', { userId: user.id, role: row?.role });
-        } else {
-          log.warn('fetch_me_http', { status: meRes.status });
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .single();
-          if (error) {
-            log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
-            return;
-          }
-          row = data ? { ...data } : null;
-          log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
-        }
-
-        if (!row) {
-          log.warn('fetch_profile_empty');
-          return;
-        }
-
-        try {
-          const res = await onboardingPromise;
-          if (res.ok) {
-            const st = (await res.json()) as { completed?: boolean };
-            if (typeof st?.completed === 'boolean') {
-              row = { ...row, onboarding_completed: st.completed };
-            }
-            log.info('onboarding_status_merged', { completed: st?.completed });
-          } else {
-            log.warn('onboarding_status_merge_http', { status: res.status });
-          }
-        } catch (e) {
-          log.warn('onboarding_status_merge_failed', withError(e));
-        }
-
-        set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
-        lastProfileFetchAt = Date.now();
-      } catch (error) {
-        log.error('fetch_profile_exception', withError(error));
-      }
-    };
-
-    profileFetchInFlight = run().finally(() => {
-      profileFetchInFlight = null;
-    });
-    await profileFetchInFlight;
-  },
-
-  fetchPermissions: async () => {
-    // Permissions don't change within a session — skip if already loaded
-    if (get().permissions.length > 0) return;
-
-    const token = await get().getToken();
-    if (!token || isLocalMode) {
-      // In local mode, use role-based default permissions
-      const role = get().role;
-      const defaultPermissions: Record<UserRole, string[]> = {
-        admin: ['admin_panel', 'manage_users', 'manage_roles', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
-        salesrep: ['view_own_data'],
-      };
-      set({ permissions: defaultPermissions[role] || [] });
-      return;
-    }
-
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_URL}/api/auth/my-permissions`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      const user = get().user;
+      if (!user || isLocalMode) return;
 
-      if (!res.ok) {
-        log.error('fetch_permissions_http', { status: res.status });
+      const now = Date.now();
+      const cachedProfile = get().profile;
+      const cachedProfileId = profileIdFromRow(cachedProfile);
+      const profileMatchesUser = Boolean(cachedProfileId && cachedProfileId === user.id);
+      if (
+        !options?.force &&
+        cachedProfile &&
+        profileMatchesUser &&
+        now - lastProfileFetchAt < PROFILE_CACHE_MS
+      ) {
+        return;
+      }
+      if (cachedProfile && !profileMatchesUser) {
+        clearStaleAuthIdentity(set);
+      }
+
+      if (profileFetchInFlight && !options?.force) {
+        await profileFetchInFlight;
         return;
       }
 
-      const data = await res.json();
-      set({ permissions: data.permissions || [] });
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+      const run = async () => {
+        try {
+          const token = await get().getToken();
+          if (!token) {
+            log.warn('fetch_profile_no_token');
+            return;
+          }
+
+          const headers = {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          };
+
+          // Permissions are non-blocking — never tie profile load to their network outcome.
+          void get().fetchPermissions();
+
+          const meRes = await safeApiFetch(`${API_BASE}/api/auth/me`, headers);
+
+          let row: Record<string, unknown> | null = null;
+          if (meRes?.ok) {
+            try {
+              const body = (await meRes.json()) as {
+                profile?: Record<string, unknown> | null;
+                email?: string | null;
+              };
+              row = body.profile ? { ...body.profile } : null;
+              const authEmail = typeof body.email === 'string' ? body.email.trim() : '';
+              if (row && authEmail) {
+                const rowEmail = typeof row.email === 'string' ? String(row.email).trim() : '';
+                if (!rowEmail) {
+                  row = { ...row, email: authEmail };
+                }
+              }
+              log.info('profile_loaded', { userId: user.id, role: row?.role });
+            } catch (error) {
+              log.warn('fetch_me_parse_failed', withError(error));
+            }
+          }
+
+          if (!row) {
+            if (meRes) {
+              log.warn('fetch_me_http', { status: meRes.status });
+            } else {
+              log.warn('fetch_me_unreachable');
+            }
+            try {
+              const { data, error } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', user.id)
+                .single();
+              if (error) {
+                log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
+                return;
+              }
+              row = data ? { ...data } : null;
+              log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
+            } catch (error) {
+              log.error('fetch_profile_supabase_fallback_exception', withError(error));
+              return;
+            }
+          }
+
+          if (!row) {
+            log.warn('fetch_profile_empty');
+            return;
+          }
+
+          const onboardingRes = await safeApiFetch(`${API_BASE}/api/onboarding/status`, headers);
+          if (onboardingRes?.ok) {
+            try {
+              const st = (await onboardingRes.json()) as { completed?: boolean };
+              if (typeof st?.completed === 'boolean') {
+                row = { ...row, onboarding_completed: st.completed };
+              }
+              log.info('onboarding_status_merged', { completed: st?.completed });
+            } catch (error) {
+              log.warn('onboarding_status_parse_failed', withError(error));
+            }
+          } else if (onboardingRes) {
+            log.warn('onboarding_status_merge_http', { status: onboardingRes.status });
+          }
+
+          set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
+          lastProfileFetchAt = Date.now();
+        } catch (error) {
+          log.error('fetch_profile_exception', withError(error));
+        }
+      };
+
+      profileFetchInFlight = run()
+        .catch((error) => {
+          log.error('fetch_profile_run_failed', withError(error));
+        })
+        .finally(() => {
+          profileFetchInFlight = null;
+        });
+      await profileFetchInFlight;
     } catch (error) {
-      log.error('fetch_permissions_exception', withError(error));
+      log.error('fetch_profile_outer_exception', withError(error));
+    }
+  },
+
+  fetchPermissions: async () => {
+    try {
+      if (get().permissions.length > 0) return;
+
+      if (permissionsFetchInFlight) {
+        await permissionsFetchInFlight;
+        return;
+      }
+
+      const run = async () => {
+        try {
+          const token = await get().getToken();
+          if (!token || isLocalMode) {
+            const role = get().role;
+            const defaultPermissions: Record<UserRole, string[]> = {
+              admin: ['admin_panel', 'manage_users', 'manage_roles', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
+              salesrep: ['view_own_data'],
+            };
+            set({ permissions: defaultPermissions[role] || [] });
+            return;
+          }
+
+          const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+          const res = await safeApiFetch(`${API_URL}/api/auth/my-permissions`, {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          });
+
+          if (!res?.ok) {
+            if (res) log.warn('fetch_permissions_http', { status: res.status });
+            else log.warn('fetch_permissions_unreachable');
+            return;
+          }
+
+          try {
+            const data = await res.json();
+            set({ permissions: data.permissions || [] });
+          } catch (error) {
+            log.warn('fetch_permissions_parse_failed', withError(error));
+          }
+        } catch (error) {
+          log.error('fetch_permissions_exception', withError(error));
+        }
+      };
+
+      permissionsFetchInFlight = run()
+        .catch((error) => {
+          log.error('fetch_permissions_run_failed', withError(error));
+        })
+        .finally(() => {
+          permissionsFetchInFlight = null;
+        });
+      await permissionsFetchInFlight;
+    } catch (error) {
+      log.error('fetch_permissions_outer_exception', withError(error));
     }
   },
 
@@ -406,25 +501,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
       if (session?.user) {
-        await get().fetchProfile();
+        try {
+          await get().fetchProfile();
+        } catch (error) {
+          log.warn('init_fetch_profile_failed', withError(error));
+        }
       }
       set({ initialized: true });
       if (initResolve) { initResolve(); initResolve = null; }
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
         set({
           session,
           user: session?.user ?? null,
           loading: false,
         });
+        // initialize() already fetched profile for the initial session.
+        if (event === 'INITIAL_SESSION') return;
         if (session?.user) {
           const currentProfile = get().profile;
           if (!currentProfile || currentProfile.id !== session.user.id) {
-            await get().fetchProfile();
+            try {
+              await get().fetchProfile();
+            } catch (error) {
+              log.warn('auth_state_fetch_profile_failed', withError(error));
+            }
           }
         } else {
           lastProfileFetchAt = 0;
           profileFetchInFlight = null;
+          permissionsFetchInFlight = null;
           set({ profile: null, permissions: [] });
         }
       });
@@ -523,6 +629,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   beginCredentialLogin: async (options?: BeginCredentialLoginOptions) => {
     lastProfileFetchAt = 0;
     profileFetchInFlight = null;
+    permissionsFetchInFlight = null;
     initializing = false;
 
     if (authStateChangeUnsubscribe) {
@@ -827,6 +934,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signOut: async (redirectTo?: string, options?: SignOutOptions) => {
     lastProfileFetchAt = 0;
     profileFetchInFlight = null;
+    permissionsFetchInFlight = null;
     initializing = false;
     if (authStateChangeUnsubscribe) {
       authStateChangeUnsubscribe();
@@ -1069,14 +1177,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   forceRefreshToken: async () => {
     if (isLocalMode) return 'dev-token';
-    try {
-      const { data, error } = await supabase.auth.refreshSession();
-      if (error || !data.session) return null;
-      set({ session: data.session, user: data.session.user });
-      return data.session.access_token;
-    } catch {
-      return null;
-    }
+
+    // Coalesce concurrent refreshes so we only rotate the refresh token once.
+    if (refreshTokenInFlight) return refreshTokenInFlight;
+
+    refreshTokenInFlight = (async () => {
+      try {
+        const { data, error } = await supabase.auth.refreshSession();
+        if (!error && data.session) {
+          set({ session: data.session, user: data.session.user });
+          return data.session.access_token;
+        }
+
+        // Refresh failed. This is expected when a parallel call already rotated
+        // the refresh token — Supabase persists the new session, so re-read it
+        // before concluding the session is actually gone.
+        const { data: latest } = await supabase.auth.getSession();
+        if (latest.session) {
+          set({ session: latest.session, user: latest.session.user });
+          const stillValid = currentValidAccessToken(latest.session);
+          if (stillValid) return stillValid;
+        }
+
+        if (error) log.warn('force_refresh_token_failed', withError(error));
+        return null;
+      } catch (error) {
+        log.warn('force_refresh_token_exception', withError(error));
+        // Fall back to any still-valid session already in memory.
+        return currentValidAccessToken(get().session);
+      } finally {
+        refreshTokenInFlight = null;
+      }
+    })();
+
+    return refreshTokenInFlight;
   },
 
   getToken: async () => {

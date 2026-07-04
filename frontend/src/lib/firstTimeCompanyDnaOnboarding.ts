@@ -1,7 +1,7 @@
 /**
  * First-time Company DNA onboarding (QA / pilot).
  * When a listed email signs in with incomplete onboarding, they are routed to
- * `/onboarding/company-dna` instead of the generic path picker.
+ * `/onboarding/team` instead of the generic path picker.
  */
 export const FIRST_TIME_COMPANY_DNA_ONBOARDING_EMAILS = [
   'nandini@aiowl.org',

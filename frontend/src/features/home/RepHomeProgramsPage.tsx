@@ -31,12 +31,7 @@ import {
 } from '@/features/home/repHomeEnrolledCourses';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
-
-const NAV_LINK = cn(
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3',
-  'text-[12px] font-semibold text-[color:var(--t1)] transition-colors',
-  'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
-);
+import { REP_HOME_PRIMARY_BTN } from '@/features/home/repHomePageChrome';
 
 const NAV_LINK_GHOST = cn(
   'inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)]',
@@ -216,24 +211,39 @@ export function RepHomeProgramsPage() {
           <section
             className={cn(
               ENTERPRISE_SURFACE_PANEL,
-              'border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-6 sm:px-6',
+              'relative overflow-hidden border-[color:var(--bb)] bg-[color:var(--blue)]/[0.06] px-6 py-12 sm:px-10 sm:py-16',
             )}
+            aria-label="No assigned courses"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-              Getting started
-            </p>
-            <h2 className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-              No assigned courses yet
-            </h2>
-            <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-              When your admin enrolls you in a program, it will appear here. You can still practice in the
-              Training Hub while you wait.
-            </p>
-            <Link href="/training" className={cn(NAV_LINK, 'mt-4 inline-flex')}>
-              <Play className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-              Practice hub
-              <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-            </Link>
+            <div
+              className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[color:var(--blue)]/8 blur-3xl"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-[color:var(--blue)]/5 blur-3xl"
+              aria-hidden
+            />
+
+            <div className="relative mx-auto flex max-w-md flex-col items-center text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--blue)] shadow-[0_1px_12px_rgba(0,0,0,0.15)]">
+                <BookOpen className="h-7 w-7" strokeWidth={1.5} aria-hidden />
+              </div>
+              <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+                Getting started
+              </p>
+              <h2 className="mt-1.5 text-[clamp(1.125rem,2.4vw,1.35rem)] font-semibold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
+                No assigned courses yet
+              </h2>
+              <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+                When your admin enrolls you in a program, it will appear here. You can still use the Training
+                Hub for practice while you wait.
+              </p>
+              <Link href="/training" className={cn(REP_HOME_PRIMARY_BTN, 'mt-7 h-9 px-4')}>
+                <Play className="size-3.5" aria-hidden />
+                Open Training Hub
+                <ChevronRight className="size-3.5 opacity-90" aria-hidden />
+              </Link>
+            </div>
           </section>
         ) : (
           <>

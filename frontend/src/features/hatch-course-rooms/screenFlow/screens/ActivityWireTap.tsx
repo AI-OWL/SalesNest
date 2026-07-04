@@ -4,10 +4,9 @@ import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Radio, Target, EyeOff, Ghost } from "lucide-react";
 import type { WireTapScreen, WireTapLine } from "../screenFlowTypes";
-import { mockWireTapPayload, mockWireTapSignalWindowSec } from "../screenFlowMockData";
 
 const f = "var(--font-app)";
-const WINDOW_SEC = mockWireTapSignalWindowSec;
+const WINDOW_SEC = 4;
 
 type TapRecord  = { t: number; id: string };
 type MarkerKind = "hit" | "miss" | "phantom";
@@ -19,12 +18,12 @@ export interface ActivityWireTapProps {
 }
 
 export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
-  const prospectName  = screen.payload?.prospectName   ?? mockWireTapPayload.prospectName!;
-  const prospectRole  = screen.payload?.prospectRole   ?? mockWireTapPayload.prospectRole!;
-  const signalBrief   = screen.payload?.signalBrief    ?? mockWireTapPayload.signalBrief!;
-  const totalDuration = screen.payload?.totalDuration  ?? mockWireTapPayload.totalDuration!;
-  const lines         = screen.payload?.lines?.length  ? screen.payload.lines!   : mockWireTapPayload.lines!;
-  const signals       = screen.payload?.signals?.length ? screen.payload.signals! : mockWireTapPayload.signals!;
+  const prospectName = screen.payload?.prospectName ?? "Prospect";
+  const prospectRole = screen.payload?.prospectRole ?? "";
+  const signalBrief = screen.payload?.signalBrief ?? "";
+  const totalDuration = screen.payload?.totalDuration ?? 20;
+  const lines = screen.payload?.lines ?? [];
+  const signals = useMemo(() => screen.payload?.signals ?? [], [screen.payload?.signals]);
 
   const [phase,     setPhase]     = useState<"brief" | "live" | "results">("brief");
   const [elapsed,   setElapsed]   = useState(0);

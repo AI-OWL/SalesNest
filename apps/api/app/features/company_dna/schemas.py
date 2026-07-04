@@ -100,6 +100,7 @@ class CompanyDnaPatch(BaseModel):
     winning_patterns: Optional[str] = None
     call_recordings_summary: Optional[str] = None
     source_files: Optional[List[Dict[str, Any]]] = None
+    onboarding_blocks: Optional[Dict[str, Dict[str, Any]]] = None
 
 
 class RefreshDnaFromCrmRequest(BaseModel):
@@ -274,6 +275,21 @@ class ProfileStrengthStepResponse(BaseModel):
     remaining: int = Field(default=0, ge=0, le=100)
     focus_dimension: ProfileStrengthDimension = "product"
     company_dna: Optional[CompanyDnaWire] = None
+
+
+class OnboardingGapFillEvalRequest(BaseModel):
+    field_id: str = Field(min_length=1, max_length=64)
+    field_label: str = Field(min_length=1, max_length=200)
+    submitted_content: str = Field(default="", max_length=16000)
+    previous_pct: int = Field(default=0, ge=0, le=100)
+
+
+class OnboardingGapFillEvalResponse(BaseModel):
+    overall_pct: int = Field(ge=0, le=100)
+    field_resolved: bool = False
+    contribution_points: int = Field(default=0, ge=0, le=15)
+    still_missing_for_courses: List[str] = Field(default_factory=list)
+    brief_note: str = ""
 
 
 class SectionUpdateBody(BaseModel):

@@ -4,6 +4,7 @@ import {
   profileMustChangePassword,
   requiredPasswordChangeHref,
 } from '@/lib/auth/mustChangePassword';
+import { profileNeedsDnaReview, teamDnaReviewHref } from '@/lib/auth/dnaReviewPending';
 import {
   REP_WORKSPACE_INTEGRATIONS_PATH,
   isSalesRepRole,
@@ -36,8 +37,13 @@ export function resolveIncompleteOnboardingEntryHref(
   profile: unknown,
   user: MinimalUser,
 ): string {
+  if (profileNeedsDnaReview(profile)) {
+    const orgId = (profile as { organization_id?: string } | null | undefined)?.organization_id;
+    return teamDnaReviewHref(orgId);
+  }
+
   if (isFirstTimeCompanyDnaOnboardingUser(profile as { email?: string | null } | null, user)) {
-    return '/onboarding/company-dna';
+    return '/onboarding/team';
   }
 
   const draft = getTeamOnboardingDraft(profile as Record<string, unknown>);
@@ -86,6 +92,21 @@ export function resolvePostAuthOnboardingHref(opts: {
 
   if (!user || user.is_anonymous) {
     return safeRedirect ?? defaultHomeForRole;
+  }
+
+  if (profileNeedsDnaReview(profile)) {
+    const orgId = (profile as { organization_id?: string } | null | undefined)?.organization_id;
+    return teamDnaReviewHref(orgId);
+  }
+
+  const od = profile as {
+    onboarding_completed?: boolean;
+    onboarding_path?: string;
+    onboarding_data?: { dna_review_pending?: boolean } | null;
+  } | null;
+
+  if (!onboardingCompleted && od?.onboarding_path === 'team') {
+    return '/onboarding/team';
   }
 
   if (onboardingCompleted) {

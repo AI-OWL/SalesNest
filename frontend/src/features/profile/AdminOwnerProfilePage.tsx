@@ -17,8 +17,6 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -102,22 +100,16 @@ export function AdminOwnerProfilePage() {
 
   if (!user) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="flex min-h-[50vh] items-center justify-center px-6">
-            <Alert variant="destructive" className="max-w-md">
-              <AlertDescription>Please log in to view your profile.</AlertDescription>
-            </Alert>
-          </div>
-        </AppShell>
-      </ProtectedRoute>
+      <div className="flex min-h-[50vh] items-center justify-center px-6">
+        <Alert variant="destructive" className="max-w-md">
+          <AlertDescription>Please log in to view your profile.</AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
+    <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
           <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto">
             <PageHeader
               className="border-b border-[color:var(--line)] bg-transparent"
@@ -348,7 +340,5 @@ export function AdminOwnerProfilePage() {
             )}
           </div>
         </div>
-      </AppShell>
-    </ProtectedRoute>
   );
 }

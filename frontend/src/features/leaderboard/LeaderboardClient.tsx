@@ -546,11 +546,11 @@ export function LeaderboardClient({
   embedded?: boolean
 }) {
   const [timeFilter] = useState<'all' | 'week' | 'month'>('all')
-  const { user, getToken } = useAuthStore()
+  const { user, getToken, role } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
 
   /** Owners/admins see only their org's sales reps (team-scoped); reps keep the global board. */
-  const isOwnerLeaderboard = user?.role === 'admin'
+  const isOwnerLeaderboard = role === 'admin'
 
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)

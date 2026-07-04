@@ -385,9 +385,9 @@ export function RankingsTabContent({
   focusUserId = null,
   onFocusConsumed,
 }: RankingsTabContentProps) {
-  const { user, getToken } = useAuthStore()
+  const { user, getToken, role } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
-  const isOwner = user?.role === 'admin'
+  const isOwner = role === 'admin'
 
   const [uiRange, setUiRange] = useState<RangeKey>('week')
   const cacheKey = user ? rankingsCacheKey(user.id, isOwner, uiRange) : null

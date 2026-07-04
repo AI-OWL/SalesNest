@@ -23,6 +23,10 @@ import { fetchOrgTrainingReadiness } from "@/lib/api/orgReadiness";
 /** Reps are held out of the app until the org's training is ready; this is the holding page. */
 const TRAINING_NOT_READY_PATH = "/training-not-ready";
 
+/** Rep access gate cache — avoids re-fetch + full-screen loader on every AppShell navigation. */
+let cachedRepBlockedUserId: string | null = null;
+let cachedRepBlocked: boolean | null = null;
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
   loadingFallback?: React.ReactNode;
@@ -54,7 +58,11 @@ export function ProtectedRoute({
   const [checkingOnboarding, setCheckingOnboarding] = useState(false);
   const [sessionTabNotice, setSessionTabNotice] = useState<string | null>(null);
   /** Rep access gate: null = unknown (fail-open / don't block), true = held out, false = allowed. */
-  const [repBlocked, setRepBlocked] = useState<boolean | null>(null);
+  const [repBlocked, setRepBlocked] = useState<boolean | null>(() => {
+    if (role !== 'salesrep' || !user?.id) return null;
+    if (cachedRepBlockedUserId === user.id && cachedRepBlocked !== null) return cachedRepBlocked;
+    return null;
+  });
 
   const authState = resolveAuthState(initialized, loading, user, session);
   const onTrainingNotReadyPath = (pathname ?? "").startsWith(TRAINING_NOT_READY_PATH);
@@ -89,6 +97,10 @@ export function ProtectedRoute({
   useEffect(() => {
     setOnboardingRefreshUserId(null);
     setCheckingOnboarding(false);
+    if (user?.id !== cachedRepBlockedUserId) {
+      cachedRepBlockedUserId = null;
+      cachedRepBlocked = null;
+    }
   }, [user?.id]);
 
   // ── Rep access gate ──────────────────────────────────────────────────────
@@ -98,18 +110,31 @@ export function ProtectedRoute({
   useEffect(() => {
     if (authState !== "authenticated" || profile === null) return;
     if (role !== "salesrep") {
+      cachedRepBlockedUserId = user?.id ?? null;
+      cachedRepBlocked = false;
       setRepBlocked(false);
+      return;
+    }
+    if (user?.id && cachedRepBlockedUserId === user.id && cachedRepBlocked !== null) {
+      setRepBlocked(cachedRepBlocked);
       return;
     }
     let cancelled = false;
     setRepBlocked(null);
     const failOpen = window.setTimeout(() => {
-      if (!cancelled) setRepBlocked(false);
+      if (!cancelled) {
+        cachedRepBlockedUserId = user?.id ?? null;
+        cachedRepBlocked = false;
+        setRepBlocked(false);
+      }
     }, 6000);
     void fetchOrgTrainingReadiness().then((readiness) => {
       if (cancelled) return;
       window.clearTimeout(failOpen);
-      setRepBlocked(readiness ? readiness.blocked === true : false);
+      const blocked = readiness ? readiness.blocked === true : false;
+      cachedRepBlockedUserId = user?.id ?? null;
+      cachedRepBlocked = blocked;
+      setRepBlocked(blocked);
     });
     return () => {
       cancelled = true;

@@ -45,6 +45,9 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
+import { getTrainingDashboard } from '@/features/training/api';
+import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
@@ -338,6 +341,20 @@ export function Sidebar() {
 
   const navPrefetchForHref = useCallback(
     (href: string) => {
+      if (href === '/home' || href === '/home/programs') {
+        if (user?.id) {
+          void prefetchRepHomeCourseData(queryClient, user.id).catch(() => {});
+        }
+        return;
+      }
+      if (href === '/training' && user?.id) {
+        void queryClient.prefetchQuery({
+          queryKey: trainingDashboardQueryKey(user.id),
+          queryFn: ({ signal }) => getTrainingDashboard(signal),
+          staleTime: TRAINING_DASHBOARD_STALE_MS,
+        });
+        return;
+      }
       if (href === '/library' || href === '/library/create') {
         prefetchLibraryNav();
         return;
@@ -354,7 +371,7 @@ export function Sidebar() {
         prefetchCompanyDnaNav(queryClient);
       }
     },
-    [queryClient],
+    [queryClient, user?.id],
   );
 
   const primaryMenu = useMemo(() => {

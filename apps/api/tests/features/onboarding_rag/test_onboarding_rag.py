@@ -25,7 +25,9 @@ from app.features.onboarding_rag import (
     pipeline,
 )
 from app.features.onboarding_rag import routes as rag_routes
-from app.features.onboarding_rag import vector_store
+from app.features.onboarding_rag import (
+    vector_store,
+)
 from app.features.onboarding_rag.extraction import ExtractedDocument, ExtractedPage
 from app.features.onboarding_rag.extractor_llm import ContextChunk, ExtractedField
 from app.features.onboarding_rag.field_registry import FIELD_BY_KEY

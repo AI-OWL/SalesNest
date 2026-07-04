@@ -17,7 +17,6 @@ from app.features.company_dna.admin_brief import (
     apply_admin_brief_if_needed,
     read_admin_brief_from_insights,
 )
-from app.models.profiles import Profile
 from app.features.company_dna.onboarding_bootstrap import rehydrate_structured_dna_from_saved_blocks
 from app.features.company_dna.schemas import (
     CompanyDnaPatch,
@@ -36,6 +35,7 @@ from app.features.company_dna.schemas import (
 from app.models.company_dna import CompanyDna
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.organizations import Organization
+from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)
 
@@ -327,7 +327,9 @@ def _profile_display_dna_pct(db, organization_id: UUID) -> int:
     return min(100, max(0, pct))
 
 
-def _wire_with_profile_display_dna(wire: CompanyDnaWire, db, organization_id: UUID) -> CompanyDnaWire:
+def _wire_with_profile_display_dna(
+    wire: CompanyDnaWire, db, organization_id: UUID
+) -> CompanyDnaWire:
     from .org_display_name import resolve_organization_display_name
 
     display_pct = _profile_display_dna_pct(db, organization_id)

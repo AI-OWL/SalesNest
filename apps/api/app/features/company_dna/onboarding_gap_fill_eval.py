@@ -113,9 +113,7 @@ async def evaluate_onboarding_gap_fill(
 ) -> OnboardingGapFillEvalResponse:
     gaps = compute_profile_strength_gaps(wire)
     focus_dim = _FIELD_TO_DIMENSION.get(field_id, "product")
-    gap_lines = [
-        f"- {g.label} ({g.score}%): " + "; ".join(g.missing[:3]) for g in gaps.gaps[:6]
-    ]
+    gap_lines = [f"- {g.label} ({g.score}%): " + "; ".join(g.missing[:3]) for g in gaps.gaps[:6]]
 
     user_blob = f"""CURRENT_DNA:
 {_dna_summary(wire)}

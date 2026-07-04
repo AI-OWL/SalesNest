@@ -297,7 +297,9 @@ class OnboardingEngine:
                 logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
 
             try:
-                from app.features.company_dna.org_display_name import resolve_organization_display_name
+                from app.features.company_dna.org_display_name import (
+                    resolve_organization_display_name,
+                )
                 from app.models.company_dna import CompanyDna
 
                 canonical = resolve_organization_display_name(db, organization.id, org=organization)
@@ -517,7 +519,9 @@ class OnboardingEngine:
 
                 fresh = evaluate_gap_report(
                     rag_sid,
-                    organization_id=str(profile.organization_id) if profile.organization_id else None,
+                    organization_id=(
+                        str(profile.organization_id) if profile.organization_id else None
+                    ),
                     db=db,
                 )
                 raw = fresh.get("dna_pct")
@@ -547,7 +551,9 @@ class OnboardingEngine:
                 return {
                     "success": True,
                     "onboarding_completed": True,
-                    "organization_id": str(profile.organization_id) if profile.organization_id else None,
+                    "organization_id": (
+                        str(profile.organization_id) if profile.organization_id else None
+                    ),
                     "redirect_to": "/workspace",
                 }
 

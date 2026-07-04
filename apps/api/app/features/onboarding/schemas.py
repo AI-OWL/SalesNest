@@ -334,4 +334,5 @@ class AcknowledgeDnaReviewResponse(BaseModel):
 
 class AcknowledgeDnaReviewRequest(BaseModel):
     """Optional client DNA % — must match the score shown during review (>= 80%)."""
+
     dna_pct: Optional[int] = Field(None, ge=0, le=100)

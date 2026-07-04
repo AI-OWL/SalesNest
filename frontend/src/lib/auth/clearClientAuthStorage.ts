@@ -1,3 +1,5 @@
+import { INVITE_ACCEPT_STARTED_KEY } from '@/lib/auth/inviteAuth';
+
 /**
  * Remove Supabase and SalesNest client auth artifacts so the next navigation
  * cannot silently restore the previous workspace session (common on invite flows).
@@ -5,8 +7,13 @@
 export function clearClientAuthStorage(): void {
   if (typeof window === 'undefined') return;
 
+  let preservedInviteAccept: string | null = null;
   try {
+    preservedInviteAccept = sessionStorage.getItem(INVITE_ACCEPT_STARTED_KEY);
     sessionStorage.clear();
+    if (preservedInviteAccept) {
+      sessionStorage.setItem(INVITE_ACCEPT_STARTED_KEY, preservedInviteAccept);
+    }
   } catch {
     /* ignore */
   }

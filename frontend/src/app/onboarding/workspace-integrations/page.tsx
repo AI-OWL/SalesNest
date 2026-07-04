@@ -12,19 +12,16 @@ import {
   Plug,
   Shield,
   Sparkles,
-  Zap,
 } from 'lucide-react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { Button } from '@/components/ui/button'
+import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
 import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import { completeRepWorkspaceIntegrationsOnboarding } from '@/features/invitations/api'
 import { isWorkspaceOAuthProvider } from '@/features/workspace/api'
-import {
-  ENTERPRISE_PAGE_TYPOGRAPHY,
-  ENTERPRISE_SURFACE_PANEL,
-} from '@/components/layout/enterprisePageChrome'
+import { ENTERPRISE_PAGE_TYPOGRAPHY } from '@/components/layout/enterprisePageChrome'
 import { cn } from '@/lib/utils'
 import { REP_WORKSPACE_INTEGRATIONS_PATH } from '@/lib/repWorkspaceIntegrationsOnboarding'
 
@@ -117,7 +114,7 @@ function RepWorkspaceIntegrationsContent() {
         return
       }
       await fetchProfile({ force: true })
-      router.replace('/onboarding/personal-setup')
+      router.replace('/home')
     } catch {
       setToast({ message: 'Could not save progress. Try again.', kind: 'error' })
       setContinuing(false)
@@ -127,7 +124,7 @@ function RepWorkspaceIntegrationsContent() {
   return (
     <div
       className={cn(
-        'relative flex min-h-[100dvh] flex-col bg-[color:var(--bg)]',
+        'relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]',
         ENTERPRISE_PAGE_TYPOGRAPHY,
       )}
     >
@@ -136,28 +133,13 @@ function RepWorkspaceIntegrationsContent() {
         aria-hidden
       />
 
-      <header className="relative z-10 border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_88%,transparent)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--blue)] shadow-[0_2px_12px_color-mix(in_oklab,var(--blue)_40%,transparent)]">
-              <Zap className="size-4 text-white" aria-hidden />
-            </span>
-            <span className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-              SalesNest
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            <span className="rounded-full bg-[color:var(--blue)] px-2.5 py-1 text-[10px] font-semibold text-white">
-              Step 1
-            </span>
-            <span className="hidden sm:inline">of 2</span>
-            <span className="hidden h-3 w-px bg-[color:var(--line2)] sm:inline" aria-hidden />
-            <span className="hidden sm:inline">Workspace</span>
-          </div>
+      <header className="relative z-10 shrink-0 border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_88%,transparent)] backdrop-blur-md">
+        <div className="flex w-full items-center px-4 py-4 pr-24 sm:px-8 sm:pr-28 lg:px-12">
+          <SalesNestLogo variant="full" priority className="shrink-0 text-lg sm:text-xl" />
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pb-32 pt-8 sm:px-8 sm:pt-10">
+      <main className="relative z-10 mx-auto flex w-full min-h-0 max-w-6xl flex-1 flex-col overflow-y-auto overscroll-y-contain px-5 pb-28 pt-8 sm:px-8 sm:pt-10">
         <div className="text-center">
           <div className="mx-auto mb-5 flex flex-wrap items-center justify-center gap-2">
             {HIGHLIGHTS.map(({ icon: Icon, label, tone, wrap }) => (
@@ -218,7 +200,7 @@ function RepWorkspaceIntegrationsContent() {
           </div>
         ) : null}
 
-        <div className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-8 overflow-hidden')}>
+        <div className="mt-8">
           <WorkspaceToolsIntegrationsSection
             returnTo={REP_WORKSPACE_INTEGRATIONS_PATH}
             variant="onboarding"
@@ -236,15 +218,7 @@ function RepWorkspaceIntegrationsContent() {
       </main>
 
       <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_92%,transparent)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-col-reverse items-stretch gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <button
-            type="button"
-            disabled={continuing}
-            onClick={() => void finish()}
-            className="text-center text-[13px] font-medium text-[color:var(--t3)] transition hover:text-[color:var(--t2)] disabled:opacity-50 sm:text-left"
-          >
-            Skip for now
-          </button>
+        <div className="mx-auto flex max-w-6xl items-center justify-end px-5 py-4 sm:px-8">
           <Button
             type="button"
             disabled={continuing}

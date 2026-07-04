@@ -131,72 +131,116 @@ def _invite_role_label(role: str) -> str:
     return labels.get((role or "").strip().lower(), "Team Member")
 
 
+def _inviter_title_label(role: str) -> str:
+    labels = {
+        "manager": "Team Manager",
+        "admin": "Team Admin",
+        "owner": "Organization Owner",
+        "salesrep": "Sales Rep",
+        "rep": "Sales Rep",
+    }
+    return labels.get((role or "").strip().lower(), "Team Admin")
+
+
+def _display_name_from_email(email: str) -> str:
+    local = ((email or "").split("@")[0] or "there").strip()
+    cleaned = local.replace(".", " ").replace("_", " ").replace("-", " ")
+    return cleaned.title() or "there"
+
+
+def _invite_email_subject(org_name: str, invitee_name: str) -> str:
+    client = (org_name or "your").strip() or "your"
+    name = (invitee_name or "there").strip() or "there"
+    return f"Let's crush it! Welcome to the {client} Team, {name}!"
+
+
 def _invite_email_html(
     inviter_name: str,
-    _org_name: str,
+    org_name: str,
     role: str,
     invite_url: str,
     invited_email: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
     temporary_password: Optional[str] = None,
+    invitee_name: Optional[str] = None,
+    inviter_title: Optional[str] = None,
 ) -> str:
     app = _public_app_label()
     role_label = _invite_role_label(role)
-    invite_path = urlparse(invite_url).path or "/invite"
-    login_url = (
-        f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
-    )
+    recipient_name = (invitee_name or _display_name_from_email(invited_email)).strip() or "there"
+    safe_recipient = _html_escape(recipient_name)
+    safe_org = _html_escape(org_name or "your team")
+    safe_inviter = _html_escape(inviter_name or "Your team")
+    safe_title = _html_escape((inviter_title or _inviter_title_label(role)).strip())
+
     if temporary_password:
         password_value = temporary_password
         password_note = (
-            '<p style="font-size:13px;color:#6b7280;margin:12px 0 0;">'
-            "This is a temporary password. After signing in, you&apos;ll be asked to "
-            "choose a new password before continuing."
+            '<p style="font-size:13px;color:#6b7280;margin:12px 0 0;line-height:1.6;">'
+            "This is a temporary password. After signing in, you&apos;ll choose a new password, "
+            "accept your invitation, and connect your workspace tools."
             "</p>"
         )
         invite_info_rows = [
-            ("Your email", invited_email),
-            ("Password", password_value),
+            ("Email", invited_email),
+            ("Temporary password", password_value),
         ]
-        info_box = _info_box(invite_info_rows, raw_values={"Password"})
+        info_box = _info_box(invite_info_rows, raw_values={"Temporary password"})
     else:
         password_note = (
-            '<p style="font-size:13px;color:#6b7280;margin:12px 0 0;">'
-            "You already have a SalesNest account — sign in with your existing password. "
+            '<p style="font-size:13px;color:#6b7280;margin:12px 0 0;line-height:1.6;">'
+            "You already have a SalesNest account. Sign in with your existing password. "
             "If you forgot it, use <strong>Forgot password</strong> on the login page."
             "</p>"
         )
-        invite_info_rows = [("Your email", invited_email)]
+        invite_info_rows = [("Email", invited_email)]
         info_box = _info_box(invite_info_rows)
 
     body = f"""
-      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
-        You're invited! 🎉
-      </h1>
-      <p style="margin:0 0 24px;font-size:15px;color:#6b7280;">
-        <strong style="color:#111827;">{_html_escape(inviter_name)}</strong> has invited you to join
-        <strong style="color:#111827;">{_html_escape(_org_name)}</strong> on
-        <strong style="color:#111827;">{_html_escape(app)}</strong> as a
+      <p style="margin:0 0 16px;font-size:15px;color:#374151;line-height:1.7;">
+        Hi {safe_recipient},
+      </p>
+      <p style="margin:0 0 16px;font-size:15px;color:#6b7280;line-height:1.7;">
+        The wait is over. Welcome to the team! We are incredibly excited to have you join us as a
         <strong style="color:#111827;">{role_label}</strong>.
       </p>
-
-      <div style="margin-bottom:24px;">
-        {_btn("Accept invitation →", invite_url)}
-      </div>
-
-      <p style="font-size:13px;color:#6b7280;margin:0 0 12px;">
-        This link expires in <strong>{expiry_days} days</strong>.
+      <p style="margin:0 0 20px;font-size:15px;color:#6b7280;line-height:1.7;">
+        To get you rolling, {safe_inviter} has sent your invite to the
+        <strong style="color:#111827;">{_html_escape(app)}</strong> portal for
+        <strong style="color:#111827;">{safe_org}</strong>.
+        Use the credentials below to sign in, accept your invitation, set your custom password,
+        and take a look around. We can&apos;t wait to see you hit the ground running!
       </p>
 
+      <p style="margin:0 0 10px;font-size:13px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:0.04em;">
+        Your login credentials
+      </p>
       {info_box}
       {password_note}
 
-      <div style="margin-top:20px;">
-        {_btn("Open login page", login_url, bg="#111827")}
+      <div style="margin:28px 0 20px;">
+        {_btn("Accept invitation", invite_url)}
       </div>
 
-      <p style="font-size:12px;color:#9ca3af;margin-top:16px;word-break:break-all;">
-        Or paste this link: {_html_escape(invite_url)}
+      <p style="font-size:13px;color:#6b7280;margin:0 0 8px;line-height:1.6;">
+        Open the link above, click <strong>Accept invitation</strong>, then sign in with the credentials
+        in this email to finish setup.
+      </p>
+
+      <p style="font-size:13px;color:#6b7280;margin:0 0 24px;line-height:1.6;">
+        This invitation link expires in <strong>{expiry_days} days</strong>.
+      </p>
+
+      <p style="margin:0 0 4px;font-size:15px;color:#374151;line-height:1.7;">
+        Welcome to the family,
+      </p>
+      <p style="margin:0;font-size:15px;color:#111827;line-height:1.7;">
+        <strong>{safe_inviter}</strong><br />
+        <span style="color:#6b7280;">{safe_title}</span>
+      </p>
+
+      <p style="font-size:12px;color:#9ca3af;margin-top:24px;word-break:break-all;line-height:1.5;">
+        Or paste this invitation link: {_html_escape(invite_url)}
       </p>
     """
     return _email_wrapper(body, app)
@@ -210,6 +254,8 @@ def send_invite_email(
     role: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
     temporary_password: Optional[str] = None,
+    invitee_name: Optional[str] = None,
+    inviter_title: Optional[str] = None,
 ) -> Optional[str]:
     """
     Send a team invitation email via Resend.
@@ -230,20 +276,23 @@ def send_invite_email(
         import resend
 
         resend.api_key = settings.RESEND_API_KEY
+        recipient_name = (invitee_name or _display_name_from_email(to_email)).strip()
         html = _invite_email_html(
             inviter_name=inviter_name,
-            _org_name=org_name,
+            org_name=org_name,
             role=role,
             invite_url=invite_url,
             invited_email=to_email,
             expiry_days=expiry_days,
             temporary_password=temporary_password,
+            invitee_name=recipient_name,
+            inviter_title=inviter_title,
         )
         resend.Emails.send(
             {
                 "from": settings.EMAIL_FROM,
                 "to": [to_email],
-                "subject": f"You're invited to {_public_app_label()}",
+                "subject": _invite_email_subject(org_name, recipient_name),
                 "html": html,
             }
         )

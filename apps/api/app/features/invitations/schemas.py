@@ -80,6 +80,13 @@ class ValidateTokenResponse(BaseModel):
     error: Optional[str] = None
 
 
+class PendingInviteForMeResponse(BaseModel):
+    has_pending: bool
+    invite_token: Optional[str] = None
+    organization_name: Optional[str] = None
+    email: Optional[str] = None
+
+
 class AcceptInvitationResponse(BaseModel):
     success: bool
     profile_id: Optional[UUID] = None

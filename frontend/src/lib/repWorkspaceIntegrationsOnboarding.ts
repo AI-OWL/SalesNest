@@ -1,10 +1,33 @@
-/** Sales rep first-login flow: connect personal workspace tools after password change. */
+/** Rep workspace tools onboarding — required after accepting a team invite. */
 
 export const REP_WORKSPACE_INTEGRATIONS_PATH = '/onboarding/workspace-integrations'
 
 export function isSalesRepRole(role: string | null | undefined): boolean {
   const r = (role ?? '').toLowerCase()
   return r === 'salesrep' || r === 'rep'
+}
+
+/** Invited reps skip admin team DNA onboarding (`/onboarding/team`) but not workspace connect. */
+export function shouldSkipAdminTeamOnboarding(
+  profile: unknown,
+  role?: string | null,
+  options?: { inviteRole?: string | null },
+): boolean {
+  const profileRole = (profile as { role?: string | null } | null | undefined)?.role
+  return (
+    isSalesRepRole(role) ||
+    isSalesRepRole(profileRole) ||
+    isSalesRepRole(options?.inviteRole)
+  )
+}
+
+/** @deprecated Use shouldSkipAdminTeamOnboarding — kept for call sites during migration. */
+export function shouldSkipProductOnboarding(
+  profile: unknown,
+  role?: string | null,
+  options?: { inviteRole?: string | null },
+): boolean {
+  return shouldSkipAdminTeamOnboarding(profile, role, options)
 }
 
 export function repWorkspaceIntegrationsCompleted(profile: unknown): boolean {
@@ -14,37 +37,19 @@ export function repWorkspaceIntegrationsCompleted(profile: unknown): boolean {
   return od.rep_workspace_integrations_completed === true
 }
 
+/** Sales reps must connect (or skip) workspace tools before the dashboard. */
 export function repNeedsWorkspaceIntegrationsOnboarding(
   profile: unknown,
   role?: string | null,
 ): boolean {
-  const profileRole = (profile as { role?: string } | null | undefined)?.role
-  const effectiveRole = role ?? profileRole
-  if (!isSalesRepRole(effectiveRole)) return false
-  if (!profile || typeof profile !== 'object') return false
-  const p = profile as {
-    organization_id?: string | null
-    account_type?: string | null
-    onboarding_path?: string | null
-  }
-  if (!p.organization_id) return false
-  if (repWorkspaceIntegrationsCompleted(profile)) return false
-  const invitedTeamRep =
-    p.account_type === 'team' || p.onboarding_path === 'team'
-  return invitedTeamRep
+  if (!shouldSkipAdminTeamOnboarding(profile, role)) return false
+  return !repWorkspaceIntegrationsCompleted(profile)
 }
 
 export function repOnboardingAllowedPath(pathname: string): boolean {
   if (pathname.startsWith('/auth/')) return true
-  if (pathname.startsWith(REP_WORKSPACE_INTEGRATIONS_PATH)) return true
-  if (pathname.startsWith('/onboarding/personal-setup')) return true
-  if (pathname.startsWith('/settings/integrations/callback')) return true
   if (pathname.startsWith('/invite/')) return true
-  // Reps can explore core product areas while integrations onboarding is pending.
-  if (pathname.startsWith('/home')) return true
-  if (pathname.startsWith('/training')) return true
-  if (pathname.startsWith('/leaderboard')) return true
-  if (pathname.startsWith('/profile')) return true
-  if (pathname.startsWith('/hatch/learn')) return true
+  if (pathname.startsWith(REP_WORKSPACE_INTEGRATIONS_PATH)) return true
+  if (pathname.startsWith('/settings/integrations/callback')) return true
   return false
 }

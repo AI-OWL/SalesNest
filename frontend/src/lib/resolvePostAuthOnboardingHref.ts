@@ -5,11 +5,13 @@ import {
   requiredPasswordChangeHref,
 } from '@/lib/auth/mustChangePassword';
 import { profileNeedsDnaReview, teamDnaReviewHref } from '@/lib/auth/dnaReviewPending';
+import { isInviteAcceptPath } from '@/lib/auth/inviteAuth';
 import {
-  REP_WORKSPACE_INTEGRATIONS_PATH,
-  isSalesRepRole,
+  shouldSkipAdminTeamOnboarding,
   repNeedsWorkspaceIntegrationsOnboarding,
+  REP_WORKSPACE_INTEGRATIONS_PATH,
 } from '@/lib/repWorkspaceIntegrationsOnboarding';
+import { resolveRepInvitePostAuthHref } from '@/lib/resolveRepInvitePostAuthHref';
 
 type MinimalUser = { is_anonymous?: boolean; email?: string | null } | null;
 
@@ -36,7 +38,17 @@ function isOnboardingPathPicker(path: string): boolean {
 export function resolveIncompleteOnboardingEntryHref(
   profile: unknown,
   user: MinimalUser,
+  role?: string | null,
 ): string {
+  if (shouldSkipAdminTeamOnboarding(profile, role)) {
+    return resolveRepInvitePostAuthHref({
+      profile,
+      role,
+      redirectFromQuery: null,
+      defaultHomeForRole: '/home',
+    });
+  }
+
   if (profileNeedsDnaReview(profile)) {
     const orgId = (profile as { organization_id?: string } | null | undefined)?.organization_id;
     return teamDnaReviewHref(orgId);
@@ -74,20 +86,21 @@ export function resolvePostAuthOnboardingHref(opts: {
   );
 
   if (profileMustChangePassword(profile)) {
-    if (isSalesRepRole(effectiveRole)) {
-      return requiredPasswordChangeHref(REP_WORKSPACE_INTEGRATIONS_PATH);
-    }
     return requiredPasswordChangeHref(redirectFromQuery);
   }
 
-  if (isSalesRepRole(effectiveRole)) {
-    if (repNeedsWorkspaceIntegrationsOnboarding(profile, effectiveRole)) {
-      return REP_WORKSPACE_INTEGRATIONS_PATH;
-    }
-    if (safeRedirect && !isOnboardingPath(safeRedirect)) {
-      return safeRedirect;
-    }
-    return defaultHomeForRole;
+  if (shouldSkipAdminTeamOnboarding(profile, effectiveRole)) {
+    return resolveRepInvitePostAuthHref({
+      profile,
+      role: effectiveRole,
+      redirectFromQuery,
+      defaultHomeForRole,
+    });
+  }
+
+  // Invite acceptance must win over incomplete admin onboarding (email link + login redirect).
+  if (safeRedirect && isInviteAcceptPath(safeRedirect)) {
+    return safeRedirect;
   }
 
   if (!user || user.is_anonymous) {
@@ -106,6 +119,9 @@ export function resolvePostAuthOnboardingHref(opts: {
   } | null;
 
   if (!onboardingCompleted && od?.onboarding_path === 'team') {
+    if (safeRedirect && !isOnboardingPath(safeRedirect)) {
+      return safeRedirect;
+    }
     return '/onboarding/team';
   }
 
@@ -116,7 +132,7 @@ export function resolvePostAuthOnboardingHref(opts: {
     return defaultHomeForRole;
   }
 
-  const resumeEntry = resolveIncompleteOnboardingEntryHref(profile, user);
+  const resumeEntry = resolveIncompleteOnboardingEntryHref(profile, user, role);
 
   if (safeRedirect) {
     if (isOnboardingPathPicker(safeRedirect) && resumeEntry !== '/onboarding') {

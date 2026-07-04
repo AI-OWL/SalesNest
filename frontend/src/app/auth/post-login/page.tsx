@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
+import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate';
+import { inviteLandingHref } from '@/lib/auth/inviteAuth';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
 
 const SPLASH_MIN_MS = 700;
@@ -43,6 +45,12 @@ export default function AuthPostLoginPage() {
       if (cancelled) return;
 
       const st = useAuthStore.getState();
+      const block = await resolvePendingInviteLoginBlock(null, st.profile?.organization_id ?? null);
+      if (block) {
+        router.replace(inviteLandingHref(block.inviteToken));
+        return;
+      }
+
       const roleHome = defaultAppHomeForRole(st.role);
       const next = resolvePostAuthOnboardingHref({
         redirectFromQuery: null,

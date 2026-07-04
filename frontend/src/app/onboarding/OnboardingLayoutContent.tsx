@@ -7,8 +7,10 @@ import { useAuthStore } from '@/store/authStore';
 import { OnboardingHeaderActions } from '@/app/onboarding/components/OnboardingHeaderActions';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
 import {
-  REP_WORKSPACE_INTEGRATIONS_PATH,
   repNeedsWorkspaceIntegrationsOnboarding,
+  repOnboardingAllowedPath,
+  REP_WORKSPACE_INTEGRATIONS_PATH,
+  shouldSkipAdminTeamOnboarding,
 } from '@/lib/repWorkspaceIntegrationsOnboarding';
 import {
   profileMustChangePassword,
@@ -19,11 +21,6 @@ import {
   profileNeedsDnaReview,
   teamDnaReviewHref,
 } from '@/lib/auth/dnaReviewPending';
-
-const SALESREP_ONBOARDING_PATHS = new Set([
-  REP_WORKSPACE_INTEGRATIONS_PATH,
-  '/onboarding/personal-setup',
-]);
 
 /** Path picker: fill viewport column without page scroll; nested flows unchanged. */
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
@@ -37,7 +34,6 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     (pathname.split('?')[0] ?? '') === '/onboarding/team' && searchParams.get('resume') === '1';
   const isPathPickerLanding = pathname === '/onboarding';
   const isTestOnboarding = searchParams.get('test') === '1';
-  const isSalesRepOnboardingPath = SALESREP_ONBOARDING_PATHS.has(pathname.split('?')[0] ?? '');
 
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
@@ -52,14 +48,16 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   }, [initialized, user, profile, router, pathname, searchParams, isTestOnboarding]);
 
   useEffect(() => {
-    if (!initialized || !user || role !== 'salesrep') return;
-    if (isSalesRepOnboardingPath) return;
+    if (!initialized || !user || user.is_anonymous || !profile) return;
+    if (!shouldSkipAdminTeamOnboarding(profile, role)) return;
     if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
-      router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
+      if (!repOnboardingAllowedPath(pathname)) {
+        router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
+      }
       return;
     }
-    router.replace(defaultAppHomeForRole(role));
-  }, [initialized, user, role, profile, router, isSalesRepOnboardingPath]);
+    router.replace(defaultAppHomeForRole('salesrep'));
+  }, [initialized, user, profile, role, router, pathname]);
 
   useEffect(() => {
     if (isTestOnboarding || isTeamReview || isTeamResume) return;
@@ -79,7 +77,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   // Required step 9 gate — completed team admins must confirm DNA before other onboarding pages.
   useEffect(() => {
     if (isTestOnboarding || !initialized || !user || user.is_anonymous) return;
-    if (role === 'salesrep') return;
+    if (shouldSkipAdminTeamOnboarding(profile, role)) return;
     if (isTeamReview && !profileNeedsDnaReview(profile)) {
       router.replace(defaultAppHomeForRole(role));
       return;
@@ -94,8 +92,18 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     return () => window.clearTimeout(id);
   }, [hideLoginSplash]);
 
-  // Don't flash admin onboarding UI for sales reps while redirect fires (rep onboarding pages render)
-  if (initialized && user && role === 'salesrep' && !isSalesRepOnboardingPath) return null;
+  if (initialized && user && !user.is_anonymous && !profile) return null;
+
+  if (initialized && user && profile && shouldSkipAdminTeamOnboarding(profile, role)) {
+    if (
+      repNeedsWorkspaceIntegrationsOnboarding(profile, role) &&
+      repOnboardingAllowedPath(pathname)
+    ) {
+      /* Rep workspace connect onboarding */
+    } else {
+      return null;
+    }
+  }
 
   if (
     initialized &&

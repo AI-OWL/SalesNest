@@ -32,7 +32,14 @@ import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
 import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
-import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
+import { isInviteSwitchLogin, isInviteAcceptLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
+import {
+  pendingInviteBlockFromRedirect,
+  resolvePendingInviteLoginBlock,
+  type PendingInviteLoginBlock,
+} from '@/lib/auth/pendingInviteLoginGate'
+import { clearInviteAcceptStarted } from '@/lib/auth/inviteAuth'
+import { InviteAcceptBeforeLoginScreen } from '@/features/invitations/components/InviteAcceptBeforeLoginScreen'
 import { cn } from '@/lib/utils'
 
 /**
@@ -163,21 +170,62 @@ export function AuthPage() {
   const redirectTo = searchParams.get('redirect')
   const message = searchParams.get('message')
   const inviteSwitch = isInviteSwitchLogin(searchParams)
+  const inviteAccept = isInviteAcceptLogin(searchParams)
   const loginHint = loginHintFromSearchParams(searchParams)
   const showLoginSplash = useLoginSplashStore((s) => s.show)
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
-  const { signIn, signInWithGoogle, beginCredentialLogin } = useAuthStore()
+  const { signIn, signInWithGoogle, beginCredentialLogin, fetchProfile, signOut, initialize, initialized } = useAuthStore()
   const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(isLocalMode)
   const { fetchEnhancedDashboard } = useHatchAdminStore()
   const queryClient = useQueryClient()
 
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [pendingInviteBlock, setPendingInviteBlock] = React.useState<PendingInviteLoginBlock | null>(
+    () => pendingInviteBlockFromRedirect(redirectTo),
+  )
   const [loginEmail, setLoginEmail] = React.useState('')
   const [loginPassword, setLoginPassword] = React.useState('')
   const [googleLoading, setGoogleLoading] = React.useState(false)
   const [showPw, setShowPw] = React.useState(false)
   const [authOriginMismatch, setAuthOriginMismatch] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!initialized) {
+      void initialize()
+    }
+  }, [initialized, initialize])
+
+  React.useEffect(() => {
+    setPendingInviteBlock(pendingInviteBlockFromRedirect(redirectTo))
+  }, [redirectTo])
+
+  React.useEffect(() => {
+    if (!initialized) return
+    const user = useAuthStore.getState().user
+    if (!user) return
+
+    let cancelled = false
+    void (async () => {
+      await fetchProfile({ force: true })
+      if (cancelled) return
+      const st = useAuthStore.getState()
+      const block = await resolvePendingInviteLoginBlock(redirectTo, st.profile?.organization_id ?? null)
+      if (!block) return
+      hideLoginSplash()
+      clearInviteAcceptStarted()
+      await signOut(undefined, { global: true })
+      if (!cancelled) setPendingInviteBlock(block)
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [initialized, redirectTo, fetchProfile, signOut])
+
+  React.useEffect(() => {
+    if (pendingInviteBlock) hideLoginSplash()
+  }, [pendingInviteBlock, hideLoginSplash])
 
   React.useEffect(() => {
     hideLoginSplash()
@@ -256,7 +304,6 @@ export function AuthPage() {
       }
 
       queryClient.clear()
-      showLoginSplash()
 
       void fetchEnhancedDashboard()
 
@@ -280,7 +327,18 @@ export function AuthPage() {
           }),
         )
 
+      await fetchProfile({ force: true })
+
       const st = useAuthStore.getState()
+      const block = await resolvePendingInviteLoginBlock(redirectTo, st.profile?.organization_id ?? null)
+      if (block) {
+        hideLoginSplash()
+        clearInviteAcceptStarted()
+        await signOut(undefined, { global: true })
+        setPendingInviteBlock(block)
+        return
+      }
+
       const roleHome = defaultAppHomeForRole(st.role)
       const next = resolvePostAuthOnboardingHref({
         redirectFromQuery: redirectTo,
@@ -290,9 +348,11 @@ export function AuthPage() {
         role: st.role,
       })
 
+      showLoginSplash()
       await new Promise<void>((resolve) => window.setTimeout(resolve, 700))
       router.replace(next)
     } catch (err) {
+      hideLoginSplash()
       setError(err instanceof Error ? err.message : 'Sign in failed')
     } finally {
       setLoading(false)
@@ -301,6 +361,11 @@ export function AuthPage() {
 
   const handleGoogle = async () => {
     if (!loginSurfaceReady) return
+    if (pendingInviteBlock) return
+    if (redirectTo && pendingInviteBlockFromRedirect(redirectTo)) {
+      setPendingInviteBlock(pendingInviteBlockFromRedirect(redirectTo))
+      return
+    }
     setGoogleLoading(true)
     setError(null)
     try {
@@ -311,6 +376,16 @@ export function AuthPage() {
     } finally {
       setGoogleLoading(false)
     }
+  }
+
+  if (pendingInviteBlock) {
+    return (
+      <InviteAcceptBeforeLoginScreen
+        inviteToken={pendingInviteBlock.inviteToken}
+        organizationName={pendingInviteBlock.organizationName}
+        inviteEmail={pendingInviteBlock.inviteEmail}
+      />
+    )
   }
 
   return (
@@ -365,25 +440,18 @@ export function AuthPage() {
 
             <div className="space-y-0.5">
               <h1 className="font-display text-xl font-bold tracking-tight text-[color:var(--text)] sm:text-2xl">
-                {inviteSwitch ? 'Sign in to accept invite' : 'Sign in'}
+                {inviteAccept || inviteSwitch ? 'Sign in to accept invite' : 'Sign in'}
               </h1>
               <p className="text-xs leading-snug text-[color:var(--text-subhead)] sm:text-sm">
-                {inviteSwitch
-                  ? 'Choose the Google account that received the invitation. We signed you out so the wrong workspace cannot stick.'
+                {inviteAccept || inviteSwitch
+                  ? 'Use the email address that received the invitation, then continue setup.'
                   : 'Use your work email and password, or continue with Google.'}
               </p>
             </div>
 
             <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
               {isLocalMode && <AuthAlert variant="warn">Local dev: email and password only.</AuthAlert>}
-              {inviteSwitch ? (
-                <AuthAlert variant="ok">
-                  {loginHint
-                    ? `Use ${loginHint} when Google asks which account to continue with.`
-                    : 'When Google opens, pick the account that should join this team — not your previous workspace.'}
-                </AuthAlert>
-              ) : null}
-              {message ? <AuthAlert variant="ok">{message}</AuthAlert> : null}
+              {message && !inviteAccept && !inviteSwitch ? <AuthAlert variant="ok">{message}</AuthAlert> : null}
               {searchParams.get('error') ? (
                 <AuthAlert variant="error">
                   {formatAuthErrorForUser(searchParams.get('error'), 'Sign-in did not complete. Please try again.')}
@@ -397,10 +465,11 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant={inviteSwitch ? 'gradient' : 'outline'}
+                    variant={inviteAccept || inviteSwitch ? 'gradient' : 'outline'}
                     className={cn(
                       'h-10 w-full text-sm font-semibold shadow-none',
-                      !inviteSwitch &&
+                      !inviteAccept &&
+                        !inviteSwitch &&
                         'border border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)] hover:shadow-none',
                     )}
                     onClick={handleGoogle}
@@ -411,7 +480,7 @@ export function AuthPage() {
                     ) : (
                       <>
                         <AuthGoogleGlyph className="me-2 size-4" />
-                        {inviteSwitch ? 'Choose Google account' : 'Continue with Google'}
+                        {inviteAccept || inviteSwitch ? 'Choose Google account' : 'Continue with Google'}
                       </>
                     )}
                   </Button>

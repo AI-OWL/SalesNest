@@ -6,6 +6,8 @@ import { Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { profileMustChangePassword } from '@/lib/auth/mustChangePassword';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
+import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate';
+import { inviteLandingHref } from '@/lib/auth/inviteAuth';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -55,7 +57,7 @@ function RequiredPasswordChangeContent() {
   const searchParams = useSearchParams();
   const redirectTo = safeRedirectPath(searchParams.get('redirect'));
 
-  const { user, profile, role, initialize, initialized, fetchProfile, completeRequiredPasswordChange } =
+  const { user, profile, role, initialize, initialized, fetchProfile, completeRequiredPasswordChange, signOut } =
     useAuthStore();
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
@@ -112,6 +114,22 @@ function RequiredPasswordChangeContent() {
       router.replace(`/auth/login?${loginParams.toString()}`);
       return;
     }
+
+    let cancelled = false;
+    void (async () => {
+      const block = await resolvePendingInviteLoginBlock(redirectTo, profile?.organization_id ?? null);
+      if (cancelled || !block) return;
+      await signOut(inviteLandingHref(block.inviteToken), { global: true });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [checking, initialized, user, profile?.organization_id, router, redirectTo, signOut]);
+
+  useEffect(() => {
+    if (checking || !initialized) return;
+    if (!user) return;
     if (profile && !profileMustChangePassword(profile)) {
       const roleHome = defaultAppHomeForRole(role);
       const next = resolvePostAuthOnboardingHref({

@@ -32,6 +32,7 @@ from .schemas import (
     PaywallCheckResponse,
     PersonalSetupRequest,
     PersonalSetupResponse,
+    PendingInviteForMeResponse,
     RepWorkspaceIntegrationsCompleteResponse,
     SendInvitationsRequest,
     SendInvitationsResponse,
@@ -283,6 +284,26 @@ async def validate_token(
     return ValidateTokenResponse(**result)
 
 
+@router.get("/pending-for-me", response_model=PendingInviteForMeResponse)
+async def pending_invite_for_me(
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Whether the signed-in user has a pending email invitation (blocks generic login)."""
+    jwt_email = getattr(user, "email", None) or ""
+    invitation = service.find_pending_invite_for_email(db, jwt_email)
+    if not invitation:
+        return PendingInviteForMeResponse(has_pending=False)
+
+    org = db.query(Organization).filter(Organization.id == invitation.organization_id).first()
+    return PendingInviteForMeResponse(
+        has_pending=True,
+        invite_token=invitation.invite_token,
+        organization_name=org.name if org else None,
+        email=invitation.email,
+    )
+
+
 @router.post("/accept/{token}", response_model=AcceptInvitationResponse)
 async def accept_invitation(
     token: str,
@@ -292,7 +313,10 @@ async def accept_invitation(
 ):
     """Accept an invitation and join the organization."""
     jwt_email = getattr(user, "email", None) or ""
-    result = service.accept_invitation(db, token, auth.user_id, jwt_email=jwt_email)
+    jwt_full_name = getattr(user, "full_name", None) or ""
+    result = service.accept_invitation(
+        db, token, auth.user_id, jwt_email=jwt_email, jwt_full_name=jwt_full_name
+    )
 
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result["message"])

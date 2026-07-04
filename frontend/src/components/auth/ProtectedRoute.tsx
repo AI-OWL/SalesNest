@@ -5,17 +5,18 @@ import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
 import { resolveIncompleteOnboardingEntryHref } from "@/lib/resolvePostAuthOnboardingHref";
+import {
+  repNeedsWorkspaceIntegrationsOnboarding,
+  repOnboardingAllowedPath,
+  REP_WORKSPACE_INTEGRATIONS_PATH,
+  shouldSkipAdminTeamOnboarding,
+} from "@/lib/repWorkspaceIntegrationsOnboarding";
 import { profileMustChangePassword, requiredPasswordChangeHref } from "@/lib/auth/mustChangePassword";
 import {
   dnaReviewGateAllowedPath,
   profileNeedsDnaReview,
   teamDnaReviewHref,
 } from "@/lib/auth/dnaReviewPending";
-import {
-  REP_WORKSPACE_INTEGRATIONS_PATH,
-  repNeedsWorkspaceIntegrationsOnboarding,
-  repOnboardingAllowedPath,
-} from "@/lib/repWorkspaceIntegrationsOnboarding";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 import { formatAuthErrorForUser } from "@/lib/auth/formatAuthErrorForUser";
 
@@ -91,9 +92,7 @@ export function ProtectedRoute({
     if (profileMustChangePassword(profile)) {
       const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
       if (!currentPath.startsWith("/auth/required-password-change")) {
-        const redirect =
-          role === "salesrep" ? REP_WORKSPACE_INTEGRATIONS_PATH : (pathname ?? undefined);
-        router.replace(requiredPasswordChangeHref(redirect));
+        router.replace(requiredPasswordChangeHref(pathname ?? undefined));
       }
       return;
     }
@@ -108,18 +107,15 @@ export function ProtectedRoute({
       return;
     }
 
-    if (
-      role === "salesrep" &&
-      repNeedsWorkspaceIntegrationsOnboarding(profile, role)
-    ) {
-      const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
-      if (!repOnboardingAllowedPath(currentPath)) {
-        router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
+    if (shouldSkipAdminTeamOnboarding(profile, role)) {
+      if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
+        const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+        if (!repOnboardingAllowedPath(currentPath)) {
+          router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
+        }
       }
       return;
     }
-
-    if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
     if (checkingOnboarding) return;
     const userId = user?.id ?? null;
@@ -140,7 +136,7 @@ export function ProtectedRoute({
         cancelled = true;
       };
     }
-    router.replace(resolveIncompleteOnboardingEntryHref(profile, user));
+    router.replace(resolveIncompleteOnboardingEntryHref(profile, user, role));
   }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname]);
 
   useEffect(() => {

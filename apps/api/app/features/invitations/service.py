@@ -16,7 +16,11 @@ from app.models import Organization, Profile, RepPersonalSetup, Subscription, Te
 from app.models.team_invite_links import TeamInviteLink
 from app.services.email_service import _inviter_title_label, send_invite_email
 
-from .invite_auth import auth_user_exists, provision_invited_auth_user, sync_invitee_profile_identity
+from .invite_auth import (
+    auth_user_exists,
+    provision_invited_auth_user,
+    sync_invitee_profile_identity,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +115,9 @@ def _skip_onboarding_for_invited_salesrep(profile: Profile) -> None:
     profile.onboarding_data = od
 
 
-def _maybe_notify_admin_invite_accepted(db: Session, invitation: TeamInvitation, rep_profile: Profile) -> None:
+def _maybe_notify_admin_invite_accepted(
+    db: Session, invitation: TeamInvitation, rep_profile: Profile
+) -> None:
     if invitation.status != "accepted":
         return
     try:

@@ -258,14 +258,13 @@ async def update_manager_review(
         old_notes = (prior_notes or "").strip()
         if new_notes and new_notes != old_notes:
             try:
-                from app.database import get_db_session
-                from app.models.profiles import Profile
                 from hatch.notifications.rep_inbox import notify_rep_manager_feedback
 
+                from app.database import get_db_session
+                from app.models.profiles import Profile
+
                 with get_db_session() as db:
-                    rep = (
-                        db.query(Profile).filter(Profile.id == updated.sales_rep_id).first()
-                    )
+                    rep = db.query(Profile).filter(Profile.id == updated.sales_rep_id).first()
                     manager = db.query(Profile).filter(Profile.id == auth.user_id).first()
                     if rep:
                         notify_rep_manager_feedback(

@@ -87,9 +87,7 @@ class PostCallWorker:
                 if isinstance(obj_block, dict):
                     objections = obj_block.get("objections")
                     if isinstance(objections, list):
-                        objection_count = len(
-                            [o for o in objections if isinstance(o, dict)]
-                        )
+                        objection_count = len([o for o in objections if isinstance(o, dict)])
 
             if objection_count <= 0:
                 return

@@ -273,8 +273,9 @@ class GamificationEngine:
             }
 
         try:
-            from app.models.profiles import Profile
             from hatch.notifications.rep_inbox import maybe_notify_gamification_side_effects
+
+            from app.models.profiles import Profile
 
             with get_db_session() as db:
                 rep = db.query(Profile).filter(Profile.id == user_id).first()
@@ -337,16 +338,13 @@ class GamificationEngine:
             updated = self._recompute_and_persist_level(user_id)
 
         try:
-            from app.models.profiles import Profile
             from hatch.notifications.rep_inbox import maybe_notify_gamification_side_effects
+
+            from app.models.profiles import Profile
 
             with get_db_session() as db:
                 rep = db.query(Profile).filter(Profile.id == user_id).first()
-                gam = (
-                    db.query(UserGamification)
-                    .filter(UserGamification.user_id == user_id)
-                    .first()
-                )
+                gam = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
                 streak = int(gam.streak_current or 0) if gam else 0
                 if rep:
                     maybe_notify_gamification_side_effects(

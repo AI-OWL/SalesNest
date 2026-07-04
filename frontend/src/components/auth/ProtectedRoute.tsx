@@ -149,6 +149,9 @@ export function ProtectedRoute({
       profile.hatch_required &&
       effectiveRole === "salesrep"
     ) {
+      if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
+        return;
+      }
       const currentPath = pathname ?? window.location.pathname;
       if (!currentPath.startsWith("/hatch/learn")) {
         router.replace("/hatch/learn");

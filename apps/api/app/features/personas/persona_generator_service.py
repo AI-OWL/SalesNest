@@ -269,8 +269,9 @@ class PersonaGeneratorService:
                 db.refresh(persona_model)
 
                 try:
-                    from app.models.profiles import Profile
                     from hatch.notifications.rep_inbox import notify_rep_persona_ready
+
+                    from app.models.profiles import Profile
 
                     rep = db.query(Profile).filter(Profile.id == user_id).first()
                     if rep:

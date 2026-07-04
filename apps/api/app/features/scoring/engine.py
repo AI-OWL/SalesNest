@@ -165,8 +165,9 @@ class ScoringEngine:
             print(f"[Gamification] XP award failed for session {session_id}: {e}")
 
         try:
-            from app.database import get_db_session
             from hatch.notifications.rep_inbox import maybe_notify_scored_training_session
+
+            from app.database import get_db_session
 
             overall = int(round(float(score_response.scores.overall)))
             with get_db_session() as db:

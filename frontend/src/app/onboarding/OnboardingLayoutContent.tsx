@@ -56,12 +56,20 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
       }
       return;
     }
-    router.replace(defaultAppHomeForRole('salesrep'));
+    if (pathname.startsWith('/onboarding')) {
+      router.replace(defaultAppHomeForRole(role ?? 'salesrep'));
+    }
   }, [initialized, user, profile, role, router, pathname]);
 
   useEffect(() => {
     if (isTestOnboarding || isTeamReview || isTeamResume) return;
     if (!initialized || !user || !profile?.onboarding_completed) return;
+    if (
+      shouldSkipAdminTeamOnboarding(profile, role) &&
+      repNeedsWorkspaceIntegrationsOnboarding(profile, role)
+    ) {
+      return;
+    }
     router.replace(defaultAppHomeForRole(role));
   }, [
     initialized,

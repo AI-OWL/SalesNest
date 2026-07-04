@@ -6,9 +6,9 @@ Read/dismiss state lives on profiles.onboarding_data.notification_inbox.
 
 from __future__ import annotations
 
+import math
 import time
 import uuid
-import math
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import quote
@@ -608,17 +608,17 @@ def build_notifications(
         if overall >= STRONG_CALL_SCORE_THRESHOLD:
             if perfect_nid not in pushed_seen and perfect_nid not in dismissed:
                 items.append(
-                _serialize(
-                    perfect_nid,
-                    "perfect_call",
-                    f"Excellent call — practice scored {rounded}.",
-                    "Strong execution — review your debrief for what worked.",
-                    ts_at,
-                    read_ids,
-                    action_url=results_url,
-                    action_label="View debrief",
+                    _serialize(
+                        perfect_nid,
+                        "perfect_call",
+                        f"Excellent call — practice scored {rounded}.",
+                        "Strong execution — review your debrief for what worked.",
+                        ts_at,
+                        read_ids,
+                        action_url=results_url,
+                        action_label="View debrief",
+                    )
                 )
-            )
 
     total_xp = int(gam.xp_total or 0) if gam else 0
     for threshold in XP_MILESTONE_THRESHOLDS:
@@ -807,7 +807,11 @@ def build_notifications(
         )
         .all()
     )
-    if expired_sent and "invite_expired_batch" not in dismissed and "invite_expired_batch" not in pushed_seen:
+    if (
+        expired_sent
+        and "invite_expired_batch" not in dismissed
+        and "invite_expired_batch" not in pushed_seen
+    ):
         count = len(expired_sent)
         label = "invite" if count == 1 else "invites"
         latest = max(

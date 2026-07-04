@@ -254,9 +254,10 @@ class IntelligenceEngine:
             await self.data.update_lead_status(lead_id, EnrichmentStatus.COMPLETED)
 
             try:
+                from hatch.notifications.rep_inbox import notify_rep_research_ready
+
                 from app.database import get_db_session
                 from app.models import Lead
-                from hatch.notifications.rep_inbox import notify_rep_research_ready
 
                 with get_db_session() as db:
                     lead_row = db.query(Lead).filter(Lead.id == lead_id).first()
@@ -265,9 +266,7 @@ class IntelligenceEngine:
 
                         rep = db.query(Profile).filter(Profile.id == lead_row.user_id).first()
                         if rep:
-                            name_parts = [
-                                x for x in (lead_row.first_name, lead_row.last_name) if x
-                            ]
+                            name_parts = [x for x in (lead_row.first_name, lead_row.last_name) if x]
                             person = " ".join(name_parts) if name_parts else None
                             if person and lead_row.company_name:
                                 headline = f"Research ready: {person} at {lead_row.company_name}"

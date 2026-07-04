@@ -69,7 +69,7 @@ export function notificationVisibleForRole(
   const t = String(type || '').toLowerCase();
   const canonical = normalizeInboxRole(role);
   if (canonical === 'admin') {
-    return !GAMIFICATION_NOTIFICATION_TYPES.has(t) && !REP_PERSONAL_NOTIFICATION_TYPES.has(t);
+    return !REP_INBOX_NOTIFICATION_TYPES.has(t);
   }
   if (ADMIN_ONLY_NOTIFICATION_TYPES.has(t)) return false;
   return REP_INBOX_NOTIFICATION_TYPES.has(t);

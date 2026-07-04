@@ -109,7 +109,7 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
     if canonical == "admin":
-        return t not in GAMIFICATION_NOTIFICATION_TYPES and t not in REP_PERSONAL_NOTIFICATION_TYPES
+        return t not in REP_INBOX_NOTIFICATION_TYPES
     if t in ADMIN_ONLY_NOTIFICATION_TYPES:
         return False
     return t in REP_INBOX_NOTIFICATION_TYPES

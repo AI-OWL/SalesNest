@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Star, Trash2 } from 'lucide-react';
+import { ChevronRight, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -57,11 +57,9 @@ type RowProps = {
   typeIconClassName: string;
   relativeTimeLabel: string;
   absoluteTimeLabel: string;
-  isStarred: boolean;
   onRead: (id: string) => void;
   onToggleReadState?: (id: string, markAsRead: boolean) => void;
   onDelete: (id: string) => void;
-  onToggleStar: (id: string) => void;
 };
 
 export function SalesNestInboxNotificationRow({
@@ -70,11 +68,9 @@ export function SalesNestInboxNotificationRow({
   typeIconClassName,
   relativeTimeLabel,
   absoluteTimeLabel,
-  isStarred,
   onRead,
   onToggleReadState,
   onDelete,
-  onToggleStar,
 }: RowProps) {
   const router = useRouter();
   const [openModal, setOpenModal] = React.useState(false);
@@ -164,27 +160,6 @@ export function SalesNestInboxNotificationRow({
               <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-0 sm:transition-opacity sm:duration-200 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                 <button
                   type="button"
-                  className={cn(
-                    'flex size-9 items-center justify-center rounded-[10px] text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,transparent)] hover:text-[color:var(--blue)]',
-                    isStarred && 'text-[color:var(--t1)]',
-                  )}
-                  title={isStarred ? 'Remove star' : 'Star'}
-                  aria-pressed={isStarred}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleStar(notification.id);
-                  }}
-                >
-                  <Star
-                    className={cn(
-                      'size-4',
-                      isStarred && 'fill-[color:color-mix(in_oklab,var(--blue)_22%,transparent)] text-[color:var(--blue)]',
-                    )}
-                    strokeWidth={1.75}
-                  />
-                </button>
-                <button
-                  type="button"
                   className="flex size-9 items-center justify-center rounded-[10px] text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--rt)] hover:text-[color:var(--r)]"
                   title="Remove"
                   onClick={(e) => {
@@ -255,9 +230,11 @@ export function SalesNestInboxNotificationRow({
           </DialogHeader>
 
           <div className="space-y-4 px-5 py-4">
-            <div className="rounded-[12px] bg-[color:var(--s3)] px-4 py-3 text-sm leading-relaxed text-[color:var(--t2)]">
-              {notification.body || 'No additional details were provided for this notification.'}
-            </div>
+            {notification.body ? (
+              <div className="rounded-[12px] bg-[color:var(--s3)] px-4 py-3 text-sm leading-relaxed text-[color:var(--t2)]">
+                {notification.body}
+              </div>
+            ) : null}
           </div>
 
           <DialogFooter className="mx-0 mb-0 rounded-b-[14px] border-t border-[color:var(--line2)] bg-[color:var(--s2)] p-4 sm:justify-between">
@@ -308,6 +285,7 @@ const TYPE_LABELS: Record<string, string> = {
   streak_risk: 'Streak',
   streak_milestone: 'Streak',
   points: 'Points',
+  xp_milestone: 'Points',
   call_completed: 'Call',
   call_score_ready: 'Call',
   perfect_call: 'Call',
@@ -321,6 +299,10 @@ const TYPE_LABELS: Record<string, string> = {
   coaching_alert: 'Coaching',
   coaching_course_ready: 'Coaching',
   call_insight_pending: 'Call insight',
+  module_completed_rep: 'Module',
+  certification_passed: 'Certification',
+  certification_failed: 'Certification',
+  manager_feedback: 'Feedback',
   system: 'Update',
   update: 'Update',
   security: 'Security',

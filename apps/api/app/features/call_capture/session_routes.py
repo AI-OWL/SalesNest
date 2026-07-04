@@ -239,6 +239,7 @@ async def update_manager_review(
     ctx=Depends(require_session_admin),
 ):
     auth, row = ctx
+    prior_notes = row.manager_coaching_notes
     updated = _repo.update_manager_review(
         session_id,
         organization_id=auth.org_id,
@@ -251,6 +252,41 @@ async def update_manager_review(
         from fastapi import HTTPException
 
         raise HTTPException(status_code=404, detail="Session not found")
+
+    if body.manager_coaching_notes is not None:
+        new_notes = (body.manager_coaching_notes or "").strip()
+        old_notes = (prior_notes or "").strip()
+        if new_notes and new_notes != old_notes:
+            try:
+                from app.database import get_db_session
+                from app.models.profiles import Profile
+                from hatch.notifications.rep_inbox import notify_rep_manager_feedback
+
+                with get_db_session() as db:
+                    rep = (
+                        db.query(Profile).filter(Profile.id == updated.sales_rep_id).first()
+                    )
+                    manager = db.query(Profile).filter(Profile.id == auth.user_id).first()
+                    if rep:
+                        notify_rep_manager_feedback(
+                            db,
+                            rep_profile=rep,
+                            session_id=str(session_id),
+                            channel=updated.channel,
+                            client_name=updated.client_name,
+                            notes=new_notes,
+                            manager_name=(
+                                manager.full_name if manager and manager.full_name else None
+                            ),
+                        )
+                        db.commit()
+            except Exception:
+                import logging
+
+                logging.getLogger(__name__).exception(
+                    "Failed to notify rep of manager feedback session=%s", session_id
+                )
+
     names = _rep_names_for_rows([updated])
     return _to_response(updated, sales_rep_name=names.get(updated.sales_rep_id))
 

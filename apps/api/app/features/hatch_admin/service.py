@@ -923,6 +923,22 @@ class HatchAdminService:
                             "detail": "Re-opened a previous enrollment on this course",
                         }
                     )
+                    try:
+                        from hatch.notifications.rep_inbox import notify_rep_course_enrolled
+
+                        notify_rep_course_enrolled(
+                            db,
+                            rep_profile=profile,
+                            course_id=str(course.id),
+                            course_name=course.title or "Course",
+                            action_url="/library",
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Failed course reactivation notification profile=%s course=%s",
+                            profile.id,
+                            course.id,
+                        )
                     continue
 
                 enrollment = HatchEnrollment(
@@ -942,6 +958,22 @@ class HatchAdminService:
                         "detail": None,
                     }
                 )
+                try:
+                    from hatch.notifications.rep_inbox import notify_rep_course_enrolled
+
+                    notify_rep_course_enrolled(
+                        db,
+                        rep_profile=profile,
+                        course_id=str(course.id),
+                        course_name=course.title or "Course",
+                        action_url="/library",
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed course enrollment notification profile=%s course=%s",
+                        profile.id,
+                        course.id,
+                    )
 
             return {
                 "course_id": str(course.id),

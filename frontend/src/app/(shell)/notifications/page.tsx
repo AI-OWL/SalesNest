@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * SalesNest Notifications Inbox — Apple-like density, shadcn tabs, starred (local), sidebar unread sync.
+ * SalesNest Notifications Inbox — Apple-like density, shadcn tabs, sidebar unread sync.
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -22,7 +22,6 @@ import {
   Trophy,
   Flame,
   AlertTriangle,
-  Star,
   BarChart2,
   UserPlus,
   Search,
@@ -32,11 +31,9 @@ import {
   Shield,
   Bell,
   CheckCheck,
-  Sparkles,
   Settings,
   type LucideIcon,
 } from 'lucide-react';
-import { loadStarredNotificationIds, toggleStarredNotificationId } from '@/lib/notifications/starredStorage';
 import {
   setNotificationsUnreadCountCache,
   notificationsUnreadCountQueryKey,
@@ -59,7 +56,7 @@ interface Notification {
   read_at?: string;
 }
 
-type InboxTab = 'all' | 'unread' | 'read' | 'starred';
+type InboxTab = 'all' | 'unread' | 'read';
 
 const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   achievement: { icon: Trophy, iconColor: 'text-level-gold' },
@@ -67,11 +64,12 @@ const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   streak: { icon: Flame, iconColor: 'text-primary' },
   streak_risk: { icon: AlertTriangle, iconColor: 'text-warning' },
   streak_milestone: { icon: Flame, iconColor: 'text-primary' },
-  points: { icon: Star, iconColor: 'text-level-gold' },
+  points: { icon: Trophy, iconColor: 'text-level-gold' },
+  xp_milestone: { icon: Trophy, iconColor: 'text-level-gold' },
   call_completed: { icon: Bell, iconColor: 'text-primary' },
   call_score_ready: { icon: BarChart2, iconColor: 'text-accent' },
   perfect_call: { icon: Trophy, iconColor: 'text-level-gold' },
-  persona_ready: { icon: Sparkles, iconColor: 'text-primary' },
+  persona_ready: { icon: UserPlus, iconColor: 'text-primary' },
   leaderboard: { icon: BarChart2, iconColor: 'text-accent' },
   team: { icon: UserPlus, iconColor: 'text-success' },
   invite_accepted: { icon: UserPlus, iconColor: 'text-success' },
@@ -79,8 +77,12 @@ const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   invite_expired: { icon: AlertTriangle, iconColor: 'text-warning' },
   research: { icon: Search, iconColor: 'text-primary' },
   coaching_alert: { icon: AlertTriangle, iconColor: 'text-warning' },
-  coaching_course_ready: { icon: Sparkles, iconColor: 'text-primary' },
+  coaching_course_ready: { icon: Bell, iconColor: 'text-primary' },
   call_insight_pending: { icon: Bell, iconColor: 'text-primary' },
+  module_completed_rep: { icon: CheckCheck, iconColor: 'text-primary' },
+  certification_passed: { icon: CheckCheck, iconColor: 'text-success' },
+  certification_failed: { icon: Info, iconColor: 'text-warning' },
+  manager_feedback: { icon: UserPlus, iconColor: 'text-primary' },
   system: { icon: Info, iconColor: 'text-muted-foreground' },
   update: { icon: Info, iconColor: 'text-muted-foreground' },
   security: { icon: Shield, iconColor: 'text-destructive' },
@@ -171,7 +173,6 @@ function UndoToast({
 function computeApiFilter(inboxTab: InboxTab): string {
   if (inboxTab === 'unread') return 'unread';
   if (inboxTab === 'read') return 'read';
-  if (inboxTab === 'starred') return 'all';
   return 'all';
 }
 
@@ -188,18 +189,13 @@ function NotificationsContent() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [starredIds, setStarredIds] = useState<Set<string>>(() => loadStarredNotificationIds());
   const bottomRef = useRef<HTMLDivElement>(null);
   const hasLoadedOnceRef = useRef(false);
   const role = useAuthStore((s) => s.role);
 
   const apiFilter = useMemo(() => computeApiFilter(inboxTab), [inboxTab]);
 
-  const displayList = useMemo(() => {
-    let list = notifications;
-    if (inboxTab === 'starred') list = list.filter((n) => starredIds.has(n.id));
-    return list;
-  }, [notifications, inboxTab, starredIds]);
+  const displayList = useMemo(() => notifications, [notifications]);
 
   const syncUnreadBadge = useCallback(
     (n: number) => {
@@ -324,11 +320,6 @@ function NotificationsContent() {
     });
   };
 
-  const toggleStar = (id: string) => {
-    const next = toggleStarredNotificationId(id);
-    setStarredIds(new Set(next));
-  };
-
   const activeUnreadInView = list.filter((n) => !n.is_read).length;
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
@@ -396,7 +387,6 @@ function NotificationsContent() {
                     { id: 'all' as const, label: 'All' },
                     { id: 'unread' as const, label: 'Unread' },
                     { id: 'read' as const, label: 'Read' },
-                    { id: 'starred' as const, label: 'Starred' },
                   ] as const
                 ).map((t) => (
                     <TabsTrigger
@@ -436,9 +426,7 @@ function NotificationsContent() {
               <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--s2)]">
                 <Bell className="size-5 text-[color:var(--t3)]" aria-hidden />
               </div>
-              <p className="text-[15px] font-medium text-[color:var(--t1)]">
-                {inboxTab === 'starred' ? 'No starred notifications yet' : "You're all caught up"}
-              </p>
+              <p className="text-[15px] font-medium text-[color:var(--t1)]">You&apos;re all caught up</p>
               <p className="max-w-sm text-[13px] text-[color:var(--t2)]">
                 New coaching outcomes, milestones, and updates will appear here.
               </p>
@@ -456,11 +444,9 @@ function NotificationsContent() {
                         typeIconClassName={cfg.iconColor}
                         relativeTimeLabel={relativeTime(n.created_at)}
                         absoluteTimeLabel={absoluteTime(n.created_at)}
-                        isStarred={starredIds.has(n.id)}
                         onRead={markRead}
                         onToggleReadState={toggleReadState}
                         onDelete={deleteNotification}
-                        onToggleStar={toggleStar}
                       />
                     </li>
                   );

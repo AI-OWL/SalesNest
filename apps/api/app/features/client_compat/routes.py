@@ -1126,24 +1126,15 @@ def _inject_assignment_notification(
     assigned_at: datetime,
 ) -> None:
     """Write a course-assignment notification entry into the rep's profile inbox."""
-    od = rep_profile.onboarding_data if isinstance(rep_profile.onboarding_data, dict) else {}
-    inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
-    pushed: List[Dict[str, Any]] = list(inbox.get("pushed_items") or [])
-    nid = f"module_assigned_{module_id}_{int(assigned_at.timestamp())}"
-    if not any(p.get("id") == nid for p in pushed):
-        pushed.append(
-            {
-                "id": nid,
-                "type": "module_assigned",
-                "title": f'New course assigned: "{module_title}"',
-                "body": f"{assigner_name} assigned you a new training course. Open the Library to start.",
-                "created_at": assigned_at.isoformat(),
-                "action_url": "/library",
-                "action_label": "View course",
-            }
-        )
-    inbox = {**inbox, "pushed_items": pushed[-50:]}
-    rep_profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
+    from hatch.notifications.rep_inbox import notify_rep_course_enrolled
+
+    course_name = (module_title or "your course").strip() or "your course"
+    notify_rep_course_enrolled(
+        db,
+        rep_profile=rep_profile,
+        course_id=module_id,
+        course_name=course_name,
+    )
 
 
 @router.patch("/modules/{module_id}/assign")

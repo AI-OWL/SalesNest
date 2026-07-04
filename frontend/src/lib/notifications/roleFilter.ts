@@ -2,6 +2,7 @@
 
 export const GAMIFICATION_NOTIFICATION_TYPES = new Set([
   'points',
+  'xp_milestone',
   'streak',
   'streak_risk',
   'streak_milestone',
@@ -18,6 +19,10 @@ export const REP_PERSONAL_NOTIFICATION_TYPES = new Set([
   'leaderboard',
   'module_assigned',
   'workspace_connect_reminder',
+  'module_completed_rep',
+  'certification_passed',
+  'certification_failed',
+  'manager_feedback',
 ]);
 
 export const ADMIN_ONLY_NOTIFICATION_TYPES = new Set([

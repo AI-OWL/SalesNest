@@ -233,6 +233,20 @@ def create_email_invitation(
     if email_error:
         raise ValueError(f"Email delivery failed: {email_error}")
 
+    try:
+        from hatch.notifications.rep_inbox import maybe_push_invite_received_for_email
+
+        maybe_push_invite_received_for_email(
+            db,
+            invite_email=email_norm,
+            organization_id=org_id,
+            invitation_id=invitation.id,
+            invited_by_id=invited_by_id,
+            role=role_normalized,
+        )
+    except Exception:
+        logger.exception("Failed to push invite_received notification for %s", email_norm)
+
     return invitation
 
 

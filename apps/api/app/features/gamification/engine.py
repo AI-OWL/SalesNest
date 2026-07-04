@@ -10,6 +10,7 @@ Rules:
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Set, Tuple
 
@@ -27,6 +28,8 @@ from app.models import (
 )
 
 from .data import GamificationData
+
+logger = logging.getLogger(__name__)
 
 
 def voice_practice_streak_from_dates(practice_dates: Set[date], today: date) -> int:
@@ -211,6 +214,14 @@ class GamificationEngine:
         # Refresh streak from training ledger (resets to 0 if a day was missed)
         self.sync_voice_practice_streak(user_id)
 
+        with get_db_session() as db:
+            previous_xp_total = int(
+                db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
+                .filter(XpEvent.user_id == user_id)
+                .scalar()
+                or 0
+            )
+
         # Idempotent daily login XP
         event_key = f"login:{today.isoformat()}"
         created, _ = self.data.upsert_xp_event(
@@ -261,6 +272,26 @@ class GamificationEngine:
                 "achievements_unlocked": unlocked,
             }
 
+        try:
+            from app.models.profiles import Profile
+            from hatch.notifications.rep_inbox import maybe_notify_gamification_side_effects
+
+            with get_db_session() as db:
+                rep = db.query(Profile).filter(Profile.id == user_id).first()
+                if rep:
+                    maybe_notify_gamification_side_effects(
+                        db,
+                        rep_profile=rep,
+                        previous_xp_total=previous_xp_total,
+                        new_xp_total=int(result["xp_total"]),
+                        streak_count=int(result["streak_current"]),
+                        achievements_unlocked=unlocked,
+                        batch_key=f"login:{today.isoformat()}",
+                    )
+                    db.commit()
+        except Exception:
+            logger.exception("Login gamification notifications failed user=%s", user_id)
+
         return result
 
     def award_training_xp_from_score(self, session_id: str) -> Dict:
@@ -281,6 +312,14 @@ class GamificationEngine:
         xp_amount = max(0, int(round(overall * 0.75)))
         xp_amount = min(xp_amount, 150)  # hard cap to prevent runaway
 
+        with get_db_session() as db:
+            previous_xp_total = int(
+                db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
+                .filter(XpEvent.user_id == user_id)
+                .scalar()
+                or 0
+            )
+
         created, _ = self.data.upsert_xp_event(
             user_id=user_id,
             event_key=f"training_score:{session_id}",
@@ -296,6 +335,32 @@ class GamificationEngine:
         unlocked = self.evaluate_achievements(user_id)
         if unlocked:
             updated = self._recompute_and_persist_level(user_id)
+
+        try:
+            from app.models.profiles import Profile
+            from hatch.notifications.rep_inbox import maybe_notify_gamification_side_effects
+
+            with get_db_session() as db:
+                rep = db.query(Profile).filter(Profile.id == user_id).first()
+                gam = (
+                    db.query(UserGamification)
+                    .filter(UserGamification.user_id == user_id)
+                    .first()
+                )
+                streak = int(gam.streak_current or 0) if gam else 0
+                if rep:
+                    maybe_notify_gamification_side_effects(
+                        db,
+                        rep_profile=rep,
+                        previous_xp_total=previous_xp_total,
+                        new_xp_total=int(updated.xp_total or 0),
+                        streak_count=streak,
+                        achievements_unlocked=unlocked,
+                        batch_key=str(session_id),
+                    )
+                    db.commit()
+        except Exception:
+            logger.exception("Gamification notification side effects failed user=%s", user_id)
 
         return {
             "xp_awarded": xp_amount if created else 0,

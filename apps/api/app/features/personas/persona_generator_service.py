@@ -268,6 +268,25 @@ class PersonaGeneratorService:
                 db.commit()
                 db.refresh(persona_model)
 
+                try:
+                    from app.models.profiles import Profile
+                    from hatch.notifications.rep_inbox import notify_rep_persona_ready
+
+                    rep = db.query(Profile).filter(Profile.id == user_id).first()
+                    if rep:
+                        scenario = lead.company_name or lead.full_name or persona_model.name
+                        notify_rep_persona_ready(
+                            db,
+                            rep_profile=rep,
+                            persona_id=str(persona_model.id),
+                            persona_name=persona_model.name or "Practice persona",
+                            scenario_label=scenario,
+                        )
+                except Exception:
+                    logger.exception(
+                        "Failed to push persona_ready notification persona=%s", persona_model.id
+                    )
+
                 # Return updated response
                 from .data import PersonaData
 

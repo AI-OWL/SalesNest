@@ -57,7 +57,7 @@ class PostCallWorker:
                     "post_call: complete_processing returned none session=%s", session_id
                 )
                 return
-            self._push_rep_notification(row.sales_rep_id, session_id)
+            self._push_rep_notification(row.sales_rep_id, session_id, analysis=analysis)
             logger.info(
                 "post_call complete session=%s segments=%s state=%s",
                 session_id,
@@ -68,37 +68,51 @@ class PostCallWorker:
             logger.exception("post_call failed session=%s", session_id)
             self.sessions.mark_processing_failed(session_id, str(e))
 
-    def _push_rep_notification(self, profile_id: UUID, session_id: UUID) -> None:
+    def _push_rep_notification(
+        self,
+        profile_id: UUID,
+        session_id: UUID,
+        *,
+        analysis: dict | None = None,
+    ) -> None:
         """Inject in-app notification for rep review."""
         try:
+            objection_count = 0
+            if isinstance(analysis, dict):
+                obj_block = analysis.get("objection_handling")
+                if not isinstance(obj_block, dict):
+                    rep_block = analysis.get("rep_coaching")
+                    if isinstance(rep_block, dict):
+                        obj_block = rep_block.get("objection_handling")
+                if isinstance(obj_block, dict):
+                    objections = obj_block.get("objections")
+                    if isinstance(objections, list):
+                        objection_count = len(
+                            [o for o in objections if isinstance(o, dict)]
+                        )
+
+            if objection_count <= 0:
+                return
+
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == profile_id).first()
                 if not profile:
                     return
-                od = dict(profile.onboarding_data or {})
-                inbox = dict(od.get("notification_inbox") or {})
-                pushed: list = list(inbox.get("pushed_items") or [])
-                nid = f"call_insight_{session_id}"
-                pushed = [
-                    p for p in pushed if not (isinstance(p, dict) and str(p.get("id")) == nid)
-                ]
-                pushed.insert(
-                    0,
-                    {
-                        "id": nid,
-                        "type": "call_insight_pending",
-                        "title": "New call insight summary generated",
-                        "body": "Pending your approval — review transcript corrections and release to your manager.",
-                        "action_url": f"/home/call-insights/{session_id}",
-                        "action_label": "Review call",
-                        "created_at": __import__("datetime")
-                        .datetime.now(__import__("datetime").timezone.utc)
-                        .isoformat(),
-                    },
+
+                row = self.sessions.get(session_id)
+                call_day = None
+                if row and row.started_at:
+                    call_day = row.started_at.astimezone(__import__("datetime").timezone.utc).date()
+
+                from hatch.notifications.rep_inbox import notify_rep_call_insight_pending
+
+                notify_rep_call_insight_pending(
+                    db,
+                    rep_profile=profile,
+                    session_id=str(session_id),
+                    objection_count=objection_count,
+                    call_day=call_day,
                 )
-                inbox["pushed_items"] = pushed[:50]
-                od["notification_inbox"] = inbox
-                profile.onboarding_data = od
                 db.commit()
         except Exception:
             logger.exception("failed to push call insight notification")

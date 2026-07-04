@@ -166,7 +166,7 @@ export function RequestIntegrationModal({
                   required
                   disabled={isSubmitting}
                   autoComplete="organization"
-                  className="h-11 rounded-xl"
+                  className="h-11 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] shadow-none focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)] focus-visible:ring-offset-0"
                 />
                 <p className="text-xs text-muted-foreground">
                   Official product name is enough; we will research the rest.
@@ -187,7 +187,7 @@ export function RequestIntegrationModal({
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
                   disabled={isSubmitting}
-                  className="h-11 rounded-xl"
+                  className="h-11 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] shadow-none focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)] focus-visible:ring-offset-0"
                 />
               </div>
 
@@ -204,7 +204,7 @@ export function RequestIntegrationModal({
                   onChange={(e) => setUseCase(e.target.value)}
                   disabled={isSubmitting}
                   rows={4}
-                  className="rounded-xl resize-y min-h-[100px]"
+                  className="rounded-xl resize-y min-h-[100px] border-[color:var(--line2)] bg-[color:var(--s3)] shadow-none focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)] focus-visible:ring-offset-0"
                 />
               </div>
             </div>

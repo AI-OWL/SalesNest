@@ -6,10 +6,7 @@ import logging
 from typing import List
 
 from app.features.company_dna.profile_strength import compute_profile_strength_gaps
-from app.features.company_dna.schemas import (
-    CompanyDnaWire,
-    OnboardingGapFillEvalResponse,
-)
+from app.features.company_dna.schemas import CompanyDnaWire, OnboardingGapFillEvalResponse
 from app.features.hatch_ai.llm import openai_chat_json
 
 logger = logging.getLogger(__name__)

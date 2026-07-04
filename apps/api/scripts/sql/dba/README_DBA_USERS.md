@@ -23,6 +23,7 @@ These scripts are written for **PostgreSQL**, matching SalesNest backend models 
 | `backend/scripts/sql/dba/dba_delete_specific_user.sql` | Remove **one** user by UUID. |
 | `backend/scripts/sql/dba/dba_insert_user_email_password.sql` | Email/password user + identity + profile (any role). |
 | `backend/scripts/sql/dba/dba_insert_admin_user.sql` | **Workspace admin**: org + auth user + `profiles.role = admin`. |
+| `backend/scripts/sql/dba/dba_insert_salesrep_user.sql` | **Sales rep**: auth user + profile linked to an existing org (team roster + leaderboard). |
 | `backend/scripts/sql/dba/dba_update_specific_user.sql` | Update profile (+ optional auth email/password). |
 
 ## After mass delete
@@ -40,3 +41,23 @@ Organizations, Hatch courses/modules, personas, CRM connections, etc., may remai
 4. Sign in at `/auth/login`.
 
 For a simple rep or generic user without a new org, use `dba_insert_user_email_password.sql` instead.
+
+## Create a sales rep for testing (`dba_insert_salesrep_user.sql`)
+
+1. Ensure the workspace **admin org already exists** (run `dba_insert_admin_user.sql` or complete admin onboarding first).
+2. Open `apps/api/scripts/sql/dba/dba_insert_salesrep_user.sql`.
+3. Edit the `DECLARE` block:
+   - `v_email`, `v_password`, `v_full_name`
+   - Link to org via **one of**: `v_org_id`, `v_org_name`, or `v_admin_email`
+   - `v_onboarding_completed := true` skips onboarding (recommended for QA)
+   - `v_seed_gamification := true` adds XP so the rep appears on team rankings
+4. Run in Supabase SQL Editor (or `psql`).
+5. Sign in at `/auth/login` as the rep.
+
+Default test credentials in the script (change before production):
+
+| Field | Value |
+|-------|-------|
+| Email | `rep.test@coughlincars.com` |
+| Password | `SnRep-Test2026!xK9p` |
+| Org | `Coughlin Kia Pataskala` (lookup by name) |

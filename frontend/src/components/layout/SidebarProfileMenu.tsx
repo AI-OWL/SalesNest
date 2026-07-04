@@ -25,7 +25,7 @@ type SidebarProfileMenuProps = {
 
 /**
  * Account menu opened from the sidebar avatar (TC-12).
- * Admin utility actions live in the top-right chrome.
+ * Admin utility actions live in the sidebar chrome bar above this menu.
  */
 export function SidebarProfileMenu({
   displayName,

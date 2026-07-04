@@ -14,9 +14,13 @@ import { useAuthStore } from '@/store/authStore';
 export function GlobalChromeActions({
   className,
   showAccountControls = false,
+  variant = 'floating',
+  collapsed = false,
 }: {
   className?: string;
   showAccountControls?: boolean;
+  variant?: 'floating' | 'sidebar';
+  collapsed?: boolean;
 }) {
   const pathname = usePathname() ?? '';
   const onSettings = pathname === '/settings' || pathname.startsWith('/settings/');
@@ -27,7 +31,9 @@ export function GlobalChromeActions({
       data-tour-id="global-chrome"
       className={cn(
         'flex items-center gap-1 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/92 p-1.5',
-        'shadow-[0_10px_30px_-16px_rgba(0,0,0,0.58)] backdrop-blur-md',
+        variant === 'floating' && 'shadow-[0_10px_30px_-16px_rgba(0,0,0,0.58)] backdrop-blur-md',
+        variant === 'sidebar' && 'w-full justify-center shadow-none backdrop-blur-none',
+        collapsed && 'flex-col gap-1 rounded-xl p-1',
         className,
       )}
     >

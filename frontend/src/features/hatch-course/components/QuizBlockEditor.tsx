@@ -3,6 +3,7 @@
 import { Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 interface QuizContent {
   question: string;
@@ -61,12 +62,13 @@ export function QuizBlockEditor({
       {/* Question */}
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-foreground">Question</label>
-        <textarea
+        <EditorExpandableTextarea
           value={content.question}
           onChange={(e) => updateField('question', e.target.value)}
           placeholder="Enter the quiz question..."
           rows={3}
           className="w-full rounded-lg border-2 border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200 resize-y"
+          modalTitle="Question"
         />
       </div>
 
@@ -137,12 +139,13 @@ export function QuizBlockEditor({
         <label className="text-sm font-medium text-foreground">
           Explanation
         </label>
-        <textarea
+        <EditorExpandableTextarea
           value={content.explanation}
           onChange={(e) => updateField('explanation', e.target.value)}
           placeholder="Explain why the correct answer is right..."
           rows={3}
           className="w-full rounded-lg border-2 border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200 resize-y"
+          modalTitle="Explanation"
         />
       </div>
     </div>

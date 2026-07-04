@@ -2,6 +2,7 @@
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 const inputClass = cn(
   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
@@ -41,12 +42,13 @@ export function IntroBlockEditor({ content, onChange }: IntroBlockEditorProps) {
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label className="text-xs text-muted-foreground">Body</Label>
-        <textarea
+        <EditorExpandableTextarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Welcome copy (1-3 paragraphs)"
           rows={4}
           className={inputClass}
+          modalTitle="Body"
         />
       </div>
       <div className="space-y-1.5">

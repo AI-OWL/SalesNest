@@ -4,7 +4,14 @@ import { Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { StandardReadMoment, StandardReadMomentKind } from '@/features/hatch-course-rooms/screenFlow/standardReadTypes'
 import { EditorField } from './EditorField'
-import { editorGhostBtnClass, hairlineInputClass, hairlineTextareaClass } from './adminEditorStyles'
+import { EditorExpandableTextarea } from './EditorExpandableTextarea'
+import {
+  editorDashedAddBtnClass,
+  editorGhostBtnClass,
+  editorNestedCardClass,
+  hairlineInputClass,
+  hairlineTextareaClass,
+} from './adminEditorStyles'
 
 const KINDS: { value: StandardReadMomentKind; label: string }[] = [
   { value: 'point', label: 'Point' },
@@ -33,23 +40,29 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
       </div>
 
       {moments.length === 0 ? (
-        <p className="py-8 text-center text-[14px] text-[color:var(--t3)]">No content yet. Click Add to write the first block.</p>
+        <button
+          type="button"
+          onClick={() => onChange([{ kind: 'point', text: '' }])}
+          className={cn(editorDashedAddBtnClass, 'py-8 text-center text-[14px]')}
+        >
+          No content yet. Click to add the first block.
+        </button>
       ) : (
-        <ul className="divide-y divide-[color:var(--line)]">
+        <ul className="space-y-3">
           {moments.map((moment, index) => (
-            <li key={index} className="space-y-3 py-4 first:pt-0">
+            <li key={index} className={cn(editorNestedCardClass, 'space-y-3 p-4')}>
               <div className="flex items-center gap-2">
-                <div className="inline-flex gap-0.5">
+                <div className="inline-flex gap-1">
                   {KINDS.map((k) => (
                     <button
                       key={k.value}
                       type="button"
                       onClick={() => update(index, { kind: k.value })}
                       className={cn(
-                        'px-2 py-0.5 text-[12px] font-medium transition-colors',
+                        'rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors',
                         moment.kind === k.value
-                          ? 'text-[color:var(--t1)] underline decoration-[color:var(--blue)] decoration-2 underline-offset-4'
-                          : 'text-[color:var(--t3)] hover:text-[color:var(--t2)]',
+                          ? 'bg-[color:var(--bt)] text-[color:var(--t1)] ring-1 ring-[color:var(--bb)]'
+                          : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]',
                       )}
                     >
                       {k.label}
@@ -79,18 +92,29 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
               ) : null}
 
               <EditorField label="Content">
-                <textarea
+                <EditorExpandableTextarea
                   className={hairlineTextareaClass}
                   rows={4}
                   value={moment.text}
                   onChange={(e) => update(index, { text: e.target.value })}
                   placeholder="Write what reps should read or say"
+                  modalTitle="Content"
                 />
               </EditorField>
             </li>
           ))}
         </ul>
       )}
+
+      {moments.length > 0 ? (
+        <button
+          type="button"
+          onClick={() => onChange([...moments, { kind: 'point', text: '' }])}
+          className={cn(editorDashedAddBtnClass, 'mt-3')}
+        >
+          + Add content block
+        </button>
+      ) : null}
     </div>
   )
 }

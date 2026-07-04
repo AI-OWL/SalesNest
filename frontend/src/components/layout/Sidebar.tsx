@@ -46,6 +46,7 @@ import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
@@ -593,6 +594,14 @@ export function Sidebar() {
             </div>
           </div>
         ) : null}
+
+        <div className="sn-sidebar__chrome-bar">
+          <GlobalChromeActions
+            variant="sidebar"
+            collapsed={effectiveCollapsed}
+            showAccountControls={role === 'admin'}
+          />
+        </div>
 
         <div className="sn-sidebar__user-footer">
           <SidebarProfileMenu

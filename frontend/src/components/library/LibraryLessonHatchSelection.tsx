@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, MessageCircle, Pencil, Sparkles, X } from 'lucide-react'
+import { Loader2, MessageCircle, Pencil, X } from 'lucide-react'
 import { lessonHatchAssist } from '@/lib/library/lessonHatchAssist'
 import { cn } from '@/lib/utils'
 
@@ -249,7 +249,6 @@ export function LibraryLessonHatchSelection({
             onMouseDown={onToolbarMouseDown}
             onClick={onToolbarAction('rewrite')}
           >
-            <Sparkles className="size-3.5 text-[color:var(--pu)]" aria-hidden="true" />
             Improve
           </button>
           <button
@@ -263,7 +262,7 @@ export function LibraryLessonHatchSelection({
           </button>
           <button
             type="button"
-            className="inline-flex size-8 items-center justify-center rounded-md text-[color:var(--t3)] hover:bg-[color:var(--s3)]"
+            className="inline-flex size-8 items-center justify-center rounded-md text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
             onMouseDown={onToolbarMouseDown}
             onClick={(e) => {
               e.preventDefault()
@@ -285,12 +284,12 @@ export function LibraryLessonHatchSelection({
           {...{ [HATCH_UI_ATTR]: '' }}
         >
           <div className="flex items-start justify-between gap-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
               Hatch · {panel === 'ask' ? 'Ask' : panel === 'edit' ? 'Edit' : 'Improve'}
             </p>
             <button
               type="button"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] hover:bg-[color:var(--s3)]"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
               onClick={clearAll}
               aria-label="Close Hatch panel"
             >
@@ -304,7 +303,7 @@ export function LibraryLessonHatchSelection({
 
           {panel === 'ask' ? (
             <div className="mt-4 space-y-3">
-              <label className="text-[12px] font-medium text-[color:var(--t2)]" htmlFor="hatch-ask-q">
+              <label className="text-[13px] font-medium text-[color:var(--t1)]" htmlFor="hatch-ask-q">
                 Your question
               </label>
               <textarea
@@ -312,7 +311,7 @@ export function LibraryLessonHatchSelection({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={2}
-                className="w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2 text-[14px] text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60 focus:ring-[color:var(--blue)]/40"
+                className="w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2 text-[14px] text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60 placeholder:text-[color:var(--t2)] focus:ring-[color:var(--blue)]/40"
               />
               <button
                 type="button"
@@ -333,7 +332,7 @@ export function LibraryLessonHatchSelection({
 
           {panel === 'rewrite' || panel === 'insert' ? (
             <div className="mt-4 space-y-3">
-              <label className="text-[12px] font-medium text-[color:var(--t2)]" htmlFor="hatch-rewrite">
+              <label className="text-[13px] font-medium text-[color:var(--t1)]" htmlFor="hatch-rewrite">
                 Tell Hatch how to update this
               </label>
               <textarea
@@ -341,7 +340,7 @@ export function LibraryLessonHatchSelection({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={3}
-                className="w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2 text-[14px] text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60 focus:ring-[color:var(--blue)]/40"
+                className="w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2 text-[14px] text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60 placeholder:text-[color:var(--t2)] focus:ring-[color:var(--blue)]/40"
               />
               <div className="flex flex-wrap gap-2">
                 <button
@@ -350,7 +349,7 @@ export function LibraryLessonHatchSelection({
                   className="inline-flex h-9 items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white disabled:opacity-50"
                   onClick={() => void runRewrite(panel === 'insert' ? 'insert' : 'rewrite')}
                 >
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                  {busy ? <Loader2 className="size-4 animate-spin" /> : null}
                   Apply to lesson
                 </button>
                 <button
@@ -366,7 +365,7 @@ export function LibraryLessonHatchSelection({
 
           {panel === 'edit' ? (
             <div className="mt-4 space-y-3">
-              <label className="text-[12px] font-medium text-[color:var(--t2)]" htmlFor="hatch-edit">
+              <label className="text-[13px] font-medium text-[color:var(--t1)]" htmlFor="hatch-edit">
                 Your replacement text
               </label>
               <textarea
@@ -374,7 +373,7 @@ export function LibraryLessonHatchSelection({
                 value={editText}
                 onChange={(e) => setEditText(e.target.value)}
                 rows={4}
-                className="w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2 text-[14px] text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60 focus:ring-[color:var(--blue)]/40"
+                className="w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2 text-[14px] text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60 placeholder:text-[color:var(--t2)] focus:ring-[color:var(--blue)]/40"
               />
               <div className="flex flex-wrap gap-2">
                 <button
@@ -408,12 +407,6 @@ export function LibraryLessonHatchSelection({
             </p>
           ) : null}
         </div>
-      ) : null}
-
-      {!panel ? (
-        <p className="relative z-30 mt-3 text-[11px] text-[color:var(--t3)]">
-          Select text, then Ask Hatch, Improve, or Edit.
-        </p>
       ) : null}
     </>
   )

@@ -27,12 +27,14 @@ type CourseStructurePanelProps = {
   course: Course
   onModuleSelect: (moduleId: string) => void
   onStructureChange: () => void
+  className?: string
 }
 
 export function CourseStructurePanel({
   course,
   onModuleSelect,
   onStructureChange,
+  className,
 }: CourseStructurePanelProps) {
   const { addModule, reorderModules, saving } = useHatchCourseStore()
   const [creating, setCreating] = useState(false)
@@ -119,8 +121,13 @@ export function CourseStructurePanel({
   }, [reordering, displayModules.length])
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
-      <div>
+    <div
+      className={cn(
+        'flex h-full min-h-0 flex-col gap-4 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
+        className,
+      )}
+    >
+      <div className="shrink-0">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
           Current structure
         </p>
@@ -130,7 +137,7 @@ export function CourseStructurePanel({
         ) : null}
       </div>
 
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+      <p className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
         {displayModules.length} {displayModules.length === 1 ? 'module' : 'modules'}
         {reorderHint ? (
           <span className="ml-2 font-normal normal-case tracking-normal text-[color:var(--t3)]">
@@ -139,7 +146,7 @@ export function CourseStructurePanel({
         ) : null}
       </p>
 
-      <div className="space-y-1.5">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto sn-v3-scrollbar">
         {displayModules.map((m, index) => (
           <ModuleRow
             key={m.id}
@@ -178,6 +185,7 @@ export function CourseStructurePanel({
         ) : null}
       </div>
 
+      <div className="shrink-0">
       {creating ? (
         <div className="rounded-lg bg-[color:var(--bg)] px-3 py-3 ring-2 ring-[color:var(--blue)]">
           <input
@@ -215,6 +223,7 @@ export function CourseStructurePanel({
           Create
         </button>
       )}
+      </div>
     </div>
   )
 }

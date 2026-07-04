@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, Loader2, CheckCircle2, Plus, RefreshCw, Minus } from 'lucide-react';
+import { Loader2, CheckCircle2, Plus, RefreshCw, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import type { Course, AiEditChange } from '@/store/hatchCourseStore';
@@ -10,6 +10,7 @@ interface AiEditPanelProps {
   courseId: string;
   course: Course;
   onChangesApplied: () => void;
+  className?: string;
 }
 
 const EXAMPLE_INSTRUCTIONS = [
@@ -38,7 +39,7 @@ function changeStyle(action: string): { icon: React.ReactNode; pill: string } {
   };
 }
 
-export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
+export function AiEditPanel({ courseId, onChangesApplied, className }: AiEditPanelProps) {
   const { editWithAi, editChanges, editingWithAi, editMessage, editResponseType, editOptions } =
     useHatchCourseStore();
   const [instruction, setInstruction] = useState('');
@@ -64,22 +65,25 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
   };
 
   return (
-    <div className="flex flex-col gap-5 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+    <div
+      className={cn(
+        'flex h-full min-h-0 flex-col gap-4 overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
+        className,
+      )}
+    >
 
       {/* Panel header */}
-      <div className="flex items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]">
-          <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden="true" />
-        </div>
+      <div className="flex shrink-0 items-center gap-3">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Hatch Assist</p>
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Course Editor</h2>
         </div>
       </div>
 
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
       {/* Instruction textarea */}
-      <div className="space-y-2">
-        <label htmlFor="ai-instruction" className="text-[13px] font-medium text-[color:var(--t1)]">
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <label htmlFor="ai-instruction" className="shrink-0 text-[13px] font-medium text-[color:var(--t1)]">
           Describe your changes
         </label>
         <textarea
@@ -90,15 +94,14 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void handleApply();
           }}
           placeholder="Tell Hatch what to change about the course structure…"
-          rows={4}
           disabled={editingWithAi}
-          className="sn-scrollbar-none w-full resize-none rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3 text-[14px] text-[color:var(--t1)] transition-colors duration-150 placeholder:text-[color:var(--t3)] hover:border-[color:rgba(255,255,255,0.12)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-2 focus:ring-[color:var(--bt)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="sn-scrollbar-none min-h-[120px] flex-1 resize-none rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3 text-[14px] text-[color:var(--t1)] transition-colors duration-150 placeholder:text-[color:var(--t3)] hover:border-[color:rgba(255,255,255,0.12)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-2 focus:ring-[color:var(--bt)] disabled:cursor-not-allowed disabled:opacity-50"
         />
-        <p className="text-right text-[11px] text-[color:var(--t3)]">⌘ + Enter to apply</p>
+        <p className="shrink-0 text-right text-[11px] text-[color:var(--t3)]">⌘ + Enter to apply</p>
       </div>
 
       {/* Example chips */}
-      <div className="space-y-2">
+      <div className="shrink-0 space-y-2">
         <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Try an example</p>
         <div className="flex flex-wrap gap-2">
           {EXAMPLE_INSTRUCTIONS.map((example) => (
@@ -115,29 +118,9 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
         </div>
       </div>
 
-      {/* CTA */}
-      <button
-        type="button"
-        onClick={() => void handleApply()}
-        disabled={editingWithAi || !instruction.trim()}
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-8px_rgba(79,142,247,0.45)] transition-all duration-150 hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
-      >
-        {editingWithAi ? (
-          <>
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            Hatch is thinking…
-          </>
-        ) : (
-          <>
-            <Sparkles className="size-4" aria-hidden="true" />
-            Apply Changes
-          </>
-        )}
-      </button>
-
       {/* Clarification request */}
       {editResponseType === 'clarification' && editMessage && (
-        <div className="rounded-[10px] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
+        <div className="shrink-0 rounded-[10px] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
           <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--blue)]">
             Needs clarification
           </p>
@@ -162,7 +145,7 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
 
       {/* Applied changes log */}
       {editChanges && editChanges.length > 0 && (
-        <div className="space-y-3 border-t border-[color:var(--line)] pt-4">
+        <div className="min-h-0 shrink-0 space-y-3 overflow-y-auto border-t border-[color:var(--line)] pt-4 sn-v3-scrollbar">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-3.5 text-[color:var(--g)]" aria-hidden="true" />
             <h3 className="text-[12px] font-semibold text-[color:var(--t1)]">
@@ -193,6 +176,24 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
           </div>
         </div>
       )}
+      </div>
+
+      {/* CTA */}
+      <button
+        type="button"
+        onClick={() => void handleApply()}
+        disabled={editingWithAi || !instruction.trim()}
+        className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-8px_rgba(79,142,247,0.45)] transition-all duration-150 hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+      >
+        {editingWithAi ? (
+          <>
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            Hatch is thinking…
+          </>
+        ) : (
+          <>Apply Changes</>
+        )}
+      </button>
     </div>
   );
 }

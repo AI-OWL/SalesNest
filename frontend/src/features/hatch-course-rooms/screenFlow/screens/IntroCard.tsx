@@ -374,28 +374,19 @@ export function IntroCard({
         </motion.div>
 
         {(introBody || subtitle) && (
-          <motion.div
+          <motion.p
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.12 }}
             style={{
-              padding: "14px 16px",
-              borderRadius: 10,
-              background: surfaceMuted,
-              border: `1px solid ${lineSubtle}`,
+              margin: 0,
+              fontSize: "0.88rem",
+              lineHeight: 1.65,
+              color: textSecondary,
             }}
           >
-            <p
-              style={{
-                margin: 0,
-                fontSize: "0.88rem",
-                lineHeight: 1.65,
-                color: textSecondary,
-              }}
-            >
-              {introBody || subtitle}
-            </p>
-          </motion.div>
+            {introBody || subtitle}
+          </motion.p>
         )}
 
         {/* Objectives  ·  .bi-objectives */}
@@ -571,7 +562,7 @@ function AdminIntroPreview({
         />
       </header>
 
-      <div className="mx-auto w-full max-w-3xl space-y-6">
+      <div className="mx-auto w-full max-w-3xl space-y-8">
         {subtitle ? (
           <p
             className="text-[15px] leading-[1.75] text-[color:var(--foreground)]"
@@ -582,7 +573,7 @@ function AdminIntroPreview({
         ) : null}
 
         {introBody ? (
-          <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 sm:p-6">
+          <section>
             <h2
               className="mb-3 text-lg font-bold text-[color:var(--foreground)]"
               style={{ fontFamily: fontApp }}
@@ -595,7 +586,7 @@ function AdminIntroPreview({
             >
               {introBody}
             </p>
-          </div>
+          </section>
         ) : missionTitle && !introBody ? (
           <h2
             className="text-lg font-bold text-[color:var(--foreground)]"
@@ -606,27 +597,39 @@ function AdminIntroPreview({
         ) : null}
 
         {objectives.length > 0 ? (
-          <div className="space-y-3">
+          <section className="space-y-3">
             <p
               className="text-sm font-semibold text-[color:var(--blue)]"
               style={{ fontFamily: fontApp }}
             >
               What you&apos;ll do
             </p>
-            {objectives.map((obj) => (
-              <ObjectiveRow
-                key={obj.num}
-                num={obj.num}
-                text={obj.text}
-                tag={obj.tag}
-                compact
-              />
-            ))}
-          </div>
+            <ol className="space-y-2.5">
+              {objectives.map((obj) => (
+                <li
+                  key={obj.num}
+                  className="flex items-start gap-3 text-[15px] leading-relaxed text-[color:var(--foreground)]"
+                  style={{ fontFamily: fontApp }}
+                >
+                  <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums tracking-wide text-[color:var(--t2)]">
+                    {obj.num}
+                  </span>
+                  <span className="min-w-0">
+                    {obj.text}
+                    {obj.tag ? (
+                      <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+                        {obj.tag}
+                      </span>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         ) : null}
 
         {reward.text ? (
-          <div className="rounded-2xl border border-[color:var(--bb)] border-l-4 border-l-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] p-5 sm:p-6">
+          <section>
             <p
               className="text-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]"
               style={{ fontFamily: fontApp }}
@@ -642,7 +645,7 @@ function AdminIntroPreview({
               </span>
               {reward.text}
             </p>
-          </div>
+          </section>
         ) : null}
       </div>
     </motion.div>

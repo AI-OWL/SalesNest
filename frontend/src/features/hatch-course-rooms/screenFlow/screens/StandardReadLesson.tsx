@@ -78,7 +78,7 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
     <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
       {eyebrow ? (
         <p
-          className="text-sm font-medium text-[color:var(--muted-foreground)]"
+          className="text-sm font-medium text-[color:var(--t2)]"
           style={{ fontFamily: fontApp }}
         >
           {eyebrow}
@@ -87,8 +87,8 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
 
       <h1
         className={cn(
-          "text-3xl font-extrabold tracking-tight text-[color:var(--foreground)] md:text-4xl",
-          eyebrow && "mt-1",
+          'text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl',
+          eyebrow && 'mt-1',
         )}
         style={{ fontFamily: fontApp }}
       >
@@ -125,7 +125,7 @@ function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
         {paragraphs.map((para) => (
           <p
             key={para.slice(0, 48)}
-            className="text-[15px] leading-[1.75] text-[color:var(--foreground)]"
+            className="text-[15px] leading-[1.75] text-[color:var(--t1)]"
             style={{ fontFamily: fontApp }}
           >
             {para}
@@ -134,7 +134,7 @@ function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
       </div>
       {moment.caption ? (
         <p
-          className="text-[13px] leading-relaxed text-[color:var(--muted-foreground)]"
+          className="text-[13px] leading-relaxed text-[color:var(--t2)]"
           style={{ fontFamily: fontApp }}
         >
           {moment.caption}
@@ -181,13 +181,13 @@ function HighlightMomentCard({
       )}
     >
       <h3
-        className="mb-3 text-lg font-bold text-[color:var(--foreground)]"
+        className="mb-3 text-lg font-bold text-[color:var(--t1)]"
         style={{ fontFamily: fontApp }}
       >
         {heading}
       </h3>
       <p
-        className="text-[15px] leading-[1.65] text-[color:var(--foreground)] sm:text-base"
+        className="text-[15px] leading-[1.65] text-[color:var(--t1)] sm:text-base"
         style={{ fontFamily: fontApp }}
       >
         {moment.text}

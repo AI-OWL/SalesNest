@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "@/features/hatch-course-rooms/screenFlow";
 import { ScreenContent } from "@/features/hatch-course-rooms/screenFlow/screens/ScreenContent";
@@ -169,8 +168,7 @@ export function AdminScreenFlowRenderer({
         className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-label="Open Hatch assistant"
       >
-        <Sparkles className="h-4 w-4 shrink-0" />
-        <span className="hidden sm:inline">Hatch</span>
+        <span>Hatch</span>
       </button>
     </div>
   ) : null;

@@ -12,6 +12,7 @@ import {
   Play,
 } from 'lucide-react'
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell'
+import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api'
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants'
@@ -30,6 +31,7 @@ import {
   REP_HOME_STAT_CHIP,
 } from '@/features/home/repHomePageChrome'
 import { pickResumeModule } from '@/features/home/repHomeResumeUtils'
+import { deriveCourseIncludes, countLessons } from '@/lib/library/courseDetailDerivations'
 import {
   fetchLibraryCourseDetailBundle,
   LIBRARY_COURSE_DETAIL_GC_MS,
@@ -195,6 +197,19 @@ async function fetchRepCourseDetail(courseId: string): Promise<CourseDetailQuery
 
 const REP_QUERY_MODE = 'rep' as const
 
+function audienceLabel(tag: string | null | undefined): string | null {
+  if (!tag) return null
+  const map: Record<string, string> = {
+    new_hire: 'New hires',
+    experienced: 'Experienced reps',
+    existing: 'Existing reps',
+    manager: 'Managers',
+    all_reps: 'All reps',
+    mixed: 'Mixed audience',
+  }
+  return map[tag] ?? tag.replace(/_/g, ' ')
+}
+
 /** Sales rep library course detail — program path, progress, Start/Resume. */
 export function LibraryCourseDetailRepClient({ courseId }: { courseId: string }) {
   const queryClient = useQueryClient()
@@ -271,6 +286,10 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
     () => sortedMods.reduce((n, m) => n + (m.content_blocks?.length ?? 0), 0),
     [sortedMods],
   )
+  const totalLessons = useMemo(() => countLessons(sortedMods), [sortedMods])
+  const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
+  const isNewHire = data?.library_audience === 'new_hire'
+  const aud = audienceLabel(data?.library_audience)
 
   const allOpen = sortedMods.length > 0 && sortedMods.every((m) => openIds.has(m.id))
 
@@ -525,29 +544,48 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
           </div>
         </header>
 
-        <section className="space-y-4" aria-labelledby="course-content-heading">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 id="course-content-heading" className={REP_HOME_SECTION_TITLE}>
-                Course content
-              </h2>
-              <p className={REP_HOME_SECTION_DESC}>
-                {sortedMods.length} module{sortedMods.length === 1 ? '' : 's'} · {totalBlocks} lesson
-                {totalBlocks === 1 ? '' : 's'}
-              </p>
+        <div className="space-y-10">
+          <LibraryCourseAboutTab
+            description={headerDescription}
+            updatedAt={data.updated_at}
+            audienceLabel={aud}
+            isNewHire={isNewHire}
+            statusLabel=""
+            statusClassName=""
+            modules={sortedMods}
+            totalLessons={totalLessons}
+            includes={includes}
+            isRep
+            progress={progress}
+            progressModules={progressModules}
+            progressLoading={loading}
+            inPanel
+          />
+
+          <section className="space-y-4" aria-labelledby="course-content-heading">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 id="course-content-heading" className={REP_HOME_SECTION_TITLE}>
+                  Curriculum
+                </h2>
+                <p className={REP_HOME_SECTION_DESC}>
+                  {sortedMods.length} module{sortedMods.length === 1 ? '' : 's'} · {totalBlocks} lesson
+                  {totalBlocks === 1 ? '' : 's'}
+                </p>
+              </div>
+              {sortedMods.length > 0 ? (
+                <button
+                  type="button"
+                  className={cn(repOutlineToggleBtn, 'sm:self-auto')}
+                  onClick={() => (allOpen ? collapseAll() : expandAll())}
+                >
+                  {allOpen ? 'Collapse all' : 'Expand all modules'}
+                </button>
+              ) : null}
             </div>
-            {sortedMods.length > 0 ? (
-              <button
-                type="button"
-                className={cn(repOutlineToggleBtn, 'sm:self-auto')}
-                onClick={() => (allOpen ? collapseAll() : expandAll())}
-              >
-                {allOpen ? 'Collapse all' : 'Expand all modules'}
-              </button>
-            ) : null}
-          </div>
-          {curriculumBody}
-        </section>
+            {curriculumBody}
+          </section>
+        </div>
       </div>
     </HatchLearnDashboardShell>
   )

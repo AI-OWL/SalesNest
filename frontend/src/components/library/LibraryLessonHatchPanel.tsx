@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Loader2, Sparkles } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type LibraryLessonHatchPanelProps = {
@@ -41,7 +41,7 @@ export function LibraryLessonHatchPanel({
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[13px] font-semibold">Edit with Hatch</span>
-          <span className="text-[12px] font-normal text-[color:var(--t3)]">
+          <span className="text-[13px] font-normal leading-relaxed text-[color:var(--t2)]">
             {open
               ? 'Add notes and regenerate this lesson from Company DNA'
               : hasStoredNotes
@@ -50,18 +50,20 @@ export function LibraryLessonHatchPanel({
           </span>
         </span>
         <ChevronDown
-          className={cn('size-4 shrink-0 text-[color:var(--t3)] transition-transform', open && 'rotate-180')}
+          className={cn('size-4 shrink-0 text-[color:var(--t2)] transition-transform', open && 'rotate-180')}
           aria-hidden="true"
         />
       </button>
 
       {open ? (
         <div className="mt-3 rounded-xl bg-[color:var(--s2)] p-5">
-          <label className="text-[12px] font-medium text-[color:var(--t2)]" htmlFor="hatch-lesson-notes">
+          <label className="text-[13px] font-medium text-[color:var(--t1)]" htmlFor="hatch-lesson-notes">
             Notes for Hatch
           </label>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t3)]">
-            Hatch combines these notes with your Company DNA when regenerating this lesson only.
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            Hatch combines these notes with your{' '}
+            <span className="font-semibold text-[color:var(--t1)]">Company DNA</span> when regenerating
+            this lesson only.
           </p>
           <textarea
             id="hatch-lesson-notes"
@@ -69,7 +71,7 @@ export function LibraryLessonHatchPanel({
             onChange={(e) => onNotesChange(e.target.value)}
             rows={5}
             placeholder="e.g. Mention our pilot program, include pricing objection handling…"
-            className="mt-3 w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2.5 text-[14px] leading-relaxed text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)]/80 placeholder:text-[color:var(--t3)] focus:ring-[color:var(--blue)]/40"
+            className="mt-3 w-full resize-y rounded-lg bg-[color:var(--bg)] px-3 py-2.5 text-[14px] leading-relaxed text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)]/80 placeholder:text-[color:var(--t2)] focus:ring-[color:var(--blue)]/40"
           />
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -88,9 +90,7 @@ export function LibraryLessonHatchPanel({
             >
               {regenerating ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Sparkles className="size-4" aria-hidden="true" />
-              )}
+              ) : null}
               Regenerate lesson
             </button>
           </div>

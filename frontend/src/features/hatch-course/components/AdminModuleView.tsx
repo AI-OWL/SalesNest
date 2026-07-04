@@ -7,12 +7,10 @@ import {
   Loader2,
   RefreshCw,
   Check,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
-import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref';
@@ -22,14 +20,12 @@ import { ContentBlockEditor } from './ContentBlockEditor';
 import { blockLabel } from './moduleStepLabels';
 import {
   editorOutlineBtnClass,
-  editorGhostBtnClass,
   editorPrimaryBtnClass,
   moduleEditorMetaLabel,
   moduleEditorDetailPanelClass,
   moduleEditorDetailPanelWidth,
 } from './adminEditorStyles';
 import { ModuleAiChat } from './ModuleAiChat';
-import { AdminModuleLearnerView } from './AdminModuleLearnerView';
 import { ModuleEditorStepsSidebar, AddStepMenu } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
@@ -99,8 +95,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
-  const [adminView, setAdminView] = useState<'editor' | 'learner'>('editor');
-  const [enrollOpen, setEnrollOpen] = useState(false);
   const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ blockId: string; title: string } | null>(null);
 
@@ -143,7 +137,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     const el = titleRef.current;
     if (!el) return;
     el.style.height = '0px';
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 80)}px`;
   }, [title]);
 
   useEffect(() => {
@@ -337,15 +331,22 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       )}
 
       <header className="shrink-0 border-b border-[color:var(--line)]">
-        <div className={cn('mx-auto w-full px-6 py-4', WORKSPACE_CONTENT_MAX)}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href={courseDetailHref}
-              className="inline-flex items-center gap-1.5 text-[13px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-            >
-              <ArrowLeft className="size-3.5" aria-hidden />
-              {course?.title?.trim() || 'Back'}
-            </Link>
+        <div className={cn('mx-auto w-full px-6 py-2.5', WORKSPACE_CONTENT_MAX)}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+              <Link
+                href={courseDetailHref}
+                className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden />
+                {course?.title?.trim() || 'Back'}
+              </Link>
+              <span className={cn(moduleEditorMetaLabel, 'hidden sm:inline')}>
+                {sortedBlocks.length} {sortedBlocks.length === 1 ? 'lesson' : 'lessons'}
+                <span className="mx-1.5 text-[color:var(--line2)]">·</span>
+                {status === 'ready' ? 'Ready' : 'Draft'}
+              </span>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {saving ? (
@@ -362,19 +363,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
               <button
                 type="button"
-                onClick={() => {
-                  setAdminView(adminView === 'learner' ? 'editor' : 'learner');
-                  if (adminView === 'editor') setEditingBlockId(null);
-                }}
-                className={editorOutlineBtnClass}
-              >
-                {adminView === 'learner' ? 'Edit' : 'Preview'}
-              </button>
-              <button type="button" onClick={() => setEnrollOpen(true)} className={editorOutlineBtnClass}>
-                Assign
-              </button>
-              <button
-                type="button"
                 onClick={handleStatusToggle}
                 className={cn(
                   editorOutlineBtnClass,
@@ -385,12 +373,21 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
               </button>
               <button
                 type="button"
+                onClick={handleRegenerate}
+                disabled={generatingContent}
+                className={editorOutlineBtnClass}
+              >
+                <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
+                {generatingContent ? 'Regenerating…' : 'Regenerate'}
+              </button>
+              <button
+                type="button"
                 onClick={() => setAiOpen((o) => !o)}
                 aria-label="Assistant"
                 aria-pressed={aiOpen}
-                className={cn(editorOutlineBtnClass, 'px-2.5', aiOpen && 'bg-[color:var(--s2)]')}
+                className={cn(editorOutlineBtnClass, aiOpen && 'bg-[color:var(--s2)]')}
               >
-                <Sparkles className="size-3.5" aria-hidden />
+                Assistant
               </button>
             </div>
           </div>
@@ -401,16 +398,16 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Module title"
             rows={1}
-            className="mt-4 w-full resize-none bg-transparent text-[22px] font-semibold leading-tight text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+            className="mt-2 w-full resize-none bg-transparent text-[18px] font-semibold leading-snug text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a short description"
             rows={1}
-            className="mt-1 w-full max-w-xl resize-none bg-transparent text-[14px] leading-relaxed text-[color:var(--t2)] outline-none placeholder:text-[color:var(--t3)]"
+            className="mt-0.5 w-full resize-none bg-transparent text-[13px] leading-snug text-[color:var(--t2)] outline-none placeholder:text-[color:var(--t3)]"
           />
-          <p className={cn(moduleEditorMetaLabel, 'mt-2')}>
+          <p className={cn(moduleEditorMetaLabel, 'mt-1 sm:hidden')}>
             {sortedBlocks.length} {sortedBlocks.length === 1 ? 'lesson' : 'lessons'}
             <span className="mx-1.5 text-[color:var(--line2)]">·</span>
             {status === 'ready' ? 'Ready' : 'Draft'}
@@ -420,16 +417,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          {adminView === 'learner' ? (
-            <div className={cn('mx-auto min-h-0 w-full flex-1 overflow-hidden px-6 py-4', WORKSPACE_CONTENT_MAX)}>
-              <AdminModuleLearnerView
-                moduleId={moduleId}
-                courseId={courseId}
-                embedded
-                onExitLearnerView={() => setAdminView('editor')}
-              />
-            </div>
-          ) : sortedBlocks.length === 0 ? (
+          {sortedBlocks.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
               <p className="text-[15px] font-medium text-[color:var(--t1)]">No lessons yet</p>
               <p className="mt-1 max-w-sm text-[14px] text-[color:var(--t2)]">
@@ -470,7 +458,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   {activeBlock ? (
                     <div
                       className={cn(
-                        'mx-auto px-6 py-6 sm:px-8 sm:py-7',
+                        'px-6 py-6 sm:px-8 sm:py-7',
                         moduleEditorDetailPanelWidth,
                         moduleEditorDetailPanelClass,
                       )}
@@ -495,18 +483,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     </div>
                   )}
                 </main>
-
-                <div className="shrink-0 border-t border-[color:var(--line)] px-6 py-3">
-                  <button
-                    type="button"
-                    onClick={handleRegenerate}
-                    disabled={generatingContent}
-                    className={cn(editorGhostBtnClass, 'text-[12px] text-[color:var(--t3)]')}
-                  >
-                    <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
-                    Regenerate module
-                  </button>
-                </div>
               </div>
             </div>
           )}
@@ -520,15 +496,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           />
         )}
       </div>
-
-      {enrollOpen ? (
-        <HatchCourseEnrollModal
-          courseId={courseId}
-          courseTitle={course?.title ?? editorModule.title}
-          onClose={() => setEnrollOpen(false)}
-          onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
-        />
-      ) : null}
 
       <ConfirmModal
         open={deleteConfirm !== null}

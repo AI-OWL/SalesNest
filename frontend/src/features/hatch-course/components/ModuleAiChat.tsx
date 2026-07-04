@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Send, Sparkles, Loader2, Bot, User, Check } from 'lucide-react';
+import { Send, Loader2, Bot, User, Check } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 
 interface ChatMessage {
@@ -226,7 +226,6 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
     <div className="flex h-full min-h-0 flex-1 flex-col">
       {!embeddedInSidePanel && (
         <div className="flex shrink-0 items-center gap-2 border-b border-[color:var(--line)] bg-[color:var(--s2)]/40 px-4 py-2.5">
-          <Sparkles className="h-3.5 w-3.5 text-[color:var(--blue)]" />
           <h3 className="text-xs font-semibold text-[color:var(--t1)]">Chat</h3>
         </div>
       )}

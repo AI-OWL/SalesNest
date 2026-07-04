@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 interface GamePlanItem {
   weakReply: string;
@@ -51,7 +52,7 @@ export function GamePlanBlockEditor({ content, onChange }: GamePlanBlockEditorPr
           <div key={i} className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Weak reply</Label>
-              <textarea
+              <EditorExpandableTextarea
                 value={item.weakReply}
                 onChange={(e) => updateItem(i, 'weakReply', e.target.value)}
                 placeholder="What a typical rep would say..."
@@ -60,11 +61,12 @@ export function GamePlanBlockEditor({ content, onChange }: GamePlanBlockEditorPr
                   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
                   'placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-y'
                 )}
+                modalTitle="Weak reply"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Strong reply</Label>
-              <textarea
+              <EditorExpandableTextarea
                 value={item.strongReply}
                 onChange={(e) => updateItem(i, 'strongReply', e.target.value)}
                 placeholder="Better approach..."
@@ -73,11 +75,12 @@ export function GamePlanBlockEditor({ content, onChange }: GamePlanBlockEditorPr
                   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
                   'placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-y'
                 )}
+                modalTitle="Strong reply"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Why (optional)</Label>
-              <textarea
+              <EditorExpandableTextarea
                 value={item.why ?? ''}
                 onChange={(e) => updateItem(i, 'why', e.target.value)}
                 placeholder="Principle behind the improvement..."
@@ -86,6 +89,7 @@ export function GamePlanBlockEditor({ content, onChange }: GamePlanBlockEditorPr
                   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
                   'placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-y'
                 )}
+                modalTitle="Why"
               />
             </div>
           </div>

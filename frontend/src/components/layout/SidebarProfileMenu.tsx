@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Plug, Settings, User } from 'lucide-react';
+import { Plug, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -25,7 +25,7 @@ type SidebarProfileMenuProps = {
 
 /**
  * Account menu opened from the sidebar avatar (TC-12).
- * Sign-out stays on the adjacent footer control — see Sidebar.tsx.
+ * Admin utility actions live in the top-right chrome.
  */
 export function SidebarProfileMenu({
   displayName,
@@ -89,15 +89,6 @@ export function SidebarProfileMenu({
           >
             <User className="size-4 shrink-0 opacity-80" aria-hidden />
             Profile
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="cursor-pointer p-0 focus:bg-[color:var(--s2)]">
-          <Link
-            href="/settings"
-            className="flex w-full items-center gap-2 px-2 py-1.5 text-[13px] text-[color:var(--t1)]"
-          >
-            <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
-            Settings
           </Link>
         </DropdownMenuItem>
         {isAdmin ? (

@@ -29,6 +29,7 @@ from app.models.organizations import Organization
 from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
 from .schemas import (
+    AcknowledgeDnaReviewRequest,
     AcknowledgeDnaReviewResponse,
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,
@@ -470,13 +471,27 @@ def skip_onboarding(user=Depends(get_current_user)):
 
 
 @router.post("/acknowledge-dna-review", response_model=AcknowledgeDnaReviewResponse)
-def acknowledge_dna_review(user=Depends(get_current_user)):
+def acknowledge_dna_review(
+    background_tasks: BackgroundTasks,
+    body: Optional[AcknowledgeDnaReviewRequest] = None,
+    user=Depends(get_current_user),
+):
     """Step 9 — user confirmed Company DNA review; clears layout gate to step 10."""
     user_id = str(user.id)
+    client_pct = body.dna_pct if body else None
     try:
-        return engine.acknowledge_dna_review(user_id)
+        result = engine.acknowledge_dna_review(user_id, client_dna_pct=client_pct)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    oid = result.get("organization_id")
+    if oid:
+        try:
+            from hatch.new_hire_program import schedule_new_hire_program_sync
+
+            schedule_new_hire_program_sync(background_tasks, UUID(oid), UUID(user_id))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Failed to schedule Sales Ramp after DNA review: %s", e)
+    return result
 
 
 @router.post("/reset")

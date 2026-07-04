@@ -29,7 +29,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
-import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
+import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
@@ -355,7 +355,7 @@ export function AuthPage() {
           </div>
 
           <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
-            <MarketingThemeToggle modes="light-dark" />
+            <ThemeToggleButton />
           </div>
 
           <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-3 pt-10 sm:pt-8 lg:pt-0">

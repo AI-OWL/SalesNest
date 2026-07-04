@@ -299,6 +299,38 @@ def gap_report(session_id: str = Query(..., min_length=1, max_length=128)) -> Ga
         raise HTTPException(status_code=500, detail="Invalid gap report payload") from exc
 
 
+@router.post("/refresh-gap-report", response_model=GapReportResponse)
+def refresh_gap_report(
+    session_id: str = Query(..., min_length=1, max_length=128),
+    user=Depends(get_current_user),
+) -> GapReportResponse:
+    """Re-evaluate gap report against persisted Company DNA (post review / gap fill)."""
+    _assert_rag_session_access(user, session_id)
+    user_id = str(user.id)
+    org_id: Optional[str] = None
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == user_id).first()
+        if profile and profile.organization_id:
+            org_id = str(profile.organization_id)
+    row = store.get_autofill_map(session_id) or {}
+    from .gap_check import evaluate_gap_report
+
+    gap_report = evaluate_gap_report(
+        session_id,
+        row.get("job_id"),
+        organization_id=org_id,
+    )
+    store.upsert_autofill_map(
+        session_id,
+        job_id=row.get("job_id"),
+        status=str(row.get("status") or "completed"),
+        fields=dict(row.get("fields") or {}),
+        generated=bool(row.get("generated")),
+        gap_report=gap_report,
+    )
+    return GapReportResponse(**gap_report)
+
+
 @router.post("/refresh-field", response_model=AutofillFieldValue)
 async def refresh_field(body: RefreshFieldRequest) -> AutofillFieldValue:
     result = await refresh_single_field(body.session_id, body.field_key)

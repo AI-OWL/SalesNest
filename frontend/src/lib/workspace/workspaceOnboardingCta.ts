@@ -123,16 +123,17 @@ export function buildWorkspaceSetupAttentionItems(
     items.push({
       id: 'setup-invite-rep',
       title: 'Invite your first rep',
-      detail: 'Add teammates to your workspace so you can assign training and track progress.',
+      detail: 'Add teammates so you can assign training and track progress.',
       href: '/team/invite',
     });
+    return items;
   }
 
   if (moduleCount === 0 || onboardingPhase === 'create_course') {
     items.push({
       id: 'setup-first-lesson',
       title: 'Generate your first lesson',
-      detail: 'Turn your Company DNA into a training lesson reps can practice.',
+      detail: 'Turn Company DNA into a practice lesson for your team.',
       href: '/library/create',
     });
   }
@@ -141,7 +142,7 @@ export function buildWorkspaceSetupAttentionItems(
     items.push({
       id: 'setup-assign-course',
       title: 'Assign a course to your team',
-      detail: 'Reps have joined — assign a course from Library so practice sessions and scores appear here.',
+      detail: 'Your reps have joined — assign a course from Library to start practice.',
       href: '/library?tab=courses',
     });
   }

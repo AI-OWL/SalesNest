@@ -110,6 +110,37 @@ export interface TeamOnboardingDraftPayload {
   onboarding_closing_notes?: string;
   /** Simplified team onboarding: single comprehensive doc vs per-topic tabs */
   upload_mode?: 'single' | 'sections';
+  /** Highest DNA % reached during onboarding — persisted for workspace display */
+  display_dna_pct?: number;
+  gap_report?: Record<string, unknown>;
+}
+
+/** Persist onboarding DNA % so the admin workspace matches what the user saw in setup. */
+export async function syncOnboardingDnaDisplay(opts: {
+  dnaPct: number;
+  gapReport?: Record<string, unknown> | null;
+}): Promise<void> {
+  const pct = Math.min(100, Math.max(0, Math.round(opts.dnaPct)));
+  await saveTeamOnboardingDraft({
+    display_dna_pct: pct,
+    ...(opts.gapReport ? { gap_report: opts.gapReport } : {}),
+  });
+  const cur = useAuthStore.getState().profile;
+  if (!cur) return;
+  const prevOd =
+    cur.onboarding_data && typeof cur.onboarding_data === 'object' && !Array.isArray(cur.onboarding_data)
+      ? cur.onboarding_data
+      : {};
+  useAuthStore.setState({
+    profile: {
+      ...cur,
+      onboarding_data: {
+        ...prevOd,
+        display_dna_pct: pct,
+        ...(opts.gapReport ? { gap_report: opts.gapReport } : {}),
+      },
+    },
+  });
 }
 
 export async function saveTeamOnboardingDraft(payload: TeamOnboardingDraftPayload): Promise<{ success: boolean }> {
@@ -158,7 +189,7 @@ export async function completeTeamOnboarding(
   const { data, error } = await api.post<TeamOnboardingCompleteResponse>(
     '/api/onboarding/complete-team',
     payload,
-    { timeoutMs: 120_000 },
+    { timeoutMs: 300_000 },
   );
 
   if (error) throw new Error(error);

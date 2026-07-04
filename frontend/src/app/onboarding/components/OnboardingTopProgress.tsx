@@ -43,8 +43,8 @@ export function OnboardingTopProgress({
       Step {safeStep} of {totalSteps}
       {label ? (
         <>
-          {' '}
-          · {label}
+          {': '}
+          {label}
         </>
       ) : null}
     </>

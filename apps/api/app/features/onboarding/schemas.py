@@ -160,6 +160,16 @@ class TeamOnboardingDraftPayload(BaseModel):
         default=None,
         description="Simplified team onboarding: one comprehensive document vs per-topic tabs",
     )
+    display_dna_pct: Optional[int] = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="Highest DNA % shown during onboarding (gap fill / review); never lowered on merge",
+    )
+    gap_report: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Latest RAG gap report snapshot for admin dashboard DNA % alignment",
+    )
 
 
 class TeamOnboardingDraftResponse(BaseModel):
@@ -320,3 +330,8 @@ class AcknowledgeDnaReviewResponse(BaseModel):
     success: bool
     onboarding_completed: bool = True
     redirect_to: str = "/library/create?cohort=new_hire&from=onboarding"
+
+
+class AcknowledgeDnaReviewRequest(BaseModel):
+    """Optional client DNA % — must match the score shown during review (>= 80%)."""
+    dna_pct: Optional[int] = Field(None, ge=0, le=100)

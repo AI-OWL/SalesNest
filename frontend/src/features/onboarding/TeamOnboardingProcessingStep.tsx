@@ -21,18 +21,18 @@ type Props = {
 const NEXT_STEPS = [
   {
     icon: FileText,
-    title: 'Document analysis',
-    body: 'We extract product details, customer profiles, and sales process information from your uploads.',
+    title: 'Automated document analysis',
+    body: 'Our system extracts product details, customer profiles, and sales process information from your uploads.',
   },
   {
     icon: LayoutTemplate,
     title: 'Workspace configuration',
-    body: 'Your Company DNA, objection handling, and onboarding modules are built from that data.',
+    body: 'Your Company DNA, objection handling, and onboarding modules are built automatically from that data.',
   },
   {
     icon: Mail,
     title: 'Email notification',
-    body: 'You receive a link to review your workspace once processing is complete.',
+    body: 'You receive a link to review your workspace as soon as automated processing finishes.',
   },
 ] as const;
 
@@ -46,8 +46,8 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
         title={isResume ? 'Updated documents received' : 'Documents received'}
         description={
           isResume
-            ? "We've got your updated documents and are re-checking your workspace setup. We'll email you when there is a next step."
-            : 'Your materials are being processed. We will notify you when your workspace is ready.'
+            ? "We've received your updated documents. Our system is automatically re-checking your workspace setup and will email you when there is a next step."
+            : 'Your materials are being analyzed automatically. We will notify you when your workspace is ready.'
         }
       />
 
@@ -64,12 +64,12 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
             </span>
             <div className="min-w-0 space-y-1.5 pt-0.5">
               <p className="text-[15px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
-                Processing in progress
+                Automated processing in progress
               </p>
               <p className="text-[13.5px] leading-relaxed text-[color:var(--t2)]">
                 {isResume ? (
                   <>
-                    Your updated files have been submitted securely. We will email you
+                    Your updated files have been submitted securely. Our system is analyzing them now and will email you
                     {displayEmail !== 'your work email' ? (
                       <>
                         {' '}
@@ -81,7 +81,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
                   </>
                 ) : (
                   <>
-                    Your files have been submitted securely. We will send an update
+                    Your files have been submitted securely. Our system is building your workspace and will send an update
                     {displayEmail !== 'your work email' ? (
                       <>
                         {' '}
@@ -136,7 +136,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
               <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
                 {testPreview
                   ? 'Preview the review screen next — no email or processing required.'
-                  : 'We will email you when processing is complete'}
+                  : 'We will email you automatically when your workspace is ready'}
               </p>
               <Button
                 type="button"

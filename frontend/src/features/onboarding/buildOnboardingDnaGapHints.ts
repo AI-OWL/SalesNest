@@ -1,100 +1,237 @@
 import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
-import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
+import {
+  DNA_REVIEW_COMPLETENESS_THRESHOLD,
+  DNA_REVIEW_FIELD_DEFS,
+  initialDnaReviewValues,
+} from '@/features/onboarding/teamDnaReviewFields';
+import type { TeamDocumentUploadSectionId } from '@/features/onboarding/teamDocumentUploadSections';
+import type { CompanyDnaWire } from '@/types/companyDna';
 
-export type OnboardingDnaGapHint = {
-  label: string;
-  sectionId?: string;
-  /** Approximate overall DNA points this area can contribute when filled. */
-  impactPct: number;
+export type OnboardingDnaGapField = {
+  /** Review field id (teamDnaReviewFields) when mapped. */
+  fieldId: string;
+  sectionId: TeamDocumentUploadSectionId;
+  sectionTitle: string;
+  fieldLabel: string;
+  /** Review question shown as the actionable prompt. */
+  prompt: string;
+  placeholder: string;
 };
 
-const SECTION_IMPACT: Record<string, number> = {
-  company: 8,
-  product: 22,
-  icp: 22,
-  objections: 22,
-  'sales-process': 10,
-  'team-culture': 8,
-  'anything-else': 4,
+export type OnboardingDnaGapGroup = {
+  id: string;
+  title: string;
+  fields: OnboardingDnaGapField[];
 };
 
-const DIMENSION_HINTS: Record<string, string[]> = {
-  product: [
-    'Add a product deck or one-pager',
-    'Describe your core offer and differentiators',
-    'Include pricing or deal economics context',
-  ],
-  icp: [
-    'Describe your ideal customer profile',
-    'Name the primary buyer role',
-    'List 2+ concrete buyer pain points',
-  ],
-  objections: [
-    'List 3–5 common objections reps hear',
-    'Add rebuttal talk-tracks for each objection',
-    'Name top competitors and how you win',
-  ],
-  competitors: ['Name top competitors', 'Add differentiators for each competitor'],
-  pricing: ['Add pricing context or deal structure notes'],
+const SECTION_COPY: Record<string, { title: string }> = {
+  company: { title: 'Company overview' },
+  product: { title: 'Products & services' },
+  icp: { title: 'Ideal customers' },
+  objections: { title: 'Objections & competitors' },
+  'sales-process': { title: 'Sales process' },
+  'team-culture': { title: 'Team & training' },
+  'anything-else': { title: 'Additional context' },
 };
 
-function hintsFromGapReport(report: RagGapReport | null | undefined): OnboardingDnaGapHint[] {
+function fieldDefForGapLabel(label: string) {
+  const trimmed = label.trim();
+  return DNA_REVIEW_FIELD_DEFS.find((def) => def.gapLabels.some((g) => g === trimmed));
+}
+
+function gapFieldFromLabel(
+  sectionId: string,
+  sectionLabel: string,
+  label: string,
+): OnboardingDnaGapField {
+  const def = fieldDefForGapLabel(label);
+  const copy = SECTION_COPY[sectionId];
+  return {
+    fieldId: def?.id ?? `${sectionId}-${label.replace(/\s+/g, '-').toLowerCase()}`,
+    sectionId: sectionId as TeamDocumentUploadSectionId,
+    sectionTitle: copy?.title ?? sectionLabel,
+    fieldLabel: label,
+    prompt: def?.question ?? `Add ${label.toLowerCase()}`,
+    placeholder: def?.placeholder ?? `Describe ${label.toLowerCase()}`,
+  };
+}
+
+function fieldsFromGapReport(report: RagGapReport | null | undefined): OnboardingDnaGapField[] {
   if (!report?.sections?.length) return [];
-  const hints: OnboardingDnaGapHint[] = [];
+  const items: OnboardingDnaGapField[] = [];
   for (const section of report.sections) {
     if (section.status === 'complete') continue;
-    const impact = SECTION_IMPACT[section.section_id] ?? 6;
-    if (section.missing_fields?.length) {
-      for (const field of section.missing_fields.slice(0, 3)) {
-        hints.push({ label: field, sectionId: section.section_id, impactPct: Math.max(3, Math.round(impact / 2)) });
+    const missing = (section.missing_fields ?? []).map((l) => l.trim()).filter(Boolean);
+    if (missing.length > 0) {
+      for (const label of missing) {
+        items.push(gapFieldFromLabel(section.section_id, section.label, label));
       }
+      continue;
+    }
+    if (report.scoring_mode === 'upload_presence') {
+      const defs = DNA_REVIEW_FIELD_DEFS.filter((def) => def.uploadSectionId === section.section_id);
+      for (const def of defs.slice(0, 3)) {
+        items.push(
+          gapFieldFromLabel(section.section_id, section.label, def.gapLabels[0] ?? def.label),
+        );
+      }
+    }
+  }
+  return items;
+}
+
+function fallbackFields(dnaPct: number): OnboardingDnaGapField[] {
+  if (dnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD) return [];
+  const priorityIds =
+    dnaPct < 30
+      ? ['industry', 'product_description', 'icp_description', 'market_niche']
+      : ['pricing_context', 'objections', 'competitors', 'sales_motion'];
+  return DNA_REVIEW_FIELD_DEFS.filter((def) => priorityIds.includes(def.id)).map((def) =>
+    gapFieldFromLabel(def.uploadSectionId, def.sectionTitle, def.gapLabels[0] ?? def.label),
+  );
+}
+
+/** Pinpointed missing DNA fields with review questions (from gap_report.missing_fields). */
+export function buildOnboardingDnaGapFields(
+  report: RagGapReport | null | undefined,
+  dnaPct: number,
+  excludeFieldIds?: Set<string>,
+): OnboardingDnaGapField[] {
+  const fromReport = fieldsFromGapReport(report);
+  const filtered = excludeFieldIds?.size
+    ? fromReport.filter((f) => !excludeFieldIds.has(f.fieldId))
+    : fromReport;
+  if (filtered.length) return filtered;
+  const fallback = fallbackFields(dnaPct);
+  return excludeFieldIds?.size
+    ? fallback.filter((f) => !excludeFieldIds.has(f.fieldId))
+    : fallback;
+}
+
+const ENHANCEMENT_FIELD_IDS = [
+  'key_features',
+  'pricing_context',
+  'pain_points',
+  'competitors',
+  'scripts_closing',
+  'top_performer',
+  'core_values',
+  'buyer_role',
+  'sales_motion',
+  'additional_notes',
+] as const;
+
+export const DNA_ENHANCEMENT_FIELD_IDS: ReadonlySet<string> = new Set(ENHANCEMENT_FIELD_IDS);
+
+/** Optional fields to strengthen DNA after the 80% review gate (not required to continue). */
+export function buildOnboardingDnaEnhancementFields(
+  report: RagGapReport | null | undefined,
+  dnaPct: number,
+  excludeFieldIds?: Set<string>,
+): OnboardingDnaGapField[] {
+  if (dnaPct < DNA_REVIEW_COMPLETENESS_THRESHOLD) return [];
+
+  const fromReport = fieldsFromGapReport(report).filter(
+    (f) => !excludeFieldIds?.has(f.fieldId),
+  );
+  if (fromReport.length) return fromReport.slice(0, 6);
+
+  return DNA_REVIEW_FIELD_DEFS.filter(
+    (def) =>
+      ENHANCEMENT_FIELD_IDS.includes(def.id as (typeof ENHANCEMENT_FIELD_IDS)[number]) &&
+      !excludeFieldIds?.has(def.id),
+  )
+    .map((def) =>
+      gapFieldFromLabel(def.uploadSectionId, def.sectionTitle, def.gapLabels[0] ?? def.label),
+    )
+    .slice(0, 6);
+}
+
+/** Human-readable labels for unanswered enhancement fields (Company DNA / dashboard reminders). */
+export function dnaEnhancementReminderLabels(
+  report: RagGapReport | null | undefined,
+  dnaPct: number,
+  excludeFieldIds?: Set<string>,
+): string[] {
+  return buildOnboardingDnaEnhancementFields(report, dnaPct, excludeFieldIds).map(
+    (f) => f.fieldLabel,
+  );
+}
+
+/** Unfilled optional DNA fields from live workspace wire (for Company DNA page). */
+export function buildDnaEnhancementRemindersFromWire(dna: CompanyDnaWire | null): string[] {
+  if (!dna) return [];
+  const overall = Math.min(
+    100,
+    Math.max(0, Math.round(Number(dna.health_scores?.overall) || 0)),
+  );
+  if (overall < DNA_REVIEW_COMPLETENESS_THRESHOLD) return [];
+
+  const values = initialDnaReviewValues(dna, null);
+  const filledIds = new Set(
+    DNA_REVIEW_FIELD_DEFS.filter((def) => (values[def.id] ?? '').trim().length > 0).map(
+      (def) => def.id,
+    ),
+  );
+
+  return dnaEnhancementReminderLabels(null, overall, filledIds);
+}
+
+export function missingFieldsForUploadSection(
+  report: RagGapReport | null | undefined,
+  sectionId: TeamDocumentUploadSectionId,
+  dnaPct = 0,
+): OnboardingDnaGapField[] {
+  return buildOnboardingDnaGapFields(report, dnaPct).filter((f) => f.sectionId === sectionId);
+}
+
+export function buildOnboardingDnaGapGroups(
+  report: RagGapReport | null | undefined,
+  dnaPct: number,
+): OnboardingDnaGapGroup[] {
+  const fields = buildOnboardingDnaGapFields(report, dnaPct);
+  const groups = new Map<string, OnboardingDnaGapGroup>();
+  for (const field of fields) {
+    const existing = groups.get(field.sectionId);
+    if (existing) {
+      existing.fields.push(field);
     } else {
-      hints.push({
-        label: `Add documents or notes for ${section.label}`,
-        sectionId: section.section_id,
-        impactPct: impact,
+      groups.set(field.sectionId, {
+        id: field.sectionId,
+        title: field.sectionTitle,
+        fields: [field],
       });
     }
   }
-  return hints.slice(0, 8);
-}
-
-function fallbackHints(dnaPct: number): OnboardingDnaGapHint[] {
-  const hints: OnboardingDnaGapHint[] = [];
-  if (dnaPct < 45) {
-    hints.push(
-      { label: 'Upload a company overview or pitch deck', impactPct: 12 },
-      { label: 'Add product description and value props', impactPct: 15 },
-      { label: 'Describe your ideal customer and buyer role', impactPct: 15 },
-    );
-  } else if (dnaPct < DNA_REVIEW_COMPLETENESS_THRESHOLD) {
-    hints.push(
-      { label: 'Add objection handling with rebuttals', impactPct: 12 },
-      { label: 'Name competitors and your differentiators', impactPct: 10 },
-      { label: 'Include pricing or deal economics context', impactPct: 8 },
-    );
-  }
-  return hints;
-}
-
-export function buildOnboardingDnaGapHints(
-  report: RagGapReport | null | undefined,
-  dnaPct: number,
-): OnboardingDnaGapHint[] {
-  const fromReport = hintsFromGapReport(report);
-  if (fromReport.length) return fromReport;
-  if (dnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD) return [];
-  return fallbackHints(dnaPct);
+  return Array.from(groups.values()).slice(0, 6);
 }
 
 export function dnaPctFromGapReport(report: RagGapReport | null | undefined): number {
-  if (typeof report?.dna_pct === 'number') return Math.round(report.dna_pct);
-  if (report?.overall === 'complete') return DNA_REVIEW_COMPLETENESS_THRESHOLD;
-  if (report?.scoring_mode === 'upload_presence' && report.sections?.length) {
-    const complete = report.sections.filter((s) => s.status === 'complete').length;
-    return Math.min(75, Math.round((complete / report.sections.length) * 75));
+  if (report?.scoring_mode === 'dna_health' && typeof report.dna_pct === 'number') {
+    return Math.min(100, Math.round(report.dna_pct));
   }
+  if (typeof report?.dna_pct === 'number') return Math.min(100, Math.round(report.dna_pct));
+  if (report?.overall === 'complete') return DNA_REVIEW_COMPLETENESS_THRESHOLD;
   return 0;
 }
 
-export { DIMENSION_HINTS };
+/** Single source of truth for displayed DNA % — never drops below a prior step value. */
+export function resolveDisplayDnaPct(input: {
+  propPct?: number;
+  livePct?: number;
+  gapReport?: RagGapReport | null;
+}): number {
+  const fromGap = dnaPctFromGapReport(input.gapReport);
+  return Math.min(
+    100,
+    Math.max(0, Math.round(Math.max(input.propPct ?? 0, input.livePct ?? 0, fromGap))),
+  );
+}
+
+export function notesPlaceholderForGapFields(fields: OnboardingDnaGapField[]): string {
+  if (!fields.length) return '';
+  if (fields.length === 1) {
+    return fields[0].placeholder;
+  }
+  return fields.map((f) => `${f.fieldLabel}: ${f.placeholder}`).join('\n');
+}

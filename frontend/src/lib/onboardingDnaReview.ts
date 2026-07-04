@@ -8,39 +8,64 @@ export type AcknowledgeDnaReviewResponse = {
   redirect_to: string;
 };
 
-function applyDnaReviewConfirmedClientProfile(data: AcknowledgeDnaReviewResponse) {
-  if (!data.onboarding_completed) return;
+/**
+ * Force the client profile to the "onboarding complete, review not pending" state.
+ * This is the source of truth for the route guards (`profileNeedsDnaReview` /
+ * `onboarding_completed`), so we always re-apply it after any profile refresh to
+ * avoid a stale read bouncing the user back into the review step.
+ */
+function applyDnaReviewConfirmedClientProfile(displayDnaPct?: number) {
   const cur = useAuthStore.getState().profile;
   if (!cur) return;
   const prevOd =
     cur.onboarding_data && typeof cur.onboarding_data === 'object' && !Array.isArray(cur.onboarding_data)
       ? cur.onboarding_data
       : {};
+  const pct =
+    typeof displayDnaPct === 'number' && Number.isFinite(displayDnaPct)
+      ? Math.min(100, Math.max(0, Math.round(displayDnaPct)))
+      : undefined;
   useAuthStore.setState({
     profile: {
       ...cur,
       onboarding_completed: true,
-      onboarding_data: { ...prevOd, dna_review_pending: false },
+      onboarding_data: {
+        ...prevOd,
+        dna_review_pending: false,
+        ...(pct != null
+          ? {
+              display_dna_pct: Math.max(
+                pct,
+                Math.round(Number((prevOd as { display_dna_pct?: number }).display_dna_pct) || 0),
+              ),
+            }
+          : {}),
+      },
     },
     role: (cur.role ?? 'admin') as UserRole,
   });
 }
 
-export async function acknowledgeDnaReview(): Promise<AcknowledgeDnaReviewResponse> {
+/** Client-side completion patch — use after acknowledge or before dashboard navigation. */
+export function markOnboardingCompleteClientProfile(displayDnaPct?: number) {
+  applyDnaReviewConfirmedClientProfile(displayDnaPct);
+}
+
+export async function acknowledgeDnaReview(opts?: {
+  dnaPct?: number;
+}): Promise<AcknowledgeDnaReviewResponse> {
+  const dnaPct =
+    typeof opts?.dnaPct === 'number' && Number.isFinite(opts.dnaPct)
+      ? Math.min(100, Math.max(0, Math.round(opts.dnaPct)))
+      : undefined;
   const { data, error } = await api.post<AcknowledgeDnaReviewResponse>(
     '/api/onboarding/acknowledge-dna-review',
-    {},
+    dnaPct != null ? { dna_pct: dnaPct } : {},
   );
   if (error) throw new Error(error);
   if (!data?.success) throw new Error('Could not confirm DNA review');
 
-  applyDnaReviewConfirmedClientProfile(data);
-  await useAuthStore.getState().fetchProfile();
-  const profile = useAuthStore.getState().profile;
-  if (data.onboarding_completed && profile && !profile.onboarding_completed) {
-    applyDnaReviewConfirmedClientProfile(data);
-  }
-
+  applyDnaReviewConfirmedClientProfile(dnaPct);
   return data;
 }
 

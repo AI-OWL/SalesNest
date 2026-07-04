@@ -12,34 +12,37 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { parseGapReportFromProfile } from '@/lib/onboardingGapReport';
 import { fetchCompanyDna, patchCompanyDna } from '@/lib/api/companyDna';
 import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
-import { onbCardShell, onbInputCls, onbStepPrimaryBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { onbCardShell, onbStepPrimaryBtn, onbStepSecondaryBtn } from '@/app/onboarding/onboardingBlockTheme';
 import {
   OnboardingCardFooter,
   OnboardingPageHeader,
 } from '@/features/onboarding/onboardingStepChrome';
+import { ReviewQuestionRow } from '@/features/onboarding/ReviewQuestionRow';
 import {
   DNA_REVIEW_FIELD_DEFS,
   buildDnaPatchFromReviewValues,
+  buildOnboardingBlocksPatchFromReviewValues,
   canConfirmDnaReview,
   fieldGapStatus,
   flaggedLabelsFromGapReport,
   groupReviewFieldsByUploadSection,
   initialDnaReviewValues,
   isFieldFlaggedMissing,
+  partitionReviewFields,
   sectionAllFieldsFilled,
   sectionOpenGapCount,
   testDnaReviewValues,
-  type DnaReviewFieldDef,
   type DnaReviewValues,
 } from '@/features/onboarding/teamDnaReviewFields';
 import {
   TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX,
   TEAM_DOCUMENT_UPLOAD_SECTIONS,
 } from '@/features/onboarding/teamDocumentUploadSections';
-import { OnboardingDnaProgressPanel } from '@/features/onboarding/OnboardingDnaProgressPanel';
+import { OnboardingDnaCompactBar } from '@/features/onboarding/OnboardingDnaCompactBar';
 import { OnboardingConfirmRow } from '@/features/onboarding/onboardingStepChrome';
 import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
 import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
+import { DNA_ENHANCEMENT_FIELD_IDS, resolveDisplayDnaPct } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 const shell =
@@ -69,53 +72,6 @@ function ReviewCallout({
   );
 }
 
-function ReviewQuestionRow({
-  def,
-  value,
-  status,
-  flaggedMissing,
-  onChange,
-}: {
-  def: DnaReviewFieldDef;
-  value: string;
-  status: ReturnType<typeof fieldGapStatus>;
-  flaggedMissing: boolean;
-  onChange: (next: string) => void;
-}) {
-  const InputTag = def.multiline ? 'textarea' : 'input';
-  const needsAttention = status === 'needs_attention' || (flaggedMissing && !value.trim());
-  const showMissingTag = flaggedMissing && !value.trim();
-
-  return (
-    <div className="space-y-2">
-      <label htmlFor={`dna-review-${def.id}`} className="block text-[14px] font-medium leading-snug text-[color:var(--t1)]">
-        {def.question}
-      </label>
-      <InputTag
-        id={`dna-review-${def.id}`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={def.placeholder}
-        rows={def.multiline ? 4 : undefined}
-        className={cn(
-          onbInputCls(false),
-          def.multiline ? 'min-h-[5rem] resize-y py-2.5' : 'h-10 py-2',
-          'text-[14px]',
-          needsAttention &&
-            'border-[hsl(var(--destructive)/0.4)] bg-[hsl(var(--destructive)/0.06)] focus-visible:ring-[hsl(var(--destructive)/0.25)]',
-        )}
-      />
-      {showMissingTag ? (
-        <p className="text-[11px] font-medium text-[hsl(var(--destructive))]">
-          We couldn&apos;t find this in your uploads. Add a quick answer here.
-        </p>
-      ) : status === 'updated' ? (
-        <p className="text-[11px] font-medium text-[color:var(--onb-blue)]">Edited</p>
-      ) : null}
-    </div>
-  );
-}
-
 export type TeamOnboardingReviewStepProps = {
   /** Gap report from profile or API — drives tab badges and missing-field highlights. */
   gapReport?: RagGapReport | null;
@@ -135,6 +91,9 @@ export type TeamOnboardingReviewStepProps = {
   embeddedInFlow?: boolean;
   /** After confirm, land on admin workspace instead of library create. */
   enterAdminOnComplete?: boolean;
+  /** Inline flow: review only — continue to welcome when DNA >= 80%. */
+  embeddedReviewOnly?: boolean;
+  onContinueToLegal?: (ctx?: { companyName: string; dnaPct: number }) => void | Promise<void>;
 };
 
 export function TeamOnboardingReviewStep({
@@ -149,6 +108,8 @@ export function TeamOnboardingReviewStep({
   onAddMoreInfo,
   embeddedInFlow = false,
   enterAdminOnComplete = false,
+  embeddedReviewOnly = false,
+  onContinueToLegal,
 }: TeamOnboardingReviewStepProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -181,18 +142,24 @@ export function TeamOnboardingReviewStep({
   const ActiveIcon = activeSection.icon;
   const isLastTab = activeTabIndex >= TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX;
 
-  const serverDnaPct = useMemo(() => {
-    if (liveDnaPct > 0) return liveDnaPct;
-    if (typeof dnaPctProp === 'number' && dnaPctProp > 0) return dnaPctProp;
-    const fromReport = gapReport?.dna_pct;
-    return typeof fromReport === 'number' ? fromReport : 0;
-  }, [liveDnaPct, dnaPctProp, gapReport]);
+  const serverDnaPct = useMemo(
+    () =>
+      resolveDisplayDnaPct({
+        propPct: dnaPctProp,
+        livePct: liveDnaPct,
+        gapReport,
+      }),
+    [liveDnaPct, dnaPctProp, gapReport],
+  );
 
   const dnaReady = serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;
   const legalOk = !requireLegal || legalAccepted;
 
   const canConfirm =
-    isTestMode || (canConfirmDnaReview(serverDnaPct, values, flaggedLabels) && legalOk);
+    isTestMode ||
+    (embeddedReviewOnly
+      ? serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD
+      : canConfirmDnaReview(serverDnaPct, values, flaggedLabels) && legalOk);
 
   useEffect(() => {
     if (embeddedTestMode) {
@@ -242,7 +209,12 @@ export function TeamOnboardingReviewStep({
         baselineRef.current = initial;
         setValues(initial);
         const overall = data?.health_scores?.overall;
-        if (typeof overall === 'number') setLiveDnaPct(Math.round(overall));
+        const resolved = resolveDisplayDnaPct({
+          propPct: dnaPctProp,
+          livePct: typeof overall === 'number' ? Math.round(overall) : 0,
+          gapReport,
+        });
+        if (resolved > 0) setLiveDnaPct(resolved);
       })
       .finally(() => {
         if (!cancelled) setLoadingDna(false);
@@ -250,7 +222,7 @@ export function TeamOnboardingReviewStep({
     return () => {
       cancelled = true;
     };
-  }, [initialized, user, onboardingData, isTestMode, embeddedTestMode]);
+  }, [initialized, user, onboardingData, isTestMode, embeddedTestMode, dnaPctProp, gapReport]);
 
   const orgMismatch =
     Boolean(orgIdParam && profile?.organization_id && orgIdParam !== profile.organization_id);
@@ -273,7 +245,7 @@ export function TeamOnboardingReviewStep({
   }, [activeTabIndex]);
 
   const handleConfirm = useCallback(async () => {
-    if (confirmBusy || (!isTestMode && !canConfirm)) return;
+    if (confirmBusy || (!isTestMode && !canConfirm && !embeddedReviewOnly)) return;
     setConfirmBusy(true);
     setConfirmError(null);
     try {
@@ -283,11 +255,52 @@ export function TeamOnboardingReviewStep({
         return;
       }
       const patch = buildDnaPatchFromReviewValues(values, baselineRef.current);
+      const blockPatch = buildOnboardingBlocksPatchFromReviewValues(values, baselineRef.current);
+      if (Object.keys(blockPatch).length) {
+        patch.onboarding_blocks = blockPatch;
+      }
       if (Object.keys(patch).length > 0) {
         const { error } = await patchCompanyDna(patch);
         if (error) throw new Error(error);
+        baselineRef.current = { ...values };
+        setEditedIds(new Set());
       }
-      const result = await acknowledgeDnaReview();
+      const { data: refreshed } = await fetchCompanyDna();
+      const refreshedPct = Math.round(Number(refreshed?.health_scores?.overall ?? 0));
+      const resolved = resolveDisplayDnaPct({
+        propPct: Math.max(serverDnaPct, dnaPctProp),
+        livePct: refreshedPct,
+        gapReport,
+      });
+      if (resolved > 0) setLiveDnaPct(resolved);
+
+      if (embeddedReviewOnly && onContinueToLegal) {
+        const pct = resolveDisplayDnaPct({
+          propPct: Math.max(serverDnaPct, dnaPctProp),
+          livePct: resolved,
+          gapReport,
+        });
+        if (pct < DNA_REVIEW_COMPLETENESS_THRESHOLD) {
+          throw new Error(
+            `Company DNA is ${pct}% — reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% by filling the highlighted fields.`,
+          );
+        }
+        const companyName = (
+          values.company_name ||
+          refreshed?.company_name ||
+          ''
+        ).trim();
+        await Promise.resolve(
+          onContinueToLegal({
+            companyName: companyName || 'Your company',
+            dnaPct: serverDnaPct,
+          }),
+        );
+        setConfirmBusy(false);
+        return;
+      }
+
+      const result = await acknowledgeDnaReview({ dnaPct: serverDnaPct });
       router.replace(
         enterAdminOnComplete
           ? defaultAppHomeForRole(role)
@@ -297,7 +310,21 @@ export function TeamOnboardingReviewStep({
       setConfirmError(e instanceof Error ? e.message : 'Could not save your review. Please try again.');
       setConfirmBusy(false);
     }
-  }, [confirmBusy, canConfirm, values, router, isTestMode, role, onTestComplete, enterAdminOnComplete]);
+  }, [
+    confirmBusy,
+    canConfirm,
+    values,
+    router,
+    isTestMode,
+    role,
+    onTestComplete,
+    enterAdminOnComplete,
+    embeddedReviewOnly,
+    onContinueToLegal,
+    serverDnaPct,
+    dnaPctProp,
+    gapReport,
+  ]);
 
   const bootLoading = embeddedTestMode
     ? false
@@ -307,18 +334,35 @@ export function TeamOnboardingReviewStep({
   const reviewAllowed =
     isTestMode || embeddedInFlow || Boolean(profile && profileNeedsDnaReview(profile));
 
+  const fieldPartitions = useMemo(
+    () =>
+      activeGroup
+        ? partitionReviewFields(
+            activeGroup.fields,
+            values,
+            flaggedLabels,
+            dnaReady,
+            DNA_ENHANCEMENT_FIELD_IDS,
+          )
+        : { populated: [], required: [], optional: [] },
+    [activeGroup, values, flaggedLabels, dnaReady],
+  );
+
   const reviewBody = (
-    <div className={cn('mx-auto flex w-full flex-col gap-5 py-2', REVIEW_CONTENT_MAX_W)}>
+    <div className={cn('mx-auto flex w-full flex-col gap-4 py-1 sm:gap-5', REVIEW_CONTENT_MAX_W)}>
       <OnboardingPageHeader
-        title="Review what we extracted"
+        compact
+        title="Review your Company DNA"
         description={
           isTestMode
             ? undefined
-            : 'We pulled answers from your uploads. Review each topic, fill any gaps, then confirm to open your dashboard.'
+            : dnaReady
+              ? 'Confirm what we extracted from your documents. Edit any answer, then continue.'
+              : 'Review populated answers first, then fill highlighted gaps to reach 80%.'
         }
       />
 
-      <OnboardingDnaProgressPanel dnaPct={serverDnaPct} gapReport={gapReport} />
+      <OnboardingDnaCompactBar dnaPct={serverDnaPct} />
 
       {!isTestMode && orgMismatch ? (
         <ReviewCallout tone="warn">
@@ -335,15 +379,15 @@ export function TeamOnboardingReviewStep({
       <div
         className={cn(
           onbCardShell,
-          'flex flex-col overflow-hidden rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)]',
+          'flex max-h-[min(72vh,760px)] flex-col overflow-hidden rounded-2xl border-[color:var(--line)] bg-[color:var(--s1)] shadow-none',
         )}
       >
-        <div className="shrink-0 border-b border-[color:var(--line)] px-6 pt-4 sm:px-9">
-          <p className="mb-3 text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
-            Topics
+        <div className="shrink-0 border-b border-[color:var(--line)] px-5 pt-4 sm:px-7">
+          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+            Extracted answers
           </p>
           <nav
-            className="-mx-1 flex gap-1 overflow-x-auto pb-px"
+            className="-mx-1 flex gap-0.5 overflow-x-auto pb-0"
             role="tablist"
             aria-label="Review sections"
           >
@@ -359,24 +403,26 @@ export function TeamOnboardingReviewStep({
                   aria-selected={isActive}
                   onClick={() => setActiveTabIndex(index)}
                   className={cn(
-                    'relative shrink-0 px-3 pb-3 pt-1 text-[13px] font-medium transition-colors',
-                    isActive ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                    'relative shrink-0 rounded-t-lg px-3 pb-2.5 pt-1.5 text-[13px] font-medium transition-colors',
+                    isActive
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)]'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
                   )}
                 >
                   {group.section.shortLabel}
-                  {openGaps > 0 ? (
+                  {openGaps > 0 && !dnaReady ? (
                     <span className="ml-1.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-[hsl(var(--destructive)/0.12)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[hsl(var(--destructive))]">
                       {openGaps}
                     </span>
                   ) : allFilled ? (
                     <CheckCircle2
-                      className="ml-1 inline h-3.5 w-3.5 text-[hsl(var(--success))]"
+                      className="ml-1 inline h-3.5 w-3.5 text-emerald-500"
                       aria-label="Complete"
                     />
                   ) : null}
                   {isActive ? (
                     <span
-                      className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[color:var(--onb-blue)]"
+                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-[color:var(--onb-blue)]"
                       aria-hidden
                     />
                   ) : null}
@@ -386,43 +432,84 @@ export function TeamOnboardingReviewStep({
           </nav>
         </div>
 
-        <div
-          className={cn(
-            'overflow-y-auto px-6 py-5 sm:px-9 sm:py-6',
-            embeddedTestMode ? 'max-h-[min(52vh,560px)]' : 'max-h-[min(58vh,640px)]',
-          )}
-          role="tabpanel"
-          aria-labelledby={`review-tab-${activeSection.id}`}
-        >
-          <div className="mb-5 flex gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--onb-blue)]">
-              <ActiveIcon className="h-[18px] w-[18px]" aria-hidden />
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6" role="tabpanel">
+          <div className="mb-5 flex gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s2)] text-[color:var(--onb-blue)]">
+              <ActiveIcon className="h-4 w-4" aria-hidden />
             </span>
-            <div className="min-w-0 pt-0.5">
-              <h2 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
-                {activeSection.title}
-              </h2>
-              <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">{activeSection.title}</h2>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
                 {activeSection.description}
               </p>
             </div>
           </div>
 
-          <div className="space-y-6">
-            {activeGroup.fields.map((def) => (
-              <ReviewQuestionRow
-                key={def.id}
-                def={def}
-                value={values[def.id] ?? ''}
-                status={fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds)}
-                flaggedMissing={isFieldFlaggedMissing(def, flaggedLabels)}
-                onChange={(next) => handleFieldChange(def.id, next)}
-              />
-            ))}
-          </div>
+          {fieldPartitions.populated.length > 0 ? (
+            <div className="space-y-5">
+              {fieldPartitions.populated.map((def) => (
+                <ReviewQuestionRow
+                  key={def.id}
+                  def={def}
+                  value={values[def.id] ?? ''}
+                  status={fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds)}
+                  flaggedMissing={false}
+                  onChange={(next) => handleFieldChange(def.id, next)}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {fieldPartitions.required.length > 0 ? (
+            <div className={cn(fieldPartitions.populated.length > 0 && 'mt-6 border-t border-[color:var(--line)] pt-6')}>
+              <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[hsl(var(--destructive))]">
+                Still needed
+              </p>
+              <div className="space-y-5">
+                {fieldPartitions.required.map((def) => (
+                  <ReviewQuestionRow
+                    key={def.id}
+                    def={def}
+                    value={values[def.id] ?? ''}
+                    status={fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds)}
+                    flaggedMissing={isFieldFlaggedMissing(def, flaggedLabels)}
+                    onChange={(next) => handleFieldChange(def.id, next)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {dnaReady && fieldPartitions.optional.length > 0 ? (
+            <div
+              className={cn(
+                (fieldPartitions.populated.length > 0 || fieldPartitions.required.length > 0) &&
+                  'mt-6 border-t border-[color:var(--line)] pt-6',
+              )}
+            >
+              <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Optional enhancements
+              </p>
+              <p className="mb-4 text-[12px] text-[color:var(--t2)]">
+                Add anytime — also available on your Company DNA page later.
+              </p>
+              <div className="space-y-5">
+                {fieldPartitions.optional.map((def) => (
+                  <ReviewQuestionRow
+                    key={def.id}
+                    def={def}
+                    value={values[def.id] ?? ''}
+                    status={fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds)}
+                    flaggedMissing={false}
+                    onChange={(next) => handleFieldChange(def.id, next)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
 
-        {requireLegal && dnaReady ? (
+        {requireLegal && !embeddedReviewOnly && dnaReady ? (
           <div className="border-t border-[color:var(--line)] px-6 py-5 sm:px-9">
             <OnboardingConfirmRow
               id="onb-review-legal"
@@ -435,50 +522,79 @@ export function TeamOnboardingReviewStep({
           </div>
         ) : null}
 
-        <OnboardingCardFooter>
+        <OnboardingCardFooter className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s1)]">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
               {isTestMode
                 ? 'End of UI preview.'
-                : dnaReady && legalOk
-                  ? 'Your Company DNA is ready — confirm to finish setup and enter your workspace.'
-                  : !dnaReady
-                    ? `Company DNA must reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% before you can enter. Add missing information below.`
-                    : 'Accept the legal terms above to continue.'}
+                : embeddedReviewOnly
+                  ? isLastTab
+                    ? dnaReady
+                      ? `Last section · DNA is ${serverDnaPct}%. Continue to welcome.`
+                      : `Last section · reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% to continue.`
+                    : dnaReady
+                      ? `DNA is ${serverDnaPct}%. Review each section, then continue.`
+                      : `Reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% to continue — fill highlighted fields.`
+                  : dnaReady && legalOk
+                    ? 'Confirm to finish setup and enter your workspace.'
+                    : !dnaReady
+                      ? `Reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% before you can enter.`
+                      : 'Accept the legal terms above to continue.'}
             </p>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {confirmError ? (
-                <p className="w-full text-[12px] text-[hsl(var(--destructive))] sm:w-auto" role="alert">
+                <p className="w-full text-[12px] text-[hsl(var(--destructive))] sm:mr-auto sm:w-auto" role="alert">
                   {confirmError}
                 </p>
               ) : null}
               {!dnaReady && onAddMoreInfo ? (
-                <Button type="button" variant="outline" size="lg" className="rounded-xl" onClick={onAddMoreInfo}>
-                  Add more information
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  className={cn(onbStepSecondaryBtn, 'rounded-xl')}
+                  onClick={onAddMoreInfo}
+                >
+                  Add documents
+                </Button>
+              ) : null}
+              {!isLastTab ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  onClick={handleNextSection}
+                  className={cn(onbStepSecondaryBtn, 'rounded-xl')}
+                >
+                  Next section
+                  <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
                 </Button>
               ) : null}
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="lg"
-                disabled={isLastTab}
-                onClick={handleNextSection}
-                className="rounded-xl"
-              >
-                Next section
-                <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                disabled={confirmBusy || (!isTestMode && (orgMismatch || !canConfirm))}
+                disabled={
+                  confirmBusy ||
+                  (!isTestMode && orgMismatch) ||
+                  (!isTestMode && !embeddedReviewOnly && !canConfirm)
+                }
                 onClick={() => void handleConfirm()}
-                className={cn(onbStepPrimaryBtn, 'rounded-xl')}
+                className={cn(
+                  onbStepPrimaryBtn,
+                  'rounded-xl',
+                  isLastTab && 'sm:min-w-[11rem]',
+                )}
               >
                 {confirmBusy ? (
                   <>
                     <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
                     Saving…
+                  </>
+                ) : embeddedReviewOnly ? (
+                  <>
+                    {dnaReady ? 'Continue' : 'Save & check score'}
+                    <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
                   </>
                 ) : (
                   <>
@@ -503,7 +619,7 @@ export function TeamOnboardingReviewStep({
     );
   }
 
-  if (embeddedTestMode) {
+  if (embeddedTestMode || embeddedInFlow) {
     return <div className="w-full shrink-0">{reviewBody}</div>;
   }
 

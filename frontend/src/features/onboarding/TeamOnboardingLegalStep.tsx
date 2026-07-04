@@ -33,8 +33,8 @@ const LEGAL_POINTS = [
   },
   {
     icon: ShieldCheck,
-    title: 'Secure processing',
-    body: 'Handled through our document pipeline under our security and privacy policies.',
+    title: 'Automated & secure',
+    body: 'Analyzed automatically through our document pipeline under our security and privacy policies.',
   },
 ];
 
@@ -55,8 +55,8 @@ export function TeamOnboardingLegalStep({
         title={isReconfirm ? 'Re-confirm to continue' : 'Review & confirm'}
         description={
           isReconfirm
-            ? "You've already reviewed our data policy. Re-confirm below to process your updated documents."
-            : "We'll process what you shared to build your Company DNA and workspace."
+            ? "You've already reviewed our data policy. Re-confirm below and our system will automatically analyze your updated documents."
+            : 'Our system automatically builds your Company DNA and workspace from what you shared.'
         }
       />
 
@@ -78,7 +78,7 @@ export function TeamOnboardingLegalStep({
                     What happens next
                   </p>
                   <p className="text-[13.5px] leading-relaxed text-[color:var(--t2)]">
-                    We&apos;ll process the information you shared to build your Company DNA and workspace.
+                    Our system automatically analyzes your uploads to build your Company DNA and workspace.
                     You&apos;ll receive an email
                     {displayEmail !== 'your work email' ? (
                       <>
@@ -87,7 +87,7 @@ export function TeamOnboardingLegalStep({
                         <span className="font-medium text-[color:var(--t2)]">{displayEmail}</span>
                       </>
                     ) : null}{' '}
-                    and an update when processing is complete.
+                    when everything is ready to review.
                   </p>
                 </div>
               </div>
@@ -136,11 +136,11 @@ export function TeamOnboardingLegalStep({
               id="onb-legal-accept"
               checked={accepted}
               onCheckedChange={onAcceptedChange}
-              title={isReconfirm ? 'Re-confirm processing' : 'I understand and agree'}
+              title={isReconfirm ? 'Re-confirm automated analysis' : 'I understand and agree'}
               description={
                 isReconfirm
-                  ? 'I consent to SalesNest reprocessing my updated documents.'
-                  : 'I consent to SalesNest processing my documents to build my workspace.'
+                  ? 'I consent to SalesNest automatically re-analyzing my updated documents.'
+                  : 'I consent to SalesNest automatically analyzing my documents to build my workspace.'
               }
             />
           </div>
@@ -159,7 +159,7 @@ export function TeamOnboardingLegalStep({
               className={cn(onbStepPrimaryBtn, 'rounded-xl px-6 sm:px-8')}
               onClick={onContinue}
             >
-              Start processing
+              Begin automated setup
               <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
             </Button>
           </div>

@@ -1,164 +1,118 @@
 'use client';
 
-import { Loader2, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { onbCardShell, onbStepPrimaryBtn } from '@/app/onboarding/onboardingBlockTheme';
-import {
-  OnboardingCardFooter,
-  OnboardingPageHeader,
-} from '@/features/onboarding/onboardingStepChrome';
+import { OnboardingPageHeader } from '@/features/onboarding/onboardingStepChrome';
 import { OnboardingDnaProgressPanel } from '@/features/onboarding/OnboardingDnaProgressPanel';
-import { dnaPctFromGapReport } from '@/features/onboarding/buildOnboardingDnaGapHints';
+import { OnboardingDataPullingPanel } from '@/features/onboarding/OnboardingDataPullingPanel';
+import { resolveDisplayDnaPct } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
 import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
 import type { RagIngestState } from '@/features/onboarding/rag/useOnboardingRagIngest';
+import type { OnboardingDnaGapField } from '@/features/onboarding/buildOnboardingDnaGapHints';
+import type { GapFillPhase } from '@/features/onboarding/submitOnboardingGapFill';
+
+export type AnalysisPipelinePhase = 'extracting' | 'saving' | 'scoring' | null;
 
 type Props = {
   ragState: RagIngestState;
   setupComplete: boolean;
   setupError: string | null;
+  pipelinePhase?: AnalysisPipelinePhase;
   dnaPct?: number;
   gapReport?: RagGapReport | null;
   dnaReady?: boolean;
   onRetry?: () => void;
   onContinue?: () => void;
   onAddMoreInfo?: () => void;
-  /** Analysis finished and DNA >= threshold — user may open review. */
   canProceed?: boolean;
+  onGapSubmit?: (field: OnboardingDnaGapField, payload: { text: string; files: File[] }) => Promise<void>;
+  gapBusyFieldId?: string | null;
+  gapFillPhase?: GapFillPhase | null;
+  gapFillHasFiles?: boolean;
+  resolvedGapFieldIds?: Set<string>;
 };
 
 export function TeamOnboardingAnalysisStep({
   ragState,
   setupComplete,
   setupError,
+  pipelinePhase = null,
   dnaPct: dnaPctProp,
   gapReport: gapReportProp,
-  dnaReady = false,
   onRetry,
   onContinue,
   onAddMoreInfo,
   canProceed = false,
+  onGapSubmit,
+  gapBusyFieldId = null,
+  gapFillPhase = null,
+  gapFillHasFiles = false,
+  resolvedGapFieldIds,
 }: Props) {
   const gapReport = gapReportProp ?? ragState.gapReport;
-  const dnaPct =
-    typeof dnaPctProp === 'number' && dnaPctProp > 0
-      ? dnaPctProp
-      : dnaPctFromGapReport(gapReport);
-  const analyzing =
-    !setupComplete ||
-    (ragState.status !== 'idle' &&
-      ragState.status !== 'completed' &&
-      ragState.status !== 'failed');
-  const failed = ragState.status === 'failed' || Boolean(setupError);
-  const belowThreshold = setupComplete && !analyzing && !failed && dnaPct < DNA_REVIEW_COMPLETENESS_THRESHOLD;
+  const dnaPct = resolveDisplayDnaPct({
+    propPct: typeof dnaPctProp === 'number' && dnaPctProp > 0 ? dnaPctProp : undefined,
+    gapReport,
+  });
 
-  const progressLabel = !setupComplete
-    ? 'Uploading and extracting your documents…'
-    : analyzing
-      ? ragState.status === 'extracting'
-        ? 'Extracting text from documents…'
-        : ragState.status === 'indexing'
-          ? 'Building search index…'
-          : ragState.status === 'extracting_fields'
-            ? 'Pulling Company DNA fields with AI…'
-            : 'Scoring Company DNA completeness…'
-      : failed
-        ? 'Analysis failed'
-        : belowThreshold
-          ? 'More information needed'
-          : 'Analysis complete';
+  const analyzing = !setupComplete && !setupError;
+  const failed = Boolean(setupError) || ragState.status === 'failed';
+  const ready = setupComplete && dnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;
+
+  const activePipelinePhase: AnalysisPipelinePhase =
+    pipelinePhase ?? (analyzing ? 'extracting' : null);
+
+  const phaseTitle = analyzing
+    ? 'Analyzing your documents'
+    : activePipelinePhase === 'saving'
+      ? 'Structuring your Company DNA'
+      : activePipelinePhase === 'scoring'
+        ? 'Scoring your profile'
+        : setupComplete
+          ? ready
+            ? "You're ready to review"
+            : 'Almost there — add what\'s missing'
+          : 'A little more context needed';
+
+  const phaseDescription = analyzing
+    ? undefined
+    : setupComplete
+      ? ready
+        ? `Company DNA is at ${DNA_REVIEW_COMPLETENESS_THRESHOLD}%+. Continue to review, or add optional details below.`
+        : `You're at ${dnaPct}%. Fill what's missing below to reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}%.`
+      : `You're at ${dnaPct}%. Add the missing details below.`;
 
   return (
-    <div className={cn('mx-auto flex w-full max-w-4xl flex-col gap-5')}>
-      <OnboardingPageHeader
-        compact
-        title="Analyzing your documents"
-        description="We extract company, product, ICP, objections, and process details, then score your Company DNA profile."
-      />
+    <div className={cn('mx-auto flex w-full max-w-4xl flex-col gap-4 sm:gap-5')}>
+      <OnboardingPageHeader compact title={phaseTitle} description={phaseDescription} />
 
       <OnboardingDnaProgressPanel
         dnaPct={dnaPct}
         gapReport={gapReport}
         analyzing={analyzing}
+        pipelinePhase={activePipelinePhase}
+        extractionProgress={ragState.progress}
+        fieldsExtracted={ragState.filledCount}
+        setupError={setupError}
+        failed={failed}
+        onRetry={onRetry}
+        onAddMoreInfo={onAddMoreInfo}
+        onContinue={onContinue}
+        canProceed={canProceed && setupComplete}
+        onGapSubmit={onGapSubmit}
+        gapBusyFieldId={gapBusyFieldId}
+        gapFillPhase={gapFillPhase}
+        gapFillHasFiles={gapFillHasFiles}
+        resolvedGapFieldIds={resolvedGapFieldIds}
       />
 
-      <div className={cn(onbCardShell, 'flex flex-col overflow-hidden rounded-2xl')}>
-        <div className="px-5 py-6 sm:px-8 sm:py-7">
-          <div className="flex items-center gap-3">
-            {analyzing ? (
-              <Loader2 className="h-5 w-5 animate-spin text-[color:var(--onb-blue)]" aria-hidden />
-            ) : failed ? (
-              <RefreshCw className="h-5 w-5 text-[hsl(var(--destructive))]" aria-hidden />
-            ) : null}
-            <div>
-              <p className="text-[15px] font-medium text-[color:var(--t1)]">{progressLabel}</p>
-              {analyzing && ragState.progress > 0 ? (
-                <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                  {Math.round(ragState.progress * 100)}% · {ragState.filledCount} fields extracted
-                </p>
-              ) : null}
-              {setupError ? (
-                <p className="mt-1 text-[13px] text-[hsl(var(--destructive))]" role="alert">
-                  {setupError}
-                </p>
-              ) : null}
-              {ragState.error ? (
-                <p className="mt-1 text-[13px] text-[hsl(var(--destructive))]" role="alert">
-                  {ragState.error}
-                </p>
-              ) : null}
-              {belowThreshold ? (
-                <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  Your Company DNA is {dnaPct}% — {DNA_REVIEW_COMPLETENESS_THRESHOLD}% is required before
-                  review. Add the missing items above via document upload or text notes.
-                </p>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        {(canProceed || belowThreshold || failed) && (onContinue || onAddMoreInfo) ? (
-          <OnboardingCardFooter>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-                {canProceed
-                  ? 'Review the populated template, accept the legal terms, then enter your workspace.'
-                  : belowThreshold
-                    ? 'Upload or type the missing information, then continue analysis again.'
-                    : 'Something went wrong — retry or go back to adjust your uploads.'}
-              </p>
-              <div className="flex flex-wrap justify-end gap-2">
-                {failed && onRetry ? (
-                  <Button type="button" variant="outline" size="lg" className="rounded-xl" onClick={onRetry}>
-                    Retry
-                  </Button>
-                ) : null}
-                {belowThreshold && onAddMoreInfo ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    onClick={onAddMoreInfo}
-                    className={cn(onbStepPrimaryBtn, 'rounded-xl')}
-                  >
-                    Add missing information
-                  </Button>
-                ) : null}
-                {canProceed && onContinue ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    onClick={onContinue}
-                    className={cn(onbStepPrimaryBtn, 'rounded-xl')}
-                  >
-                    Review extracted template
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          </OnboardingCardFooter>
-        ) : null}
-      </div>
+      {analyzing ? (
+        <OnboardingDataPullingPanel
+          pipelinePhase={activePipelinePhase}
+          extractionProgress={ragState.progress}
+          ragFields={ragState.fields}
+        />
+      ) : null}
     </div>
   );
 }

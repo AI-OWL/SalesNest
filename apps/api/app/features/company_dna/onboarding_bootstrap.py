@@ -152,6 +152,46 @@ def _pricing_context_empty(row: CompanyDna) -> bool:
     return not (row.pricing_context or "").strip()
 
 
+def _competitor_lines_from_block(wyb: Dict[str, Any]) -> str:
+    return _s(wyb.get("top_competitors")) or _s(wyb.get("competitors"))
+
+
+def _pricing_bits_from_blocks(
+    wyb: Optional[Dict[str, Any]],
+    spb: Optional[Dict[str, Any]],
+) -> list[str]:
+    price_bits: list[str] = []
+    sources: list[tuple[str, str]] = []
+    if isinstance(wyb, dict):
+        sources.extend(
+            [
+                ("Pricing model", "pricing_model"),
+                ("Deal economics", "deal_economics"),
+                ("ACV / deal size", "acv_deal_size"),
+                ("Sales cycle", "sales_cycle_length"),
+            ]
+        )
+        block = wyb
+    else:
+        block = {}
+    seen_labels: set[str] = set()
+    if isinstance(spb, dict):
+        for label, key in (
+            ("ACV / deal size", "acv_deal_size"),
+            ("Sales cycle", "sales_cycle_length"),
+        ):
+            val = _s(spb.get(key))
+            if val and label not in seen_labels:
+                price_bits.append(f"{label}: {val}")
+                seen_labels.add(label)
+    for label, key in sources:
+        val = _s(block.get(key))
+        if val and label not in seen_labels:
+            price_bits.append(f"{label}: {val}")
+            seen_labels.add(label)
+    return price_bits
+
+
 def rehydrate_structured_dna_from_saved_blocks(row: CompanyDna) -> bool:
     """
     If team onboarding stored structured blocks in ai_insights but earlier completion
@@ -166,11 +206,14 @@ def rehydrate_structured_dna_from_saved_blocks(row: CompanyDna) -> bool:
         return False
     wyb = blocks.get("what_you_sell_block")
     icp_b = blocks.get("icp_block")
+    spb = blocks.get("sales_process_block")
     if not isinstance(wyb, dict):
         wyb = None
     if not isinstance(icp_b, dict):
         icp_b = None
-    if not wyb and not icp_b:
+    if not isinstance(spb, dict):
+        spb = None
+    if not wyb and not icp_b and not spb:
         return False
 
     changed = False
@@ -184,26 +227,43 @@ def rehydrate_structured_dna_from_saved_blocks(row: CompanyDna) -> bool:
                 changed = True
 
     if wyb and _competitors_profile_empty(row):
-        comp_lines = _s(wyb.get("top_competitors"))
+        comp_lines = _competitor_lines_from_block(wyb)
         if comp_lines:
             comps = _lines_to_competitors(comp_lines)
             if comps:
                 row.competitors_profile = comps
                 changed = True
 
-    if wyb and _pricing_context_empty(row):
-        price_bits: list[str] = []
-        for label, key in (
-            ("Pricing model", "pricing_model"),
-            ("ACV / deal size", "acv_deal_size"),
-            ("Sales cycle", "sales_cycle_length"),
-        ):
-            val = _s(wyb.get(key))
-            if val:
-                price_bits.append(f"{label}: {val}")
+    if (wyb or spb) and _pricing_context_empty(row):
+        price_bits = _pricing_bits_from_blocks(wyb, spb)
         if price_bits:
             row.pricing_context = "\n".join(price_bits)[:4000]
             changed = True
+
+    if wyb and not (row.value_propositions or []):
+        vc: list[str] = []
+        for key in ("one_line_pitch", "key_features"):
+            v = _s(wyb.get(key))
+            if v:
+                vc.append(v[:400])
+        if vc:
+            row.value_propositions = vc[:12]
+            changed = True
+
+    if spb:
+        motion_parts = [
+            _s(spb.get("sales_motion")),
+            _s(spb.get("scripts_and_closing")),
+        ]
+        motion_text = "\n\n".join(p for p in motion_parts if p)
+        if motion_text and not (row.winning_patterns or "").strip():
+            row.winning_patterns = motion_text[:30000]
+            changed = True
+        elif motion_text and (row.winning_patterns or "").strip():
+            wp = (row.winning_patterns or "").strip()
+            if motion_text[:80] not in wp:
+                row.winning_patterns = f"{wp}\n\n{motion_text}"[:30000]
+                changed = True
 
     if icp_b:
         icp = dict(row.icp_profile or {}) if isinstance(row.icp_profile, dict) else {}
@@ -249,6 +309,8 @@ def bootstrap_company_dna_from_team_onboarding(
     icp_block: Optional[Dict[str, Any]] = None,
     great_looks_block: Optional[Dict[str, Any]] = None,
     culture_block: Optional[Dict[str, Any]] = None,
+    sales_process_block: Optional[Dict[str, Any]] = None,
+    sales_team_block: Optional[Dict[str, Any]] = None,
     closing_notes: Optional[str] = None,
 ) -> None:
     """Create or update CompanyDna row using structured onboarding answers (grounded text, no CRM crawl)."""
@@ -307,6 +369,8 @@ def bootstrap_company_dna_from_team_onboarding(
         _format_block("Company identity", company_identity),
         _format_block("What you sell", what_you_sell_block),
         _format_block("Buyers & ICP", icp_block),
+        _format_block("Sales process", sales_process_block),
+        _format_block("Sales team", sales_team_block),
         _format_block('What "great" looks like', great_looks_block),
         _format_block("Culture & communication", culture_block),
     ]
@@ -320,6 +384,13 @@ def bootstrap_company_dna_from_team_onboarding(
         if isinstance(great_looks_block, dict)
         else ""
     )
+    sp_motion = ""
+    if isinstance(sales_process_block, dict):
+        sp_parts = [
+            _s(sales_process_block.get("sales_motion")),
+            _s(sales_process_block.get("scripts_and_closing")),
+        ]
+        sp_motion = "\n\n".join(p for p in sp_parts if p)
     kult = ""
     if isinstance(culture_block, dict):
         styles = culture_block.get("communication_styles")
@@ -334,8 +405,12 @@ def bootstrap_company_dna_from_team_onboarding(
             wp.append(f"Top performers: {wn}")
         if km:
             wp.append(f"Key metrics: {km}")
+        if sp_motion:
+            wp.append(f"Sales process: {sp_motion}")
         if wp:
             row.winning_patterns = "\n".join(wp)[:30000]
+    elif sp_motion:
+        row.winning_patterns = sp_motion[:30000]
 
     if kult:
         extras = (
@@ -353,6 +428,8 @@ def bootstrap_company_dna_from_team_onboarding(
         "company_identity": company_identity,
         "what_you_sell_block": what_you_sell_block,
         "icp_block": icp_block,
+        "sales_process_block": sales_process_block,
+        "sales_team_block": sales_team_block,
         "great_looks_block": great_looks_block,
         "culture_block": culture_block,
     }
@@ -364,25 +441,27 @@ def bootstrap_company_dna_from_team_onboarding(
 
     vc: list[str] = []
     if isinstance(what_you_sell_block, dict):
-        v = _s(what_you_sell_block.get("one_line_pitch"))
-        if v:
-            vc.append(v[:400])
-        comp_lines = _s(what_you_sell_block.get("top_competitors"))
+        for key in ("one_line_pitch", "key_features"):
+            v = _s(what_you_sell_block.get(key))
+            if v:
+                vc.append(v[:400])
+        comp_lines = _competitor_lines_from_block(what_you_sell_block)
         if comp_lines:
             comps = _lines_to_competitors(comp_lines)
             if comps:
                 row.competitors_profile = comps
-        price_bits: list[str] = []
-        for label, key in (
-            ("Pricing model", "pricing_model"),
-            ("ACV / deal size", "acv_deal_size"),
-            ("Sales cycle", "sales_cycle_length"),
-        ):
-            val = _s(what_you_sell_block.get(key))
-            if val:
-                price_bits.append(f"{label}: {val}")
+        price_bits = _pricing_bits_from_blocks(what_you_sell_block, sales_process_block)
         if price_bits:
             row.pricing_context = "\n".join(price_bits)[:4000]
+        core = _s(what_you_sell_block.get("core_product"))
+        pitch = _s(what_you_sell_block.get("one_line_pitch"))
+        if pitch and not (row.product_description or "").strip():
+            row.product_description = pitch[:16000]
+        elif core and len((row.product_description or "").strip()) < 40:
+            row.product_description = core[:16000]
+        features = _s(what_you_sell_block.get("key_features"))
+        if features and len(features) > 80 and not vc:
+            vc.append(features[:400])
     if isinstance(culture_block, dict):
         for key in ("core_values", "day_one_pride"):
             v = _s(culture_block.get(key))
@@ -393,6 +472,13 @@ def bootstrap_company_dna_from_team_onboarding(
 
     row.dna_built_at = datetime.now(timezone.utc)
     db.flush()
+    try:
+        from app.features.company_dna.service import recalculate_health_scores
+
+        row.health_scores = recalculate_health_scores(row)
+        db.flush()
+    except Exception:
+        logger.warning("company_dna.recalculate_health_after_onboarding_failed", exc_info=True)
     try:
         # Heuristic-only on first seed — keeps completion under ~1s; user can "Regenerate profile" from DNA for LLM polish.
         apply_admin_brief_if_needed(db, row, allow_llm=False)

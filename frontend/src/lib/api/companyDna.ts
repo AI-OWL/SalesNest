@@ -74,6 +74,27 @@ export async function fetchLibraryCourseJob(jobId: string) {
   )
 }
 
+export type OnboardingGapFillEvalWire = {
+  overall_pct: number;
+  field_resolved: boolean;
+  contribution_points: number;
+  still_missing_for_courses: string[];
+  brief_note: string;
+};
+
+export async function postOnboardingGapFillEvaluate(body: {
+  field_id: string;
+  field_label: string;
+  submitted_content: string;
+  previous_pct: number;
+}) {
+  return authFetch<OnboardingGapFillEvalWire>(`${BASE}/onboarding-gap-fill/evaluate`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    timeoutMs: 45000,
+  });
+}
+
 export async function fetchProfileStrengthGaps() {
   return authFetch<ProfileStrengthGapsWire>(`${BASE}/profile-strength/gaps`)
 }

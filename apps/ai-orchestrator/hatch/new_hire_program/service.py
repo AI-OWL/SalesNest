@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import re
 from typing import Any, Dict, Optional
 from uuid import UUID
 
@@ -28,10 +29,20 @@ from app.features.hatch_courses.service import HatchCourseService
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_modules import HatchModule
+from app.models.organizations import Organization
+from app.models.company_dna import CompanyDna
 
 logger = logging.getLogger(__name__)
 
 PROGRAM_TITLE_SUFFIX = "Sales Ramp"
+NEW_HIRE_MODULE_COUNT = len(NEW_HIRE_MODULE_SPECS)
+
+
+def _org_slug_for_course_title(name: str) -> str:
+    slug = re.sub(r"[^\w\-]+", "_", (name or "").strip().lower())
+    slug = re.sub(r"_+", "_", slug).strip("_")
+    return (slug[:48] or "client")
+
 
 # In-process org → course content jobs (first-login / DNA sync)
 _NEW_HIRE_CONTENT_JOBS: Dict[str, Dict[str, Any]] = {}
@@ -43,14 +54,33 @@ def dna_content_fingerprint(organization_id: UUID) -> str:
     return hashlib.sha256(ctx.encode("utf-8")).hexdigest()[:16]
 
 
+def _resolve_org_name_for_course_title(organization_id: UUID) -> str:
+    """Company display name for any org — DNA first, then Organization.name."""
+    with get_db_session() as db:
+        dna = (
+            db.query(CompanyDna)
+            .filter(CompanyDna.organization_id == organization_id)
+            .first()
+        )
+        if dna and (dna.company_name or "").strip():
+            return str(dna.company_name).strip()
+        org = (
+            db.query(Organization)
+            .filter(Organization.id == organization_id)
+            .first()
+        )
+        if org and (org.name or "").strip():
+            return str(org.name).strip()
+    return "client"
+
+
+def build_new_hire_course_title(organization_id: UUID) -> str:
+    """Canonical title for every client: `{org_slug}_new_hire`."""
+    return f"{_org_slug_for_course_title(_resolve_org_name_for_course_title(organization_id))}_new_hire"
+
+
 def _course_title_from_dna(organization_id: UUID) -> str:
-    ctx = build_full_generation_context(organization_id)
-    name = "Your team"
-    for line in ctx.splitlines():
-        if line.startswith("COMPANY:"):
-            name = line.replace("COMPANY:", "").strip() or name
-            break
-    return f"{name} {PROGRAM_TITLE_SUFFIX}"
+    return build_new_hire_course_title(organization_id)
 
 
 def _find_new_hire_course(db, organization_id: UUID) -> Optional[HatchCourse]:

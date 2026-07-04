@@ -106,7 +106,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     question: 'What does your pricing look like?',
     uploadSectionId: 'product',
     sectionTitle: 'Product',
-    gapLabels: [],
+    gapLabels: ['Pricing & deal economics'],
     multiline: true,
     placeholder: 'Pricing model, ACV, contract terms',
   },
@@ -303,7 +303,20 @@ function splitLines(raw: string): string[] {
 }
 
 function splitObjections(raw: string): ObjectionItem[] {
-  return splitLines(raw).map((text) => ({
+  const lines = splitLines(raw);
+  let items: string[] = lines;
+
+  if (lines.length === 1 && lines[0].length > 100) {
+    const sentences = lines[0]
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 25);
+    if (sentences.length > 1) {
+      items = sentences;
+    }
+  }
+
+  return items.map((text) => ({
     text: text.slice(0, 500),
     frequency: 'common' as const,
     ai_response: '',
@@ -370,6 +383,65 @@ export function buildDnaPatchFromReviewValues(
   }
 
   return patch;
+}
+
+/** Merge team_onboarding_blocks for fields gap_check reads from ai_insights blocks. */
+export function buildOnboardingBlocksPatchFromReviewValues(
+  values: DnaReviewValues,
+  baseline: DnaReviewValues,
+): Record<string, Record<string, string>> {
+  const blocks: Record<string, Record<string, string>> = {};
+  const changed = (id: string) => (values[id] ?? '').trim() !== (baseline[id] ?? '').trim();
+  const setBlock = (blockKey: string, fieldKey: string, text: string) => {
+    if (!text.trim()) return;
+    blocks[blockKey] = { ...(blocks[blockKey] ?? {}), [fieldKey]: text.trim().slice(0, 8000) };
+  };
+
+  if (changed('market_niche')) {
+    setBlock('company_identity', 'market_niche', values.market_niche);
+  }
+  if (changed('company_name')) {
+    setBlock('company_identity', 'organization_name', values.company_name);
+  }
+  if (changed('key_features')) {
+    setBlock('what_you_sell_block', 'key_features', values.key_features);
+  }
+  if (changed('sales_motion')) {
+    setBlock('sales_process_block', 'sales_motion', values.sales_motion);
+  }
+  if (changed('scripts_closing')) {
+    setBlock('sales_process_block', 'scripts_and_closing', values.scripts_closing);
+  }
+  if (changed('top_performer')) {
+    setBlock('great_looks_block', 'top_performer_description', values.top_performer);
+  }
+  if (changed('core_values')) {
+    setBlock('culture_block', 'core_values', values.core_values);
+  }
+  if (changed('icp_description')) {
+    setBlock('icp_block', 'ideal_customer_profile', values.icp_description);
+  }
+  if (changed('buyer_role')) {
+    setBlock('icp_block', 'primary_buyer_persona', values.buyer_role);
+    setBlock('icp_block', 'primary_buyer_role', values.buyer_role);
+  }
+  if (changed('pain_points')) {
+    setBlock('icp_block', 'pain_points', values.pain_points);
+  }
+  if (changed('objections')) {
+    setBlock('icp_block', 'common_objections', values.objections);
+  }
+  if (changed('competitors')) {
+    setBlock('what_you_sell_block', 'top_competitors', values.competitors);
+  }
+  if (changed('pricing_context')) {
+    setBlock('what_you_sell_block', 'pricing_model', values.pricing_context);
+  }
+  if (changed('product_description')) {
+    setBlock('what_you_sell_block', 'core_product', values.product_description);
+  }
+
+  return blocks;
 }
 
 export function flaggedLabelsFromGapReport(
@@ -481,6 +553,43 @@ export function sectionOpenGapCount(
 
 export function sectionAllFieldsFilled(fields: DnaReviewFieldDef[], values: DnaReviewValues): boolean {
   return fields.every((def) => (values[def.id] ?? '').trim().length > 0);
+}
+
+/** Order review fields: populated first, required gaps second, optional last. */
+export function partitionReviewFields(
+  fields: DnaReviewFieldDef[],
+  values: DnaReviewValues,
+  flaggedLabels: Set<string>,
+  dnaReady: boolean,
+  optionalFieldIds: ReadonlySet<string> = new Set(),
+): {
+  populated: DnaReviewFieldDef[];
+  required: DnaReviewFieldDef[];
+  optional: DnaReviewFieldDef[];
+} {
+  const populated: DnaReviewFieldDef[] = [];
+  const required: DnaReviewFieldDef[] = [];
+  const optional: DnaReviewFieldDef[] = [];
+
+  for (const def of fields) {
+    const hasValue = (values[def.id] ?? '').trim().length > 0;
+    const flagged = isFieldFlaggedMissing(def, flaggedLabels);
+    const isOptional = optionalFieldIds.has(def.id);
+
+    if (hasValue) {
+      populated.push(def);
+    } else if (dnaReady && (isOptional || !flagged)) {
+      optional.push(def);
+    } else if (!dnaReady && flagged) {
+      required.push(def);
+    } else if (!dnaReady) {
+      required.push(def);
+    } else {
+      optional.push(def);
+    }
+  }
+
+  return { populated, required, optional };
 }
 
 /** Sample gap report for `?test=1` review UI preview. */

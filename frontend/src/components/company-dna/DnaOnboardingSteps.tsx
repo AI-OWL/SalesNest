@@ -40,8 +40,10 @@ import { useAuthStore } from '@/store/authStore'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import { ProfileStrengthFillCard } from '@/components/company-dna/ProfileStrengthFillCard'
 import { ProfileStrengthGapPanel } from '@/components/company-dna/ProfileStrengthGapPanel'
+import { CompanyDnaAdminGapsStrip } from '@/components/company-dna/CompanyDnaAdminGapsStrip'
 import { ProfileStrengthGuidedModal } from '@/components/company-dna/ProfileStrengthGuidedModal'
 import { buildProfileStrengthGaps } from '@/lib/profileStrength/buildProfileStrengthGaps'
+import { buildDnaEnhancementRemindersFromWire } from '@/features/onboarding/buildOnboardingDnaGapHints'
 import {
   collectOnboardingUrlHosts,
   extractBodiesForChannelsFromField,
@@ -1720,6 +1722,10 @@ export function DnaOnboardingSteps({
     () => (dna ? buildProfileStrengthGaps(dna) : null),
     [dna],
   )
+  const enhancementReminders = useMemo(
+    () => (dna ? buildDnaEnhancementRemindersFromWire(dna) : []),
+    [dna],
+  )
 
   const openGuided = useCallback((dimension?: ProfileStrengthDimension) => {
     startTransition(() => {
@@ -1799,6 +1805,16 @@ export function DnaOnboardingSteps({
             </p>
           </div>
         </div>
+
+        {enhancementReminders.length > 0 && onAddSource ? (
+          <div id="company-dna-fill-gaps">
+            <CompanyDnaAdminGapsStrip
+              gaps={enhancementReminders}
+              onAddUrl={onAddSource}
+              onAddFile={onAddSource}
+            />
+          </div>
+        ) : null}
 
         {strengthGaps && strengthGaps.remaining > 0 ? (
           <ProfileStrengthGapPanel

@@ -6,6 +6,7 @@ import logging
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
 
 from app.database import get_db_session
 from app.features.auth.role_model import org_creator_role
@@ -226,6 +227,7 @@ class OnboardingEngine:
                 "industry_context": team_ind_id,
                 "industry_label": team_ind_label,
                 "industry_locked": True,
+                "organization_display_name": (payload.organization_name or "").strip(),
             }
             if payload.company_identity is not None:
                 onboarding_blob["company_identity"] = payload.company_identity
@@ -287,10 +289,31 @@ class OnboardingEngine:
                     icp_block=payload.icp_block,
                     great_looks_block=payload.great_looks_block,
                     culture_block=payload.culture_block,
+                    sales_process_block=payload.sales_process_block,
+                    sales_team_block=payload.sales_team_block,
                     closing_notes=payload.onboarding_closing_notes,
                 )
             except Exception:
                 logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
+
+            try:
+                from app.features.company_dna.org_display_name import resolve_organization_display_name
+                from app.models.company_dna import CompanyDna
+
+                canonical = resolve_organization_display_name(db, organization.id, org=organization)
+                if canonical:
+                    organization.name = canonical
+                    onboarding_blob["organization_display_name"] = canonical
+                    dna_row = (
+                        db.query(CompanyDna)
+                        .filter(CompanyDna.organization_id == organization.id)
+                        .first()
+                    )
+                    if dna_row and canonical != (dna_row.company_name or "").strip():
+                        dna_row.company_name = canonical
+                    db.flush()
+            except Exception:
+                logger.warning("onboarding.sync_org_display_name_failed", exc_info=True)
 
             gap_report = onboarding_blob.get("gap_report")
             if rag_sid:
@@ -307,6 +330,10 @@ class OnboardingEngine:
                         db=db,
                     )
                     onboarding_blob["gap_report"] = gap_report
+                    if isinstance(gap_report, dict):
+                        dna_pct = gap_report.get("dna_pct")
+                        if isinstance(dna_pct, (int, float)):
+                            onboarding_blob["display_dna_pct"] = int(round(float(dna_pct)))
                     profile.onboarding_data = onboarding_blob
                     rag_store.upsert_autofill_map(
                         rag_sid,
@@ -419,6 +446,13 @@ class OnboardingEngine:
                 if mode in ("single", "sections"):
                     team_draft["upload_mode"] = mode
 
+            if payload.display_dna_pct is not None:
+                prev = bucket.get("display_dna_pct")
+                prev_int = int(round(float(prev))) if isinstance(prev, (int, float)) else 0
+                bucket["display_dna_pct"] = max(prev_int, int(payload.display_dna_pct))
+            if payload.gap_report is not None:
+                bucket["gap_report"] = payload.gap_report
+
             team_draft["updated_at"] = datetime.now(timezone.utc).isoformat()
             bucket["team_onboarding_draft"] = team_draft
             profile.onboarding_data = bucket
@@ -444,7 +478,65 @@ class OnboardingEngine:
 
             return {"success": True}
 
-    def acknowledge_dna_review(self, user_id: str) -> dict:
+    def _resolve_acknowledge_dna_pct(
+        self,
+        profile: Profile,
+        dna: Any,
+        *,
+        client_pct: Optional[int] = None,
+        db: Any = None,
+    ) -> int:
+        """Match frontend resolveDisplayDnaPct — health, gap report, RAG, and review UI."""
+        from app.features.company_dna.service import recalculate_health_scores
+        from app.features.onboarding_rag.gap_check import DNA_COMPLETENESS_THRESHOLD
+
+        health = recalculate_health_scores(dna)
+        health_pct = int(round(float(health.get("overall", 0) or 0)))
+        stored = dna.health_scores if isinstance(dna.health_scores, dict) else {}
+        if isinstance(stored.get("overall"), (int, float)):
+            health_pct = max(health_pct, int(round(float(stored["overall"]))))
+
+        bucket = dict(profile.onboarding_data or {})
+        gap_pct = 0
+        gap_report = bucket.get("gap_report")
+        if isinstance(gap_report, dict):
+            raw = gap_report.get("dna_pct")
+            if isinstance(raw, (int, float)):
+                gap_pct = max(gap_pct, int(round(float(raw))))
+            elif gap_report.get("overall") == "complete":
+                gap_pct = max(gap_pct, DNA_COMPLETENESS_THRESHOLD)
+
+        display_raw = bucket.get("display_dna_pct")
+        if isinstance(display_raw, (int, float)):
+            gap_pct = max(gap_pct, int(round(float(display_raw))))
+
+        rag_sid = str(bucket.get("rag_session_id") or "").strip()
+        if rag_sid:
+            try:
+                from app.features.onboarding_rag.gap_check import evaluate_gap_report
+
+                fresh = evaluate_gap_report(
+                    rag_sid,
+                    organization_id=str(profile.organization_id) if profile.organization_id else None,
+                    db=db,
+                )
+                raw = fresh.get("dna_pct")
+                if isinstance(raw, (int, float)):
+                    gap_pct = max(gap_pct, int(round(float(raw))))
+                elif fresh.get("overall") == "complete":
+                    gap_pct = max(gap_pct, DNA_COMPLETENESS_THRESHOLD)
+            except Exception:  # noqa: BLE001
+                logger.warning("onboarding.acknowledge_gap_refresh_failed", exc_info=True)
+
+        if bucket.get("dna_review_pending"):
+            gap_pct = max(gap_pct, DNA_COMPLETENESS_THRESHOLD)
+
+        if client_pct is not None and 0 <= client_pct <= 100:
+            gap_pct = max(gap_pct, int(client_pct))
+
+        return max(health_pct, gap_pct)
+
+    def acknowledge_dna_review(self, user_id: str, *, client_dna_pct: Optional[int] = None) -> dict:
         """Step 9 confirm — marks onboarding complete and clears the DNA review gate."""
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
@@ -455,7 +547,8 @@ class OnboardingEngine:
                 return {
                     "success": True,
                     "onboarding_completed": True,
-                    "redirect_to": "/library/create?cohort=new_hire&from=onboarding",
+                    "organization_id": str(profile.organization_id) if profile.organization_id else None,
+                    "redirect_to": "/workspace",
                 }
 
             org_id = profile.organization_id
@@ -469,9 +562,14 @@ class OnboardingEngine:
             if not dna:
                 raise ValueError("Company DNA not found — complete onboarding uploads first")
 
-            health = recalculate_health_scores(dna)
-            dna_pct = int(round(float(health.get("overall", 0) or 0)))
             from app.features.onboarding_rag.gap_check import DNA_COMPLETENESS_THRESHOLD
+
+            dna_pct = self._resolve_acknowledge_dna_pct(
+                profile,
+                dna,
+                client_pct=client_dna_pct,
+                db=db,
+            )
 
             if dna_pct < DNA_COMPLETENESS_THRESHOLD:
                 raise ValueError(
@@ -481,6 +579,7 @@ class OnboardingEngine:
             bucket = dict(profile.onboarding_data or {})
             bucket["dna_review_pending"] = False
             bucket["dna_review_confirmed_at"] = datetime.now(timezone.utc).isoformat()
+            bucket["display_dna_pct"] = dna_pct
             profile.onboarding_data = bucket
             profile.onboarding_completed = True
             db.flush()
@@ -488,7 +587,8 @@ class OnboardingEngine:
             return {
                 "success": True,
                 "onboarding_completed": True,
-                "redirect_to": "/library/create?cohort=new_hire&from=onboarding",
+                "organization_id": str(org_id),
+                "redirect_to": "/workspace",
             }
 
     def skip_onboarding(self, user_id: str) -> dict:

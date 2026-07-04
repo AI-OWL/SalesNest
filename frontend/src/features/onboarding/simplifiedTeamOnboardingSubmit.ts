@@ -5,6 +5,7 @@ import type { SectionUploadFiles, SectionUploadNotes } from '@/features/onboardi
 import { TEAM_DOCUMENT_UPLOAD_SECTIONS } from '@/features/onboarding/teamDocumentUploadSections';
 import type { CompleteTeamPayload } from '@/lib/onboardingComplete';
 import { completeTeamOnboarding, saveTeamOnboardingDraft, teamCompleteRedirectPath } from '@/lib/onboardingComplete';
+import { pickBestOrgDisplayName } from '@/lib/orgNewHireCourseTitle';
 import { uploadCompanyDocument } from '@/features/hatch-admin/api';
 
 type SubmitStoreSnapshot = {
@@ -108,8 +109,8 @@ function pickOrgName(
     fieldText(fields, 'company_setup.organization_name') ||
     fieldText(fields, 'company_setup.organization_name_detail');
   const fromStore = (store.organizationName || '').trim();
-  if (fromRag.length >= 2) return fromRag.slice(0, 255);
-  if (fromStore.length >= 2) return fromStore.slice(0, 255);
+  const best = pickBestOrgDisplayName([fromStore, fromRag]);
+  if (best) return best.slice(0, 255);
   const domain = email ? extractDomainFromEmail(email) : null;
   if (domain && !isPersonalDomain(domain)) return companyGuessFromDomain(domain);
   return 'My Company';
@@ -118,13 +119,15 @@ function pickOrgName(
 function pickIndustry(
   fields: Record<string, RagAutofillField>,
   store: Pick<SubmitStoreSnapshot, 'industry'>,
+  sectionNotes?: SectionUploadNotes,
 ): string {
   const fromRag =
     fieldText(fields, 'company_setup.industry_description') ||
     fieldText(fields, 'company_setup.industry_detail') ||
     fieldText(fields, 'company_setup.market_niche');
+  const fromNotes = (sectionNotes?.company ?? '').trim();
   const fromStore = (store.industry || '').trim();
-  return (fromRag || fromStore || 'General').slice(0, 500);
+  return (fromRag || fromNotes || fromStore || 'General').slice(0, 500);
 }
 
 function buildWhatSelling(
@@ -144,15 +147,17 @@ function buildWhatSelling(
 
 function blocksFromRagFields(fields: Record<string, RagAutofillField>) {
   const what_you_sell_block: Record<string, unknown> = {};
+  const pitch = fieldText(fields, 'products.one_line_pitch');
   const core = fieldText(fields, 'products.core_product_service');
   const features = fieldText(fields, 'products.key_features_or_differentiators');
   const economics = fieldText(fields, 'products.deal_economics');
   const competitors = fieldText(fields, 'products.top_competitors');
   const pricing = fieldText(fields, 'products.pricing_model');
+  if (pitch) what_you_sell_block.one_line_pitch = pitch;
   if (core) what_you_sell_block.core_product = core;
   if (features) what_you_sell_block.key_features = features;
   if (economics) what_you_sell_block.deal_economics = economics;
-  if (competitors) what_you_sell_block.competitors = competitors;
+  if (competitors) what_you_sell_block.top_competitors = competitors;
   if (pricing) what_you_sell_block.pricing_model = pricing;
 
   const icp_block: Record<string, unknown> = {};
@@ -182,8 +187,17 @@ function blocksFromRagFields(fields: Record<string, RagAutofillField>) {
   const cycle = fieldText(fields, 'sales_process.sales_cycle_length');
   if (motion) sales_process_block.sales_motion = motion;
   if (scripts) sales_process_block.scripts_and_closing = scripts;
-  if (acv) sales_process_block.acv_deal_size = acv;
-  if (cycle) sales_process_block.sales_cycle_length = cycle;
+  if (acv) {
+    sales_process_block.acv_deal_size = acv;
+    what_you_sell_block.acv_deal_size = acv;
+  }
+  if (cycle) {
+    sales_process_block.sales_cycle_length = cycle;
+    what_you_sell_block.sales_cycle_length = cycle;
+  }
+  if (economics && !what_you_sell_block.pricing_model) {
+    what_you_sell_block.pricing_model = economics;
+  }
 
   const great_looks_block: Record<string, unknown> = {};
   const top = fieldText(fields, 'training.top_performer_description');
@@ -209,6 +223,76 @@ function blocksFromRagFields(fields: Record<string, RagAutofillField>) {
     great_looks_block: Object.keys(great_looks_block).length ? great_looks_block : undefined,
     culture_block: Object.keys(culture_block).length ? culture_block : undefined,
   };
+}
+
+/** Merge per-tab user notes into structured blocks when RAG did not fill a field. */
+function mergeSectionNotesIntoBlocks(
+  blocks: ReturnType<typeof blocksFromRagFields>,
+  sectionNotes: SectionUploadNotes,
+): ReturnType<typeof blocksFromRagFields> {
+  const setBlock = <K extends keyof ReturnType<typeof blocksFromRagFields>>(
+    key: K,
+    patch: Record<string, unknown>,
+  ) => {
+    const cur = (blocks[key] ?? {}) as Record<string, unknown>;
+    const next = { ...cur };
+    for (const [k, v] of Object.entries(patch)) {
+      if (!next[k] && typeof v === 'string' && v.trim()) next[k] = v.trim();
+    }
+    if (Object.keys(next).length) {
+      (blocks as Record<string, unknown>)[key] = next;
+    }
+  };
+
+  const company = (sectionNotes.company ?? '').trim();
+  const product = (sectionNotes.product ?? '').trim();
+  const icp = (sectionNotes.icp ?? '').trim();
+  const objections = (sectionNotes.objections ?? '').trim();
+  const salesProcess = (sectionNotes['sales-process'] ?? '').trim();
+  const teamCulture = (sectionNotes['team-culture'] ?? '').trim();
+
+  if (company) {
+    // Industry / market niche handled via company_identity + pickIndustry
+  }
+  if (product) {
+    setBlock('what_you_sell_block', {
+      core_product: product,
+      key_features: product,
+      pricing_model: product,
+      deal_economics: product,
+    });
+  }
+  if (icp) {
+    setBlock('icp_block', {
+      ideal_customer_profile: icp,
+      primary_buyer_persona: icp,
+      primary_buyer_role: icp,
+      pain_points: icp,
+    });
+  }
+  if (objections) {
+    setBlock('icp_block', { common_objections: objections });
+    setBlock('what_you_sell_block', { top_competitors: objections });
+  }
+  if (salesProcess) {
+    setBlock('sales_process_block', {
+      sales_motion: salesProcess,
+      scripts_and_closing: salesProcess,
+      acv_deal_size: salesProcess,
+      sales_cycle_length: salesProcess,
+    });
+    setBlock('what_you_sell_block', {
+      acv_deal_size: salesProcess,
+      sales_cycle_length: salesProcess,
+      pricing_model: salesProcess,
+    });
+  }
+  if (teamCulture) {
+    setBlock('great_looks_block', { top_performer_description: teamCulture });
+    setBlock('culture_block', { core_values: teamCulture, day_one_pride: teamCulture });
+  }
+
+  return blocks;
 }
 
 export function buildSimplifiedTeamPayload(input: {
@@ -241,12 +325,25 @@ export function buildSimplifiedTeamPayload(input: {
     source_document_names: flattenSectionFiles(input.sectionFiles).map((f) => f.name),
   };
 
-  const blocks = blocksFromRagFields(fields);
+  const marketNiche =
+    fieldText(fields, 'company_setup.market_niche') ||
+    fieldText(fields, 'company_setup.market_niche_detail') ||
+    (input.sectionNotes.company ?? '').trim();
+  if (marketNiche) {
+    company_identity.market_niche = marketNiche.slice(0, 2000);
+  }
+  const industryDetail = fieldText(fields, 'company_setup.industry_detail');
+  if (industryDetail) {
+    company_identity.industry_detail = industryDetail.slice(0, 2000);
+  }
+
+  const blocks = mergeSectionNotesIntoBlocks(blocksFromRagFields(fields), input.sectionNotes);
   const website = (input.store.teamCompanyWebsite || '').trim();
+  const orgName = pickOrgName(fields, input.store, input.email);
 
   return {
-    organization_name: pickOrgName(fields, input.store, input.email),
-    industry: pickIndustry(fields, input.store),
+    organization_name: orgName,
+    industry: pickIndustry(fields, input.store, input.sectionNotes),
     what_selling: buildWhatSelling(fields, input.store, combinedNotes),
     team_size: teamSize,
     lead_acquisition_methods: ['Outbound Prospecting'],
@@ -254,14 +351,16 @@ export function buildSimplifiedTeamPayload(input: {
     team_comparison_enabled: false,
     hatch_enabled: true,
     ...(website ? { company_website: website } : {}),
-    company_identity,
+    company_identity: {
+      ...company_identity,
+      organization_name: orgName,
+    },
     ...blocks,
     ...(closing ? { onboarding_closing_notes: closing.slice(0, 8000) } : {}),
     ...(input.ragSessionId ? { rag_session_id: input.ragSessionId } : {}),
   };
 }
 
-const TERMINAL_MAP = new Set(['completed', 'partial', 'failed']);
 const TERMINAL_JOB = new Set(['completed', 'failed']);
 
 export async function waitForRagAutofill(
@@ -278,8 +377,11 @@ export async function waitForRagAutofill(
       getRagJobStatus(jobId),
       getRagAutofillMap(sessionId),
     ]);
-    if (map && TERMINAL_MAP.has(map.status)) return map;
-    if (job && TERMINAL_JOB.has(job.status)) return map;
+    if (job?.status === 'failed') return map;
+    if (map?.status === 'failed') return map;
+    if (job && TERMINAL_JOB.has(job.status)) {
+      return map ?? (await getRagAutofillMap(sessionId));
+    }
     await new Promise((r) => setTimeout(r, pollMs));
   }
   return getRagAutofillMap(sessionId);
@@ -288,6 +390,7 @@ export async function waitForRagAutofill(
 export type SimplifiedTeamSubmitResult = {
   redirectPath: string;
   organizationId: string;
+  organizationName: string;
 };
 
 export async function submitSimplifiedTeamOnboarding(input: {
@@ -348,5 +451,9 @@ export async function submitSimplifiedTeamOnboarding(input: {
     redirectPath = '/library/create?cohort=new_hire&from=onboarding';
   }
 
-  return { redirectPath, organizationId: result.organization_id };
+  return {
+    redirectPath,
+    organizationId: result.organization_id,
+    organizationName: payload.organization_name,
+  };
 }

@@ -48,12 +48,12 @@ function oneLineInsight(
   switch (key) {
     case 'companyResearch':
       return d.has_company_dna
-        ? 'DNA on file—refresh ICP notes before the next campaign push.'
+        ? `Company DNA at ${d.dna_overall_pct ?? 0}% — refresh ICP notes before the next campaign push.`
         : 'Add buyer context so research and scenarios stay aligned with deals.';
     case 'course':
       return modules > 0
-        ? `${modules} live module${modules === 1 ? '' : 's'}—tighten sequencing before the next rollout.`
-        : 'Publish modules so assignments and analytics have something to measure.';
+        ? `${d.new_hire_course_title || d.course_summary.title?.trim() || 'New hire course'} — ${modules}/${d.new_hire_module_target ?? 13} modules with DNA-backed content.`
+        : `Building ${d.new_hire_course_title || `${d.organization_name || 'client'} new hire course`} (${d.new_hire_module_target ?? 13} modules) from Company DNA.`;
     case 'teamProgress':
       return t.total_enrolled > 0
         ? `${t.in_progress} active learners—spot stalls before week-end reviews.`

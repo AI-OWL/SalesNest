@@ -27,6 +27,7 @@ from app.features.company_dna.library_hatch_wizard import (
     extract_document_excerpt_bytes,
     run_library_hatch_wizard_step,
 )
+from app.features.company_dna.onboarding_gap_fill_eval import evaluate_onboarding_gap_fill
 from app.features.company_dna.profile_strength import (
     compute_profile_strength_gaps,
     run_profile_strength_step,
@@ -43,6 +44,8 @@ from app.features.company_dna.schemas import (
     LibraryHatchWizardStepRequest,
     LibraryHatchWizardStepResponse,
     ModuleSuggestion,
+    OnboardingGapFillEvalRequest,
+    OnboardingGapFillEvalResponse,
     ProfileStrengthGapsResponse,
     ProfileStrengthStepRequest,
     ProfileStrengthStepResponse,
@@ -266,6 +269,24 @@ async def profile_strength_step(
             }
         )
     return step_resp
+
+
+@router.post("/onboarding-gap-fill/evaluate", response_model=OnboardingGapFillEvalResponse)
+async def onboarding_gap_fill_evaluate(
+    body: OnboardingGapFillEvalRequest,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """LLM scores gap-fill content for course-generation readiness (not character length)."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    return await evaluate_onboarding_gap_fill(
+        wire,
+        field_id=body.field_id.strip(),
+        field_label=body.field_label.strip(),
+        submitted_content=body.submitted_content,
+        previous_pct=body.previous_pct,
+    )
 
 
 @router.post("/library-hatch-wizard/step", response_model=LibraryHatchWizardStepResponse)

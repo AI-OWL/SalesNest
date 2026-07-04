@@ -133,6 +133,10 @@ export const onbAccentPrimaryCta =
 export const onbStepPrimaryBtn =
   'h-11 w-full border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-[10rem]';
 
+/** Compact secondary — no outline border; matches dark/light onboarding surfaces. */
+export const onbStepSecondaryBtn =
+  'h-11 w-full border-0 border-none bg-[color:var(--s3)] px-5 text-[14px] font-semibold text-[color:var(--t2)] shadow-none ring-0 transition-colors hover:border-0 hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] focus-visible:border-0 focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)] disabled:opacity-40 sm:w-auto sm:min-w-[10rem]';
+
 /** Wizard footer — primary forward (crisp blue when enabled, clearly muted when disabled). */
 export const onbWizardNextBtn =
   'inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-[0_0_12px_rgba(59,130,246,0.22)] transition-[filter,opacity,box-shadow] hover:brightness-110 disabled:pointer-events-none disabled:bg-[color:color-mix(in_oklab,var(--onb-blue)_35%,var(--s3)_65%)] disabled:text-white/70 disabled:opacity-100 disabled:shadow-none disabled:saturate-[0.65]';

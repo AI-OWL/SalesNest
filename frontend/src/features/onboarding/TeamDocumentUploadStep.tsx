@@ -25,6 +25,13 @@ import {
   TEAM_DOCUMENT_UPLOAD_SECTIONS,
   type TeamDocumentUploadSectionId,
 } from '@/features/onboarding/teamDocumentUploadSections';
+import {
+  missingFieldsForUploadSection,
+  notesPlaceholderForGapFields,
+} from '@/features/onboarding/buildOnboardingDnaGapHints';
+import { OnboardingMissingFieldsList } from '@/features/onboarding/OnboardingMissingFieldsList';
+import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
+import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
 
 export type SectionUploadEntry = {
   id: string;
@@ -55,6 +62,8 @@ type Props = {
   onContinue: () => void;
   resumeMode?: boolean;
   gapSectionIds?: Set<TeamDocumentUploadSectionId>;
+  gapReport?: RagGapReport | null;
+  dnaPct?: number;
   /** Single comprehensive doc vs per-topic tabs. */
   uploadMode?: TeamUploadMode;
   onUploadModeChange?: (mode: TeamUploadMode) => void;
@@ -120,6 +129,8 @@ export function TeamDocumentUploadStep({
   onContinue,
   resumeMode = false,
   gapSectionIds,
+  gapReport,
+  dnaPct = 0,
   uploadMode = 'sections',
   onUploadModeChange,
   pipelineBusy = false,
@@ -256,21 +267,58 @@ export function TeamDocumentUploadStep({
     },
   };
 
+  const hasGapFocus = Boolean(gapSectionIds && gapSectionIds.size > 0);
+  const activeMissingFields = missingFieldsForUploadSection(gapReport, activeSection.id, dnaPct);
+  const pointsToGo = Math.max(0, DNA_REVIEW_COMPLETENESS_THRESHOLD - dnaPct);
+  const notesPlaceholder =
+    activeMissingFields.length > 0
+      ? notesPlaceholderForGapFields(activeMissingFields)
+      : sectionNotesPlaceholder(activeSection.id);
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 sm:gap-5">
       <DocumentPreviewModal entry={previewEntry} onClose={() => setPreviewEntry(null)} />
 
       <OnboardingPageHeader
         compact
-        title={resumeMode ? 'Add missing information' : 'Share your company knowledge'}
+        title={hasGapFocus ? 'Add what\'s missing' : resumeMode ? 'Add missing information' : 'Share your company knowledge'}
         description={
-          resumeMode
-            ? 'Upload additional documents or notes for the topics marked below.'
-            : isSingleMode
-              ? 'Upload your company document — we extract details into your DNA template.'
-              : 'Upload documents per topic and add optional notes where helpful.'
+          hasGapFocus
+            ? `You're at ${dnaPct}%. Add the specific details below to reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}%.`
+            : resumeMode
+              ? 'Upload additional documents or notes for the topics marked below.'
+              : isSingleMode
+                ? 'Upload your company document. We extract details into your Company DNA template.'
+                : 'Upload documents per topic and add optional notes where helpful.'
         }
       />
+
+      {hasGapFocus ? (
+        <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-4 py-4 sm:px-5">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                Company DNA
+              </p>
+              <p className="mt-1 text-[14px] font-medium text-[color:var(--t1)]">
+                {pointsToGo}% more needed to unlock review
+              </p>
+            </div>
+            <p className="text-2xl font-semibold tabular-nums text-[color:var(--t1)]">{dnaPct}%</p>
+          </div>
+          <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-[color:var(--s3)]">
+            <div
+              className="h-full rounded-full bg-[color:var(--onb-blue)] transition-all"
+              style={{ width: `${dnaPct}%` }}
+            />
+            <div
+              className="absolute top-0 bottom-0 w-0.5 bg-amber-500/80"
+              style={{ left: `${DNA_REVIEW_COMPLETENESS_THRESHOLD}%` }}
+              aria-hidden
+            />
+          </div>
+        </div>
+      ) : null}
 
       <div className={cn(onbCardShell, 'flex flex-col overflow-hidden rounded-2xl')}>
         {!resumeMode && onUploadModeChange ? (
@@ -301,6 +349,9 @@ export function TeamDocumentUploadStep({
                 const count = sectionUploadCount(section.id);
                 const isActive = index === activeTabIndex;
                 const needsAttention = Boolean(gapSectionIds?.has(section.id));
+                const sectionMissingCount = needsAttention
+                  ? missingFieldsForUploadSection(gapReport, section.id, dnaPct).length
+                  : 0;
                 const completeInResume = sectionIsCompleteInResume(section.id);
                 return (
                   <button
@@ -318,7 +369,12 @@ export function TeamDocumentUploadStep({
                   >
                     {section.shortLabel}
                     {needsAttention ? (
-                      <span className="ml-1.5 text-[10px] font-semibold uppercase text-amber-600">Gap</span>
+                      <span
+                        className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500/90 px-1 text-[10px] font-semibold tabular-nums text-white"
+                        aria-label={`${sectionMissingCount || 1} item${sectionMissingCount === 1 ? '' : 's'} needed`}
+                      >
+                        {sectionMissingCount || 1}
+                      </span>
                     ) : completeInResume ? (
                       <CheckCircle2 className="ml-1 inline h-3.5 w-3.5 text-emerald-600" aria-label="Complete" />
                     ) : null}
@@ -349,10 +405,12 @@ export function TeamDocumentUploadStep({
 
         <div role="tabpanel">
           <div className="flex flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6">
-            {(resumeMode || gapSectionIds?.size) && gapSectionIds?.has(activeSection.id) ? (
-              <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                <span className="font-medium text-amber-700 dark:text-amber-500">Needs attention.</span>{' '}
-                Add files or notes for this topic.
+            {(resumeMode || hasGapFocus) && activeMissingFields.length > 0 ? (
+              <div className="space-y-2.5">
+                <p className="text-[13px] font-medium text-[color:var(--t1)]">
+                  Still missing for {activeSection.shortLabel}:
+                </p>
+                <OnboardingMissingFieldsList fields={activeMissingFields} compact />
               </div>
             ) : null}
 
@@ -456,13 +514,15 @@ export function TeamDocumentUploadStep({
                   htmlFor={notesFieldId}
                   className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]"
                 >
-                  Additional information <span className="font-normal normal-case tracking-normal">(optional)</span>
+                  {activeMissingFields.length > 0 ? 'Answer in your own words' : (
+                    <>Additional information <span className="font-normal normal-case tracking-normal">(optional)</span></>
+                  )}
                 </label>
                 <textarea
                   id={notesFieldId}
                   value={activeNotes}
                   onChange={(e) => updateSectionNotes(e.target.value)}
-                  placeholder={sectionNotesPlaceholder(activeSection.id)}
+                  placeholder={notesPlaceholder}
                   rows={isSingleMode ? 3 : 4}
                   className={cn(onbInputCls(false), 'min-h-[5.5rem] resize-y py-2.5 text-[14px] leading-relaxed sm:min-h-[6rem]')}
                 />

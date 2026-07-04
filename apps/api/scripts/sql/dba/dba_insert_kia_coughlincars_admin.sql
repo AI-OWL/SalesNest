@@ -30,7 +30,7 @@ DECLARE
   v_email                  text := 'calebbrown@coughlincars.com';
   v_password               text := 'SnKia-Coughlin2026!xR7m';
   v_full_name              text := 'Caleb Brown';
-  v_intended_org_name      text := 'kia-coughlincars';
+  v_intended_org_name      text := 'Coughlin Kia Pataskala';
   v_intended_industry      text := 'Automotive Sales';
   v_intended_team_size     integer := 15;
   v_onboarding_completed   boolean := false;

@@ -180,6 +180,16 @@ export async function getRagGapReport(sessionId: string): Promise<RagGapReport |
   }
 }
 
+/** Re-score gap report from persisted Company DNA (after inline gap fill or review edits). */
+export async function refreshRagGapReport(sessionId: string): Promise<RagGapReport | null> {
+  const { data, error } = await api.post<RagGapReport>(
+    `/api/onboarding/rag/refresh-gap-report?session_id=${encodeURIComponent(sessionId)}`,
+    {},
+  );
+  if (error || !data) return null;
+  return data;
+}
+
 export async function refreshRagField(
   sessionId: string,
   fieldKey: string,

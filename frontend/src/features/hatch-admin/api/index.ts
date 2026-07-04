@@ -126,6 +126,10 @@ export interface CourseSummary {
 export interface EnhancedDashboardData extends DashboardData {
   team_stats: TeamStats;
   course_summary: CourseSummary;
+  dna_overall_pct?: number;
+  dna_industry?: string | null;
+  new_hire_module_target?: number;
+  new_hire_course_title?: string | null;
 }
 
 export interface ContentBlockPreview {

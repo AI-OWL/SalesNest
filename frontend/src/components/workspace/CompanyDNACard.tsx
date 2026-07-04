@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { MessageSquare, Target, UserCircle, Users } from 'lucide-react';
@@ -11,6 +11,8 @@ import {
 } from '@/lib/companyDnaQuery';
 import { CompanyDnaWalletCard } from '@/components/workspace/CompanyDnaWalletCard';
 import { resolveCompanyDnaReadinessStatus } from '@/lib/companyDna/dnaGuidance';
+import { resolveOrgDisplayName } from '@/lib/orgNewHireCourseTitle';
+import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 
 function pillarFillColor(score: number): string {
@@ -58,6 +60,19 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
     queryFn: loadCompanyDnaWire,
     staleTime: companyDnaStaleMs,
   });
+
+  const profile = useAuthStore((s) => s.profile);
+  const displayCompanyName = useMemo(
+    () =>
+      resolveOrgDisplayName({
+        organizationName: data?.company_name,
+        companyDnaName: data?.company_name,
+        profile,
+        preferDnaName: true,
+        fallback: 'Your workspace',
+      }),
+    [data?.company_name, profile],
+  );
 
   const goToDna = useCallback(() => {
     router.push('/companydna');
@@ -108,7 +123,11 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
       'Generate Company DNA first so SalesNest can create accurate modules, simulations, and coaching insights.',
     );
   }
-  const dnaGenerated = Boolean(data.dna_built_at);
+  const overallFromHealth = Math.min(
+    100,
+    Math.max(0, Math.round(Number(data.health_scores?.overall) || 0)),
+  );
+  const dnaGenerated = Boolean(data.dna_built_at) || overallFromHealth > 0;
   if (!dnaGenerated) {
     return renderGenerateState(
       'Company DNA not generated yet',
@@ -118,7 +137,15 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
 
   const hs = data.health_scores;
   const readiness = resolveCompanyDnaReadinessStatus(data);
-  const overall = readiness.overallPct;
+  const profilePct = useAuthStore.getState().profile?.onboarding_data as
+    | { display_dna_pct?: number; gap_report?: { dna_pct?: number } }
+    | undefined;
+  const onboardingPct = Math.max(
+    0,
+    Math.round(Number(profilePct?.display_dna_pct) || 0),
+    Math.round(Number(profilePct?.gap_report?.dna_pct) || 0),
+  );
+  const overall = Math.min(100, Math.max(readiness.overallPct, onboardingPct));
   const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
   const showNotice = zeroCount > 0;
 
@@ -127,9 +154,9 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
       <CompanyDnaWalletCard
         compact
         className="h-full min-h-0 w-full flex-1"
-        companyName={data.company_name || 'Your workspace'}
-        healthScores={hs}
-        readiness={readiness}
+        companyName={displayCompanyName}
+        healthScores={{ ...hs, overall }}
+        readiness={{ ...readiness, overallPct: overall }}
         onViewProfile={goToDna}
       />
     );
@@ -152,7 +179,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
         <div className="flex w-full shrink-0 flex-col border-b border-[color:var(--line)] px-5 py-[14px] md:w-[148px] md:border-b-0 md:border-r md:pr-5">
           <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--blue)]">Company DNA</p>
           <p className="mb-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-            {data.company_name || 'Your workspace'}
+            {displayCompanyName}
           </p>
           <p className="line-clamp-2 text-[11px] leading-snug text-[color:var(--t3)]">
             {(data.admin_tagline || '').trim() || 'The company knowledge your training is built from'}

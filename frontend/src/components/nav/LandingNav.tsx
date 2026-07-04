@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BarChart3, BrainCircuit, Library, Menu, Mic2, Plug, ShieldCheck, Users, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
+import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 
 const NAV_LINKS = [
@@ -192,7 +192,7 @@ export function LandingNav() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <MarketingThemeToggle className="flex" />
+          <ThemeToggleButton />
           <Link
             href="/auth/login"
             className="hidden rounded-md px-3 py-2 text-sm font-medium text-[color:var(--text-40)] transition-colors hover:text-[color:var(--text)] sm:inline-block"

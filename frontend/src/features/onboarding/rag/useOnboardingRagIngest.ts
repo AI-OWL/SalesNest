@@ -13,6 +13,7 @@ import {
   type RagJobStatus,
 } from '@/features/onboarding/rag/onboardingRagApi';
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession';
+import { normalizeRagProgress } from '@/features/onboarding/normalizeRagProgress';
 
 export type RagIngestState = {
   status: 'idle' | RagJobStatus;
@@ -114,7 +115,7 @@ export function useOnboardingRagIngest() {
         setState((s) => ({
           ...s,
           status: status.status,
-          progress: status.progress,
+          progress: normalizeRagProgress(status.progress),
           error: status.error ?? null,
         }));
         if (TERMINAL.includes(status.status)) {
@@ -180,5 +181,19 @@ export function useOnboardingRagIngest() {
     [pollOnce, stopPolling],
   );
 
-  return { state, startIngest } as const;
+  /** Stop polling and sync UI when the orchestrator finishes waiting on RAG. */
+  const settleIngest = useCallback(
+    (patch: Partial<RagIngestState> & { status?: RagIngestState['status'] }) => {
+      stopPolling();
+      setState((s) => ({
+        ...s,
+        ...patch,
+        status: patch.status ?? 'completed',
+        progress: patch.progress ?? 100,
+      }));
+    },
+    [stopPolling],
+  );
+
+  return { state, startIngest, settleIngest } as const;
 }

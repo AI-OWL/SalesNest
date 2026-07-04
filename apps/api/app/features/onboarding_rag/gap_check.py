@@ -263,15 +263,12 @@ def _missing_fields_for_section(dna: Any, section_id: str) -> List[str]:
     return missing
 
 
-def _sections_from_dna(dna: Any, *, dna_complete: bool) -> List[Dict[str, Any]]:
+def _sections_from_dna(dna: Any) -> List[Dict[str, Any]]:
+    """Per-section missing_fields always reflect actual DNA field checks (independent of overall %)."""
     sections: List[Dict[str, Any]] = []
     for section_id in REQUIRED_SECTIONS:
         missing_fields = _missing_fields_for_section(dna, section_id)
-        if dna_complete:
-            status: SectionStatus = "complete"
-            missing_fields = []
-        else:
-            status = "complete" if not missing_fields else "incomplete"
+        status: SectionStatus = "complete" if not missing_fields else "incomplete"
         sections.append(
             {
                 "section_id": section_id,
@@ -289,7 +286,7 @@ def _evaluate_from_dna(dna: Any) -> Tuple[List[Dict[str, Any]], OverallStatus, i
     health = recalculate_health_scores(dna)
     dna_pct = int(round(float(health.get("overall", 0) or 0)))
     overall: OverallStatus = "complete" if dna_pct >= DNA_COMPLETENESS_THRESHOLD else "gaps_found"
-    sections = _sections_from_dna(dna, dna_complete=(overall == "complete"))
+    sections = _sections_from_dna(dna)
     return sections, overall, dna_pct
 
 

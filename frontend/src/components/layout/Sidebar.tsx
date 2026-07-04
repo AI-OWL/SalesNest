@@ -4,12 +4,10 @@ import { useState, useEffect, useMemo, useCallback, type CSSProperties, type Rea
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Bell,
   ChevronLeft,
   ChevronRight,
-  LogOut,
+  Dna,
   Menu,
-  Settings,
   Users,
   Phone,
   X,
@@ -17,7 +15,6 @@ import {
   BookOpen,
   History,
   Plus,
-  Sparkles,
   Trophy,
   Plug,
 } from 'lucide-react';
@@ -46,7 +43,6 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
-import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
@@ -177,7 +173,7 @@ function SidebarNavLink({
 export function Sidebar() {
   const pathname = usePathname();
   const queryClient = useQueryClient();
-  const { user, profile, signOut } = useAuthStore();
+  const { user, profile } = useAuthStore();
   const role = useAuthRole();
   useGamificationStore();
   const [collapsed, setCollapsed] = useState(() => {
@@ -382,7 +378,7 @@ export function Sidebar() {
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Team', href: '/team', icon: Users },
       ...(role === 'admin'
-        ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
+        ? [{ label: 'Company DNA', href: '/companydna', icon: Dna }]
         : []),
       {
         label: 'Library',
@@ -395,9 +391,6 @@ export function Sidebar() {
     )
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
-
-  /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
-  const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);
 
   const desktopWidth = effectiveCollapsed ? 52 : 240;
 
@@ -566,32 +559,12 @@ export function Sidebar() {
             </>
           ) : null}
 
-          {accountMenu.map((item) => (
-            <SidebarNavLink
-              key={item.href}
-              href={item.href}
-              label={item.label}
-              icon={item.icon}
-              active={isActiveHref(item.href)}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-            />
-          ))}
         </nav>
 
-        <div className="sn-sidebar__utility-section">
-          <div className="sn-sidebar__divider" />
-          <div className="px-[7px] pb-1">
-            <SidebarNavLink
-              href="/notifications"
-              label="Notifications"
-              icon={Bell}
-              active={isActiveHref('/notifications')}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-              tourId="nav-notifications"
-            />
-            {role === 'salesrep' ? (
+        {role === 'salesrep' ? (
+          <div className="sn-sidebar__utility-section">
+            <div className="sn-sidebar__divider" />
+            <div className="px-[7px] pb-1">
               <SidebarNavLink
                 href={SALES_REP_CONNECTED_APPS_PATH}
                 label="Connected apps"
@@ -600,18 +573,9 @@ export function Sidebar() {
                 collapsed={effectiveCollapsed}
                 onNavigate={isMobile ? closeMobileMenu : undefined}
               />
-            ) : null}
-            <SidebarNavLink
-              href="/settings"
-              label="Settings"
-              icon={Settings}
-              active={isActiveHref('/settings')}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-              tourId="nav-settings"
-            />
+            </div>
           </div>
-        </div>
+        ) : null}
 
         <div className="sn-sidebar__user-footer">
           <SidebarProfileMenu
@@ -624,18 +588,6 @@ export function Sidebar() {
             isAdmin={role === 'admin'}
             onAvatarError={() => setAvatarError(true)}
           />
-          <div className="sn-sidebar__footer-actions">
-            <SidebarThemeToggle collapsed={effectiveCollapsed} />
-            <button
-              type="button"
-              className="sn-sidebar__logout-btn sn-focus-ring"
-              aria-label="Log out"
-              title="Log out"
-              onClick={() => void signOut('/auth/login')}
-            >
-              <LogOut className="sn-sidebar__logout-icon" strokeWidth={2} aria-hidden />
-            </button>
-          </div>
         </div>
       </aside>
 

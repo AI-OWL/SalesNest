@@ -2,7 +2,12 @@
 
 export function profileNeedsDnaReview(profile: unknown): boolean {
   if (!profile || typeof profile !== 'object') return false;
-  const od = (profile as { onboarding_data?: { dna_review_pending?: boolean } | null }).onboarding_data;
+  const row = profile as {
+    onboarding_completed?: boolean;
+    onboarding_data?: { dna_review_pending?: boolean } | null;
+  };
+  if (row.onboarding_completed) return false;
+  const od = row.onboarding_data;
   if (!od || typeof od !== 'object' || Array.isArray(od)) return false;
   return od.dna_review_pending === true;
 }

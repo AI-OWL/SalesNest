@@ -62,9 +62,20 @@ export function OnboardingSectionHelp({ children }: { children: ReactNode }) {
   return <p className={cn(onbFieldHelp, 'mt-1')}>{children}</p>;
 }
 
-export function OnboardingCardFooter({ children }: { children: ReactNode }) {
+export function OnboardingCardFooter({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s1)]/30 px-5 py-5 sm:px-8 sm:py-5">
+    <div
+      className={cn(
+        'shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s1)]/30 px-5 py-5 sm:px-8 sm:py-5',
+        className,
+      )}
+    >
       {children}
     </div>
   );

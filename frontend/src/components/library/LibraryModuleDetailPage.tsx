@@ -13,7 +13,6 @@ import {
   Layers,
   Library,
   PenLine,
-  Sparkles,
   Users,
 } from 'lucide-react'
 import type { ModuleCategory, ModuleStatus, TrainingModule } from '@/types/module'
@@ -323,7 +322,6 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
           <div className="mt-6 space-y-4">
             {mod.built_from_dna_at ? (
               <div className="flex gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_14px_36px_-22px_rgba(0,0,0,0.55)] sm:px-5">
-                <Sparkles className="mt-0.5 size-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
                 <div>
                   <p className="text-[13px] font-semibold text-[color:var(--t1)]">Built from Company DNA</p>
                   <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">

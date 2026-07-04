@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { TrainingModule } from '@/types/module'
 import { ModuleCard } from '@/components/library/ModuleCard'
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens'
-import { Layers, Plus, Sparkles } from 'lucide-react'
+import { Layers, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type ModuleGridProps = {
@@ -63,7 +63,6 @@ export function ModuleGrid({
             Adjust filters or start fresh — your next playbook lesson is a click away.
           </p>
           <button type="button" className="btn-primary inline-flex items-center gap-2 text-[13px] font-semibold" onClick={onCreateNew}>
-            <Sparkles className="size-4" aria-hidden />
             Create lesson
           </button>
         </div>

@@ -2,6 +2,7 @@
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 const inputClass = cn(
   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
@@ -64,12 +65,13 @@ export function IcpProfileHighlightBlockEditor({ content, onChange }: IcpProfile
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label className="text-xs text-muted-foreground">Instruction</Label>
-        <textarea
+        <EditorExpandableTextarea
           value={instruction}
           onChange={(e) => updateContent({ instruction: e.target.value })}
           placeholder="What should the learner do?"
           rows={2}
           className={inputClass}
+          modalTitle="Instruction"
         />
       </div>
       <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">

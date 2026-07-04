@@ -169,7 +169,7 @@ export function AdminModuleLearnerView({
     <div
       className={cn(
         embedded
-          ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
+          ? 'flex min-h-0 min-w-0 flex-1 flex-col'
           : 'overflow-hidden rounded-2xl border border-border bg-background shadow-soft',
       )}
     >
@@ -186,12 +186,7 @@ export function AdminModuleLearnerView({
           </p>
         </div>
       )}
-      <div
-        className={cn(
-          'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
-          embedded && 'sn-embed-hide-all-scrollbars rounded-xl',
-        )}
-      >
+      <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', embedded && 'rounded-xl')}>
       <AdminScreenFlowRenderer
         flow={flow}
         onBack={handleFlowBack}

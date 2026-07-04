@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import { BookOpen, ChevronRight } from 'lucide-react';
 import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
 import { getProgress } from '@/features/hatch-learning/api';
 import {
@@ -29,13 +29,20 @@ import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync
 
 export type RepHomeLearningResumeStripProps = {
   className?: string;
+  /** `sidebar` — light card in the primary nav rail; `banner` — legacy full-width top bar. */
+  variant?: 'banner' | 'sidebar';
+  collapsed?: boolean;
 };
 
 /**
  * Global “continue learning” bar for sales reps (mirrors {@link CompanyDnaResumeStrip}).
- * Rendered in {@link AppShell} at the top of the main column on every rep route (including `/home`).
+ * Rendered at the top of the shell scroll column on eligible routes.
  */
-export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeStripProps) {
+export function RepHomeLearningResumeStrip({
+  className,
+  variant = 'sidebar',
+  collapsed = false,
+}: RepHomeLearningResumeStripProps) {
   const pathname = usePathname() ?? '';
   const { user, role, initialized: authInitialized } = useAuthStore();
 
@@ -135,6 +142,49 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
   if (!hasModules || !resumeMod) return null;
 
   const continueHref = `/hatch/learn/modules/${resumeMod.id}`;
+
+  if (variant === 'sidebar' && collapsed) {
+    return (
+      <Link
+        href={continueHref}
+        prefetch
+        role="status"
+        aria-live="polite"
+        title={stripHoverTitle}
+        aria-label={`Next step in your course: ${resumeMod.title}. ${barPct}% complete.`}
+        className={cn('sn-sidebar__notification-mark', className)}
+      >
+        <BookOpen className="size-4 shrink-0" aria-hidden />
+        <span className="sn-sidebar__notification-mark-dot sn-sidebar__notification-mark-dot--blue" aria-hidden />
+      </Link>
+    );
+  }
+
+  if (variant === 'sidebar') {
+    return (
+      <div role="status" aria-live="polite" className={cn('sn-sidebar__notification', className)}>
+        <p className="text-[11px] font-semibold leading-snug text-[color:var(--t1)]" title={stripHoverTitle}>
+          Next step in your course
+        </p>
+        <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[color:var(--t2)]">{resumeMod.title}</p>
+        <div className="mt-2.5 flex min-w-0 items-center gap-2">
+          <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${barPct}%` }} />
+          </div>
+          <span className="shrink-0 text-[10px] font-semibold tabular-nums text-[color:var(--t2)]">{barPct}%</span>
+          <Link
+            href={continueHref}
+            prefetch
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--blue)] px-2 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            title={stripHoverTitle}
+          >
+            Continue
+            <ChevronRight className="size-3 opacity-90" aria-hidden />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

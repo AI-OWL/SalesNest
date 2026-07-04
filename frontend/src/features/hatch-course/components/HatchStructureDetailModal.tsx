@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ChevronRight,
   Loader2,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -244,9 +243,7 @@ export function HatchStructureDetailModal({
                 >
                   {generatingContent ? (
                     <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="size-4" />
-                  )}
+                  ) : null}
                   Regenerate lesson
                 </button>
               </div>
@@ -286,9 +283,7 @@ export function HatchStructureDetailModal({
                   >
                     {generatingContent ? (
                       <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Sparkles className="size-4" />
-                    )}
+                    ) : null}
                     Generate lessons
                   </button>
                 </div>

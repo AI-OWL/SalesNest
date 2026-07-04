@@ -3,6 +3,7 @@
 import { Plus, Trash2, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 import {
   Select,
   SelectContent,
@@ -84,12 +85,13 @@ export function CallBlockEditor({
         <label className="text-sm font-medium text-foreground">
           Scenario Description
         </label>
-        <textarea
+        <EditorExpandableTextarea
           value={content.scenario}
           onChange={(e) => updateField('scenario', e.target.value)}
           placeholder="Describe the call scenario the rep will practice..."
           rows={4}
           className="w-full rounded-lg border-2 border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200 resize-y"
+          modalTitle="Scenario description"
         />
       </div>
 
@@ -207,12 +209,13 @@ export function CallBlockEditor({
             <label className="text-sm font-medium text-foreground">
               Pass Criteria
             </label>
-            <textarea
+            <EditorExpandableTextarea
               value={(persona.pass_criteria as string) ?? ''}
               onChange={(e) => updatePersona('pass_criteria', e.target.value)}
               placeholder="Describe what the rep must demonstrate to pass..."
               rows={3}
               className="w-full rounded-lg border-2 border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200 resize-y"
+              modalTitle="Pass criteria"
             />
           </div>
 

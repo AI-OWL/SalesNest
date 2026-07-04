@@ -41,4 +41,12 @@ export const moduleEditorDetailPanelClass = cn(
   'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
 )
 
-export const moduleEditorDetailPanelWidth = 'w-full max-w-3xl'
+export const moduleEditorDetailPanelWidth = 'w-full'
+
+/** Nested item cards inside practice block editors (LinkedIn sections, pitches, prospects). */
+export const editorNestedCardClass =
+  'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]'
+
+/** Dashed “add item” control in block editors. */
+export const editorDashedAddBtnClass =
+  'w-full text-left px-3 py-2 rounded-lg border border-dashed border-[color:var(--line2)] text-[color:var(--t2)] text-xs hover:border-[color:var(--blue)]/40 hover:text-[color:var(--blue)] transition-all'

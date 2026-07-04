@@ -1,6 +1,6 @@
 'use client'
 
-import { Loader2, RefreshCw, Sparkles } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -91,9 +91,7 @@ export function ProgramOutlineEditModal({
               >
                 {regenBusy ? (
                   <Loader2 className="mr-1.5 size-3.5 animate-spin" aria-hidden />
-                ) : (
-                  <Sparkles className="mr-1.5 size-3.5" aria-hidden />
-                )}
+                ) : null}
                 Refine with coach
               </Button>
             ) : null}

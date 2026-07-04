@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   fetchDnaModuleGenerationJobStatus,
@@ -114,12 +114,6 @@ export function DnaCourseGeneratePanel() {
   return (
     <div className="space-y-4 overflow-visible rounded-xl border border-dashed border-border/80 bg-card p-6 dark:border-white/[0.08]">
       <div className="flex items-start gap-3">
-        <div
-          className="flex h-10 w-10 items-center justify-center rounded-lg shrink-0"
-          style={{ background: 'var(--sn-red-soft)' }}
-        >
-          <Sparkles className="h-5 w-5 text-primary" />
-        </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">Generate from Company DNA</h2>
           <p className="text-sm text-muted-foreground mt-1 leading-relaxed">

@@ -62,10 +62,10 @@ export function LessonShell({
   return (
     <div
       className={cn(
-        "flex min-h-0 w-full flex-col overflow-hidden bg-[color:var(--bg)]",
+        "flex min-h-0 w-full flex-col bg-[color:var(--bg)]",
         embedded
-          ? "relative z-0 h-full max-h-full rounded-xl border border-[color:var(--line2)] shadow-sm"
-          : "fixed inset-0 z-30 h-[100dvh]",
+          ? "relative z-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-[color:var(--line2)] shadow-sm"
+          : "fixed inset-0 z-30 h-[100dvh] overflow-hidden",
         className
       )}
     >
@@ -83,8 +83,10 @@ export function LessonShell({
       />
       <main
         className={cn(
-          "hatch-course-screen-flow flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden bg-[color:var(--s1)]",
-          embedded && "sn-scrollbar-none",
+          "hatch-course-screen-flow flex min-h-0 flex-col bg-[color:var(--s1)]",
+          embedded
+            ? "min-h-[min(520px,calc(100dvh-14rem))] flex-1 overflow-y-auto overflow-x-hidden sn-v3-scrollbar"
+            : "min-h-0 flex-1 overflow-y-auto overflow-x-hidden",
           !hideFooter && "hatch-lesson-main"
         )}
       >

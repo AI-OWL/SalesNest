@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { EditorSaveRow } from './EditorSaveRow'
 import { EditorField } from './EditorField'
+import { EditorExpandableTextarea } from './EditorExpandableTextarea'
 import { editorTextareaClass } from './adminEditorStyles'
 
 type JsonContentEditorProps = {
@@ -48,7 +49,7 @@ export function JsonContentEditor({ blockId, value, saving, saved, onSave }: Jso
             : 'Edit fields directly. Save when finished.'
         }
       >
-        <textarea
+        <EditorExpandableTextarea
           className={editorTextareaClass}
           rows={20}
           spellCheck={false}
@@ -57,6 +58,8 @@ export function JsonContentEditor({ blockId, value, saving, saved, onSave }: Jso
             setText(e.target.value)
             if (error) setError(null)
           }}
+          modalTitle="Content (JSON)"
+          modalDescription="Edit fields directly. Save when finished."
         />
       </EditorField>
       {error ? (

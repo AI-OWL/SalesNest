@@ -2,9 +2,9 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft,   Users } from 'lucide-react';
+import { ArrowLeft, UserPlus } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
 import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
 import { CourseStructurePanel } from '@/features/hatch-course/components/CourseStructurePanel';
 import { HatchStructureDetailModal } from '@/features/hatch-course/components/HatchStructureDetailModal';
@@ -18,6 +18,7 @@ function CourseEditWithAiInner() {
   const { course, loading, fetchCourseWithFallback, fetchCourse } = useHatchCourseStore();
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
+  const [enrollOpen, setEnrollOpen] = useState(false);
 
   useEffect(() => {
     if (courseIdParam) {
@@ -87,23 +88,25 @@ function CourseEditWithAiInner() {
                 : 'Review your course structure, reorder modules, or open a module for lesson details.'}
             </p>
           </div>
-          <Link
-            href="/hatch/admin/team"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+          <button
+            type="button"
+            onClick={() => setEnrollOpen(true)}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
           >
-            <Users className="size-3.5" aria-hidden="true" />
-            Assign team
-          </Link>
+            <UserPlus className="size-4" aria-hidden="true" />
+            Assign
+          </button>
         </div>
       </header>
 
       <div
         className={cn(
-          'grid grid-cols-1 gap-5',
+          'grid h-[min(680px,calc(100dvh-13.5rem))] min-h-[480px] grid-cols-1 gap-5',
           !hatchAssistHidden && 'lg:grid-cols-2',
         )}
       >
         <CourseStructurePanel
+          className="h-full min-h-0"
           course={course}
           onModuleSelect={openModuleDetail}
           onStructureChange={handleChangesApplied}
@@ -111,6 +114,7 @@ function CourseEditWithAiInner() {
 
         {!hatchAssistHidden ? (
           <AiEditPanel
+            className="h-full min-h-0"
             courseId={course.id}
             course={course}
             onChangesApplied={handleChangesApplied}
@@ -128,6 +132,15 @@ function CourseEditWithAiInner() {
         moduleId={selectedModuleId}
         onUpdated={handleChangesApplied}
       />
+
+      {enrollOpen ? (
+        <HatchCourseEnrollModal
+          courseId={course.id}
+          courseTitle={course.title}
+          onClose={() => setEnrollOpen(false)}
+          onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
+        />
+      ) : null}
     </div>
   );
 }

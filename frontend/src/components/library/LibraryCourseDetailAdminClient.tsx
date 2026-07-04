@@ -5,13 +5,11 @@ import Link from 'next/link'
 import {
   AlertTriangle,
   ArrowLeft,
-  Award,
   BookOpen,
-  Calendar,
   Clock,
   FileText,
-  Mic,
   Pencil,
+  Play,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -23,6 +21,7 @@ import {
   resolveCourseDuration,
 } from '@/lib/library/courseDetailDerivations'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
+import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
@@ -37,6 +36,8 @@ import {
 } from '@/lib/library/courseAdminApi'
 import { cn } from '@/lib/utils'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
+import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
+import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
 
 type HatchCourseDetailPayload = {
   id: string
@@ -69,8 +70,6 @@ function statusPill(status: string) {
   return { label: 'Draft', className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
 }
 
-type TabId = 'curriculum' | 'about'
-
 const PAGE_SHELL = 'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]'
 const PAGE_SCROLL = cn(
   ENTERPRISE_MAIN_SCROLL_CLASS,
@@ -90,20 +89,6 @@ function StatChip({ icon, label }: { icon: ReactNode; label: string }) {
   )
 }
 
-function StatCard({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex min-h-[120px] flex-col justify-between rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.18)] transition-[box-shadow,border-color] duration-200 hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]">
-      <div className="flex size-9 items-center justify-center rounded-xl bg-[color:var(--s4)] ring-1 ring-inset ring-[color:var(--line2)] text-[color:var(--t2)]" aria-hidden="true">
-        {icon}
-      </div>
-      <div>
-        <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</dt>
-        <dd className="mt-0.5 text-[22px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">{value}</dd>
-      </div>
-    </div>
-  )
-}
-
 function payloadFromCache(courseId: string): HatchCourseDetailPayload | null {
   const cached = getCachedLibraryCourse(courseId)
   if (!cached) return null
@@ -115,13 +100,12 @@ function payloadFromCache(courseId: string): HatchCourseDetailPayload | null {
   }
 }
 
-/** Admin/owner library course detail — develop tabbed Curriculum / About UI. */
+/** Admin/owner library course detail — About above curriculum on one scrollable page. */
 export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string }) {
   const initialCached = payloadFromCache(courseId)
   const [data, setData] = useState<HatchCourseDetailPayload | null>(initialCached)
   const [loading, setLoading] = useState(!initialCached)
   const [err, setErr] = useState<string | null>(null)
-  const [tab, setTab] = useState<TabId>('curriculum')
   const [enrollOpen, setEnrollOpen] = useState(false)
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
@@ -205,6 +189,19 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const duration = useMemo(() => resolveCourseDuration(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
   const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
+  const learnerPreviewHref = useMemo(() => {
+    const firstWithLessons = sortedMods.find((m) => (m.content_blocks?.length ?? 0) > 0)
+    if (!firstWithLessons) return null
+    const firstBlock = [...(firstWithLessons.content_blocks ?? [])].sort(
+      (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
+    )[0]
+    return buildLibraryLearnerPreviewHref({
+      courseId,
+      moduleId: firstWithLessons.id,
+      blockId: firstBlock?.id,
+      returnTo: libraryCourseDetailHref(courseId),
+    })
+  }, [sortedMods, courseId])
 
   if (loading) {
     return (
@@ -285,6 +282,15 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               </div>
 
               <div className="flex shrink-0 items-center gap-2 pt-1">
+                {learnerPreviewHref ? (
+                  <Link
+                    href={learnerPreviewHref}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
+                  >
+                    <Play className="size-3.5" aria-hidden="true" />
+                    Preview as learner
+                  </Link>
+                ) : null}
                 <Link
                   href={hatchEdit}
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
@@ -320,67 +326,31 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               </div>
             )}
 
-            <div className="flex border-b border-[color:var(--line)]">
-              {(['curriculum', 'about'] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={cn(
-                    '-mb-px border-b-2 px-5 pb-2.5 pt-1 text-[13px] font-semibold capitalize transition-colors duration-150',
-                    tab === id
-                      ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
-                      : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                  )}
-                >
-                  {id === 'curriculum' ? 'Curriculum' : 'About'}
-                </button>
-              ))}
-            </div>
           </div>
         </header>
 
-        <div className={cn('mx-auto w-full px-7 pb-8 pt-3', WORKSPACE_CONTENT_MAX)}>
-          {tab === 'curriculum' ? (
-            <LibraryCourseCurriculum
-              courseId={courseId}
-              hatchEditHref={hatchEdit}
-              modules={sortedMods}
-              onChanged={() => void load()}
-            />
-          ) : (
-            <section className="space-y-5">
-              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
-                <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Overview</p>
-                <h2 className="mb-3 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">About this program</h2>
-                <p className="text-[14px] leading-relaxed text-[color:var(--t2)]">
-                  {data.description?.trim() ||
-                    'Built from Company DNA with lessons, practice activities, and voice certification per module.'}
-                </p>
-                {data.updated_at && (
-                  <p className="mt-5 flex items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
-                    <Calendar className="size-3.5" aria-hidden="true" />
-                    Last updated {new Date(data.updated_at).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <StatCard icon={<BookOpen className="size-4" />} label="Modules" value={String(sortedMods.length)} />
-                <StatCard icon={<FileText className="size-4" />} label="Lessons" value={String(totalLessons)} />
-                {duration.statValue ? (
-                  <StatCard
-                    icon={<Clock className="size-4" />}
-                    label={duration.statLabel}
-                    value={duration.statValue}
-                  />
-                ) : null}
-                <StatCard icon={<Users className="size-4" />} label="Audience" value={aud ?? 'All reps'} />
-                <StatCard icon={<Mic className="size-4" />} label="Role plays" value={String(includes.rolePlays)} />
-                <StatCard icon={<Award className="size-4" />} label="Certifications" value={String(includes.assessments)} />
-              </dl>
-            </section>
-          )}
+        <div className={cn('mx-auto w-full space-y-10 px-7 pb-8 pt-3', WORKSPACE_CONTENT_MAX)}>
+          <LibraryCourseAboutTab
+            description={
+              data.description?.trim() ||
+              'Built from Company DNA with lessons, practice activities, and voice certification per module.'
+            }
+            updatedAt={data.updated_at}
+            audienceLabel={aud}
+            isNewHire={isNewHire}
+            statusLabel={pill.label}
+            statusClassName={pill.className}
+            modules={sortedMods}
+            totalLessons={totalLessons}
+            includes={includes}
+            inPanel
+          />
+          <LibraryCourseCurriculum
+            courseId={courseId}
+            hatchEditHref={hatchEdit}
+            modules={sortedMods}
+            onChanged={() => void load()}
+          />
         </div>
 
         {enrollOpen && (

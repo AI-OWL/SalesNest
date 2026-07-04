@@ -2,6 +2,7 @@
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 const inputClass = cn(
   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
@@ -51,12 +52,13 @@ export function SignalMatchBlockEditor({ content, onChange }: SignalMatchBlockEd
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label className="text-xs text-muted-foreground">Instruction</Label>
-        <textarea
+        <EditorExpandableTextarea
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
           placeholder="What should the learner do?"
           rows={2}
           className={inputClass}
+          modalTitle="Instruction"
         />
       </div>
       <div className="space-y-2">

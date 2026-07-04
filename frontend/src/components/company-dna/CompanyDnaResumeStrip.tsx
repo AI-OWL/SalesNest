@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, X } from 'lucide-react'
+import { ChevronRight, Dna, X } from 'lucide-react'
 import {
   companyDnaSuggestionsQueryOptions,
   companyDnaWorkspaceQueryOptions,
@@ -126,6 +126,9 @@ export function companyDnaContinueHref(dna: CompanyDnaWire, _suggestions: Module
 
 export type CompanyDnaResumeStripProps = {
   className?: string
+  /** `sidebar` — light card in the primary nav rail; `banner` — legacy full-width top bar. */
+  variant?: 'banner' | 'sidebar'
+  collapsed?: boolean
 }
 
 /**
@@ -140,7 +143,11 @@ function isFocusedCreationRoute(pathname: string): boolean {
   return false
 }
 
-export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps) {
+export function CompanyDnaResumeStrip({
+  className,
+  variant = 'sidebar',
+  collapsed = false,
+}: CompanyDnaResumeStripProps) {
   const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
   const [dismissed, setDismissed] = useState(false)
@@ -188,6 +195,60 @@ export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps)
   const overall = readiness.overallPct
   const { headline, detail } = resumeCopyFromBackend(dna, suggestions)
   const continueHref = companyDnaContinueHref(dna, suggestions)
+
+  if (variant === 'sidebar' && collapsed) {
+    return (
+      <Link
+        href={continueHref}
+        prefetch
+        role="status"
+        aria-live="polite"
+        title={`${headline}\n\n${detail}`}
+        aria-label={`${headline}. ${detail}. ${overall}% complete.`}
+        className={cn('sn-sidebar__notification-mark', className)}
+      >
+        <Dna className="size-4 shrink-0" aria-hidden />
+        <span className="sn-sidebar__notification-mark-dot" aria-hidden />
+      </Link>
+    )
+  }
+
+  if (variant === 'sidebar') {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn('sn-sidebar__notification', className)}
+      >
+        <div className="relative min-w-0 pr-6">
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="absolute right-0 top-0 inline-flex size-6 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+            aria-label="Dismiss company profile reminder for one week"
+          >
+            <X className="size-3.5" strokeWidth={2} aria-hidden />
+          </button>
+          <p className="text-[11px] font-semibold leading-snug text-[color:var(--t1)]">{headline}</p>
+          <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[color:var(--t2)]">{detail}</p>
+        </div>
+        <div className="mt-2.5 flex min-w-0 items-center gap-2">
+          <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />
+          </div>
+          <span className="shrink-0 text-[10px] font-semibold tabular-nums text-[color:var(--t2)]">{overall}%</span>
+          <Link
+            href={continueHref}
+            prefetch
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--blue)] px-2 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+          >
+            Continue
+            <ChevronRight className="size-3 opacity-90" aria-hidden />
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div

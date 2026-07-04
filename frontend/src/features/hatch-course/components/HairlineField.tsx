@@ -1,6 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { EditorExpandableTextarea } from './EditorExpandableTextarea'
 import { editorFieldLabel, hairlineInputClass, hairlineTextareaClass } from './adminEditorStyles'
 
 type HairlineFieldProps = {
@@ -26,12 +27,13 @@ export function HairlineField({
     <div className={cn('space-y-2', className)}>
       <label className={editorFieldLabel}>{label}</label>
       {multiline ? (
-        <textarea
+        <EditorExpandableTextarea
           className={hairlineTextareaClass}
           rows={rows}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          modalTitle={label}
         />
       ) : (
         <input

@@ -14,10 +14,9 @@ export function BlockPreview({ block }: { block: Block }) {
   return (
     <div
       className={cn(
-        'rounded-lg bg-[color:var(--s1)]',
         isIntro && 'min-h-0 overflow-y-auto overscroll-contain',
-        isRead && 'max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain',
-        !isIntro && !isRead && 'overflow-visible',
+        isRead && 'max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]',
+        !isIntro && !isRead && 'overflow-visible rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]',
       )}
     >
       <ScreenContent screen={block} onStepComplete={noop} onWrong={noop} variant="admin" />

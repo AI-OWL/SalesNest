@@ -10,7 +10,6 @@ import {
   Trash2,
   Pencil,
   Eye,
-  Star,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -136,7 +135,6 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
           )}
           {module.has_milestone_call && (
             <span className="inline-flex items-center gap-1 text-xs text-warning-foreground bg-warning/10 rounded-full px-2 py-0.5">
-              <Star className="w-3.5 h-3.5" />
               Milestone Call
             </span>
           )}

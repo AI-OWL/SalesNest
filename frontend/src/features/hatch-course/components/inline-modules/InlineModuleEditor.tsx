@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, Edit3, Loader2 } from 'lucide-react';
+import { Edit3, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { ScaffoldingModule } from './InlineModuleCard';
@@ -70,7 +70,6 @@ export function InlineModuleEditor({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           )}
         >
-          <Sparkles className="w-4 h-4" />
           Hatch Edit
         </button>
         <button
@@ -129,10 +128,7 @@ export function InlineModuleEditor({
                 Applying...
               </>
             ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                Apply with Hatch
-              </>
+              <>Apply with Hatch</>
             )}
           </Button>
         </div>

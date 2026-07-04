@@ -343,9 +343,11 @@ export function TeamConnectionsTabContent() {
                 colSpan={requiredProviders.length + 3}
                 className="py-12 text-center text-[13px] text-[color:var(--t2)]"
               >
-                {connectionFilter === 'gaps'
-                  ? 'All reps are fully connected.'
-                  : 'No sales reps on this team yet.'}
+                {totalReps === 0
+                  ? 'No sales reps on this team yet. Invite reps to see their connection status.'
+                  : connectionFilter === 'gaps'
+                    ? 'All reps are fully connected.'
+                    : 'No sales reps on this team yet.'}
               </TeamTableCell>
             </tr>
           ) : (

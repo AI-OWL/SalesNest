@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { BookOpen, ChevronRight, Play } from 'lucide-react';
 import { SalesModuleCardsGrid } from '@/features/hatch-learning/components/SalesModuleCardsGrid';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import {
@@ -226,16 +226,39 @@ export function RepHomeCourseMapRow() {
   if (coursesQuery.isSuccess && !enrolledCourses.length) {
     return (
       <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
-        <div className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-6 sm:px-6')}>
-          <p className={REP_HOME_SECTION_EYEBROW}>Module path</p>
-          <h2 className={cn(REP_HOME_SECTION_TITLE, 'mt-1')}>No assigned course yet</h2>
-          <p className={REP_HOME_SECTION_DESC}>
-            When your admin enrolls you in a program, your module path will show here. You can still use the
-            Training Hub for practice.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/training" className={REP_HOME_NAV_LINK}>
-              Training hub
+        <div
+          className={cn(
+            ENTERPRISE_SURFACE_PANEL,
+            'relative overflow-hidden border-[color:var(--bb)] bg-[color:var(--blue)]/[0.06] px-6 py-12 sm:px-10 sm:py-16',
+          )}
+        >
+          <div
+            className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[color:var(--blue)]/8 blur-3xl"
+            aria-hidden
+          />
+          <div
+            className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-[color:var(--blue)]/5 blur-3xl"
+            aria-hidden
+          />
+
+          <div className="relative mx-auto flex max-w-md flex-col items-center text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--blue)] shadow-[0_1px_12px_rgba(0,0,0,0.15)]">
+              <BookOpen className="h-7 w-7" strokeWidth={1.5} aria-hidden />
+            </div>
+            <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+              Module path
+            </p>
+            <h2 className="mt-1.5 text-[clamp(1.125rem,2.4vw,1.35rem)] font-semibold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
+              No assigned course yet
+            </h2>
+            <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+              When your admin enrolls you in a program, your module path will show here. You can still use the
+              Training Hub for practice while you wait.
+            </p>
+            <Link href="/training" className={cn(REP_HOME_PRIMARY_BTN, 'mt-7 h-9 px-4')}>
+              <Play className="size-3.5" aria-hidden />
+              Open Training Hub
+              <ChevronRight className="size-3.5 opacity-90" aria-hidden />
             </Link>
           </div>
         </div>

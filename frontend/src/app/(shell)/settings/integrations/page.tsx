@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { AppShell } from '@/components/layout/AppShell'
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
 import { CRMConnectGuideModal } from '@/features/crm/components/CRMConnectGuideModal'
 import { resolveSyncTimelineDays } from '@/lib/crm/syncTimelineDays'
@@ -493,9 +491,8 @@ export default function IntegrationsPage() {
     pageData.integrations.some((i) => i.id === guideIntegrationId && i.status === 'disconnected')
 
   return (
-    <ProtectedRoute>
-      <AppShell enterpriseFrame>
-        <div className="sn-integrations-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
+    <>
+      <div className="sn-integrations-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
           <div className="sn-scrollbar-none relative min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
             {toast ? (
               <div className="fixed top-20 left-1/2 z-[200] -translate-x-1/2">
@@ -604,7 +601,6 @@ export default function IntegrationsPage() {
             </div>
           </div>
         </div>
-      </AppShell>
 
       <CRMConnectGuideModal
         isOpen={guideIntegrationId != null}
@@ -669,6 +665,6 @@ export default function IntegrationsPage() {
           }}
         />
       ) : null}
-    </ProtectedRoute>
+    </>
   )
 }

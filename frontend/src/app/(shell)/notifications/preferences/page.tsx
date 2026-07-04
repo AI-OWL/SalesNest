@@ -8,7 +8,7 @@ import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
-import { NotificationsSection, useToast, Toast } from '@/app/settings/settings-sections';
+import { NotificationsSection, useToast, Toast } from '@/app/(shell)/settings/settings-sections';
 import { cn } from '@/lib/utils';
 
 export default function NotificationPreferencesPage() {

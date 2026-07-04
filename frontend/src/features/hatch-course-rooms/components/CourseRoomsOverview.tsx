@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { authFetch } from '@/lib/api/authFetch';
-import { useHatchLearnTheme } from '@/app/(workspace)/hatch/learn/HatchLearnThemeContext';
+import { useHatchLearnTheme } from '@/app/(shell)/(workspace)/hatch/learn/HatchLearnThemeContext';
 import { getModuleProgress, isPipelineModuleComplete } from '../progressStorage';
 import { PipelineView } from './PipelineView';
 import type { Course } from '../types';

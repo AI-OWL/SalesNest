@@ -7,8 +7,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -529,12 +527,8 @@ function NotificationsContent() {
 
 export default function NotificationsPage() {
   return (
-    <ProtectedRoute>
-      <AppShell enterpriseFrame>
-        <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-          <NotificationsContent />
-        </div>
-      </AppShell>
-    </ProtectedRoute>
+    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <NotificationsContent />
+    </div>
   );
 }

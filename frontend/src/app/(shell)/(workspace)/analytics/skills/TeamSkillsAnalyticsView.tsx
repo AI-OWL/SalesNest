@@ -28,7 +28,7 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
-import { useToast, Toast } from '@/app/settings/settings-sections';
+import { useToast, Toast } from '@/app/(shell)/settings/settings-sections';
 import { useAdminTeams, type AdminTeam } from '@/hooks/useAdminTeams';
 import { useRepSkillDetail } from '@/hooks/useRepSkillDetail';
 import { useRepFlags } from '@/hooks/useRepFlags';
@@ -50,13 +50,13 @@ import {
   MOCK_TEAM_SKILL_REPS,
   MOCK_TEAM_SKILL_STATS,
   USE_MOCK_TEAM_SKILL_ANALYTICS,
-} from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
-import { RepProfileDrawer, TeamInsightBanner } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
+} from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
+import { RepProfileDrawer, TeamInsightBanner } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
 import {
   buildAssignableReps,
   enrichSkillRadarReps,
   resolveRepContext,
-} from '@/app/(workspace)/analytics/skills/teamSkillsRepUtils';
+} from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsRepUtils';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
 
 // ─────────────────────────────────────────────────────────────────────────────

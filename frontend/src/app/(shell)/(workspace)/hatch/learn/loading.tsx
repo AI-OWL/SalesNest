@@ -1,5 +1,5 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function HatchLearnLoading() {
-  return <RouteMorphLoading label="Loading learning program" />;
+  return <InAppRouteLoading label="Loading learning program" embedded />;
 }

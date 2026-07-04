@@ -1,11 +1,5 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function HomeLoading() {
-  return (
-    <SalesNestGenericRouteSkeleton
-      page="Home"
-      detail="loading your dashboard and activity"
-      variant="workspace"
-    />
-  );
+  return <InAppRouteLoading label="Loading your workspace" embedded />;
 }

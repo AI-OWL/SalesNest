@@ -51,8 +51,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
@@ -849,13 +847,9 @@ export default function HatchLearnAnalyticsPage() {
 
   if (waiting) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <HatchLearnDashboardShell innerClassName="py-6">
-            <RouteMorphLoading label="Loading analytics" variant="embedded" />
-          </HatchLearnDashboardShell>
-        </AppShell>
-      </ProtectedRoute>
+      <HatchLearnDashboardShell innerClassName="py-6">
+        <RouteMorphLoading label="Loading analytics" variant="embedded" />
+      </HatchLearnDashboardShell>
     );
   }
 
@@ -901,9 +895,7 @@ export default function HatchLearnAnalyticsPage() {
   const isNewToAnalytics = (g?.total_sessions ?? 0) === 0;
 
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
           <div className="sn-dashboard-readable w-full space-y-8">
 
             {/* ── Header ──────────────────────────────────────────────────── */}
@@ -1494,7 +1486,5 @@ export default function HatchLearnAnalyticsPage() {
 
           </div>{/* end sn-dashboard-readable */}
         </HatchLearnDashboardShell>
-      </AppShell>
-    </ProtectedRoute>
   );
 }

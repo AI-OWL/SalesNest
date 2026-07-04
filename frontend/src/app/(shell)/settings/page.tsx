@@ -17,9 +17,7 @@ import {
   timezoneSelectTextValue,
   type UsProfileTimezone,
 } from '@/config/us-timezones';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { HelpCenterContent } from '@/components/help/HelpCenterContent';
-import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
@@ -1197,18 +1195,14 @@ function SettingsContent() {
 
 export default function SettingsPage() {
   return (
-    <ProtectedRoute>
-      <AppShell enterpriseFrame>
-        <Suspense
-          fallback={
-            <div className={cn('flex min-h-0 flex-1 items-center justify-center bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-              <Loader2 className="size-8 animate-spin text-[color:var(--blue)]" />
-            </div>
-          }
-        >
-          <SettingsContent />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense
+      fallback={
+        <div className={cn('flex min-h-0 flex-1 items-center justify-center bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+          <Loader2 className="size-8 animate-spin text-[color:var(--blue)]" />
+        </div>
+      }
+    >
+      <SettingsContent />
+    </Suspense>
   );
 }

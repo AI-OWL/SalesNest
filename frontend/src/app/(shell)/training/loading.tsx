@@ -1,5 +1,5 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function TrainingLoading() {
-  return <SalesNestGenericRouteSkeleton page="Training" detail="loading practice sessions and assignments" />;
+  return <InAppRouteLoading label="Loading practice hub" embedded />;
 }

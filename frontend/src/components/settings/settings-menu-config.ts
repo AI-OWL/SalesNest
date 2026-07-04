@@ -70,7 +70,12 @@ export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [
 ];
 
 /** Settings tabs hidden for sales reps (team-only or admin-style preferences). */
-export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team'];
+export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = [
+  'team',
+  'appearance',
+  'assistant',
+  'privacy',
+];
 
 export function isSettingsTabVisibleForRole(
   tabId: TabId,

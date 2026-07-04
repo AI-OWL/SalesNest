@@ -1,8 +1,8 @@
 'use client';
 
 import { Suspense } from 'react';
-import TeamPageClient from '@/app/(workspace)/team/TeamPageClient';
-import { TeamRouteSkeleton } from '@/app/(workspace)/team/TeamRouteSkeleton';
+import TeamPageClient from '@/app/(shell)/(workspace)/team/TeamPageClient';
+import { TeamRouteSkeleton } from '@/app/(shell)/(workspace)/team/TeamRouteSkeleton';
 import type { SessionsPageData } from '@/lib/types/sessions';
 
 const EMPTY_SESSIONS: SessionsPageData = {

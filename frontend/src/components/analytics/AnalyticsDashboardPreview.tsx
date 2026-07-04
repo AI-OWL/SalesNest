@@ -2,12 +2,12 @@
 
 import dynamic from 'next/dynamic';
 import { BarChart2, TrendingDown, TrendingUp, Users } from 'lucide-react';
-import { TeamInsightBanner } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
+import { TeamInsightBanner } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import {
   MOCK_TEAM_SKILL_FOCUS,
   MOCK_TEAM_SKILL_REPS,
-} from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
+} from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
 import {
   SKILL_RADAR_DIMENSIONS,
   type SkillRadarRepSeries,

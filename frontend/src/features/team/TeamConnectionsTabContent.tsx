@@ -24,7 +24,7 @@ import {
   useTeamTablePagination,
 } from '@/features/team/TeamTablePanel'
 import { useAuthStore } from '@/store/authStore'
-import { useToast, Toast } from '@/app/settings/settings-sections'
+import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
 import { Button } from '@/components/ui/button'
 import { RepConnectReminderDialog } from '@/features/team/RepConnectReminderDialog'
 import {

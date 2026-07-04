@@ -2,8 +2,6 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
-import { AppShell } from '@/components/layout'
 import { useAuthStore } from '@/store/authStore'
 import { useAuthRole } from '@/lib/auth/useAuthRole'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -16,7 +14,6 @@ export default function Home() {
   const { user, session, initialized: authInitialized } = useAuthStore()
   const role = useAuthRole()
   const {
-    summary,
     initialize: initGamification,
     initialized: gamInitialized,
   } = useGamificationStore()
@@ -33,26 +30,17 @@ export default function Home() {
     }
   }, [authInitialized, user, session, gamInitialized, initGamification])
 
-  const homeLoadingFallback = (
-    <AppShell>
-      <RouteMorphLoading variant="embedded" label="Loading your workspace" />
-    </AppShell>
-  )
+  if (role == null) {
+    return <RouteMorphLoading variant="embedded" label="Loading your workspace" />
+  }
 
-  const homeBody =
-    role == null ? (
-      <RouteMorphLoading variant="embedded" label="Loading your workspace" />
-    ) : role === 'admin' ? (
-      <RouteMorphLoading variant="embedded" label="Opening workspace" />
-    ) : role === 'salesrep' ? (
-      <SalesRepHomeDashboard layout="home" />
-    ) : (
-      <ManagerHomeContent />
-    )
+  if (role === 'admin') {
+    return <RouteMorphLoading variant="embedded" label="Opening workspace" />
+  }
 
-  return (
-    <ProtectedRoute loadingFallback={homeLoadingFallback}>
-      <AppShell>{homeBody}</AppShell>
-    </ProtectedRoute>
-  )
+  if (role === 'salesrep') {
+    return <SalesRepHomeDashboard layout="home" />
+  }
+
+  return <ManagerHomeContent />
 }

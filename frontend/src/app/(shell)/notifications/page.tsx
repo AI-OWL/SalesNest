@@ -342,7 +342,7 @@ function NotificationsContent() {
               </h1>
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Team invites, rep milestones, coaching signals, and system alerts — filtered to what matters for your role.
+              Team invites, rep milestones, coaching signals, and system alerts, filtered to what matters for your role.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">

@@ -444,7 +444,7 @@ def build_notifications(
                 _serialize(
                     "streak_summary",
                     "streak",
-                    f"🔥 {streak}-day practice streak",
+                    f"🔥 {streak} day practice streak",
                     sub,
                     gam_updated,
                     read_ids,
@@ -497,7 +497,7 @@ def build_notifications(
                 _serialize(
                     "streak_risk_today",
                     "streak_risk",
-                    f"{hours_left} hours left to keep your {streak}-day streak.",
+                    f"{hours_left} hours left to keep your {streak} day streak.",
                     "Complete a scored practice or course activity before midnight UTC to keep your streak alive.",
                     datetime.now(timezone.utc),
                     read_ids,
@@ -513,7 +513,7 @@ def build_notifications(
                 _serialize(
                     nid,
                     "streak_milestone",
-                    f"{milestone}-day streak — nice work.",
+                    f"{milestone} day streak. Nice work.",
                     "Keep showing up daily to build on this milestone.",
                     gam_updated,
                     read_ids,
@@ -596,8 +596,8 @@ def build_notifications(
                 _serialize(
                     score_nid,
                     "call_score_ready",
-                    f"Your practice call scored {rounded} — review coaching.",
-                    "Your results page includes pacing, tone, and objection-handling feedback — open it for the full coaching breakdown.",
+                    f"Your practice call scored {rounded}. Review coaching.",
+                    "Your results page includes pacing, tone, and objection handling feedback. Open it for the full coaching breakdown.",
                     ts_at,
                     read_ids,
                     action_url=results_url,
@@ -611,8 +611,8 @@ def build_notifications(
                     _serialize(
                         perfect_nid,
                         "perfect_call",
-                        f"Excellent call — practice scored {rounded}.",
-                        "Strong execution — review your debrief for what worked.",
+                        f"Excellent call. Practice scored {rounded}.",
+                        "Strong execution. Review your debrief for what worked.",
                         ts_at,
                         read_ids,
                         action_url=results_url,
@@ -708,7 +708,7 @@ def build_notifications(
                     nid,
                     "persona_ready",
                     f"Practice persona: {p.name}",
-                    f"{p.industry} buyer profile — use it in your next training session.",
+                    f"{p.industry} buyer profile. Use it in your next training session.",
                     p.created_at or datetime.now(timezone.utc),
                     read_ids,
                     action_url="/training",
@@ -822,7 +822,7 @@ def build_notifications(
             _serialize(
                 "invite_expired_batch",
                 "invite_expired",
-                f"{count} {label} expired — resend or remove.",
+                f"{count} {label} expired. Resend or remove.",
                 (
                     f"{count} team {label} expired without acceptance. "
                     "Resend from Team settings or remove stale invites."

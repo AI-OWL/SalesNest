@@ -162,9 +162,9 @@ def notify_rep_certification_result(
     now = datetime.now(timezone.utc)
     nid = f"certification_result_{session_id}"
     title = (
-        f"Certification passed — {module_title}"
+        f"Certification passed: {module_title}"
         if passed
-        else f"Certification not passed — {module_title}"
+        else f"Certification not passed: {module_title}"
     )
     if passed:
         body = (
@@ -285,10 +285,10 @@ def notify_rep_call_score_ready(
         return False
 
     rounded = int(score)
-    title = f"Your {session_type_label} call scored {rounded} — review coaching."
+    title = f"Your {session_type_label} call scored {rounded}. Review coaching."
     body = (
-        "Your results page includes pacing, tone, and objection-handling feedback — "
-        "open it for the full coaching breakdown."
+        "Your results page includes pacing, tone, and objection handling feedback. "
+        "Open it for the full coaching breakdown."
     )
     now = datetime.now(timezone.utc)
     nid = f"call_score_ready_{session_id}"
@@ -494,9 +494,9 @@ def notify_rep_course_enrolled(
         {
             "id": nid,
             "type": "module_assigned",
-            "title": f"You've been enrolled in {course_label} — start Module 1.",
+            "title": f"You've been enrolled in {course_label}. Start Module 1.",
             "body": _notification_body(
-                "Your course is ready in the Library — open Module 1 to begin."
+                "Your course is ready in the Library. Open Module 1 to begin."
             ),
             "created_at": now.isoformat(),
             "action_url": action_url,
@@ -527,7 +527,7 @@ def notify_rep_streak_at_risk(
             "id": nid,
             "type": "streak_risk",
             "title": (
-                f"{hours} hours left to keep your {streak_count}-day streak."
+                f"{hours} hours left to keep your {streak_count} day streak."
             )[:200],
             "body": _notification_body(
                 "Complete a scored practice or course activity before midnight UTC to keep your streak alive."
@@ -558,7 +558,7 @@ def notify_rep_streak_milestone(
         {
             "id": nid,
             "type": "streak_milestone",
-            "title": f"{milestone_days}-day streak — nice work.",
+            "title": f"{milestone_days} day streak. Nice work.",
             "body": _notification_body("Keep showing up daily to build on this milestone."),
             "created_at": now.isoformat(),
             "action_url": "/training",
@@ -604,7 +604,7 @@ def notify_rep_call_insight_pending(
             "id": nid,
             "type": "call_insight_pending",
             "title": (
-                f"{objection_count} {plural} flagged in {when} — review."
+                f"{objection_count} {plural} flagged in {when}. Review."
             )[:200],
             "body": _notification_body(
                 "Review transcript corrections and release insights to your manager."
@@ -679,8 +679,8 @@ def notify_rep_strong_call(
         {
             "id": nid,
             "type": "perfect_call",
-            "title": f"Excellent call — {session_type_label} scored {rounded}.",
-            "body": _notification_body("Strong execution — review your debrief for what worked."),
+            "title": f"Excellent call. {session_type_label} scored {rounded}.",
+            "body": _notification_body("Strong execution. Review your debrief for what worked."),
             "created_at": now.isoformat(),
             "action_url": f"/training/{session_id}/results",
             "action_label": "View debrief",

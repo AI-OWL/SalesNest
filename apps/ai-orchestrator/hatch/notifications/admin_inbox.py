@@ -185,7 +185,7 @@ def notify_admin_invites_expired_batch(
         {
             "id": "invite_expired_batch",
             "type": "invite_expired",
-            "title": f"{count} {label} expired — resend or remove.",
+            "title": f"{count} {label} expired. Resend or remove.",
             "body": _notification_body(
                 f"{count} team {label} expired without acceptance. "
                 "Resend from Team settings or remove stale invites."
@@ -554,7 +554,7 @@ def maybe_push_admin_dna_gaps(db: Any, *, admin_profile: Any) -> bool:
         {
             "id": f"dna_gaps_{overall}_{_iso_week_key(now)}",
             "type": "dna_gaps",
-            "title": f"DNA at {overall}% — add {missing_area} to improve training.",
+            "title": f"DNA at {overall}%. Add {missing_area} to improve training.",
             "body": _notification_body(
                 f"Company DNA is {overall}% complete. Strengthen {missing_area} to improve "
                 "AI-generated training quality."

@@ -112,7 +112,7 @@ def notify_admins_rep_workspace_gap(
                 "title": f"{rep_name} has not connected team workspace tools",
                 "body": (
                     f"Missing: {tools_txt}. "
-                    f"Your team uses these tools for coaching context — ask them to connect in Connected apps."
+                    f"Your team uses these tools for coaching context. Ask them to connect in Connected apps."
                 )[:1200],
                 "created_at": now.isoformat(),
                 "action_url": "/team?tab=connections",

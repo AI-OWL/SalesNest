@@ -723,14 +723,12 @@ const ALL_TABS = SETTINGS_MENU_SECTIONS.flatMap((s) =>
   s.rows.filter((r): r is Extract<typeof r, { kind: 'tab' }> => r.kind === 'tab'),
 );
 
-function getVisibleSettingsTabs(isSalesRep: boolean) {
-  if (!isSalesRep) return ALL_TABS;
-  return ALL_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, 'salesrep'));
+function getVisibleSettingsTabs(role: string | null | undefined) {
+  return ALL_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role));
 }
 
-function getVisibleMobileSettingsTabs(isSalesRep: boolean) {
-  if (!isSalesRep) return MOBILE_SETTINGS_TABS;
-  return MOBILE_SETTINGS_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, 'salesrep'));
+function getVisibleMobileSettingsTabs(role: string | null | undefined) {
+  return MOBILE_SETTINGS_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role));
 }
 
 function SalesRepProfileSection({
@@ -1049,15 +1047,15 @@ function SettingsContent() {
   const settingsSubtitle = isSalesRep
     ? 'Manage your profile and connected apps'
     : 'Manage your account, team, and preferences';
-  const visibleTabs = useMemo(() => getVisibleSettingsTabs(isSalesRep), [isSalesRep]);
-  const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(isSalesRep), [isSalesRep]);
+  const visibleTabs = useMemo(() => getVisibleSettingsTabs(role), [role]);
+  const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(role), [role]);
 
   const searchTab = searchParams.get('tab');
   const currentTab = normalizeSettingsTabQuery(searchTab);
   const effectiveTab = useMemo<TabId>(() => {
-    if (isSalesRep && !isSettingsTabVisibleForRole(currentTab, 'salesrep')) return 'profile';
+    if (!isSettingsTabVisibleForRole(currentTab, role)) return 'profile';
     return currentTab;
-  }, [currentTab, isSalesRep]);
+  }, [currentTab, role]);
 
   const setTab = useCallback(
     (tab: TabId) => { router.push(`/settings?tab=${tab}`, { scroll: false }); },
@@ -1080,10 +1078,10 @@ function SettingsContent() {
   }, [searchTab, router, isSalesRep]);
 
   useEffect(() => {
-    if (isSalesRep && !isSettingsTabVisibleForRole(currentTab, 'salesrep')) {
+    if (!isSettingsTabVisibleForRole(currentTab, role)) {
       router.replace('/settings?tab=profile', { scroll: false });
     }
-  }, [isSalesRep, currentTab, router]);
+  }, [role, currentTab, router]);
 
   useEffect(() => {
     try {

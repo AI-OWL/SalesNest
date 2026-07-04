@@ -29,10 +29,17 @@ export const ADMIN_ONLY_NOTIFICATION_TYPES = new Set([
   'coaching_alert',
   'coaching_course_ready',
   'module_completed',
+  'module_completed_weekly',
+  'module_generation_ready',
   'workspace_rep_gap',
   'team',
+  'team_milestone',
   'invite_accepted',
   'invite_expired',
+  'rep_stalled',
+  'dna_gaps',
+  'billing_seats',
+  'security',
 ]);
 
 export const REP_INBOX_NOTIFICATION_TYPES = new Set([

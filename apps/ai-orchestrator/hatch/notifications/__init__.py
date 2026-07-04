@@ -1,3 +1,11 @@
+from .admin_inbox import (
+    maybe_push_admin_insights,
+    notify_admin_invite_accepted,
+    notify_admin_invites_expired_batch,
+    notify_admin_module_generation_ready,
+    notify_admin_password_changed,
+    on_invitations_expired_sync,
+)
 from .admin_module_complete import notify_admins_module_completed, performance_from_assessment
 from .rep_inbox import (
     maybe_notify_certification_from_scored_session,
@@ -26,8 +34,14 @@ __all__ = [
     "maybe_notify_gamification_side_effects",
     "maybe_notify_leaderboard_rank_change",
     "maybe_notify_scored_training_session",
+    "maybe_push_admin_insights",
     "maybe_push_invite_received_for_email",
+    "notify_admin_invite_accepted",
+    "notify_admin_invites_expired_batch",
+    "notify_admin_module_generation_ready",
+    "notify_admin_password_changed",
     "notify_admins_module_completed",
+    "on_invitations_expired_sync",
     "notify_rep_achievements_unlocked",
     "notify_rep_call_insight_pending",
     "notify_rep_call_score_ready",

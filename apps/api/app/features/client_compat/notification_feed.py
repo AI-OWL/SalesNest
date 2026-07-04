@@ -79,10 +79,17 @@ ADMIN_ONLY_NOTIFICATION_TYPES = frozenset(
         "coaching_alert",
         "coaching_course_ready",
         "module_completed",
+        "module_completed_weekly",
+        "module_generation_ready",
         "workspace_rep_gap",
         "team",
+        "team_milestone",
         "invite_accepted",
         "invite_expired",
+        "rep_stalled",
+        "dna_gaps",
+        "billing_seats",
+        "security",
     }
 )
 
@@ -211,22 +218,40 @@ def should_skip_notification(item: Dict[str, Any]) -> bool:
     return _is_legacy_invite_aggregate_notification(item)
 
 
+def _invite_accepted_rep_name(db: Session, inv: TeamInvitation) -> str:
+    if inv.accepted_by_id:
+        profile = db.query(Profile).filter(Profile.id == inv.accepted_by_id).first()
+        if profile:
+            name = (profile.full_name or "").strip()
+            if name:
+                return name
+            email = (profile.email or inv.email or "").strip()
+            if email:
+                return email.split("@")[0].replace(".", " ").title() or email
+    email = str(inv.email or "").strip()
+    if email:
+        return email.split("@")[0].replace(".", " ").title() or email
+    return "A rep"
+
+
 def _serialize_sent_invite_notification(
     inv: TeamInvitation,
     *,
     read_ids: Set[str],
     now: datetime,
     org_name: str = "",
+    db: Optional[Session] = None,
 ) -> Dict[str, Any]:
     """One notification row per sent invite; same id updates as status changes."""
     nid = _invite_notification_id(inv.id)
     email = str(inv.email or "").strip()
 
     if inv.status == "accepted" and inv.accepted_at:
+        rep_name = _invite_accepted_rep_name(db, inv) if db else email or "A rep"
         return _serialize(
             nid,
             "invite_accepted",
-            f"{email} accepted your invitation",
+            f"{rep_name} joined your workspace.",
             "They now have access according to the role you assigned.",
             inv.accepted_at,
             read_ids,
@@ -354,6 +379,12 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
             "research",
             "coaching_alert",
             "coaching_course_ready",
+            "module_generation_ready",
+            "rep_stalled",
+            "dna_gaps",
+            "billing_seats",
+            "team_milestone",
+            "module_completed_weekly",
         )
     return True
 
@@ -762,6 +793,7 @@ def build_notifications(
                 read_ids=read_ids,
                 now=now,
                 org_name=_org_name_for(inv.organization_id),
+                db=db,
             )
         )
 
@@ -773,15 +805,30 @@ def build_notifications(
             TeamInvitation.invite_type == "email",
             TeamInvitation.expires_at >= expired_cutoff,
         )
-        .order_by(TeamInvitation.expires_at.desc())
-        .limit(20)
         .all()
     )
-    for inv in expired_sent:
-        nid = _invite_notification_id(inv.id)
-        if nid in dismissed:
-            continue
-        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now))
+    if expired_sent and "invite_expired_batch" not in dismissed and "invite_expired_batch" not in pushed_seen:
+        count = len(expired_sent)
+        label = "invite" if count == 1 else "invites"
+        latest = max(
+            (inv.expires_at or inv.created_at or now for inv in expired_sent),
+            default=now,
+        )
+        items.append(
+            _serialize(
+                "invite_expired_batch",
+                "invite_expired",
+                f"{count} {label} expired — resend or remove.",
+                (
+                    f"{count} team {label} expired without acceptance. "
+                    "Resend from Team settings or remove stale invites."
+                ),
+                latest,
+                read_ids,
+                action_url="/settings?tab=team",
+                action_label="Manage invites",
+            )
+        )
 
     accepted = (
         db.query(TeamInvitation)
@@ -798,7 +845,7 @@ def build_notifications(
         nid = _invite_notification_id(inv.id)
         if nid in dismissed:
             continue
-        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now))
+        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now, db=db))
 
     if email:
         pending_recv = (
@@ -834,6 +881,47 @@ def build_notifications(
                     action_label="Review invite",
                 )
             )
+
+    if profile and profile.organization_id and is_admin_role(profile.role):
+        try:
+            from app.bootstrap_paths import ensure_hatch_importable
+
+            ensure_hatch_importable()
+            from hatch.notifications.admin_inbox import maybe_push_admin_insights
+
+            maybe_push_admin_insights(db, admin_profile=profile)
+            if db.is_modified(profile, include_collections=False):
+                db.commit()
+            db.flush()
+            od2 = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+            inbox2 = od2.get(INBOX_KEY) if isinstance(od2.get(INBOX_KEY), dict) else {}
+            extra_pushed = inbox2.get("pushed_items") if isinstance(inbox2, dict) else None
+            if isinstance(extra_pushed, list):
+                for p in dedupe_pushed_items(extra_pushed):
+                    if not isinstance(p, dict):
+                        continue
+                    nid = str(p.get("id") or "")
+                    if not nid or nid in dismissed or nid in pushed_seen:
+                        continue
+                    pushed_seen.add(nid)
+                    try:
+                        created = datetime.fromisoformat(str(p.get("created_at") or ""))
+                    except (ValueError, TypeError):
+                        created = datetime.now(timezone.utc)
+                    items.append(
+                        _serialize(
+                            nid,
+                            str(p.get("type") or "system"),
+                            str(p.get("title") or "Notification"),
+                            p.get("body") or None,
+                            created,
+                            read_ids,
+                            action_url=p.get("action_url"),
+                            action_label=p.get("action_label"),
+                        )
+                    )
+        except Exception:
+            pass
 
     if profile and profile.organization_id and is_admin_role(profile.role):
         coaching_cutoff = datetime.now(timezone.utc) - timedelta(days=14)

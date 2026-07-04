@@ -155,6 +155,59 @@ async def _run_course_content_generation(
             result.get("modules_generated", 0),
             course_id,
         )
+        try:
+            from app.bootstrap_paths import ensure_hatch_importable
+
+            ensure_hatch_importable()
+            from hatch.notifications.admin_inbox import notify_admin_module_generation_ready
+
+            with get_db_session() as db:
+                if module_id:
+                    from app.models.hatch_modules import HatchModule
+
+                    mod = (
+                        db.query(HatchModule)
+                        .filter(
+                            HatchModule.id == module_id,
+                            HatchModule.course_id == course_id,
+                        )
+                        .first()
+                    )
+                    if mod and str(getattr(mod, "status", "") or "") == "ready":
+                        notify_admin_module_generation_ready(
+                            db,
+                            organization_id=organization_id,
+                            module_title=mod.title or "Module",
+                            module_id=mod.id,
+                            course_id=course_id,
+                        )
+                        db.commit()
+                else:
+                    from app.models.hatch_modules import HatchModule
+
+                    modules = (
+                        db.query(HatchModule)
+                        .filter(
+                            HatchModule.course_id == course_id,
+                            HatchModule.status == "ready",
+                        )
+                        .all()
+                    )
+                    for mod in modules:
+                        notify_admin_module_generation_ready(
+                            db,
+                            organization_id=organization_id,
+                            module_title=mod.title or "Module",
+                            module_id=mod.id,
+                            course_id=course_id,
+                        )
+                    if modules:
+                        db.commit()
+        except Exception as notify_err:
+            logger.debug(
+                "[generate_content] Admin module-ready notify failed (non-fatal): %s",
+                notify_err,
+            )
     except Exception as e:
         logger.error(
             "[generate_content] Background generation failed for course %s: %s",

@@ -15,8 +15,8 @@ import {
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { SalesNestInboxNotificationRow } from '@/components/ui/notifications-menu';
 import {
   Trophy,
@@ -119,17 +119,8 @@ import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
 
 const INBOX_POLL_MS = 15_000;
 
-function SkeletonItem() {
-  return (
-    <div className="flex gap-3 px-3 py-3.5 sm:px-4 sm:py-4">
-      <Skeleton className="size-10 shrink-0 rounded-[10px] bg-white/[0.08] sm:size-11" />
-      <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-        <Skeleton className="h-3 w-24 rounded-md bg-white/[0.08]" />
-        <Skeleton className="h-4 w-[78%] rounded-md bg-white/[0.08]" />
-        <Skeleton className="h-3 w-full max-w-md rounded-md bg-white/[0.08]" />
-      </div>
-    </div>
-  );
+function NotificationsLoadingState() {
+  return <RouteMorphLoading label="Loading notifications" variant="embedded" />;
 }
 
 function UndoToast({
@@ -416,11 +407,7 @@ function NotificationsContent() {
           ) : null}
 
           {loading ? (
-            <div className={cn(ENTERPRISE_SURFACE_STATIC, 'divide-y divide-[color:var(--line2)] overflow-hidden border-0 ring-0')}>
-              {[...Array(5)].map((_, i) => (
-                <SkeletonItem key={i} />
-              ))}
-            </div>
+            <NotificationsLoadingState />
           ) : list.length === 0 ? (
             <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col items-center justify-center gap-3 py-20 text-center border-0 ring-0')}>
               <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--s2)]">

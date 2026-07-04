@@ -596,11 +596,7 @@ export function Sidebar() {
         ) : null}
 
         <div className="sn-sidebar__chrome-bar">
-          <GlobalChromeActions
-            variant="sidebar"
-            collapsed={effectiveCollapsed}
-            showAccountControls={role === 'admin'}
-          />
+          <GlobalChromeActions variant="sidebar" collapsed={effectiveCollapsed} />
         </div>
 
         <div className="sn-sidebar__user-footer">

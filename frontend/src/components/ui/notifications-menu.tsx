@@ -33,9 +33,20 @@ export function matchesNotificationCategory(type: string, category: Notification
   if (category === 'streak') return ['streak', 'streak_risk', 'streak_milestone'].includes(type);
   if (category === 'team') return ['team', 'invite_accepted', 'invite_received', 'invite_expired'].includes(type);
   if (category === 'system') {
-    return ['system', 'security', 'update', 'research', 'coaching_alert', 'coaching_course_ready'].includes(
-      type,
-    );
+    return [
+      'system',
+      'security',
+      'update',
+      'research',
+      'coaching_alert',
+      'coaching_course_ready',
+      'module_generation_ready',
+      'rep_stalled',
+      'dna_gaps',
+      'billing_seats',
+      'team_milestone',
+      'module_completed_weekly',
+    ].includes(type);
   }
   return true;
 }
@@ -265,8 +276,8 @@ export function SalesNestInboxNotificationRow({
             </div>
             <Button
               type="button"
-              variant="ghost"
-              className="h-9 text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              variant="outline"
+              className="h-9 border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:border-[color:var(--blue)]/40 hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)]"
               onClick={() => setOpenModal(false)}
             >
               Close
@@ -298,6 +309,14 @@ const TYPE_LABELS: Record<string, string> = {
   research: 'Research',
   coaching_alert: 'Coaching',
   coaching_course_ready: 'Coaching',
+  module_generation_ready: 'Coaching',
+  module_completed: 'Team',
+  module_completed_weekly: 'Team',
+  workspace_rep_gap: 'Team',
+  team_milestone: 'Team',
+  rep_stalled: 'Team',
+  dna_gaps: 'Coaching',
+  billing_seats: 'Billing',
   call_insight_pending: 'Call insight',
   module_completed_rep: 'Module',
   certification_passed: 'Certification',

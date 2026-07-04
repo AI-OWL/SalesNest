@@ -64,13 +64,26 @@ def sync_expired_invitations(
     if invited_by_id is not None:
         query = query.filter(TeamInvitation.invited_by_id == invited_by_id)
 
+    inviter_counts: dict[UUID, int] = {}
     updated = 0
     for invitation in query.all():
         if _is_expired(invitation.expires_at):
             invitation.status = "expired"
             updated += 1
+            inviter = invitation.invited_by_id
+            if inviter is not None:
+                inviter_counts[inviter] = inviter_counts.get(inviter, 0) + 1
     if updated:
         db.flush()
+        try:
+            from app.bootstrap_paths import ensure_hatch_importable
+
+            ensure_hatch_importable()
+            from hatch.notifications.admin_inbox import on_invitations_expired_sync
+
+            on_invitations_expired_sync(db, inviter_counts=inviter_counts)
+        except Exception as e:
+            logger.debug("Expired invite admin notify failed (non-fatal): %s", e)
     return updated
 
 
@@ -86,6 +99,20 @@ def generate_invite_token() -> str:
 def normalize_invite_role(role: Optional[str]) -> str:
     normalized = (role or "salesrep").strip().lower()
     return ROLE_ALIASES.get(normalized, "salesrep")
+
+
+def _maybe_notify_admin_invite_accepted(db: Session, invitation: TeamInvitation, rep_profile: Profile) -> None:
+    if invitation.status != "accepted":
+        return
+    try:
+        from app.bootstrap_paths import ensure_hatch_importable
+
+        ensure_hatch_importable()
+        from hatch.notifications.admin_inbox import notify_admin_invite_accepted
+
+        notify_admin_invite_accepted(db, invitation=invitation, rep_profile=rep_profile)
+    except Exception as e:
+        logger.debug("Admin invite accepted notify failed (non-fatal): %s", e)
 
 
 def _find_org_member_by_invite_email(
@@ -156,6 +183,7 @@ def sync_pending_invites_for_joined_members(db: Session, org_id: UUID) -> int:
             if not (member.email or "").strip():
                 member.email = inv.email
             updated += 1
+            _maybe_notify_admin_invite_accepted(db, inv, member)
     if updated:
         db.flush()
     return updated
@@ -380,6 +408,7 @@ def accept_invitation(
                     if not (profile.email or "").strip():
                         profile.email = invitation.email
                     db.flush()
+                    _maybe_notify_admin_invite_accepted(db, invitation, profile)
                     return {
                         "success": True,
                         "profile_id": profile.id,
@@ -393,6 +422,8 @@ def accept_invitation(
                 invitation.status = "accepted"
                 invitation.accepted_at = _now_utc()
                 invitation.accepted_by_id = acceptor_profile_id
+                db.flush()
+                _maybe_notify_admin_invite_accepted(db, invitation, profile)
             elif invitation.status == "accepted":
                 pass
             else:
@@ -418,6 +449,8 @@ def accept_invitation(
         profile.onboarding_path = profile.onboarding_path or "team"
 
         db.flush()
+
+        _maybe_notify_admin_invite_accepted(db, invitation, profile)
 
         try:
             from app.services.email_service import send_welcome_email

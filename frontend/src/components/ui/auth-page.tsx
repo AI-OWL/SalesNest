@@ -221,7 +221,7 @@ export function AuthPage() {
     return () => {
       cancelled = true
     }
-  }, [initialized, redirectTo, fetchProfile, signOut])
+  }, [initialized, redirectTo, fetchProfile, signOut, hideLoginSplash])
 
   React.useEffect(() => {
     if (pendingInviteBlock) hideLoginSplash()

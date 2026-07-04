@@ -74,7 +74,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   }, [
     initialized,
     user,
-    profile?.onboarding_completed,
+    profile,
     role,
     router,
     isTestOnboarding,

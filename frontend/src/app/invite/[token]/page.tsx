@@ -98,7 +98,7 @@ export default function InviteLandingPage() {
       setAccepted(true);
       router.replace(href);
     },
-    [router, token, validation?.role],
+    [router, validation?.role],
   );
 
   useEffect(() => {

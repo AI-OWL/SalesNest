@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
-import { profileMustChangePassword } from '@/lib/auth/mustChangePassword';
+import { userMustChangePassword } from '@/lib/auth/mustChangePassword';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { Button } from '@/components/ui/button';
@@ -106,23 +106,42 @@ function RequiredPasswordChangeContent() {
 
   useEffect(() => {
     if (checking || !initialized) return;
-    if (!user) {
+    if (user) return;
+
+    let cancelled = false;
+    void (async () => {
+      await initialize();
+      if (cancelled) return;
+      if (useAuthStore.getState().user) return;
+
       const loginParams = new URLSearchParams();
-      if (redirectTo) loginParams.set('redirect', redirectTo);
+      const returnPath = redirectTo
+        ? `/auth/required-password-change?redirect=${encodeURIComponent(redirectTo)}`
+        : '/auth/required-password-change';
+      loginParams.set('redirect', returnPath);
       router.replace(`/auth/login?${loginParams.toString()}`);
-      return;
-    }
-    if (profile && !profileMustChangePassword(profile)) {
-      const roleHome = defaultAppHomeForRole(role);
-      const next = resolvePostAuthOnboardingHref({
-        redirectFromQuery: redirectTo,
-        profile,
-        user,
-        defaultHomeForRole: roleHome,
-        role,
-      });
-      router.replace(next);
-    }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [checking, initialized, user, router, redirectTo, initialize]);
+
+  useEffect(() => {
+    if (checking || !initialized) return;
+    if (!user) return;
+    if (!profile) return;
+    if (userMustChangePassword(profile, user)) return;
+
+    const roleHome = defaultAppHomeForRole(role);
+    const next = resolvePostAuthOnboardingHref({
+      redirectFromQuery: redirectTo,
+      profile,
+      user,
+      defaultHomeForRole: roleHome,
+      role,
+    });
+    router.replace(next);
   }, [checking, initialized, user, profile, role, router, redirectTo]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,23 +158,26 @@ function RequiredPasswordChangeContent() {
     }
 
     setLoading(true);
-    const { error: err } = await completeRequiredPasswordChange(password);
-    if (err) {
-      setError(err.message || 'Failed to update password.');
-      setLoading(false);
-      return;
-    }
+    try {
+      const { error: err } = await completeRequiredPasswordChange(password);
+      if (err) {
+        setError(err.message || 'Failed to update password.');
+        return;
+      }
 
-    const st = useAuthStore.getState();
-    const roleHome = defaultAppHomeForRole(st.role);
-    const next = resolvePostAuthOnboardingHref({
-      redirectFromQuery: redirectTo,
-      profile: st.profile,
-      user: st.user,
-      defaultHomeForRole: roleHome,
-      role: st.role,
-    });
-    router.replace(next);
+      const st = useAuthStore.getState();
+      const roleHome = defaultAppHomeForRole(st.role);
+      const next = resolvePostAuthOnboardingHref({
+        redirectFromQuery: redirectTo,
+        profile: st.profile,
+        user: st.user,
+        defaultHomeForRole: roleHome,
+        role: st.role,
+      });
+      router.replace(next);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const userEmail = user?.email?.trim() || '';

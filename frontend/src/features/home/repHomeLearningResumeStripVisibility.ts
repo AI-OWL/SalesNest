@@ -6,6 +6,7 @@ export function repHomeLearningResumeStripRoute(pathname: string): boolean {
     !pathname.startsWith('/auth') &&
     !pathname.startsWith('/onboarding') &&
     !pathname.startsWith('/invite') &&
+    !pathname.startsWith('/home/call-insights') &&
     pathname !== '/hatch/learn' &&
     !hatchLearnIsImmersivePathname(pathname)
   );

@@ -253,6 +253,39 @@ class IntelligenceEngine:
             )
             await self.data.update_lead_status(lead_id, EnrichmentStatus.COMPLETED)
 
+            try:
+                from hatch.notifications.rep_inbox import notify_rep_research_ready
+
+                from app.database import get_db_session
+                from app.models import Lead
+
+                with get_db_session() as db:
+                    lead_row = db.query(Lead).filter(Lead.id == lead_id).first()
+                    if lead_row and lead_row.user_id:
+                        from app.models.profiles import Profile
+
+                        rep = db.query(Profile).filter(Profile.id == lead_row.user_id).first()
+                        if rep:
+                            name_parts = [x for x in (lead_row.first_name, lead_row.last_name) if x]
+                            person = " ".join(name_parts) if name_parts else None
+                            if person and lead_row.company_name:
+                                headline = f"Research ready: {person} at {lead_row.company_name}"
+                            elif person:
+                                headline = f"Research ready: {person}"
+                            elif lead_row.company_name:
+                                headline = f"Research ready: {lead_row.company_name}"
+                            else:
+                                headline = "Lead research ready"
+                            notify_rep_research_ready(
+                                db,
+                                rep_profile=rep,
+                                lead_id=str(lead_id),
+                                headline=headline,
+                            )
+                            db.commit()
+            except Exception:
+                logger.exception("Failed to push research_ready notification lead=%s", lead_id)
+
             await queue.put(
                 ResearchProgressEvent(
                     event_type="complete",

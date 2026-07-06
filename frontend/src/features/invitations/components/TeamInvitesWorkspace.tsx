@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import {
   SETTINGS_PANEL,
@@ -502,7 +503,18 @@ export function TeamInvitesWorkspace({
     </ActivityList>
   );
 
-  const activityPanelBody = (
+  const activityPanelBody = pageLoading ? (
+    <div
+      className="flex flex-col"
+      style={{
+        minHeight: embedded ? EMBEDDED_LIST_MAX_HEIGHT_PX + 52 : ACTIVITY_LIST_HEIGHT_PX + 52,
+      }}
+      aria-busy="true"
+      aria-live="polite"
+    >
+      <RouteMorphLoading label="Loading team activity" variant="embedded" />
+    </div>
+  ) : (
     <>
       <div
         className="-mb-px flex gap-1 border-b border-[color:var(--line2)] px-5"
@@ -542,7 +554,7 @@ export function TeamInvitesWorkspace({
                     : 'bg-[color:var(--s3)] text-[color:var(--t3)]',
                 )}
               >
-                {pageLoading ? '—' : count}
+                {count}
               </span>
             </button>
           );

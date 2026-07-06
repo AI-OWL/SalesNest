@@ -393,6 +393,20 @@ async def complete_password_change(user=Depends(get_current_user)):
             refreshed = db.query(Profile).filter(Profile.id == user_id).first()
             if refreshed is not None:
                 profile_data_after = _profile_to_dict_inside_session(refreshed)
+                try:
+                    from app.bootstrap_paths import ensure_hatch_importable
+
+                    ensure_hatch_importable()
+                    from hatch.notifications.admin_inbox import notify_admin_password_changed
+
+                    notify_admin_password_changed(db, profile=refreshed)
+                    db.commit()
+                except Exception as notify_err:
+                    logger.debug(
+                        "[Auth] password-change notify failed (non-fatal) for %s: %s",
+                        user_id,
+                        notify_err,
+                    )
     except HTTPException:
         raise
     except Exception as e:

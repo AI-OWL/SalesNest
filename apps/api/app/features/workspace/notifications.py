@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -44,6 +44,9 @@ def _missing_tools_text(missing: List[str]) -> str:
 REP_CONNECT_REMINDER_TITLE = "Connect your workspace tools"
 REP_CONNECT_REMINDER_ACTION_URL = "/settings/integrations"
 REP_CONNECT_REMINDER_ACTION_LABEL = "Open Connected apps"
+
+
+REP_CONNECT_REMINDER_MIN_DAYS = 7
 
 
 def build_rep_workspace_connect_draft(
@@ -109,7 +112,7 @@ def notify_admins_rep_workspace_gap(
                 "title": f"{rep_name} has not connected team workspace tools",
                 "body": (
                     f"Missing: {tools_txt}. "
-                    f"Your team uses these tools for coaching context — ask them to connect in Connected apps."
+                    f"Your team uses these tools for coaching context. Ask them to connect in Connected apps."
                 )[:1200],
                 "created_at": now.isoformat(),
                 "action_url": "/team?tab=connections",
@@ -163,6 +166,21 @@ def notify_rep_workspace_connect(
     if not missing:
         return False
 
+    od = rep_profile.onboarding_data if isinstance(rep_profile.onboarding_data, dict) else {}
+    inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+    last_sent_raw = inbox.get("workspace_connect_last_sent")
+    if last_sent_raw:
+        try:
+            last_sent = datetime.fromisoformat(str(last_sent_raw).replace("Z", "+00:00"))
+            if last_sent.tzinfo is None:
+                last_sent = last_sent.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) - last_sent < timedelta(
+                days=WORKSPACE_CONNECT_REMINDER_MIN_DAYS
+            ):
+                return False
+        except (ValueError, TypeError):
+            pass
+
     draft = build_rep_workspace_connect_draft(admin_name=admin_name, missing_providers=missing)
     final_title = (title or draft["title"]).strip()[:200] or draft["title"]
     final_body = (body or draft["body"]).strip()[:1200] or draft["body"]
@@ -184,6 +202,8 @@ def notify_rep_workspace_connect(
             },
         },
     )
+    inbox = {**inbox, "workspace_connect_last_sent": now.isoformat()}
+    profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
     db.commit()
     logger.info("Notified rep=%s to connect workspace tools missing=%s", rep_profile.id, missing)
     return True

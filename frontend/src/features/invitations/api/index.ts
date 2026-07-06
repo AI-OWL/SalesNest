@@ -77,6 +77,13 @@ export interface AcceptInvitationResponse {
   message: string;
 }
 
+export interface PendingInviteForMeResponse {
+  has_pending: boolean;
+  invite_token?: string | null;
+  organization_name?: string | null;
+  email?: string | null;
+}
+
 export interface PaywallCheckResponse {
   requires_payment: boolean;
   current_plan: string;
@@ -146,10 +153,14 @@ export async function acceptInvitation(token: string) {
   );
 }
 
+export async function fetchPendingInviteForMe() {
+  return api.get<PendingInviteForMeResponse>('/api/invitations/pending-for-me');
+}
+
 export async function validateToken(token: string) {
   return api.get<ValidateTokenResponse>(
-    `/api/invitations/validate/${token}`,
-    { skipAuth: true }
+    `/api/invitations/validate/${encodeURIComponent(token)}`,
+    { skipAuth: true, timeoutMs: 12_000 },
   );
 }
 

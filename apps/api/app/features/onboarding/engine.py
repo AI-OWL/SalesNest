@@ -59,6 +59,16 @@ class OnboardingEngine:
             if profile.onboarding_completed:
                 raise ValueError("Onboarding already completed")
 
+            from app.features.auth.role_model import normalize_role
+
+            if normalize_role(profile.role) == "salesrep":
+                return {
+                    "success": True,
+                    "path": profile.onboarding_path or path,
+                    "account_type": profile.account_type or "team",
+                    "skipped": True,
+                }
+
             account_type = "individual" if path == "individual" else "team"
             if path == "organization":
                 account_type = "organization"

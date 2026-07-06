@@ -53,3 +53,26 @@ export async function proxyBackendAuthRequest(
 
 /** @deprecated Use {@link proxyBackendAuthRequest} — kept for notification route imports. */
 export const proxyNotificationRequest = proxyBackendAuthRequest
+
+/** Forward a public (no auth) GET to the Python API — e.g. invite token validation. */
+export async function proxyBackendPublicRequest(
+  req: NextRequest,
+  path: string,
+): Promise<NextResponse> {
+  const method = req.method.toUpperCase()
+  const base = backendBase()
+  const u = new URL(req.url)
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  const pathBase = normalizedPath.split('?')[0]?.split('#')[0] ?? normalizedPath
+  const target = `${base}${pathBase}${u.search}`
+
+  const r = await fetch(target, {
+    method,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
+  })
+
+  const text = await r.text()
+  const ct = r.headers.get('content-type') || 'application/json'
+  return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+}

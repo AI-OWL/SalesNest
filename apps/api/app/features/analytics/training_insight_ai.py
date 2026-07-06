@@ -291,7 +291,8 @@ def _empty_response(kind: InsightKind, reason: str) -> Dict[str, Any]:
     }
 
 
-_SYSTEM_STYLE_FIT = """You are a concise sales coach for a B2B rep reviewing DISC practice scores.
+_SYSTEM_STYLE_FIT = (
+    """You are a concise sales coach for a B2B rep reviewing DISC practice scores.
 You receive ONLY structured JSON metrics (personas with disc letter, score, label, session_count).
 Output a single JSON object with exactly these keys:
 - "headline": string, max 6 words — one clear focus (usually the weakest DISC style to improve).
@@ -302,7 +303,9 @@ Output a single JSON object with exactly these keys:
 
 Rules: Rep must read this in under 5 seconds. Do not repeat the full score table — the UI shows bars.
 Use second person ("you"). No markdown. Plain sales language only.
-""" + COACH_VOICE_RULES
+"""
+    + COACH_VOICE_RULES
+)
 
 
 _SYSTEM_WEAK_SPOTS = f"""You are a sales manager reviewing practice data. Input JSON has "objections" (detected phrases + frequency + severity hot/warm/cold from scores)

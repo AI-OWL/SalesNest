@@ -649,9 +649,7 @@ async def analytics_skill_radar(
     until = _window_until_exclusive(window)
 
     with get_db_session() as db:
-        current_row = _query_skill_score_avgs(
-            db, uid, since=window.start_dt, until=until
-        )
+        current_row = _query_skill_score_avgs(db, uid, since=window.start_dt, until=until)
         prev_row = _query_skill_score_avgs(
             db, uid, since=window.prior_start_dt, until=window.start_dt
         )
@@ -753,9 +751,7 @@ def _aggregate_call_profile(
     voice: Optional[Dict[str, Any]] = None
     if sessions_with_audio > 0:
         avg_scores = {
-            key: int(round(sum(vals) / len(vals)))
-            for key, vals in score_samples.items()
-            if vals
+            key: int(round(sum(vals) / len(vals))) for key, vals in score_samples.items() if vals
         }
         voice = {
             "sessions_with_audio": sessions_with_audio,

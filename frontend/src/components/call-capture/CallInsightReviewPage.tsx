@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { CheckCircle2, Loader2, Send } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
@@ -13,7 +14,6 @@ import {
 import { finalizeCallFromRecall } from '@/features/call-capture/api'
 import { CallCoachingReportBody } from '@/features/call-capture/components/CallCoachingReportBody'
 import { filterActionableCallInsights, sortCallInsightsNewestFirst } from '@/features/call-capture/sessionUtils'
-import { sessionHeaderMeta } from '@/features/call-capture/adminPostCallReviewData'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
@@ -27,6 +27,7 @@ function sessionStateLabel(state: UnifiedSession['state']) {
 }
 
 export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
+  const router = useRouter()
   const { getToken, role } = useAuthStore()
   const isAdmin = role === 'admin'
   const [session, setSession] = useState<UnifiedSession | null>(null)
@@ -108,11 +109,18 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
     }
   }, [loading, session, fetchTranscript, isAdmin])
 
-  const adminDescription = useMemo(() => {
-    if (!session || !isAdmin) return null
-    const meta = sessionHeaderMeta(session)
-    return [meta.company, meta.dealType, meta.when, meta.duration].filter(Boolean).join(' · ')
-  }, [session, isAdmin])
+  const pageHeaderTitle = isAdmin ? 'Call review' : 'Post-call review'
+  const pageHeaderDescription = isAdmin
+    ? 'Review rep performance, transcript, and trends for your next 1:1.'
+    : 'Review your performance, transcript, and trends from this call.'
+
+  const handlePageBack = useCallback(() => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back()
+      return
+    }
+    router.push('/home/call-insights')
+  }, [router])
 
   const handleRelease = async () => {
     const token = await getToken()
@@ -151,7 +159,8 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
           title="Call not found"
           description="This session may have been removed or you may not have access."
           backHref="/home/call-insights"
-          backLabel="Back to call coaching"
+          backLabel="Back"
+          onBack={handlePageBack}
         />
         <div className="mx-auto w-full max-w-[1400px] px-7 pb-12 pt-2">
           <TeamPageEmptyPanel
@@ -170,18 +179,11 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
         className="border-b border-[color:var(--line)] bg-transparent"
         relaxedTitleSpacing
         overline={CALL_CAPTURE_REVIEW.pageOverline}
-        title={
-          isAdmin
-            ? session.sales_rep_name || 'Manager review'
-            : 'Post-call review'
-        }
-        description={
-          isAdmin
-            ? adminDescription || 'Review rep performance and prepare for your next 1:1.'
-            : 'Review your performance, transcript, and trends from this call.'
-        }
+        title={pageHeaderTitle}
+        description={pageHeaderDescription}
         backHref="/home/call-insights"
-        backLabel="Back to call coaching"
+        backLabel="Back"
+        onBack={handlePageBack}
         actions={
           isAdmin ? undefined : (
             <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold capitalize text-[color:var(--t2)]">

@@ -159,6 +159,10 @@ export async function authFetch<T = unknown>(
     if (typeof window !== 'undefined' && path.startsWith('/api/hatch/learn')) {
       return `${window.location.origin}${path}`
     }
+    /** Public invite validation — same-origin proxy avoids cross-origin latency on cold invite links. */
+    if (typeof window !== 'undefined' && path.startsWith('/api/invitations/validate/')) {
+      return `${window.location.origin}${path}`
+    }
     return `${API_URL}${path}`
   }
 

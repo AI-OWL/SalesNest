@@ -439,6 +439,22 @@ class HatchCourseService:
                     )
                     db.add(enrollment)
                     enrolled_count += 1
+                    try:
+                        from hatch.notifications.rep_inbox import notify_rep_course_enrolled
+
+                        notify_rep_course_enrolled(
+                            db,
+                            rep_profile=user,
+                            course_id=str(course.id),
+                            course_name=course.title or "Course",
+                            action_url="/library",
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Failed publish auto-enroll notification user=%s course=%s",
+                            user.id,
+                            course.id,
+                        )
 
             for module in course.modules:
                 if getattr(module, "archetype", None) == "arena":

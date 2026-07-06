@@ -5,7 +5,10 @@ import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
 import { resolveIncompleteOnboardingEntryHref } from "@/lib/resolvePostAuthOnboardingHref";
-import { profileMustChangePassword, requiredPasswordChangeHref } from "@/lib/auth/mustChangePassword";
+import {
+  userMustChangePassword,
+  requiredPasswordChangeHref,
+} from "@/lib/auth/mustChangePassword";
 import {
   dnaReviewGateAllowedPath,
   profileNeedsDnaReview,
@@ -82,9 +85,8 @@ export function ProtectedRoute({
 
   useEffect(() => {
     if (authState !== "authenticated") return;
-    if (profile === null) return;
 
-    if (profileMustChangePassword(profile)) {
+    if (userMustChangePassword(profile, user)) {
       const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
       if (!currentPath.startsWith("/auth/required-password-change")) {
         const redirect = role === "salesrep" ? "/home" : (pathname ?? undefined);
@@ -92,6 +94,8 @@ export function ProtectedRoute({
       }
       return;
     }
+
+    if (profile === null) return;
 
     if (role !== "salesrep" && profileNeedsDnaReview(profile)) {
       const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
@@ -151,6 +155,14 @@ export function ProtectedRoute({
   }
 
   const currentPath = pathname ?? "";
+  const passwordChangeBlocking =
+    userMustChangePassword(profile, user) &&
+    !currentPath.startsWith("/auth/required-password-change");
+
+  if (passwordChangeBlocking) {
+    return <RouteMorphLoading label="Set your password to continue" />;
+  }
+
   const dnaReviewBlocking =
     role !== "salesrep" &&
     profile &&

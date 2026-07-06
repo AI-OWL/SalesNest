@@ -961,6 +961,27 @@ class HatchLearningService:
             db.flush()
 
             try:
+                from hatch.notifications.rep_inbox import notify_rep_module_completed
+
+                from app.models.profiles import Profile
+
+                rep = db.query(Profile).filter(Profile.id == user_id).first()
+                if rep:
+                    notify_rep_module_completed(
+                        db,
+                        rep_profile=rep,
+                        module_title=module.title or "Module",
+                        module_id=str(module_id),
+                        next_module_title=(next_module.title if next_module else None),
+                        next_module_id=(str(next_module.id) if next_module else None),
+                    )
+                    from hatch.notifications.rep_inbox import maybe_notify_leaderboard_rank_change
+
+                    maybe_notify_leaderboard_rank_change(db, rep_profile=rep)
+            except Exception as e:
+                logger.warning("Rep module completion notification failed: %s", e)
+
+            try:
                 from hatch.notifications.admin_module_complete import (
                     notify_admins_module_completed,
                     performance_from_assessment,

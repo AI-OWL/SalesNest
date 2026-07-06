@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { shouldSkipProductOnboarding } from '@/lib/repWorkspaceIntegrationsOnboarding';
 import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
@@ -41,8 +42,8 @@ function OnboardingPageContent() {
   useEffect(() => {
     if (!initialized) return;
 
-    if (!isTestFlow && user && !user.is_anonymous && role === 'salesrep') {
-      router.replace(defaultAppHomeForRole(role));
+    if (!isTestFlow && user && !user.is_anonymous && shouldSkipProductOnboarding(profile, role)) {
+      router.replace(defaultAppHomeForRole('salesrep'));
       return;
     }
 

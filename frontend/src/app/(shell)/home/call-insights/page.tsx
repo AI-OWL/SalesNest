@@ -2,8 +2,6 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
-import { AppShell } from '@/components/layout'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent'
@@ -91,12 +89,8 @@ function CallCoachingPageInner() {
 
 export default function CallInsightsPage() {
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={<RouteMorphLoading label="Loading call coaching" variant="embedded" />}>
-          <CallCoachingPageInner />
-        </Suspense>
-      </AppShell>
-    </ProtectedRoute>
+    <Suspense fallback={<RouteMorphLoading label="Loading call coaching" variant="embedded" />}>
+      <CallCoachingPageInner />
+    </Suspense>
   )
 }

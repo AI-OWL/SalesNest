@@ -5,12 +5,6 @@ import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
 import { resolveIncompleteOnboardingEntryHref } from "@/lib/resolvePostAuthOnboardingHref";
-import {
-  repNeedsWorkspaceIntegrationsOnboarding,
-  repOnboardingAllowedPath,
-  REP_WORKSPACE_INTEGRATIONS_PATH,
-  shouldSkipAdminTeamOnboarding,
-} from "@/lib/repWorkspaceIntegrationsOnboarding";
 import { profileMustChangePassword, requiredPasswordChangeHref } from "@/lib/auth/mustChangePassword";
 import {
   dnaReviewGateAllowedPath,
@@ -19,6 +13,7 @@ import {
 } from "@/lib/auth/dnaReviewPending";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 import { formatAuthErrorForUser } from "@/lib/auth/formatAuthErrorForUser";
+import { useAppTopLoader } from "@/hooks/useAppTopLoader";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -92,7 +87,8 @@ export function ProtectedRoute({
     if (profileMustChangePassword(profile)) {
       const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
       if (!currentPath.startsWith("/auth/required-password-change")) {
-        router.replace(requiredPasswordChangeHref(pathname ?? undefined));
+        const redirect = role === "salesrep" ? "/home" : (pathname ?? undefined);
+        router.replace(requiredPasswordChangeHref(redirect));
       }
       return;
     }
@@ -107,15 +103,7 @@ export function ProtectedRoute({
       return;
     }
 
-    if (shouldSkipAdminTeamOnboarding(profile, role)) {
-      if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
-        const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
-        if (!repOnboardingAllowedPath(currentPath)) {
-          router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
-        }
-      }
-      return;
-    }
+    if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
     if (checkingOnboarding) return;
     const userId = user?.id ?? null;
@@ -136,30 +124,14 @@ export function ProtectedRoute({
         cancelled = true;
       };
     }
-    router.replace(resolveIncompleteOnboardingEntryHref(profile, user, role));
+    router.replace(resolveIncompleteOnboardingEntryHref(profile, user));
   }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname]);
 
-  useEffect(() => {
-    const effectiveRole = (profile?.role ?? role) as string | undefined;
-    if (
-      authState === "authenticated" &&
-      profile &&
-      !profileMustChangePassword(profile) &&
-      profile.onboarding_completed &&
-      profile.hatch_required &&
-      effectiveRole === "salesrep"
-    ) {
-      if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
-        return;
-      }
-      const currentPath = pathname ?? window.location.pathname;
-      if (!currentPath.startsWith("/hatch/learn")) {
-        router.replace("/hatch/learn");
-      }
-    }
-  }, [authState, profile, router, pathname, role]);
-
   const waitingForProfile = authState === "authenticated" && profile === null;
+  const sessionLoading =
+    authState === "loading" || waitingForProfile || checkingOnboarding;
+
+  useAppTopLoader(sessionLoading);
 
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
@@ -169,7 +141,7 @@ export function ProtectedRoute({
     return () => window.clearTimeout(id);
   }, [authState, waitingForProfile, checkingOnboarding, hideLoginSplash]);
 
-  if (authState === "loading" || waitingForProfile || checkingOnboarding) {
+  if (sessionLoading) {
     if (loadingFallback) return <>{loadingFallback}</>;
     return <RouteMorphLoading label="Verifying your session" />;
   }

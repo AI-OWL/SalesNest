@@ -53,8 +53,8 @@ const SALESREP_STEPS: AppTourStep[] = [
     id: 'chrome',
     target: 'global-chrome',
     title: 'Quick access',
-    body: 'On most pages, these floating controls jump to notifications and settings without opening the sidebar.',
-    placement: 'left',
+    body: 'Notifications, theme, settings, and sign-out sit right under your streak — always one click away.',
+    placement: 'right',
   },
   {
     id: 'finish',
@@ -138,8 +138,8 @@ const ADMIN_STEPS: AppTourStep[] = [
     id: 'chrome',
     target: 'global-chrome',
     title: 'Quick access',
-    body: 'Jump to notifications or settings from any page without leaving your current screen.',
-    placement: 'left',
+    body: 'Notifications, theme, settings, and sign-out live at the bottom of the sidebar — always one click away.',
+    placement: 'right',
   },
   {
     id: 'finish',

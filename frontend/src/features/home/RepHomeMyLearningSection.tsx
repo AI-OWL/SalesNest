@@ -259,7 +259,6 @@ export function RepHomeMyLearningSection({
   if (!hasAssignedTraining) {
     const scenarios = scenariosQuery.data?.scenarios ?? [];
     const hasDna = scenariosQuery.data?.has_company_dna ?? false;
-    const teamLine = profileTeamLabel ?? 'your team';
 
     return (
       <div className="space-y-8">
@@ -271,9 +270,8 @@ export function RepHomeMyLearningSection({
               No courses assigned yet
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-[color:var(--t2)]">
-              When your admin enrolls you in a program, your modules and progress from the server will show here, with
-              the module you opened most recently first. Until then, open the Training Hub for voice practice scenarios
-              {hasDna ? ` aligned with your organization’s Company DNA (${teamLine}).` : '.'}
+              Waiting for your admin to add you? No worries! Your lessons will show up here soon. In the meantime, go
+              push some buttons and practice in the Training Hub.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link

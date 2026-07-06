@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
 import { TrainingResultsRouteLoading } from '@/features/training/components/TrainingResultsRouteLoading';
+import { PracticePersonaCard } from '@/features/training/components/PracticePersonaCard';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
@@ -20,14 +19,10 @@ import {
   TrendingUp,
   Compass,
   MessageCircle,
-  Heart,
-  Crosshair,
-  ShieldAlert,
 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import { normalizeBig5To100 } from '@/lib/big5Display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
@@ -185,53 +180,6 @@ function coachingByTranscriptIndex(
   return out;
 }
 
-/** Heuristic “playbook” from persona fields — no extra API; frames how to win this buyer. */
-function deriveBuyerPlaybook(p: PersonaData): {
-  rapport: string[];
-  targets: string[];
-  watchouts: string[];
-} {
-  const d = (p.disc_type || '').toUpperCase().slice(0, 1);
-  const rapport: string[] = [];
-  const targets: string[] = [];
-  const watchouts: string[] = [];
-
-  if (d === 'D') {
-    rapport.push('Lead with outcomes and time saved; keep momentum high.');
-    targets.push('Earn trust by showing you respect their time and control.');
-    watchouts.push('Avoid long stories before you’ve stated why the call matters.');
-  } else if (d === 'I') {
-    rapport.push('Warmth and energy land well — use their name and celebrate small wins.');
-    targets.push('Paint a vivid picture of life after the outcome they want.');
-    watchouts.push('Don’t bury enthusiasm in jargon — keep language human.');
-  } else if (d === 'S') {
-    rapport.push('Steady pacing and reassurance; confirm understanding often.');
-    targets.push('Reduce perceived risk — step-by-step plans and clear next actions.');
-    watchouts.push('Avoid sudden pivots or pressure; give them space to commit.');
-  } else if (d === 'C') {
-    rapport.push('Precision and proof points — cite specifics, timelines, and criteria.');
-    targets.push('Show you’ve done the homework; accuracy beats charisma.');
-    watchouts.push('Avoid vague claims; unclear data erodes credibility fast.');
-  } else {
-    rapport.push('Mirror their communication style and confirm intent before pitching.');
-  }
-
-  if (p.tone) {
-    rapport.push(`Style cue: ${p.tone}`);
-  }
-  if (p.persona_cluster) {
-    targets.push(`Cluster focus: ${p.persona_cluster} — align examples with that archetype.`);
-  }
-  if (p.objection_patterns?.length) {
-    p.objection_patterns.slice(0, 5).forEach((o) => watchouts.push(`Watch for: ${o}`));
-  }
-  if (p.dominant_emotion) {
-    rapport.push(`Dominant emotional tone in sim: ${p.dominant_emotion} — acknowledge it early.`);
-  }
-
-  return { rapport, targets, watchouts };
-}
-
 function TranscriptAICoachBlock({ row }: { row: UserTurnCoaching }) {
   const wrong = row.what_was_wrong?.trim();
   const better = row.better_approach?.trim() || row.coaching?.trim();
@@ -324,7 +272,6 @@ function AISessionDebriefSection({
   tier,
   scoreData,
   customerName,
-  practiceLabel,
   userTurns,
   aiTurns,
   onPracticeWithBot,
@@ -334,7 +281,6 @@ function AISessionDebriefSection({
   tier: { label: string; color: string };
   scoreData: ScoreData;
   customerName: string;
-  practiceLabel: string;
   userTurns: number;
   aiTurns: number;
   onPracticeWithBot?: () => void;
@@ -352,41 +298,23 @@ function AISessionDebriefSection({
     userTurns,
     aiTurns,
   );
-  const memoryThree = [
-    scoreData.strengths[0],
-    scoreData.improvements[0],
-    scoreData.next_steps[0],
-  ].filter((x): x is string => Boolean(x && x.trim()));
 
   return (
-    <section
-      className="overflow-hidden rounded-2xl border shadow-lg border-[color:var(--line2)]"
-      style={{
-        background: 'var(--s1)',
-      }}
-    >
-      <div className="border-b px-5 py-4 sm:px-8 sm:py-5 border-[color:var(--line2)] bg-[color:var(--s2)]">
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[color:var(--blue)]/12 ring-1 ring-[color:var(--bb)]">
-            <Brain className="h-6 w-6 text-[color:var(--blue)]" aria-hidden />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--blue)]">Hatch session debrief</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
-            Hatch Debrief
-            </h2>
-          </div>
+    <section className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
+      <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Brain className="h-5 w-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
+          <h2 className="text-[17px] font-semibold text-[color:var(--t1)]">Debrief</h2>
         </div>
       </div>
-      <div className="space-y-6 p-4 sm:p-8 sm:pt-6">
-        <div className="rounded-xl border p-4 sm:p-5 border-[color:var(--line2)] bg-[color:var(--s2)]">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t2)]">The headline</h3>
-          <ul className="mt-3 space-y-3 text-sm leading-relaxed text-[color:var(--t2)]">
-            {paragraphs.map((p, i) => {
+      <div className="space-y-5 p-4 sm:p-6">
+        {paragraphs.length > 0 ? (
+          <ul className="space-y-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+            {paragraphs.slice(0, 3).map((p, i) => {
               const parts = p.split(/\*\*(.+?)\*\*/g);
               return (
-                <li key={i} className="flex gap-3">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
+                <li key={i} className="flex gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
                   <span>
                     {parts.map((part, j) =>
                       j % 2 === 1 ? (
@@ -402,7 +330,7 @@ function AISessionDebriefSection({
               );
             })}
           </ul>
-        </div>
+        ) : null}
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
@@ -437,16 +365,13 @@ function AISessionDebriefSection({
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 sm:p-5">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300/90">
-              <Sparkles className="h-4 w-4" aria-hidden />
-              How you showed up (strengths)
+          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+              Strengths
             </h3>
-            <p className="mt-2 text-sm text-[color:var(--t2)]">
-              Signals the model picked up as authentically strong — lean into these in real calls.
-            </p>
             {scoreData.strengths.length ? (
-              <ul className="mt-3 space-y-2 text-sm text-[color:var(--t1)]">
+              <ul className="mt-3 space-y-2 text-[14px] text-[color:var(--t1)]">
                 {scoreData.strengths.map((s, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="text-emerald-400">✓</span>
@@ -455,80 +380,45 @@ function AISessionDebriefSection({
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-sm text-[color:var(--t2)]">No strengths listed yet — try re-running analysis.</p>
+              <p className="mt-3 text-[13px] text-[color:var(--t2)]">No strengths listed yet.</p>
             )}
           </div>
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 sm:p-5">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-200/90">
-              <Target className="h-4 w-4" aria-hidden />
-              Patterns to evolve
+          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4">
+            <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+              <TrendingUp className="h-3.5 w-3.5 text-amber-400" aria-hidden />
+              Grow next
             </h3>
-            <p className="mt-2 text-sm text-[color:var(--t2)]">
-              Targeted levers for your next live bot session — not pen-and-paper homework.
-            </p>
             {scoreData.improvements.length ? (
-              <ul className="mt-3 space-y-2 text-sm text-[color:var(--t1)]">
+              <ul className="mt-3 space-y-2 text-[14px] text-[color:var(--t1)]">
                 {scoreData.improvements.map((s, i) => (
                   <li key={i} className="flex gap-2">
-                    <span className="text-amber-300">→</span>
+                    <span className="text-amber-400">→</span>
                     <span>{s}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-sm text-[color:var(--t2)]">No improvement notes yet.</p>
+              <p className="mt-3 text-[13px] text-[color:var(--t2)]">No growth areas listed yet.</p>
             )}
           </div>
         </div>
 
-        {(scoreData.next_steps.length > 0 || scoreData.improvements.length > 0) && (
-          <div className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/6 p-4 sm:p-5">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--blue)]">
-              Practice with the bot next
-            </h3>
-            <p className="mt-2 text-sm text-[color:var(--t2)]">
-              Take the areas above into another live session — the bot scores each call so you can iterate quickly.
-            </p>
-            {scoreData.next_steps.length > 0 ? (
-              <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[color:var(--t1)]">
-                {scoreData.next_steps.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ol>
-            ) : null}
-            {onPracticeWithBot ? (
-              <Button
-                type="button"
-                onClick={onPracticeWithBot}
-                className="mt-4 rounded-lg bg-[color:var(--blue)] font-bold text-white shadow-sm hover:bg-[color:var(--blue-h)]"
-              >
-                Practice with the bot
-              </Button>
-            ) : null}
-          </div>
-        )}
-
-        <div className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/6 p-4 sm:p-5">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--blue)]">Your practice context</h3>
-          <p className="mt-2 text-sm leading-relaxed text-[color:var(--t2)]">
-            You practiced with <strong className="text-[color:var(--t1)]">{customerName}</strong> in{' '}
-            <strong className="text-[color:var(--t1)]">{practiceLabel}</strong>. Use the scores above as a mirror for{' '}
-            <em>this scenario</em> — habits may shift when the buyer or industry changes.
-          </p>
-        </div>
-
-        {memoryThree.length > 0 && (
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 sm:p-5">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--blue)]">
-              If you remember only three things
-            </h3>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[color:var(--t1)]">
-              {memoryThree.map((m, i) => (
-                <li key={i}>{m}</li>
+        {scoreData.next_steps.length > 0 && onPracticeWithBot ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <ol className="list-decimal space-y-1 pl-5 text-[14px] text-[color:var(--t1)]">
+              {scoreData.next_steps.slice(0, 3).map((s, i) => (
+                <li key={i}>{s}</li>
               ))}
             </ol>
+            <Button
+              type="button"
+              onClick={onPracticeWithBot}
+              className="shrink-0 rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
+            >
+              Practice again
+            </Button>
           </div>
-        )}
+        ) : null}
       </div>
     </section>
   );
@@ -842,8 +732,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     [transcript, userTurnCoaching],
   );
 
-  const buyerPlaybook = useMemo(() => (persona ? deriveBuyerPlaybook(persona) : null), [persona]);
-
   const handleDownloadTranscript = () => {
     if (!transcript.length) return;
     const txt = transcript
@@ -874,40 +762,45 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
   if (loadError || !session) {
     return (
-      <ProtectedRoute><AppShell>
-        <div className="flex h-screen items-center justify-center bg-[color:var(--bg)] px-4">
-          <div className="max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-8 text-center shadow-lg">
-            <h2 className="mb-4 text-2xl font-bold tracking-tight text-[color:var(--t1)]">Error loading results</h2>
-            <p className="mb-6 text-[color:var(--t2)]">{loadError || 'Session not found'}</p>
-            <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              {safeReturnTo && (
-                <Button
-                  onClick={() => router.push(safeReturnTo)}
-                  className="rounded-lg bg-[color:var(--blue)] font-bold text-white hover:bg-[color:var(--blue-h)]"
-                >
-                  Back to module
-                </Button>
-              )}
+      <div className="sn-dashboard-readable flex min-h-0 flex-1 items-center justify-center bg-[color:var(--bg)] px-10 py-20">
+        <div className="max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-8 text-center">
+          <h2 className="mb-3 text-xl font-semibold text-[color:var(--t1)]">Couldn&apos;t load results</h2>
+          <p className="mb-6 text-[14px] text-[color:var(--t2)]">{loadError || 'Session not found'}</p>
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            {safeReturnTo ? (
               <Button
-                onClick={() => router.push('/training')}
-                className="rounded-lg bg-[color:var(--blue)] font-bold text-white hover:bg-[color:var(--blue-h)]"
+                onClick={() => router.push(safeReturnTo)}
+                className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
-                Back to Training
+                Back to module
               </Button>
-            </div>
+            ) : null}
+            <Button
+              onClick={() => router.push('/training')}
+              className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
+            >
+              Back to Training
+            </Button>
           </div>
         </div>
-      </AppShell></ProtectedRoute>
+      </div>
     );
   }
 
   const scores = scoreData?.scores;
   const overall = Math.round(scores?.overall ?? 0);
   const tier = scoreTier(overall);
+  const personaMeta = [
+    persona?.industry,
+    persona?.disc_type ? `DISC ${persona.disc_type}` : null,
+    persona?.personality_type_16,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <ProtectedRoute><AppShell>
-      <div className="sn-dashboard-readable mx-auto w-full max-w-[1400px] space-y-6 bg-[color:var(--bg)] px-6 pb-10 pt-6 text-[color:var(--t1)] lg:px-10">
+    <div className="sn-dashboard-readable min-h-0 flex-1 bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
+      <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 px-10 pb-20 pt-7">
 
         {/* ── Header ── */}
         <div className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6 sm:flex-row sm:items-start sm:justify-between">
@@ -924,16 +817,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[color:var(--t1)]">
               Your practice analysis
             </h1>
-            <p className="mt-2 max-w-[56ch] text-[13px] leading-snug text-[color:var(--t2)]">
-              Session with <span className="font-semibold text-[color:var(--t1)]">{customerName}</span> at {companyName}
-              {persona?.personality_type_16 && (
-                <span
-                  className="ml-2 inline-flex items-center rounded-full border border-[color:var(--bb)] bg-[color:var(--blue)]/10 px-2 py-0.5 text-[11px] font-semibold text-[color:var(--blue)]"
-                >
-                  {persona.personality_type_16}
-                </span>
-              )}
-            </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {transcript.length > 0 && (
@@ -972,6 +855,14 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           </div>
         </div>
 
+        <PracticePersonaCard
+          variant="summary"
+          name={customerName}
+          subtitle={companyName !== 'Company' ? companyName : undefined}
+          meta={personaMeta || undefined}
+          scenarioTitle={scenarioTitle}
+        />
+
         {/* ── Generating banner ── */}
         {isGenerating && (
           <div className="flex items-center gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3 text-[color:var(--t1)]">
@@ -1005,7 +896,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             tier={tier}
             scoreData={scoreData}
             customerName={customerName}
-            practiceLabel={companyName}
             userTurns={userTurns}
             aiTurns={aiTurns}
             onPracticeWithBot={() => {
@@ -1016,183 +906,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               }
             }}
           />
-        )}
-
-        {/* ══════════════════════════════════════════
-            PERSONA PROFILE (if available)
-        ══════════════════════════════════════════ */}
-        {persona && (
-          <div
-            className="rounded-2xl border p-6 shadow-sm border-[color:var(--line2)] bg-[color:var(--s1)]"
-          >
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t2)]">
-                  Buyer you practiced with
-                </h3>
-                <p className="mt-1 text-lg font-bold text-[color:var(--t1)]">{persona.name}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {persona.industry ? (
-                    <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--t1)]">
-                      {persona.industry}
-                    </span>
-                  ) : null}
-                  {persona.persona_cluster ? (
-                    <span className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                      style={{ borderColor: 'color-mix(in oklab, var(--blue) 30%, transparent)', background: 'color-mix(in oklab, var(--blue) 10%, var(--s1))', color: 'var(--blue)' }}>
-                      {persona.persona_cluster}
-                    </span>
-                  ) : null}
-                  {persona.personality_type_16 ? (
-                    <span
-                      className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                      style={{
-                        background: 'color-mix(in oklab, var(--blue) 10%, var(--s1))',
-                        color: 'var(--blue)',
-                        border: '1px solid color-mix(in oklab, var(--blue) 30%, transparent)',
-                      }}
-                    >
-                      {persona.personality_type_16}
-                    </span>
-                  ) : null}
-                  {persona.age_range || persona.gender ? (
-                    <span className="rounded-full border border-[color:var(--line2)] px-2.5 py-0.5 text-[11px] text-[color:var(--t2)]">
-                      {[persona.gender, persona.age_range].filter(Boolean).join(' · ')}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              {persona.disc_type ? (
-                <div
-                  className="rounded-xl border px-4 py-3 text-center border-[color:var(--line2)] bg-[color:var(--s2)]"
-                  style={{ minWidth: 88 }}
-                >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--t2)]">DISC</p>
-                  <p className="text-3xl font-black tabular-nums text-[color:var(--t1)]">{persona.disc_type}</p>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              {/* OCEAN */}
-              <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--t2)]">OCEAN profile</p>
-                {persona.big5_traits && Object.keys(persona.big5_traits).length > 0 ? (
-                  Object.entries(persona.big5_traits).map(([k, v]) => {
-                    const score100 = normalizeBig5To100(v as number);
-                    const colors: Record<string, string> = {
-                      openness: '#3B82F6',
-                      conscientiousness: '#8B5CF6',
-                      extraversion: '#F59E0B',
-                      agreeableness: '#22C55E',
-                      neuroticism: '#E53935',
-                    };
-                    const col = colors[k] || '#E53935';
-                    return (
-                      <div key={k}>
-                        <div className="mb-1 flex justify-between">
-                          <span className="text-xs font-semibold capitalize text-[color:var(--t2)]">{k}</span>
-                          <span className="text-xs font-bold tabular-nums" style={{ color: col }}>
-                            {score100}/100
-                          </span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--line2)]">
-                          <div className="h-full rounded-full" style={{ width: `${score100}%`, background: col }} />
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="text-sm leading-relaxed text-[color:var(--t2)]">
-                    Big Five (OCEAN) scores are shown when this persona was generated with trait data. You can still use
-                    DISC, tone, and scenario background below to calibrate your approach.
-                  </p>
-                )}
-              </div>
-
-              {/* Core profile */}
-              <div className="space-y-4 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--t2)]">How they show up</p>
-                {persona.tone ? (
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">Communication style</p>
-                    <p className="mt-1 text-sm leading-relaxed text-[color:var(--t1)]">{persona.tone}</p>
-                  </div>
-                ) : null}
-                {persona.background ? (
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">Background</p>
-                    <p className="mt-1 text-sm leading-relaxed text-[color:var(--t2)]">{persona.background}</p>
-                  </div>
-                ) : null}
-                {persona.objection_patterns && persona.objection_patterns.length > 0 ? (
-                  <div>
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
-                      <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
-                      Likely pushback
-                    </p>
-                    <ul className="list-inside list-disc space-y-1 text-sm text-[color:var(--t2)]">
-                      {persona.objection_patterns.slice(0, 8).map((o, i) => (
-                        <li key={i}>{o}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Derived playbook */}
-              {buyerPlaybook ? (
-                <div className="space-y-4 rounded-xl border p-4"
-                  style={{ borderColor: 'color-mix(in oklab, var(--blue) 25%, transparent)', background: 'color-mix(in oklab, var(--blue) 6%, var(--s2))' }}>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--blue)]">
-                    Engagement playbook
-                  </p>
-                  <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
-                    Coach-style cues derived from this buyer&apos;s profile (DISC, tone, objections) — use them to steer
-                    rapport and momentum on the next run.
-                  </p>
-                  <div>
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
-                      <Heart className="h-3.5 w-3.5 text-[color:var(--blue)]" />
-                      Build rapport
-                    </p>
-                    <ul className="space-y-1.5 text-sm text-[color:var(--t1)]">
-                      {buyerPlaybook.rapport.map((line, i) => (
-                        <li key={i} className="flex gap-2">
-                          <span className="text-violet-400">→</span>
-                          <span>{line}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
-                      <Crosshair className="h-3.5 w-3.5 text-[color:var(--blue)]" />
-                      Practice targets
-                    </p>
-                    <ul className="space-y-1.5 text-sm text-[color:var(--t1)]">
-                      {buyerPlaybook.targets.map((line, i) => (
-                        <li key={i} className="flex gap-2">
-                          <span className="text-sky-400">→</span>
-                          <span>{line}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  {buyerPlaybook.watchouts.length > 0 ? (
-                    <div>
-                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">Watch-outs</p>
-                      <ul className="space-y-1 text-sm text-[color:var(--t2)]">
-                        {buyerPlaybook.watchouts.map((line, i) => (
-                          <li key={i}>{line}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </div>
         )}
 
         {/* ══════════════════════════════════════════
@@ -1362,7 +1075,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           )}
         </div>
       </div>
-    </AppShell></ProtectedRoute>
+    </div>
   );
 }
 

@@ -1,14 +1,10 @@
 'use client';
 
 import { useEffect, useId, useState, type CSSProperties } from 'react';
-import { Flame } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
-import { getTrainingDashboard } from '@/features/training/api';
-import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 import { cn } from '@/lib/utils';
 import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
 import {
@@ -17,7 +13,6 @@ import {
   REP_HOME_HEADER_TITLE,
   REP_HOME_PAGE_COLUMN,
   REP_HOME_PAGE_HEADER,
-  REP_HOME_STAT_CHIP,
 } from '@/features/home/repHomePageChrome';
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
@@ -611,21 +606,11 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
 
-  const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
+  const { initialize: initGam, initialized: gamInitialized } = useGamificationStore();
   useEffect(() => {
     if (authInitialized && user && session && !gamInitialized) void initGam();
   }, [authInitialized, user, session, gamInitialized, initGam]);
 
-  const { data: trainingDash } = useQuery({
-    queryKey: trainingDashboardQueryKey(user?.id),
-    queryFn: ({ signal }) => getTrainingDashboard(signal),
-    enabled: Boolean(user?.id && authInitialized),
-    staleTime: 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const summary = trainingDash?.gamification ?? storeSummary;
   const firstName = displayNameFromAuth(user, profile).split(' ')[0] || '';
 
   useEffect(() => {
@@ -633,11 +618,9 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
     setTimeGreeting(h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Welcome');
   }, []);
 
-  const streakDays = summary?.streak_current ?? 0;
-
   const header = (
-    <header className={cn(REP_HOME_PAGE_HEADER, 'sm:items-end')}>
-      <div className="min-w-0 flex-1 space-y-1.5">
+    <header className={REP_HOME_PAGE_HEADER}>
+      <div className="min-w-0 space-y-1.5">
         <p className={REP_HOME_HEADER_EYEBROW}>My learning</p>
         <h1 className={REP_HOME_HEADER_TITLE}>
           {timeGreeting}
@@ -646,23 +629,6 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
         <p className={REP_HOME_HEADER_SUBTITLE}>
           Pick up your active program below, or view all programs to browse every course you are enrolled in.
         </p>
-      </div>
-      <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-        <div className={REP_HOME_STAT_CHIP} title="Experience points">
-          <span className="text-[14px] font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
-            {(summary?.xp_total ?? 0).toLocaleString()}
-          </span>
-          <span className="text-[10px] font-medium text-[color:var(--t2)]">XP</span>
-        </div>
-        <div className={REP_HOME_STAT_CHIP} title="Current learning streak">
-          <Flame className="size-3.5 shrink-0 text-orange-400/90" strokeWidth={2} aria-hidden />
-          <span className="text-[14px] font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
-            {streakDays}
-          </span>
-          <span className="text-[10px] font-medium text-[color:var(--t2)]">
-            {streakDays === 1 ? 'day' : 'days'}
-          </span>
-        </div>
       </div>
     </header>
   );

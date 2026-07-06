@@ -1,4 +1,4 @@
-export type AnalyticsPresetDays = 1 | 7 | 30;
+export type AnalyticsPresetDays = 1 | 7 | 30 | 90;
 
 export type AnalyticsDateRange =
   | { mode: 'preset'; days: AnalyticsPresetDays }
@@ -17,6 +17,14 @@ export const ANALYTICS_PRESET_OPTIONS: { days: AnalyticsPresetDays; label: strin
   { days: 1, label: '1D' },
   { days: 7, label: '7D' },
   { days: 30, label: '30D' },
+  { days: 90, label: '90D' },
+];
+
+/** Rep performance report presets (readable labels). */
+export const REP_ANALYTICS_PRESET_OPTIONS: { days: Exclude<AnalyticsPresetDays, 1>; label: string }[] = [
+  { days: 7, label: 'Last 7 days' },
+  { days: 30, label: 'Last 30 days' },
+  { days: 90, label: 'Last 90 days' },
 ];
 
 export function analyticsRangeQueryKey(range: AnalyticsDateRange): string {
@@ -84,11 +92,45 @@ export function analyticsRangeMetricsCaption(range: AnalyticsDateRange): string 
 
 export function analyticsRangeLabel(range: AnalyticsDateRange): string {
   if (range.mode === 'preset' && range.days === 1) return 'Today';
-  const period = analyticsRangePeriodLabel(range);
   if (range.mode === 'custom') {
-    return `${formatDisplayDate(range.start)} – ${formatDisplayDate(range.end)} · ${period}`;
+    return `${formatDisplayDate(range.start)} to ${formatDisplayDate(range.end)}`;
   }
-  return `Last ${period}`;
+  const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
+  return `Last ${formatAnalyticsPeriod(count, unit)}`;
+}
+
+/** Inclusive local-day bounds for client-side session filtering. */
+export function analyticsRangeBounds(range: AnalyticsDateRange): { startMs: number; endMs: number } {
+  if (range.mode === 'custom') {
+    const start = parseIsoDate(range.start);
+    const end = parseIsoDate(range.end);
+    if (!start || !end) return analyticsRangeBounds(presetRange(30));
+    const startMs = startOfLocalDay(start.getTime());
+    const endMs = endOfLocalDay(end.getTime());
+    return startMs <= endMs ? { startMs, endMs } : { startMs: endMs, endMs: startMs };
+  }
+  const endMs = endOfLocalDay(Date.now());
+  const startMs = startOfLocalDay(Date.now() - (range.days - 1) * 86_400_000);
+  return { startMs, endMs };
+}
+
+/** Prior period of equal length, immediately before the current range. */
+export function analyticsPriorRangeBounds(range: AnalyticsDateRange): { startMs: number; endMs: number } {
+  const { startMs, endMs } = analyticsRangeBounds(range);
+  const spanMs = endMs - startMs + 1;
+  return { startMs: startMs - spanMs, endMs: startMs - 1 };
+}
+
+function startOfLocalDay(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function endOfLocalDay(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
 }
 
 export function analyticsRangeComparisonLead(range: AnalyticsDateRange): string {
@@ -146,7 +188,8 @@ function formatDisplayDate(iso: string): string {
 export function analyticsRangeFromLegacyDays(days: number): AnalyticsDateRange {
   if (days <= 1) return presetRange(1);
   if (days <= 7) return presetRange(7);
-  return presetRange(30);
+  if (days <= 30) return presetRange(30);
+  return presetRange(90);
 }
 
 /** Legacy KPI string key used by chart components. */

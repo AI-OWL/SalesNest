@@ -8,6 +8,7 @@ import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHr
 import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate';
 import { inviteLandingHref } from '@/lib/auth/inviteAuth';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 const SPLASH_MIN_MS = 700;
 
@@ -18,7 +19,10 @@ const SPLASH_MIN_MS = 700;
 export default function AuthPostLoginPage() {
   const router = useRouter();
   const showLoginSplash = useLoginSplashStore((s) => s.show);
+  const splashActive = useLoginSplashStore((s) => s.active);
   const { initialize, fetchProfile } = useAuthStore();
+
+  useAppTopLoader(splashActive);
 
   useEffect(() => {
     showLoginSplash();

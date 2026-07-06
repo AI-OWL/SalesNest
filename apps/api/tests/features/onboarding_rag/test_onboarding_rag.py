@@ -25,7 +25,9 @@ from app.features.onboarding_rag import (
     pipeline,
 )
 from app.features.onboarding_rag import routes as rag_routes
-from app.features.onboarding_rag import vector_store
+from app.features.onboarding_rag import (
+    vector_store,
+)
 from app.features.onboarding_rag.extraction import ExtractedDocument, ExtractedPage
 from app.features.onboarding_rag.extractor_llm import ContextChunk, ExtractedField
 from app.features.onboarding_rag.field_registry import FIELD_BY_KEY
@@ -149,6 +151,38 @@ def test_gap_check_dna_at_threshold_is_complete(monkeypatch):
     assert report["dna_pct"] == 80
     assert report["missing"] == 0
     assert all(s["missing_fields"] == [] for s in report["sections"])
+
+
+def test_gap_check_all_sections_complete_forces_overall_complete(monkeypatch):
+    import app.features.company_dna.service as dna_service
+
+    class _FakeDna:
+        company_name = "Acme Corp"
+
+    monkeypatch.setattr(gap_check, "_resolve_organization_id", lambda sid, org_id=None: "org-2")
+    monkeypatch.setattr(gap_check, "_load_company_dna", lambda org_id, db=None: _FakeDna())
+
+    monkeypatch.setattr(
+        gap_check,
+        "_sections_from_dna",
+        lambda dna: [
+            {
+                "section_id": sid,
+                "label": gap_check.section_display_name(sid),
+                "status": "complete",
+                "missing_fields": [],
+            }
+            for sid in gap_check.REQUIRED_SECTIONS
+        ],
+    )
+
+    # Simulate low health score despite section-level completeness.
+    monkeypatch.setattr(dna_service, "recalculate_health_scores", lambda dna: {"overall": 0})
+
+    report = gap_check.evaluate_gap_report("sess-all-complete", None, organization_id="org-2")
+    assert report["overall"] == "complete"
+    assert report["missing"] == 0
+    assert report["dna_pct"] >= gap_check.DNA_COMPLETENESS_THRESHOLD
 
 
 def test_gap_check_get_uploaded_section_ids_from_documents(monkeypatch):

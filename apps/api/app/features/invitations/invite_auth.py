@@ -93,6 +93,38 @@ def _display_name_from_email(email_norm: str) -> str:
     return cleaned.title() or "Team member"
 
 
+def sync_invitee_profile_identity(
+    profile: Profile,
+    *,
+    invite_email: Optional[str] = None,
+    jwt_email: Optional[str] = None,
+    jwt_full_name: Optional[str] = None,
+) -> None:
+    """Align profile email and display name when a user accepts a team invitation."""
+    invite_norm = (invite_email or "").strip().lower()
+    jwt_norm = (jwt_email or profile.email or "").strip().lower()
+    oauth_name = (jwt_full_name or "").strip()
+
+    if jwt_norm and not (profile.email or "").strip():
+        profile.email = jwt_norm
+    elif invite_norm and not (profile.email or "").strip():
+        profile.email = invite_norm
+
+    resolved: Optional[str] = None
+    if invite_norm and jwt_norm and invite_norm == jwt_norm:
+        # Matched email invite — invited address is authoritative (avoids stale OAuth names).
+        resolved = _display_name_from_email(invite_norm)
+    elif oauth_name and "@" not in oauth_name:
+        resolved = oauth_name
+    elif jwt_norm:
+        resolved = _display_name_from_email(jwt_norm)
+    elif invite_norm:
+        resolved = _display_name_from_email(invite_norm)
+
+    if resolved:
+        profile.full_name = resolved[:500]
+
+
 def _profile_must_change_password(db: Session, user_id: str) -> bool:
     try:
         uid = UUID(user_id)

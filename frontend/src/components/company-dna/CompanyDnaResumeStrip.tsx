@@ -166,6 +166,7 @@ export function CompanyDnaResumeStrip({
     pathname.startsWith('/company-dna') ||
     pathname.startsWith('/workspace') ||
     pathname.startsWith('/hatch') ||
+    pathname.startsWith('/home/call-insights') ||
     pathname.startsWith('/auth') ||
     pathname.startsWith('/onboarding') ||
     isFocusedCreationRoute(pathname)

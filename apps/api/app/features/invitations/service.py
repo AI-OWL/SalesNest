@@ -14,9 +14,13 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import Organization, Profile, RepPersonalSetup, Subscription, TeamInvitation
 from app.models.team_invite_links import TeamInviteLink
-from app.services.email_service import send_invite_email
+from app.services.email_service import _inviter_title_label, send_invite_email
 
-from .invite_auth import auth_user_exists, provision_invited_auth_user
+from .invite_auth import (
+    auth_user_exists,
+    provision_invited_auth_user,
+    sync_invitee_profile_identity,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,13 +68,26 @@ def sync_expired_invitations(
     if invited_by_id is not None:
         query = query.filter(TeamInvitation.invited_by_id == invited_by_id)
 
+    inviter_counts: dict[UUID, int] = {}
     updated = 0
     for invitation in query.all():
         if _is_expired(invitation.expires_at):
             invitation.status = "expired"
             updated += 1
+            inviter = invitation.invited_by_id
+            if inviter is not None:
+                inviter_counts[inviter] = inviter_counts.get(inviter, 0) + 1
     if updated:
         db.flush()
+        try:
+            from app.bootstrap_paths import ensure_hatch_importable
+
+            ensure_hatch_importable()
+            from hatch.notifications.admin_inbox import on_invitations_expired_sync
+
+            on_invitations_expired_sync(db, inviter_counts=inviter_counts)
+        except Exception as e:
+            logger.debug("Expired invite admin notify failed (non-fatal): %s", e)
     return updated
 
 
@@ -86,6 +103,32 @@ def generate_invite_token() -> str:
 def normalize_invite_role(role: Optional[str]) -> str:
     normalized = (role or "salesrep").strip().lower()
     return ROLE_ALIASES.get(normalized, "salesrep")
+
+
+def _skip_onboarding_for_invited_salesrep(profile: Profile) -> None:
+    """Invited reps skip admin team onboarding but still connect workspace tools before the dashboard."""
+    profile.onboarding_completed = False
+    profile.account_type = profile.account_type or "team"
+    profile.onboarding_path = profile.onboarding_path or "team"
+    od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+    od.pop("rep_workspace_integrations_completed", None)
+    profile.onboarding_data = od
+
+
+def _maybe_notify_admin_invite_accepted(
+    db: Session, invitation: TeamInvitation, rep_profile: Profile
+) -> None:
+    if invitation.status != "accepted":
+        return
+    try:
+        from app.bootstrap_paths import ensure_hatch_importable
+
+        ensure_hatch_importable()
+        from hatch.notifications.admin_inbox import notify_admin_invite_accepted
+
+        notify_admin_invite_accepted(db, invitation=invitation, rep_profile=rep_profile)
+    except Exception as e:
+        logger.debug("Admin invite accepted notify failed (non-fatal): %s", e)
 
 
 def _find_org_member_by_invite_email(
@@ -156,6 +199,7 @@ def sync_pending_invites_for_joined_members(db: Session, org_id: UUID) -> int:
             if not (member.email or "").strip():
                 member.email = inv.email
             updated += 1
+            _maybe_notify_admin_invite_accepted(db, inv, member)
     if updated:
         db.flush()
     return updated
@@ -223,15 +267,30 @@ def create_email_invitation(
 
     email_error = send_invite_email(
         to_email=email_norm,
-        inviter_name=inviter.full_name if inviter else "Unknown",
+        inviter_name=inviter.full_name if inviter else "Your team",
         org_name=org.name if org else "Unknown",
         invite_url=invite_url,
         role=role_normalized,
         expiry_days=INVITE_EXPIRY_DAYS,
         temporary_password=temporary_password,
+        inviter_title=_inviter_title_label(inviter.role if inviter else "admin"),
     )
     if email_error:
         raise ValueError(f"Email delivery failed: {email_error}")
+
+    try:
+        from hatch.notifications.rep_inbox import maybe_push_invite_received_for_email
+
+        maybe_push_invite_received_for_email(
+            db,
+            invite_email=email_norm,
+            organization_id=org_id,
+            invitation_id=invitation.id,
+            invited_by_id=invited_by_id,
+            role=role_normalized,
+        )
+    except Exception:
+        logger.exception("Failed to push invite_received notification for %s", email_norm)
 
     return invitation
 
@@ -263,10 +322,40 @@ def create_invite_link(
     return link
 
 
+def find_pending_invite_for_email(db: Session, email: Optional[str]) -> Optional[TeamInvitation]:
+    """Return the newest pending email invite for this address, if any."""
+    email_norm = (email or "").strip().lower()
+    if not email_norm:
+        return None
+
+    invitation = (
+        db.query(TeamInvitation)
+        .filter(
+            func.lower(func.trim(TeamInvitation.email)) == email_norm,
+            TeamInvitation.status == "pending",
+            TeamInvitation.invite_type == "email",
+        )
+        .order_by(TeamInvitation.created_at.desc())
+        .first()
+    )
+    if not invitation or not is_invite_pending(invitation):
+        return None
+    return invitation
+
+
 def validate_invite_token(db: Session, token: str) -> dict:
     """Validate a token from either email invitation or invite link."""
-    # Check email invitations first
-    invitation = db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
+    from sqlalchemy.orm import joinedload
+
+    invitation = (
+        db.query(TeamInvitation)
+        .options(
+            joinedload(TeamInvitation.organization),
+            joinedload(TeamInvitation.invited_by),
+        )
+        .filter(TeamInvitation.invite_token == token)
+        .first()
+    )
     if invitation:
         if invitation.status == "accepted":
             return {"valid": False, "error": "already_accepted"}
@@ -280,8 +369,8 @@ def validate_invite_token(db: Session, token: str) -> dict:
         if invitation.status != "pending":
             return {"valid": False, "error": "invalid_status"}
 
-        org = db.query(Organization).filter(Organization.id == invitation.organization_id).first()
-        inviter = db.query(Profile).filter(Profile.id == invitation.invited_by_id).first()
+        org = invitation.organization
+        inviter = invitation.invited_by
         return {
             "valid": True,
             "type": "email",
@@ -292,8 +381,15 @@ def validate_invite_token(db: Session, token: str) -> dict:
             "inviter_name": inviter.full_name if inviter else None,
         }
 
-    # Check invite links
-    link = db.query(TeamInviteLink).filter(TeamInviteLink.token == token).first()
+    link = (
+        db.query(TeamInviteLink)
+        .options(
+            joinedload(TeamInviteLink.organization),
+            joinedload(TeamInviteLink.created_by),
+        )
+        .filter(TeamInviteLink.token == token)
+        .first()
+    )
     if link:
         if not link.active:
             return {"valid": False, "error": "revoked"}
@@ -302,8 +398,8 @@ def validate_invite_token(db: Session, token: str) -> dict:
         if link.max_uses and link.use_count >= link.max_uses:
             return {"valid": False, "error": "max_uses_reached"}
 
-        org = db.query(Organization).filter(Organization.id == link.organization_id).first()
-        creator = db.query(Profile).filter(Profile.id == link.created_by_id).first()
+        org = link.organization
+        creator = link.created_by
         return {
             "valid": True,
             "type": "link",
@@ -322,6 +418,7 @@ def accept_invitation(
     token: str,
     acceptor_profile_id: UUID,
     jwt_email: Optional[str] = None,
+    jwt_full_name: Optional[str] = None,
 ) -> dict:
     """Accept an invitation and assign user to organization.
 
@@ -363,15 +460,24 @@ def accept_invitation(
                     profile.role = role
                     profile.account_type = profile.account_type or "team"
                     profile.onboarding_path = profile.onboarding_path or "team"
+                    if role == "salesrep":
+                        _skip_onboarding_for_invited_salesrep(profile)
+                    sync_invitee_profile_identity(
+                        profile,
+                        invite_email=invite_email,
+                        jwt_email=jwt_email,
+                        jwt_full_name=jwt_full_name,
+                    )
                     if not (profile.email or "").strip():
                         profile.email = invitation.email
                     db.flush()
+                    _maybe_notify_admin_invite_accepted(db, invitation, profile)
                     return {
                         "success": True,
                         "profile_id": profile.id,
                         "organization_id": org_id,
                         "role": role,
-                        "requires_personal_setup": role == "salesrep",
+                        "requires_personal_setup": False,
                         "message": "Workspace updated — invitation accepted",
                     }
                 return {"success": False, "message": "Already in an organization"}
@@ -379,17 +485,28 @@ def accept_invitation(
                 invitation.status = "accepted"
                 invitation.accepted_at = _now_utc()
                 invitation.accepted_by_id = acceptor_profile_id
+                db.flush()
+                _maybe_notify_admin_invite_accepted(db, invitation, profile)
             elif invitation.status == "accepted":
                 pass
             else:
                 return {"success": False, "message": "Invitation is no longer valid"}
+            profile.role = role
+            if role == "salesrep":
+                _skip_onboarding_for_invited_salesrep(profile)
+            sync_invitee_profile_identity(
+                profile,
+                invite_email=invite_email,
+                jwt_email=jwt_email,
+                jwt_full_name=jwt_full_name,
+            )
             db.flush()
             return {
                 "success": True,
                 "profile_id": profile.id,
                 "organization_id": invitation.organization_id,
                 "role": role,
-                "requires_personal_setup": role == "salesrep",
+                "requires_personal_setup": False,
                 "message": "Invitation accepted successfully",
             }
 
@@ -402,8 +519,18 @@ def accept_invitation(
         profile.role = role
         profile.account_type = profile.account_type or "team"
         profile.onboarding_path = profile.onboarding_path or "team"
+        if role == "salesrep":
+            _skip_onboarding_for_invited_salesrep(profile)
+        sync_invitee_profile_identity(
+            profile,
+            invite_email=invite_email,
+            jwt_email=jwt_email,
+            jwt_full_name=jwt_full_name,
+        )
 
         db.flush()
+
+        _maybe_notify_admin_invite_accepted(db, invitation, profile)
 
         try:
             from app.services.email_service import send_welcome_email
@@ -423,7 +550,7 @@ def accept_invitation(
             "profile_id": profile.id,
             "organization_id": org_id,
             "role": role,
-            "requires_personal_setup": role == "salesrep",
+            "requires_personal_setup": False,
             "message": "Invitation accepted successfully",
         }
 
@@ -435,12 +562,18 @@ def accept_invitation(
         if link.organization_id != profile.organization_id:
             return {"success": False, "message": "Already in an organization"}
         link_role = normalize_invite_role(link.role or "salesrep")
+        sync_invitee_profile_identity(
+            profile,
+            jwt_email=jwt_email,
+            jwt_full_name=jwt_full_name,
+        )
+        db.flush()
         return {
             "success": True,
             "profile_id": profile.id,
             "organization_id": profile.organization_id,
             "role": link_role,
-            "requires_personal_setup": link_role == "salesrep",
+            "requires_personal_setup": False,
             "message": "Already a member",
         }
 
@@ -459,6 +592,13 @@ def accept_invitation(
     profile.role = role
     profile.account_type = profile.account_type or "team"
     profile.onboarding_path = profile.onboarding_path or "team"
+    if role == "salesrep":
+        _skip_onboarding_for_invited_salesrep(profile)
+    sync_invitee_profile_identity(
+        profile,
+        jwt_email=jwt_email,
+        jwt_full_name=jwt_full_name,
+    )
 
     db.flush()
 
@@ -480,7 +620,7 @@ def accept_invitation(
         "profile_id": profile.id,
         "organization_id": org_id,
         "role": role,
-        "requires_personal_setup": role == "salesrep",
+        "requires_personal_setup": False,
         "message": "Invitation accepted successfully",
     }
 

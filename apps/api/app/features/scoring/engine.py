@@ -165,6 +165,22 @@ class ScoringEngine:
             print(f"[Gamification] XP award failed for session {session_id}: {e}")
 
         try:
+            from hatch.notifications.rep_inbox import maybe_notify_scored_training_session
+
+            from app.database import get_db_session
+
+            overall = int(round(float(score_response.scores.overall)))
+            with get_db_session() as db:
+                maybe_notify_scored_training_session(
+                    db,
+                    session_id=session_id,
+                    overall_score=overall,
+                )
+                db.commit()
+        except Exception as e:
+            print(f"[Notifications] scored-session notify failed for session {session_id}: {e}")
+
+        try:
             from app.features.analytics.weekly_intelligence import invalidate_weekly_intel_cache
 
             invalidate_weekly_intel_cache(str(session.user_id))

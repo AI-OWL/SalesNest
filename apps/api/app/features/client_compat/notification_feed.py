@@ -6,6 +6,7 @@ Read/dismiss state lives on profiles.onboarding_data.notification_inbox.
 
 from __future__ import annotations
 
+import math
 import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -37,11 +38,15 @@ INBOX_KEY = "notification_inbox"
 PREFS_KEY = "notification_preferences"
 INVITE_EXPIRED_LOOKBACK_DAYS = 30
 LEGACY_SKIP_NOTIFICATION_IDS = frozenset({"team_invites_pending_summary"})
+STRONG_CALL_SCORE_THRESHOLD = 90
+XP_MILESTONE_THRESHOLDS = (100, 500, 1000)
+STREAK_MILESTONE_DAYS = (7, 30, 100)
 
 # Rep-only gamification (XP, streaks, badges) — excluded from admin inboxes.
 GAMIFICATION_NOTIFICATION_TYPES = frozenset(
     {
         "points",
+        "xp_milestone",
         "streak",
         "streak_risk",
         "streak_milestone",
@@ -61,6 +66,10 @@ REP_PERSONAL_NOTIFICATION_TYPES = frozenset(
         "leaderboard",
         "module_assigned",
         "workspace_connect_reminder",
+        "module_completed_rep",
+        "certification_passed",
+        "certification_failed",
+        "manager_feedback",
     }
 )
 
@@ -70,10 +79,17 @@ ADMIN_ONLY_NOTIFICATION_TYPES = frozenset(
         "coaching_alert",
         "coaching_course_ready",
         "module_completed",
+        "module_completed_weekly",
+        "module_generation_ready",
         "workspace_rep_gap",
         "team",
+        "team_milestone",
         "invite_accepted",
         "invite_expired",
+        "rep_stalled",
+        "dna_gaps",
+        "billing_seats",
+        "security",
     }
 )
 
@@ -93,7 +109,7 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
     if canonical == "admin":
-        return t not in GAMIFICATION_NOTIFICATION_TYPES and t not in REP_PERSONAL_NOTIFICATION_TYPES
+        return t not in REP_INBOX_NOTIFICATION_TYPES
     if t in ADMIN_ONLY_NOTIFICATION_TYPES:
         return False
     return t in REP_INBOX_NOTIFICATION_TYPES
@@ -202,22 +218,40 @@ def should_skip_notification(item: Dict[str, Any]) -> bool:
     return _is_legacy_invite_aggregate_notification(item)
 
 
+def _invite_accepted_rep_name(db: Session, inv: TeamInvitation) -> str:
+    if inv.accepted_by_id:
+        profile = db.query(Profile).filter(Profile.id == inv.accepted_by_id).first()
+        if profile:
+            name = (profile.full_name or "").strip()
+            if name:
+                return name
+            email = (profile.email or inv.email or "").strip()
+            if email:
+                return email.split("@")[0].replace(".", " ").title() or email
+    email = str(inv.email or "").strip()
+    if email:
+        return email.split("@")[0].replace(".", " ").title() or email
+    return "A rep"
+
+
 def _serialize_sent_invite_notification(
     inv: TeamInvitation,
     *,
     read_ids: Set[str],
     now: datetime,
     org_name: str = "",
+    db: Optional[Session] = None,
 ) -> Dict[str, Any]:
     """One notification row per sent invite; same id updates as status changes."""
     nid = _invite_notification_id(inv.id)
     email = str(inv.email or "").strip()
 
     if inv.status == "accepted" and inv.accepted_at:
+        rep_name = _invite_accepted_rep_name(db, inv) if db else email or "A rep"
         return _serialize(
             nid,
             "invite_accepted",
-            f"{email} accepted your invitation",
+            f"{rep_name} joined your workspace.",
             "They now have access according to the role you assigned.",
             inv.accepted_at,
             read_ids,
@@ -327,6 +361,7 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
             "achievement",
             "badge",
             "points",
+            "xp_milestone",
             "call_completed",
             "call_score_ready",
             "perfect_call",
@@ -344,6 +379,12 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
             "research",
             "coaching_alert",
             "coaching_course_ready",
+            "module_generation_ready",
+            "rep_stalled",
+            "dna_gaps",
+            "billing_seats",
+            "team_milestone",
+            "module_completed_weekly",
         )
     return True
 
@@ -403,7 +444,7 @@ def build_notifications(
                 _serialize(
                     "streak_summary",
                     "streak",
-                    f"🔥 {streak}-day practice streak",
+                    f"🔥 {streak} day practice streak",
                     sub,
                     gam_updated,
                     read_ids,
@@ -437,29 +478,43 @@ def build_notifications(
         is not None
     )
     if streak > 0 and not trained_today and "streak_risk_today" not in dismissed:
-        items.append(
-            _serialize(
-                "streak_risk_today",
-                "streak_risk",
-                "Your streak needs attention today",
-                f"You have a {streak}-day voice practice streak on SalesNest.org. "
-                "Complete a scored practice before midnight UTC to keep it alive.",
-                datetime.now(timezone.utc),
-                read_ids,
-                action_url="/training",
-                action_label="Protect streak",
+        if "streak_risk_today" not in pushed_seen:
+            hours_left = max(
+                1,
+                int(
+                    math.ceil(
+                        (
+                            (datetime.now(timezone.utc) + timedelta(days=1)).replace(
+                                hour=0, minute=0, second=0, microsecond=0
+                            )
+                            - datetime.now(timezone.utc)
+                        ).total_seconds()
+                        / 3600
+                    )
+                ),
             )
-        )
+            items.append(
+                _serialize(
+                    "streak_risk_today",
+                    "streak_risk",
+                    f"{hours_left} hours left to keep your {streak} day streak.",
+                    "Complete a scored practice or course activity before midnight UTC to keep your streak alive.",
+                    datetime.now(timezone.utc),
+                    read_ids,
+                    action_url="/training",
+                    action_label="Protect streak",
+                )
+            )
 
-    for milestone in (7, 30, 100):
+    for milestone in STREAK_MILESTONE_DAYS:
         nid = f"streak_milestone_{milestone}"
-        if streak == milestone and nid not in dismissed:
+        if streak == milestone and nid not in dismissed and nid not in pushed_seen:
             items.append(
                 _serialize(
                     nid,
                     "streak_milestone",
-                    f"Milestone: {milestone}-day streak 🎉",
-                    "Amazing consistency — keep leveling up.",
+                    f"{milestone} day streak. Nice work.",
+                    "Keep showing up daily to build on this milestone.",
                     gam_updated,
                     read_ids,
                     action_url="/training",
@@ -532,74 +587,56 @@ def build_notifications(
         if ts_at is None:
             ts_at = datetime.now(timezone.utc)
         results_url = f"/training/{sid}/results"
+        perfect_nid = f"perfect_call_{sid}"
+        score_nid = f"call_score_ready_{sid}"
 
-        if overall >= 99.5:
-            nid = f"perfect_call_{sid}"
-            if nid in dismissed:
-                continue
+        rounded = int(round(overall))
+        if score_nid not in pushed_seen and score_nid not in dismissed:
             items.append(
                 _serialize(
-                    nid,
-                    "perfect_call",
-                    "Perfect call — 100% score",
-                    "Flawless execution on your last practice. Open results for the full breakdown.",
-                    ts_at,
-                    read_ids,
-                    action_url=results_url,
-                    action_label="View debrief",
-                )
-            )
-        else:
-            nid = f"call_score_ready_{sid}"
-            if nid in dismissed:
-                continue
-            rounded = int(round(overall))
-            items.append(
-                _serialize(
-                    nid,
+                    score_nid,
                     "call_score_ready",
-                    "Call score breakdown ready",
-                    f"Overall score: {rounded}%. Review pacing, tone, and objection-handling tips.",
+                    f"Your practice call scored {rounded}. Review coaching.",
+                    "Your results page includes pacing, tone, and objection handling feedback. Open it for the full coaching breakdown.",
                     ts_at,
                     read_ids,
                     action_url=results_url,
-                    action_label="Open results",
+                    action_label="Review coaching",
                 )
             )
 
-    xp_rows = (
-        db.query(XpEvent)
-        .filter(XpEvent.user_id == uid)
-        .order_by(XpEvent.created_at.desc())
-        .limit(15)
-        .all()
-    )
-    for ev in xp_rows:
-        nid = f"xp_{ev.id}"
-        if nid in dismissed:
+        if overall >= STRONG_CALL_SCORE_THRESHOLD:
+            if perfect_nid not in pushed_seen and perfect_nid not in dismissed:
+                items.append(
+                    _serialize(
+                        perfect_nid,
+                        "perfect_call",
+                        f"Excellent call. Practice scored {rounded}.",
+                        "Strong execution. Review your debrief for what worked.",
+                        ts_at,
+                        read_ids,
+                        action_url=results_url,
+                        action_label="View debrief",
+                    )
+                )
+
+    total_xp = int(gam.xp_total or 0) if gam else 0
+    for threshold in XP_MILESTONE_THRESHOLDS:
+        if total_xp < threshold:
             continue
-        label = (ev.event_type or "xp").replace("_", " ").title()
-        meta = ev.event_metadata if isinstance(ev.event_metadata, dict) else {}
-        reason = meta.get("reason") if isinstance(meta.get("reason"), str) else None
-        session_uuid: Optional[str] = None
-        if ev.source_type == "training_session" and ev.source_id:
-            session_uuid = str(ev.source_id)
-        elif ev.event_key and str(ev.event_key).startswith("training_score:"):
-            session_uuid = str(ev.event_key).split(":", 1)[1]
-        elif isinstance(meta.get("session_id"), str):
-            session_uuid = meta["session_id"]
-        action_url = f"/training/{session_uuid}/results" if session_uuid else "/training"
-        action_label = "View debrief" if session_uuid else "View activity"
+        nid = f"xp_milestone_{threshold}"
+        if nid in dismissed or nid in pushed_seen:
+            continue
         items.append(
             _serialize(
                 nid,
-                "points",
-                f"+{ev.xp_amount} XP — {label}",
-                reason,
-                ev.created_at or datetime.now(timezone.utc),
+                "xp_milestone",
+                f"You reached {threshold} XP.",
+                f"Total XP: {total_xp}. Keep practicing to climb the team board.",
+                gam_updated,
                 read_ids,
-                action_url=action_url,
-                action_label=action_label,
+                action_url="/hatch/learn/leaderboard",
+                action_label="View leaderboard",
             )
         )
 
@@ -671,7 +708,7 @@ def build_notifications(
                     nid,
                     "persona_ready",
                     f"Practice persona: {p.name}",
-                    f"{p.industry} buyer profile — use it in your next training session.",
+                    f"{p.industry} buyer profile. Use it in your next training session.",
                     p.created_at or datetime.now(timezone.utc),
                     read_ids,
                     action_url="/training",
@@ -684,26 +721,42 @@ def build_notifications(
         .options(joinedload(UserAchievement.achievement))
         .filter(UserAchievement.user_id == uid, UserAchievement.unlocked_at.isnot(None))
         .order_by(UserAchievement.unlocked_at.desc())
-        .limit(15)
+        .limit(30)
         .all()
     )
+    batches: Dict[str, List[UserAchievement]] = {}
     for ua in ua_rows:
-        if not ua.achievement:
+        if not ua.unlocked_at:
             continue
-        nid = f"achievement_{ua.id}"
-        if nid in dismissed:
+        day_key = ua.unlocked_at.astimezone(timezone.utc).strftime("%Y-%m-%d")
+        batches.setdefault(day_key, []).append(ua)
+    for day_key, group in batches.items():
+        if not group:
             continue
-        ach: Achievement = ua.achievement
+        nid = f"achievements_batch_{day_key}"
+        if nid in dismissed or nid in pushed_seen:
+            continue
+        count = len(group)
+        if count == 1 and group[0].achievement:
+            title = "Achievement unlocked"
+            body = group[0].achievement.title
+        else:
+            title = f"{count} achievements unlocked"
+            body = "Open your profile to see what you unlocked."
+        latest = max(
+            (ua.unlocked_at for ua in group if ua.unlocked_at),
+            default=datetime.now(timezone.utc),
+        )
         items.append(
             _serialize(
                 nid,
                 "achievement",
-                f"Achievement unlocked: {ach.title}",
-                ach.description,
-                ua.unlocked_at or ua.updated_at or datetime.now(timezone.utc),
+                title,
+                body,
+                latest,
                 read_ids,
-                action_url="/training",
-                action_label="View progress",
+                action_url="/profile",
+                action_label="View badges",
             )
         )
 
@@ -740,6 +793,7 @@ def build_notifications(
                 read_ids=read_ids,
                 now=now,
                 org_name=_org_name_for(inv.organization_id),
+                db=db,
             )
         )
 
@@ -751,15 +805,34 @@ def build_notifications(
             TeamInvitation.invite_type == "email",
             TeamInvitation.expires_at >= expired_cutoff,
         )
-        .order_by(TeamInvitation.expires_at.desc())
-        .limit(20)
         .all()
     )
-    for inv in expired_sent:
-        nid = _invite_notification_id(inv.id)
-        if nid in dismissed:
-            continue
-        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now))
+    if (
+        expired_sent
+        and "invite_expired_batch" not in dismissed
+        and "invite_expired_batch" not in pushed_seen
+    ):
+        count = len(expired_sent)
+        label = "invite" if count == 1 else "invites"
+        latest = max(
+            (inv.expires_at or inv.created_at or now for inv in expired_sent),
+            default=now,
+        )
+        items.append(
+            _serialize(
+                "invite_expired_batch",
+                "invite_expired",
+                f"{count} {label} expired. Resend or remove.",
+                (
+                    f"{count} team {label} expired without acceptance. "
+                    "Resend from Team settings or remove stale invites."
+                ),
+                latest,
+                read_ids,
+                action_url="/settings?tab=team",
+                action_label="Manage invites",
+            )
+        )
 
     accepted = (
         db.query(TeamInvitation)
@@ -776,7 +849,7 @@ def build_notifications(
         nid = _invite_notification_id(inv.id)
         if nid in dismissed:
             continue
-        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now))
+        items.append(_serialize_sent_invite_notification(inv, read_ids=read_ids, now=now, db=db))
 
     if email:
         pending_recv = (
@@ -804,14 +877,55 @@ def build_notifications(
                 _serialize(
                     nid,
                     "invite_received",
-                    f"You're invited to join {org_name or 'a team'}",
-                    f"Role offered: {inv.role}. Accept from your team invites.",
+                    f"You've been invited to {org_name or 'a team'}.",
+                    f"Role offered: {inv.role}. Accept the invite in Settings to join and start onboarding.",
                     inv.created_at or datetime.now(timezone.utc),
                     read_ids,
                     action_url="/settings?tab=team",
                     action_label="Review invite",
                 )
             )
+
+    if profile and profile.organization_id and is_admin_role(profile.role):
+        try:
+            from app.bootstrap_paths import ensure_hatch_importable
+
+            ensure_hatch_importable()
+            from hatch.notifications.admin_inbox import maybe_push_admin_insights
+
+            maybe_push_admin_insights(db, admin_profile=profile)
+            if db.is_modified(profile, include_collections=False):
+                db.commit()
+            db.flush()
+            od2 = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+            inbox2 = od2.get(INBOX_KEY) if isinstance(od2.get(INBOX_KEY), dict) else {}
+            extra_pushed = inbox2.get("pushed_items") if isinstance(inbox2, dict) else None
+            if isinstance(extra_pushed, list):
+                for p in dedupe_pushed_items(extra_pushed):
+                    if not isinstance(p, dict):
+                        continue
+                    nid = str(p.get("id") or "")
+                    if not nid or nid in dismissed or nid in pushed_seen:
+                        continue
+                    pushed_seen.add(nid)
+                    try:
+                        created = datetime.fromisoformat(str(p.get("created_at") or ""))
+                    except (ValueError, TypeError):
+                        created = datetime.now(timezone.utc)
+                    items.append(
+                        _serialize(
+                            nid,
+                            str(p.get("type") or "system"),
+                            str(p.get("title") or "Notification"),
+                            p.get("body") or None,
+                            created,
+                            read_ids,
+                            action_url=p.get("action_url"),
+                            action_label=p.get("action_label"),
+                        )
+                    )
+        except Exception:
+            pass
 
     if profile and profile.organization_id and is_admin_role(profile.role):
         coaching_cutoff = datetime.now(timezone.utc) - timedelta(days=14)

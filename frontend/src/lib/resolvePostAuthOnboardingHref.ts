@@ -1,13 +1,17 @@
 import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { getTeamOnboardingDraft, shouldOfferTeamResume } from '@/lib/teamOnboardingPersistence';
 import {
-  profileMustChangePassword,
   requiredPasswordChangeHref,
+  userMustChangePassword,
 } from '@/lib/auth/mustChangePassword';
 import { profileNeedsDnaReview, teamDnaReviewHref } from '@/lib/auth/dnaReviewPending';
 import { isSalesRepRole } from '@/lib/repWorkspaceIntegrationsOnboarding';
 
-type MinimalUser = { is_anonymous?: boolean; email?: string | null } | null;
+type MinimalUser = {
+  is_anonymous?: boolean;
+  email?: string | null;
+  user_metadata?: Record<string, unknown> | null;
+} | null;
 
 function parseSafeRedirect(redirectFromQuery: string | null | undefined): string | null {
   const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : '';
@@ -69,7 +73,7 @@ export function resolvePostAuthOnboardingHref(opts: {
     (profile as { onboarding_completed?: boolean } | null | undefined)?.onboarding_completed,
   );
 
-  if (profileMustChangePassword(profile)) {
+  if (userMustChangePassword(profile, user)) {
     if (isSalesRepRole(effectiveRole)) {
       return requiredPasswordChangeHref('/home');
     }

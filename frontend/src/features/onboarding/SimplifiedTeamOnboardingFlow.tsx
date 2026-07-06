@@ -51,6 +51,7 @@ import { TeamOnboardingWelcomeStep } from '@/features/onboarding/TeamOnboardingW
 import { acknowledgeDnaReview, markOnboardingCompleteClientProfile } from '@/lib/onboardingDnaReview';
 import { profileNeedsDnaReview } from '@/lib/auth/dnaReviewPending';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { shouldSkipProductOnboarding } from '@/lib/repWorkspaceIntegrationsOnboarding';
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram';
 import { companyDnaQueryKeys } from '@/lib/companyDnaQuery';
 import { orgDisplayNameFromProfile, resolveOrgDisplayName } from '@/lib/orgNewHireCourseTitle';
@@ -228,10 +229,14 @@ export function SimplifiedTeamOnboardingFlow() {
   // Already-onboarded users must never see the team flow again on relogin.
   useEffect(() => {
     if (!initialized || isTestFlow || !user || user.is_anonymous || !profile) return;
+    if (shouldSkipProductOnboarding(profile, role)) {
+      router.replace(defaultAppHomeForRole('salesrep'));
+      return;
+    }
     if (profile.onboarding_completed && !profileNeedsDnaReview(profile)) {
       router.replace(defaultAppHomeForRole(useAuthStore.getState().role));
     }
-  }, [initialized, isTestFlow, user, profile, router]);
+  }, [initialized, isTestFlow, user, profile, role, router]);
 
   useEffect(() => {
     if (!initialized) return;
@@ -249,7 +254,7 @@ export function SimplifiedTeamOnboardingFlow() {
     onboardingStore.setConnectionMethod('manual');
     onboardingStore.setLeadAcquisitionMethods(['Outbound Prospecting']);
 
-    if (user && !user.is_anonymous && !isTestFlow) {
+    if (user && !user.is_anonymous && !isTestFlow && !shouldSkipProductOnboarding(profile, role)) {
       void selectOnboardingPath('team').catch(() => {});
 
       const em = user.email ?? '';

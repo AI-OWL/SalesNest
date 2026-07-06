@@ -2,6 +2,7 @@
 
 export const GAMIFICATION_NOTIFICATION_TYPES = new Set([
   'points',
+  'xp_milestone',
   'streak',
   'streak_risk',
   'streak_milestone',
@@ -18,16 +19,27 @@ export const REP_PERSONAL_NOTIFICATION_TYPES = new Set([
   'leaderboard',
   'module_assigned',
   'workspace_connect_reminder',
+  'module_completed_rep',
+  'certification_passed',
+  'certification_failed',
+  'manager_feedback',
 ]);
 
 export const ADMIN_ONLY_NOTIFICATION_TYPES = new Set([
   'coaching_alert',
   'coaching_course_ready',
   'module_completed',
+  'module_completed_weekly',
+  'module_generation_ready',
   'workspace_rep_gap',
   'team',
+  'team_milestone',
   'invite_accepted',
   'invite_expired',
+  'rep_stalled',
+  'dna_gaps',
+  'billing_seats',
+  'security',
 ]);
 
 export const REP_INBOX_NOTIFICATION_TYPES = new Set([
@@ -57,7 +69,7 @@ export function notificationVisibleForRole(
   const t = String(type || '').toLowerCase();
   const canonical = normalizeInboxRole(role);
   if (canonical === 'admin') {
-    return !GAMIFICATION_NOTIFICATION_TYPES.has(t) && !REP_PERSONAL_NOTIFICATION_TYPES.has(t);
+    return !REP_INBOX_NOTIFICATION_TYPES.has(t);
   }
   if (ADMIN_ONLY_NOTIFICATION_TYPES.has(t)) return false;
   return REP_INBOX_NOTIFICATION_TYPES.has(t);

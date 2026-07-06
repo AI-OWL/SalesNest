@@ -22,8 +22,23 @@ def test_gamification_visible_for_rep_inbox():
     assert notification_visible_for_role("points", "salesrep")
     assert notification_visible_for_role("streak_risk", "salesrep")
     assert notification_visible_for_role("achievement", "salesrep")
+    assert notification_visible_for_role("module_completed_rep", "salesrep")
+    assert notification_visible_for_role("certification_passed", "salesrep")
+    assert notification_visible_for_role("certification_failed", "salesrep")
+    assert notification_visible_for_role("manager_feedback", "salesrep")
     assert not notification_visible_for_role("coaching_alert", "salesrep")
     assert not notification_visible_for_role("team", "salesrep")
+    assert not notification_visible_for_role("module_completed", "salesrep")
+
+
+def test_rep_learning_notifications_hidden_from_admin():
+    assert not notification_visible_for_role("module_completed_rep", "admin")
+    assert not notification_visible_for_role("certification_passed", "admin")
+    assert not notification_visible_for_role("certification_failed", "admin")
+    assert not notification_visible_for_role("manager_feedback", "admin")
+    assert not notification_visible_for_role("invite_received", "admin")
+    assert not notification_visible_for_role("research", "admin")
+    assert not notification_visible_for_role("persona_ready", "admin")
 
 
 def test_dedupe_notifications_by_id():

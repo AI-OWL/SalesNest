@@ -10,6 +10,8 @@ export interface PageHeaderProps {
   description: string
   backHref?: string
   backLabel?: string
+  /** When set, runs instead of navigating to `backHref` (e.g. `router.back()`). */
+  onBack?: () => void
   actions?: ReactNode
   /** Optional root class (e.g. border color overrides). */
   className?: string
@@ -28,6 +30,7 @@ export function PageHeader({
   description,
   backHref,
   backLabel = 'Back',
+  onBack,
   actions,
   className,
   relaxedTitleSpacing = false,
@@ -37,6 +40,10 @@ export function PageHeader({
   const pathname = usePathname() ?? ''
 
   const handleBack = () => {
+    if (onBack) {
+      onBack()
+      return
+    }
     if (backHref) router.push(backHref)
   }
 
@@ -54,7 +61,7 @@ export function PageHeader({
     pathname === '/notifications' ||
     pathname === '/settings'
 
-  const showBack = Boolean(backHref && backHref.trim() !== '') && !hideBackOnTopLevel
+  const showBack = Boolean(onBack || (backHref && backHref.trim() !== '')) && !hideBackOnTopLevel
 
   const backBtn = showBack ? (
     <button

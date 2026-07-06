@@ -49,7 +49,10 @@ export default function AuthPostLoginPage() {
       if (cancelled) return;
 
       const st = useAuthStore.getState();
-      const block = await resolvePendingInviteLoginBlock(null, st.profile?.organization_id ?? null);
+      const block = await resolvePendingInviteLoginBlock(null, st.profile?.organization_id ?? null, {
+        profile: st.profile,
+        user: st.user,
+      });
       if (block) {
         router.replace(inviteLandingHref(block.inviteToken));
         return;

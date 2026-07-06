@@ -1,13 +1,6 @@
-import {
-  profileMustChangePassword,
-  requiredPasswordChangeHref,
-} from '@/lib/auth/mustChangePassword'
+import { userMustChangePassword, requiredPasswordChangeHref } from '@/lib/auth/mustChangePassword'
 import { isInviteAcceptPath, REP_APP_HOME } from '@/lib/auth/inviteAuth'
-import {
-  repNeedsWorkspaceIntegrationsOnboarding,
-  REP_WORKSPACE_INTEGRATIONS_PATH,
-  shouldSkipAdminTeamOnboarding,
-} from '@/lib/repWorkspaceIntegrationsOnboarding'
+import { shouldSkipAdminTeamOnboarding } from '@/lib/repWorkspaceIntegrationsOnboarding'
 
 function parseSafeRedirect(redirectFromQuery: string | null | undefined): string | null {
   const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : ''
@@ -17,19 +10,22 @@ function parseSafeRedirect(redirectFromQuery: string | null | undefined): string
 
 /**
  * Where an invited rep goes after login, password change, or invite accept.
- * Order: password change → workspace integrations → dashboard.
+ * Order: password change → /home (reps skip admin team + workspace onboarding).
  */
 export function resolveRepInvitePostAuthHref(opts: {
   profile: unknown
   role?: string | null
   redirectFromQuery?: string | null | undefined
   defaultHomeForRole?: string
+  user?: { user_metadata?: Record<string, unknown> | null } | null
 }): string {
-  const { profile, role, redirectFromQuery, defaultHomeForRole = REP_APP_HOME } = opts
+  const { profile, role, redirectFromQuery, defaultHomeForRole = REP_APP_HOME, user } = opts
   const safeRedirect = parseSafeRedirect(redirectFromQuery)
 
-  if (profileMustChangePassword(profile)) {
-    return requiredPasswordChangeHref(safeRedirect ?? undefined)
+  if (userMustChangePassword(profile, user)) {
+    return requiredPasswordChangeHref(
+      shouldSkipAdminTeamOnboarding(profile, role) ? defaultHomeForRole : (safeRedirect ?? undefined),
+    )
   }
 
   if (!shouldSkipAdminTeamOnboarding(profile, role)) {
@@ -40,11 +36,7 @@ export function resolveRepInvitePostAuthHref(opts: {
     return safeRedirect
   }
 
-  if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
-    return REP_WORKSPACE_INTEGRATIONS_PATH
-  }
-
-  if (safeRedirect) {
+  if (safeRedirect && !safeRedirect.startsWith('/onboarding')) {
     return safeRedirect
   }
 

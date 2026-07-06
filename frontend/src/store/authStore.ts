@@ -11,6 +11,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
 import { isLocalMode } from '@/lib/auth/authMode';
 import { clearClientAuthStorage } from '@/lib/auth/clearClientAuthStorage';
+import { mergeInviteMustChangePasswordIntoProfile } from '@/lib/auth/mustChangePassword';
 import { formatAuthErrorForUser } from '@/lib/auth/formatAuthErrorForUser';
 
 const log = createLogger('store.auth');
@@ -355,6 +356,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             log.warn('fetch_profile_empty');
             return;
           }
+
+          row = mergeInviteMustChangePasswordIntoProfile(row, user) ?? row;
 
           const onboardingRes = await safeApiFetch(`${API_BASE}/api/onboarding/status`, headers);
           if (onboardingRes?.ok) {
@@ -1152,7 +1155,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return { error: { message: detail } };
       }
 
-      await get().fetchProfile({ force: true });
+      let updatedProfile: Record<string, unknown> | null = null;
+      try {
+        const body = (await res.json()) as { profile?: Record<string, unknown> | null };
+        updatedProfile = body.profile ?? null;
+      } catch {
+        /* use fetchProfile fallback */
+      }
+
+      const { data: sessionData } = await supabase.auth.refreshSession();
+      if (sessionData.session) {
+        set({ session: sessionData.session, user: sessionData.session.user });
+      } else {
+        const cachedUser = get().user;
+        if (cachedUser) {
+          const meta = { ...(cachedUser.user_metadata ?? {}) };
+          delete meta.must_change_password;
+          set({ user: { ...cachedUser, user_metadata: meta } });
+        }
+      }
+
+      const refreshedUser = get().user;
+      if (updatedProfile) {
+        const row =
+          mergeInviteMustChangePasswordIntoProfile(updatedProfile, refreshedUser) ?? updatedProfile;
+        set({
+          profile: row,
+          role: normalizeRole((row as { role?: string } | null)?.role),
+        });
+        lastProfileFetchAt = Date.now();
+      } else {
+        await get().fetchProfile({ force: true });
+      }
+
       return { error: null };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Password change failed.';

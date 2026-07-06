@@ -17,7 +17,7 @@ import {
   markInviteAcceptStarted,
   REP_APP_HOME,
 } from '@/lib/auth/inviteAuth';
-import { profileMustChangePassword, requiredPasswordChangeHref } from '@/lib/auth/mustChangePassword';
+import { userMustChangePassword, requiredPasswordChangeHref } from '@/lib/auth/mustChangePassword';
 import { resolveRepInvitePostAuthHref } from '@/lib/resolveRepInvitePostAuthHref';
 import {
   validateToken,
@@ -93,6 +93,7 @@ export default function InviteLandingPage() {
       const href = resolveRepInvitePostAuthHref({
         profile: st.profile,
         role: st.role ?? validation?.role,
+        user: st.user,
       });
       setPostAcceptHref(href);
       setAccepted(true);
@@ -129,7 +130,7 @@ export default function InviteLandingPage() {
   useEffect(() => {
     if (!initialized || !user || !profile || !token) return;
     if (!acceptPending && !accepting && !accepted) return;
-    if (profileMustChangePassword(profile)) {
+    if (userMustChangePassword(profile, user)) {
       router.replace(requiredPasswordChangeHref(invitePathWithAccept(token)));
     }
   }, [initialized, user, profile, token, router, acceptPending, accepting, accepted]);
@@ -209,7 +210,7 @@ export default function InviteLandingPage() {
     if (!acceptPending || validationLoading || !authReady || !validation?.valid || !initialized || !user) {
       return;
     }
-    if (profileMustChangePassword(profile)) return;
+    if (userMustChangePassword(profile, user)) return;
     if (inviteEmailMismatch || inviteOrgMismatch) return;
     if (acceptAttemptedRef.current || accepting || accepted) return;
 
@@ -240,7 +241,7 @@ export default function InviteLandingPage() {
       );
       return;
     }
-    if (profileMustChangePassword(profile)) {
+    if (userMustChangePassword(profile, user)) {
       router.push(requiredPasswordChangeHref(invitePathWithAccept(token)));
       return;
     }
@@ -272,6 +273,7 @@ export default function InviteLandingPage() {
       const href = resolveRepInvitePostAuthHref({
         profile,
         role: role ?? validation.role,
+        user,
       });
       router.replace(href);
       return (

@@ -6,14 +6,9 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useAuthStore } from '@/store/authStore';
 import { OnboardingHeaderActions } from '@/app/onboarding/components/OnboardingHeaderActions';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
+import { shouldSkipAdminTeamOnboarding } from '@/lib/repWorkspaceIntegrationsOnboarding';
 import {
-  repNeedsWorkspaceIntegrationsOnboarding,
-  repOnboardingAllowedPath,
-  REP_WORKSPACE_INTEGRATIONS_PATH,
-  shouldSkipAdminTeamOnboarding,
-} from '@/lib/repWorkspaceIntegrationsOnboarding';
-import {
-  profileMustChangePassword,
+  userMustChangePassword,
   requiredPasswordChangeHref,
 } from '@/lib/auth/mustChangePassword';
 import {
@@ -40,7 +35,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   // Forced password reset — must run before other onboarding redirects (provisioned admins).
   useEffect(() => {
     if (isTestOnboarding || !initialized || !user || user.is_anonymous || !profile) return;
-    if (!profileMustChangePassword(profile)) return;
+    if (!userMustChangePassword(profile, user)) return;
     if (pathname.startsWith('/auth/')) return;
     const qs = searchParams.toString();
     const redirectTarget = qs ? `${pathname}?${qs}` : pathname;
@@ -50,26 +45,13 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!initialized || !user || user.is_anonymous || !profile) return;
     if (!shouldSkipAdminTeamOnboarding(profile, role)) return;
-    if (repNeedsWorkspaceIntegrationsOnboarding(profile, role)) {
-      if (!repOnboardingAllowedPath(pathname)) {
-        router.replace(REP_WORKSPACE_INTEGRATIONS_PATH);
-      }
-      return;
-    }
-    if (pathname.startsWith('/onboarding')) {
-      router.replace(defaultAppHomeForRole(role ?? 'salesrep'));
-    }
-  }, [initialized, user, profile, role, router, pathname]);
+    router.replace(defaultAppHomeForRole(role ?? 'salesrep'));
+  }, [initialized, user, profile, role, router]);
 
   useEffect(() => {
     if (isTestOnboarding || isTeamReview || isTeamResume) return;
     if (!initialized || !user || !profile?.onboarding_completed) return;
-    if (
-      shouldSkipAdminTeamOnboarding(profile, role) &&
-      repNeedsWorkspaceIntegrationsOnboarding(profile, role)
-    ) {
-      return;
-    }
+    if (shouldSkipAdminTeamOnboarding(profile, role)) return;
     router.replace(defaultAppHomeForRole(role));
   }, [
     initialized,
@@ -103,14 +85,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   if (initialized && user && !user.is_anonymous && !profile) return null;
 
   if (initialized && user && profile && shouldSkipAdminTeamOnboarding(profile, role)) {
-    if (
-      repNeedsWorkspaceIntegrationsOnboarding(profile, role) &&
-      repOnboardingAllowedPath(pathname)
-    ) {
-      /* Rep workspace connect onboarding */
-    } else {
-      return null;
-    }
+    return null;
   }
 
   if (
@@ -119,7 +94,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     !user.is_anonymous &&
     !isTestOnboarding &&
     profile &&
-    profileMustChangePassword(profile) &&
+    userMustChangePassword(profile, user) &&
     !pathname.startsWith('/auth/')
   ) {
     return null;

@@ -83,9 +83,18 @@ def _schedule_new_hire_program_sync(
     user_id: UUID,
 ) -> None:
     """Keep Sales Ramp in sync after Company DNA changes (shell fast, content in background)."""
-    from hatch.new_hire_program import schedule_new_hire_program_sync
+    try:
+        from app.bootstrap_paths import ensure_hatch_importable
 
-    schedule_new_hire_program_sync(background_tasks, organization_id, user_id)
+        ensure_hatch_importable()
+        from hatch.new_hire_program import schedule_new_hire_program_sync
+
+        schedule_new_hire_program_sync(background_tasks, organization_id, user_id)
+    except Exception:
+        logger.warning(
+            "Failed to schedule Sales Ramp sync after Company DNA update",
+            exc_info=True,
+        )
 
 
 @router.get("", response_model=CompanyDnaWire)

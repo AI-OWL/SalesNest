@@ -29,7 +29,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
-    PYTHONPATH=/training-hub:/app
+    PYTHONPATH=/training-hub:/ai-orchestrator:/app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
@@ -41,6 +41,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 
 COPY apps/api/ .
 COPY apps/training-hub/ /training-hub/
+COPY apps/ai-orchestrator/ /ai-orchestrator/
 
 RUN python -m playwright install-deps chromium 2>/dev/null || true \
     && python -m playwright install chromium 2>/dev/null || true

@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, ChevronRight, Flame, Sparkles } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -27,15 +26,21 @@ const REMINDER_WINDOW_MS = 8 * 60 * 60 * 1000;
 const TICK_MS = 60_000;
 
 function formatRemaining(ms: number): string {
-  if (ms <= 0) return 'very soon';
+  if (ms <= 0) return 'any minute now';
   const totalMin = Math.max(1, Math.ceil(ms / 60_000));
   if (totalMin < 60) {
-    return `${totalMin} minute${totalMin === 1 ? '' : 's'}`;
+    return `${totalMin} min`;
   }
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  if (m === 0) return `${h} hour${h === 1 ? '' : 's'}`;
+  if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
+}
+
+function streakHeadline(days: number): string {
+  if (days <= 1) return "Don't let day one be day done";
+  if (days < 7) return "Your streak's on the clock";
+  return "That streak took work — protect it";
 }
 
 export function StreakAtRiskReminder() {
@@ -101,6 +106,7 @@ export function StreakAtRiskReminder() {
 
   const leftMs = endsAt ? new Date(endsAt).getTime() - Date.now() : 0;
   const remainingLabel = leftMs > 0 && !Number.isNaN(leftMs) ? formatRemaining(leftMs) : 'soon';
+  const dayLabel = streak === 1 ? 'day' : 'days';
 
   return (
     <Dialog
@@ -112,128 +118,83 @@ export function StreakAtRiskReminder() {
     >
       <DialogContent
         showCloseButton
-        overlayClassName="bg-black/55 backdrop-blur-[3px] supports-backdrop-filter:backdrop-blur-md data-open:animate-in data-open:fade-in-0"
+        overlayClassName="bg-black/35 backdrop-blur-md backdrop-saturate-100 data-open:animate-in data-open:fade-in-0"
         className={cn(
-          'grid max-h-[min(92vh,640px)] max-w-[min(calc(100vw-1.25rem),560px)] gap-0 overflow-hidden rounded-2xl p-0',
-          'border border-[color:color-mix(in_oklab,white_12%,var(--line2))] bg-[color:var(--s1)] text-[color:var(--t1)]',
-          'shadow-[0_24px_80px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.04)_inset]',
-          'ring-0 sm:max-w-[560px]',
-          '[&_[data-slot=dialog-close]]:absolute [&_[data-slot=dialog-close]]:right-3 [&_[data-slot=dialog-close]]:top-3',
-          '[&_[data-slot=dialog-close]_button]:h-9 [&_[data-slot=dialog-close]_button]:w-9 [&_[data-slot=dialog-close]_button]:rounded-full',
-          '[&_[data-slot=dialog-close]_button]:text-[color:var(--t2)] [&_[data-slot=dialog-close]_button]:hover:bg-white/[0.08] [&_[data-slot=dialog-close]_button]:hover:text-[color:var(--t1)]',
+          'max-w-[min(calc(100vw-2rem),440px)] gap-0 overflow-hidden rounded-2xl p-0',
+          'border-0 bg-[color:var(--s1)] text-[color:var(--t1)] backdrop-blur-none',
+          'shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)]',
+          'ring-0 sm:max-w-[440px]',
+          '[&_[data-slot=dialog-close]]:absolute [&_[data-slot=dialog-close]]:right-4 [&_[data-slot=dialog-close]]:top-4',
+          '[&_[data-slot=dialog-close]_button]:size-8 [&_[data-slot=dialog-close]_button]:rounded-lg',
+          '[&_[data-slot=dialog-close]_button]:border-0 [&_[data-slot=dialog-close]_button]:bg-transparent',
+          '[&_[data-slot=dialog-close]_button]:text-[color:var(--t3)] [&_[data-slot=dialog-close]_button]:hover:bg-[color:var(--s2)] [&_[data-slot=dialog-close]_button]:hover:text-[color:var(--t1)]',
         )}
       >
-        <div
-          className="h-1.5 w-full shrink-0 bg-gradient-to-r from-amber-500/90 via-orange-400 to-amber-600/75"
-          aria-hidden
-        />
-
-        <DialogHeader className="space-y-0 border-b border-[color:color-mix(in_oklab,white_8%,transparent)] px-6 pb-5 pt-6 text-left sm:px-7 sm:pb-6 sm:pt-7">
-          <div className="flex gap-4 pr-10 sm:pr-12">
+        <div className="space-y-5 px-7 pb-2 pt-8 pr-12">
+          {/* Streak hero */}
+          <div className="flex items-center gap-4">
             <div
-              className={cn(
-                'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl',
-                'bg-gradient-to-br from-orange-500/35 via-orange-500/15 to-amber-950/20',
-                'text-orange-200 shadow-[0_10px_28px_-10px_rgba(251,146,60,0.55)]',
-                'ring-1 ring-inset ring-orange-400/35',
-              )}
+              className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[color:var(--s2)]"
               aria-hidden
             >
-              <Flame className="size-7" strokeWidth={1.75} />
+              <Flame className="size-7 text-orange-500" strokeWidth={1.75} />
             </div>
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-orange-200/95 ring-1 ring-orange-400/25">
-                  <Sparkles className="size-3 opacity-90" aria-hidden />
-                  Streak
-                </span>
-              </div>
-              <DialogTitle className="text-[clamp(1.15rem,2.8vw,1.35rem)] font-bold leading-[1.15] tracking-[-0.03em] text-[color:var(--t1)]">
-                Keep your streak going
-              </DialogTitle>
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
-                  {streak}-day streak
-                </span>
-                <span className="inline-flex items-center rounded-lg border border-[color:var(--bb)] bg-[color:var(--blue)]/10 px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[color:var(--blue)]">
-                  {remainingLabel} left
-                </span>
-              </div>
-              <DialogDescription asChild>
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)] [text-wrap:pretty]">
-                  Run a <strong className="font-semibold text-[color:var(--t1)]">scored practice session</strong> or move a{' '}
-                  <strong className="font-semibold text-[color:var(--t1)]">training module</strong> forward so your streak
-                  stays intact.
-                </p>
-              </DialogDescription>
+            <div className="min-w-0">
+              <p className="text-[2rem] font-bold leading-none tracking-[-0.04em] tabular-nums text-[color:var(--t1)]">
+                {streak}
+              </p>
+              <p className="mt-1.5 text-[13px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                {dayLabel} streak
+              </p>
             </div>
           </div>
-        </DialogHeader>
 
-        <div className="px-6 py-4 sm:px-7">
-          <div className="rounded-xl border border-[color:color-mix(in_oklab,white_6%,var(--line2))] bg-[color:var(--s2)]/35 px-4 py-3.5">
-            <p className="text-center text-[12px] leading-relaxed text-[color:var(--t2)] sm:text-left">
-              <span className="font-medium text-[color:var(--t1)]/90">Short sessions count.</span>{' '}
-              Pick whichever fits your schedule right now.
+          {/* Copy */}
+          <div className="space-y-2.5">
+            <DialogTitle className="text-[1.125rem] font-semibold leading-[1.35] tracking-[-0.025em] text-[color:var(--t1)]">
+              {streakHeadline(streak)}
+            </DialogTitle>
+            <p className="text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
+              <span className="text-[color:var(--t1)]">{remainingLabel}</span> left today
             </p>
+            <DialogDescription asChild>
+              <p className="max-w-[34ch] text-[13px] leading-[1.65] text-[color:var(--t2)]">
+                One quick practice rep or a module check-off keeps the flame alive. Five minutes now beats
+                starting over tomorrow.
+              </p>
+            </DialogDescription>
           </div>
         </div>
 
-        <div
-          className={cn(
-            'flex flex-col gap-3 border-t border-[color:color-mix(in_oklab,white_8%,transparent)]',
-            'bg-[color:color-mix(in_oklab,var(--s2)_92%,transparent)] px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7',
-          )}
-        >
+        <div className="flex flex-col gap-4 px-7 pb-7 pt-5">
           <Button
             type="button"
-            variant="ghost"
-            onClick={dismiss}
-            className={cn(
-              'group order-3 h-auto min-h-10 w-full justify-center gap-2 rounded-xl px-4 py-2.5 sm:order-1 sm:h-10 sm:w-auto sm:min-w-0 sm:justify-start sm:px-3.5',
-              'border border-[color:color-mix(in_oklab,white_8%,var(--line2))] bg-transparent text-[13px] font-semibold text-[color:var(--t2)]',
-              'shadow-none transition-[color,background-color,border-color,box-shadow]',
-              'hover:border-[color:rgba(255,255,255,0.12)] hover:bg-[color:var(--s3)]/60 hover:text-[color:var(--t1)]',
-              'focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s1)]',
-            )}
+            className="h-11 w-full rounded-xl border-0 bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-none hover:bg-[color:var(--blue-h)]"
+            asChild
           >
-            <Bell
-              className="size-4 shrink-0 text-[color:var(--t2)] opacity-85 transition-colors group-hover:text-[color:var(--t1)]"
-              aria-hidden
-            />
-            <span>Remind me later</span>
+            <Link href="/training" onClick={dismiss}>
+              Jump into practice
+            </Link>
           </Button>
-          <div className="flex w-full flex-col gap-2 sm:order-2 sm:w-auto sm:flex-row sm:justify-end sm:gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="default"
-              className={cn(
-                'h-10 w-full justify-center gap-1.5 rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] text-[13px] font-semibold',
-                'text-[color:var(--t1)] shadow-sm transition-colors',
-                'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)] sm:min-w-[160px] sm:w-auto',
-              )}
-              asChild
+
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] leading-none">
+            <Link
+              href="/home#rep-course-map"
+              onClick={dismiss}
+              className="font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             >
-              <Link href="/home#rep-course-map" className="inline-flex items-center justify-center gap-1.5" onClick={dismiss}>
-                Training modules
-                <ChevronRight className="size-4 opacity-70" aria-hidden />
-              </Link>
-            </Button>
-            <Button
+              Training modules
+            </Link>
+            <span className="text-[color:var(--t3)]" aria-hidden>
+              ·
+            </span>
+            <button
               type="button"
-              size="default"
-              className={cn(
-                'h-10 w-full justify-center gap-1.5 rounded-xl border-0 bg-[color:var(--blue)] text-[13px] font-semibold text-white shadow-[0_6px_20px_-6px_rgba(59,130,246,0.55)]',
-                'transition-colors hover:bg-[color:var(--blue-h)] sm:min-w-[168px] sm:w-auto',
-              )}
-              asChild
+              onClick={dismiss}
+              className="font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
             >
-              <Link href="/training" className="inline-flex items-center justify-center gap-1.5" onClick={dismiss}>
-                Practice session
-                <ChevronRight className="size-4 opacity-90" aria-hidden />
-              </Link>
-            </Button>
+              Not now
+            </button>
           </div>
         </div>
       </DialogContent>

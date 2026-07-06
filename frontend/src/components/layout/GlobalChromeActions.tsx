@@ -9,7 +9,7 @@ import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton';
 import { useAuthStore } from '@/store/authStore';
 
 /**
- * Admin utility controls shown together (replaces sidebar/footer utility icons).
+ * Account utility controls — notifications, theme, settings, sign-out.
  */
 export function GlobalChromeActions({
   className,
@@ -30,10 +30,11 @@ export function GlobalChromeActions({
     <div
       data-tour-id="global-chrome"
       className={cn(
-        'flex items-center gap-1 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/92 p-1.5',
-        variant === 'floating' && 'shadow-[0_10px_30px_-16px_rgba(0,0,0,0.58)] backdrop-blur-md',
-        variant === 'sidebar' && 'w-full justify-center shadow-none backdrop-blur-none',
-        collapsed && 'flex-col gap-1 rounded-xl p-1',
+        'flex items-center gap-0.5 p-1',
+        variant === 'floating' &&
+          'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/95 shadow-[0_4px_18px_-8px_rgba(0,0,0,0.35)] backdrop-blur-md',
+        variant === 'sidebar' && !collapsed && 'w-full justify-between border-0 bg-transparent px-0.5',
+        collapsed && 'flex-col gap-1 border-0 bg-transparent p-0',
         className,
       )}
     >

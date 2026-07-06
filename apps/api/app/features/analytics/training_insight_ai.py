@@ -255,11 +255,11 @@ def _load_improvement_snippets(uid: str, max_items: int = 28, max_len: int = 220
 def _empty_response(kind: InsightKind, reason: str) -> Dict[str, Any]:
     canned = {
         "style_fit": {
-            "headline": "Add persona-based practice",
-            "summary": reason,
+            "headline": "Add persona practice",
+            "summary": "Run scored calls with D, I, S, and C buyers to unlock style comparisons.",
             "bullets": [
-                "Run scored catalog scenarios that attach a D, I, S, or C buyer persona.",
-                "Complete a few calls so we can compare your averages by style.",
+                "Pick one DISC style you rarely practice.",
+                "Complete 2 scored sessions this week.",
             ],
         },
         "weak_spots": {
@@ -291,15 +291,18 @@ def _empty_response(kind: InsightKind, reason: str) -> Dict[str, Any]:
     }
 
 
-_SYSTEM_STYLE_FIT = """You are a concise sales enablement coach for a B2B rep reviewing practice analytics.
-You receive ONLY structured JSON metrics from their account (no raw transcripts).
+_SYSTEM_STYLE_FIT = """You are a concise sales coach for a B2B rep reviewing DISC practice scores.
+You receive ONLY structured JSON metrics (personas with disc letter, score, label, session_count).
 Output a single JSON object with exactly these keys:
-- "headline": string, max 10 words, motivating.
-- "summary": string, 2-4 sentences. Reference specific numbers or labels from the input only.
-- "bullets": array of 3 to 5 short actionable strings.
+- "headline": string, max 6 words — one clear focus (usually the weakest DISC style to improve).
+- "summary": ONE sentence only, max 16 words. State strongest vs weakest style with scores. No filler.
+- "bullets": array of exactly 2 strings. Each max 10 words. Concrete next practice actions for the gap style.
 - "weak_themes": always [] (empty array).
 - "strength_themes": always [] (empty array).
-No markdown."""
+
+Rules: Rep must read this in under 5 seconds. Do not repeat the full score table — the UI shows bars.
+Use second person ("you"). No markdown. Plain sales language only.
+""" + COACH_VOICE_RULES
 
 
 _SYSTEM_WEAK_SPOTS = f"""You are a sales manager reviewing practice data. Input JSON has "objections" (detected phrases + frequency + severity hot/warm/cold from scores)
@@ -386,7 +389,7 @@ def _parse_strength_themes(raw: Any) -> List[Dict[str, Any]]:
 
 
 async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
-    cache_key = f"insight_ai:{user_id}:{kind}"
+    cache_key = f"insight_ai:v2:{user_id}:{kind}"
     now = time.time()
     hit = _INSIGHT_AI_CACHE.get(cache_key)
     if hit and (now - hit[0]) < INSIGHT_AI_TTL_SEC:
@@ -418,8 +421,8 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
             return {**out, "cached": False}
         payload = {"kind": "style_fit", "personas": personas}
         user_msg = (
-            "Analyze DISC style fit from this JSON only. "
-            "Call out which style the rep scores highest vs lowest on and what that suggests for practice focus.\n"
+            "Give a ultra-brief DISC coaching readout from this JSON. "
+            "Focus on the lowest-scoring style and one concrete way to improve.\n"
             + json.dumps(payload, indent=2)
         )
     elif kind == "weak_spots":
@@ -488,6 +491,8 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
             if s:
                 bullets.append(s)
     bullets = bullets[:5]
+    if kind == "style_fit":
+        bullets = bullets[:2]
 
     weak_themes = _parse_weak_themes(parsed.get("weak_themes"))
     strength_themes = _parse_strength_themes(parsed.get("strength_themes"))
@@ -495,8 +500,10 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
     if kind == "style_fit":
         weak_themes = []
         strength_themes = []
+        if len(summary) > 120:
+            summary = summary[:117].rsplit(" ", 1)[0] + "…"
         if not summary:
-            summary = "Here is a quick read on your latest practice metrics."
+            summary = "Your scores vary by buyer style — add reps where you're lowest."
     else:
         summary = ""
 

@@ -29,7 +29,6 @@ import {
   ChevronRight,
   TrendingUp,
 } from 'lucide-react';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { displayNameFromAuth } from '@/lib/utils/display';
@@ -151,11 +150,7 @@ export function SalesRepProfilePage() {
   }
 
   if (mainLoading && !g && achievements.length === 0) {
-    return (
-      <div className="sn-dashboard-readable flex min-h-[50vh] flex-col bg-[color:var(--bg)]">
-        <RouteMorphLoading label="Loading profile" variant="embedded" />
-      </div>
-    );
+    return <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" />;
   }
 
   if (error && !g && achievements.length === 0) {

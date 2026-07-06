@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 const SPLASH_MIN_MS = 700;
 
@@ -16,7 +17,10 @@ const SPLASH_MIN_MS = 700;
 export default function AuthPostLoginPage() {
   const router = useRouter();
   const showLoginSplash = useLoginSplashStore((s) => s.show);
+  const splashActive = useLoginSplashStore((s) => s.active);
   const { initialize, fetchProfile } = useAuthStore();
+
+  useAppTopLoader(splashActive);
 
   useEffect(() => {
     showLoginSplash();

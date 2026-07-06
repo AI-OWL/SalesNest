@@ -5,26 +5,19 @@
  * but rendered inside the course room overlay (no route change to Training Hub).
  */
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAudioPlayback, useAudioRecorder } from "@/lib/audio";
 import { useAuthStore } from "@/store/authStore";
 import { useVoiceSessionStore } from "@/store/voiceSessionStore";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Headphones, Mic, MicOff, Phone, PhoneOff, Sparkles } from "lucide-react";
+import { ArrowLeft, Mic, MicOff, Phone, PhoneOff } from "lucide-react";
+import { MicPermissionPrompt, MicPermissionShell, VoiceSessionConnecting } from "@/features/training/components/MicPermissionPrompt";
+import {
+  PracticePersonaCard,
+  resolvePracticeCallStatus,
+} from "@/features/training/components/PracticePersonaCard";
 import { cn } from "@/lib/utils";
-
-const FrustrationMeter = dynamic(
-  () => import("@/components/session/FrustrationMeter").then((m) => m.FrustrationMeter),
-  { ssr: false, loading: () => <div className="h-[88px] w-full max-w-lg rounded-xl bg-muted/25" /> },
-);
-const LiveEmotionPanel = dynamic(
-  () => import("@/components/session/LiveEmotionPanel").then((m) => m.LiveEmotionPanel),
-  { ssr: false, loading: () => <div className="h-[120px] w-full max-w-lg rounded-xl bg-muted/25" /> },
-);
 
 export interface ModuleAssessmentVoiceSessionProps {
   sessionId: string;
@@ -51,13 +44,9 @@ export function ModuleAssessmentVoiceSession({
     personaName,
     sessionSummary,
     frustrationLevel,
-    frustrationScore,
-    frustrationDirection,
     frustrationCallLost,
     sessionCallDirection,
     sessionTrainingCase,
-    liveUserEmotion,
-    livePersonaEmotion,
     connect,
     disconnect,
     sendAudio,
@@ -226,15 +215,6 @@ export function ModuleAssessmentVoiceSession({
     setIsMuted((prev) => !prev);
   }, []);
 
-  const getInitials = (name: string | null) => {
-    if (!name) return "H";
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase();
-  };
-
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -253,60 +233,28 @@ export function ModuleAssessmentVoiceSession({
 
   if (micPermission === "pending") {
     return (
-      <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-[color:var(--s2)] px-4 py-8">
-        <Card className="w-full max-w-md border-[color:var(--line2)] bg-[color:var(--s1)]">
-          <CardContent className="space-y-4 pb-6 pt-8">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[color:var(--blue)]/12">
-              <Mic className="h-8 w-8 text-[color:var(--blue)]" aria-hidden />
-            </div>
-            <h2 className="text-center text-xl font-semibold text-foreground">Microphone for this call</h2>
-            <p className="text-center text-sm leading-relaxed text-muted-foreground">
-              SalesNest needs access to your microphone so the practice prospect can hear you. Your browser will ask
-              for permission next — and we unlock speaker audio in the same step so the voice bot can greet you.
-            </p>
-            <Button
-              className="w-full bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
-              size="lg"
-              onClick={handleAllowMicrophoneAndJoin}
-            >
-              Allow microphone &amp; join call
-            </Button>
-            <p className="flex items-start justify-center gap-2 text-center text-xs text-muted-foreground">
-              <Headphones className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              Headphones optional; moderate volume works best with echo cancellation.
-            </p>
-            <Button type="button" variant="ghost" className="w-full" onClick={handleExit}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to briefing
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <MicPermissionShell>
+        <MicPermissionPrompt
+          state="pending"
+          onAllow={handleAllowMicrophoneAndJoin}
+          onBack={handleExit}
+          backLabel="Back to briefing"
+        />
+      </MicPermissionShell>
     );
   }
 
   if (micPermission === "denied") {
     return (
-      <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-[color:var(--s2)] px-4">
-        <Card className="w-full max-w-md border-[color:var(--line2)] bg-[color:var(--s1)]">
-          <CardContent className="space-y-4 pb-6 pt-8 text-center">
-            <MicOff className="mx-auto h-12 w-12 text-destructive" aria-hidden />
-            <h2 className="text-xl font-semibold text-foreground">Microphone blocked</h2>
-            <p className="text-sm text-muted-foreground">
-              Allow the microphone for this site in your browser settings, then try again.
-            </p>
-            <Button
-              className="bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
-              onClick={() => setMicPermission("pending")}
-            >
-              Try again
-            </Button>
-            <Button variant="ghost" onClick={handleExit}>
-              Back to briefing
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <MicPermissionShell>
+        <MicPermissionPrompt
+          state="denied"
+          onAllow={handleAllowMicrophoneAndJoin}
+          onRetry={() => setMicPermission("pending")}
+          onBack={handleExit}
+          backLabel="Back to briefing"
+        />
+      </MicPermissionShell>
     );
   }
 
@@ -317,26 +265,7 @@ export function ModuleAssessmentVoiceSession({
         : isConnected && !isWsReady
           ? "Almost ready…"
           : "Connecting…";
-    const phaseDetail =
-      !isConnected && isConnecting
-        ? "Opening a secure voice link to your practice prospect."
-        : isConnected && !isWsReady
-          ? "The voice agent is loading your scenario. You will join the call in a moment."
-          : "Please wait…";
-    return (
-      <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-[color:var(--s2)] px-4">
-        <div className="relative mb-6">
-          <div className="h-20 w-20 animate-spin rounded-full border-4 border-[color:var(--blue)]/30 border-t-[color:var(--blue)]" />
-          <Phone className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 animate-pulse text-[color:var(--blue)]" aria-hidden />
-        </div>
-        <h2 className="mb-2 text-xl font-bold text-foreground">{phaseLabel}</h2>
-        <p className="mb-4 max-w-sm text-center text-sm text-muted-foreground">{phaseDetail}</p>
-        <Button type="button" variant="ghost" size="sm" onClick={handleExit} className="gap-2">
-          <ArrowLeft className="h-4 w-4" />
-          Back to briefing
-        </Button>
-      </div>
-    );
+    return <VoiceSessionConnecting label={phaseLabel} />;
   }
 
   if (connectionError) {
@@ -400,106 +329,34 @@ export function ModuleAssessmentVoiceSession({
         </Button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-start gap-6 overflow-y-auto px-3 pb-24 pt-6 sm:gap-8 sm:px-4 sm:pb-28 sm:pt-8 lg:justify-center">
-        <div className="flex w-full max-w-lg flex-col gap-2">
-          <LiveEmotionPanel
-            userEmotion={liveUserEmotion}
-            personaEmotion={livePersonaEmotion}
-            personaName={personaName ?? "Prospect"}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-24 pt-4 sm:pb-28">
+        <div className="flex w-full max-w-[360px] flex-col items-center gap-4">
+          <PracticePersonaCard
+            variant="live"
+            name={personaName ?? "Prospect"}
+            status={resolvePracticeCallStatus({
+              userSpeechActive,
+              isAIThinking,
+              isAISpeaking,
+              isLocalPlaybackActive,
+            })}
+            frustrationLevel={frustrationLevel}
+            active={isAISpeaking || isLocalPlaybackActive}
+            thinking={isAIThinking && !isAISpeaking && !isLocalPlaybackActive}
           />
-          <FrustrationMeter
-            level={frustrationLevel}
-            score={frustrationScore}
-            direction={frustrationDirection}
-            personaName={personaName ?? "Prospect"}
-          />
-        </div>
-        {frustrationCallLost && (
-          <div
-            className="flex w-full max-w-lg animate-in items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 duration-300 fade-in"
-            role="alert"
-          >
-            <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden />
-            <div>
-              <p className="m-0 text-sm font-medium text-foreground">The prospect ended the call</p>
-              <p className="m-0 mt-1 text-xs leading-snug text-muted-foreground">
-                Their frustration reached a breaking point. Your report will include what triggered it.
+
+          {frustrationCallLost ? (
+            <div
+              className="flex w-full items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 animate-in fade-in duration-300"
+              role="alert"
+            >
+              <PhoneOff className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden />
+              <p className="m-0 text-[13px] leading-snug text-muted-foreground">
+                The prospect ended the call. Your report will include what triggered it.
               </p>
             </div>
-          </div>
-        )}
-        <div className="relative">
-          {(isAISpeaking || isLocalPlaybackActive) && (
-            <>
-              <div className="absolute -inset-4 animate-ping rounded-full bg-gradient-primary opacity-20" />
-              <div className="absolute -inset-2 animate-pulse rounded-full bg-gradient-primary opacity-30" />
-            </>
-          )}
-          {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
-            <div className="absolute -inset-2">
-              <div className="h-full w-full animate-spin rounded-full border-4 border-[color:var(--blue)]/40 border-t-[color:var(--blue)]" />
-            </div>
-          )}
-          <Avatar
-            className={cn(
-              "h-36 w-36 border-4 shadow-elevated transition-all duration-300 md:h-44 md:w-44",
-              isAISpeaking || isLocalPlaybackActive
-                ? "border-[color:var(--blue)] shadow-[0_0_30px_-8px_color-mix(in_srgb,var(--blue)_60%,transparent)]"
-                : "border-[color:var(--line2)]",
-            )}
-          >
-            <AvatarFallback className="bg-gradient-primary text-3xl font-bold text-white md:text-4xl">
-              {getInitials(personaName)}
-            </AvatarFallback>
-          </Avatar>
+          ) : null}
         </div>
-        <div className="text-center">
-          <h1 className="mb-2 text-2xl font-bold text-foreground md:text-3xl">
-            {personaName || "Hatch Sales Persona"}
-          </h1>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {userSpeechActive && !isAISpeaking && !isLocalPlaybackActive && !isAIThinking && (
-              <div className="flex items-center gap-2 text-[color:var(--blue)]">
-                <Mic className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="text-sm font-medium">I&apos;m with you — take your time.</span>
-              </div>
-            )}
-            {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
-              <div className="flex items-center gap-2 text-[color:var(--blue)]">
-                <span className="text-sm font-medium">Thinking…</span>
-              </div>
-            )}
-            {(isAISpeaking || isLocalPlaybackActive) && (
-              <div className="flex items-center gap-2 text-[color:var(--blue)]">
-                <span className="text-sm font-medium">Speaking…</span>
-              </div>
-            )}
-            {!userSpeechActive && !isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Mic className="h-4 w-4" />
-                <span className="text-sm font-medium">Listening to you…</span>
-              </div>
-            )}
-          </div>
-        </div>
-        <p className="flex max-w-md flex-wrap items-center justify-center gap-2 text-center text-xs text-muted-foreground sm:text-sm">
-          <Headphones className="h-4 w-4 shrink-0" />
-          Headphones are optional — keep speaker volume moderate so echo cancellation can separate your voice from
-          Hatch.
-        </p>
-        <Card className="w-full max-w-md shrink-0 border-[color:var(--line2)] bg-[color:var(--s1)]">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12">
-                <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
-              </div>
-              <p className="text-sm text-muted-foreground">
-                <span className="font-semibold text-foreground">Pro tip:</span> Speak naturally like you&apos;re on a
-                real sales call. Hatch will respond and challenge you like a real prospect.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       <div className="flex justify-center gap-4 border-t border-[color:var(--line2)] bg-[color:var(--s1)] p-4">

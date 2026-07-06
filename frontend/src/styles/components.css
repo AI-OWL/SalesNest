@@ -339,6 +339,7 @@
 
 .sn-sidebar__utility-section {
   flex-shrink: 0;
+  padding-top: 6px;
 }
 
 .sn-sidebar__notifications {
@@ -418,14 +419,13 @@
 
 .sn-sidebar__chrome-bar {
   flex-shrink: 0;
-  margin-top: auto;
-  padding: 10px 12px 8px;
+  padding: 0 10px 8px;
   display: flex;
   justify-content: center;
 }
 
 .sn-sidebar.sn-sidebar--collapsed .sn-sidebar__chrome-bar {
-  padding: 8px 6px 8px;
+  padding: 0 4px 8px;
 }
 
 .sn-sidebar__user-footer {

@@ -34,6 +34,8 @@ import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
+import { useAppTopLoader } from '@/hooks/useAppTopLoader'
+import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries'
 
 /**
  * Subtle animated curves for auth / marketing panels — calm, professional.
@@ -166,6 +168,7 @@ export function AuthPage() {
   const loginHint = loginHintFromSearchParams(searchParams)
   const showLoginSplash = useLoginSplashStore((s) => s.show)
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
+  const splashActive = useLoginSplashStore((s) => s.active)
   const { signIn, signInWithGoogle, beginCredentialLogin } = useAuthStore()
   const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(isLocalMode)
   const { fetchEnhancedDashboard } = useHatchAdminStore()
@@ -178,6 +181,8 @@ export function AuthPage() {
   const [googleLoading, setGoogleLoading] = React.useState(false)
   const [showPw, setShowPw] = React.useState(false)
   const [authOriginMismatch, setAuthOriginMismatch] = React.useState<string | null>(null)
+
+  useAppTopLoader(loading || googleLoading || splashActive)
 
   React.useEffect(() => {
     hideLoginSplash()
@@ -264,6 +269,10 @@ export function AuthPage() {
       if (loginRole === 'admin') {
         void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE)
         void prefetchAnalyticsSearchableMembers(queryClient)
+      }
+      if (loginRole === 'salesrep') {
+        const uid = useAuthStore.getState().user?.id
+        if (uid) void prefetchRepHomeCourseData(queryClient, uid).catch(() => {})
       }
 
       void queryClient

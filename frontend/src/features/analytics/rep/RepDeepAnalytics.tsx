@@ -561,8 +561,8 @@ export function RepDeepAnalytics({
       />
       <section aria-label="Call and voice profile">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <CallDimensionsCard data={callProfile} loading={callProfilePending} />
-          <VoiceProfileCard data={callProfile} loading={callProfilePending} />
+          <CallDimensionsCard data={callProfile ?? null} loading={callProfilePending} />
+          <VoiceProfileCard data={callProfile ?? null} loading={callProfilePending} />
         </div>
       </section>
 
@@ -573,7 +573,7 @@ export function RepDeepAnalytics({
       <section aria-label="Learning progress and consistency">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ModuleBreakdownCard modules={moduleScores ?? null} loading={modulesPending} />
-          <ConsistencyHeatmapCard data={heatmap} loading={heatmapPending} rangeLabel={rangeLabel} />
+          <ConsistencyHeatmapCard data={heatmap ?? null} loading={heatmapPending} rangeLabel={rangeLabel} />
         </div>
       </section>
     </div>

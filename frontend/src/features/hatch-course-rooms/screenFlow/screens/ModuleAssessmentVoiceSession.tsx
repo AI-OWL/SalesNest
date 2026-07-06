@@ -271,15 +271,16 @@ export function ModuleAssessmentVoiceSession({
   if (connectionError) {
     return (
       <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-[color:var(--s2)] px-4">
-        <Card className="w-full max-w-md border-[color:var(--line2)] bg-[color:var(--s1)] text-center">
-          <CardContent className="pb-6 pt-8">
-            <h1 className="mb-2 text-xl font-bold text-foreground">Connection failed</h1>
-            <p className="mb-6 text-sm text-muted-foreground">{connectionError}</p>
-            <Button className="bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]" onClick={handleExit}>
-              Back to briefing
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-6 text-center">
+          <h1 className="text-[17px] font-semibold text-foreground">Connection failed</h1>
+          <p className="mt-1.5 text-[13px] text-muted-foreground">{connectionError}</p>
+          <Button
+            className="mt-5 w-full bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+            onClick={handleExit}
+          >
+            Back to briefing
+          </Button>
+        </div>
       </div>
     );
   }

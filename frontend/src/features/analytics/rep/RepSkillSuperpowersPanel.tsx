@@ -58,9 +58,10 @@ export function RepSkillSuperpowersPanel({
     return [...rows].sort((a, b) => b.score - a.score)[0];
   }, [rows]);
 
+  const weakestKey = weakest?.key ?? null;
   useEffect(() => {
-    if (weakest) setSelectedKey(weakest.key);
-  }, [weakest?.key]);
+    if (weakestKey) setSelectedKey(weakestKey);
+  }, [weakestKey]);
 
   const selectedRow = rows.find((r) => r.key === selectedKey) ?? rows[0] ?? null;
   const sortedRows = useMemo(() => [...rows].sort((a, b) => a.score - b.score), [rows]);

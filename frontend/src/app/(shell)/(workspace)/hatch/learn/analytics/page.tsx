@@ -1225,23 +1225,14 @@ export default function HatchLearnAnalyticsPage() {
                           (insightAi.bullets?.length ?? 0) > 0 ||
                           nWeak > 0 ||
                           nStrong > 0 ||
-                          (insightModal !== 'styleFit' && Boolean(insightAi.error));
+                          Boolean(insightAi.error);
                         if (!hasReadout) return null;
                         const coachEyebrow =
-                          insightModal === 'styleFit'
-                            ? 'Your style snapshot'
-                            : insightModal === 'weakSpots'
-                              ? 'Your growth areas'
-                              : 'What you’re great at';
+                          insightModal === 'weakSpots'
+                            ? 'Your growth areas'
+                            : 'What you’re great at';
                         return (
-                        <div
-                          className={cn(
-                            'rounded-lg border p-4',
-                            insightModal === 'weakSpots' || insightModal === 'strengths'
-                              ? 'border-[color:var(--line2)] bg-[color:var(--s2)]'
-                              : 'border-[color:var(--line)] bg-[color:var(--s3)]/40',
-                          )}
-                        >
+                        <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                             {coachEyebrow}
                           </p>
@@ -1280,12 +1271,12 @@ export default function HatchLearnAnalyticsPage() {
                               </div>
                             </div>
                           ) : null}
-                          {insightModal !== 'styleFit' && insightAi.error === 'openai_not_configured' ? (
+                          {insightAi.error === 'openai_not_configured' ? (
                             <p className="mt-3 text-[12px] leading-snug text-amber-200/95">
                               Personalized coaching isn’t available in this workspace yet. You can still use the details below from your saved practice.
                             </p>
                           ) : null}
-                          {insightModal !== 'styleFit' && insightAi.error === 'llm_failed' ? (
+                          {insightAi.error === 'llm_failed' ? (
                             <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
                               We couldn’t tailor this view just now. The practice details below are still yours to use — try opening this again in a little bit.
                             </p>

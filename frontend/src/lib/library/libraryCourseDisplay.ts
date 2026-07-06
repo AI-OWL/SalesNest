@@ -1,5 +1,7 @@
 /** Shared copy and formatting for library course surfaces. */
 
+import { PRODUCT_NAME } from '@/lib/branding/productCopy'
+
 export const LIBRARY_COURSE_EDITOR_LABEL = 'Edit with Hatch AI'
 
 export const LIBRARY_COURSE_EDITOR_TITLE =
@@ -25,28 +27,46 @@ export function libraryLessonEditorOpenAriaLabel(): string {
 
 const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'for', 'of', 'in', 'on', 'to', 'vs'])
 
+/** Known product/brand tokens when normalizing slug-style course titles. */
+const DISPLAY_WORD_OVERRIDES: Record<string, string> = {
+  salesnest: PRODUCT_NAME,
+}
+
+function normalizeCourseTitleSeparators(raw: string): string {
+  return raw.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function titleCaseWord(word: string, index: number): string {
+  const core = word.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '')
+  const lower = core.toLowerCase()
+  const override = DISPLAY_WORD_OVERRIDES[lower]
+  if (override) return override
+  if (index > 0 && SMALL_WORDS.has(lower)) return lower
+  return word.replace(core, (m) => m.charAt(0).toUpperCase() + m.slice(1).toLowerCase())
+}
+
 /**
- * Normalize course titles for display — fixes ALL CAPS / all lower from imports and AI.
- * Leaves mixed-case titles unchanged so proper nouns stay intact.
+ * Normalize course titles for display — fixes ALL CAPS / all lower from imports and AI,
+ * and turns underscore/hyphen slugs (e.g. `Salesnest_new_hire`) into readable titles.
+ * Leaves already-mixed-case titles unchanged unless they use `_` / `-` word separators.
  */
 export function formatLibraryCourseTitle(raw: string | null | undefined): string {
   const t = (raw ?? '').trim()
   if (!t) return 'Untitled course'
-  const letters = t.replace(/[^A-Za-z]/g, '')
-  if (!letters) return t
+
+  const normalized = normalizeCourseTitleSeparators(t)
+  const letters = normalized.replace(/[^A-Za-z]/g, '')
+  if (!letters) return normalized
+
   const isAllUpper = letters === letters.toUpperCase()
   const isAllLower = letters === letters.toLowerCase()
-  if (!isAllUpper && !isAllLower) return t
+  const hadSlugSeparators = /[_-]/.test(t)
+  if (!isAllUpper && !isAllLower && !hadSlugSeparators) return normalized
 
-  return t
+  return normalized
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean)
-    .map((word, index) => {
-      const core = word.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '')
-      const lower = core.toLowerCase()
-      if (index > 0 && SMALL_WORDS.has(lower)) return word
-      return word.replace(core, (m) => m.charAt(0).toUpperCase() + m.slice(1).toLowerCase())
-    })
+    .map(titleCaseWord)
     .join(' ')
 }

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Body, Depends, Query
@@ -22,6 +22,7 @@ from app.features.auth.dev_auth import DEV_USER_ID, profile_for_user
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
+from app.features.hatch_admin.analytics_range import AnalyticsWindow, resolve_analytics_window
 from app.models import (
     HatchEnrollment,
     HatchModule,
@@ -147,6 +148,26 @@ def _skill_snapshot_from_avgs(
         "calls_analyzed": int(n or 0),
         "computed_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def _analytics_window(
+    range_days: int = Query(30, ge=1, le=365),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+) -> AnalyticsWindow:
+    return resolve_analytics_window(range_days, start_date, end_date)
+
+
+def _window_until_exclusive(window: AnalyticsWindow) -> datetime:
+    return datetime.combine(
+        window.end + timedelta(days=1),
+        datetime.min.time(),
+        tzinfo=timezone.utc,
+    )
+
+
+def _range_cache_suffix(window: AnalyticsWindow) -> str:
+    return f"{window.start.isoformat()}:{window.end.isoformat()}"
 
 
 def _query_skill_score_avgs(
@@ -620,17 +641,20 @@ async def daily_challenge_submit(current_user=Depends(get_current_user)):
 
 
 @router.get("/analytics/skill-radar")
-async def analytics_skill_radar(current_user=Depends(get_current_user)):
+async def analytics_skill_radar(
+    current_user=Depends(get_current_user),
+    window: AnalyticsWindow = Depends(_analytics_window),
+):
     uid = str(current_user.id)
-    now = datetime.now(timezone.utc)
-    week_ago = now - timedelta(days=7)
-    two_weeks_ago = now - timedelta(days=14)
+    until = _window_until_exclusive(window)
 
     with get_db_session() as db:
-        all_row = _query_skill_score_avgs(db, uid)
-        prev_row = _query_skill_score_avgs(db, uid, since=two_weeks_ago, until=week_ago)
+        current_row = _query_skill_score_avgs(db, uid, since=window.start_dt, until=until)
+        prev_row = _query_skill_score_avgs(
+            db, uid, since=window.prior_start_dt, until=window.start_dt
+        )
 
-    current = _row_to_skill_snapshot(all_row)
+    current = _row_to_skill_snapshot(current_row)
     if not current:
         return {"current": None, "previous": None, "history": [], "tips": []}
 
@@ -638,6 +662,129 @@ async def analytics_skill_radar(current_user=Depends(get_current_user)):
     tips = _build_skill_tips(current, previous)
 
     return {"current": current, "previous": previous, "history": [], "tips": tips}
+
+
+_VOICE_SCORE_KEYS = (
+    "vocal_confidence",
+    "energy_enthusiasm",
+    "speaking_pace",
+    "filler_words",
+    "pause_quality",
+    "overall_vocal",
+)
+
+
+def _aggregate_call_profile(
+    db,
+    user_id: str,
+    window: Optional[AnalyticsWindow] = None,
+) -> Dict[str, Any]:
+    since = window.start_dt if window else None
+    until = _window_until_exclusive(window) if window else None
+    row = _query_skill_score_avgs(db, user_id, since=since, until=until)
+    calls_analyzed = int(row[5] or 0) if row else 0
+
+    dimensions: Optional[Dict[str, int]] = None
+    if row and calls_analyzed > 0:
+        ton, pac, obj, tlr, _ovr, _n = row
+        dimensions = {
+            "tonality": int(max(0, min(100, round(_num(ton))))),
+            "pacing": int(max(0, min(100, round(_num(pac))))),
+            "objection_handling": int(max(0, min(100, round(_num(obj))))),
+            "talk_listen_ratio": int(max(0, min(100, round(_num(tlr))))),
+        }
+
+    feedback_q = (
+        db.query(SessionScore.feedback)
+        .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+        .filter(
+            TrainingSession.user_id == user_id,
+            SessionScore.overall_score.isnot(None),
+        )
+    )
+    if window is not None:
+        feedback_q = feedback_q.filter(TrainingSession.completed_at.isnot(None))
+        feedback_q = feedback_q.filter(TrainingSession.completed_at >= window.start_dt)
+        feedback_q = feedback_q.filter(TrainingSession.completed_at < until)
+    feedback_rows = feedback_q.order_by(TrainingSession.completed_at.desc()).limit(120).all()
+
+    wpm_samples: List[float] = []
+    filler_samples: List[float] = []
+    score_samples: Dict[str, List[float]] = {k: [] for k in _VOICE_SCORE_KEYS}
+    strength_counter: Counter[str] = Counter()
+    improvement_counter: Counter[str] = Counter()
+    sessions_with_audio = 0
+
+    for (feedback,) in feedback_rows:
+        if not isinstance(feedback, dict):
+            continue
+        metrics = feedback.get("metrics")
+        if not isinstance(metrics, dict):
+            continue
+        audio = metrics.get("audio")
+        audio_scores = metrics.get("audio_scores")
+        has_audio = isinstance(audio, dict) or isinstance(audio_scores, dict)
+        if not has_audio:
+            continue
+        sessions_with_audio += 1
+        if isinstance(audio, dict):
+            wpm = audio.get("estimated_wpm")
+            if isinstance(wpm, (int, float)) and float(wpm) > 0:
+                wpm_samples.append(float(wpm))
+            fillers = audio.get("filler_word_count")
+            if isinstance(fillers, (int, float)) and float(fillers) >= 0:
+                filler_samples.append(float(fillers))
+            for item in audio.get("vocal_strengths") or []:
+                text = str(item or "").strip()
+                if text:
+                    strength_counter[text[:160]] += 1
+            for item in audio.get("vocal_improvements") or []:
+                text = str(item or "").strip()
+                if text:
+                    improvement_counter[text[:160]] += 1
+        if isinstance(audio_scores, dict):
+            for key in _VOICE_SCORE_KEYS:
+                val = audio_scores.get(key)
+                if isinstance(val, (int, float)):
+                    score_samples[key].append(float(val))
+
+    voice: Optional[Dict[str, Any]] = None
+    if sessions_with_audio > 0:
+        avg_scores = {
+            key: int(round(sum(vals) / len(vals))) for key, vals in score_samples.items() if vals
+        }
+        voice = {
+            "sessions_with_audio": sessions_with_audio,
+            "avg_wpm": int(round(sum(wpm_samples) / len(wpm_samples))) if wpm_samples else None,
+            "avg_filler_count": (
+                round(sum(filler_samples) / len(filler_samples), 1) if filler_samples else None
+            ),
+            "scores": avg_scores,
+            "top_strengths": [t for t, _ in strength_counter.most_common(3)],
+            "top_improvements": [t for t, _ in improvement_counter.most_common(3)],
+        }
+
+    return {
+        "calls_analyzed": calls_analyzed,
+        "dimensions": dimensions,
+        "voice": voice,
+    }
+
+
+@router.get("/analytics/call-profile")
+async def analytics_call_profile(
+    current_user=Depends(get_current_user),
+    window: AnalyticsWindow = Depends(_analytics_window),
+):
+    """Aggregated call dimensions + voice metrics from stored session scores (no LLM)."""
+    uid = str(current_user.id)
+    cache_key = f"call-profile:v2:{uid}:{_range_cache_suffix(window)}"
+    cached = _analytics_cache_get(cache_key)
+    if cached is not None:
+        return cached
+    with get_db_session() as db:
+        payload = _aggregate_call_profile(db, uid, window=window)
+    return _analytics_cache_set(cache_key, payload)
 
 
 # CHANGED: now returns breakdown { quiz_score, activity_score, voice_score } per module.
@@ -812,19 +959,28 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
 
 
 @router.get("/analytics/persona-compatibility")
-async def analytics_persona_compatibility(current_user=Depends(get_current_user)):
+async def analytics_persona_compatibility(
+    current_user=Depends(get_current_user),
+    window: AnalyticsWindow = Depends(_analytics_window),
+):
     """
     Average scored-call performance grouped by buyer DISC (D/I/S/C) from the linked
     Persona row — catalog / predefined scenarios (and other flows) attach a persona
     with disc_type rather than labeling by fictional prospect names here.
     """
     uid = str(current_user.id)
+    until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.overall_score, Persona.disc_type)
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
             .join(Persona, Persona.id == TrainingSession.persona_id)
-            .filter(TrainingSession.user_id == uid)
+            .filter(
+                TrainingSession.user_id == uid,
+                TrainingSession.completed_at.isnot(None),
+                TrainingSession.completed_at >= window.start_dt,
+                TrainingSession.completed_at < until,
+            )
             .all()
         )
 
@@ -855,8 +1011,12 @@ async def analytics_persona_compatibility(current_user=Depends(get_current_user)
 
 
 @router.get("/analytics/friction-objections")
-async def analytics_friction_objections(current_user=Depends(get_current_user)):
+async def analytics_friction_objections(
+    current_user=Depends(get_current_user),
+    window: AnalyticsWindow = Depends(_analytics_window),
+):
     uid = str(current_user.id)
+    until = _window_until_exclusive(window)
 
     counts: Counter[str] = Counter()
     score_samples: Dict[str, List[float]] = defaultdict(list)
@@ -866,7 +1026,12 @@ async def analytics_friction_objections(current_user=Depends(get_current_user)):
         rows = (
             db.query(SessionScore.feedback, SessionScore.overall_score)
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-            .filter(TrainingSession.user_id == uid)
+            .filter(
+                TrainingSession.user_id == uid,
+                TrainingSession.completed_at.isnot(None),
+                TrainingSession.completed_at >= window.start_dt,
+                TrainingSession.completed_at < until,
+            )
             .all()
         )
 
@@ -954,13 +1119,22 @@ async def analytics_friction_objections(current_user=Depends(get_current_user)):
 
 
 @router.get("/analytics/golden-patterns")
-async def analytics_golden_patterns(current_user=Depends(get_current_user)):
+async def analytics_golden_patterns(
+    current_user=Depends(get_current_user),
+    window: AnalyticsWindow = Depends(_analytics_window),
+):
     uid = str(current_user.id)
+    until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.strengths, SessionScore.overall_score)
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-            .filter(TrainingSession.user_id == uid)
+            .filter(
+                TrainingSession.user_id == uid,
+                TrainingSession.completed_at.isnot(None),
+                TrainingSession.completed_at >= window.start_dt,
+                TrainingSession.completed_at < until,
+            )
             .all()
         )
 
@@ -1014,12 +1188,21 @@ async def analytics_insight_ai(
 
 
 @router.get("/analytics/total-training-time")
-async def analytics_total_training_time(current_user=Depends(get_current_user)):
+async def analytics_total_training_time(
+    current_user=Depends(get_current_user),
+    window: AnalyticsWindow = Depends(_analytics_window),
+):
     uid = str(current_user.id)
+    until = _window_until_exclusive(window)
     with get_db_session() as db:
         total_seconds = (
             db.query(func.coalesce(func.sum(TrainingSession.duration_seconds), 0))
-            .filter(TrainingSession.user_id == uid)
+            .filter(
+                TrainingSession.user_id == uid,
+                TrainingSession.completed_at.isnot(None),
+                TrainingSession.completed_at >= window.start_dt,
+                TrainingSession.completed_at < until,
+            )
             .scalar()
         )
     total_minutes = int(round((total_seconds or 0) / 60))
@@ -1027,22 +1210,25 @@ async def analytics_total_training_time(current_user=Depends(get_current_user)):
 
 
 @router.get("/analytics/consistency-heatmap")
-async def analytics_consistency_heatmap(current_user=Depends(get_current_user)):
+async def analytics_consistency_heatmap(
+    current_user=Depends(get_current_user),
+    window: AnalyticsWindow = Depends(_analytics_window),
+):
     uid = str(current_user.id)
-    cache_key = f"consistency-heatmap:{uid}"
+    cache_key = f"consistency-heatmap:v2:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:
         return cached
 
-    now = datetime.now(timezone.utc)
-    start = now - timedelta(days=26 * 7)
+    until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
             db.query(TrainingSession.completed_at)
             .filter(
                 TrainingSession.user_id == uid,
                 TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= start,
+                TrainingSession.completed_at >= window.start_dt,
+                TrainingSession.completed_at < until,
             )
             .all()
         )
@@ -1055,12 +1241,12 @@ async def analytics_consistency_heatmap(current_user=Depends(get_current_user)):
 
     cells: List[int] = []
     dates: List[str] = []
-    for week in range(25, -1, -1):
-        for day in range(0, 7):
-            date_obj = (now - timedelta(days=(week * 7 + day))).date()
-            day_key = date_obj.isoformat()
-            dates.append(day_key)
-            cells.append(min(counts_map.get(day_key, 0), 4))
+    cur = window.start
+    while cur <= window.end:
+        day_key = cur.isoformat()
+        dates.append(day_key)
+        cells.append(min(counts_map.get(day_key, 0), 4))
+        cur += timedelta(days=1)
 
     return _analytics_cache_set(cache_key, {"dates": dates, "counts": cells})
 

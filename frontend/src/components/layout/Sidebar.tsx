@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, type CSSProperties, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useCallback, Fragment, type CSSProperties, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -46,6 +46,8 @@ import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
+import { SidebarRepProgress } from '@/components/layout/SidebarRepProgress';
 import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
@@ -450,6 +452,11 @@ export function Sidebar() {
           >
             <Menu className="h-5 w-5" />
           </button>
+          {role != null ? (
+            <div className="ml-auto flex shrink-0 items-center pr-0.5">
+              <GlobalChromeActions showAccountControls variant="floating" />
+            </div>
+          ) : null}
         </header>
       )}
 
@@ -561,7 +568,7 @@ export function Sidebar() {
             <>
               {learnNavItems.map((item) => {
                 const Icon = HATCH_LEARN_ICONS[item.key];
-                return (
+                const navLink = (
                   <SidebarNavLink
                     key={item.key}
                     href={item.href}
@@ -572,27 +579,40 @@ export function Sidebar() {
                     onNavigate={isMobile ? closeMobileMenu : undefined}
                   />
                 );
+
+                if (role === 'salesrep' && item.key === 'learnScenarios') {
+                  return (
+                    <Fragment key={item.key}>
+                      {navLink}
+                      <SidebarNavLink
+                        href={SALES_REP_CONNECTED_APPS_PATH}
+                        label="Connected apps"
+                        icon={Plug}
+                        active={isActiveHref(SALES_REP_CONNECTED_APPS_PATH)}
+                        collapsed={effectiveCollapsed}
+                        onNavigate={isMobile ? closeMobileMenu : undefined}
+                      />
+                    </Fragment>
+                  );
+                }
+
+                return navLink;
               })}
             </>
           ) : null}
 
         </nav>
 
-        {role === 'salesrep' ? (
-          <div className="sn-sidebar__utility-section">
-            <div className="sn-sidebar__divider" />
-            <div className="px-[7px] pb-1">
-              <SidebarNavLink
-                href={SALES_REP_CONNECTED_APPS_PATH}
-                label="Connected apps"
-                icon={Plug}
-                active={isActiveHref(SALES_REP_CONNECTED_APPS_PATH)}
-                collapsed={effectiveCollapsed}
-                onNavigate={isMobile ? closeMobileMenu : undefined}
-              />
-            </div>
+        <div className="sn-sidebar__utility-section">
+          {role === 'salesrep' ? <SidebarRepProgress collapsed={effectiveCollapsed} /> : null}
+          <div className="sn-sidebar__chrome-bar">
+            <GlobalChromeActions
+              variant="sidebar"
+              collapsed={effectiveCollapsed}
+              showAccountControls
+            />
           </div>
-        ) : null}
+        </div>
 
         <div className="sn-sidebar__user-footer">
           <SidebarProfileMenu

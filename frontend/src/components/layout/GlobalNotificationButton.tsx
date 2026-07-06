@@ -9,6 +9,7 @@ export function GlobalNotificationButton({ className }: { className?: string }) 
     <Link
       href="/notifications"
       prefetch
+      data-tour-id="nav-notifications"
       aria-label="Notifications"
       className={cn(
         'relative flex size-9 shrink-0 items-center justify-center rounded-xl text-[color:var(--t2)]',

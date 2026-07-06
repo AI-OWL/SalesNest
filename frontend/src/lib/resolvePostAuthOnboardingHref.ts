@@ -5,11 +5,7 @@ import {
   requiredPasswordChangeHref,
 } from '@/lib/auth/mustChangePassword';
 import { profileNeedsDnaReview, teamDnaReviewHref } from '@/lib/auth/dnaReviewPending';
-import {
-  REP_WORKSPACE_INTEGRATIONS_PATH,
-  isSalesRepRole,
-  repNeedsWorkspaceIntegrationsOnboarding,
-} from '@/lib/repWorkspaceIntegrationsOnboarding';
+import { isSalesRepRole } from '@/lib/repWorkspaceIntegrationsOnboarding';
 
 type MinimalUser = { is_anonymous?: boolean; email?: string | null } | null;
 
@@ -75,18 +71,12 @@ export function resolvePostAuthOnboardingHref(opts: {
 
   if (profileMustChangePassword(profile)) {
     if (isSalesRepRole(effectiveRole)) {
-      return requiredPasswordChangeHref(REP_WORKSPACE_INTEGRATIONS_PATH);
+      return requiredPasswordChangeHref('/home');
     }
     return requiredPasswordChangeHref(redirectFromQuery);
   }
 
   if (isSalesRepRole(effectiveRole)) {
-    if (repNeedsWorkspaceIntegrationsOnboarding(profile, effectiveRole)) {
-      return REP_WORKSPACE_INTEGRATIONS_PATH;
-    }
-    if (safeRedirect && !isOnboardingPath(safeRedirect)) {
-      return safeRedirect;
-    }
     return defaultHomeForRole;
   }
 

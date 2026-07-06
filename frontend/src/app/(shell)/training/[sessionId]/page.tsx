@@ -7,31 +7,21 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import dynamic from 'next/dynamic';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useAuthStore } from '@/store/authStore';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
+import { Loader2, Mic, MicOff, PhoneOff, ArrowLeft } from 'lucide-react';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { MicPermissionPrompt, MicPermissionShell, VoiceSessionConnecting } from '@/features/training/components/MicPermissionPrompt';
+import {
+  PracticePersonaCard,
+  resolvePracticeCallStatus,
+} from '@/features/training/components/PracticePersonaCard';
 import { cn } from '@/lib/utils';
-
-const CALL_BLUE = 'var(--blue)';
-const callBlueRing = (opacity: number) =>
-  `color-mix(in oklab, ${CALL_BLUE} ${opacity}%, transparent)`;
-
-const FrustrationMeter = dynamic(
-  () => import('@/components/session/FrustrationMeter').then((m) => m.FrustrationMeter),
-  { ssr: false, loading: () => <div className="h-[88px] w-full max-w-lg rounded-xl bg-muted/25" /> },
-);
-const LiveEmotionPanel = dynamic(
-  () => import('@/components/session/LiveEmotionPanel').then((m) => m.LiveEmotionPanel),
-  { ssr: false, loading: () => <div className="h-[120px] w-full max-w-lg rounded-xl bg-muted/25" /> },
-);
 
 export default function TrainingSessionPage() {
   const router = useRouter();
@@ -54,13 +44,9 @@ export default function TrainingSessionPage() {
     personaName,
     sessionSummary,
     frustrationLevel,
-    frustrationScore,
-    frustrationDirection,
     frustrationCallLost,
     sessionCallDirection,
     sessionTrainingCase,
-    liveUserEmotion,
-    livePersonaEmotion,
     connect,
     disconnect,
     sendAudio,
@@ -237,12 +223,6 @@ export default function TrainingSessionPage() {
     endSession();
   }, [isEnding, stopRecording, clearQueue, endSession]);
 
-  // Get persona initial from name
-  const getInitials = (name: string | null) => {
-    if (!name) return 'H';
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
-  };
-
   // Format time
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -267,54 +247,29 @@ export default function TrainingSessionPage() {
 
   if (micPermission === 'pending') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full border-[color:var(--line2)] bg-[color:var(--s1)]">
-          <CardContent className="pt-8 pb-6 space-y-4">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]">
-              <Mic className="w-8 h-8 text-[color:var(--blue)]" aria-hidden />
-            </div>
-            <h2 className="text-xl font-semibold text-center text-foreground">Microphone for this call</h2>
-            <p className="text-sm text-muted-foreground text-center leading-relaxed">
-              SalesNest needs access to your microphone so the practice prospect can hear you. Your browser will ask
-              for permission next — and we unlock speaker audio in the same step so the voice bot can greet you.
-            </p>
-            {(isConnecting || isConnected) && !isWsReady && (
-              <p className="text-xs text-center text-[color:var(--blue)]" role="status">
-                Preparing voice agent in the background…
-              </p>
-            )}
-            <Button className="w-full bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]" size="lg" onClick={handleAllowMicrophoneAndJoin}>
-              Allow microphone &amp; join call
-            </Button>
-            <p className="text-xs text-muted-foreground text-center flex items-start justify-center gap-2">
-              <Headphones className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
-              Headphones optional; moderate volume works best with echo cancellation.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <MicPermissionShell>
+        <MicPermissionPrompt
+          state="pending"
+          onAllow={handleAllowMicrophoneAndJoin}
+          preparing={(isConnecting || isConnected) && !isWsReady}
+          onBack={() => router.push('/training')}
+          backLabel="Back to hub"
+        />
+      </MicPermissionShell>
     );
   }
 
   if (micPermission === 'denied') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full border-[color:var(--line2)] bg-[color:var(--s1)]">
-          <CardContent className="pt-8 pb-6 space-y-4 text-center">
-            <MicOff className="w-12 h-12 text-destructive mx-auto" aria-hidden />
-            <h2 className="text-xl font-semibold text-foreground">Microphone blocked</h2>
-            <p className="text-sm text-muted-foreground">
-              Allow the microphone for this site in your browser settings, then try again.
-            </p>
-            <Button className="bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]" onClick={() => setMicPermission('pending')}>
-              Try again
-            </Button>
-            <Button variant="ghost" onClick={() => router.push('/training')}>
-              Back
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <MicPermissionShell>
+        <MicPermissionPrompt
+          state="denied"
+          onAllow={handleAllowMicrophoneAndJoin}
+          onRetry={() => setMicPermission('pending')}
+          onBack={() => router.push('/training')}
+          backLabel="Back to hub"
+        />
+      </MicPermissionShell>
     );
   }
 
@@ -326,31 +281,7 @@ export default function TrainingSessionPage() {
         : isConnected && !isWsReady
           ? 'Almost ready…'
           : 'Connecting…';
-    const phaseDetail =
-      !isConnected && isConnecting
-        ? 'Opening a secure voice link to your practice prospect.'
-        : isConnected && !isWsReady
-          ? 'The voice agent is loading your scenario. You will join the call in a moment.'
-          : 'Please wait…';
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="relative mb-6">
-            <div className="w-20 h-20 border-4 rounded-full animate-spin mx-auto border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-            <Phone
-              className="absolute top-1/2 left-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 animate-pulse text-[color:var(--blue)]"
-              aria-hidden
-            />
-          </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">{phaseLabel}</h2>
-          <p className="text-muted-foreground mb-4 max-w-sm mx-auto">{phaseDetail}</p>
-          <p className="text-sm text-muted-foreground max-w-xs mx-auto flex items-center justify-center gap-2">
-            <Headphones className="w-4 h-4 shrink-0" />
-            Headphones optional — moderate volume works best with built-in echo cancellation.
-          </p>
-        </div>
-      </div>
-    );
+    return <VoiceSessionConnecting label={phaseLabel} />;
   }
 
   // Show error state
@@ -447,150 +378,34 @@ export default function TrainingSessionPage() {
         <div className="hidden w-[4.5rem] shrink-0 sm:block" aria-hidden />
       </header>
 
-      {/* Scrollable call body */}
-      <div className="sn-scrollbar-none flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-28 pt-5 sm:px-5 sm:pb-32 sm:pt-6">
-        <div className="flex w-full max-w-lg flex-col gap-6 sm:gap-8">
-          <div className="flex w-full flex-col gap-2">
-            <LiveEmotionPanel
-              userEmotion={liveUserEmotion}
-              personaEmotion={livePersonaEmotion}
-              personaName={personaName ?? 'Prospect'}
-            />
-            <FrustrationMeter
-              level={frustrationLevel}
-              score={frustrationScore}
-              direction={frustrationDirection}
-              personaName={personaName ?? 'Prospect'}
-            />
-          </div>
+      {/* Call body */}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-28 pt-4 sm:pb-32">
+        <div className="flex w-full max-w-[360px] flex-col items-center gap-4">
+          <PracticePersonaCard
+            variant="live"
+            name={personaName ?? 'Prospect'}
+            status={resolvePracticeCallStatus({
+              userSpeechActive,
+              isAIThinking,
+              isAISpeaking,
+              isLocalPlaybackActive,
+            })}
+            frustrationLevel={frustrationLevel}
+            active={isAISpeaking || isLocalPlaybackActive}
+            thinking={isAIThinking && !isAISpeaking && !isLocalPlaybackActive}
+          />
 
-          {frustrationCallLost && (
+          {frustrationCallLost ? (
             <div
-              className="flex w-full items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 animate-in fade-in duration-300"
+              className="flex w-full items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 animate-in fade-in duration-300"
               role="alert"
             >
-              <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-red-400" aria-hidden />
-              <div>
-                <p className="m-0 text-sm font-medium text-[color:var(--t1)]">The prospect ended the call</p>
-                <p className="m-0 mt-1 text-xs leading-snug text-[color:var(--t2)]">
-                  Their frustration reached a breaking point. See your report for what triggered it.
-                </p>
-              </div>
+              <PhoneOff className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden />
+              <p className="m-0 text-[13px] leading-snug text-[color:var(--t2)]">
+                The prospect ended the call. Check your report for details.
+              </p>
             </div>
-          )}
-
-          <div className="flex flex-col items-center gap-5 py-2">
-            <div className="relative">
-              {(isAISpeaking || isLocalPlaybackActive) && (
-                <>
-                  <div
-                    className="absolute -inset-4 animate-ping rounded-full opacity-25"
-                    style={{ background: callBlueRing(28) }}
-                  />
-                  <div
-                    className="absolute -inset-2 animate-pulse rounded-full opacity-35"
-                    style={{ background: callBlueRing(38) }}
-                  />
-                </>
-              )}
-
-              {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
-                <div className="absolute -inset-2">
-                  <div className="h-full w-full animate-spin rounded-full border-4 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-                </div>
-              )}
-
-              <Avatar
-                className={cn(
-                  'h-32 w-32 border-4 shadow-[0_8px_32px_-12px_rgba(0,0,0,0.5)] transition-all duration-300 sm:h-40 sm:w-40',
-                  isAISpeaking || isLocalPlaybackActive
-                    ? 'border-[color:var(--blue)] shadow-[0_0_28px_color-mix(in_oklab,var(--blue)_35%,transparent)]'
-                    : 'border-[color:var(--line2)]',
-                )}
-              >
-                <AvatarFallback className="bg-[color:var(--blue)] text-3xl font-bold text-white sm:text-4xl">
-                  {getInitials(personaName)}
-                </AvatarFallback>
-              </Avatar>
-            </div>
-
-            <div className="text-center">
-              <h1 className="mb-2 text-2xl font-bold tracking-[-0.02em] text-[color:var(--t1)] sm:text-3xl">
-                {personaName || 'Hatch Sales Persona'}
-              </h1>
-
-              <div className="flex items-center justify-center gap-2">
-                {userSpeechActive && !isAISpeaking && !isLocalPlaybackActive && !isAIThinking && (
-                  <div className="flex items-center gap-2 text-[color:var(--blue)]">
-                    <Mic className="h-4 w-4 shrink-0" aria-hidden />
-                    <span className="text-sm font-medium">I&apos;m with you — take your time.</span>
-                  </div>
-                )}
-                {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
-                  <div className="flex items-center gap-2 text-[color:var(--blue)]">
-                    <div className="flex gap-1">
-                      <span
-                        className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--blue)]"
-                        style={{ animationDelay: '0ms' }}
-                      />
-                      <span
-                        className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--blue)]"
-                        style={{ animationDelay: '150ms' }}
-                      />
-                      <span
-                        className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--blue)]"
-                        style={{ animationDelay: '300ms' }}
-                      />
-                    </div>
-                    <span className="text-sm font-medium">Thinking…</span>
-                  </div>
-                )}
-                {(isAISpeaking || isLocalPlaybackActive) && (
-                  <div className="flex items-center gap-3 text-[color:var(--blue)]">
-                    <div className="flex h-6 items-end gap-0.5">
-                      {[1, 2, 3, 4, 3].map((height, i) => (
-                        <div
-                          key={i}
-                          className="w-1 animate-pulse rounded-full bg-[color:var(--blue)]"
-                          style={{
-                            height: `${height * 5}px`,
-                            animationDelay: `${i * 100}ms`,
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <span className="text-sm font-medium">Speaking…</span>
-                  </div>
-                )}
-                {!userSpeechActive && !isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
-                  <div className="flex items-center gap-2 text-[color:var(--t2)]">
-                    <Mic className="h-4 w-4" />
-                    <span className="text-sm font-medium">Listening to you…</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <p className="flex max-w-md flex-wrap items-center justify-center gap-2 self-center text-center text-xs text-[color:var(--t2)] sm:text-sm">
-            <Headphones className="h-4 w-4 shrink-0" />
-            Headphones optional — keep speaker volume moderate for echo cancellation.
-          </p>
-
-          <Card className="w-full shrink-0 border-[color:var(--line2)] bg-[color:var(--s2)]">
-            <CardContent className="p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]">
-                  <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
-                </div>
-                <p className="text-sm leading-relaxed text-[color:var(--t2)]">
-                  <span className="font-semibold text-[color:var(--t1)]">Pro tip:</span>{' '}
-                  Speak naturally like you&apos;re on a real sales call. Hatch will respond and challenge you like a
-                  real prospect.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          ) : null}
         </div>
       </div>
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, Sparkles, ArrowRight, AlertCircle } from 'lucide-react';
+import { Loader2, ArrowRight, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -329,7 +329,6 @@ export function CourseWizard({
             disabled={wizardLoading}
             className="gap-2"
           >
-            <Sparkles className="w-4 h-4" />
             Generate Now
           </Button>
         )}

@@ -285,8 +285,18 @@ def _evaluate_from_dna(dna: Any) -> Tuple[List[Dict[str, Any]], OverallStatus, i
 
     health = recalculate_health_scores(dna)
     dna_pct = int(round(float(health.get("overall", 0) or 0)))
-    overall: OverallStatus = "complete" if dna_pct >= DNA_COMPLETENESS_THRESHOLD else "gaps_found"
     sections = _sections_from_dna(dna)
+    # If every onboarding section has no missing_fields, treat the profile as complete.
+    # This avoids contradictory states like:
+    #   sections[*].status == "complete" for all tabs
+    #   overall == "gaps_found"
+    # which blocks onboarding despite no actionable gaps in the UI.
+    has_section_gaps = any(s.get("status") != "complete" for s in sections)
+    if not has_section_gaps:
+        overall: OverallStatus = "complete"
+        dna_pct = max(dna_pct, DNA_COMPLETENESS_THRESHOLD)
+    else:
+        overall = "complete" if dna_pct >= DNA_COMPLETENESS_THRESHOLD else "gaps_found"
     return sections, overall, dna_pct
 
 

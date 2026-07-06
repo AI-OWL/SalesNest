@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import type { CompanyExamplesScreen } from "../screenFlowTypes";
 
 const fontApp = "var(--font-app)";
@@ -34,7 +35,7 @@ function ExamplePair({
           {topic}
         </p>
       ) : null}
-      <p className="text-sm font-medium text-[color:var(--muted-foreground)]">
+      <p className="text-sm font-medium text-[color:var(--t2)]">
         Prospect: &ldquo;{prospectQuestion}&rdquo;
       </p>
       <motion.div
@@ -43,26 +44,26 @@ function ExamplePair({
         animate={{ opacity: 1, y: 0 }}
       >
         <article className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6">
-          <h3 className="mb-2 text-lg font-bold">Good Example</h3>
-          <p className="mb-3 text-sm text-[color:var(--foreground)]">
+          <h3 className="mb-2 text-lg font-bold text-[color:var(--t1)]">Good Example</h3>
+          <p className="mb-3 text-sm text-[color:var(--t1)]">
             <span className="font-medium">Rep: </span>
             {goodResponse}
           </p>
           <p className="mb-1 text-sm font-semibold text-[color:var(--blue)]">Why this works:</p>
-          <ul className="list-inside list-disc text-sm text-[color:var(--muted-foreground)]">
+          <ul className="list-inside list-disc text-sm text-[color:var(--t2)]">
             {(goodWhyItems ?? []).map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
         </article>
         <article className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6">
-          <h3 className="mb-2 text-lg font-bold">Bad Example</h3>
-          <p className="mb-3 text-sm text-[color:var(--muted-foreground)]">
+          <h3 className="mb-2 text-lg font-bold text-[color:var(--t1)]">Bad Example</h3>
+          <p className="mb-3 text-sm text-[color:var(--t2)]">
             <span className="font-medium">Rep: </span>
             {badResponse}
           </p>
           <p className="mb-1 text-sm font-semibold text-red-400">Why this doesn&apos;t work:</p>
-          <ul className="list-inside list-disc text-sm text-[color:var(--muted-foreground)]">
+          <ul className="list-inside list-disc text-sm text-[color:var(--t2)]">
             {(badWhyItems ?? []).map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -102,11 +103,14 @@ export function CompanyExamplesLesson({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="flex flex-1 flex-col items-center px-6 pb-28 pt-8"
+      className={cn(
+        'flex flex-1 flex-col items-center px-6 pt-8',
+        variant === 'learner' ? 'pb-28' : 'pb-6',
+      )}
     >
       <div className="w-full max-w-4xl">
         <h1
-          className="mb-8 text-3xl font-extrabold text-[color:var(--foreground)]"
+          className="mb-8 text-3xl font-extrabold text-[color:var(--t1)]"
           style={{ fontFamily: fontApp }}
         >
           {p.title}

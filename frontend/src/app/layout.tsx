@@ -3,6 +3,7 @@ import Script from 'next/script'
 import { Inter, Plus_Jakarta_Sans, Syne, DM_Sans, JetBrains_Mono } from 'next/font/google'
 import '@/styles/sn-tokens-v3.css'
 import './globals.css'
+import NextTopLoader from 'nextjs-toploader'
 import { Providers } from '@/providers/Providers'
 import { cn } from '@/lib/utils'
 import { BRAND_ASSETS } from '@/lib/branding/brandAssets'
@@ -109,6 +110,7 @@ export default function RootLayout({
             dangerouslySetInnerHTML={{ __html: CANONICAL_HOST_REDIRECT_JS }}
           />
         ) : null}
+        <NextTopLoader color="var(--blue)" showSpinner={false} height={3} shadow={false} />
         <Providers>
           <div className="sn-headings-consistent flex h-[100dvh] min-h-0 flex-col overflow-hidden">
             <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">{children}</div>

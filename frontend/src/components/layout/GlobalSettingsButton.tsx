@@ -10,6 +10,7 @@ export function GlobalSettingsButton({ className }: { className?: string }) {
     <Link
       href="/settings"
       prefetch
+      data-tour-id="nav-settings"
       aria-label="Settings"
       className={cn(
         'flex size-9 shrink-0 items-center justify-center rounded-xl text-[color:var(--t2)]',

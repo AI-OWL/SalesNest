@@ -1,0 +1,255 @@
+import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonLeaderboard } from '@/components/ui/skeletons/SkeletonLeaderboard';
+import { cn } from '@/lib/utils';
+import {
+  REP_HOME_PAGE_COLUMN,
+  REP_HOME_PAGE_HEADER,
+} from '@/features/home/repHomePageChrome';
+
+export type RepRouteSkeletonVariant =
+  | 'home'
+  | 'training'
+  | 'programs'
+  | 'profile'
+  | 'leaderboard'
+  | 'analytics'
+  | 'generic';
+
+function RepPageHeaderSkeleton() {
+  return (
+    <header className={cn(REP_HOME_PAGE_HEADER, 'sm:items-end')}>
+      <div className="min-w-0 flex-1 space-y-2">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-[min(100%,16rem)]" />
+        <Skeleton className="h-4 w-[min(100%,24rem)]" />
+      </div>
+      <div className="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto">
+        <Skeleton className="h-9 w-20 rounded-lg" />
+        <Skeleton className="h-9 w-24 rounded-lg" />
+      </div>
+    </header>
+  );
+}
+
+function RepCourseMapSkeleton() {
+  return (
+    <section className="space-y-6" aria-hidden>
+      <div className="space-y-3">
+        <Skeleton className="h-7 w-[min(100%,18rem)]" />
+        <div className="flex max-w-xl items-center gap-3">
+          <Skeleton className="h-1.5 min-w-0 flex-1 rounded-full" />
+          <Skeleton className="h-4 w-10" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4"
+          >
+            <Skeleton className="h-28 w-full rounded-xl" />
+            <Skeleton className="h-4 w-[70%]" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-8 w-24 rounded-lg" />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function RepCourseMapSectionSkeleton() {
+  return <RepCourseMapSkeleton />;
+}
+
+export function RepHomePageSkeleton() {
+  return (
+    <div className={cn(REP_HOME_PAGE_COLUMN, 'pb-16 pt-2')}>
+      <RepPageHeaderSkeleton />
+      <RepCourseMapSkeleton />
+    </div>
+  );
+}
+
+export function RepProgramsPageSkeleton() {
+  return (
+    <div className={cn(REP_HOME_PAGE_COLUMN, 'space-y-6 pb-16 pt-2')}>
+      <div className="space-y-2">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-4 w-[min(100%,28rem)]" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-8 w-24 rounded-full" />
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5"
+          >
+            <Skeleton className="h-4 w-16 rounded-full" />
+            <Skeleton className="h-6 w-[80%]" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-[70%]" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function RepTrainingHubSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-8 px-10 pb-20 pt-7">
+      <header className="space-y-2 border-b border-[color:var(--line2)] pb-7">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-[min(100%,20rem)]" />
+      </header>
+      <Skeleton className="h-12 w-full rounded-xl" />
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="h-8 w-28 rounded-full" />
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5"
+          >
+            <Skeleton className="h-5 w-[75%]" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-[85%]" />
+            <Skeleton className="h-9 w-full rounded-xl" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function RepProfilePageSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-6 py-8">
+      <div className="flex items-center gap-4">
+        <Skeleton className="size-16 rounded-full" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="space-y-2 rounded-xl border border-[color:var(--line2)] p-4">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-3 rounded-xl border border-[color:var(--line2)] p-5">
+        <Skeleton className="h-5 w-32" />
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-10 w-full rounded-lg" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function RepLeaderboardPageSkeleton() {
+  return (
+    <div className={cn(REP_HOME_PAGE_COLUMN, 'space-y-6 pb-16 pt-2')}>
+      <div className="space-y-2">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-44" />
+        <Skeleton className="h-4 w-[min(100%,22rem)]" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="space-y-2 rounded-xl border border-[color:var(--line2)] p-4 text-center">
+            <Skeleton className="mx-auto size-12 rounded-full" />
+            <Skeleton className="mx-auto h-4 w-24" />
+            <Skeleton className="mx-auto h-6 w-16" />
+          </div>
+        ))}
+      </div>
+      <SkeletonLeaderboard rows={8} />
+    </div>
+  );
+}
+
+export function RepAnalyticsPageSkeleton() {
+  return (
+    <div className={cn(REP_HOME_PAGE_COLUMN, 'space-y-6 pb-16 pt-2')}>
+      <div className="space-y-2">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-40" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="space-y-3 rounded-xl border border-[color:var(--line2)] p-4">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-8 w-16" />
+            <Skeleton className="h-3 w-full" />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-3 rounded-xl border border-[color:var(--line2)] p-5">
+          <Skeleton className="h-5 w-36" />
+          <div className="flex h-[280px] items-end gap-2">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className="w-full rounded-t-sm"
+                style={{ height: `${Math.max(20, ((i * 17) % 80) + 20)}%` }}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="space-y-3 rounded-xl border border-[color:var(--line2)] p-5">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="mx-auto h-[250px] w-[250px] rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function RepGenericPageSkeleton() {
+  return (
+    <div className="flex flex-1 flex-col gap-4 p-4 md:px-6 md:py-6">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
+      <Skeleton className="h-40 w-full rounded-lg" />
+      <Skeleton className="h-40 w-full rounded-lg" />
+    </div>
+  );
+}
+
+export function RepRouteSkeleton({ variant }: { variant: RepRouteSkeletonVariant }) {
+  switch (variant) {
+    case 'home':
+      return <RepHomePageSkeleton />;
+    case 'programs':
+      return <RepProgramsPageSkeleton />;
+    case 'training':
+      return <RepTrainingHubSkeleton />;
+    case 'profile':
+      return <RepProfilePageSkeleton />;
+    case 'leaderboard':
+      return <RepLeaderboardPageSkeleton />;
+    case 'analytics':
+      return <RepAnalyticsPageSkeleton />;
+    default:
+      return <RepGenericPageSkeleton />;
+  }
+}

@@ -14,7 +14,6 @@ import {
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 export default function PracticeHubPage() {
   const router = useRouter();
@@ -43,12 +42,7 @@ export default function PracticeHubPage() {
   );
 
   if (!authInitialized || role !== 'salesrep') {
-    return (
-      <RouteMorphLoading
-        variant="embedded"
-        label={!authInitialized ? 'Loading practice hub' : 'Redirecting…'}
-      />
-    );
+    return <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" />;
   }
 
   return (

@@ -44,7 +44,7 @@ export function ModuleEditorStepsSidebar({
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--line)] px-4 py-3">
         <span className="text-[13px] font-medium text-[color:var(--t1)]">Lessons</span>
-        <span className="text-[12px] tabular-nums text-[color:var(--t3)]">{steps.length}</span>
+        <span className="text-[12px] tabular-nums text-[color:var(--t2)]">{steps.length}</span>
       </div>
 
       <nav
@@ -73,8 +73,8 @@ export function ModuleEditorStepsSidebar({
                     <span className="flex items-baseline gap-2">
                       <span
                         className={cn(
-                          'text-[11px] tabular-nums',
-                          isActive ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
+                          'text-[11px] font-medium tabular-nums',
+                          isActive ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
                         )}
                       >
                         {index + 1}
@@ -82,13 +82,15 @@ export function ModuleEditorStepsSidebar({
                       <span
                         className={cn(
                           'block truncate text-[13px] leading-snug',
-                          isActive ? 'font-medium text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
+                          isActive
+                            ? 'font-semibold text-[color:var(--t1)]'
+                            : 'font-medium text-[color:var(--t1)]/90',
                         )}
                       >
                         {title}
                       </span>
                     </span>
-                    <span className="mt-0.5 block truncate pl-5 text-[11px] text-[color:var(--t3)]">
+                    <span className="mt-0.5 block truncate pl-5 text-[11px] text-[color:var(--t2)]">
                       {typeLabel}
                     </span>
                   </button>
@@ -100,7 +102,7 @@ export function ModuleEditorStepsSidebar({
                       onDeleteRequest(step.id)
                     }}
                     className={cn(
-                      'shrink-0 rounded p-1 text-[color:var(--t3)] opacity-0 transition-opacity hover:text-[color:var(--rt)] group-hover:opacity-100',
+                      'shrink-0 rounded p-1 text-[color:var(--t2)] opacity-0 transition-opacity hover:text-[color:var(--rt)] group-hover:opacity-100',
                       isActive && 'opacity-100',
                     )}
                     aria-label="Delete lesson"

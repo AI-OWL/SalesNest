@@ -339,6 +339,71 @@
 
 .sn-sidebar__utility-section {
   flex-shrink: 0;
+  padding-top: 6px;
+}
+
+.sn-sidebar__notifications {
+  margin-top: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 8px;
+  overflow: hidden;
+}
+
+.sn-sidebar__notification {
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: color-mix(in oklab, var(--t1) 3%, var(--s2));
+  padding: 10px 10px 9px;
+  min-width: 0;
+}
+
+.sn-sidebar__notification-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line2);
+  background: color-mix(in oklab, var(--t1) 3%, var(--s2));
+  color: color-mix(in oklab, var(--t2) 35%, var(--t1) 65%);
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.sn-sidebar__notification-mark:hover {
+  background: color-mix(in oklab, var(--t1) 6%, var(--s3));
+  color: var(--t1);
+  border-color: color-mix(in oklab, var(--blue) 22%, var(--line2));
+}
+
+.sn-sidebar__notification-mark-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--a) 88%, var(--t1) 12%);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--a) 22%, transparent);
+}
+
+.sn-sidebar__notification-mark-dot--blue {
+  background: var(--blue);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--blue) 28%, transparent);
+}
+
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__notifications {
+  align-items: center;
+  padding: 0 6px 8px;
+  gap: 6px;
 }
 
 /* Shared with DashboardAppFooter, AppLegalDisclaimer, integrations merged footer.
@@ -352,8 +417,18 @@
   flex-shrink: 0;
 }
 
+.sn-sidebar__chrome-bar {
+  flex-shrink: 0;
+  padding: 0 10px 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__chrome-bar {
+  padding: 0 4px 8px;
+}
+
 .sn-sidebar__user-footer {
-  margin-top: auto;
   box-sizing: border-box;
   height: var(--sn-app-footer-rail-height);
   min-height: var(--sn-app-footer-rail-height);

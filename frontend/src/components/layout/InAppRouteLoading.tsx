@@ -1,22 +1,30 @@
 'use client';
 
 import { AppShell } from '@/components/layout/AppShell';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { RepRouteSkeleton } from '@/components/layout/rep-route-skeletons';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 type InAppRouteLoadingProps = {
   label: string;
-  /** Set when parent layout already mounts AppShell (e.g. `(workspace)/layout`). */
+  /** Set when parent layout already mounts AppShell (e.g. `(shell)/layout`). */
   embedded?: boolean;
+  skeleton?: 'home' | 'analytics' | 'generic';
 };
 
 /**
- * Route fallback for app-shell pages.
- * Use `embedded` under shared workspace layout to avoid mounting a second shell.
+ * Route fallback while NextTopLoader handles navigation feedback.
+ * Shows a lightweight skeleton instead of an empty black pane.
  */
-export function InAppRouteLoading({ label, embedded = false }: InAppRouteLoadingProps) {
+export function InAppRouteLoading({
+  label,
+  embedded = false,
+  skeleton = 'generic',
+}: InAppRouteLoadingProps) {
+  useAppTopLoader(true);
+
   const body = (
-    <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
-      <RouteMorphLoading label={label} variant="embedded" />
+    <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" aria-label={label}>
+      <RepRouteSkeleton variant={skeleton === 'generic' ? 'generic' : skeleton} />
     </div>
   );
 

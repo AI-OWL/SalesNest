@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { RepHomeCoursesPathGrid } from '@/features/home/RepHomeCoursesPathGrid';
 import { LibraryModulePagination } from '@/components/library/LibraryModulePagination';
 import { REP_HOME_PROGRAMS_PAGE_SIZE } from '@/features/home/repHomeProgramsConstants';
@@ -204,9 +203,7 @@ export function RepHomeProgramsPage() {
         </header>
 
         {pending ? (
-          <div aria-busy="true" aria-label="Loading your courses">
-            <RouteMorphLoading label="Loading your courses" variant="embedded" />
-          </div>
+          <div className="min-h-[16rem]" aria-busy="true" aria-label="Loading your courses" />
         ) : coursesQuery.isError ? null : !enrolledCourses.length ? (
           <section
             className={cn(
@@ -235,8 +232,8 @@ export function RepHomeProgramsPage() {
                 No assigned courses yet
               </h2>
               <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-                When your admin enrolls you in a program, it will appear here. You can still use the Training
-                Hub for practice while you wait.
+                Waiting for your admin to add you? No worries! Your lessons will show up here soon. In the meantime, go
+                push some buttons and practice in the Training Hub.
               </p>
               <Link href="/training" className={cn(REP_HOME_PRIMARY_BTN, 'mt-7 h-9 px-4')}>
                 <Play className="size-3.5" aria-hidden />

@@ -10,6 +10,7 @@ import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
 import { AuthLoginSplashHost } from '@/components/ui/auth-login-splash'
+import { QueryFetchTopLoader } from '@/components/layout/QueryFetchTopLoader'
 import { resetLoginSplash } from '@/store/loginSplashStore'
 
 /** Lazy-load so the root layout client chunk stays small (avoids dev ChunkLoadError timeouts on huge bundles). */
@@ -51,6 +52,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <QueryFetchTopLoader />
       <WebVitalsReporter />
       <ThemeProvider
         attribute="class"

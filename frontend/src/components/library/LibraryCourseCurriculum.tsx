@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Loader2,
   Plus,
-  Sparkles,
   Wand2,
 } from 'lucide-react'
 import {
@@ -61,15 +60,17 @@ function lessonKindName(blockType: string): string {
   return 'Lesson'
 }
 
-/** Short row title — avoids harsh long AI topic strings in the list. */
+/** Row title — prefer stored lesson title; fall back to numbered kind label. */
 function lessonRowTitle(block: CurriculumModule['content_blocks'][0], index: number): string {
+  const t = typeof block.title === 'string' ? block.title.trim() : ''
+  if (t) return t
   return `Lesson ${index + 1} · ${lessonKindName(block.block_type)}`
 }
 
-function lessonRowHint(block: CurriculumModule['content_blocks'][0]): string | null {
+function lessonRowHint(block: CurriculumModule['content_blocks'][0], index: number): string | null {
   const t = typeof block.title === 'string' ? block.title.trim() : ''
-  if (!t || t.length < 16) return null
-  return t.length > 64 ? `${t.slice(0, 61)}…` : t
+  if (t) return `${lessonKindName(block.block_type)} · Lesson ${index + 1}`
+  return null
 }
 
 function kindShort(blockType: string): string {
@@ -88,7 +89,7 @@ function kindPill(blockType: string): string {
   if (t.includes('quiz')) return 'bg-[color:var(--at)] text-[color:var(--a)]'
   if (t.startsWith('activity_')) return 'bg-[color:var(--put)] text-[color:var(--pu)]'
   if (t.includes('assessment')) return 'bg-[color:var(--gt)] text-[color:var(--g)]'
-  return 'bg-[color:var(--s3)] text-[color:var(--t3)]'
+  return 'bg-[color:var(--s4)] text-[color:var(--t2)]'
 }
 
 function statusMeta(mod: CurriculumModule, empty: boolean): { label: string; dot: string } {
@@ -201,7 +202,7 @@ export function LibraryCourseCurriculum({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
             Curriculum
           </p>
           <p className="mt-1 text-[13px] text-[color:var(--t2)]">
@@ -228,11 +229,8 @@ export function LibraryCourseCurriculum({
             >
               {busy === 'all' ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Sparkles className="size-3.5" aria-hidden="true" />
-              )}
+              ) : null}
               {bulkGenerateButtonLabel(emptyCount, sorted.length)}
-              Generate lessons for all {emptyCount} module{emptyCount === 1 ? '' : 's'}
             </button>
           ) : null}
           <Link
@@ -241,7 +239,6 @@ export function LibraryCourseCurriculum({
             aria-label="Edit with Hatch AI — use AI to reorder, rename, add, or restructure your course modules"
             className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
           >
-            <Sparkles className="size-3.5" aria-hidden="true" />
             Edit with Hatch AI
           </Link>
         </div>
@@ -274,15 +271,9 @@ export function LibraryCourseCurriculum({
             aria-modal="true"
             aria-labelledby="bulk-generate-title"
           >
-            <div
-              className="mx-auto flex size-10 items-center justify-center rounded-full"
-              style={{ background: 'var(--bt)' }}
-            >
-              <Sparkles className="size-5 text-[color:var(--blue)]" aria-hidden />
-            </div>
             <h2
               id="bulk-generate-title"
-              className="mt-[14px] text-center text-[15px] font-semibold text-[color:var(--t1)]"
+              className="text-center text-[15px] font-semibold text-[color:var(--t1)]"
             >
               Generate lesson content?
             </h2>
@@ -368,10 +359,10 @@ export function LibraryCourseCurriculum({
               <li
                 key={mod.id}
                 className={cn(
-                  'overflow-hidden rounded-xl transition-[background-color,box-shadow] duration-200',
+                  'overflow-hidden rounded-xl border border-[color:var(--line2)] transition-[background-color,box-shadow,border-color] duration-200',
                   open
                     ? 'bg-[color:var(--s2)] shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-[color:var(--blue)]/25'
-                    : 'bg-[color:var(--s2)]/55 hover:bg-[color:var(--s2)]',
+                    : 'bg-[color:var(--s2)] hover:border-[color:rgba(255,255,255,0.12)]',
                 )}
               >
                 {/* Module header — open modules use stronger surface + accent */}
@@ -407,7 +398,7 @@ export function LibraryCourseCurriculum({
                         'flex size-7 shrink-0 items-center justify-center rounded-md text-[12px] font-bold tabular-nums',
                         open
                           ? 'bg-[color:var(--blue)]/20 text-[color:var(--blue)]'
-                          : 'bg-[color:var(--s3)] text-[color:var(--t3)]',
+                          : 'bg-[color:var(--s4)] text-[color:var(--t2)]',
                       )}
                     >
                       {index + 1}
@@ -415,21 +406,18 @@ export function LibraryCourseCurriculum({
 
                     <span className="min-w-0 flex-1">
                       <span
-                        className={cn(
-                          'block truncate text-[15px] font-semibold leading-snug',
-                          open ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
-                        )}
+                        className="block truncate text-[15px] font-semibold leading-snug text-[color:var(--t1)]"
                       >
                         {mod.title}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
-                        <span className={open ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]'}>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[color:var(--t2)]">
+                        <span>
                           {empty ? 'No lessons' : `${blocks.length} lessons`}
                         </span>
                         <span className="text-[color:var(--t3)]" aria-hidden="true">
                           ·
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-[color:var(--t3)]">
+                        <span className="inline-flex items-center gap-1.5">
                           <span className={cn('size-1.5 rounded-full', meta.dot)} aria-hidden="true" />
                           {meta.label}
                         </span>
@@ -478,9 +466,9 @@ export function LibraryCourseCurriculum({
                 </div>
 
                 {open ? (
-                  <div className="bg-[color:var(--bg)] px-3 pb-3 pt-1 sm:px-4">
+                  <div className="border-t border-[color:var(--line2)] bg-[color:var(--s3)] px-3 pb-3 pt-2 sm:px-4">
                     {empty ? (
-                      <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-[13px] text-[color:var(--t2)]">
+                      <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-[13px] text-[color:var(--t1)]">
                         No lessons yet — use{' '}
                         <button
                           type="button"
@@ -493,35 +481,35 @@ export function LibraryCourseCurriculum({
                       </p>
                     ) : (
                       <>
-                        <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+                        <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Lessons
                         </p>
-                        <ul className="space-y-1">
+                        <ul className="space-y-0.5">
                           {blocks.map((b, bi) => {
-                            const hint = lessonRowHint(b)
+                            const hint = lessonRowHint(b, bi)
                             const lessonHref = libraryLessonDetailHref(courseId, mod.id, b.id)
                             return (
                               <li key={b.id}>
                                 <Link
                                   href={lessonHref}
                                   className={cn(
-                                    'group flex items-center gap-3 rounded-lg bg-[color:var(--s2)]/90 px-3 py-2.5 transition-all duration-150',
-                                    'hover:bg-[color:var(--s3)] hover:shadow-[0_2px_12px_rgba(0,0,0,0.18)]',
-                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
-                                    'sm:gap-4 sm:px-4',
+                                    'group -mx-1 flex items-center gap-3 px-1 py-2.5 transition-colors duration-150',
+                                    'hover:bg-[color:var(--s2)]/60',
+                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]',
+                                    'sm:gap-4 sm:py-3',
                                   )}
                                 >
-                                  <span className="flex w-6 shrink-0 justify-center text-[12px] font-medium tabular-nums text-[color:var(--t3)] group-hover:text-[color:var(--t2)]">
+                                  <span className="flex w-6 shrink-0 justify-center text-[12px] font-medium tabular-nums text-[color:var(--t2)] group-hover:text-[color:var(--t1)]">
                                     {bi + 1}
                                   </span>
 
                                   <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
                                     <div className="min-w-0">
-                                      <p className="text-[13px] font-medium leading-snug text-[color:var(--t2)] group-hover:text-[color:var(--t1)]">
+                                      <p className="text-[13px] font-medium leading-snug text-[color:var(--t1)] group-hover:text-[color:var(--t1)]">
                                         {lessonRowTitle(b, bi)}
                                       </p>
                                       {hint ? (
-                                        <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t3)]">
+                                        <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
                                           {hint}
                                         </p>
                                       ) : null}
@@ -536,14 +524,14 @@ export function LibraryCourseCurriculum({
                                       >
                                         {kindShort(b.block_type)}
                                       </span>
-                                      <span className="w-9 text-right text-[11px] tabular-nums text-[color:var(--t3)]">
+                                      <span className="w-9 text-right text-[11px] tabular-nums text-[color:var(--t2)]">
                                         {blockMinutes(b.block_type)}m
                                       </span>
                                     </div>
                                   </div>
 
                                   <ChevronRight
-                                    className="size-4 shrink-0 text-[color:var(--t3)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[color:var(--blue)]"
+                                    className="size-4 shrink-0 text-[color:var(--t2)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[color:var(--blue)]"
                                     aria-hidden="true"
                                   />
                                 </Link>
@@ -576,9 +564,6 @@ export function LibraryCourseCurriculum({
           />
           <div className="relative w-full max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 shadow-2xl">
             <div className="flex items-start gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)]">
-                <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden="true" />
-              </div>
               <div className="min-w-0">
                 <h3 id="bulk-generate-title" className="text-[15px] font-semibold text-[color:var(--t1)]">
                   Generate lessons for all {emptyCount} module{emptyCount === 1 ? '' : 's'}?
@@ -606,7 +591,6 @@ export function LibraryCourseCurriculum({
                   void runGenerate()
                 }}
               >
-                <Sparkles className="size-3.5" aria-hidden="true" />
                 Generate lessons
               </button>
             </div>

@@ -40,5 +40,11 @@ export function repOnboardingAllowedPath(pathname: string): boolean {
   if (pathname.startsWith('/onboarding/personal-setup')) return true
   if (pathname.startsWith('/settings/integrations/callback')) return true
   if (pathname.startsWith('/invite/')) return true
+  // Reps can explore core product areas while integrations onboarding is pending.
+  if (pathname.startsWith('/home')) return true
+  if (pathname.startsWith('/training')) return true
+  if (pathname.startsWith('/leaderboard')) return true
+  if (pathname.startsWith('/profile')) return true
+  if (pathname.startsWith('/hatch/learn')) return true
   return false
 }

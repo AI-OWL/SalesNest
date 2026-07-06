@@ -8,6 +8,7 @@ import {
 } from 'recharts'
 import { motion } from 'framer-motion'
 import { TrendingUp, TrendingDown, Minus, Target, Zap, Award } from 'lucide-react'
+import { radarAxisLabel } from '@/features/analytics/rep/repAnalyticsCopy'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface SkillSnapshot {
@@ -50,9 +51,9 @@ export function capSkillScore(value: number): number {
   return Math.min(SKILL_SCORE_CEILING, value)
 }
 
-function buildRadarData(current: SkillSnapshot, previous?: SkillSnapshot | null) {
+function buildRadarData(current: SkillSnapshot, previous?: SkillSnapshot | null, compact = false) {
   return AXES.map(({ key, label }) => ({
-    skill: label,
+    skill: compact ? radarAxisLabel(key) : label,
     current: capSkillScore((current as unknown as Record<string, number>)[key] ?? 0),
     previous: previous ? capSkillScore((previous as unknown as Record<string, number>)[key] ?? 0) : undefined,
   }))
@@ -108,7 +109,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
   if (loading || !mounted) return <SkillRadarSkeleton />
   if (!data?.current) return null
 
-  const radarData = buildRadarData(data.current, data.previous)
+  const radarData = buildRadarData(data.current, data.previous, compact)
   const size = compact ? undefined : 380
   const chartMargin = compact
     ? { top: 16, right: 52, bottom: 16, left: 52 }

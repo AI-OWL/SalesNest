@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { RepRouteSkeleton } from '@/components/layout/rep-route-skeletons';
 
 /** Operator / learner routes share one AppShell so the sidebar stays mounted on client navigations. */
 function pathUsesEnterpriseFrame(pathname: string): boolean {
@@ -33,7 +33,9 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
     <ProtectedRoute
       loadingFallback={
         <AppShell enterpriseFrame={enterpriseFrame}>
-          <RouteMorphLoading variant="embedded" label="Loading workspace" />
+          <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" aria-label="Loading workspace">
+            <RepRouteSkeleton variant="home" />
+          </div>
         </AppShell>
       }
     >

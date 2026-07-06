@@ -2,7 +2,7 @@
 
 import { Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { editorFieldLabel, hairlineInputClass } from './adminEditorStyles'
+import { editorFieldLabel, editorNestedCardClass, hairlineInputClass } from './adminEditorStyles'
 
 type BulletListEditorProps = {
   label: string
@@ -39,12 +39,13 @@ export function BulletListEditor({
   return (
     <div className={cn('space-y-3', className)}>
       <label className={editorFieldLabel}>{label}</label>
-      <ul className="space-y-0">
-        {rows.map((line, index) => (
-          <li
-            key={index}
-            className="group flex items-center gap-3 border-b border-[color:var(--line2)] py-2.5 last:border-b-0"
-          >
+      <div className={cn(editorNestedCardClass, 'px-4 py-2')}>
+        <ul className="space-y-0">
+          {rows.map((line, index) => (
+            <li
+              key={index}
+              className="group flex items-center gap-3 border-b border-[color:var(--line2)] py-2.5 last:border-b-0"
+            >
             <span
               className="mt-0.5 size-1.5 shrink-0 rounded-full bg-[color:var(--blue)] opacity-60"
               aria-hidden
@@ -65,7 +66,8 @@ export function BulletListEditor({
             </button>
           </li>
         ))}
-      </ul>
+        </ul>
+      </div>
       <button
         type="button"
         onClick={addLine}

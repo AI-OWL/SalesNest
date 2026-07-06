@@ -13,13 +13,8 @@ import {
   loadModuleSuggestions,
 } from '@/lib/companyDnaQuery';
 import { Sidebar } from './Sidebar';
-import { GlobalChromeActions } from './GlobalChromeActions';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { RepHomeLearningResumeStrip } from '@/features/home/RepHomeLearningResumeStrip';
-import {
-  hideGlobalChromeForResumeStripRoute,
-  repHomeLearningResumeStripVisible,
-} from '@/features/home/repHomeLearningResumeStripVisibility';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange';
@@ -65,22 +60,6 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const { user } = useAuthStore();
   const role = useAuthRole();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
-  /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (`/companydna`). */
-  const resumeStripVisible = repHomeLearningResumeStripVisible(pathname ?? '', role);
-  const hideFloatingNotificationFab =
-    Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
-    Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
-    pathname === '/home' ||
-    hideGlobalChromeForResumeStripRoute(pathname ?? '') ||
-    resumeStripVisible ||
-    pathname === '/workspace' ||
-    pathname === '/dashboard' ||
-    pathname === '/analytics' ||
-    pathname === '/hatch/admin' ||
-    pathname === '/leaderboard' ||
-    Boolean(pathname?.startsWith('/library')) ||
-    immersiveHatchLearn;
-  const showGlobalChromeActions = role === 'admin' ? !immersiveHatchLearn : !hideFloatingNotificationFab;
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const queryClient = useQueryClient();
   const { initialize, initialized } = useGamificationStore();
@@ -183,23 +162,8 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        {showGlobalChromeActions ? (
-          <div
-            className={cn(
-              'pointer-events-none fixed z-[65]',
-              'right-[max(12px,env(safe-area-inset-right,0px))] sm:right-[max(16px,env(safe-area-inset-right,0px))] md:right-[max(22px,env(safe-area-inset-right,0px))]',
-              immersiveHatchLearn
-                ? 'top-[max(8px,calc(env(safe-area-inset-top,0px)+8px))]'
-                : 'top-[calc(env(safe-area-inset-top,0px)+8px)] md:top-[max(14px,calc(10px+env(safe-area-inset-top,0px)))]',
-            )}
-          >
-            <div className="pointer-events-auto">
-              <GlobalChromeActions showAccountControls={role === 'admin'} />
-            </div>
-          </div>
-        ) : null}
-        <RepHomeLearningResumeStrip />
-        <CompanyDnaResumeStrip />
+        <RepHomeLearningResumeStrip variant="banner" />
+        <CompanyDnaResumeStrip variant="banner" />
         {mainInner}
         {enterpriseFrame && <HatchAdminFooter />}
       </main>

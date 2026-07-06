@@ -16,7 +16,8 @@ import { EditorField } from './EditorField';
 import { HairlineField } from './HairlineField';
 import { BulletListEditor } from './BulletListEditor';
 import { EditorSaveRow } from './EditorSaveRow';
-import { editorFieldLabel, editorInputClass, editorTextareaClass } from './adminEditorStyles';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
+import { editorFieldLabel, editorInputClass, editorTextareaClass, editorNestedCardClass, editorDashedAddBtnClass } from './adminEditorStyles';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 
 const BLOCK_TYPE_LABELS: Record<string, string> = {
@@ -692,7 +693,8 @@ export function ContentBlockEditor({
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Question</Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Question"
                     className={textareaClass}
                     rows={3}
                     value={quizQuestion}
@@ -731,7 +733,8 @@ export function ContentBlockEditor({
                   <Label className={fieldLabelClass}>
                     Feedback (correct answer)
                   </Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Feedback (correct answer)"
                     className={textareaClass}
                     rows={2}
                     value={quizFeedbackRight}
@@ -743,7 +746,8 @@ export function ContentBlockEditor({
                   <Label className={fieldLabelClass}>
                     Feedback (wrong answer)
                   </Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Feedback (wrong answer)"
                     className={textareaClass}
                     rows={2}
                     value={quizFeedbackWrong}
@@ -772,7 +776,8 @@ export function ContentBlockEditor({
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Signals (one per line)</Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Signals"
                     className={textareaClass}
                     rows={5}
                     value={decoderSignalsText}
@@ -782,7 +787,8 @@ export function ContentBlockEditor({
                 </div>
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Meanings (one per line)</Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Meanings"
                     className={textareaClass}
                     rows={5}
                     value={decoderMeaningsText}
@@ -879,7 +885,7 @@ export function ContentBlockEditor({
                   <Label className={fieldLabelClass}>Profile sections</Label>
                   <div className="space-y-3">
                     {liSections.map((sec, idx) => (
-                      <div key={idx} className="rounded-lg border border-border bg-background p-3 space-y-2">
+                      <div key={idx} className={cn(editorNestedCardClass, 'p-3 space-y-2')}>
                         <div className="flex items-center justify-between gap-2">
                           <input
                             className={cn(inputClass, 'flex-1')}
@@ -913,7 +919,8 @@ export function ContentBlockEditor({
                             Remove
                           </button>
                         </div>
-                        <textarea
+                        <EditorExpandableTextarea
+                          modalTitle="Section content"
                           className={textareaClass}
                           rows={3}
                           value={sec.content}
@@ -929,7 +936,7 @@ export function ContentBlockEditor({
                   </div>
                   <button
                     type="button"
-                    className="w-full text-left px-3 py-2 rounded-lg border-2 border-dashed border-border text-muted-foreground text-xs hover:border-primary/40 hover:text-primary transition-all"
+                    className={editorDashedAddBtnClass}
                     onClick={() => setLiSections((prev) => [...prev, { title: '', content: '', isSignal: false }])}
                   >
                     + Add section
@@ -956,7 +963,8 @@ export function ContentBlockEditor({
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Feature prompt</Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Feature prompt"
                     className={textareaClass}
                     rows={2}
                     value={soWhatFeaturePrompt}
@@ -1002,7 +1010,7 @@ export function ContentBlockEditor({
                     {pitches.map((pitch, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg border border-border bg-background p-3 space-y-2"
+                        className={cn(editorNestedCardClass, 'p-3 space-y-2')}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs text-muted-foreground">
@@ -1022,7 +1030,8 @@ export function ContentBlockEditor({
                             Strong pitch
                           </label>
                         </div>
-                        <textarea
+                        <EditorExpandableTextarea
+                          modalTitle="Pitch text"
                           className={textareaClass}
                           rows={3}
                           value={pitch.text}
@@ -1033,7 +1042,8 @@ export function ContentBlockEditor({
                           }}
                           placeholder="Pitch text"
                         />
-                        <textarea
+                        <EditorExpandableTextarea
+                          modalTitle="Pitch feedback"
                           className={textareaClass}
                           rows={2}
                           value={pitch.feedback ?? ''}
@@ -1059,7 +1069,7 @@ export function ContentBlockEditor({
                   </div>
                   <button
                     type="button"
-                    className="mt-2 w-full text-left px-3 py-2 rounded-lg border-2 border-dashed border-border text-muted-foreground text-xs hover:border-primary/40 hover:text-primary transition-all"
+                    className={cn(editorDashedAddBtnClass, 'mt-2')}
                     onClick={() =>
                       setPitches((prev) => [...prev, { text: '', isStrong: false }])
                     }
@@ -1083,7 +1093,8 @@ export function ContentBlockEditor({
                   <Label className={fieldLabelClass}>
                     Success message (shown when learner completes)
                   </Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Success message"
                     className={textareaClass}
                     rows={3}
                     value={callKillSuccessMessage}
@@ -1107,7 +1118,8 @@ export function ContentBlockEditor({
                   <Label className={fieldLabelClass}>
                     Transcript (one utterance per line)
                   </Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Transcript"
                     className={textareaClass}
                     rows={6}
                     value={autopsyTranscriptText}
@@ -1131,7 +1143,8 @@ export function ContentBlockEditor({
                   </div>
                   <div className="space-y-1.5">
                     <Label className={fieldLabelClass}>Verdict / coaching</Label>
-                    <textarea
+                    <EditorExpandableTextarea
+                      modalTitle="Verdict / coaching"
                       className={textareaClass}
                       rows={3}
                       value={autopsyVerdict}
@@ -1159,7 +1172,8 @@ export function ContentBlockEditor({
                 </p>
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Instruction</Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Instruction"
                     className={textareaClass}
                     rows={3}
                     value={qfInstruction}
@@ -1183,7 +1197,7 @@ export function ContentBlockEditor({
                     {qfProspects.map((prospect, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg border border-border bg-background p-3 space-y-2"
+                        className={cn(editorNestedCardClass, 'p-3 space-y-2')}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-medium text-muted-foreground">
@@ -1270,7 +1284,7 @@ export function ContentBlockEditor({
                   </div>
                   <button
                     type="button"
-                    className="w-full text-left px-3 py-2 rounded-lg border-2 border-dashed border-border text-muted-foreground text-xs hover:border-primary/40 hover:text-primary transition-all"
+                    className={editorDashedAddBtnClass}
                     onClick={() =>
                       setQfProspects((prev) => [
                         ...prev,
@@ -1301,7 +1315,8 @@ export function ContentBlockEditor({
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Prompt text</Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Prompt text"
                     className={textareaClass}
                     rows={3}
                     value={icpPromptText}
@@ -1373,7 +1388,8 @@ export function ContentBlockEditor({
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Prompt text</Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Prompt text"
                     className={textareaClass}
                     rows={3}
                     value={persAdaptPrompt}
@@ -1385,7 +1401,8 @@ export function ContentBlockEditor({
                   <Label className={fieldLabelClass}>
                     Personality types (one per line)
                   </Label>
-                  <textarea
+                  <EditorExpandableTextarea
+                    modalTitle="Personality types"
                     className={textareaClass}
                     rows={5}
                     value={persAdaptTypesText}

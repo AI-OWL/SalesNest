@@ -38,7 +38,6 @@ import {
   repHomeEnrollmentCourseTitle,
 } from '@/features/home/repHomeEnrolledCourses';
 import { resolveRepHomeCourseMapModules } from '@/features/home/repHomeModuleFallback';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import {
   REP_HOME_NAV_LINK,
@@ -55,17 +54,9 @@ const COMPLETED_STATUS = 'completed';
 
 const SECTION_CLASS = 'w-full shrink-0 scroll-mt-[calc(52px+1.25rem)] sm:scroll-mt-28';
 
-const COURSE_MAP_LOADING_MIN_H = 'min-h-[min(420px,55vh)]';
-
-function CourseMapLoading({ label = 'Loading your course map' }: { label?: string }) {
+function CourseMapLoading() {
   return (
-    <div
-      className={cn(COURSE_MAP_LOADING_MIN_H, 'flex w-full flex-col items-center justify-center')}
-      aria-busy="true"
-      aria-label={label}
-    >
-      <RouteMorphLoading label={label} variant="embedded" />
-    </div>
+    <div className="w-full min-h-[12rem]" aria-busy="true" aria-label="Loading your course map" />
   );
 }
 
@@ -252,8 +243,8 @@ export function RepHomeCourseMapRow() {
               No assigned course yet
             </h2>
             <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-              When your admin enrolls you in a program, your module path will show here. You can still use the
-              Training Hub for practice while you wait.
+              Waiting for your admin to add you? No worries! Your lessons will show up here soon. In the meantime, go
+              push some buttons and practice in the Training Hub.
             </p>
             <Link href="/training" className={cn(REP_HOME_PRIMARY_BTN, 'mt-7 h-9 px-4')}>
               <Play className="size-3.5" aria-hidden />

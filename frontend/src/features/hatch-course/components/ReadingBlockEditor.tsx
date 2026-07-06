@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Eye, Edit3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 interface ReadingBlockEditorProps {
   content: { markdown: string };
@@ -49,12 +50,14 @@ export function ReadingBlockEditor({
 
       {/* Editor / Preview */}
       {mode === 'edit' ? (
-        <textarea
+        <EditorExpandableTextarea
           value={content.markdown}
           onChange={(e) => onChange({ markdown: e.target.value })}
           placeholder="Write your reading content in markdown..."
           rows={14}
           className="w-full rounded-lg border-2 border-border bg-background px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200 resize-y"
+          modalTitle="Reading content"
+          modalDescription="Markdown supported. Save when finished editing."
         />
       ) : (
         <div className="min-h-[200px] rounded-lg border-2 border-border bg-surface-alt px-4 py-3">

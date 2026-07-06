@@ -2,6 +2,7 @@
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 const inputClass = cn(
   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
@@ -67,22 +68,24 @@ export function FlashcardBlockEditor({ content, onChange }: FlashcardBlockEditor
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Front</Label>
-              <textarea
+              <EditorExpandableTextarea
                 value={card.front}
                 onChange={(e) => updateCard(i, 'front', e.target.value)}
                 placeholder="Cue / question"
                 rows={2}
                 className={inputClass}
+                modalTitle="Front"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Back</Label>
-              <textarea
+              <EditorExpandableTextarea
                 value={card.back}
                 onChange={(e) => updateCard(i, 'back', e.target.value)}
                 placeholder="Answer / response"
                 rows={2}
                 className={inputClass}
+                modalTitle="Back"
               />
             </div>
           </div>

@@ -18,6 +18,8 @@ import {
 
 export type HatchCourseEnrollOption = { id: string; title: string }
 
+const EMPTY_PROFILE_IDS: string[] = []
+
 type HatchCourseEnrollModalProps = {
   courseId: string
   courseTitle: string
@@ -43,7 +45,7 @@ export function HatchCourseEnrollModal({
   courseTitle,
   onClose,
   onEnrolled,
-  initialProfileIds = [],
+  initialProfileIds = EMPTY_PROFILE_IDS,
   assignableReps,
   courseOptions,
   initialCourseId,
@@ -73,9 +75,12 @@ export function HatchCourseEnrollModal({
     setSelectedCourseId(pickCourseId())
   }, [pickCourseId])
 
+  const initialProfileIdsKey = JSON.stringify(initialProfileIds)
+
   useEffect(() => {
-    setSelectedRepIds([...initialProfileIds])
-  }, [courseId, initialProfileIds])
+    const ids = initialProfileIdsKey ? (JSON.parse(initialProfileIdsKey) as string[]) : []
+    setSelectedRepIds(ids)
+  }, [courseId, initialProfileIdsKey])
 
   const activeCourseId = courseOptions?.length ? selectedCourseId : courseId
   const activeCourseTitle =

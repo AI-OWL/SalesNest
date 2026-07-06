@@ -2,6 +2,7 @@
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 
 const inputClass = cn(
   'w-full rounded-lg border-2 border-border bg-background px-3 py-2 text-sm text-foreground',
@@ -51,12 +52,13 @@ export function ReadBlockEditor({ content, onChange }: ReadBlockEditorProps) {
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label className="text-xs text-muted-foreground">Body</Label>
-        <textarea
+        <EditorExpandableTextarea
           value={body}
           onChange={(e) => update({ body: e.target.value })}
           placeholder="Main reading content"
           rows={5}
           className={inputClass}
+          modalTitle="Body"
         />
       </div>
       <div className="space-y-1.5">

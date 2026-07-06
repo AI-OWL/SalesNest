@@ -64,7 +64,7 @@ function kindPill(blockType: string): string {
   if (t.includes('quiz')) return 'bg-[color:var(--at)] text-[color:var(--a)]'
   if (t.startsWith('activity_')) return 'bg-[color:var(--put)] text-[color:var(--pu)]'
   if (t.includes('assessment')) return 'bg-[color:var(--gt)] text-[color:var(--g)]'
-  return 'bg-[color:var(--s3)] text-[color:var(--t3)]'
+  return 'bg-[color:var(--s4)] text-[color:var(--t2)]'
 }
 
 type LibraryLessonDetailClientProps = {
@@ -294,7 +294,7 @@ export function LibraryLessonDetailClient({
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'sn-v3-scrollbar flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]')}>
       <div className={cn(shell, 'py-6 pb-12')}>
-        <nav className="flex flex-wrap items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
+        <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-[color:var(--t2)]">
           <Link href="/library?tab=courses" className="hover:text-[color:var(--t2)]">
             Library
           </Link>
@@ -332,7 +332,7 @@ export function LibraryLessonDetailClient({
               >
                 {kindShort(lesson.block_type)}
               </span>
-              <span className="text-[12px] text-[color:var(--t3)]">
+              <span className="text-[13px] text-[color:var(--t2)]">
                 Lesson {lessonIndex + 1} of {blocks.length} · ~{blockMinutes(lesson.block_type)} min
               </span>
             </div>
@@ -379,14 +379,18 @@ export function LibraryLessonDetailClient({
           className="relative mt-6 w-full rounded-2xl bg-[color:var(--s2)] p-5 sm:p-6 lg:p-8"
         >
           {lesson.block_type.toLowerCase() !== 'intro' ? (
-            <p className="mb-4 text-[12px] font-medium text-[color:var(--t3)]">
+            <p className="mb-4 text-[13px] font-medium text-[color:var(--t2)]">
               {previewContentTitle(lesson, lessonIndex)}
             </p>
           ) : null}
 
           {canManage ? (
-            <p className="mb-5 text-[11px] text-[color:var(--t3)]">
-              Select text · double-click to Ask Hatch
+            <p className="mb-5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              Select text, then{' '}
+              <span className="font-semibold text-[color:var(--t1)]">Ask Hatch</span>,{' '}
+              <span className="font-semibold text-[color:var(--t1)]">Improve</span>, or{' '}
+              <span className="font-semibold text-[color:var(--t1)]">Edit</span>. Double-click a
+              selection to open Ask Hatch.
             </p>
           ) : null}
 

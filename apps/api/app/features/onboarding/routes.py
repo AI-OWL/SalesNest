@@ -20,7 +20,6 @@ from app.features.hatch_admin.doc_extract import (
 from app.features.hatch_ai.deep_enrichment import (
     OnboardingContext,
     deep_enrich_company,
-    mark_dna_enrichment_pending,
     report_dna_enrichment_failure,
 )
 from app.features.hatch_ai.service import improve_text
@@ -356,7 +355,6 @@ def select_path(
 @router.post("/complete-individual", response_model=IndividualOnboardingResponse)
 def complete_individual(
     payload: CompleteIndividualOnboardingPayload,
-    background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
 ):
     user_id = str(user.id)
@@ -364,29 +362,6 @@ def complete_individual(
         result = engine.complete_individual(user_id, payload)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    oid = result.get("organization_id")
-    if oid:
-        try:
-            org_uuid = UUID(oid)
-            prims = _load_org_enrich_primitives_individual(org_uuid, payload)
-            if not prims:
-                logger.error("deep enrich: org %s not found for scheduling", org_uuid)
-                report_dna_enrichment_failure(
-                    org_uuid,
-                    "Organization not found when scheduling DNA enrichment (race or data issue).",
-                )
-            else:
-                mark_dna_enrichment_pending(org_uuid)
-                background_tasks.add_task(
-                    _deep_enrich_after_individual,
-                    org_uuid,
-                    payload,
-                    prims["company_name"] or "Company",
-                    prims["industry"] or "",
-                    prims["site"],
-                )
-        except Exception as e:  # noqa: BLE001
-            logger.warning("Failed to schedule deep DNA enrichment: %s", e)
     return result
 
 
@@ -424,26 +399,8 @@ def complete_team(
 
             # Scaffold Sales Ramp + queue lesson generation from bootstrap DNA immediately.
             schedule_new_hire_program_sync(background_tasks, org_uuid, user_uuid)
-
-            prims = _load_org_enrich_primitives_team(org_uuid, payload)
-            if not prims:
-                logger.error("deep enrich: org %s not found for scheduling", org_uuid)
-                report_dna_enrichment_failure(
-                    org_uuid,
-                    "Organization not found when scheduling DNA enrichment (race or data issue).",
-                )
-            else:
-                mark_dna_enrichment_pending(org_uuid)
-                background_tasks.add_task(
-                    _deep_enrich_after_team,
-                    org_uuid,
-                    payload,
-                    prims["org_name"] or payload.organization_name,
-                    prims["org_industry"] or payload.industry,
-                    prims["settings_company_website"],
-                )
         except Exception as e:  # noqa: BLE001
-            logger.warning("Failed to schedule post-onboarding DNA / Sales Ramp jobs: %s", e)
+            logger.warning("Failed to schedule Sales Ramp after team onboarding: %s", e)
     return result
 
 

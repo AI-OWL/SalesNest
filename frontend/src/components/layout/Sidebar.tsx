@@ -323,7 +323,7 @@ export function Sidebar() {
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
   const workspaceHref = role ? defaultAppHomeForRole(role) : '/workspace';
-  const workspaceLabel = role === 'admin' ? 'Workspace' : 'Home';
+  const workspaceLabel = 'Workspace';
 
   const { data: dnaSidebar } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),

@@ -1003,7 +1003,6 @@ html:not(.dark) .sn-dashboard {
 
 /* ── Training & AI practice — align canvas with sales dashboard tokens ── */
 .sn-training-canvas {
-  min-height: 100vh;
   background: var(--bg);
   color: var(--t1);
   font-family: var(--font-app);

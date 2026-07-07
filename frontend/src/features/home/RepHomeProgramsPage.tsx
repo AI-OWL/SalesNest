@@ -13,6 +13,8 @@ import {
   Play,
 } from 'lucide-react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
+import { RepProgramsPageSkeleton } from '@/components/layout/rep-route-skeletons';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { RepHomeCoursesPathGrid } from '@/features/home/RepHomeCoursesPathGrid';
 import { LibraryModulePagination } from '@/components/library/LibraryModulePagination';
@@ -64,6 +66,7 @@ export function RepHomeProgramsPage() {
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry: 1,
   });
 
   const libraryCatalogQuery = useQuery({
@@ -179,32 +182,39 @@ export function RepHomeProgramsPage() {
     router.push(courseDetailPath(courseId));
   };
 
-  const pending = coursesQuery.isLoading;
+  const pending = coursesQuery.isLoading && !coursesQuery.isFetched;
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+    <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
-        {/* ── Header (analytics pattern) ─────────────────────────────── */}
-        <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
-              {summary.total > 0
-                ? `${summary.total} enrolled program${summary.total === 1 ? '' : 's'}`
-                : 'My learning'}
-            </p>
-            <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-              Your courses
-            </h1>
-            <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-              Every program you are assigned to. Open any card for the full course overview, curriculum, and
-              module progress.
-            </p>
-          </div>
-        </header>
-
         {pending ? (
-          <div className="min-h-[16rem]" aria-busy="true" aria-label="Loading your courses" />
-        ) : coursesQuery.isError ? null : !enrolledCourses.length ? (
+          <RepProgramsPageSkeleton />
+        ) : (
+          <>
+        <RepPageHeader
+          roleLabel={summary.total > 0 ? `${summary.total} enrolled program${summary.total === 1 ? '' : 's'}` : 'Rep'}
+          pageTitle="Your courses"
+          subtitle="Every program you are assigned to. Open any card for the full course overview, curriculum, and module progress."
+        />
+
+        {coursesQuery.isError ? (
+          <section
+            className={cn(ENTERPRISE_SURFACE_PANEL, 'px-6 py-10 text-center')}
+            role="alert"
+          >
+            <p className="text-[14px] font-semibold text-[color:var(--t1)]">Could not load your courses</p>
+            <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+              Check your connection and try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => void coursesQuery.refetch()}
+              className={cn(NAV_LINK_GHOST, 'mt-4')}
+            >
+              Retry
+            </button>
+          </section>
+        ) : !enrolledCourses.length ? (
           <section
             className={cn(
               ENTERPRISE_SURFACE_PANEL,
@@ -367,6 +377,8 @@ export function RepHomeProgramsPage() {
                 </div>
               )}
             </section>
+          </>
+        )}
           </>
         )}
       </div>

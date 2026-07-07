@@ -24,6 +24,7 @@ import { authFetch } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { HATCH_LEARN_LIST_PANEL_CLASS } from '@/components/hatch/hatchUiTokens';
 
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
@@ -296,13 +297,13 @@ export default function HatchLearnHistoryPage() {
 
   if (loading)
     return (
-      <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
+      <HatchLearnDashboardShell>
         <HatchLearnHistorySkeleton />
       </HatchLearnDashboardShell>
     );
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
+    <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         {pageError && (
           <div className="rounded-lg border border-red-400/25 bg-red-500/5 px-4 py-3 text-[13px] leading-snug text-red-200">
@@ -310,16 +311,12 @@ export default function HatchLearnHistoryPage() {
           </div>
         )}
 
-        <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Training Hub</p>
-            <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-              Practice history
-            </h1>
-            <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-              Scores, transcripts, and coaching for every voice session you’ve logged.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+        <RepPageHeader
+          roleLabel="Rep"
+          pageTitle="Practice history"
+          subtitle="Scores, transcripts, and coaching for every voice session you've logged."
+          belowSubtitle={
+            <>
               <Link
                 href="/home#rep-course-map"
                 className={cn(
@@ -348,14 +345,14 @@ export default function HatchLearnHistoryPage() {
               >
                 Leaderboard
               </Link>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            </>
+          }
+          actions={
             <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
               {sessions.length} session{sessions.length !== 1 ? 's' : ''} saved
             </span>
-          </div>
-        </header>
+          }
+        />
 
         {sessions.length > 0 ? (
         <section aria-label="Summary metrics">

@@ -2,18 +2,13 @@
 
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
-import {
-  REP_HOME_HEADER_EYEBROW,
-  REP_HOME_HEADER_SUBTITLE,
-  REP_HOME_HEADER_TITLE,
-  REP_HOME_PAGE_COLUMN,
-  REP_HOME_PAGE_HEADER,
-} from '@/features/home/repHomePageChrome';
+import { REP_HOME_PAGE_COLUMN } from '@/features/home/repHomePageChrome';
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
 
@@ -619,18 +614,12 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   }, []);
 
   const header = (
-    <header className={REP_HOME_PAGE_HEADER}>
-      <div className="min-w-0 space-y-1.5">
-        <p className={REP_HOME_HEADER_EYEBROW}>My learning</p>
-        <h1 className={REP_HOME_HEADER_TITLE}>
-          {timeGreeting}
-          {firstName ? `, ${firstName}` : ''}
-        </h1>
-        <p className={REP_HOME_HEADER_SUBTITLE}>
-          Pick up your active program below, or view all programs to browse every course you are enrolled in.
-        </p>
-      </div>
-    </header>
+    <RepPageHeader
+      roleLabel="Rep"
+      greeting={timeGreeting}
+      displayFirstName={firstName || undefined}
+      subtitle="Pick up your active program below, or view all programs to browse every course you are enrolled in."
+    />
   );
 
   const body = (
@@ -641,15 +630,11 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   );
 
   if (layout === 'hatch') {
-    return (
-      <div className="sn-dashboard-readable flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto antialiased">
-        {body}
-      </div>
-    );
+    return <div className={cn(REP_HOME_PAGE_COLUMN, 'min-h-0 min-w-0 flex-1')}>{body}</div>;
   }
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+    <HatchLearnDashboardShell>
       <div className={REP_HOME_PAGE_COLUMN}>{body}</div>
     </HatchLearnDashboardShell>
   );

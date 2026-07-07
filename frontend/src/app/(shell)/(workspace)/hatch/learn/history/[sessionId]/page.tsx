@@ -100,7 +100,7 @@ export default function HatchLearnSessionDetailPage() {
   );
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
+    <HatchLearnDashboardShell>
       <SessionReviewView
         backHref="/hatch/learn/history"
         fullAnalysisHref={fullAnalysisHref}

@@ -1,24 +1,25 @@
 import { cn } from '@/lib/utils';
 
-/** Matches `/hatch/learn/analytics` readable column rhythm. */
+/** Matches admin workspace column rhythm. */
 export const REP_HOME_PAGE_COLUMN = 'sn-dashboard-readable w-full space-y-8';
 
+/** @deprecated Use `RepPageHeader` — kept for gradual migration. */
 export const REP_HOME_PAGE_HEADER = cn(
-  'flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7',
-  'sm:flex-row sm:items-start sm:justify-between',
+  'flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7',
 );
 
-/** Muted copy grey — matches “My learning” eyebrow (`--t2`). Prefer over `--t3` on rep surfaces. */
+/** Muted copy grey — matches admin secondary text. */
 export const REP_HOME_MUTED_TEXT = 'text-[color:var(--t2)]';
 
+/** Admin-aligned blue eyebrow (see `WorkspacePageHeader`). */
 export const REP_HOME_HEADER_EYEBROW =
-  'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
+  'mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]';
 
 export const REP_HOME_HEADER_TITLE =
-  'text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]';
+  'mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]';
 
 export const REP_HOME_HEADER_SUBTITLE =
-  'max-w-xl text-[13px] leading-snug text-[color:var(--t2)]';
+  'text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]';
 
 export const REP_HOME_NAV_LINK = cn(
   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3',
@@ -53,7 +54,8 @@ export const REP_HOME_CARD_BTN_SECONDARY = cn(
   'disabled:pointer-events-none disabled:opacity-45',
 );
 
-export const REP_HOME_SECTION_EYEBROW = REP_HOME_HEADER_EYEBROW;
+export const REP_HOME_SECTION_EYEBROW =
+  'mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]';
 
 export const REP_HOME_SECTION_TITLE =
   'text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]';

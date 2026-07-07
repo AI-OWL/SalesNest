@@ -83,6 +83,7 @@ export function RepHomeCourseMapRow() {
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry: 1,
   });
 
   const libraryCatalogQuery = useQuery({

@@ -1,0 +1,161 @@
+{
+  "generatedAt": "2026-07-06T17:08:21.626Z",
+  "desktop": {
+    "issues": [
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/home/programs",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "desktop",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fhome%2Fprograms"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/training",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "desktop",
+        "url": "http://localhost:3000/auth/login?redirect=%2Ftraining"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/hatch/learn/history",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "desktop",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fhatch%2Flearn%2Fhistory"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/settings",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "desktop",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fsettings"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/settings/integrations",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "desktop",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fsettings%2Fintegrations"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/profile",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "desktop",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fprofile"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/notifications",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "desktop",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fnotifications"
+      }
+    ],
+    "consoleErrors": [
+      {
+        "page": "http://localhost:3000/auth/login",
+        "text": "Failed to load resource: the server responded with a status of 400 ()"
+      }
+    ],
+    "networkFailures": []
+  },
+  "mobile": {
+    "issues": [
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/home",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fhome"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/home/programs",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fhome%2Fprograms"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/training",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Ftraining"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/hatch/learn/history",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fhatch%2Flearn%2Fhistory"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/hatch/learn/analytics",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fhatch%2Flearn%2Fanalytics"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/hatch/learn/leaderboard",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fhatch%2Flearn%2Fleaderboard"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/settings",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fsettings"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/settings/integrations",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fsettings%2Fintegrations"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/profile",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fprofile"
+      },
+      {
+        "category": "auth",
+        "severity": "critical",
+        "page": "/notifications",
+        "message": "Still on login page after auth attempt",
+        "viewportName": "mobile",
+        "url": "http://localhost:3000/auth/login?redirect=%2Fnotifications"
+      }
+    ],
+    "consoleErrors": [
+      {
+        "page": "http://localhost:3000/auth/login",
+        "text": "Failed to load resource: the server responded with a status of 400 ()"
+      }
+    ],
+    "networkFailures": []
+  }
+}

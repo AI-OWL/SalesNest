@@ -188,7 +188,11 @@ async def run_refresh_dna_from_crm_job(organization_id: UUID, timeline_days: int
     from app.features.hatch_ai.deep_enrichment import run_admin_crm_enrichment_job
 
     try:
-        await run_admin_crm_enrichment_job(organization_id, timeline_days)
+        await run_admin_crm_enrichment_job(
+            organization_id,
+            timeline_days,
+            usage_source="crm_refresh",
+        )
 
         with get_db_session() as db:
             dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()

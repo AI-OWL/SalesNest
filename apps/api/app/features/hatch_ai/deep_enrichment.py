@@ -130,6 +130,8 @@ class AgentResult:
     confidence: Dict[str, str] = field(default_factory=dict)
     raw_text_length: int = 0
     error: Optional[str] = None
+    usage: Optional[Any] = None
+    model: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
@@ -850,12 +852,13 @@ Return JSON only (no markdown):
 
 Use empty lists if nothing applies. Never null — use []."""
 
-        extracted = await openai_chat_json(
+        extracted, usage = await openai_chat_json(
             system,
             user_prompt,
             model=settings.ENRICHMENT_MODEL,
             temperature=0.1,
             timeout=120.0,
+            return_usage=True,
         )
         extracted.pop("field_confidence", None)
 
@@ -895,6 +898,8 @@ Use empty lists if nothing applies. Never null — use []."""
             fields=fields,
             confidence=conf,
             raw_text_length=len(analysis),
+            usage=usage,
+            model=settings.ENRICHMENT_MODEL,
         )
 
     except Exception as e:
@@ -1260,9 +1265,15 @@ def get_crm_enrichment_status_for_admin(organization_id: UUID) -> Dict[str, Any]
         }
 
 
-async def run_admin_crm_enrichment_job(organization_id: UUID, timeline_days: int) -> None:
+async def run_admin_crm_enrichment_job(
+    organization_id: UUID,
+    timeline_days: int,
+    *,
+    usage_source: str = "crm_enrichment",
+) -> None:
     """
     Background job for POST /crm-enrichment/start. Uses only primitives; DB via helpers.
+    usage_source distinguishes direct admin CRM enrichment from DNA refresh wraps.
     """
     ts = datetime.now(timezone.utc).isoformat()
     try:
@@ -1278,6 +1289,15 @@ async def run_admin_crm_enrichment_job(organization_id: UUID, timeline_days: int
                 },
             )
             return
+        if getattr(res, "usage", None) is not None:
+            from app.features.company_dna.llm_usage import record_dna_llm_usage
+
+            record_dna_llm_usage(
+                organization_id,
+                usage_source,
+                res.usage,
+                model=getattr(res, "model", None) or settings.ENRICHMENT_MODEL,
+            )
         apply_crm_enrichment_to_org(organization_id, res.fields, timeline_days)
         f = res.fields
         merge_crm_enrichment_org_settings(

@@ -15,6 +15,7 @@ from .call_capture import (
 )
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
+from .dna_llm_usage_events import DnaLlmUsageEvent
 from .emotion_profile_db import EmotionProfileRecord
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
 from .hatch_call_attempts import HatchCallAttempt
@@ -113,6 +114,7 @@ __all__ = [
     "PersonalityProfile",
     "PlaygroundScenario",
     "CompanyDna",
+    "DnaLlmUsageEvent",
     "HatchConfig",
     "HatchCourse",
     "HatchLibraryCourseGenerationJob",

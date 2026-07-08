@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Tuple
 
 from app.config import settings
+from app.features.company_dna.llm_usage import record_dna_llm_usage
 from app.features.company_dna.schemas import _coerce_icp, _coerce_source_files
 from app.features.hatch_ai.llm import openai_chat_json_sync
 from app.models.company_dna import CompanyDna
@@ -194,7 +195,21 @@ Rules: Use only information supported by the input. If information is thin, say 
                 "Distill this workspace DNA for an admin dashboard card.\n\nINPUT_JSON:\n"
                 + _build_user_payload(row)
             )
-            data = openai_chat_json_sync(system, user, temperature=0.2, timeout=50.0)
+            brief_model = settings.ENRICHMENT_MODEL
+            data, usage = openai_chat_json_sync(
+                system,
+                user,
+                model=brief_model,
+                temperature=0.2,
+                timeout=50.0,
+                return_usage=True,
+            )
+            record_dna_llm_usage(
+                row.organization_id,
+                "admin_brief",
+                usage,
+                model=brief_model,
+            )
             t = str(data.get("tagline") or "").strip()
             if t:
                 tagline = _clip(t, _MAX_TAGLINE)

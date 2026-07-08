@@ -5,9 +5,10 @@ import json
 import logging
 import random
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional, Tuple, Union, overload
 
 import httpx
 
@@ -17,6 +18,38 @@ logger = logging.getLogger(__name__)
 
 OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
 OPENAI_CHAT_MAX_ATTEMPTS = 5
+
+
+@dataclass(frozen=True)
+class OpenAIUsage:
+    """Token counts from an OpenAI chat completions response."""
+
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+
+
+def _parse_openai_usage(data: Dict[str, Any]) -> OpenAIUsage:
+    raw = data.get("usage") if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        return OpenAIUsage()
+    try:
+        prompt = int(raw.get("prompt_tokens") or 0)
+    except (TypeError, ValueError):
+        prompt = 0
+    try:
+        completion = int(raw.get("completion_tokens") or 0)
+    except (TypeError, ValueError):
+        completion = 0
+    try:
+        total = int(raw.get("total_tokens") or (prompt + completion))
+    except (TypeError, ValueError):
+        total = prompt + completion
+    return OpenAIUsage(
+        prompt_tokens=max(0, prompt),
+        completion_tokens=max(0, completion),
+        total_tokens=max(0, total),
+    )
 
 _RETRYABLE_HTTP_EXCEPTIONS = (
     httpx.ConnectError,
@@ -217,13 +250,39 @@ def _post_openai_chat_sync(
     raise OpenAIConnectionError("OpenAI request failed with no response.")
 
 
+@overload
 async def openai_chat_json(
     system: str,
     user: str,
     model: Optional[str] = None,
     temperature: float = 0.4,
     timeout: float = 90.0,
-) -> Dict[str, Any]:
+    *,
+    return_usage: Literal[False] = False,
+) -> Dict[str, Any]: ...
+
+
+@overload
+async def openai_chat_json(
+    system: str,
+    user: str,
+    model: Optional[str] = None,
+    temperature: float = 0.4,
+    timeout: float = 90.0,
+    *,
+    return_usage: Literal[True],
+) -> Tuple[Dict[str, Any], OpenAIUsage]: ...
+
+
+async def openai_chat_json(
+    system: str,
+    user: str,
+    model: Optional[str] = None,
+    temperature: float = 0.4,
+    timeout: float = 90.0,
+    *,
+    return_usage: bool = False,
+) -> Union[Dict[str, Any], Tuple[Dict[str, Any], OpenAIUsage]]:
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
     payload = {
         "model": resolved_model,
@@ -237,7 +296,34 @@ async def openai_chat_json(
     response = await _post_openai_chat(payload, timeout=timeout)
     data = response.json()
     content = data["choices"][0]["message"]["content"]
-    return json.loads(content)
+    parsed = json.loads(content)
+    if return_usage:
+        return parsed, _parse_openai_usage(data)
+    return parsed
+
+
+@overload
+def openai_chat_json_sync(
+    system: str,
+    user: str,
+    model: Optional[str] = None,
+    temperature: float = 0.25,
+    timeout: float = 45.0,
+    *,
+    return_usage: Literal[False] = False,
+) -> Dict[str, Any]: ...
+
+
+@overload
+def openai_chat_json_sync(
+    system: str,
+    user: str,
+    model: Optional[str] = None,
+    temperature: float = 0.25,
+    timeout: float = 45.0,
+    *,
+    return_usage: Literal[True],
+) -> Tuple[Dict[str, Any], OpenAIUsage]: ...
 
 
 def openai_chat_json_sync(
@@ -246,7 +332,9 @@ def openai_chat_json_sync(
     model: Optional[str] = None,
     temperature: float = 0.25,
     timeout: float = 45.0,
-) -> Dict[str, Any]:
+    *,
+    return_usage: bool = False,
+) -> Union[Dict[str, Any], Tuple[Dict[str, Any], OpenAIUsage]]:
     """Same contract as openai_chat_json, for use from threadpool / sync code paths."""
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
     payload = {
@@ -261,7 +349,10 @@ def openai_chat_json_sync(
     response = _post_openai_chat_sync(payload, timeout=timeout)
     data = response.json()
     content = data["choices"][0]["message"]["content"]
-    return json.loads(content)
+    parsed = json.loads(content)
+    if return_usage:
+        return parsed, _parse_openai_usage(data)
+    return parsed
 
 
 async def openai_chat_text(

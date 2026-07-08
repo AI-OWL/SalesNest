@@ -419,6 +419,7 @@ async def complete_password_change(user=Depends(get_current_user)):
             user_resp = supabase_admin.auth.admin.get_user_by_id(user_id)
             meta = dict(getattr(user_resp.user, "user_metadata", None) or {})
             meta.pop("must_change_password", None)
+            meta["must_change_password"] = False
             supabase_admin.auth.admin.update_user_by_id(
                 user_id,
                 {"user_metadata": meta},

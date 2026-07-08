@@ -12,7 +12,6 @@ import {
   BookOpen,
   TrendingUp,
   TrendingDown,
-  Minus,
   ChevronRight,
   GraduationCap,
   BarChart3,
@@ -98,13 +97,18 @@ function ChangeIndicator({ change }: { change: number }) {
       </div>
     );
   }
-  return (
-    <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
-      <Minus className="h-3 w-3" />
-      <span>0</span>
-    </div>
-  );
+  return <span className="text-xs font-semibold tabular-nums text-[color:var(--t2)]">0</span>;
 }
+
+type SnapshotKpiItem = {
+  name: string;
+  value: string;
+  hint: string;
+  hintClass: string;
+  isEmpty: boolean;
+  Icon: typeof Trophy;
+  iconShell: string;
+};
 
 function PodiumCard({
   entry,
@@ -269,48 +273,48 @@ export default function HatchLeaderboardPage() {
     ];
   }, [top3]);
 
-  const snapshotKpi = useMemo(() => {
+  const snapshotKpi = useMemo((): SnapshotKpiItem[] => {
     const e = myEntry;
-    const rankVal = e ? `#${e.rank}` : '—';
-    let rankChange = 'Finish a scored run to appear';
+
+    const rankVal = e ? `#${e.rank}` : 'Not ranked';
+    let rankHint = 'Complete a scored practice run to appear';
     let rankClass = 'text-[color:var(--t2)]';
     if (e) {
       if (e.change > 0) {
-        rankChange = `Up ${e.change} spot${e.change === 1 ? '' : 's'}`;
+        rankHint = `Up ${e.change} spot${e.change === 1 ? '' : 's'}`;
         rankClass = 'text-[color:var(--g)]';
       } else if (e.change < 0) {
-        rankChange = `Down ${Math.abs(e.change)}`;
+        rankHint = `Down ${Math.abs(e.change)}`;
         rankClass = 'text-red-400';
       } else {
-        rankChange = 'No change this period';
-        rankClass = 'text-[color:var(--t2)]';
+        rankHint = 'No change this period';
       }
     }
 
-    const xpVal = e ? e.hatch_xp.toLocaleString() : '—';
-    const xpChange = e ? 'Lifetime XP in Hatch' : 'Earn XP from modules';
+    const xpVal = e ? e.hatch_xp.toLocaleString() : '0';
+    const xpHint = e ? 'Lifetime XP in Hatch' : 'Earn XP from Hatch modules';
     const xpClass = 'text-[color:var(--t2)]';
 
-    const readVal = e ? `${Math.round(e.quiz_avg_score)}%` : '—';
-    let readChange = '—';
+    const readVal = e ? `${Math.round(e.quiz_avg_score)}%` : '0%';
+    let readHint = 'Score scenarios to track readiness';
     let readClass = 'text-[color:var(--t2)]';
     if (e) {
       if (e.quiz_avg_score >= 75) {
-        readChange = 'Strong readiness';
+        readHint = 'Strong readiness';
         readClass = 'text-[color:var(--g)]';
       } else if (e.quiz_avg_score >= 55) {
-        readChange = 'Solid progress';
+        readHint = 'Solid progress';
         readClass = 'text-[color:var(--blue)]';
       } else {
-        readChange = 'Room to climb';
+        readHint = 'Room to climb';
         readClass = 'text-amber-200/90';
       }
     }
 
-    const scenVal = e ? `${e.modules_completed}/${e.total_modules}` : '—';
+    const scenVal = e ? `${e.modules_completed}/${e.total_modules}` : '0';
     const scenPct =
       e && e.total_modules > 0 ? Math.round((e.modules_completed / e.total_modules) * 100) : 0;
-    const scenChange = e ? `${scenPct}% of catalog done` : 'Start scenarios';
+    const scenHint = e ? `${scenPct}% of catalog done` : 'Start your first scenario';
     const scenClass = !e
       ? 'text-[color:var(--t2)]'
       : scenPct >= 80
@@ -323,37 +327,38 @@ export default function HatchLeaderboardPage() {
       {
         name: 'Your rank',
         value: rankVal,
-        change: rankChange,
-        deltaClass: rankClass,
+        hint: rankHint,
+        hintClass: rankClass,
+        isEmpty: !e,
         Icon: Trophy,
-        iconShell:
-          'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+        iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
       },
       {
         name: 'Hatch XP',
         value: xpVal,
-        change: xpChange,
-        deltaClass: xpClass,
+        hint: xpHint,
+        hintClass: xpClass,
+        isEmpty: !e,
         Icon: Zap,
         iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
       },
       {
         name: 'Readiness',
         value: readVal,
-        change: readChange,
-        deltaClass: readClass,
+        hint: readHint,
+        hintClass: readClass,
+        isEmpty: !e,
         Icon: Gauge,
-        iconShell:
-          'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+        iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
       },
       {
         name: 'Scenarios done',
         value: scenVal,
-        change: scenChange,
-        deltaClass: scenClass,
+        hint: scenHint,
+        hintClass: scenClass,
+        isEmpty: !e,
         Icon: BookOpen,
-        iconShell:
-          'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
+        iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
       },
     ];
   }, [myEntry]);
@@ -396,7 +401,7 @@ export default function HatchLeaderboardPage() {
               Leaderboard
             </h1>
             <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-              See how you stack up on XP, readiness, and scenarios — then tap anyone to compare playbooks.
+              Track XP, readiness, and scenario progress. Tap any learner to compare playbooks.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <Link
@@ -431,7 +436,9 @@ export default function HatchLeaderboardPage() {
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
-              {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} ranked
+              {leaderboardData.length === 0
+                ? 'Waiting for first results'
+                : `${leaderboardData.length} learner${leaderboardData.length !== 1 ? 's' : ''} ranked`}
             </span>
           </div>
         </header>
@@ -442,7 +449,7 @@ export default function HatchLeaderboardPage() {
               const Icon = item.Icon;
               return (
                 <article key={item.name} className={KPI_TILE}>
-                  <div className="flex flex-col gap-3 p-5">
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                     <div className="flex items-start justify-between gap-3">
                       <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
                         {item.name}
@@ -457,18 +464,29 @@ export default function HatchLeaderboardPage() {
                         <Icon className="size-[18px]" strokeWidth={2} />
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-baseline gap-2.5">
-                      <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-                        {item.value}
-                      </dd>
-                      <span
+                    <div className="space-y-1.5">
+                      <dd
                         className={cn(
-                          'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
-                          item.deltaClass,
+                          '[font-variant-numeric:tabular-nums]',
+                          item.isEmpty
+                            ? 'text-[1.35rem] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t2)]'
+                            : 'text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)]',
                         )}
                       >
-                        {item.change}
-                      </span>
+                        {item.value}
+                      </dd>
+                      {item.isEmpty ? (
+                        <p className="text-[12px] leading-snug text-[color:var(--t2)]">{item.hint}</p>
+                      ) : (
+                        <span
+                          className={cn(
+                            'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+                            item.hintClass,
+                          )}
+                        >
+                          {item.hint}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -506,7 +524,7 @@ export default function HatchLeaderboardPage() {
               <div className="min-w-0">
                 <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Full leaderboard</h2>
                 <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-                  Everyone on the board — search by name or open a row for a coaching compare.
+                  Search by name or open a row for a side-by-side coaching compare.
                 </p>
               </div>
               <div className="relative w-full sm:max-w-[280px]">
@@ -522,7 +540,36 @@ export default function HatchLeaderboardPage() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <div className="min-h-[520px] max-h-[520px] overflow-y-auto">
+            <div
+              className={cn(
+                'overflow-y-auto',
+                filteredRows.length === 0 ? 'min-h-[280px]' : 'min-h-[520px] max-h-[520px]',
+              )}
+            >
+              {filteredRows.length === 0 ? (
+                <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                  <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-[color:var(--line2)]">
+                    <Trophy className="size-5 text-[color:var(--t2)]" aria-hidden />
+                  </div>
+                  <p className="text-[14px] font-semibold text-[color:var(--t1)]">
+                    {searchQuery ? `No results for "${searchQuery}"` : 'No rankings yet'}
+                  </p>
+                  <p className="mt-1.5 max-w-sm text-[13px] leading-snug text-[color:var(--t2)]">
+                    {searchQuery
+                      ? 'Try a different name or clear the search.'
+                      : 'Complete Hatch learning and scored practice to appear on the board.'}
+                  </p>
+                  {!searchQuery && (
+                    <Link
+                      href="/hatch/learn"
+                      className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]"
+                    >
+                      <GraduationCap className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                      Start learning
+                    </Link>
+                  )}
+                </div>
+              ) : (
               <table className="w-full min-w-[760px] border-collapse text-left text-[13px] text-[color:var(--t1)]">
                 <thead className={HATCH_LEARN_TABLE_THEAD_STICKY_CLASS}>
                 <tr>
@@ -590,18 +637,11 @@ export default function HatchLeaderboardPage() {
                       </tr>
                     );
                   })}
-                  {filteredRows.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="py-14 text-center text-[13px] text-[color:var(--t2)]">
-                        {searchQuery
-                          ? `No results for "${searchQuery}"`
-                          : 'Nothing to rank yet — when your team starts Hatch learning and scored practice, this table fills in automatically.'}
-                      </td>
-                    </tr>
-                  )}
                 </tbody>
               </table>
+              )}
             </div>
+            {filteredRows.length > 0 && (
             <DataTablePagination
               currentPage={leaderboardPage}
               totalPages={totalPages}
@@ -610,6 +650,7 @@ export default function HatchLeaderboardPage() {
               onPageChange={setLeaderboardPage}
               className="!rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-3 sm:flex-row [&_p]:text-[12px] [&_p]:text-[color:var(--t2)]"
             />
+            )}
           </div>
         </div>
       </div>

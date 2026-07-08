@@ -11,13 +11,85 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
 import { isLocalMode } from '@/lib/auth/authMode';
 import { clearClientAuthStorage } from '@/lib/auth/clearClientAuthStorage';
-import { mergeInviteMustChangePasswordIntoProfile } from '@/lib/auth/mustChangePassword';
+import {
+  mergeInviteMustChangePasswordIntoProfile,
+} from '@/lib/auth/mustChangePassword';
 import { formatAuthErrorForUser } from '@/lib/auth/formatAuthErrorForUser';
 
 const log = createLogger('store.auth');
 
+const API_BASE = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+function normalizePasswordInput(password: string): string {
+  return password.trim();
+}
+
 function toUserAuthError(error: unknown) {
   return { message: formatAuthErrorForUser(error) };
+}
+
+async function finalizePasswordChangeInBackend(
+  getToken: () => Promise<string | null>,
+): Promise<{ profile: Record<string, unknown> | null; error: { message: string } | null }> {
+  const token = await getToken();
+  if (!token) {
+    return { profile: null, error: { message: 'Not signed in.' } };
+  }
+
+  const res = await fetch(`${API_BASE()}/api/auth/me/complete-password-change`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+  });
+
+  if (!res.ok) {
+    let detail = 'Could not finalize password change.';
+    try {
+      const body = (await res.json()) as { detail?: string };
+      if (typeof body.detail === 'string' && body.detail.trim()) {
+        detail = body.detail;
+      }
+    } catch {
+      /* ignore */
+    }
+    return { profile: null, error: { message: detail } };
+  }
+
+  try {
+    const body = (await res.json()) as { profile?: Record<string, unknown> | null };
+    return { profile: body.profile ?? null, error: null };
+  } catch {
+    return { profile: null, error: null };
+  }
+}
+
+function userWithoutMustChangePasswordMetadata<T extends { user_metadata?: Record<string, unknown> | null }>(
+  user: T,
+): T {
+  const meta = { ...(user.user_metadata ?? {}) };
+  delete meta.must_change_password;
+  return { ...user, user_metadata: meta };
+}
+
+async function refreshAuthUserAfterPasswordChange(
+  set: (partial: Partial<AuthState> | ((state: AuthState) => Partial<AuthState>)) => void,
+  get: () => AuthState,
+) {
+  const { data: sessionData } = await supabase.auth.refreshSession();
+  if (sessionData.session) {
+    const refreshedUser = userWithoutMustChangePasswordMetadata(sessionData.session.user);
+    set({
+      session: { ...sessionData.session, user: refreshedUser },
+      user: refreshedUser,
+    });
+    return;
+  }
+  const cachedUser = get().user;
+  if (cachedUser) {
+    set({ user: userWithoutMustChangePasswordMetadata(cachedUser) });
+  }
 }
 
 export { isLocalMode };
@@ -1080,7 +1152,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: { message: 'Password update is not available in local mode' } };
     }
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const normalized = normalizePasswordInput(password);
+      if (!normalized) {
+        return { error: { message: 'Password cannot be empty.' } };
+      }
+      const { error } = await supabase.auth.updateUser({ password: normalized });
       return { error };
     } catch (error: any) {
       return { error };
@@ -1095,10 +1171,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!email) {
       return { error: { message: 'Not signed in.' } };
     }
+    const current = normalizePasswordInput(currentPassword);
+    const next = normalizePasswordInput(newPassword);
+    if (!current || !next) {
+      return { error: { message: 'Password cannot be empty.' } };
+    }
+    if (next.length < 8) {
+      return { error: { message: 'Password must be at least 8 characters.' } };
+    }
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email,
-        password: currentPassword,
+        password: current,
       });
       if (signInError) {
         const wrongCreds =
@@ -1111,8 +1195,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           },
         };
       }
-      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
-      return { error: updateError };
+      const { error: updateError } = await supabase.auth.updateUser({ password: next });
+      if (updateError) {
+        return { error: updateError };
+      }
+
+      const { error: finalizeError, profile: updatedProfile } = await finalizePasswordChangeInBackend(
+        () => get().getToken(),
+      );
+      if (finalizeError) {
+        return { error: finalizeError };
+      }
+      await refreshAuthUserAfterPasswordChange(set, get);
+      if (updatedProfile) {
+        set({
+          profile: updatedProfile,
+          role: normalizeRole((updatedProfile as { role?: string } | null)?.role),
+        });
+        lastProfileFetchAt = Date.now();
+      } else {
+        await get().fetchProfile({ force: true });
+      }
+
+      return { error: null };
     } catch (error: any) {
       return { error: error?.message ? { message: String(error.message) } : error };
     }
@@ -1122,66 +1227,32 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (isLocalMode) {
       return { error: { message: 'Password change is not available in local dev mode.' } };
     }
+    const normalized = normalizePasswordInput(newPassword);
+    if (!normalized) {
+      return { error: { message: 'Password cannot be empty.' } };
+    }
+    if (normalized.length < 8) {
+      return { error: { message: 'Password must be at least 8 characters.' } };
+    }
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      const { error: updateError } = await supabase.auth.updateUser({ password: normalized });
       if (updateError) {
         return { error: updateError };
       }
 
-      const token = await get().getToken();
-      if (!token) {
-        return { error: { message: 'Not signed in.' } };
+      const { error: finalizeError, profile: updatedProfile } = await finalizePasswordChangeInBackend(
+        () => get().getToken(),
+      );
+      if (finalizeError) {
+        return { error: finalizeError };
       }
 
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_BASE}/api/auth/me/complete-password-change`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      await refreshAuthUserAfterPasswordChange(set, get);
 
-      if (!res.ok) {
-        let detail = 'Could not finalize password change.';
-        try {
-          const body = (await res.json()) as { detail?: string };
-          if (typeof body.detail === 'string' && body.detail.trim()) {
-            detail = body.detail;
-          }
-        } catch {
-          /* ignore */
-        }
-        return { error: { message: detail } };
-      }
-
-      let updatedProfile: Record<string, unknown> | null = null;
-      try {
-        const body = (await res.json()) as { profile?: Record<string, unknown> | null };
-        updatedProfile = body.profile ?? null;
-      } catch {
-        /* use fetchProfile fallback */
-      }
-
-      const { data: sessionData } = await supabase.auth.refreshSession();
-      if (sessionData.session) {
-        set({ session: sessionData.session, user: sessionData.session.user });
-      } else {
-        const cachedUser = get().user;
-        if (cachedUser) {
-          const meta = { ...(cachedUser.user_metadata ?? {}) };
-          delete meta.must_change_password;
-          set({ user: { ...cachedUser, user_metadata: meta } });
-        }
-      }
-
-      const refreshedUser = get().user;
       if (updatedProfile) {
-        const row =
-          mergeInviteMustChangePasswordIntoProfile(updatedProfile, refreshedUser) ?? updatedProfile;
         set({
-          profile: row,
-          role: normalizeRole((row as { role?: string } | null)?.role),
+          profile: updatedProfile,
+          role: normalizeRole((updatedProfile as { role?: string } | null)?.role),
         });
         lastProfileFetchAt = Date.now();
       } else {

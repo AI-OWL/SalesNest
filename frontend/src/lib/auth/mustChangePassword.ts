@@ -15,6 +15,15 @@ export function profileMustChangePassword(profile: unknown): boolean {
 
 type UserMetadataCarrier = { user_metadata?: Record<string, unknown> | null } | null | undefined;
 
+function onboardingRequiresPasswordChange(onboardingData: unknown): boolean {
+  return (
+    onboardingData != null &&
+    typeof onboardingData === 'object' &&
+    !Array.isArray(onboardingData) &&
+    (onboardingData as { must_change_password?: boolean }).must_change_password === true
+  );
+}
+
 /** Profile flag or Supabase invite metadata (temp-password provisioning). */
 export function userMustChangePassword(profile: unknown, user?: UserMetadataCarrier): boolean {
   if (profile && typeof profile === 'object') {
@@ -22,6 +31,13 @@ export function userMustChangePassword(profile: unknown, user?: UserMetadataCarr
     if (explicit === false) return false;
   }
   if (profileMustChangePassword(profile)) return true;
+  if (profile && typeof profile === 'object') {
+    const onboardingData = (profile as { onboarding_data?: unknown }).onboarding_data;
+    // DB cleared the invite flag (null or absent) — ignore stale Supabase user_metadata.
+    if (!onboardingRequiresPasswordChange(onboardingData)) {
+      return false;
+    }
+  }
   const meta = user?.user_metadata;
   return meta != null && typeof meta === 'object' && meta.must_change_password === true;
 }
@@ -34,15 +50,20 @@ export function mergeInviteMustChangePasswordIntoProfile(
   if (!profile) return profile;
   if (profile.must_change_password === false) return profile;
   if (profileMustChangePassword(profile)) return profile;
+  // DB cleared the flag — do not resurrect from stale Supabase user_metadata.
+  const onboardingData = profile.onboarding_data;
+  if (!onboardingRequiresPasswordChange(onboardingData)) {
+    return profile;
+  }
   const meta = user?.user_metadata;
   if (meta == null || typeof meta !== 'object' || meta.must_change_password !== true) {
     return profile;
   }
   const od =
-    profile.onboarding_data != null &&
-    typeof profile.onboarding_data === 'object' &&
-    !Array.isArray(profile.onboarding_data)
-      ? { ...(profile.onboarding_data as Record<string, unknown>) }
+    onboardingData != null &&
+    typeof onboardingData === 'object' &&
+    !Array.isArray(onboardingData)
+      ? { ...(onboardingData as Record<string, unknown>) }
       : {};
   od.must_change_password = true;
   return { ...profile, must_change_password: true, onboarding_data: od };

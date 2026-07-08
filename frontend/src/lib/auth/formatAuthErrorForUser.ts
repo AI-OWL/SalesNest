@@ -40,6 +40,9 @@ export function formatAuthErrorForUser(error: unknown, fallback = 'Something wen
   ) {
     return "We couldn't reach sign-in. Check your connection and try again."
   }
+  if (lower.includes('user is banned') || lower.includes('banned_until')) {
+    return 'This account is temporarily locked. Contact your workspace admin or support.'
+  }
   if (lower.includes('invalid login credentials') || lower.includes('invalid email or password')) {
     return 'Email or password is incorrect. Please try again.'
   }

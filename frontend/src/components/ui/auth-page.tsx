@@ -243,7 +243,7 @@ export function AuthPage() {
       setAuthOriginMismatch(
         `This deployment was built for “${configured}”, but you are on “${live}”. ` +
           `OAuth often ends on the wrong domain (bad_oauth_state). Fix: set GitHub variable FRONTEND_PUBLIC_URL to your real URL (e.g. ${live}), redeploy the frontend, ` +
-          `and in Supabase → Authentication → URL Configuration set Site URL to ${live} and add Redirect URL ${live}/**.`,
+          `and in Authentication → URL Configuration set Site URL to ${live} and add Redirect URL ${live}/**.`,
       )
     }
   }, [])

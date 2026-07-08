@@ -12,10 +12,14 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Zap, Loader2, Trophy, Target, TrendingUp, Info, CheckCircle } from 'lucide-react';
 
+function normalizePasswordInput(password: string): string {
+  return password.trim();
+}
+
 function ResetPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { updatePassword, signOut, initialize, initialized, user } = useAuthStore();
+  const { updatePassword, signOut, initialize, initialized } = useAuthStore();
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,7 +31,7 @@ function ResetPasswordContent() {
   const [exchangeError, setExchangeError] = useState<string | null>(null);
   const hasExchanged = useRef(false);
 
-  // 1) Initialize auth. 2) If URL has ?code= (from password reset email), exchange it for a session.
+  // 1) Initialize auth. 2) Exchange recovery code or wait for hash/session from email link.
   useEffect(() => {
     if (isLocalMode) {
       setChecking(false);
@@ -35,11 +39,41 @@ function ResetPasswordContent() {
     }
 
     const code = searchParams.get('code');
+    const tokenHash = searchParams.get('token_hash');
     const type = searchParams.get('type');
 
     const run = async () => {
       if (!initialized) {
         await initialize();
+        return;
+      }
+
+      // Branded reset email: SalesNest link with token_hash (no supabase.co in the URL).
+      if (tokenHash && type === 'recovery' && !hasExchanged.current) {
+        hasExchanged.current = true;
+        const { error: verifyErr } = await supabase.auth.verifyOtp({
+          type: 'recovery',
+          token_hash: tokenHash,
+        });
+        if (verifyErr) {
+          setExchangeError(verifyErr.message || 'This reset link is invalid or has expired.');
+          setChecking(false);
+          return;
+        }
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          useAuthStore.setState({
+            session,
+            user: session.user,
+            loading: false,
+            initialized: true,
+          });
+        }
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        setSessionReady(true);
+        setChecking(false);
         return;
       }
 
@@ -52,6 +86,15 @@ function ResetPasswordContent() {
           setChecking(false);
           return;
         }
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          useAuthStore.setState({
+            session,
+            user: session.user,
+            loading: false,
+            initialized: true,
+          });
+        }
         // Session is set; auth store will get it via onAuthStateChange. Clean URL without reload.
         if (typeof window !== 'undefined') {
           window.history.replaceState({}, '', window.location.pathname);
@@ -61,33 +104,43 @@ function ResetPasswordContent() {
         return;
       }
 
-      // No code: user may have landed here with an existing session (e.g. from callback redirect)
-      if (user) {
-        setSessionReady(true);
+      // Callback redirect or hash tokens: wait briefly for the auth session to be ready.
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          setSessionReady(true);
+          setChecking(false);
+          return;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 150));
       }
+
       setChecking(false);
     };
 
-    run();
-  }, [initialized, user, initialize, searchParams]);
+    void run();
+  }, [initialized, initialize, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (password !== confirmPassword) {
+    const next = normalizePasswordInput(password);
+    const confirm = normalizePasswordInput(confirmPassword);
+
+    if (next !== confirm) {
       setError('Passwords do not match');
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (next.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
 
     setLoading(true);
 
-    const { error } = await updatePassword(password);
+    const { error } = await updatePassword(next);
 
     if (error) {
       setError(error.message || 'Failed to update password');
@@ -231,9 +284,9 @@ function ResetPasswordContent() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       disabled={loading || isLocalMode}
-                      minLength={6}
+                      minLength={8}
                     />
-                    <p className="text-xs text-muted-foreground">At least 6 characters</p>
+                    <p className="text-xs text-muted-foreground">At least 8 characters</p>
                   </div>
 
                   <div className="space-y-2">
@@ -246,7 +299,7 @@ function ResetPasswordContent() {
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
                       disabled={loading || isLocalMode}
-                      minLength={6}
+                      minLength={8}
                     />
                   </div>
 

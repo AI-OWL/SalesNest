@@ -146,8 +146,8 @@ export default function ForgotPasswordPage() {
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    We sent a <strong>password reset link</strong> to <strong>{email}</strong>.
-                    Check your email and click the link to set a new password.
+                    We sent a <strong>SalesNest password reset link</strong> to <strong>{email}</strong>.
+                    Check your inbox (sender: SalesNest) and click the link to set a new password.
                   </p>
                 </div>
               ) : noAccountWithEmail ? (

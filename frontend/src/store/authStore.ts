@@ -73,6 +73,83 @@ function userWithoutMustChangePasswordMetadata<T extends { user_metadata?: Recor
   return { ...user, user_metadata: meta };
 }
 
+type CommitNewPasswordOptions = {
+  requireBackendFinalize?: boolean;
+  verifySignIn?: boolean;
+};
+
+async function commitNewPassword(
+  newPassword: string,
+  getToken: () => Promise<string | null>,
+  set: (partial: Partial<AuthState> | ((state: AuthState) => Partial<AuthState>)) => void,
+  get: () => AuthState,
+  options?: CommitNewPasswordOptions,
+): Promise<{ profile: Record<string, unknown> | null; error: { message: string } | null }> {
+  const requireBackendFinalize = options?.requireBackendFinalize ?? true;
+  const verifySignIn = options?.verifySignIn ?? true;
+
+  const normalized = normalizePasswordInput(newPassword);
+  if (!normalized) {
+    return { profile: null, error: { message: 'Password cannot be empty.' } };
+  }
+  if (normalized.length < 8) {
+    return { profile: null, error: { message: 'Password must be at least 8 characters.' } };
+  }
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const email = sessionData.session?.user?.email?.trim().toLowerCase();
+  if (!sessionData.session || !email) {
+    return {
+      profile: null,
+      error: { message: 'Your session expired. Open the reset link from your email again.' },
+    };
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({ password: normalized });
+  if (updateError) {
+    return { profile: null, error: toUserAuthError(updateError) };
+  }
+
+  const { error: finalizeError, profile: updatedProfile } = await finalizePasswordChangeInBackend(getToken);
+  if (finalizeError && requireBackendFinalize) {
+    return { profile: null, error: finalizeError };
+  }
+
+  await refreshAuthUserAfterPasswordChange(set, get);
+
+  if (updatedProfile) {
+    set({
+      profile: updatedProfile,
+      role: normalizeRole((updatedProfile as { role?: string } | null)?.role),
+    });
+    lastProfileFetchAt = Date.now();
+  }
+
+  if (verifySignIn) {
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password: normalized,
+    });
+    if (signInError) {
+      return {
+        profile: updatedProfile,
+        error: {
+          message:
+            'Password was saved but sign-in failed. Try signing in again, or use Forgot password.',
+        },
+      };
+    }
+    set({
+      session: data.session,
+      user: data.user,
+      loading: false,
+      initialized: true,
+    });
+  }
+
+  return { profile: updatedProfile, error: null };
+}
+
 async function refreshAuthUserAfterPasswordChange(
   set: (partial: Partial<AuthState> | ((state: AuthState) => Partial<AuthState>)) => void,
   get: () => AuthState,
@@ -1138,12 +1215,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: { message: 'Password reset is not available in local mode' } };
     }
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + '/auth/reset-password',
+      const normalizedEmail = email.trim().toLowerCase();
+      const res = await fetch(`${API_BASE()}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail }),
       });
-      return { error };
+      if (!res.ok) {
+        let detail = 'Failed to send reset email.';
+        try {
+          const body = (await res.json()) as { detail?: string };
+          if (typeof body.detail === 'string' && body.detail.trim()) {
+            detail = body.detail;
+          }
+        } catch {
+          /* ignore */
+        }
+        return { error: { message: detail } };
+      }
+      return { error: null };
     } catch (error: any) {
-      return { error };
+      return { error: error?.message ? { message: String(error.message) } : error };
     }
   },
 
@@ -1152,14 +1244,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: { message: 'Password update is not available in local mode' } };
     }
     try {
-      const normalized = normalizePasswordInput(password);
-      if (!normalized) {
-        return { error: { message: 'Password cannot be empty.' } };
-      }
-      const { error } = await supabase.auth.updateUser({ password: normalized });
+      const { error } = await commitNewPassword(password, () => get().getToken(), set, get, {
+        requireBackendFinalize: false,
+        verifySignIn: true,
+      });
       return { error };
     } catch (error: any) {
-      return { error };
+      return { error: error?.message ? { message: String(error.message) } : error };
     }
   },
 
@@ -1227,38 +1318,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (isLocalMode) {
       return { error: { message: 'Password change is not available in local dev mode.' } };
     }
-    const normalized = normalizePasswordInput(newPassword);
-    if (!normalized) {
-      return { error: { message: 'Password cannot be empty.' } };
-    }
-    if (normalized.length < 8) {
-      return { error: { message: 'Password must be at least 8 characters.' } };
-    }
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password: normalized });
-      if (updateError) {
-        return { error: updateError };
-      }
-
-      const { error: finalizeError, profile: updatedProfile } = await finalizePasswordChangeInBackend(
+      const { error, profile: updatedProfile } = await commitNewPassword(
+        newPassword,
         () => get().getToken(),
+        set,
+        get,
+        { requireBackendFinalize: true, verifySignIn: true },
       );
-      if (finalizeError) {
-        return { error: finalizeError };
+      if (error) {
+        return { error };
       }
-
-      await refreshAuthUserAfterPasswordChange(set, get);
-
-      if (updatedProfile) {
-        set({
-          profile: updatedProfile,
-          role: normalizeRole((updatedProfile as { role?: string } | null)?.role),
-        });
-        lastProfileFetchAt = Date.now();
-      } else {
+      if (!updatedProfile) {
         await get().fetchProfile({ force: true });
       }
-
       return { error: null };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Password change failed.';

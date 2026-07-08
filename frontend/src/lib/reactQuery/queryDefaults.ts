@@ -25,7 +25,7 @@ export const defaultQueryClientOptions = {
     gcTime: queryGc.long,
     /** Cached data renders immediately on route change; stale queries refetch in background. */
     refetchOnMount: false,
-    retry: 2,
+    retry: 1,
     refetchOnWindowFocus: true,
   },
 } as const

@@ -1015,44 +1015,35 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
 
   return (
     <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+      <div className="relative mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-7 pb-7 pt-0 gap-[14px]">
 
-      <div
-        className="pointer-events-none absolute left-1/2 top-0 -z-0 h-[420px] w-[820px] -translate-x-1/2 opacity-50 blur-[120px]"
-        style={{ background: `radial-gradient(closest-side, ${BRAND_BLUE_SUBTLE}, transparent)` }}
-        aria-hidden
-      />
-
-      <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-4 pb-16 pt-8 sm:px-5 sm:pt-10 md:px-6 lg:px-8">
-
-        {/* ════ Header ════ */}
-        <header className="mb-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-                Knowledge base
-              </p>
-              <h1 className="mt-2 text-balance text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-                Sales library
-              </h1>
-              <p className="mt-2 max-w-xl text-[13px] font-normal leading-snug text-[color:var(--t2)]">
-                {libraryTab === 'programs'
-                  ? 'Training programs assigned to you — same layout as your manager’s library. Open a program to browse modules.'
-                  : 'Talk tracks, battlecards, and proven scripts you can grab before any call.'}
-              </p>
-            </div>
-
-            {libraryTab === 'resources' ? (
-              <button
-                className="group inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sm font-semibold text-[color:var(--t1)] transition-all hover:border-[color:var(--sn-dash-brand-border)]"
-                onClick={() => {
-                  console.log('TODO: open new note dialog');
-                }}
-              >
-                <Plus className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-                Add note
-              </button>
-            ) : null}
+        <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7">
+          <div className="min-w-0 flex-1">
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              Library
+            </p>
+            <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+              Sales library
+            </h1>
+            <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+              {libraryTab === 'programs'
+                ? 'Training programs assigned to you — open a program to browse modules.'
+                : 'Talk tracks, battlecards, and proven scripts you can grab before any call.'}
+            </p>
           </div>
+
+          {libraryTab === 'resources' ? (
+            <button
+              className="group inline-flex shrink-0 items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sm font-semibold text-[color:var(--t1)] transition-all hover:border-[color:var(--sn-dash-brand-border)]"
+              onClick={() => {
+                console.log('TODO: open new note dialog');
+              }}
+            >
+              <Plus className="h-4 w-4" style={{ color: BRAND_TEXT }} />
+              Add note
+            </button>
+          ) : null}
+        </header>
 
           <div className="mt-6 flex flex-wrap gap-2 border-b border-[color:var(--line2)] pb-0">
             {(
@@ -1119,7 +1110,6 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
               </button>
             </div>
           ) : null}
-        </header>
 
         {libraryTab === 'programs' ? (
           <div className="-mx-4 sm:-mx-5 md:-mx-6 lg:-mx-8">

@@ -14,6 +14,8 @@ import {
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
 
 export default function PracticeHubPage() {
   const router = useRouter();
@@ -46,24 +48,15 @@ export default function PracticeHubPage() {
   }
 
   return (
-    <div className="sn-dashboard-readable min-h-0 flex-1 bg-[color:var(--bg)] text-[color:var(--t1)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-      <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-8 px-10 pb-20 pt-7">
-        <header className="border-b border-[color:var(--line2)] pb-7">
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-              Training Hub
-            </p>
-            <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-              Practice
-            </h1>
-            <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-              Voice reps with Hatch buyers — start from a scenario or describe your own.
-            </p>
-          </div>
-        </header>
-
+    <HatchLearnDashboardShell>
+      <div className="sn-dashboard-readable w-full space-y-8">
+        <RepPageHeader
+          roleLabel="Rep"
+          pageTitle="Practice"
+          subtitle="Voice reps with Hatch buyers — start from a scenario or describe your own."
+        />
         <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />
       </div>
-    </div>
+    </HatchLearnDashboardShell>
   );
 }

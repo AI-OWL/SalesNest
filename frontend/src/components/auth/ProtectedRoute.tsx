@@ -48,6 +48,8 @@ export function ProtectedRoute({
   const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(false);
   const [sessionTabNotice, setSessionTabNotice] = useState<string | null>(null);
+  /** Avoid indefinite shell skeleton when profile API is unreachable (e.g. backend down). */
+  const [profileWaitTimedOut, setProfileWaitTimedOut] = useState(false);
 
   const authState = resolveAuthState(initialized, loading, user, session);
 
@@ -81,7 +83,17 @@ export function ProtectedRoute({
   useEffect(() => {
     setOnboardingRefreshUserId(null);
     setCheckingOnboarding(false);
+    setProfileWaitTimedOut(false);
   }, [user?.id]);
+
+  useEffect(() => {
+    if (authState !== "authenticated" || profile !== null) {
+      setProfileWaitTimedOut(false);
+      return;
+    }
+    const id = window.setTimeout(() => setProfileWaitTimedOut(true), 20_000);
+    return () => window.clearTimeout(id);
+  }, [authState, profile]);
 
   useEffect(() => {
     if (authState !== "authenticated") return;
@@ -131,7 +143,8 @@ export function ProtectedRoute({
     router.replace(resolveIncompleteOnboardingEntryHref(profile, user));
   }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname]);
 
-  const waitingForProfile = authState === "authenticated" && profile === null;
+  const waitingForProfile =
+    authState === "authenticated" && profile === null && !profileWaitTimedOut;
   const sessionLoading =
     authState === "loading" || waitingForProfile || checkingOnboarding;
 

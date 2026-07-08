@@ -316,7 +316,7 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
 
   if (loading) {
     return (
-      <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+      <HatchLearnDashboardShell>
         <RouteMorphLoading label="Loading course details" variant="embedded" />
       </HatchLearnDashboardShell>
     )
@@ -328,7 +328,7 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
         ? err
         : 'This course is missing or you may not have access.'
     return (
-      <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+      <HatchLearnDashboardShell>
         <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 px-7 py-16 text-center">
           <p className="text-[15px] font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
           <p className="max-w-md text-[14px] leading-relaxed text-[color:var(--t2)]">{errLine}</p>
@@ -506,7 +506,7 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
     : null
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+    <HatchLearnDashboardShell>
       <div className={REP_HOME_PAGE_COLUMN}>
         <Link href={backHref} className={cn(REP_HOME_NAV_LINK, 'w-fit')}>
           <ArrowLeft className="size-3.5 shrink-0 opacity-80" aria-hidden />

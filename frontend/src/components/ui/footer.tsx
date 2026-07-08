@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { DIcons } from 'dicons'
 import { useTheme } from 'next-themes'
 import type { ComponentType } from 'react'
+import { LegalLinkTrigger } from '@/components/legal/AuthLegalLinks'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 
 function handleScrollTop() {
@@ -59,8 +60,8 @@ const navigation = {
     {
       id: 'legal',
       items: [
-        { name: 'Privacy', href: 'mailto:info@salesnest.org?subject=Privacy' },
-        { name: 'Terms', href: 'mailto:info@salesnest.org?subject=Terms' },
+        { name: 'Privacy', legal: 'privacy' as const },
+        { name: 'Terms', legal: 'terms' as const },
         { name: 'Support', href: 'mailto:info@salesnest.org?subject=Support' },
       ],
     },
@@ -124,14 +125,23 @@ export function Footer() {
                 <ul role="list" className="flex flex-col space-y-1.5">
                   {section.items.map((item) => (
                     <li key={item.name} className="flow-root">
-                      <a
-                        href={item.href}
-                        className="text-sm text-white/60 transition-colors hover:text-white md:text-xs"
-                        target={item.href.startsWith('http') ? '_blank' : undefined}
-                        rel={item.href.startsWith('http') ? 'noreferrer' : undefined}
-                      >
-                        {item.name}
-                      </a>
+                      {'legal' in item ? (
+                        <LegalLinkTrigger
+                          doc={item.legal}
+                          className="text-sm text-white/60 transition-colors hover:text-white md:text-xs"
+                        >
+                          {item.name}
+                        </LegalLinkTrigger>
+                      ) : (
+                        <a
+                          href={item.href}
+                          className="text-sm text-white/60 transition-colors hover:text-white md:text-xs"
+                          target={item.href.startsWith('http') ? '_blank' : undefined}
+                          rel={item.href.startsWith('http') ? 'noreferrer' : undefined}
+                        >
+                          {item.name}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>

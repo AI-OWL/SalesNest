@@ -1,344 +1,287 @@
-'use client';
+'use client'
 
-import { useState, useEffect, useRef, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { useAuthStore, isLocalMode } from '@/store/authStore';
-import { supabase } from '@/lib/supabase/client';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Zap, Loader2, Trophy, Target, TrendingUp, Info, CheckCircle } from 'lucide-react';
+import { useState, useEffect, useRef, Suspense } from 'react'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { CheckCircle, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { useAuthStore, isLocalMode } from '@/store/authStore'
+import { supabase } from '@/lib/supabase/client'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { AuthAlert, AuthShellLayout } from '@/components/ui/auth-shell-layout'
 
 function normalizePasswordInput(password: string): string {
-  return password.trim();
+  return password.trim()
 }
 
+const inputCls =
+  'h-10 border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0'
+
 function ResetPasswordContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { updatePassword, signOut, initialize, initialized } = useAuthStore();
+  const searchParams = useSearchParams()
+  const { updatePassword, signOut, initialize, initialized } = useAuthStore()
 
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [sessionReady, setSessionReady] = useState(false);
-  const [checking, setChecking] = useState(true);
-  const [exchangeError, setExchangeError] = useState<string | null>(null);
-  const hasExchanged = useRef(false);
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+  const [sessionReady, setSessionReady] = useState(false)
+  const [checking, setChecking] = useState(true)
+  const [exchangeError, setExchangeError] = useState<string | null>(null)
+  const hasExchanged = useRef(false)
 
-  // 1) Initialize auth. 2) Exchange recovery code or wait for hash/session from email link.
   useEffect(() => {
     if (isLocalMode) {
-      setChecking(false);
-      return;
+      setChecking(false)
+      return
     }
 
-    const code = searchParams.get('code');
-    const tokenHash = searchParams.get('token_hash');
-    const type = searchParams.get('type');
+    const code = searchParams.get('code')
+    const tokenHash = searchParams.get('token_hash')
+    const type = searchParams.get('type')
 
     const run = async () => {
       if (!initialized) {
-        await initialize();
-        return;
+        await initialize()
+        return
       }
 
-      // Branded reset email: SalesNest link with token_hash (no supabase.co in the URL).
       if (tokenHash && type === 'recovery' && !hasExchanged.current) {
-        hasExchanged.current = true;
+        hasExchanged.current = true
         const { error: verifyErr } = await supabase.auth.verifyOtp({
           type: 'recovery',
           token_hash: tokenHash,
-        });
+        })
         if (verifyErr) {
-          setExchangeError(verifyErr.message || 'This reset link is invalid or has expired.');
-          setChecking(false);
-          return;
+          setExchangeError(verifyErr.message || 'This reset link is invalid or has expired.')
+          setChecking(false)
+          return
         }
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
         if (session) {
           useAuthStore.setState({
             session,
             user: session.user,
             loading: false,
             initialized: true,
-          });
+          })
         }
         if (typeof window !== 'undefined') {
-          window.history.replaceState({}, '', window.location.pathname);
+          window.history.replaceState({}, '', window.location.pathname)
         }
-        setSessionReady(true);
-        setChecking(false);
-        return;
+        setSessionReady(true)
+        setChecking(false)
+        return
       }
 
-      // Recovery link from email: exchange code for session so we can call updateUser({ password })
       if (code && type === 'recovery' && !hasExchanged.current) {
-        hasExchanged.current = true;
-        const { error: exchangeErr } = await supabase.auth.exchangeCodeForSession(code);
+        hasExchanged.current = true
+        const { error: exchangeErr } = await supabase.auth.exchangeCodeForSession(code)
         if (exchangeErr) {
-          setExchangeError(exchangeErr.message || 'This reset link is invalid or has expired.');
-          setChecking(false);
-          return;
+          setExchangeError(exchangeErr.message || 'This reset link is invalid or has expired.')
+          setChecking(false)
+          return
         }
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
         if (session) {
           useAuthStore.setState({
             session,
             user: session.user,
             loading: false,
             initialized: true,
-          });
+          })
         }
-        // Session is set; auth store will get it via onAuthStateChange. Clean URL without reload.
         if (typeof window !== 'undefined') {
-          window.history.replaceState({}, '', window.location.pathname);
+          window.history.replaceState({}, '', window.location.pathname)
         }
-        setSessionReady(true);
-        setChecking(false);
-        return;
+        setSessionReady(true)
+        setChecking(false)
+        return
       }
 
-      // Callback redirect or hash tokens: wait briefly for the auth session to be ready.
       for (let attempt = 0; attempt < 12; attempt += 1) {
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
         if (session?.user) {
-          setSessionReady(true);
-          setChecking(false);
-          return;
+          setSessionReady(true)
+          setChecking(false)
+          return
         }
-        await new Promise((resolve) => window.setTimeout(resolve, 150));
+        await new Promise((resolve) => window.setTimeout(resolve, 150))
       }
 
-      setChecking(false);
-    };
+      setChecking(false)
+    }
 
-    void run();
-  }, [initialized, initialize, searchParams]);
+    void run()
+  }, [initialized, initialize, searchParams])
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
+    e.preventDefault()
+    setError(null)
 
-    const next = normalizePasswordInput(password);
-    const confirm = normalizePasswordInput(confirmPassword);
+    const next = normalizePasswordInput(password)
+    const confirm = normalizePasswordInput(confirmPassword)
 
     if (next !== confirm) {
-      setError('Passwords do not match');
-      return;
+      setError('Passwords do not match')
+      return
     }
 
     if (next.length < 8) {
-      setError('Password must be at least 8 characters');
-      return;
+      setError('Password must be at least 8 characters')
+      return
     }
 
-    setLoading(true);
+    setLoading(true)
 
-    const { error } = await updatePassword(next);
+    const { error: updateError } = await updatePassword(next)
 
-    if (error) {
-      setError(error.message || 'Failed to update password');
-      setLoading(false);
+    if (updateError) {
+      setError(updateError.message || 'Failed to update password')
+      setLoading(false)
     } else {
-      setSuccess(true);
-      setLoading(false);
-      await signOut('/auth/login?message=Password+updated+successfully.+Sign+in+with+your+new+password.');
+      setSuccess(true)
+      setLoading(false)
+      await signOut('/auth/login?message=Password+updated+successfully.+Sign+in+with+your+new+password.')
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen  flex">
-      {/* Left Side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-primary p-12 flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-3 mb-16">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-card/20 backdrop-blur">
-              <Zap className="h-7 w-7 text-white" />
+    <AuthShellLayout>
+      <div className="space-y-0.5">
+        <h1 className="font-display text-xl font-bold tracking-tight text-[color:var(--text)] sm:text-2xl">
+          Set new password
+        </h1>
+        <p className="text-xs leading-snug text-[color:var(--text-subhead)] sm:text-sm">
+          Choose a strong password with at least 8 characters.
+        </p>
+      </div>
+
+      <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
+        {isLocalMode ? (
+          <AuthAlert variant="warn">Password reset is not available in local development mode.</AuthAlert>
+        ) : null}
+
+        {checking ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="size-6 animate-spin text-[color:var(--text-40)]" aria-hidden />
+          </div>
+        ) : !sessionReady && !isLocalMode ? (
+          <div className="space-y-2">
+            <AuthAlert variant="error">
+              {exchangeError || 'No active session found. The reset link may have expired.'}
+            </AuthAlert>
+            <Button
+              type="button"
+              size="lg"
+              className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
+              asChild
+            >
+              <Link href="/auth/forgot-password">Request a new reset link</Link>
+            </Button>
+          </div>
+        ) : success ? (
+          <div className="space-y-3 text-center">
+            <div className="flex justify-center py-1">
+              <div className="flex size-12 items-center justify-center rounded-full border border-teal-500/30 bg-teal-500/10">
+                <CheckCircle className="size-5 text-teal-300" aria-hidden />
+              </div>
             </div>
-            <span className="text-3xl font-bold text-white">SalesNest</span>
+            <AuthAlert variant="ok">Your password has been updated. Redirecting to login…</AuthAlert>
           </div>
-
-          <div className="mb-12">
-            <h1 className="text-4xl font-bold text-white mb-4">
-              Level Up Your Sales Game
-            </h1>
-            <p className="text-xl text-white/80">
-              Train with Hatch, track progress, compete with your team.
-            </p>
-          </div>
-
-          <div className="space-y-6">
-            {[
-              { icon: Target, title: "Hatch-Powered Practice", desc: "Train with realistic buyer personas" },
-              { icon: TrendingUp, title: "Track Progress", desc: "See your improvement over time" },
-              { icon: Trophy, title: "Compete & Win", desc: "Climb the team leaderboard" },
-            ].map((feature, index) => (
-              <div
-                key={feature.title}
-                className="flex items-start gap-4 animate-slide-up"
-                style={{ animationDelay: `${index * 150}ms` }}
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-2">
+            <p className="text-start text-[11px] text-[color:var(--text-subhead)]">New password</p>
+            <div className="relative">
+              <Input
+                id="new-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                disabled={loading || isLocalMode}
+                minLength={8}
+                className={cnInputWithToggle}
+              />
+              <button
+                type="button"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[color:var(--text-40)] hover:bg-[color:var(--border)] hover:text-[color:var(--text)]"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((v) => !v)}
               >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card/20">
-                  <feature.icon className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-white">{feature.title}</h3>
-                  <p className="text-white/70">{feature.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex gap-8">
-          <div>
-            <p className="text-3xl font-bold text-white">10K+</p>
-            <p className="text-white/70">Sessions completed</p>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-white">500+</p>
-            <p className="text-white/70">Sales reps trained</p>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-white">23%</p>
-            <p className="text-white/70">Avg improvement</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Side - Form */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md">
-          {/* Mobile Logo */}
-          <div className="lg:hidden text-center mb-8">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-primary">
-                <Zap className="h-7 w-7 text-white" />
-              </div>
-              <h1 className="text-3xl font-bold text-gradient-primary">SalesNest</h1>
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
             </div>
-            <p className="text-muted-foreground">Hatch-powered sales training platform</p>
-          </div>
+            <p className="text-[10px] text-[color:var(--text-40)]">At least 8 characters</p>
 
-          <Card variant="elevated" className="border-0">
-            <CardHeader className="text-center pb-2">
-              <CardTitle className="text-2xl">Set new password</CardTitle>
-              <CardDescription>
-                Enter your new password below
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLocalMode && (
-                <Alert className="mb-4">
-                  <Info className="h-4 w-4" />
-                  <AlertDescription>
-                    Password reset is not available in local development mode.
-                  </AlertDescription>
-                </Alert>
-              )}
+            <p className="pt-0.5 text-start text-[11px] text-[color:var(--text-subhead)]">Confirm password</p>
+            <div className="relative">
+              <Input
+                id="confirm-password"
+                type={showConfirm ? 'text' : 'password'}
+                placeholder="Confirm password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                disabled={loading || isLocalMode}
+                minLength={8}
+                className={cnInputWithToggle}
+              />
+              <button
+                type="button"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[color:var(--text-40)] hover:bg-[color:var(--border)] hover:text-[color:var(--text)]"
+                aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                onClick={() => setShowConfirm((v) => !v)}
+              >
+                {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
 
-              {checking ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : !sessionReady && !isLocalMode ? (
-                <div className="text-center space-y-4">
-                  <Alert variant="destructive">
-                    <AlertDescription>
-                      {exchangeError || 'No active session found. The reset link may have expired.'}
-                    </AlertDescription>
-                  </Alert>
-                  <Link
-                    href="/auth/forgot-password"
-                    className="inline-block text-sm text-primary hover:underline"
-                  >
-                    Request a new reset link
-                  </Link>
-                </div>
-              ) : success ? (
-                <div className="text-center space-y-4">
-                  <div className="flex justify-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
-                      <CheckCircle className="h-8 w-8 text-success" />
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Your password has been updated. Redirecting to login...
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="new-password">New Password</Label>
-                    <Input
-                      id="new-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      disabled={loading || isLocalMode}
-                      minLength={8}
-                    />
-                    <p className="text-xs text-muted-foreground">At least 8 characters</p>
-                  </div>
+            {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
 
-                  <div className="space-y-2">
-                    <Label htmlFor="confirm-password">Confirm Password</Label>
-                    <Input
-                      id="confirm-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      required
-                      disabled={loading || isLocalMode}
-                      minLength={8}
-                    />
-                  </div>
-
-                  {error && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  <Button
-                    type="submit"
-                    variant="gradient"
-                    className="w-full"
-                    size="lg"
-                    disabled={loading || isLocalMode}
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Updating password...
-                      </>
-                    ) : (
-                      'Update Password'
-                    )}
-                  </Button>
-                </form>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+            <Button
+              type="submit"
+              size="lg"
+              className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
+              disabled={loading || isLocalMode}
+            >
+              {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Update password'}
+            </Button>
+          </form>
+        )}
       </div>
-    </div>
-  );
+    </AuthShellLayout>
+  )
+}
+
+const cnInputWithToggle = `${inputCls} pr-10`
+
+function ResetPasswordFallback() {
+  return (
+    <AuthShellLayout>
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="size-6 animate-spin text-[color:var(--text-40)]" aria-hidden />
+      </div>
+    </AuthShellLayout>
+  )
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>}>
+    <Suspense fallback={<ResetPasswordFallback />}>
       <ResetPasswordContent />
     </Suspense>
-  );
+  )
 }

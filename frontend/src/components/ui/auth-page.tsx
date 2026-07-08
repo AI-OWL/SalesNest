@@ -1,6 +1,5 @@
 'use client'
 
-import '@/styles/obsidian-cosmos.css'
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -34,6 +33,7 @@ import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
+import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries'
 
@@ -406,11 +406,10 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant={inviteSwitch ? 'gradient' : 'outline'}
+                    variant={inviteSwitch ? 'gradient' : 'ghost'}
                     className={cn(
                       'h-10 w-full text-sm font-semibold shadow-none',
-                      !inviteSwitch &&
-                        'border border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)] hover:shadow-none',
+                      !inviteSwitch && 'sn-auth-oauth-btn hover:shadow-none',
                     )}
                     onClick={handleGoogle}
                     disabled={googleLoading || loading || !loginSurfaceReady}
@@ -427,8 +426,8 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant="outline"
-                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
+                    variant="ghost"
+                    className="sn-auth-oauth-btn h-10 w-full text-sm hover:shadow-none"
                     disabled
                   >
                     <Apple className="me-2 size-4 opacity-60" aria-hidden />
@@ -437,8 +436,8 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant="outline"
-                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
+                    variant="ghost"
+                    className="sn-auth-oauth-btn h-10 w-full text-sm hover:shadow-none"
                     disabled
                   >
                     <Github className="me-2 size-4 opacity-60" aria-hidden />
@@ -510,23 +509,7 @@ export function AuthPage() {
                 </Button>
               </form>
 
-              <p className="text-center text-[10px] leading-snug text-[color:var(--text-40)]">
-                By continuing you agree to our{' '}
-                <a
-                  href="mailto:info@salesnest.org?subject=Terms%20of%20Service"
-                  className="text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)]"
-                >
-                  Terms
-                </a>{' '}
-                and{' '}
-                <a
-                  href="mailto:info@salesnest.org?subject=Privacy%20Policy"
-                  className="text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)]"
-                >
-                  Privacy Policy
-                </a>
-                .
-              </p>
+              <AuthLegalLinks />
             </div>
           </div>
         </div>

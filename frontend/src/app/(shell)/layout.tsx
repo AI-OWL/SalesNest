@@ -10,6 +10,10 @@ import { RepRouteSkeleton } from '@/components/layout/rep-route-skeletons';
 function pathUsesEnterpriseFrame(pathname: string): boolean {
   if (!pathname) return false;
   return (
+    pathname === '/home' ||
+    pathname.startsWith('/home/') ||
+    pathname.startsWith('/training') ||
+    pathname.startsWith('/hatch/learn') ||
     pathname.startsWith('/library') ||
     pathname.startsWith('/companydna') ||
     pathname.startsWith('/company-dna') ||

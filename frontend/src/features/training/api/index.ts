@@ -23,11 +23,27 @@ export interface TrainingDashboardResponse {
 }
 
 export async function getTrainingDashboard(signal?: AbortSignal): Promise<TrainingDashboardResponse> {
-  const result = await authFetch<TrainingDashboardResponse>('/api/training/dashboard', { signal })
-  if (result.error || !result.data) {
-    throw new Error(result.error || 'Failed to load training dashboard')
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 20_000)
+  const onAbort = () => {
+    clearTimeout(timeoutId)
+    controller.abort()
   }
-  return result.data
+  signal?.addEventListener('abort', onAbort, { once: true })
+
+  try {
+    const result = await authFetch<TrainingDashboardResponse>('/api/training/dashboard', {
+      signal: controller.signal,
+      timeoutMs: 20_000,
+    })
+    if (result.error || !result.data) {
+      throw new Error(result.error || 'Failed to load training dashboard')
+    }
+    return result.data
+  } finally {
+    clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', onAbort)
+  }
 }
 
 interface ApiOptions {

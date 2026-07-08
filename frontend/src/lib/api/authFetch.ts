@@ -15,6 +15,8 @@ import { isLocalMode } from '@/lib/auth/authMode'
 const log = createLogger('api.authFetch')
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+/** Avoid indefinite skeletons when the Python API is down or slow to accept connections. */
+const DEFAULT_BROWSER_TIMEOUT_MS = 20_000
 
 // Token refresh state - prevents multiple concurrent refresh attempts
 let refreshPromise: Promise<string | null> | null = null
@@ -142,6 +144,9 @@ export async function authFetch<T = unknown>(
 ): Promise<AuthFetchResult<T>> {
   const { headers = {}, skipAuth = false, timeoutMs, ...fetchOptions } = options
 
+  const resolvedTimeoutMs =
+    timeoutMs ?? (typeof window !== 'undefined' ? DEFAULT_BROWSER_TIMEOUT_MS : undefined)
+
   const resolveRequestUrl = (path: string): string => {
     if (path.startsWith('http')) return path
     /**
@@ -172,19 +177,27 @@ export async function authFetch<T = unknown>(
   const outerSignal = fetchOptions.signal ?? undefined
   let fetchSignal: AbortSignal | undefined = outerSignal
   const timeoutController =
-    typeof timeoutMs === 'number' && timeoutMs > 0 ? new AbortController() : null
-  if (timeoutController && timeoutMs) {
-    fetchSignal = timeoutController.signal
-    timeoutId = setTimeout(() => timeoutController.abort(), timeoutMs)
+    typeof resolvedTimeoutMs === 'number' && resolvedTimeoutMs > 0 ? new AbortController() : null
+  if (timeoutController && resolvedTimeoutMs) {
+    timeoutId = setTimeout(() => timeoutController.abort(), resolvedTimeoutMs)
     if (outerSignal) {
+      fetchSignal =
+        typeof AbortSignal !== 'undefined' && 'any' in AbortSignal
+          ? (AbortSignal as typeof AbortSignal & { any: (...signals: AbortSignal[]) => AbortSignal }).any(
+              outerSignal,
+              timeoutController.signal,
+            )
+          : timeoutController.signal
       outerSignal.addEventListener(
         'abort',
         () => {
           if (timeoutId !== undefined) clearTimeout(timeoutId)
           timeoutController.abort()
         },
-        { once: true }
+        { once: true },
       )
+    } else {
+      fetchSignal = timeoutController.signal
     }
   }
 

@@ -45,7 +45,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
   })
 
   const navigation: PaletteItem[] = [
-    nav('Dashboard', LayoutDashboard, '/home', 'Overview & stats'),
+    nav('Workspace', LayoutDashboard, '/home', 'Overview & stats'),
     ...(role === 'salesrep' ? [nav('Training Hub', Phone, '/training', 'Hatch practice & scenarios')] : []),
     nav('Team', Trophy, '/team?tab=rankings', 'Team rankings'),
     nav('Analytics', BarChart2, '/analytics', 'Skills & performance trends'),

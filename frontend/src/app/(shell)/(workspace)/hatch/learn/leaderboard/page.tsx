@@ -24,6 +24,7 @@ import { api } from '@/lib/api/authFetch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import {
   HATCH_COMMAND_SOLID_TILE_CLASS,
   HATCH_LEARN_LIST_PANEL_CLASS,
@@ -215,6 +216,7 @@ export default function HatchLeaderboardPage() {
   const { user } = useAuthStore();
   const [leaderboardData, setLeaderboardData] = useState<HatchLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [leaderboardPage, setLeaderboardPage] = useState(1);
   const [peerOpen, setPeerOpen] = useState(false);
@@ -224,24 +226,38 @@ export default function HatchLeaderboardPage() {
   const LEADERBOARD_PER_PAGE = 12;
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       setLoading(true);
-      const res = await api.get<any[]>('/api/hatch/leaderboard');
-      if (res.data?.length) {
-        setLeaderboardData(
-          res.data.map((row, index) => ({
-            ...row,
-            rank: row.rank || index + 1,
-            name: row.name || 'Unknown',
-            total_modules: Math.max(1, row.total_modules ?? 1),
-            days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1),
-          })),
-        );
-      } else {
-        setLeaderboardData([]);
+      setLoadError(null);
+      try {
+        const res = await api.get<any[]>('/api/hatch/leaderboard');
+        if (cancelled) return;
+        if (res.error) {
+          setLoadError(res.error);
+          setLeaderboardData([]);
+          return;
+        }
+        if (res.data?.length) {
+          setLeaderboardData(
+            res.data.map((row, index) => ({
+              ...row,
+              rank: row.rank || index + 1,
+              name: row.name || 'Unknown',
+              total_modules: Math.max(1, row.total_modules ?? 1),
+              days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1),
+            })),
+          );
+        } else {
+          setLeaderboardData([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const myEntry = useMemo(() => leaderboardData.find((e) => e.user_id === user?.id), [leaderboardData, user]);
@@ -380,25 +396,21 @@ export default function HatchLeaderboardPage() {
 
   if (loading) {
     return (
-      <HatchLearnDashboardShell innerClassName="py-6">
+      <HatchLearnDashboardShell>
         <HatchLearnLeaderboardSkeleton />
       </HatchLearnDashboardShell>
     );
   }
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
+    <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
-        <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Training Hub</p>
-            <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-              Leaderboard
-            </h1>
-            <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-              See how you stack up on XP, readiness, and scenarios — then tap anyone to compare playbooks.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+        <RepPageHeader
+          roleLabel="Analytics"
+          pageTitle="Leaderboard"
+          subtitle="See how you stack up on XP, readiness, and scenarios — then tap anyone to compare playbooks."
+          belowSubtitle={
+            <>
               <Link
                 href="/hatch/learn"
                 className={cn(
@@ -427,14 +439,23 @@ export default function HatchLeaderboardPage() {
               >
                 History
               </Link>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            </>
+          }
+          actions={
             <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
               {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} ranked
             </span>
+          }
+        />
+
+        {loadError ? (
+          <div
+            className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-100"
+            role="alert"
+          >
+            Could not load leaderboard rankings ({loadError}). Try refreshing the page.
           </div>
-        </header>
+        ) : null}
 
         <section aria-label="Summary metrics">
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">

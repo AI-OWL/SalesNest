@@ -15,8 +15,8 @@ import { isLocalMode } from '@/lib/auth/authMode'
 const log = createLogger('api.authFetch')
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-/** Avoid indefinite skeletons when the Python API is down or slow to accept connections. */
-const DEFAULT_BROWSER_TIMEOUT_MS = 20_000
+/** Avoid indefinite skeletons when the Python API is down or slow (cold start, dev reload). */
+const DEFAULT_BROWSER_TIMEOUT_MS = 45_000
 
 // Token refresh state - prevents multiple concurrent refresh attempts
 let refreshPromise: Promise<string | null> | null = null

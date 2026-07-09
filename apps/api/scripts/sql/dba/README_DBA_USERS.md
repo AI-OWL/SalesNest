@@ -25,6 +25,32 @@ These scripts are written for **PostgreSQL**, matching SalesNest backend models 
 | `backend/scripts/sql/dba/dba_insert_admin_user.sql` | **Workspace admin**: org + auth user + `profiles.role = admin`. |
 | `backend/scripts/sql/dba/dba_insert_salesrep_user.sql` | **Sales rep**: auth user + profile linked to an existing org (team roster + leaderboard). |
 | `backend/scripts/sql/dba/dba_update_specific_user.sql` | Update profile (+ optional auth email/password). |
+| `backend/scripts/sql/dba/dba_repair_coughlin_pending_invites.sql` | **Coughlin Kia:** accept pending invites for reps who already logged in (Caleb admin). |
+
+## Repair stuck pending invites (reps logged in but admin still sees "pending")
+
+**Symptom:** Admin (e.g. `calebbrown@coughlincars.com`) invited reps; reps can log in, but Team still shows pending invites and course assignment is blocked.
+
+**Option A — Python (preferred, uses app logic):**
+
+```bash
+cd apps/api
+# Dry-run first
+PYTHONPATH=. python scripts/repair_pending_team_invites.py \
+  --admin-email calebbrown@coughlincars.com --dry-run
+
+# Apply
+PYTHONPATH=. python scripts/repair_pending_team_invites.py \
+  --admin-email calebbrown@coughlincars.com
+```
+
+Requires `DIRECT_URL` / Supabase credentials in `apps/api/.env`.
+
+**Option B — SQL (Supabase SQL Editor):**
+
+Run `dba_repair_coughlin_pending_invites.sql`, review `NOTICE` output and the verification `SELECT`, then `COMMIT`.
+
+After repair, Caleb should refresh **Team** or **Library → Assign course** — reps appear as active and assignable.
 
 ## After mass delete
 

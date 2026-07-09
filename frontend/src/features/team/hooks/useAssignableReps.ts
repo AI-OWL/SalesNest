@@ -1,9 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { isInvitationPending, listInvitations } from '@/features/invitations/api';
-import { getTeamMembers } from '@/features/settings/api';
+import { useEffect, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useInvitationsStore } from '@/store/invitationsStore';
 import { buildCourseAssignableFromMembers } from '@/features/team/lib/courseAssignUtils';
+import {
+  loadTeamMembers,
+  teamMembersQueryKey,
+  teamMembersStaleMs,
+} from '@/features/team/teamMembersQuery';
 import type { AssignedRep } from '@/types/module';
 
 export type AssignableRepsState = {
@@ -15,54 +20,50 @@ export type AssignableRepsState = {
 };
 
 export function useAssignableReps(externalReps?: AssignedRep[]): AssignableRepsState {
-  const [reps, setReps] = useState<AssignedRep[]>(externalReps ?? []);
-  const [loading, setLoading] = useState(!externalReps?.length);
-  const [error, setError] = useState<string | null>(null);
-  const [pendingInviteCount, setPendingInviteCount] = useState(0);
+  const pendingInviteCount = useInvitationsStore((s) => s.totalPending);
+  const fetchInvitations = useInvitationsStore((s) => s.fetchInvitations);
+  const invitationsInitialized = useInvitationsStore((s) => s.initialized);
 
-  const refresh = useCallback(async () => {
-    if (externalReps?.length) {
-      setReps(externalReps);
-      setLoading(false);
-      setError(null);
-      return;
-    }
+  const useExternal = Boolean(externalReps?.length);
 
-    setLoading(true);
-    setError(null);
-
-    const [membersRes, invitesRes] = await Promise.all([getTeamMembers(), listInvitations()]);
-
-    if (membersRes.error) {
-      setReps([]);
-      setError(membersRes.error);
-      setLoading(false);
-      return;
-    }
-
-    const members = membersRes.data?.members ?? [];
-    setReps(buildCourseAssignableFromMembers(members));
-
-    if (!invitesRes.error && invitesRes.data) {
-      const pending = invitesRes.data.invitations.filter((invite) => isInvitationPending(invite)).length;
-      setPendingInviteCount(pending);
-    } else {
-      setPendingInviteCount(invitesRes.data?.total_pending ?? 0);
-    }
-
-    setLoading(false);
-  }, [externalReps]);
+  const {
+    data: members,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: teamMembersQueryKey,
+    queryFn: loadTeamMembers,
+    enabled: !useExternal,
+    staleTime: teamMembersStaleMs,
+    retry: 2,
+  });
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    if (externalReps?.length) {
-      setReps(externalReps);
-      setLoading(false);
+    if (!invitationsInitialized) {
+      void fetchInvitations(false);
     }
-  }, [externalReps]);
+  }, [fetchInvitations, invitationsInitialized]);
 
-  return { reps, loading, error, pendingInviteCount, refresh };
+  const reps = useMemo(() => {
+    if (useExternal && externalReps) {
+      return externalReps;
+    }
+    return buildCourseAssignableFromMembers(members ?? []);
+  }, [externalReps, members, useExternal]);
+
+  const refresh = async () => {
+    if (useExternal) return;
+    await refetch();
+    await fetchInvitations(true);
+  };
+
+  return {
+    reps,
+    loading: useExternal ? false : isLoading || (isFetching && !members),
+    error: useExternal ? null : error instanceof Error ? error.message : error ? String(error) : null,
+    pendingInviteCount,
+    refresh,
+  };
 }

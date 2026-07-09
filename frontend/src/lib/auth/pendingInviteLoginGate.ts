@@ -5,7 +5,6 @@ import {
   inviteLandingHref,
   inviteTokenFromAcceptPath,
 } from '@/lib/auth/inviteAuth';
-import { userMustChangePassword } from '@/lib/auth/mustChangePassword';
 
 export type PendingInviteLoginBlock = {
   inviteToken: string;
@@ -22,17 +21,12 @@ export async function resolvePendingInviteLoginBlock(
     user?: { user_metadata?: Record<string, unknown> | null } | null;
   },
 ): Promise<PendingInviteLoginBlock | null> {
-  if (userMustChangePassword(options?.profile, options?.user)) {
-    return null;
-  }
-
   if (organizationId) return null;
 
   if (canProceedWithPendingInviteLogin(redirectFromQuery)) {
     return null;
   }
 
-  const redirectToken = inviteTokenFromAcceptPath(redirectFromQuery);
   const pending = await fetchPendingInviteForMe();
   if (!pending.data?.has_pending || !pending.data.invite_token) {
     return null;

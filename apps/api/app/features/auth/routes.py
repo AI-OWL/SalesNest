@@ -332,8 +332,26 @@ async def get_me(user=Depends(get_current_user)):
     with get_db_session() as db:
         row = db.query(Profile).filter(Profile.id == user_id).first()
         if row is not None:
-            # Serialize here while the session is still open
-            profile_data = _profile_to_dict_inside_session(row)
+            try:
+                from app.features.invitations.service import (
+                    auto_accept_pending_email_invite_for_user,
+                )
+
+                auto_accept_pending_email_invite_for_user(
+                    db,
+                    row.id,
+                    jwt_email=getattr(user, "email", None),
+                    jwt_full_name=getattr(user, "full_name", None),
+                )
+                row = db.query(Profile).filter(Profile.id == user_id).first()
+            except Exception as accept_err:
+                logger.debug(
+                    "[Auth] auto-accept pending invite failed (non-fatal) for %s: %s",
+                    user_id,
+                    accept_err,
+                )
+            if row is not None:
+                profile_data = _profile_to_dict_inside_session(row)
 
     # ── Fallback: Supabase direct read ───────────────────────────────────────
     if profile_data is None:
@@ -397,6 +415,25 @@ async def complete_password_change(user=Depends(get_current_user)):
             od = dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
             od.pop("must_change_password", None)
             row.onboarding_data = od or None
+
+            try:
+                from app.features.invitations.service import (
+                    auto_accept_pending_email_invite_for_user,
+                )
+
+                auto_accept_pending_email_invite_for_user(
+                    db,
+                    row.id,
+                    jwt_email=getattr(user, "email", None),
+                    jwt_full_name=getattr(user, "full_name", None),
+                )
+            except Exception as accept_err:
+                logger.debug(
+                    "[Auth] auto-accept pending invite after password change failed (non-fatal) for %s: %s",
+                    user_id,
+                    accept_err,
+                )
+
             db.commit()
 
             refreshed = db.query(Profile).filter(Profile.id == user_id).first()

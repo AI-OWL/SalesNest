@@ -25,6 +25,12 @@ import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/Workspac
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 import { buildOrgNewHireCourseTitle } from '@/lib/orgNewHireCourseTitle';
+import {
+  companyDnaQueryKeys,
+  companyDnaStaleMs,
+  loadCompanyDnaWire,
+} from '@/lib/companyDnaQuery';
+import { resolveWorkspaceDnaDisplayPct } from '@/lib/companyDna/dnaGuidance';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
@@ -99,7 +105,12 @@ export function WorkspaceDashboard({
   belowLeaderboard,
   compactToLog = false,
 }: WorkspaceDashboardProps) {
-  const { role } = useAuthStore();
+  const { role, profile } = useAuthStore();
+  const { data: companyDna } = useQuery({
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
+  });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const rangeKey = analyticsRangeLegacyKey(dateRange);
@@ -187,7 +198,7 @@ export function WorkspaceDashboard({
 
   const workspaceContextLine = useMemo(() => {
     const parts: string[] = [];
-    const dnaPct = Math.min(100, Math.max(0, Math.round(dashboard.dna_overall_pct ?? 0)));
+    const dnaPct = resolveWorkspaceDnaDisplayPct(companyDna, profile);
     if (dnaPct > 0) parts.push(`Company DNA ${dnaPct}%`);
     const courseTitle =
       dashboard.course_summary?.title?.trim() ||
@@ -200,7 +211,7 @@ export function WorkspaceDashboard({
       parts.push(`${modules > 0 ? modules : target}/${target} training modules`);
     }
     return parts.length ? parts.join(' · ') : null;
-  }, [dashboard]);
+  }, [dashboard, companyDna, profile]);
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">

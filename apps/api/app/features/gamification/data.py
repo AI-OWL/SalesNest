@@ -8,8 +8,13 @@ import uuid as uuid_lib
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from sqlalchemy import Date, and_, cast, func, or_
+
 from app.database import get_db_session
-from app.features.team.org_rep_roster import invited_accepted_rep_clause
+from app.features.team.org_rep_roster import (
+    invited_accepted_rep_clause,
+    profile_is_invited_accepted_rep,
+)
 from app.models import (
     Achievement,
     Profile,
@@ -149,13 +154,65 @@ class GamificationData:
             ) or 0
             return int(higher) + 1
 
-    def get_user_team_rank_by_xp(self, user_id: str, organization_id: str) -> int:
-        """Rank within the org's invited/accepted rep roster (1-based)."""
-        rows = self.list_team_leaderboard(organization_id, limit=500)
-        for idx, row in enumerate(rows, start=1):
-            if row["user_id"] == str(user_id):
-                return idx
-        return max(len(rows) + 1, 1)
+    def get_user_team_rank_by_xp(self, user_id: str, organization_id: str) -> Optional[int]:
+        """Rank within the org's invited/accepted rep roster (1-based), or None if not on roster."""
+        try:
+            org_uuid = uuid_lib.UUID(str(organization_id).strip())
+            user_uuid = uuid_lib.UUID(str(user_id).strip())
+        except ValueError:
+            return None
+
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_uuid).first()
+            if not profile or not profile_is_invited_accepted_rep(db, profile, org_uuid):
+                return None
+
+            me = db.query(UserGamification).filter(UserGamification.user_id == user_uuid).first()
+            my_xp = int(me.xp_total or 0) if me else 0
+            my_sessions = int(
+                db.query(func.count(TrainingSession.id))
+                .filter(TrainingSession.user_id == user_uuid)
+                .scalar()
+                or 0
+            )
+            my_created_at = profile.created_at
+
+            stats_subq = (
+                db.query(
+                    TrainingSession.user_id.label("user_id"),
+                    func.count(TrainingSession.id).label("total_sessions"),
+                )
+                .group_by(TrainingSession.user_id)
+                .subquery()
+            )
+
+            higher_filters = [func.coalesce(UserGamification.xp_total, 0) > my_xp]
+            session_tie = and_(
+                func.coalesce(UserGamification.xp_total, 0) == my_xp,
+                func.coalesce(stats_subq.c.total_sessions, 0) > my_sessions,
+            )
+            higher_filters.append(session_tie)
+            if my_created_at is not None:
+                higher_filters.append(
+                    and_(
+                        func.coalesce(UserGamification.xp_total, 0) == my_xp,
+                        func.coalesce(stats_subq.c.total_sessions, 0) == my_sessions,
+                        or_(
+                            Profile.created_at.is_(None),
+                            Profile.created_at < my_created_at,
+                        ),
+                    )
+                )
+
+            higher = (
+                db.query(func.count(Profile.id))
+                .outerjoin(UserGamification, UserGamification.user_id == Profile.id)
+                .outerjoin(stats_subq, stats_subq.c.user_id == Profile.id)
+                .filter(invited_accepted_rep_clause(org_uuid))
+                .filter(or_(*higher_filters))
+                .scalar()
+            ) or 0
+            return int(higher) + 1
 
     def get_profile_name(self, user_id: str) -> str:
         with get_db_session() as db:

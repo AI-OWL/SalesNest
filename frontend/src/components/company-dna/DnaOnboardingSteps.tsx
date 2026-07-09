@@ -1510,7 +1510,7 @@ function EditDrawer({
                     Close
                   </button>
                   <button type="button" onClick={() => setEditable(true)}
-                    className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[color:var(--t1)] px-5 text-[14px] font-medium text-[color:var(--s1)] shadow-sm transition hover:opacity-90 sm:flex-none">
+                    className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-5 text-[14px] font-medium text-white shadow-sm transition hover:brightness-110 sm:flex-none">
                     <Pencil className="size-4" aria-hidden />
                     Edit section
                   </button>

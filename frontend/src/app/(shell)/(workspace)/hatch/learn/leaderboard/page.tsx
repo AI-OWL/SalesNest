@@ -30,9 +30,11 @@ import {
   HATCH_LEARN_TABLE_CELL_PAD_CLASS,
   HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
   HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
+  REP_KPI_ICON_SHELL,
   hatchLearnTableBodyRowClass,
 } from '@/components/hatch/hatchUiTokens';
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme';
+import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 
 interface HatchLeaderboardEntry {
   user_id: string;
@@ -323,7 +325,7 @@ export default function HatchLeaderboardPage() {
         readClass = 'text-[color:var(--blue)]';
       } else {
         readHint = 'Room to climb';
-        readClass = 'text-amber-200/90';
+        readClass = 'text-amber-700 dark:text-amber-300/90';
       }
     }
 
@@ -337,7 +339,7 @@ export default function HatchLeaderboardPage() {
         ? 'text-[color:var(--g)]'
         : scenPct >= 40
           ? 'text-[color:var(--t2)]'
-          : 'text-amber-200/90';
+          : 'text-amber-700 dark:text-amber-300/90';
 
     return [
       {
@@ -347,7 +349,7 @@ export default function HatchLeaderboardPage() {
         hintClass: rankClass,
         isEmpty: !e,
         Icon: Trophy,
-        iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+        iconShell: REP_KPI_ICON_SHELL.orange,
       },
       {
         name: 'Hatch XP',
@@ -356,7 +358,7 @@ export default function HatchLeaderboardPage() {
         hintClass: xpClass,
         isEmpty: !e,
         Icon: Zap,
-        iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+        iconShell: REP_KPI_ICON_SHELL.sky,
       },
       {
         name: 'Readiness',
@@ -365,7 +367,7 @@ export default function HatchLeaderboardPage() {
         hintClass: readClass,
         isEmpty: !e,
         Icon: Gauge,
-        iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+        iconShell: REP_KPI_ICON_SHELL.violet,
       },
       {
         name: 'Scenarios done',
@@ -374,7 +376,7 @@ export default function HatchLeaderboardPage() {
         hintClass: scenClass,
         isEmpty: !e,
         Icon: BookOpen,
-        iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
+        iconShell: REP_KPI_ICON_SHELL.neutral,
       },
     ];
   }, [myEntry]);
@@ -417,7 +419,7 @@ export default function HatchLeaderboardPage() {
           belowSubtitle={
             <>
               <Link
-                href="/hatch/learn"
+                href={REP_HOME_PROGRAMS_PATH}
                 className={cn(
                   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                   'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
@@ -457,7 +459,7 @@ export default function HatchLeaderboardPage() {
 
         {loadError ? (
           <div
-            className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-100"
+            className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-100"
             role="alert"
           >
             Could not load leaderboard rankings ({loadError}). Try refreshing the page.
@@ -582,7 +584,7 @@ export default function HatchLeaderboardPage() {
                   </p>
                   {!searchQuery && (
                     <Link
-                      href="/hatch/learn"
+                      href={REP_HOME_PROGRAMS_PATH}
                       className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]"
                     >
                       <GraduationCap className="size-3.5 text-[color:var(--blue)]" aria-hidden />

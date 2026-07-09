@@ -22,6 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens';
 import { useAdminProfileSnapshot } from '@/features/profile/useAdminProfileSnapshot';
@@ -202,7 +203,7 @@ export function AdminOwnerProfilePage() {
                     priorDisplay="Everyone with access"
                     motionDelayMs={0}
                     headerIcon={Users}
-                    headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+                    headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
                   />
                   <WorkspaceKpiStatisticCard
                     title="Sales reps"
@@ -213,7 +214,7 @@ export function AdminOwnerProfilePage() {
                     priorDisplay="Active learners"
                     motionDelayMs={55}
                     headerIcon={UserPlus}
-                    headerIconShellClassName="bg-emerald-500/10 text-emerald-300 ring-emerald-500/25"
+                    headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
                   />
                   <WorkspaceKpiStatisticCard
                     title="Pending invites"
@@ -224,7 +225,7 @@ export function AdminOwnerProfilePage() {
                     priorDisplay="Awaiting acceptance"
                     motionDelayMs={110}
                     headerIcon={UserPlus}
-                    headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+                    headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
                   />
                   <WorkspaceKpiStatisticCard
                     title="CRM connected"
@@ -235,7 +236,7 @@ export function AdminOwnerProfilePage() {
                     priorDisplay="HubSpot · Salesforce · FUB"
                     motionDelayMs={165}
                     headerIcon={Plug}
-                    headerIconShellClassName="bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]"
+                    headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
                   />
                 </section>
 

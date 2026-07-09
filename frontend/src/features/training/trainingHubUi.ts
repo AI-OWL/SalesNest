@@ -23,3 +23,18 @@ export const TRAINING_SOFT_PANEL_CLASS = 'rounded-2xl bg-[color:var(--s2)]/70 p-
 
 /** @deprecated Use {@link TRAINING_SOFT_PANEL_CLASS} — kept for older Training Hub bundles. */
 export const HUB_SECTION_CLASS = TRAINING_SOFT_PANEL_CLASS;
+
+/** DISC persona chips on Training Hub scenario tiles — readable in light + dark. */
+export const TRAINING_DISC_CHIP_CLASS = {
+  D: cn('bg-orange-500/12', 'text-orange-700 dark:text-orange-300'),
+  I: cn('bg-amber-500/12', 'text-amber-800 dark:text-amber-300'),
+  S: cn('bg-emerald-500/12', 'text-emerald-700 dark:text-emerald-400'),
+  C: cn('bg-sky-500/12', 'text-sky-700 dark:text-sky-400'),
+} as const;
+
+export const TRAINING_DISC_RING_CLASS = {
+  D: 'ring-orange-500/30',
+  I: 'ring-amber-500/30',
+  S: 'ring-emerald-500/30',
+  C: 'ring-sky-500/30',
+} as const;

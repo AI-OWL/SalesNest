@@ -89,6 +89,13 @@ const CRM_ICON: Record<string, LucideIcon> = {
 
 const SOON_ACCENT = 'bg-[color:color-mix(in_oklab,#a855f7_14%,var(--s3))]'
 
+const INTEGRATION_GREY_BUTTON_CLASS = cn(
+  'gap-1.5 rounded-lg border shadow-none',
+  'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)] hover:bg-[color:var(--s4)]',
+  'dark:border-white/[0.14] dark:bg-[color:var(--s4)] dark:text-[color:var(--t1)]',
+  'dark:hover:bg-[color:color-mix(in_oklab,var(--s4)_72%,white_28%)]',
+)
+
 function integrationAccent(item: IntegrationsSectionItem): string {
   if (item.accentColor) return item.accentColor
   if (item.status === 'coming_soon') return SOON_ACCENT
@@ -282,7 +289,8 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
                 className={cn(
                   'gap-1.5 rounded-lg shadow-none',
                   (item.primaryAction.variant ?? 'default') === 'default' &&
-                    'border-0 bg-[color:var(--blue)] text-white hover:opacity-95',
+                    'border-0 bg-[color:var(--blue)] text-white hover:brightness-110',
+                  (item.primaryAction.variant ?? 'default') === 'outline' && INTEGRATION_GREY_BUTTON_CLASS,
                 )}
                 disabled={item.primaryAction.disabled || item.primaryAction.loading || isSoon}
                 onClick={item.primaryAction.onClick}
@@ -302,7 +310,7 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
                 type="button"
                 variant={item.secondaryAction.variant ?? 'outline'}
                 size="sm"
-                className="gap-1.5 rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none hover:bg-[color:var(--s3)]"
+                className={INTEGRATION_GREY_BUTTON_CLASS}
                 disabled={item.secondaryAction.disabled || item.secondaryAction.loading}
                 onClick={item.secondaryAction.onClick}
               >
@@ -317,7 +325,7 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
                 type="button"
                 variant="outline"
                 size="sm"
-                className="gap-1.5 rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none hover:bg-[color:var(--s3)]"
+                className={INTEGRATION_GREY_BUTTON_CLASS}
                 onClick={item.onManage}
               >
                 <Settings className="size-4" aria-hidden />

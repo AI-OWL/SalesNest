@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
           <div className="space-y-3">
             <div className="flex justify-center py-1">
               <div className="flex size-12 items-center justify-center rounded-full border border-teal-500/30 bg-teal-500/10">
-                <Mail className="size-5 text-teal-300" aria-hidden />
+                <Mail className="size-5 text-teal-600 dark:text-teal-300" aria-hidden />
               </div>
             </div>
             <AuthAlert variant="ok">

@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
+import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
@@ -277,7 +278,7 @@ export function SalesRepProfilePage() {
                     change: g ? `Level ${level}` : 'Start practicing',
                     deltaClass: 'text-[color:var(--blue)]',
                     Icon: Zap,
-                    iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+                    iconShell: REP_KPI_ICON_SHELL.sky,
                     href: '/training',
                     cta: 'Practice hub',
                   },
@@ -287,7 +288,7 @@ export function SalesRepProfilePage() {
                     change: streakDays > 0 ? `${streakDays}d streak` : 'Build consistency',
                     deltaClass: streakDays > 0 ? 'text-orange-300/90' : 'text-[color:var(--t2)]',
                     Icon: Activity,
-                    iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+                    iconShell: REP_KPI_ICON_SHELL.violet,
                     href: '/hatch/learn/history',
                     cta: 'History',
                   },
@@ -297,7 +298,7 @@ export function SalesRepProfilePage() {
                     change: g?.best_score ? `Best ${g.best_score}` : 'Scored practice',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Target,
-                    iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
+                    iconShell: REP_KPI_ICON_SHELL.neutral,
                     href: '/hatch/learn/analytics',
                     cta: 'Analytics',
                   },
@@ -310,7 +311,7 @@ export function SalesRepProfilePage() {
                         : 'Earn your first',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Award,
-                    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+                    iconShell: REP_KPI_ICON_SHELL.orange,
                     href: '#achievements',
                     cta: 'View badges',
                   },
@@ -457,8 +458,8 @@ export function SalesRepProfilePage() {
                                 className={cn(
                                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
                                   achievement.unlocked
-                                    ? 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20'
-                                    : 'bg-white/[0.06] text-[color:var(--t3)] ring-1 ring-inset ring-[color:var(--line2)]',
+                                    ? REP_KPI_ICON_SHELL.sky
+                                    : REP_KPI_ICON_SHELL.neutral,
                                 )}
                               >
                                 {achievement.unlocked ? (

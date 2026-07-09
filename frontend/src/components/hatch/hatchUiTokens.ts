@@ -171,6 +171,55 @@ export const WORKSPACE_ICON_WELL_CLASS = cn(
 );
 
 /**
+ * WorkspaceKpiStatisticCard icon wells — light: saturated icon on tinted bg;
+ * dark: soft pastels on `--s3` tiles.
+ */
+export const WORKSPACE_KPI_ICON_SHELL = {
+  sky: cn('bg-sky-500/10 ring-sky-500/25', 'text-sky-600 dark:text-sky-400'),
+  violet: cn('bg-violet-500/10 ring-violet-500/25', 'text-violet-600 dark:text-violet-300'),
+  orange: cn('bg-orange-500/10 ring-orange-400/30', 'text-orange-600 dark:text-orange-300'),
+  yellow: cn('bg-yellow-500/10 ring-yellow-400/35', 'text-amber-600 dark:text-yellow-200'),
+  emerald: cn('bg-emerald-500/10 ring-emerald-500/25', 'text-emerald-600 dark:text-emerald-400'),
+  amber: cn('bg-amber-500/10 ring-amber-500/25', 'text-amber-600 dark:text-amber-400'),
+  blue: cn(
+    'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]',
+    'text-[color:var(--blue)]',
+  ),
+  neutral: cn(
+    'bg-[color:var(--s4)] ring-[color:var(--line)] text-[color:var(--t2)]',
+    'dark:bg-white/[0.06] dark:ring-[color:var(--line2)]',
+  ),
+} as const;
+
+/**
+ * Rep dashboard KPI icon wells — same palette as workspace KPIs with `ring-1 ring-inset`
+ * so icons stay saturated and readable in light mode.
+ */
+/** Error / request-timeout alerts on tinted red surfaces (Hatch learn, training hub). */
+export const HATCH_ERROR_ALERT_BANNER_CLASS = cn(
+  'rounded-lg border border-red-500/30 bg-red-500/8 px-4 py-3 text-[13px] leading-snug',
+  'text-red-800 dark:text-red-200',
+);
+
+/** Amber warning strips (session notices, eligibility gates). */
+export const HATCH_WARN_ALERT_BANNER_CLASS = cn(
+  'border border-amber-500/35 bg-amber-500/10',
+  'text-amber-900 dark:text-amber-100',
+);
+
+export const REP_KPI_ICON_SHELL = {
+  sky: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.sky),
+  violet: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.violet),
+  orange: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.orange),
+  yellow: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.yellow),
+  emerald: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.emerald),
+  amber: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.amber),
+  blue: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.blue),
+  neutral: cn('ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.neutral),
+  red: cn('ring-1 ring-inset bg-red-500/10 ring-red-500/25', 'text-red-600 dark:text-red-300'),
+} as const;
+
+/**
  * Hatch owner command center — KPI tiles.
  * Light: soft paper gradient; **dark: `--s3`** slab (same as workspace metric cards).
  * Optional left accent: `border-l-2 border-l-emerald-400/50` from the caller.

@@ -109,7 +109,7 @@ export default function HatchLearnTranscriptPage() {
   }
 
   return (
-    <HatchLearnDashboardShell innerClassName="pb-10">
+    <HatchLearnDashboardShell innerClassName="pb-10 pt-7">
       <div className="sn-dashboard-readable w-full">
         <div className="mb-6 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 md:p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

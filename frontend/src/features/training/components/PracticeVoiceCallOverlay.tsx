@@ -7,10 +7,6 @@ import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-} from '@/components/ui/dialog';
 import { Loader2, Mic, MicOff, PhoneOff, X } from 'lucide-react';
 import {
   PracticePersonaCard,
@@ -83,6 +79,17 @@ export function PracticeVoiceCallOverlay({
   const sessionEndedRef = useRef(false);
   const bargeInCooldownRef = useRef(0);
   const playbackBargeInGuardUntilRef = useRef(0);
+  const micPermissionRef = useRef(micPermission);
+  micPermissionRef.current = micPermission;
+  const callSessionRef = useRef<string | null>(null);
+  const isMutedRef = useRef(isMuted);
+  const isConnectedRef = useRef(isConnected);
+  const isWsReadyRef = useRef(isWsReady);
+  const isAISpeakingRef = useRef(isAISpeaking);
+  isMutedRef.current = isMuted;
+  isConnectedRef.current = isConnected;
+  isWsReadyRef.current = isWsReady;
+  isAISpeakingRef.current = isAISpeaking;
 
   const releaseCallResources = useCallback((stopMic: () => void, clearPlayback: () => void) => {
     stopMic();
@@ -93,6 +100,7 @@ export function PracticeVoiceCallOverlay({
   useEffect(() => {
     if (!open) {
       sessionEndedRef.current = false;
+      callSessionRef.current = null;
       setMicPermission('pending');
       setIsMuted(false);
       setSessionTime(0);
@@ -122,23 +130,21 @@ export function PracticeVoiceCallOverlay({
     onPlaybackEnd: () => {},
   });
 
-  const {
-    isRecording,
-    startRecording,
-    stopRecording,
-  } = useAudioRecorder({
-    sampleRate: 24000,
-    chunkDuration: 48,
-    speechStartThreshold: 0.048,
-    onAudioData: (base64Audio) => {
-      if (!isMuted && isConnected && isWsReady) {
+  const handleAudioData = useCallback(
+    (base64Audio: string) => {
+      if (isMutedRef.current) return;
+      if (isConnectedRef.current && isWsReadyRef.current) {
         sendAudio(base64Audio);
       }
     },
-    onSpeechStart: (maxAmplitude) => {
-      if (isMuted) return;
+    [sendAudio],
+  );
+
+  const handleSpeechStart = useCallback(
+    (maxAmplitude: number) => {
+      if (isMutedRef.current) return;
       if (Date.now() < playbackBargeInGuardUntilRef.current) return;
-      if (!isAISpeaking && !playbackBusyRef.current) return;
+      if (!isAISpeakingRef.current && !playbackBusyRef.current) return;
       if (playbackBusyRef.current && maxAmplitude < 0.082) return;
       const now = Date.now();
       if (now < bargeInCooldownRef.current) return;
@@ -146,10 +152,29 @@ export function PracticeVoiceCallOverlay({
       sendInterrupt();
       clearQueue();
     },
+    [sendInterrupt, clearQueue, playbackBusyRef],
+  );
+
+  const {
+    isRecording,
+    startRecording,
+    stopRecording,
+    setInputEnabled,
+  } = useAudioRecorder({
+    sampleRate: 24000,
+    chunkDuration: 48,
+    speechStartThreshold: 0.048,
+    onAudioData: handleAudioData,
+    onSpeechStart: handleSpeechStart,
     onError: (error) => {
       console.error('Recording error:', error);
     },
   });
+
+  useEffect(() => {
+    if (!isRecording) return;
+    setInputEnabled(!isMuted);
+  }, [isMuted, isRecording, setInputEnabled]);
 
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
     try {
@@ -163,15 +188,23 @@ export function PracticeVoiceCallOverlay({
   }, [resumeAudioFromUserGesture]);
 
   useEffect(() => {
-    if (!open || !token || !sessionId) return;
+    if (!open || !token || !sessionId || micPermission !== 'granted') {
+      return;
+    }
+    if (callSessionRef.current === sessionId) {
+      return;
+    }
+    callSessionRef.current = sessionId;
     connect(sessionId, token);
     return () => {
-      stopRecording();
-      clearQueue();
+      if (callSessionRef.current === sessionId) {
+        callSessionRef.current = null;
+      }
       disconnect();
     };
+    // Intentionally omit unstable audio recorder/playback callbacks from deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, token, sessionId]);
+  }, [open, token, sessionId, micPermission, connect, disconnect]);
 
   useEffect(() => {
     if (open && isConnected && isWsReady && micPermission === 'granted' && !isRecording) {
@@ -181,6 +214,7 @@ export function PracticeVoiceCallOverlay({
 
   useEffect(() => {
     const handleAIAudio = (event: CustomEvent) => {
+      if (micPermissionRef.current !== 'granted') return;
       queueAudio(event.detail.data);
     };
     window.addEventListener('ai-audio', handleAIAudio as EventListener);
@@ -340,30 +374,17 @@ export function PracticeVoiceCallOverlay({
         </div>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <Dialog
-            open={showMicDialog}
-            onOpenChange={(next) => {
-              if (!next && !isEnding) handleDismiss();
-            }}
-          >
-            <DialogContent
-              overlayClassName="bg-transparent"
-              showCloseButton={false}
-              className="gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 shadow-2xl sm:max-w-[380px]"
-            >
-              <div className="px-2 py-2">
-                <MicPermissionPrompt
-                  embedded
-                  state={micPermission === 'denied' ? 'denied' : 'pending'}
-                  onAllow={handleAllowMicrophoneAndJoin}
-                  onRetry={() => setMicPermission('pending')}
-                  onBack={handleDismiss}
-                  backLabel="Cancel"
-                  preparing={(isConnecting || isConnected) && !isWsReady}
-                />
-              </div>
-            </DialogContent>
-          </Dialog>
+          {showMicDialog && token ? (
+            <MicPermissionPrompt
+              embedded
+              state={micPermission === 'denied' ? 'denied' : 'pending'}
+              onAllow={handleAllowMicrophoneAndJoin}
+              onRetry={() => setMicPermission('pending')}
+              onBack={handleDismiss}
+              backLabel="Cancel"
+              preparing={false}
+            />
+          ) : null}
 
           {showConnecting ? (
             <div className="relative w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-8 text-center shadow-2xl">

@@ -2,6 +2,7 @@
 
 import { ClipboardList, Loader2, Sparkles } from 'lucide-react'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 import { callCoachingScore } from '@/features/call-capture/sessionUtils'
 
@@ -35,7 +36,7 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
         comparisonLead="finished calls waiting for you"
         priorDisplay={readyCount > 0 ? 'Open a summary to release to your manager' : 'Nothing pending right now'}
         headerIcon={ClipboardList}
-        headerIconShellClassName="bg-emerald-500/10 text-emerald-400 ring-emerald-500/25"
+        headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
       />
       <WorkspaceKpiStatisticCard
         title="In progress"
@@ -45,7 +46,7 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
         comparisonLead="live or processing into a summary"
         priorDisplay={activeCount > 0 ? 'Refreshes automatically' : 'No active captures'}
         headerIcon={Loader2}
-        headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+        headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
       />
       <WorkspaceKpiStatisticCard
         title="Avg. coaching score"
@@ -55,7 +56,7 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
         comparisonLead="across calls ready to review"
         priorDisplay={avgScore != null ? 'Out of 100 · AI-generated' : 'Scores appear after processing'}
         headerIcon={Sparkles}
-        headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+        headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
       />
     </section>
   )

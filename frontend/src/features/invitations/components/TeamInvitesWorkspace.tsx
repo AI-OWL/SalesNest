@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { SETTINGS_PANEL } from '@/components/settings/settingsFormTokens';
+import { ENTERPRISE_PAGE_TYPOGRAPHY } from '@/components/layout/enterprisePageChrome';
+import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
 import { TeamInviteAlerts } from '@/features/invitations/components/workspace/TeamInviteAlerts';
 import { TeamInviteInlineSummary } from '@/features/invitations/components/workspace/TeamInviteInlineSummary';
 import {
@@ -10,6 +12,7 @@ import {
   TeamInviteSendSection,
   TeamInviteTeamSection,
 } from '@/features/invitations/components/workspace/TeamInviteSections';
+import { TeamInviteHowItWorks } from '@/features/invitations/components/workspace/TeamInviteHowItWorks';
 import { useTeamInviteWorkspace } from '@/features/invitations/hooks/useTeamInviteWorkspace';
 import type { TeamInviteWorkspaceProps } from '@/features/invitations/types/teamInviteWorkspace';
 import { cn } from '@/lib/utils';
@@ -104,7 +107,13 @@ export function TeamInvitesWorkspace({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8 px-7 pb-10 pt-1 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div
+      className={cn(
+        'mx-auto w-full space-y-6 px-7 pb-10 pt-2',
+        WORKSPACE_CONTENT_MAX,
+        ENTERPRISE_PAGE_TYPOGRAPHY,
+      )}
+    >
       {showHeader ? (
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--line)] pb-5">
           <div>
@@ -142,13 +151,20 @@ export function TeamInvitesWorkspace({
         loading={workspace.pageLoading}
       />
 
-      <TeamInviteSendSection
-        presetInviteEmail={presetInviteEmail}
-        disabled={workspace.paywallStatus?.requires_payment}
-        onSend={workspace.sendInvitations}
-        sending={workspace.sending}
-        variant="page"
-      />
+      <div className="grid items-stretch gap-6 lg:grid-cols-2 lg:grid-rows-1">
+        <TeamInviteSendSection
+          presetInviteEmail={presetInviteEmail}
+          disabled={workspace.paywallStatus?.requires_payment}
+          onSend={workspace.sendInvitations}
+          sending={workspace.sending}
+          variant="page"
+        />
+
+        <TeamInviteHowItWorks
+          loading={workspace.pageLoading}
+          paywallStatus={workspace.paywallStatus}
+        />
+      </div>
 
       <TeamInviteTeamSection activity={activityState} variant="page" />
 

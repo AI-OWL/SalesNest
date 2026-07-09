@@ -26,6 +26,7 @@ import {
   TRAINING_FOCUS_PILL_ACTIVE,
   TRAINING_FOCUS_PILL_IDLE,
 } from '@/features/training/trainingHubUi';
+import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import {
   TRAINING_HUB_CATEGORIES,
@@ -425,7 +426,13 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         ) : null}
 
         {isError ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-red-500/10 px-4 py-3 text-[13px] text-red-300">
+          <div
+            className={cn(
+              HATCH_ERROR_ALERT_BANNER_CLASS,
+              'flex items-center justify-between gap-3 rounded-xl',
+            )}
+            role="alert"
+          >
             <span>{error instanceof Error ? error.message : 'Failed to load scenarios'}</span>
             <button type="button" onClick={() => refetch()} className="font-semibold hover:underline">
               Retry

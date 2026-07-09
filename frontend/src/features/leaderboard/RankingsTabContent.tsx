@@ -11,6 +11,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import {
   HATCH_LEARN_LIST_PANEL_CLASS,
@@ -604,7 +605,7 @@ export function RankingsTabContent({
             comparisonLead="in your org"
             priorDisplay="Active on the board"
             headerIcon={Users}
-            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
           />
           <WorkspaceKpiStatisticCard
             title="Team avg score"
@@ -614,7 +615,7 @@ export function RankingsTabContent({
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
             priorDisplay="Session quality"
             headerIcon={Gauge}
-            headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
           />
           <WorkspaceKpiStatisticCard
             title="Team XP"
@@ -624,7 +625,7 @@ export function RankingsTabContent({
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
             priorDisplay="Lifetime points"
             headerIcon={Zap}
-            headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
           />
           <WorkspaceKpiStatisticCard
             title="Top rep"
@@ -634,7 +635,7 @@ export function RankingsTabContent({
             comparisonLead="by XP rank"
             priorDisplay="Current leader"
             headerIcon={Trophy}
-            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
           />
         </section>
       ) : null)}
@@ -652,7 +653,7 @@ export function RankingsTabContent({
             comparisonLead="on the board"
             priorDisplay="Current position"
             headerIcon={Trophy}
-            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
           />
           <WorkspaceKpiStatisticCard
             title="Lifetime XP"
@@ -662,7 +663,7 @@ export function RankingsTabContent({
             comparisonLead="total earned"
             priorDisplay="All-time points"
             headerIcon={Zap}
-            headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
           />
           <WorkspaceKpiStatisticCard
             title="Avg score"
@@ -678,7 +679,7 @@ export function RankingsTabContent({
             comparisonLead="session quality"
             priorDisplay="Practice average"
             headerIcon={Gauge}
-            headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
           />
           <WorkspaceKpiStatisticCard
             title="Streak"
@@ -688,7 +689,7 @@ export function RankingsTabContent({
             comparisonLead="days"
             priorDisplay="Daily practice"
             headerIcon={Flame}
-            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+            headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
           />
         </section>
       )}

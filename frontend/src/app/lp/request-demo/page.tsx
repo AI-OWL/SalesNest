@@ -4,17 +4,19 @@ import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { getContactInboxEmail } from '@/config/contact-inbox';
 import { Send, CalendarDays, ArrowLeft } from 'lucide-react';
 
 function RequestDemoContent() {
   const searchParams = useSearchParams();
   const fromOnboarding = searchParams.get('source') === 'onboarding';
+  const contactEmail = getContactInboxEmail();
 
   const [company, setCompany] = useState('');
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
 
-  const mailto = `mailto:sales@salesnest.com?subject=${encodeURIComponent(
+  const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(
     fromOnboarding ? 'SalesNest enterprise / org rollout' : 'SalesNest demo request'
   )}&body=${encodeURIComponent(
     `Source: ${fromOnboarding ? 'Onboarding — Organization' : 'Website'}\nCompany: ${company}\nEmail: ${email}\n\nWhat to cover:\n${notes}`
@@ -82,7 +84,7 @@ function RequestDemoContent() {
             </a>
           </Button>
           <Button variant="outline" className="flex-1 gap-2 rounded-xl border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]" asChild>
-            <a href="mailto:sales@salesnest.com?subject=Enterprise%20inquiry">
+            <a href={`mailto:${contactEmail}?subject=Enterprise%20inquiry`}>
               <CalendarDays className="h-4 w-4" />
               Enterprise contact
             </a>
@@ -91,8 +93,8 @@ function RequestDemoContent() {
 
         <p className="mt-6 text-center text-xs text-[color:var(--t3)] not-italic">
           Prefer to copy an address?{' '}
-          <a href="mailto:sales@salesnest.com" className="font-medium text-[color:var(--blue)] hover:underline">
-            sales@salesnest.com
+          <a href={`mailto:${contactEmail}`} className="font-medium text-[color:var(--blue)] hover:underline">
+            {contactEmail}
           </a>
         </p>
 

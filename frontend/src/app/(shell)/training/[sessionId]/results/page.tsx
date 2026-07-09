@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
+import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { RepKpiCard } from '@/features/analytics/rep/RepKpiCard';
 import { repAnalyticsUi } from '@/features/analytics/rep/repAnalyticsUi';
 import { useAuthStore } from '@/store/authStore';
@@ -278,12 +279,12 @@ function AISessionDebriefSection({
   const { strongest, stretch } = computeSkillSpread(scores);
   const overallIconShell =
     overall >= 80
-      ? 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20'
+      ? REP_KPI_ICON_SHELL.emerald
       : overall >= 65
-        ? 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20'
+        ? REP_KPI_ICON_SHELL.sky
         : overall >= 50
-          ? 'bg-amber-500/10 text-amber-300 ring-1 ring-inset ring-amber-500/20'
-          : 'bg-red-500/10 text-red-300 ring-1 ring-inset ring-red-500/20';
+          ? REP_KPI_ICON_SHELL.amber
+          : REP_KPI_ICON_SHELL.red;
   const paragraphs = buildDebriefNarrative(
     overall,
     tier,
@@ -343,21 +344,21 @@ function AISessionDebriefSection({
           value={String(strongest.value)}
           change={strongest.label}
           icon={TrendingUp}
-          iconShell="bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20"
+          iconShell={REP_KPI_ICON_SHELL.sky}
         />
         <RepKpiCard
           label="Stretch focus"
           value={String(stretch.value)}
           change={stretch.label}
           icon={Compass}
-          iconShell="bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20"
+          iconShell={REP_KPI_ICON_SHELL.emerald}
         />
         <RepKpiCard
           label="Exchange"
           value={String(userTurns + aiTurns)}
           change={`${userTurns} you · ${aiTurns} them`}
           icon={MessageCircle}
-          iconShell="bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]"
+          iconShell={REP_KPI_ICON_SHELL.neutral}
         />
       </dl>
 
@@ -896,7 +897,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 variant="outline"
                 onClick={handleDownloadTranscript}
                 className={cn(
-                  'rounded-lg bg-[color:var(--s2)]/70 font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
+                  'rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)]/70 font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
+                  'dark:border-transparent dark:bg-[color:var(--s2)]/70 dark:hover:bg-[color:var(--s3)]',
                 )}
               >
                 <Download className="mr-2 h-4 w-4" />
@@ -913,8 +915,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                   void triggerScoring({ force: true });
                 }}
                 className={cn(
-                  'rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] font-semibold text-[color:var(--t1)]',
+                  'rounded-lg border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] font-semibold text-[color:var(--t1)]',
                   'hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))] disabled:opacity-50',
+                  'dark:border-transparent dark:bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] dark:hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]',
                 )}
                 title="Re-runs full Hatch scoring and debrief from your transcript"
               >
@@ -943,8 +946,14 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
         {/* ── Scoring error ── */}
         {scoringError && !isGenerating && (
-          <div className="flex flex-col gap-3 rounded-xl border border-red-500/25 bg-red-500/8 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[13px] font-medium text-red-200">{scoringError}</span>
+          <div
+            className={cn(
+              HATCH_ERROR_ALERT_BANNER_CLASS,
+              'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between',
+            )}
+            role="alert"
+          >
+            <span className="font-medium">{scoringError}</span>
             <Button
               variant="outline"
               size="sm"
@@ -952,7 +961,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 scoreTriggeredRef.current = false;
                 void triggerScoring({ force: true });
               }}
-              className="shrink-0 gap-2 rounded-lg border-red-500/35 bg-transparent font-semibold text-red-200 hover:bg-red-500/10"
+              className="shrink-0 gap-2 rounded-lg border-red-500/35 bg-transparent font-semibold text-red-800 hover:bg-red-500/10 dark:text-red-200"
             >
               <RotateCw className="h-4 w-4" /> Retry
             </Button>

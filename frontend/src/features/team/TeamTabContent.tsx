@@ -25,6 +25,7 @@ import {
 import { TeamMemberRowActions } from '@/features/team/TeamMemberRowActions'
 import { TeamMemberCrudDialogs } from '@/features/team/TeamMemberCrudDialogs'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
@@ -420,17 +421,17 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       <section aria-label="Team overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <WorkspaceKpiStatisticCard title="Total members" valueDisplay={String(members.length)} deltaDisplay="—" tone="neutral"
           comparisonLead="on the roster" priorDisplay="Including you" headerIcon={Users}
-          headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25" />
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky} />
         <WorkspaceKpiStatisticCard title="Sales reps" valueDisplay={String(reps.length)} deltaDisplay="—" tone="neutral"
           comparisonLead="practice seats" priorDisplay="Rep role" headerIcon={UserPlus}
-          headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25" />
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet} />
         <WorkspaceKpiStatisticCard title="Pending invites" valueDisplay={String(pendingInvites.length)} deltaDisplay="—" tone="neutral"
           comparisonLead="awaiting accept" priorDisplay="Email invites" headerIcon={Clock}
-          headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30" />
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange} />
         <WorkspaceKpiStatisticCard title="Managers & admins"
           valueDisplay={String(leaders.length)} deltaDisplay="—" tone="neutral"
           comparisonLead="leadership seats" priorDisplay="Can manage team" headerIcon={Shield}
-          headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25" />
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky} />
       </section>
 
       {enrolledInHatch > 0 ? (

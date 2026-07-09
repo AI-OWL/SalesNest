@@ -52,6 +52,7 @@ export function TeamInviteSendSection({
       initialEmail={presetInviteEmail}
       embedded={!isPage}
       plain={isPage}
+      fillHeight={isPage}
     />
   );
 
@@ -64,16 +65,19 @@ export function TeamInviteSendSection({
   }
 
   return (
-    <section id="team-invite-form" className={cn(TEAM_INVITE_SURFACE, 'px-5 py-5 sm:px-6 sm:py-6')}>
-      <header className="mb-5">
+    <section
+      id="team-invite-form"
+      className={cn(TEAM_INVITE_SURFACE, 'flex h-full min-h-0 flex-1 flex-col px-5 py-5 sm:px-6 sm:py-6')}
+    >
+      <header className="mb-5 shrink-0">
         <h2 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
           Send invite
         </h2>
-        <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+        <p className="mt-1 min-h-[2.5rem] text-[13px] leading-relaxed text-[color:var(--t2)]">
           Add emails, pick a role, and we&apos;ll send login credentials.
         </p>
       </header>
-      {form}
+      <div className="flex min-h-0 flex-1 flex-col">{form}</div>
     </section>
   );
 }
@@ -125,7 +129,7 @@ export function TeamInviteTeamSection({
           <h2 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
             Roster & invitations
           </h2>
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
             Track who joined and manage outstanding invites.
           </p>
         </div>

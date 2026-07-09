@@ -138,12 +138,12 @@ export function PracticeResultsExperience({
               </div>
               <div className="flex flex-wrap gap-2">
                 {transcript.length > 0 ? (
-                  <Button type="button" variant="outline" onClick={onDownloadTranscript} className="rounded-lg border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:bg-[color:var(--s2)]">
+                  <Button type="button" variant="outline" onClick={onDownloadTranscript} className="rounded-lg border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:bg-[color:var(--s2)] dark:border-transparent dark:bg-transparent dark:hover:bg-[color:var(--s2)]">
                     <Download className="mr-2 h-4 w-4" /> Download
                   </Button>
                 ) : null}
                 {userTurns > 0 ? (
-                  <Button type="button" variant="outline" disabled={isGenerating} onClick={onRerunAnalysis} className="rounded-lg border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:bg-[color:var(--s2)]">
+                  <Button type="button" variant="outline" disabled={isGenerating} onClick={onRerunAnalysis} className="rounded-lg border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:bg-[color:var(--s2)] dark:border-transparent dark:bg-transparent dark:hover:bg-[color:var(--s2)]">
                     <Sparkles className="mr-2 h-4 w-4 text-[color:var(--blue)]" /> Re-run analysis
                   </Button>
                 ) : null}

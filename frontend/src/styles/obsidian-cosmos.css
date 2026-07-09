@@ -318,6 +318,128 @@ html:not(.dark) .obsidian-cosmos .lp-surface-interactive:hover {
     0 16px 40px rgba(16, 24, 40, 0.08);
 }
 
+/* LP product feature detail — theme-aware (no hardcoded dark hex) */
+.obsidian-cosmos .lp-feature-detail {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+.obsidian-cosmos .lp-feature-hero-glow {
+  background:
+    radial-gradient(900px 420px at 24% 12%, rgba(79, 142, 247, 0.18), transparent 68%),
+    radial-gradient(760px 420px at 84% 16%, rgba(36, 57, 103, 0.28), transparent 70%);
+}
+
+html:not(.dark) .obsidian-cosmos .lp-feature-hero-glow {
+  background:
+    radial-gradient(900px 360px at 24% 12%, rgba(79, 140, 255, 0.14), transparent 68%),
+    radial-gradient(760px 360px at 84% 16%, rgba(79, 140, 255, 0.06), transparent 70%);
+}
+
+.obsidian-cosmos .lp-feature-panel {
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--bg2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 24px 80px rgba(0, 0, 0, 0.26);
+}
+
+html:not(.dark) .obsidian-cosmos .lp-feature-panel {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 16px 48px rgba(16, 24, 40, 0.08);
+}
+
+.obsidian-cosmos .lp-feature-subpanel {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--text-10);
+}
+
+.obsidian-cosmos .lp-feature-step {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--bg2);
+}
+
+.obsidian-cosmos .lp-feature-quote {
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(700px 240px at 20% 0%, rgba(79, 142, 247, 0.18), transparent 70%),
+    var(--bg2);
+}
+
+html:not(.dark) .obsidian-cosmos .lp-feature-quote {
+  background:
+    radial-gradient(700px 240px at 20% 0%, rgba(79, 140, 255, 0.1), transparent 70%),
+    var(--bg2);
+}
+
+.obsidian-cosmos .lp-feature-cta-secondary {
+  display: inline-flex;
+  height: 3rem;
+  align-items: center;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  padding-inline: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text);
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.obsidian-cosmos .lp-feature-cta-secondary:hover {
+  border-color: color-mix(in oklab, var(--brand) 60%, transparent);
+  background: color-mix(in oklab, var(--brand) 10%, transparent);
+}
+
+/* LP pricing page — theme-aware (seat-based + enterprise both route here) */
+.obsidian-cosmos .lp-pricing-page {
+  min-height: 100vh;
+  overflow: hidden;
+  padding: clamp(7rem, 12vh, 8rem) clamp(1.25rem, 4vw, 3rem) 5rem;
+  color: var(--text);
+  background:
+    radial-gradient(1050px 520px at 22% 12%, rgba(79, 142, 247, 0.2), transparent 68%),
+    radial-gradient(900px 520px at 85% 18%, rgba(36, 57, 103, 0.28), transparent 72%),
+    linear-gradient(180deg, #101012 0%, #141416 48%, #171720 100%);
+}
+
+html:not(.dark) .obsidian-cosmos .lp-pricing-page {
+  background:
+    radial-gradient(1050px 480px at 22% 12%, rgba(79, 140, 255, 0.14), transparent 68%),
+    radial-gradient(900px 480px at 85% 18%, rgba(79, 140, 255, 0.06), transparent 72%),
+    linear-gradient(180deg, #ffffff 0%, #f5f7fa 48%, #eef2ff 100%);
+}
+
+.obsidian-cosmos .lp-pricing-divider {
+  border-color: var(--border);
+}
+
+.obsidian-cosmos .lp-pricing-highlight {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--text-10);
+}
+
+.obsidian-cosmos .lp-pricing-form-card {
+  border-radius: 1rem;
+  background: #f7f9fc;
+  color: #222631;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.3);
+}
+
+html:not(.dark) .obsidian-cosmos .lp-pricing-form-card {
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 28px 80px rgba(16, 24, 40, 0.1);
+}
+
 /* Hero stack + partner ticker — single place to tune landing gradients */
 .obsidian-cosmos .sn-cosmos-hero-inner {
   background:
@@ -494,6 +616,51 @@ html:not(.dark) .obsidian-cosmos .sn-auth-form-surface {
 .obsidian-cosmos .sn-legal-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: color-mix(in oklab, var(--border-hover) 75%, transparent);
+}
+
+/* Auth legal modal — theme on inner shell; outer dialog keeps fixed centering */
+.obsidian-cosmos.sn-legal-modal {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--bg2);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+}
+
+html:not(.dark) .obsidian-cosmos.sn-legal-modal {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 24px 64px rgba(16, 24, 40, 0.14);
+}
+
+.obsidian-cosmos .sn-legal-modal-header,
+.obsidian-cosmos .sn-legal-modal-body {
+  background: var(--bg2);
+}
+
+.obsidian-cosmos .sn-legal-modal-footer {
+  border-color: var(--border);
+  background: var(--bg3);
+}
+
+.obsidian-cosmos .sn-legal-modal-section {
+  border: 1px solid var(--border);
+  background: var(--bg3);
+}
+
+.obsidian-cosmos .sn-legal-modal-highlight {
+  border: 1px solid var(--border);
+  background: var(--bg4);
+}
+
+.obsidian-cosmos .sn-legal-modal-index {
+  background: var(--bg4);
+  color: var(--brand-soft);
 }
 
 @keyframes sn-blink {

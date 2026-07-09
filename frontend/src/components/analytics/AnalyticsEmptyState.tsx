@@ -19,6 +19,7 @@ import {
   type WorkspaceOnboardingPhase,
 } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 const WORKSPACE_CTA_CLASS =
   '[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]';
@@ -272,25 +273,25 @@ function OverviewPreviewMock() {
         <PreviewKpiTile
           label="Enrolled reps"
           icon={Users}
-          iconShell="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
           ghostValue="12"
         />
         <PreviewKpiTile
           label="Avg completion"
           icon={TrendingUp}
-          iconShell="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
           ghostValue="68%"
         />
         <PreviewKpiTile
           label="Sessions"
           icon={BarChart2}
-          iconShell="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
           ghostValue="47"
         />
         <PreviewKpiTile
           label="Graduated"
           icon={GraduationCap}
-          iconShell="bg-yellow-500/10 text-yellow-200 ring-yellow-400/35"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.yellow}
           ghostValue="5"
         />
       </div>
@@ -351,25 +352,25 @@ function SkillsPreviewMock() {
         <PreviewKpiTile
           label="Team avg skill"
           icon={BarChart2}
-          iconShell="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
           ghostValue="64"
         />
         <PreviewKpiTile
           label="Reps tracked"
           icon={Users}
-          iconShell="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
           ghostValue="8"
         />
         <PreviewKpiTile
           label="Strongest"
           icon={TrendingUp}
-          iconShell="bg-emerald-500/10 text-emerald-400 ring-emerald-500/25"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
           ghostValue="Tone"
         />
         <PreviewKpiTile
           label="Coaching focus"
           icon={Target}
-          iconShell="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+          iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
           ghostValue="Pacing"
         />
       </div>

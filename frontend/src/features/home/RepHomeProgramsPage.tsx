@@ -31,6 +31,7 @@ import {
   resolveRepHomeProgramModuleCount,
 } from '@/features/home/repHomeEnrolledCourses';
 import { useAuthStore } from '@/store/authStore';
+import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { REP_HOME_PRIMARY_BTN } from '@/features/home/repHomePageChrome';
 
@@ -123,7 +124,7 @@ export function RepHomeProgramsPage() {
               ? '1 enrolled program'
               : `${summary.total} enrolled programs`,
         Icon: BookOpen,
-        iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+        iconShell: REP_KPI_ICON_SHELL.sky,
       },
       {
         name: 'In progress',
@@ -135,7 +136,7 @@ export function RepHomeProgramsPage() {
               ? '1 active program'
               : `${summary.inProgress} active programs`,
         Icon: Clock,
-        iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+        iconShell: REP_KPI_ICON_SHELL.violet,
       },
       {
         name: 'Completed',
@@ -147,7 +148,7 @@ export function RepHomeProgramsPage() {
               ? '1 program done'
               : `${summary.completed} programs done`,
         Icon: CheckCircle2,
-        iconShell: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--bb)]',
+        iconShell: REP_KPI_ICON_SHELL.blue,
       },
       {
         name: 'Modules',
@@ -159,7 +160,7 @@ export function RepHomeProgramsPage() {
               ? '1 module in path'
               : `${summary.modules} modules in paths`,
         Icon: Layers,
-        iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+        iconShell: REP_KPI_ICON_SHELL.orange,
       },
     ],
     [summary],

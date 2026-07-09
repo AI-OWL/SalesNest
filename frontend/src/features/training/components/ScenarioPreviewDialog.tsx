@@ -18,6 +18,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import {
+  TRAINING_DISC_CHIP_CLASS,
+  TRAINING_DISC_RING_CLASS,
+} from '@/features/training/trainingHubUi';
 
 type ScenarioPreviewDialogProps = {
   scenario: PlaygroundScenario | null;
@@ -33,30 +37,30 @@ const DISC_STYLE: Record<
 > = {
   D: {
     label: 'Direct',
-    chip: 'bg-orange-500/15 text-orange-300',
-    ring: 'ring-orange-400/30',
+    chip: TRAINING_DISC_CHIP_CLASS.D,
+    ring: TRAINING_DISC_RING_CLASS.D,
   },
   I: {
     label: 'Expressive',
-    chip: 'bg-amber-500/15 text-amber-300',
-    ring: 'ring-amber-400/30',
+    chip: TRAINING_DISC_CHIP_CLASS.I,
+    ring: TRAINING_DISC_RING_CLASS.I,
   },
   S: {
     label: 'Steady',
-    chip: 'bg-emerald-500/15 text-emerald-300',
-    ring: 'ring-emerald-400/30',
+    chip: TRAINING_DISC_CHIP_CLASS.S,
+    ring: TRAINING_DISC_RING_CLASS.S,
   },
   C: {
     label: 'Analytical',
-    chip: 'bg-sky-500/15 text-sky-300',
-    ring: 'ring-sky-400/30',
+    chip: TRAINING_DISC_CHIP_CLASS.C,
+    ring: TRAINING_DISC_RING_CLASS.C,
   },
 };
 
 const DIFFICULTY_STYLE: Record<string, string> = {
-  easy: 'bg-emerald-500/12 text-emerald-300',
-  medium: 'bg-amber-500/12 text-amber-300',
-  hard: 'bg-orange-500/12 text-orange-300',
+  easy: cn('bg-emerald-500/12', 'text-emerald-700 dark:text-emerald-400'),
+  medium: cn('bg-amber-500/12', 'text-amber-800 dark:text-amber-300'),
+  hard: cn('bg-orange-500/12', 'text-orange-700 dark:text-orange-300'),
 };
 
 function formatDifficulty(value: string): string {

@@ -25,7 +25,11 @@ import { cn } from '@/lib/utils';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
-import { HATCH_LEARN_LIST_PANEL_CLASS } from '@/components/hatch/hatchUiTokens';
+import {
+  HATCH_ERROR_ALERT_BANNER_CLASS,
+  HATCH_LEARN_LIST_PANEL_CLASS,
+  REP_KPI_ICON_SHELL,
+} from '@/components/hatch/hatchUiTokens';
 
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
 const LINE = 'border-[color:var(--line)]';
@@ -203,7 +207,7 @@ export default function HatchLearnHistoryPage() {
         change: sessions.length === 0 ? 'None yet' : 'Saved in history',
         deltaClass: 'text-[color:var(--t2)]',
         Icon: Layers,
-        iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+        iconShell: REP_KPI_ICON_SHELL.sky,
         href: '/home#rep-course-map',
         cta: 'Course hub',
       },
@@ -225,10 +229,9 @@ export default function HatchLearnHistoryPage() {
               ? 'text-[color:var(--g)]'
               : avgScore >= 60
                 ? 'text-[color:var(--blue)]'
-                : 'text-amber-200/90',
+                : 'text-amber-700 dark:text-amber-300/90',
         Icon: BarChart2,
-        iconShell:
-          'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+        iconShell: REP_KPI_ICON_SHELL.violet,
         href: '/hatch/learn/analytics',
         cta: 'Analytics',
       },
@@ -238,8 +241,7 @@ export default function HatchLearnHistoryPage() {
         change: bestScore == null ? 'Set a scored run' : 'Top result so far',
         deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
         Icon: Trophy,
-        iconShell:
-          'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+        iconShell: REP_KPI_ICON_SHELL.orange,
         href: '/hatch/learn/leaderboard',
         cta: 'Leaderboard',
       },
@@ -306,7 +308,7 @@ export default function HatchLearnHistoryPage() {
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         {pageError && (
-          <div className="rounded-lg border border-red-400/25 bg-red-500/5 px-4 py-3 text-[13px] leading-snug text-red-200">
+          <div className={HATCH_ERROR_ALERT_BANNER_CLASS} role="alert">
             {pageError}
           </div>
         )}

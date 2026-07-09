@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from app.database import get_db_session
+from app.features.auth.context import AuthContext
 from app.features.gamification.data import GamificationData
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.engine import GamificationEngine
@@ -74,6 +75,22 @@ def build_gamification_summary(user_id: str) -> GamificationSummary:
     summary = enrich_gamification_summary(base, str(user_id))
     maybe_send_streak_at_risk_email(str(user_id))
     return summary
+
+
+def summary_for_auth(auth: AuthContext) -> GamificationSummary:
+    """Gamification summary with team rank for org sales reps; global rank otherwise."""
+    summary = build_gamification_summary(str(auth.user_id))
+    if auth.org_id and auth.role == "salesrep":
+        team_rank = GamificationData().get_user_team_rank_by_xp(str(auth.user_id), str(auth.org_id))
+        return summary.model_copy(update={"rank": team_rank})
+    return summary
+
+
+def leaderboard_org_id_for_auth(auth: AuthContext) -> str | None:
+    """Org-scoped leaderboard only for sales reps; admins get the global board."""
+    if auth.org_id and auth.role == "salesrep":
+        return str(auth.org_id)
+    return None
 
 
 def leaderboard_top_rows(limit: int = 3, organization_id: str | None = None) -> List[dict]:

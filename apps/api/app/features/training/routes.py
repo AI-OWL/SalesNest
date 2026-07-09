@@ -36,9 +36,10 @@ from app.features.feedback.repository import (
 )
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
-    build_gamification_summary,
+    leaderboard_org_id_for_auth,
     leaderboard_top_rows,
     streak_ends_at_iso,
+    summary_for_auth,
 )
 from app.features.training.frustration_persist import fetch_frustration_summary_sync
 from app.models.session_transcripts import SessionTranscript
@@ -165,7 +166,6 @@ async def training_dashboard(
     Heavy DB work runs in a thread pool; sessions list stays async on the training engine.
     """
     uid = str(auth.user_id)
-    org_id = str(auth.org_id) if auth.org_id else None
     engine = TrainingEngine(token=token)
 
     async def recent():
@@ -177,12 +177,7 @@ async def training_dashboard(
 
     async def summary_json():
         try:
-            s = await run_in_threadpool(build_gamification_summary, uid)
-            if org_id and auth.role == "salesrep":
-                from app.features.gamification.data import GamificationData
-
-                team_rank = GamificationData().get_user_team_rank_by_xp(uid, org_id)
-                s = s.model_copy(update={"rank": team_rank})
+            s = await run_in_threadpool(summary_for_auth, auth)
             return s.model_dump(mode="json")
         except Exception:
             logger.exception("training_dashboard: gamification summary failed for user %s", uid)
@@ -205,7 +200,8 @@ async def training_dashboard(
 
     async def top_board():
         try:
-            return await run_in_threadpool(leaderboard_top_rows, 3, org_id)
+            board_org_id = leaderboard_org_id_for_auth(auth)
+            return await run_in_threadpool(leaderboard_top_rows, 3, board_org_id)
         except Exception:
             logger.exception("training_dashboard: leaderboard failed for user %s", uid)
             return []

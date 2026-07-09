@@ -187,20 +187,30 @@ class GamificationData:
             )
 
             higher_filters = [func.coalesce(UserGamification.xp_total, 0) > my_xp]
-            session_tie = and_(
-                func.coalesce(UserGamification.xp_total, 0) == my_xp,
-                func.coalesce(stats_subq.c.total_sessions, 0) > my_sessions,
+            higher_filters.append(
+                and_(
+                    func.coalesce(UserGamification.xp_total, 0) == my_xp,
+                    func.coalesce(stats_subq.c.total_sessions, 0) > my_sessions,
+                )
             )
-            higher_filters.append(session_tie)
+            created_at_tie = and_(
+                func.coalesce(UserGamification.xp_total, 0) == my_xp,
+                func.coalesce(stats_subq.c.total_sessions, 0) == my_sessions,
+            )
             if my_created_at is not None:
+                # Match list_team_leaderboard: Profile.created_at.asc() (NULLs last in Postgres).
                 higher_filters.append(
                     and_(
-                        func.coalesce(UserGamification.xp_total, 0) == my_xp,
-                        func.coalesce(stats_subq.c.total_sessions, 0) == my_sessions,
-                        or_(
-                            Profile.created_at.is_(None),
-                            Profile.created_at < my_created_at,
-                        ),
+                        created_at_tie,
+                        Profile.created_at.isnot(None),
+                        Profile.created_at < my_created_at,
+                    )
+                )
+            else:
+                higher_filters.append(
+                    and_(
+                        created_at_tie,
+                        Profile.created_at.isnot(None),
                     )
                 )
 

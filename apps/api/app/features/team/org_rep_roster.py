@@ -13,8 +13,12 @@ from fastapi import HTTPException
 from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Query, Session
 
-from app.features.auth.role_model import is_admin_role
-from app.features.invitations.service import normalize_invite_role
+from app.features.auth.role_model import (
+    LEGACY_ADMIN_ROLES,
+    LEGACY_REP_ROLES,
+    is_admin_role,
+    normalize_role,
+)
 from app.models import Profile, TeamInvitation
 
 
@@ -22,7 +26,7 @@ def invited_accepted_rep_clause(org_id: UUID):
     """SQLAlchemy filter: salesrep in org with accepted invite or team onboarding markers."""
     return and_(
         Profile.organization_id == org_id,
-        func.lower(Profile.role) == "salesrep",
+        func.lower(Profile.role).in_(LEGACY_REP_ROLES),
         or_(
             exists().where(
                 and_(
@@ -43,7 +47,7 @@ def org_team_roster_clause(org_id: UUID):
     return and_(
         Profile.organization_id == org_id,
         or_(
-            func.lower(Profile.role) == "admin",
+            func.lower(Profile.role).in_(LEGACY_ADMIN_ROLES),
             invited_accepted_rep_clause(org_id),
         ),
     )
@@ -61,7 +65,7 @@ def list_invited_accepted_rep_ids(db: Session, org_id: UUID) -> Set[UUID]:
 def profile_is_invited_accepted_rep(db: Session, profile: Profile, org_id: UUID) -> bool:
     if profile.organization_id != org_id:
         return False
-    if normalize_invite_role(profile.role) != "salesrep":
+    if normalize_role(profile.role) != "salesrep":
         return False
     if profile.onboarding_path == "team" or profile.account_type == "team":
         return True

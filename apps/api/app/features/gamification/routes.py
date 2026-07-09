@@ -39,7 +39,7 @@ from .leaderboard_ai import (
     generate_peer_insight_llm,
     generate_rank_insight_llm,
 )
-from .user_summary import build_gamification_summary
+from .user_summary import build_gamification_summary, summary_for_auth
 
 logger = logging.getLogger(__name__)
 
@@ -49,12 +49,7 @@ router = APIRouter()
 
 def _summary_for_auth(auth: AuthContext) -> GamificationSummary:
     """Build gamification summary for the authenticated user (sync)."""
-    summary = build_gamification_summary(str(auth.user_id))
-    if auth.org_id and auth.role == "salesrep":
-        data = GamificationData()
-        team_rank = data.get_user_team_rank_by_xp(str(auth.user_id), str(auth.org_id))
-        return summary.model_copy(update={"rank": team_rank})
-    return summary
+    return summary_for_auth(auth)
 
 
 @router.get("/login")

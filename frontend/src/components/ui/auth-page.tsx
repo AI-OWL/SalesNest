@@ -145,9 +145,9 @@ function AuthAlert({ variant, children }: { variant: 'warn' | 'ok' | 'error'; ch
       role={variant === 'ok' ? 'status' : undefined}
       className={cn(
         'rounded-md border px-2.5 py-1.5 text-[11px] leading-snug',
-        variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-50',
-        variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-50',
-        variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-50',
+        variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-100',
+        variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-900 dark:text-teal-100',
+        variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-800 dark:text-red-100',
       )}
     >
       {children}

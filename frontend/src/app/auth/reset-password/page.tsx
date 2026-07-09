@@ -193,7 +193,7 @@ function ResetPasswordContent() {
           <div className="space-y-3 text-center">
             <div className="flex justify-center py-1">
               <div className="flex size-12 items-center justify-center rounded-full border border-teal-500/30 bg-teal-500/10">
-                <CheckCircle className="size-5 text-teal-300" aria-hidden />
+                <CheckCircle className="size-5 text-teal-600 dark:text-teal-300" aria-hidden />
               </div>
             </div>
             <AuthAlert variant="ok">Your password has been updated. Redirecting to login…</AuthAlert>

@@ -11,8 +11,8 @@ from app.features.auth import AuthContext, get_auth_context, require_org
 from app.features.auth.routes import get_token
 
 from .schemas import (
-    PlaygroundScenariosListResponse,
     PlaygroundScenarioDraftResponse,
+    PlaygroundScenariosListResponse,
     PlaygroundStartRequest,
     PlaygroundStartResponse,
 )
@@ -67,7 +67,9 @@ async def create_scenario_draft(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         logger.exception("Scenario draft failed")
-        raise HTTPException(status_code=500, detail="Failed to build scenario from document.") from e
+        raise HTTPException(
+            status_code=500, detail="Failed to build scenario from document."
+        ) from e
 
 
 @router.post("/sessions", response_model=PlaygroundStartResponse)

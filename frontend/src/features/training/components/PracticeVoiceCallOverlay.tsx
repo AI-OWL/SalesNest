@@ -354,7 +354,7 @@ export function PracticeVoiceCallOverlay({
               <div className="px-2 py-2">
                 <MicPermissionPrompt
                   embedded
-                  state={micPermission}
+                  state={micPermission === 'denied' ? 'denied' : 'pending'}
                   onAllow={handleAllowMicrophoneAndJoin}
                   onRetry={() => setMicPermission('pending')}
                   onBack={handleDismiss}

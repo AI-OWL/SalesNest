@@ -77,6 +77,13 @@ export function PracticeResultsExperience({
   const scores = scoreData?.scores;
   const overall = Math.round(scores?.overall ?? 0);
   const tier = scoreTier(overall);
+  const personaMeta = [
+    industry,
+    discType ? `DISC ${discType}` : null,
+    personalityType,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div className="w-full bg-[color:var(--bg)] text-[color:var(--t1)]">
@@ -98,10 +105,8 @@ export function PracticeResultsExperience({
           <PracticePersonaCard
             variant="summary"
             name={customerName}
-            scenario={scenario}
-            industry={industry}
-            discType={discType}
-            personalityType={personalityType}
+            meta={personaMeta || undefined}
+            scenarioTitle={scenario}
           />
         </header>
 

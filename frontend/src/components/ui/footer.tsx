@@ -125,7 +125,7 @@ export function Footer() {
                 <ul role="list" className="flex flex-col space-y-1.5">
                   {section.items.map((item) => (
                     <li key={item.name} className="flow-root">
-                      {'legal' in item ? (
+                      {'legal' in item && item.legal ? (
                         <LegalLinkTrigger
                           doc={item.legal}
                           className="text-sm text-white/60 transition-colors hover:text-white md:text-xs"

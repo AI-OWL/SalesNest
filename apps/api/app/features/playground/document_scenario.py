@@ -13,8 +13,8 @@ import httpx
 
 from app.config import settings
 from app.features.hatch_admin.doc_extract import extract_text
-from app.features.onboarding_rag.extraction import text_to_document
 from app.features.onboarding_rag.chunking import chunk_document
+from app.features.onboarding_rag.extraction import text_to_document
 
 logger = logging.getLogger(__name__)
 
@@ -61,9 +61,7 @@ def extract_upload_text(filename: str, content: bytes, content_type: str) -> str
         raise ValueError("File is too large. Upload a document under 10 MB.")
     text = extract_text(filename, content, content_type or "application/octet-stream")
     if not text or not text.strip():
-        raise ValueError(
-            "Could not read text from this file. Try PDF or Word (.pdf, .docx)."
-        )
+        raise ValueError("Could not read text from this file. Try PDF or Word (.pdf, .docx).")
     return text.strip()
 
 
@@ -143,9 +141,7 @@ def _draft_prompts(
         "The human user is the sales professional. The AI persona must be the buyer/prospect only."
     )
     if hid == "automobile":
-        role_line = (
-            "The human user is the dealership sales or BDC rep. The AI persona must be the shopper/prospect only."
-        )
+        role_line = "The human user is the dealership sales or BDC rep. The AI persona must be the shopper/prospect only."
 
     system = f"""You extract ONE voice-practice scenario from source material for a sales training app.
 

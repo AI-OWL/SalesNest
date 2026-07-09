@@ -89,8 +89,8 @@ const MOCK_SCENARIO: Scenario = {
 
 const PREP_STEPS = [
   { n: 1, label: "Prep", active: true },
-  { n: 2, label: "Call" },
-  { n: 3, label: "Results" },
+  { n: 2, label: "Call", active: false },
+  { n: 3, label: "Results", active: false },
 ] as const;
 
 // ── Sub-components ────────────────────────────────────────────────────────────

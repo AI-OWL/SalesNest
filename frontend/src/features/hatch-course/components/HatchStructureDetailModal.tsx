@@ -199,7 +199,11 @@ export function HatchStructureDetailModal({
                   </p>
                   <div className="mt-3 overflow-hidden rounded-xl bg-[color:var(--bg)]">
                     {lesson && lessonIndex >= 0 ? (
-                      <LibraryLessonBlockPreview lesson={lesson} lessonIndex={lessonIndex} />
+                      <LibraryLessonBlockPreview
+                        lesson={lesson}
+                        lessonIndex={lessonIndex}
+                        moduleId={mod.id}
+                      />
                     ) : null}
                   </div>
                 </section>

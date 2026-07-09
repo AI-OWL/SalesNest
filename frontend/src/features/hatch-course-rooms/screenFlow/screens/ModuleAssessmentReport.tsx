@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import { moduleAssessmentMentorChat } from "@/features/hatch-learning/api";
+import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -119,12 +120,15 @@ function ModuleAssessmentReportInner({
 
   const moduleTitle = screen.payload.moduleTitle?.trim() || "Module";
 
-  const moduleId = useMemo(() => {
-    const fromProp = moduleIdProp?.trim();
-    if (fromProp) return fromProp;
-    const m = pathname.match(/\/hatch\/learn\/modules\/([^/]+)/);
-    return m?.[1] ?? "";
-  }, [moduleIdProp, pathname]);
+  const moduleId = useMemo(
+    () =>
+      resolveHatchModuleId({
+        moduleIdProp,
+        pathname,
+        searchParams,
+      }),
+    [moduleIdProp, pathname, searchParams],
+  );
 
   const [phase, setPhase] = useState<"loading_open" | "ready" | "error">("loading_open");
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);

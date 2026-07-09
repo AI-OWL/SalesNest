@@ -45,6 +45,7 @@ import {
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   MOCK_TEAM_SKILL_FOCUS,
   MOCK_TEAM_SKILL_REPS,
@@ -312,7 +313,7 @@ export default function TeamSkillsAnalyticsView() {
         comparisonLead: periodLead,
         priorDisplay: 'Across 8 voice dimensions',
         headerIcon: BarChart2,
-        headerIconShellClassName: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
+        headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.sky,
       },
       {
         title: 'Reps tracked',
@@ -320,7 +321,7 @@ export default function TeamSkillsAnalyticsView() {
         comparisonLead: 'in program',
         priorDisplay: `${activeInProgram} active now`,
         headerIcon: Users,
-        headerIconShellClassName: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
+        headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.violet,
       },
       {
         title: 'Strongest dimension',
@@ -328,7 +329,7 @@ export default function TeamSkillsAnalyticsView() {
         comparisonLead: 'team high',
         priorDisplay: strongestDim ?? '—',
         headerIcon: TrendingUp,
-        headerIconShellClassName: 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/25',
+        headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.emerald,
       },
       {
         title: 'Coaching focus',
@@ -336,7 +337,7 @@ export default function TeamSkillsAnalyticsView() {
         comparisonLead: 'weakest area',
         priorDisplay: weakestDim ?? 'Run more sessions',
         headerIcon: Target,
-        headerIconShellClassName: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
+        headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.orange,
       },
     ];
   }, [

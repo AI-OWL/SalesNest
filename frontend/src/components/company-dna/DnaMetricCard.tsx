@@ -10,7 +10,7 @@ export type DnaMetricIconTone = 'sky' | 'blue' | 'violet' | 'amber' | 'emerald' 
 const METRIC_ICON_TONE: Record<DnaMetricIconTone, { wrap: string; icon: string }> = {
   sky: {
     wrap: 'bg-[color:color-mix(in_oklab,rgb(14,165,233)_16%,var(--s3))]',
-    icon: 'text-sky-400',
+    icon: 'text-sky-600 dark:text-sky-400',
   },
   blue: {
     wrap: 'bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))]',
@@ -18,19 +18,19 @@ const METRIC_ICON_TONE: Record<DnaMetricIconTone, { wrap: string; icon: string }
   },
   violet: {
     wrap: 'bg-[color:color-mix(in_oklab,rgb(167,139,250)_16%,var(--s3))]',
-    icon: 'text-violet-400',
+    icon: 'text-violet-600 dark:text-violet-400',
   },
   amber: {
     wrap: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_16%,var(--s3))]',
-    icon: 'text-amber-400',
+    icon: 'text-amber-600 dark:text-amber-400',
   },
   emerald: {
     wrap: 'bg-[color:color-mix(in_oklab,rgb(52,211,153)_16%,var(--s3))]',
-    icon: 'text-emerald-400',
+    icon: 'text-emerald-600 dark:text-emerald-400',
   },
   orange: {
     wrap: 'bg-[color:color-mix(in_oklab,rgb(251,146,60)_16%,var(--s3))]',
-    icon: 'text-orange-400',
+    icon: 'text-orange-600 dark:text-orange-400',
   },
 }
 

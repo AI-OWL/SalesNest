@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from 'lucide-react';
 import { Activity, GraduationCap, PieChart, Users } from 'lucide-react';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite, WorkspaceKpiSnapshot } from '@/features/hatch-admin/types/commandCenterTypes';
@@ -46,7 +47,7 @@ const CARDS: CardDef[] = [
     deltaAsPercent: false,
     rangeScopedTitle: false,
     headerIcon: Users,
-    headerIconShellClassName: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
+    headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.sky,
   },
   {
     label: 'Avg completion',
@@ -56,7 +57,7 @@ const CARDS: CardDef[] = [
     deltaAsPercent: true,
     rangeScopedTitle: false,
     headerIcon: PieChart,
-    headerIconShellClassName: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
+    headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.violet,
   },
   {
     label: 'Sessions',
@@ -66,7 +67,7 @@ const CARDS: CardDef[] = [
     deltaAsPercent: false,
     rangeScopedTitle: true,
     headerIcon: Activity,
-    headerIconShellClassName: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
+    headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.orange,
   },
   {
     label: 'Graduated',
@@ -76,7 +77,7 @@ const CARDS: CardDef[] = [
     deltaAsPercent: false,
     rangeScopedTitle: false,
     headerIcon: GraduationCap,
-    headerIconShellClassName: 'bg-yellow-500/10 text-yellow-200 ring-yellow-400/35',
+    headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.yellow,
   },
 ];
 

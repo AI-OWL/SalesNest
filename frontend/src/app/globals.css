@@ -1337,6 +1337,43 @@ html:not(.dark) .obsidian-cosmos .section-divider {
   }
 }
 
+.sn-login-splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  background-color: #141416;
+  color: #f2f2f7;
+}
+
+html:not(.dark) .sn-login-splash-overlay {
+  background-color: #f5f7fa;
+  color: #0f1728;
+}
+
+.sn-login-splash-track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+html:not(.dark) .sn-login-splash-track {
+  background-color: rgba(15, 23, 40, 0.08);
+}
+
 .sn-login-splash-progress {
   height: 100%;
   width: 0%;

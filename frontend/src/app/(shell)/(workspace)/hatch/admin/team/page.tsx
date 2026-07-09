@@ -9,6 +9,7 @@ import { RepProgressTable } from '@/features/hatch-admin/components/RepProgressT
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 
 export default function TeamProgressPage() {
@@ -72,7 +73,7 @@ export default function TeamProgressPage() {
               comparisonLead="program total"
               priorDisplay="—"
               headerIcon={Users}
-              headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
               motionDelayMs={0}
             />
             <WorkspaceKpiStatisticCard
@@ -83,7 +84,7 @@ export default function TeamProgressPage() {
               comparisonLead="program total"
               priorDisplay="—"
               headerIcon={Activity}
-              headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
               motionDelayMs={55}
             />
             <WorkspaceKpiStatisticCard
@@ -94,7 +95,7 @@ export default function TeamProgressPage() {
               comparisonLead="program total"
               priorDisplay="—"
               headerIcon={CheckCircle2}
-              headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
               motionDelayMs={110}
             />
             <WorkspaceKpiStatisticCard
@@ -105,7 +106,7 @@ export default function TeamProgressPage() {
               comparisonLead="program total"
               priorDisplay="—"
               headerIcon={GraduationCap}
-              headerIconShellClassName="bg-yellow-500/10 text-yellow-200 ring-yellow-400/35"
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.yellow}
               motionDelayMs={165}
             />
           </section>

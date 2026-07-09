@@ -116,12 +116,12 @@ export default function MarketingPricingPage() {
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[radial-gradient(1050px_520px_at_22%_12%,rgba(79,142,247,0.20),transparent_68%),radial-gradient(900px_520px_at_85%_18%,rgba(36,57,103,0.28),transparent_72%),linear-gradient(180deg,#101012_0%,#141416_48%,#171720_100%)] px-5 pb-20 pt-28 text-[#F2F2F7] sm:px-8 lg:px-12">
+    <div className="lp-pricing-page">
       <section className="mx-auto max-w-[1180px]">
         <div className="mb-10">
           <Link
             href="/"
-            className="font-[family-name:var(--font-display)] text-xl font-extrabold tracking-[-0.04em] text-[#F2F2F7]"
+            className="font-[family-name:var(--font-display)] text-xl font-extrabold tracking-[-0.04em] text-[color:var(--text)]"
           >
             SalesNest
           </Link>
@@ -130,19 +130,19 @@ export default function MarketingPricingPage() {
         <div className="grid gap-12 lg:grid-cols-[minmax(0,0.78fr)_minmax(560px,0.92fr)] lg:items-start">
           <div className="pt-2">
             <p className="section-eyebrow">Pricing</p>
-            <h1 className="max-w-3xl font-[family-name:var(--font-display)] text-[clamp(2.7rem,5.6vw,5.9rem)] font-extrabold leading-[0.96] tracking-[-0.065em]">
+            <h1 className="max-w-3xl font-[family-name:var(--font-display)] text-[clamp(2.7rem,5.6vw,5.9rem)] font-extrabold leading-[0.96] tracking-[-0.065em] text-[color:var(--text)]">
               Ready to train reps before real pipeline is at risk?
             </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#B8B8C3]">
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[color:var(--text-subhead)]">
               Request pricing built around your team size, integrations, onboarding motion, and coaching needs. We do
               not publish generic packages because every rollout depends on your Company DNA and revenue workflow.
             </p>
 
-            <div className="mt-10 divide-y divide-white/[0.09] border-y border-white/[0.09]">
+            <div className="lp-pricing-divider mt-10 divide-y border-y">
               {pricingNotes.map((note) => (
                 <div key={note.title} className="py-6">
-                  <h2 className="text-xl font-extrabold tracking-[-0.035em] text-[#F2F2F7]">{note.title}</h2>
-                  <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#8E8E9A]">{note.body}</p>
+                  <h2 className="text-xl font-extrabold tracking-[-0.035em] text-[color:var(--text)]">{note.title}</h2>
+                  <p className="mt-3 max-w-2xl text-base leading-relaxed text-[color:var(--text-40)]">{note.body}</p>
                 </div>
               ))}
             </div>
@@ -153,15 +153,15 @@ export default function MarketingPricingPage() {
                 { icon: Users, title: 'Train with clarity' },
                 { icon: ShieldCheck, title: 'Close more' },
               ].map(({ icon: Icon, title }) => (
-                <div key={title} className="rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4">
-                  <Icon className="size-5 text-[#6FA3FF]" aria-hidden />
-                  <p className="mt-3 text-sm font-bold text-[#F2F2F7]">{title}</p>
+                <div key={title} className="lp-pricing-highlight p-4">
+                  <Icon className="size-5 text-[color:var(--brand-soft)]" aria-hidden />
+                  <p className="mt-3 text-sm font-bold text-[color:var(--text)]">{title}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <aside className="rounded-2xl bg-[#F7F9FC] p-6 text-[#222631] shadow-[0_28px_90px_rgba(0,0,0,0.30)] sm:p-8 lg:p-10">
+          <aside className="lp-pricing-form-card p-6 sm:p-8 lg:p-10">
             <div className="mb-6">
               <h2 className="font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight tracking-[-0.03em] text-[#222631] sm:text-3xl">
                 Get Pricing
@@ -356,7 +356,7 @@ export default function MarketingPricingPage() {
 
                   <button
                     type="submit"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#4F8EF7] px-6 text-base font-semibold text-white transition-colors hover:bg-[#3D7DE0] disabled:cursor-not-allowed disabled:opacity-55 sm:min-w-[220px]"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[color:var(--brand)] px-6 text-base font-semibold text-white transition-colors hover:bg-[color:var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-55 sm:min-w-[220px]"
                     disabled={form.email.length > 0 && !validEmail}
                   >
                     Request Pricing
@@ -377,13 +377,16 @@ export default function MarketingPricingPage() {
           </aside>
         </div>
 
-        <p className="mt-10 text-sm text-[#70707B]">
+        <p className="mt-10 text-sm text-[color:var(--text-40)]">
           Already using SalesNest?{' '}
-          <Link href="/auth/login" className="font-semibold text-[#D8D8E0] hover:text-[#4F8EF7]">
+          <Link
+            href="/auth/login"
+            className="font-semibold text-[color:var(--text)] transition-colors hover:text-[color:var(--brand)]"
+          >
             Log in to manage billing.
           </Link>
         </p>
       </section>
-    </main>
+    </div>
   )
 }

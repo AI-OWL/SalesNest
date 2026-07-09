@@ -1,12 +1,16 @@
 'use client';
 
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { ChevronRight } from 'lucide-react';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
+import { cn } from '@/lib/utils';
 
 function InvitePageInner() {
   const searchParams = useSearchParams();
@@ -20,6 +24,15 @@ function InvitePageInner() {
         description="Add teammates by email — they appear on your roster after accepting."
         backHref="/team"
         backLabel="Back to team"
+        actions={
+          <Link
+            href="/team"
+            className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)] dark:border-white/[0.14] dark:hover:bg-[color:color-mix(in_oklab,var(--s4)_72%,white_28%)]"
+          >
+            View team
+            <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        }
       />
       <TeamInvitesWorkspace presetInviteEmail={presetInviteEmail} showHeader={false} />
     </div>
@@ -30,7 +43,7 @@ function InvitePageContent() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto min-h-[40vh] max-w-3xl px-7">
+        <div className={cn('mx-auto min-h-[40vh] px-7', WORKSPACE_CONTENT_MAX)}>
           <HatchInviteSkeleton />
         </div>
       }

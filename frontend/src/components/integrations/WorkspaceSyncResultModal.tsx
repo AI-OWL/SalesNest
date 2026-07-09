@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertCircle, CheckCircle2, MessageSquare } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Clock3, MessageSquare } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 import { workspaceProviderMeta } from '@/features/workspace/workspaceProviderMeta'
 import type { WorkspaceProviderId } from '@/features/workspace/api'
+import { cn } from '@/lib/utils'
 
 type WorkspaceSyncResultModalProps = {
   open: boolean
@@ -33,31 +34,64 @@ export function WorkspaceSyncResultModal({
   const ingested = result?.eventsIngested ?? 0
   const events = result?.events ?? []
 
+  const title = failed
+    ? `${label} sync failed`
+    : timedOut
+      ? `${label} sync in progress`
+      : `${label} sync complete`
+
+  const description = failed
+    ? result?.error || 'Something went wrong during sync.'
+    : timedOut
+      ? 'Sync is still running. Check back in a moment or refresh connections.'
+      : ingested === 0
+        ? 'Sync finished but no new messages were ingested. Post a new message in a channel the bot can access, then sync again.'
+        : `${ingested} item${ingested === 1 ? '' : 's'} ingested into the coaching pipeline.`
+
+  const StatusIcon = failed ? AlertCircle : timedOut ? Clock3 : CheckCircle2
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-lg overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-[color:var(--t1)]">
-            {failed ? (
-              <AlertCircle className="size-5 text-destructive" aria-hidden />
-            ) : (
-              <CheckCircle2 className="size-5 text-[color:var(--blue)]" aria-hidden />
+      <DialogContent
+        overlayClassName="bg-black/55 backdrop-blur-sm"
+        className={cn(
+          'gap-0 overflow-hidden border border-[color:var(--line2)] bg-[color:var(--s2)] p-0',
+          'shadow-[0_8px_30px_rgba(0,0,0,0.35)] sm:max-w-md',
+        )}
+      >
+        <DialogHeader className="space-y-3 px-6 pt-6 text-left">
+          <span
+            className={cn(
+              'flex size-10 items-center justify-center rounded-full',
+              failed
+                ? 'bg-[color:color-mix(in_oklab,var(--r)_14%,transparent)]'
+                : timedOut
+                  ? 'bg-[color:color-mix(in_oklab,#f59e0b_14%,transparent)]'
+                  : 'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)]',
             )}
-            {failed ? `${label} sync failed` : timedOut ? `${label} sync in progress` : `${label} sync complete`}
+            aria-hidden
+          >
+            <StatusIcon
+              className={cn(
+                'size-5',
+                failed
+                  ? 'text-[color:var(--r)]'
+                  : timedOut
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-[color:var(--blue)]',
+              )}
+            />
+          </span>
+          <DialogTitle className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+            {title}
           </DialogTitle>
-          <DialogDescription className="text-[color:var(--t2)]">
-            {failed
-              ? result?.error || 'Something went wrong during sync.'
-              : timedOut
-                ? 'Sync is still running. Check back in a moment or refresh connections.'
-                : ingested === 0
-                  ? 'Sync finished but no new messages were ingested. Post a new message in a channel the bot can access, then sync again.'
-                  : `${ingested} item${ingested === 1 ? '' : 's'} ingested into the coaching pipeline.`}
+          <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            {description}
           </DialogDescription>
         </DialogHeader>
 
         {!failed && events.length > 0 ? (
-          <div className="max-h-[min(50vh,360px)] overflow-y-auto rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
+          <div className="mx-6 mt-4 max-h-[min(50vh,360px)] overflow-y-auto rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
             <ul className="divide-y divide-[color:var(--line2)]">
               {events.map((event) => (
                 <li key={event.id} className="px-4 py-3">
@@ -83,8 +117,17 @@ export function WorkspaceSyncResultModal({
           </div>
         ) : null}
 
-        <DialogFooter>
-          <Button type="button" onClick={onClose} className="rounded-lg">
+        <DialogFooter
+          className={cn(
+            'mt-5 flex flex-row justify-end gap-2 border-t border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-4',
+            '-mx-0 mb-0 rounded-none',
+          )}
+        >
+          <Button
+            type="button"
+            onClick={onClose}
+            className="min-w-[96px] rounded-lg bg-[color:var(--blue)] text-white hover:brightness-110"
+          >
             Close
           </Button>
         </DialogFooter>

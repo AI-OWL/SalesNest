@@ -17,6 +17,7 @@ import {
   type TeamFocusArea,
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { cn } from '@/lib/utils';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 export const PANEL_SURFACE =
   'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
@@ -52,9 +53,9 @@ export type RepSkillDrawerRec = {
 };
 
 const REC_ICON_SHELLS = [
-  'bg-violet-500/10 text-violet-300 ring-violet-500/25',
-  'bg-orange-500/10 text-orange-300 ring-orange-400/30',
-  'bg-sky-500/10 text-sky-400 ring-sky-500/25',
+  WORKSPACE_KPI_ICON_SHELL.violet,
+  WORKSPACE_KPI_ICON_SHELL.orange,
+  WORKSPACE_KPI_ICON_SHELL.sky,
 ] as const;
 
 function DrawerSection({
@@ -123,7 +124,7 @@ export function TeamInsightBanner({
     >
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-400 ring-1 ring-inset ring-sky-500/25">
+          <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.sky)}>
             <Zap className="size-[18px]" strokeWidth={2} />
           </span>
           <div className="min-w-0">

@@ -171,6 +171,27 @@ export const WORKSPACE_ICON_WELL_CLASS = cn(
 );
 
 /**
+ * WorkspaceKpiStatisticCard icon wells — light: saturated icon on tinted bg;
+ * dark: soft pastels on `--s3` tiles.
+ */
+export const WORKSPACE_KPI_ICON_SHELL = {
+  sky: cn('bg-sky-500/10 ring-sky-500/25', 'text-sky-600 dark:text-sky-400'),
+  violet: cn('bg-violet-500/10 ring-violet-500/25', 'text-violet-600 dark:text-violet-300'),
+  orange: cn('bg-orange-500/10 ring-orange-400/30', 'text-orange-600 dark:text-orange-300'),
+  yellow: cn('bg-yellow-500/10 ring-yellow-400/35', 'text-amber-600 dark:text-yellow-200'),
+  emerald: cn('bg-emerald-500/10 ring-emerald-500/25', 'text-emerald-600 dark:text-emerald-400'),
+  amber: cn('bg-amber-500/10 ring-amber-500/25', 'text-amber-600 dark:text-amber-400'),
+  blue: cn(
+    'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]',
+    'text-[color:var(--blue)]',
+  ),
+  neutral: cn(
+    'bg-[color:var(--s4)] ring-[color:var(--line)] text-[color:var(--t2)]',
+    'dark:bg-white/[0.06] dark:ring-[color:var(--line2)]',
+  ),
+} as const;
+
+/**
  * Hatch owner command center — KPI tiles.
  * Light: soft paper gradient; **dark: `--s3`** slab (same as workspace metric cards).
  * Optional left accent: `border-l-2 border-l-emerald-400/50` from the caller.

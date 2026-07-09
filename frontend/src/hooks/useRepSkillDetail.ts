@@ -11,14 +11,15 @@ import {
   DEFAULT_ANALYTICS_DATE_RANGE,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 export type RepSkillDetailSession = RepSkillSessionRow;
 export type RepSkillDetailRec = RepCourseRecRow & { iconShell: string };
 
 const REC_ICON_SHELLS = [
-  'bg-violet-500/10 text-violet-300 ring-violet-500/25',
-  'bg-orange-500/10 text-orange-300 ring-orange-400/30',
-  'bg-sky-500/10 text-sky-400 ring-sky-500/25',
+  WORKSPACE_KPI_ICON_SHELL.violet,
+  WORKSPACE_KPI_ICON_SHELL.orange,
+  WORKSPACE_KPI_ICON_SHELL.sky,
 ] as const;
 
 export function useRepSkillDetail(

@@ -12,11 +12,14 @@ import {
   RECENT_PAGE_SIZE,
   ROSTER_PAGE_SIZE,
   TEAM_INVITE_ACTIVITY_TABS,
+  TEAM_INVITE_PAGE_LIST_HEIGHT_PX,
 } from '@/features/invitations/lib/inviteWorkspaceConstants';
 import { usePagedList } from '@/features/invitations/lib/usePagedList';
 import type { TeamInviteActivityState } from '@/features/invitations/types/teamInviteWorkspace';
 import { formatRoleLabel } from '@/features/team/teamMemberUtils';
 import { cn } from '@/lib/utils';
+
+const INVITE_LIST_ROW_CLASS = 'flex h-[56px] items-center gap-3 px-5';
 
 const roleLabel = formatRoleLabel;
 
@@ -53,6 +56,11 @@ export function TeamInviteActivityPanel({
 
   const activityTabs = embedded ? EMBEDDED_TEAM_INVITE_TABS : TEAM_INVITE_ACTIVITY_TABS;
   const listMaxHeight = variant === 'embedded' ? EMBEDDED_LIST_MAX_HEIGHT_PX : null;
+  const listFixedHeight = variant === 'page' ? TEAM_INVITE_PAGE_LIST_HEIGHT_PX : null;
+  const listHeightProps = {
+    listMaxHeight,
+    listFixedHeight,
+  };
 
   if (loading) {
     return (
@@ -73,8 +81,8 @@ export function TeamInviteActivityPanel({
       page={rosterPage.page}
       totalPages={rosterPage.totalPages}
       onPageChange={rosterPage.setPage}
-      listMaxHeight={listMaxHeight}
       showPaginationWhenEmpty
+      {...listHeightProps}
       empty={
         <div className="text-center">
           <p className="text-[13px] font-medium text-[color:var(--t1)]">No one on the roster yet</p>
@@ -86,7 +94,7 @@ export function TeamInviteActivityPanel({
     >
       <ul className="divide-y divide-[color:var(--line2)]">
         {rosterPage.slice.map((member) => (
-          <li key={member.id} className="flex items-center gap-3 px-5 py-3.5">
+          <li key={member.id} className={INVITE_LIST_ROW_CLASS}>
             <MemberAvatar name={member.full_name || member.email} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
@@ -111,9 +119,9 @@ export function TeamInviteActivityPanel({
       page={pendingPage.page}
       totalPages={pendingPage.totalPages}
       onPageChange={pendingPage.setPage}
-      listMaxHeight={listMaxHeight}
       emptyPlacement="top"
       showPaginationWhenEmpty
+      {...listHeightProps}
       empty={
         <p className="max-w-sm text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
           No pending invites. Everyone invited has joined, or you haven&apos;t sent any yet.
@@ -122,7 +130,7 @@ export function TeamInviteActivityPanel({
     >
       <ul className="divide-y divide-[color:var(--line2)]">
         {pendingPage.slice.map((invite) => (
-          <li key={invite.id} className="flex items-center gap-3 px-5 py-3.5">
+          <li key={invite.id} className={INVITE_LIST_ROW_CLASS}>
             <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)]">
               <Clock className="size-3.5 text-[color:var(--t3)]" aria-hidden />
             </div>
@@ -174,13 +182,13 @@ export function TeamInviteActivityPanel({
       page={recentPage.page}
       totalPages={recentPage.totalPages}
       onPageChange={recentPage.setPage}
-      listMaxHeight={listMaxHeight}
       showPaginationWhenEmpty
+      {...listHeightProps}
       empty={<p className="text-center text-[13px] text-[color:var(--t2)]">No invite history yet.</p>}
     >
       <ul className="divide-y divide-[color:var(--line2)]">
         {recentPage.slice.map((invite) => (
-          <li key={invite.id} className="flex items-center gap-3 px-5 py-3.5">
+          <li key={invite.id} className={INVITE_LIST_ROW_CLASS}>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{invite.email}</p>
               <p className="truncate text-[12px] text-[color:var(--t2)]">

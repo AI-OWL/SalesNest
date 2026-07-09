@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { useTeamConnectionsData } from '@/features/team/useTeamConnectionsData'
 import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
 import {
@@ -226,7 +227,7 @@ export function TeamConnectionsTabContent() {
           comparisonLead="on the roster"
           priorDisplay="Rep role only"
           headerIcon={UserPlus}
-          headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
         />
         <WorkspaceKpiStatisticCard
           title="Needs connection"
@@ -236,7 +237,7 @@ export function TeamConnectionsTabContent() {
           comparisonLead="missing at least one tool"
           priorDisplay="Use Remind to nudge reps"
           headerIcon={AlertCircle}
-          headerIconShellClassName="bg-amber-500/10 text-amber-400 ring-amber-500/25"
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
         />
         <WorkspaceKpiStatisticCard
           title="Fully connected"
@@ -254,7 +255,7 @@ export function TeamConnectionsTabContent() {
               : 'No tools configured yet'
           }
           headerIcon={CheckCircle2}
-          headerIconShellClassName="bg-emerald-500/10 text-emerald-400 ring-emerald-500/25"
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
         />
       </section>
 

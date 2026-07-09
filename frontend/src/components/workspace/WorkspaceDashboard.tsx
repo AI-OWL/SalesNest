@@ -83,7 +83,8 @@ export type WorkspaceDashboardProps = {
   rangeDays: number;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
-  teamAnalyticsReady?: boolean;
+  /** When true, shows the header date-range control (computed by the parent from team analytics). */
+  showDateRange?: boolean;
   enrolledProgressReps?: readonly HatchRepProgressRow[];
   belowLeaderboard?: ReactNode;
   /**
@@ -102,7 +103,7 @@ export function WorkspaceDashboard({
   rangeDays,
   cc,
   teamAnalytics,
-  teamAnalyticsReady = false,
+  showDateRange = false,
   enrolledProgressReps,
   belowLeaderboard,
   compactToLog = false,
@@ -226,7 +227,7 @@ export function WorkspaceDashboard({
           contextLine={workspaceContextLine}
           dateRange={dateRange}
           onDateRangeChange={onDateRangeChange}
-          showDateRange
+          showDateRange={showDateRange}
         />
 
         {showDataSetupPrompt ? (

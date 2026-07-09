@@ -1,6 +1,13 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuthStore } from '@/store/authStore'
+import {
+  loadTeamMembers,
+  teamMembersQueryKey,
+  teamMembersStaleMs,
+} from '@/features/team/teamMembersQuery'
 import Link from 'next/link'
 import { Layers, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -117,6 +124,18 @@ export function LibraryCoursesSection({
   onCoursesChange,
   libraryCourseView = 'catalog',
 }: LibraryCoursesSectionProps) {
+  const role = useAuthStore((s) => s.role)
+  const isAdmin = role === 'admin'
+  const queryClient = useQueryClient()
+
+  // Warm team roster cache so "Assign course" opens with reps already loaded.
+  useQuery({
+    queryKey: teamMembersQueryKey,
+    queryFn: loadTeamMembers,
+    enabled: isAdmin,
+    staleTime: teamMembersStaleMs,
+  })
+
   const [busy, setBusy] = useState(false)
   const [attachFor, setAttachFor] = useState<string | null>(null)
   const [statusScope, setStatusScope] = useState<'all' | 'draft' | 'published'>('all')
@@ -638,6 +657,7 @@ export function LibraryCoursesSection({
           onClose={() => setEnrollCourse(null)}
           onEnrolled={() => {
             window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
+            void queryClient.invalidateQueries({ queryKey: teamMembersQueryKey })
           }}
         />
       ) : null}

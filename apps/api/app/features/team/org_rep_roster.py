@@ -43,12 +43,12 @@ def invited_accepted_rep_clause(org_id: UUID):
 
 
 def org_team_roster_clause(org_id: UUID):
-    """Admins in the org plus invited/accepted sales reps (admin team portal roster)."""
+    """Admins plus sales reps in the org (team portal roster + course assignment)."""
     return and_(
         Profile.organization_id == org_id,
         or_(
             func.lower(Profile.role).in_(LEGACY_ADMIN_ROLES),
-            invited_accepted_rep_clause(org_id),
+            func.lower(Profile.role).in_(LEGACY_REP_ROLES),
         ),
     )
 

@@ -15,9 +15,10 @@ import {
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { formatAuthErrorForUser } from '@/lib/auth/formatAuthErrorForUser'
-import { useHatchAdminStore } from '@/store/hatchAdminStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
+import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate'
+import { inviteLandingHref } from '@/lib/auth/inviteAuth'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire, loadModuleSuggestions } from '@/lib/companyDnaQuery'
 import {
   prefetchAnalyticsOverview,
@@ -171,7 +172,6 @@ export function AuthPage() {
   const splashActive = useLoginSplashStore((s) => s.active)
   const { signIn, signInWithGoogle, beginCredentialLogin } = useAuthStore()
   const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(isLocalMode)
-  const { fetchEnhancedDashboard } = useHatchAdminStore()
   const queryClient = useQueryClient()
 
   const [loading, setLoading] = React.useState(false)
@@ -263,33 +263,44 @@ export function AuthPage() {
       queryClient.clear()
       showLoginSplash()
 
-      void fetchEnhancedDashboard()
-
       const loginRole = useAuthStore.getState().role
-      if (loginRole === 'admin') {
-        void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE)
-        void prefetchAnalyticsSearchableMembers(queryClient)
-      }
-      if (loginRole === 'salesrep') {
-        const uid = useAuthStore.getState().user?.id
-        if (uid) void prefetchRepHomeCourseData(queryClient, uid).catch(() => {})
-      }
-
-      void queryClient
-        .prefetchQuery({
-          queryKey: companyDnaQueryKeys.workspace,
-          queryFn: loadCompanyDnaWire,
-          staleTime: companyDnaStaleMs,
-        })
-        .then(() =>
-          queryClient.prefetchQuery({
-            queryKey: companyDnaQueryKeys.suggestions,
-            queryFn: loadModuleSuggestions,
+      // Defer heavy workspace prefetches until after navigation so login does not
+      // compete with /api/auth/me and the destination page's dashboard load.
+      window.setTimeout(() => {
+        if (loginRole === 'admin') {
+          void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE)
+          void prefetchAnalyticsSearchableMembers(queryClient)
+        }
+        if (loginRole === 'salesrep') {
+          const uid = useAuthStore.getState().user?.id
+          if (uid) void prefetchRepHomeCourseData(queryClient, uid).catch(() => {})
+        }
+        void queryClient
+          .prefetchQuery({
+            queryKey: companyDnaQueryKeys.workspace,
+            queryFn: loadCompanyDnaWire,
             staleTime: companyDnaStaleMs,
-          }),
-        )
+          })
+          .then(() =>
+            queryClient.prefetchQuery({
+              queryKey: companyDnaQueryKeys.suggestions,
+              queryFn: loadModuleSuggestions,
+              staleTime: companyDnaStaleMs,
+            }),
+          )
+      }, 1500)
 
       const st = useAuthStore.getState()
+      const inviteBlock = await resolvePendingInviteLoginBlock(redirectTo, st.profile?.organization_id ?? null, {
+        profile: st.profile,
+        user: st.user,
+      })
+      if (inviteBlock) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 700))
+        router.replace(inviteLandingHref(inviteBlock.inviteToken))
+        return
+      }
+
       const roleHome = defaultAppHomeForRole(st.role)
       const next = resolvePostAuthOnboardingHref({
         redirectFromQuery: redirectTo,

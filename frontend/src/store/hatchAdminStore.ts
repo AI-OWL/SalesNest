@@ -32,6 +32,26 @@ function isTransientAuthError(error: string | null, status?: number): boolean {
   return status === 401 || error === 'Not authenticated' || error === 'Session expired';
 }
 
+function isRetryableFetchError(error: string | null, status?: number): boolean {
+  if (status === 0 && error) {
+    return /timed out|cancelled|network|failed to fetch/i.test(error);
+  }
+  return false;
+}
+
+async function fetchEnhancedDashboardWithRetry() {
+  const maxAttempts = 3;
+  let last = await getEnhancedDashboard();
+  for (let attempt = 1; attempt < maxAttempts; attempt += 1) {
+    if (!last.error || !isRetryableFetchError(last.error, last.status)) {
+      return last;
+    }
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 800 * attempt));
+    last = await getEnhancedDashboard();
+  }
+  return last;
+}
+
 interface HatchAdminState {
   // Data
   companyDna: CompanyDna | null;
@@ -115,7 +135,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     if (get().loading) return;
     set({ loading: true, error: null });
     try {
-      const result = await getEnhancedDashboard();
+      const result = await fetchEnhancedDashboardWithRetry();
       if (result.error) {
         set({
           error: result.error,

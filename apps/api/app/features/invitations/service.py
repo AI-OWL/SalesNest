@@ -32,6 +32,8 @@ PLAN_LIMITS = {
 }
 
 INVITE_EXPIRY_DAYS = 7
+# Supabase signup / invite provisioning placeholder — not a real customer workspace.
+ONBOARDING_PLACEHOLDER_ORG_ID = UUID("a0000000-0000-0000-0000-000000000001")
 ROLE_ALIASES = {
     "rep": "salesrep",
     "salesrep": "salesrep",
@@ -177,8 +179,62 @@ def _find_org_member_by_invite_email(
     return None
 
 
+def _find_invitee_profile_by_email(db: Session, email_norm: str) -> Optional[Profile]:
+    """
+    Find the profile for an invite email even when the user has not joined the org yet.
+
+    Invited reps provisioned with a temporary password can log in before POST /accept,
+    so their profile may have organization_id=NULL while the invitation is still pending.
+    """
+    if not email_norm:
+        return None
+
+    by_profile_email = (
+        db.query(Profile)
+        .filter(func.lower(func.trim(Profile.email)) == email_norm)
+        .order_by(Profile.created_at.desc())
+        .first()
+    )
+    if by_profile_email:
+        return by_profile_email
+
+    if settings.DB_MODE != "supabase":
+        return None
+
+    try:
+        row = db.execute(
+            text(
+                """
+                SELECT p.id
+                FROM profiles p
+                INNER JOIN auth.users u ON u.id = p.id
+                WHERE LOWER(TRIM(COALESCE(u.email, ''))) = :em
+                LIMIT 1
+                """
+            ),
+            {"em": email_norm},
+        ).fetchone()
+        if row and row[0]:
+            return db.query(Profile).filter(Profile.id == row[0]).first()
+    except Exception as e:
+        logger.debug("Invitee profile lookup via auth.users failed (non-fatal): %s", e)
+    return None
+
+
 def sync_pending_invites_for_joined_members(db: Session, org_id: UUID) -> int:
-    """Mark pending email invites accepted when that address already has a profile in the org."""
+    """Mark pending email invites accepted when the invitee already has a login profile."""
+    pending_count = (
+        db.query(TeamInvitation.id)
+        .filter(
+            TeamInvitation.organization_id == org_id,
+            TeamInvitation.status == "pending",
+            TeamInvitation.invite_type == "email",
+        )
+        .count()
+    )
+    if pending_count == 0:
+        return 0
+
     pending = (
         db.query(TeamInvitation)
         .filter(
@@ -190,19 +246,72 @@ def sync_pending_invites_for_joined_members(db: Session, org_id: UUID) -> int:
     )
     updated = 0
     for inv in pending:
+        if not is_invite_pending(inv):
+            continue
         em = (inv.email or "").strip().lower()
-        member = _find_org_member_by_invite_email(db, org_id, em)
-        if member:
-            inv.status = "accepted"
-            inv.accepted_at = _now_utc()
-            inv.accepted_by_id = member.id
-            if not (member.email or "").strip():
-                member.email = inv.email
+        member = _find_invitee_profile_by_email(db, em)
+        if not member:
+            continue
+        if (
+            member.organization_id
+            and member.organization_id != org_id
+            and member.organization_id != ONBOARDING_PLACEHOLDER_ORG_ID
+        ):
+            continue
+        result = accept_invitation(
+            db,
+            inv.invite_token,
+            member.id,
+            jwt_email=em,
+            suppress_side_effects=True,
+        )
+        if result.get("success"):
             updated += 1
-            _maybe_notify_admin_invite_accepted(db, inv, member)
     if updated:
         db.flush()
     return updated
+
+
+def auto_accept_pending_email_invite_for_user(
+    db: Session,
+    profile_id: UUID,
+    jwt_email: Optional[str] = None,
+    jwt_full_name: Optional[str] = None,
+) -> bool:
+    """
+    Accept the newest pending email invite for this user on login/profile fetch.
+
+    Invited reps often sign in with the emailed temporary password instead of opening
+    the invite link, which skips POST /invitations/accept/{token}.
+    """
+    profile = db.query(Profile).filter(Profile.id == profile_id).first()
+    if not profile:
+        return False
+
+    email = (jwt_email or profile.email or "").strip().lower()
+    invitation = find_pending_invite_for_email(db, email)
+    if not invitation:
+        return False
+
+    if profile.organization_id == invitation.organization_id and invitation.status == "accepted":
+        return False
+
+    if (
+        profile.organization_id
+        and profile.organization_id != invitation.organization_id
+        and profile.organization_id != ONBOARDING_PLACEHOLDER_ORG_ID
+    ):
+        return False
+
+    result = accept_invitation(
+        db,
+        invitation.invite_token,
+        profile_id,
+        jwt_email=jwt_email or email or None,
+        jwt_full_name=jwt_full_name,
+        suppress_side_effects=True,
+    )
+    return bool(result.get("success"))
 
 
 def create_email_invitation(
@@ -419,6 +528,8 @@ def accept_invitation(
     acceptor_profile_id: UUID,
     jwt_email: Optional[str] = None,
     jwt_full_name: Optional[str] = None,
+    *,
+    suppress_side_effects: bool = False,
 ) -> dict:
     """Accept an invitation and assign user to organization.
 
@@ -471,7 +582,8 @@ def accept_invitation(
                     if not (profile.email or "").strip():
                         profile.email = invitation.email
                     db.flush()
-                    _maybe_notify_admin_invite_accepted(db, invitation, profile)
+                    if not suppress_side_effects:
+                        _maybe_notify_admin_invite_accepted(db, invitation, profile)
                     return {
                         "success": True,
                         "profile_id": profile.id,
@@ -486,7 +598,8 @@ def accept_invitation(
                 invitation.accepted_at = _now_utc()
                 invitation.accepted_by_id = acceptor_profile_id
                 db.flush()
-                _maybe_notify_admin_invite_accepted(db, invitation, profile)
+                if not suppress_side_effects:
+                    _maybe_notify_admin_invite_accepted(db, invitation, profile)
             elif invitation.status == "accepted":
                 pass
             else:
@@ -530,20 +643,21 @@ def accept_invitation(
 
         db.flush()
 
-        _maybe_notify_admin_invite_accepted(db, invitation, profile)
+        if not suppress_side_effects:
+            _maybe_notify_admin_invite_accepted(db, invitation, profile)
 
-        try:
-            from app.services.email_service import send_welcome_email
+            try:
+                from app.services.email_service import send_welcome_email
 
-            org = db.query(Organization).filter(Organization.id == org_id).first()
-            send_welcome_email(
-                to_email=profile.email or "",
-                rep_name=profile.full_name or "",
-                org_name=org.name if org else "Unknown",
-                role=role,
-            )
-        except Exception as e:
-            logger.debug("Welcome email failed (non-fatal): %s", e)
+                org = db.query(Organization).filter(Organization.id == org_id).first()
+                send_welcome_email(
+                    to_email=profile.email or "",
+                    rep_name=profile.full_name or "",
+                    org_name=org.name if org else "Unknown",
+                    role=role,
+                )
+            except Exception as e:
+                logger.debug("Welcome email failed (non-fatal): %s", e)
 
         return {
             "success": True,

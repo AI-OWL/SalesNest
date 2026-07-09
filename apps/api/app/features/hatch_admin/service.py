@@ -372,7 +372,9 @@ class HatchAdminService:
                 setup_completed=config.setup_completed if config else False,
             )
 
-    def get_enhanced_dashboard(self, organization_id: UUID) -> EnhancedDashboardResponse:
+    def get_enhanced_dashboard(
+        self, organization_id: UUID, viewer_user_id: Optional[UUID] = None
+    ) -> EnhancedDashboardResponse:
         """Get dashboard data with team stats and course summary."""
         checklist = self.get_checklist(organization_id)
 
@@ -500,13 +502,22 @@ class HatchAdminService:
                     dna_overall_pct = 0
                 dna_industry = (dna.industry or "").strip() or None
 
-            # Keep admin dashboard DNA % aligned with onboarding display (never lower than setup).
-            admin_profile = (
-                db.query(Profile)
-                .filter(Profile.organization_id == organization_id)
-                .order_by(Profile.updated_at.desc())
-                .first()
-            )
+            # Keep admin dashboard DNA % aligned with onboarding display (signed-in admin).
+            admin_profile = None
+            if viewer_user_id is not None:
+                admin_profile = db.query(Profile).filter(Profile.id == viewer_user_id).first()
+            if admin_profile is None or admin_profile.organization_id != organization_id:
+                from app.features.auth.role_model import LEGACY_ADMIN_ROLES
+
+                admin_profile = (
+                    db.query(Profile)
+                    .filter(
+                        Profile.organization_id == organization_id,
+                        func.lower(Profile.role).in_(LEGACY_ADMIN_ROLES),
+                    )
+                    .order_by(Profile.updated_at.desc())
+                    .first()
+                )
             if admin_profile and isinstance(admin_profile.onboarding_data, dict):
                 od = admin_profile.onboarding_data
                 for key in ("display_dna_pct",):
@@ -830,6 +841,15 @@ class HatchAdminService:
         now = datetime.now(timezone.utc)
 
         with get_db_session() as db:
+            from app.features.invitations.service import (
+                auto_accept_pending_email_invite_for_user,
+                sync_pending_invites_for_joined_members,
+            )
+            from app.features.settings.profile_email import resolve_profile_email
+
+            sync_pending_invites_for_joined_members(db, organization_id)
+            db.flush()
+
             course = (
                 db.query(HatchCourse)
                 .filter(
@@ -856,6 +876,23 @@ class HatchAdminService:
                     .filter(Profile.id == pid, Profile.organization_id == organization_id)
                     .first()
                 )
+                if not profile:
+                    candidate = db.query(Profile).filter(Profile.id == pid).first()
+                    if candidate:
+                        invite_email = resolve_profile_email(db, candidate)
+                        if auto_accept_pending_email_invite_for_user(
+                            db,
+                            candidate.id,
+                            jwt_email=invite_email or None,
+                        ):
+                            profile = (
+                                db.query(Profile)
+                                .filter(
+                                    Profile.id == pid,
+                                    Profile.organization_id == organization_id,
+                                )
+                                .first()
+                            )
                 if not profile:
                     results.append(
                         {

@@ -449,7 +449,7 @@ async def get_enhanced_dashboard(
 ):
     """Get enhanced dashboard data with team stats and course summary."""
     service = HatchAdminService()
-    return await run_in_threadpool(service.get_enhanced_dashboard, auth.org_id)
+    return await run_in_threadpool(service.get_enhanced_dashboard, auth.org_id, auth.user_id)
 
 
 # --- Course Preview ---

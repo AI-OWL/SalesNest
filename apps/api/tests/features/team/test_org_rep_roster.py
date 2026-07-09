@@ -33,3 +33,11 @@ def test_org_team_roster_includes_legacy_admin_roles():
     compiled = str(clause.compile(compile_kwargs={"literal_binds": True})).lower()
     for role in ("owner", "manager", "superadmin", "admin"):
         assert role in compiled
+
+
+def test_org_team_roster_includes_org_salesreps():
+    org_id = uuid4()
+    clause = org_team_roster_clause(org_id)
+    compiled = str(clause.compile(compile_kwargs={"literal_binds": True})).lower()
+    assert "salesrep" in compiled
+    assert "rep" in compiled

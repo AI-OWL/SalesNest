@@ -279,7 +279,9 @@ export async function getDashboard() {
 }
 
 export async function getEnhancedDashboard() {
-  return api.get<EnhancedDashboardData>('/api/hatch/admin/dashboard/enhanced');
+  return api.get<EnhancedDashboardData>('/api/hatch/admin/dashboard/enhanced', {
+    timeoutMs: 60_000,
+  });
 }
 
 export async function getCoursePreview() {

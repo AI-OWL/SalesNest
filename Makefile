@@ -6,7 +6,7 @@
 #
 # Or: npm run dev (same as make dev)
 
-.PHONY: setup dev dev-backend dev-frontend install test lint
+.PHONY: setup dev dev-backend dev-frontend install test lint fix prepush verify
 
 setup: install
 	@echo "✓ Setup complete. Run: make dev"
@@ -33,3 +33,15 @@ test:
 lint:
 	$(MAKE) -C apps/api lint
 	cd frontend && npm run lint
+
+# Auto-fix lint/format before commit or push
+fix:
+	@./scripts/fix.sh
+
+# Fix + verify — run before git push
+prepush:
+	@./scripts/fix.sh --verify
+
+# Local CI parity: lint, build, backend format check + tests
+verify:
+	@./scripts/verify.sh

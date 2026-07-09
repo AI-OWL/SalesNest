@@ -5,6 +5,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 /** Placeholder from the registry snippet (optional playground). */
 export function StatisticsCardCounterExample() {
@@ -120,7 +121,7 @@ export function WorkspaceKpiStatisticCard({
   className,
   motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
-  headerIconShellClassName = 'bg-white/[0.06] text-[color:var(--t2)] ring-[color:var(--line2)]',
+  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
 }: WorkspaceKpiStatisticCardProps) {
   return (
     <article

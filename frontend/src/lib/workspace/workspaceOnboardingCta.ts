@@ -163,7 +163,6 @@ export function resolveWorkspaceOnboardingPhase(
   signals: WorkspaceOnboardingSignals,
 ): WorkspaceOnboardingPhase {
   const roster = signals.rosterMemberCount ?? 0;
-  const pending = signals.pendingInviteCount ?? 0;
   const enrolled = signals.totalEnrolled ?? 0;
   const modules = signals.moduleCount ?? 0;
   const hasLearnerData =
@@ -171,8 +170,8 @@ export function resolveWorkspaceOnboardingPhase(
 
   if (hasLearnerData) return 'active';
 
-  const hasTeam = roster > 0 || pending > 0;
-  if (!hasTeam) return 'invite_team';
+  // Pending email invites ≠ joined teammates — wait for accept before assign/create flows.
+  if (roster === 0) return 'invite_team';
   if (modules === 0) return 'create_course';
   return 'assign_course';
 }
@@ -180,9 +179,7 @@ export function resolveWorkspaceOnboardingPhase(
 export function hasWorkspaceTeam(
   signals: Pick<WorkspaceOnboardingSignals, 'rosterMemberCount' | 'pendingInviteCount'>,
 ): boolean {
-  const roster = signals.rosterMemberCount ?? 0;
-  const pending = signals.pendingInviteCount ?? 0;
-  return roster > 0 || pending > 0;
+  return (signals.rosterMemberCount ?? 0) > 0;
 }
 
 /** Rep-progress / module empty panels: invite team vs assign course (ignores enrolled analytics). */
@@ -197,12 +194,23 @@ export function onboardingAssignCtaPhase(phase: WorkspaceOnboardingPhase): Works
   return phase === 'create_course' ? 'assign_course' : phase;
 }
 
-export function workspaceEmptyStateCopy(phase: WorkspaceOnboardingPhase): {
+export function workspaceEmptyStateCopy(
+  phase: WorkspaceOnboardingPhase,
+  options?: { pendingInviteCount?: number },
+): {
   title: string;
   description: string;
 } {
+  const pending = options?.pendingInviteCount ?? 0;
+
   switch (phase) {
     case 'invite_team':
+      if (pending > 0) {
+        return {
+          title: 'Waiting for teammates to join',
+          description: `You have ${pending} pending invite${pending !== 1 ? 's' : ''}. Reps will appear on Team once they accept — then assign a course to start practice.`,
+        };
+      }
       return {
         title: 'No teammates yet',
         description:

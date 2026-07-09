@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.config import settings
 from app.database import get_db_session
 from app.features.hatch_learning.data import HatchLearningData
-from app.models.hatch_call_attempts import HatchCallAttempt
+from app.features.team.org_rep_roster import list_invited_accepted_rep_ids
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_progress import HatchModuleProgress
@@ -219,6 +219,12 @@ def build_hatch_leaderboard(
         if not enrollments:
             return ([], int(total_modules))
 
+        roster_ids = list_invited_accepted_rep_ids(db, org_id)
+        enrollments = [e for e in enrollments if e.user_id in roster_ids]
+
+        if not enrollments:
+            return ([], int(total_modules))
+
         e_ids = [e.id for e in enrollments]
         all_progress = (
             db.query(HatchModuleProgress)
@@ -304,6 +310,8 @@ def assert_peer_in_cohort(viewer_id: str, target_user_id: str) -> Optional[str]:
         )
         if not target_enr:
             return "Target is not in your Hatch cohort"
+        if target_enr.user_id not in list_invited_accepted_rep_ids(db, v_enr.organization_id):
+            return "Target is not on your team roster"
     return None
 
 

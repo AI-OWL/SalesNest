@@ -117,6 +117,16 @@ export async function getAchievements(): Promise<AchievementItem[]> {
   return result.data;
 }
 
+export async function getTeamLeaderboard(limit: number = 50): Promise<LeaderboardEntry[]> {
+  const result = await authFetch<LeaderboardEntry[]>(
+    `/api/gamification/leaderboard/team?limit=${limit}`,
+  );
+  if (result.error || !result.data) {
+    throw new Error(result.error || 'Failed to fetch team leaderboard');
+  }
+  return result.data;
+}
+
 /**
  * Get leaderboard
  */
@@ -170,6 +180,7 @@ export const gamificationApi = {
   xpTimeseries: getXpTimeseries,
   achievements: getAchievements,
   leaderboard: getLeaderboard,
+  teamLeaderboard: getTeamLeaderboard,
   activity: getUserActivity,
   getUserProfile,
   getUserAchievements,

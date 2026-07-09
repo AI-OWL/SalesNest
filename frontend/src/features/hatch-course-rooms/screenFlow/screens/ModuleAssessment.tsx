@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, Mic } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { authFetch } from "@/lib/api/authFetch";
+import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
 import { useVoiceSessionStore } from "@/store/voiceSessionStore";
 import type { ModuleAssessmentScreen } from "../screenFlowTypes";
@@ -77,12 +78,15 @@ function ModuleAssessmentInner({
     onComplete();
   }, [preview, assessmentDone, sessionIdFromUrl, onComplete]);
 
-  const moduleId = useMemo(() => {
-    const fromProp = moduleIdProp?.trim();
-    if (fromProp) return fromProp;
-    const m = pathname.match(/\/hatch\/learn\/modules\/([^/]+)/);
-    return m?.[1] ?? "";
-  }, [pathname, moduleIdProp]);
+  const moduleId = useMemo(
+    () =>
+      resolveHatchModuleId({
+        moduleIdProp,
+        pathname,
+        searchParams,
+      }),
+    [moduleIdProp, pathname, searchParams],
+  );
 
   const p = screen.payload;
   const scenarioTitle = p.scenarioTitle?.trim() || "Voice assessment";

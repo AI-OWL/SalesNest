@@ -55,8 +55,16 @@ function RequiredPasswordChangeContent() {
   const searchParams = useSearchParams();
   const redirectTo = safeRedirectPath(searchParams.get('redirect'));
 
-  const { user, profile, role, initialize, initialized, fetchProfile, completeRequiredPasswordChange } =
-    useAuthStore();
+  const {
+    user,
+    profile,
+    role,
+    initialize,
+    initialized,
+    fetchProfile,
+    completeRequiredPasswordChange,
+    signOut,
+  } = useAuthStore();
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
   const [password, setPassword] = useState('');
@@ -174,7 +182,13 @@ function RequiredPasswordChangeContent() {
         defaultHomeForRole: roleHome,
         role: st.role,
       });
-      router.replace(next);
+      const loginParams = new URLSearchParams();
+      loginParams.set(
+        'message',
+        'Password updated successfully. Sign in with your new password.',
+      );
+      loginParams.set('redirect', next);
+      await signOut(`/auth/login?${loginParams.toString()}`);
     } finally {
       setLoading(false);
     }

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.features.auth.role_model import is_admin_role
 from app.features.invitations.service import normalize_invite_role
+from app.features.team.org_rep_roster import invited_accepted_rep_clause
 from app.models import Profile, WorkspaceConnection, WorkspaceUserConnection
 
 from .user_data import CRM_PROVIDERS
@@ -55,7 +56,7 @@ def build_team_connection_status(db: Session, organization_id: UUID) -> dict:
 
     profiles = (
         db.query(Profile)
-        .filter(Profile.organization_id == organization_id)
+        .filter(invited_accepted_rep_clause(organization_id))
         .order_by(Profile.created_at.asc())
         .all()
     )

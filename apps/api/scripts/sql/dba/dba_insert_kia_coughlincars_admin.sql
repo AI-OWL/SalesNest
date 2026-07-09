@@ -15,9 +15,7 @@
 -- Run in Supabase Dashboard → SQL Editor (or psql as postgres).
 -- Requires: extension pgcrypto.
 --
--- Login credentials (change password after first sign-in):
---   Email:    calebbrown@coughlincars.com
---   Password: SnKia-Coughlin2026!xR7m
+-- Set v_email, v_password, and v_full_name in DECLARE before running.
 --
 -- Safe to re-run for the same email: updates password, syncs profile + draft seed.
 -- Does NOT reset organization_id if onboarding_completed is already true.
@@ -28,7 +26,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 DO $$
 DECLARE
   v_email                  text := 'calebbrown@coughlincars.com';
-  v_password               text := 'SnKia-Coughlin2026!xR7m';
+  v_password               text := '';
   v_full_name              text := 'Caleb Brown';
   v_intended_org_name      text := 'Coughlin Kia Pataskala';
   v_intended_industry      text := 'Automotive Sales';
@@ -37,13 +35,15 @@ DECLARE
   v_placeholder_org_id     uuid := 'a0000000-0000-0000-0000-000000000001'::uuid;
 
   v_user_id                uuid := gen_random_uuid();
-  v_encrypted              text := crypt(v_password, gen_salt('bf'));
+  v_encrypted              text;
   v_existing_auth_id       uuid;
   v_onboarding_seed        jsonb;
 BEGIN
   IF trim(v_email) = '' OR trim(v_password) = '' OR trim(v_full_name) = '' THEN
     RAISE EXCEPTION 'Set v_email, v_password, and v_full_name before running.';
   END IF;
+
+  v_encrypted := crypt(v_password, gen_salt('bf'));
 
   INSERT INTO public.organizations (
     id,
@@ -238,7 +238,6 @@ BEGIN
 
   RAISE NOTICE '=== Coughlin Kia admin ready ===';
   RAISE NOTICE 'Email:    %', lower(trim(v_email));
-  RAISE NOTICE 'Password: %', v_password;
   RAISE NOTICE 'User ID:  %', v_user_id;
   RAISE NOTICE 'Org:      placeholder % until /onboarding/team completes', v_placeholder_org_id;
   RAISE NOTICE 'Target workspace name (enter in onboarding): %', v_intended_org_name;

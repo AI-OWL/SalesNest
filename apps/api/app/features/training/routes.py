@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
+from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.routes import get_current_user, get_token
 from app.features.feedback.background import (
     build_report_snapshot_sync,
@@ -35,9 +36,10 @@ from app.features.feedback.repository import (
 )
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
-    build_gamification_summary,
+    leaderboard_org_id_for_auth,
     leaderboard_top_rows,
     streak_ends_at_iso,
+    summary_for_auth,
 )
 from app.features.training.frustration_persist import fetch_frustration_summary_sync
 from app.models.session_transcripts import SessionTranscript
@@ -156,14 +158,14 @@ async def list_training_sessions(
 
 @router.get("/dashboard")
 async def training_dashboard(
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
     """
     Single round-trip for home: recent sessions + gamification summary + top leaderboard rows.
     Heavy DB work runs in a thread pool; sessions list stays async on the training engine.
     """
-    uid = str(current_user.id)
+    uid = str(auth.user_id)
     engine = TrainingEngine(token=token)
 
     async def recent():
@@ -175,7 +177,7 @@ async def training_dashboard(
 
     async def summary_json():
         try:
-            s = await run_in_threadpool(build_gamification_summary, uid)
+            s = await run_in_threadpool(summary_for_auth, auth)
             return s.model_dump(mode="json")
         except Exception:
             logger.exception("training_dashboard: gamification summary failed for user %s", uid)
@@ -198,7 +200,8 @@ async def training_dashboard(
 
     async def top_board():
         try:
-            return await run_in_threadpool(leaderboard_top_rows, 3)
+            board_org_id = leaderboard_org_id_for_auth(auth)
+            return await run_in_threadpool(leaderboard_top_rows, 3, board_org_id)
         except Exception:
             logger.exception("training_dashboard: leaderboard failed for user %s", uid)
             return []
@@ -507,7 +510,11 @@ async def voice_training_websocket(
 @router.get("/sessions/{session_id}/transcript")
 async def get_session_transcript(session_id: str, user=Depends(get_current_user)):
     """Get the conversation transcript for a training session"""
-    logger.info("training.transcript.fetch_start", session_id=session_id, user_id=str(user.id))
+    logger.info(
+        "training.transcript.fetch_start session_id=%s user_id=%s",
+        session_id,
+        user.id,
+    )
 
     try:
         from uuid import UUID
@@ -567,19 +574,23 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 "created_at": (session.created_at if hasattr(session, "created_at") else None),
             }
             logger.info(
-                "training.transcript.fetch_done",
-                session_id=session_id,
-                user_id=str(user.id),
-                message_count=len(messages),
-                duration_seconds=duration_seconds,
+                "training.transcript.fetch_done session_id=%s user_id=%s message_count=%s duration_seconds=%s",
+                session_id,
+                user.id,
+                len(messages),
+                duration_seconds,
             )
             return response_data
 
     except ValueError as e:
-        logger.warning("training.transcript.invalid_uuid", session_id=session_id, error=str(e))
+        logger.warning(
+            "training.transcript.invalid_uuid session_id=%s error=%s",
+            session_id,
+            e,
+        )
         raise HTTPException(status_code=400, detail="Invalid session ID")
     except Exception as e:
-        logger.exception("training.transcript.fetch_failed", session_id=session_id)
+        logger.exception("training.transcript.fetch_failed session_id=%s", session_id)
         raise HTTPException(status_code=500, detail=str(e))
 
 

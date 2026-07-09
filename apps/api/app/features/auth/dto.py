@@ -38,6 +38,12 @@ class ConvertAnonRequest(BaseModel):
     full_name: str
 
 
+class ForgotPasswordRequest(BaseModel):
+    """Request a password reset email."""
+
+    email: EmailStr
+
+
 class UserDTO(BaseModel):
     id: str
     email: str

@@ -69,16 +69,15 @@ export function memberToSkillRep(member: TeamMember): SkillRadarRepSeries {
   };
 }
 
+import {
+  buildCourseAssignableFromMembers,
+  isCourseAssignableMember,
+} from '@/features/team/lib/courseAssignUtils';
+
+export { isCourseAssignableMember, buildCourseAssignableFromMembers };
+
 export function buildAssignableFromMembers(members: TeamMember[]): AssignedRep[] {
-  return members
-    .filter((m) => m.status !== 'inactive')
-    .map((m) => ({
-      id: m.id,
-      name: m.full_name?.trim() || m.email,
-      initials: initialsFromLabel(m.full_name || m.email),
-      completion_pct: 0,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return buildCourseAssignableFromMembers(members);
 }
 
 export function memberRoleMatches(memberRole: string, targetRole: string): boolean {

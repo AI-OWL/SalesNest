@@ -8,7 +8,8 @@
     "dev": "cross-env NEXT_TELEMETRY_DISABLED=1 next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint --max-warnings 0"
+    "lint": "next lint --max-warnings 0",
+    "lint:fix": "next lint --fix --max-warnings 0"
   },
   "dependencies": {
     "@ark-ui/react": "^5.36.2",

@@ -343,19 +343,14 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  background: var(--bt);
-  color: var(--blue-p);
-  border: 1px solid var(--bb);
-}
-
-.dark .btnSyncHealthy {
-  color: var(--blue);
-  background: var(--bt);
-  border-color: var(--bb);
+  border: none;
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
 
 .btnSyncHealthy:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background: var(--blue-h);
 }
 
 .btnSyncHealthy:disabled {
@@ -382,18 +377,28 @@
   width: 42px;
   height: 42px;
   border-radius: 0.625rem;
-  border: 1px solid hsl(var(--border));
-  background: transparent;
-  color: hsl(var(--muted-foreground));
+  border: 1px solid var(--line2);
+  background: var(--s3);
+  color: var(--t2);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+.dark .btnIcon {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: var(--s4);
+  color: var(--t1);
+}
+
 .btnIcon:hover {
-  background: hsl(var(--muted));
-  color: hsl(var(--foreground));
+  background: var(--s4);
+  color: var(--t1);
+}
+
+.dark .btnIcon:hover {
+  background: color-mix(in oklab, var(--s4) 72%, white 28%);
 }
 
 .spin {

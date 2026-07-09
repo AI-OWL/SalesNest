@@ -62,6 +62,14 @@ export function ModuleAssessmentVoiceSession({
   const sessionEndedRef = useRef(false);
   const bargeInCooldownRef = useRef(0);
   const playbackBargeInGuardUntilRef = useRef(0);
+  const isMutedRef = useRef(isMuted);
+  const isConnectedRef = useRef(isConnected);
+  const isWsReadyRef = useRef(isWsReady);
+  const isAISpeakingRef = useRef(isAISpeaking);
+  isMutedRef.current = isMuted;
+  isConnectedRef.current = isConnected;
+  isWsReadyRef.current = isWsReady;
+  isAISpeakingRef.current = isAISpeaking;
 
   useEffect(() => {
     reset();
@@ -108,19 +116,21 @@ export function ModuleAssessmentVoiceSession({
     startRecording,
     stopRecording,
     isRecording,
+    setInputEnabled,
   } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 48,
     speechStartThreshold: 0.048,
     onAudioData: (base64Audio) => {
-      if (!isMuted && isConnected && isWsReady) {
+      if (isMutedRef.current) return;
+      if (isConnectedRef.current && isWsReadyRef.current) {
         sendAudio(base64Audio);
       }
     },
     onSpeechStart: (maxAmplitude) => {
-      if (isMuted) return;
+      if (isMutedRef.current) return;
       if (Date.now() < playbackBargeInGuardUntilRef.current) return;
-      if (!isAISpeaking && !playbackBusyRef.current) return;
+      if (!isAISpeakingRef.current && !playbackBusyRef.current) return;
       if (playbackBusyRef.current && maxAmplitude < 0.082) return;
       const now = Date.now();
       if (now < bargeInCooldownRef.current) return;
@@ -132,6 +142,11 @@ export function ModuleAssessmentVoiceSession({
       console.error("Recording error:", error);
     },
   });
+
+  useEffect(() => {
+    if (!isRecording) return;
+    setInputEnabled(!isMuted);
+  }, [isMuted, isRecording, setInputEnabled]);
 
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
     try {

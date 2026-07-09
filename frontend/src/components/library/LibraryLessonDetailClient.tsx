@@ -395,7 +395,7 @@ export function LibraryLessonDetailClient({
           ) : null}
 
           <div className={cn('w-full', canManage && 'select-text')}>
-            <LibraryLessonBlockPreview lesson={lesson} lessonIndex={lessonIndex} />
+            <LibraryLessonBlockPreview lesson={lesson} lessonIndex={lessonIndex} moduleId={moduleId} />
           </div>
 
           {canManage ? (

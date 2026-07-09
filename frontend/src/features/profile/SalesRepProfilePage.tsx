@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ActivityHeatmap } from '@/components/profile/ActivityHeatmap';
 import {
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
+import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
@@ -165,28 +167,14 @@ export function SalesRepProfilePage() {
   }
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+    <HatchLearnDashboardShell>
           <div className="sn-dashboard-readable w-full space-y-8">
-            {/* ── Header (matches analytics) ───────────────────────────── */}
-            <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
-                  Level {level}
-                </p>
-                <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-                  {fullName}
-                </h1>
-                <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-                  {roleLabel}
-                  {user.email ? (
-                    <>
-                      {' '}
-                      · <span className="text-[color:var(--t3)]">{user.email}</span>
-                    </>
-                  ) : null}
-                  . XP, practice streaks, and badges from your Hatch sessions.
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
+            <RepPageHeader
+              roleLabel={`Level ${level}`}
+              pageTitle={fullName}
+              subtitle={`${roleLabel}${user.email ? ` · ${user.email}` : ''}. XP, practice streaks, and badges from your Hatch sessions.`}
+              belowSubtitle={
+                <>
                   <Link href="/training" className={NAV_LINK}>
                     <Phone className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                     Practice hub
@@ -204,37 +192,38 @@ export function SalesRepProfilePage() {
                   <Link href={SALES_REP_CONNECTED_APPS_PATH} className={NAV_LINK_GHOST}>
                     Connected apps
                   </Link>
-                </div>
-              </div>
-
-              <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:min-w-[220px] sm:items-end">
-                <div className="text-left sm:text-right">
-                  <p className="text-[clamp(2.25rem,4.5vw,3rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-                    {level}
-                  </p>
-                  <p className="mt-1 text-[11px] font-medium text-[color:var(--t2)]">current level</p>
-                  {g ? (
-                    <p className="mt-1 text-[12px] font-semibold text-[color:var(--blue)]">
-                      {xpPct}% to level {level + 1}
+                </>
+              }
+              actions={
+                <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:min-w-[220px] sm:items-end">
+                  <div className="text-left sm:text-right">
+                    <p className="text-[clamp(2.25rem,4.5vw,3rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
+                      {level}
                     </p>
+                    <p className="mt-1 text-[11px] font-medium text-[color:var(--t2)]">current level</p>
+                    {g ? (
+                      <p className="mt-1 text-[12px] font-semibold text-[color:var(--blue)]">
+                        {xpPct}% to level {level + 1}
+                      </p>
+                    ) : null}
+                  </div>
+                  {g ? (
+                    <div className="w-full sm:max-w-[280px]">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
+                        <div
+                          className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700"
+                          style={{ width: `${xpPct}%` }}
+                        />
+                      </div>
+                      <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-[color:var(--t3)]">
+                        <span>{g.xp_in_level.toLocaleString()} XP</span>
+                        <span>{g.xp_to_next.toLocaleString()} to go</span>
+                      </div>
+                    </div>
                   ) : null}
                 </div>
-                {g ? (
-                  <div className="w-full sm:max-w-[280px]">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
-                      <div
-                        className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700"
-                        style={{ width: `${xpPct}%` }}
-                      />
-                    </div>
-                    <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-[color:var(--t3)]">
-                      <span>{g.xp_in_level.toLocaleString()} XP</span>
-                      <span>{g.xp_to_next.toLocaleString()} to go</span>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </header>
+              }
+            />
 
             {/* ── Identity + streak (analytics coach panel pattern) ───── */}
             <section className={cn(SURFACE, 'border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6')}>
@@ -289,7 +278,7 @@ export function SalesRepProfilePage() {
                     change: g ? `Level ${level}` : 'Start practicing',
                     deltaClass: 'text-[color:var(--blue)]',
                     Icon: Zap,
-                    iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+                    iconShell: REP_KPI_ICON_SHELL.sky,
                     href: '/training',
                     cta: 'Practice hub',
                   },
@@ -299,7 +288,7 @@ export function SalesRepProfilePage() {
                     change: streakDays > 0 ? `${streakDays}d streak` : 'Build consistency',
                     deltaClass: streakDays > 0 ? 'text-orange-300/90' : 'text-[color:var(--t2)]',
                     Icon: Activity,
-                    iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+                    iconShell: REP_KPI_ICON_SHELL.violet,
                     href: '/hatch/learn/history',
                     cta: 'History',
                   },
@@ -309,7 +298,7 @@ export function SalesRepProfilePage() {
                     change: g?.best_score ? `Best ${g.best_score}` : 'Scored practice',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Target,
-                    iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
+                    iconShell: REP_KPI_ICON_SHELL.neutral,
                     href: '/hatch/learn/analytics',
                     cta: 'Analytics',
                   },
@@ -322,7 +311,7 @@ export function SalesRepProfilePage() {
                         : 'Earn your first',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Award,
-                    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+                    iconShell: REP_KPI_ICON_SHELL.orange,
                     href: '#achievements',
                     cta: 'View badges',
                   },
@@ -469,8 +458,8 @@ export function SalesRepProfilePage() {
                                 className={cn(
                                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
                                   achievement.unlocked
-                                    ? 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20'
-                                    : 'bg-white/[0.06] text-[color:var(--t3)] ring-1 ring-inset ring-[color:var(--line2)]',
+                                    ? REP_KPI_ICON_SHELL.sky
+                                    : REP_KPI_ICON_SHELL.neutral,
                                 )}
                               >
                                 {achievement.unlocked ? (

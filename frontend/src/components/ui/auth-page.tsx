@@ -1,6 +1,5 @@
 'use client'
 
-import '@/styles/obsidian-cosmos.css'
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -34,6 +33,7 @@ import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
+import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries'
 
@@ -145,9 +145,9 @@ function AuthAlert({ variant, children }: { variant: 'warn' | 'ok' | 'error'; ch
       role={variant === 'ok' ? 'status' : undefined}
       className={cn(
         'rounded-md border px-2.5 py-1.5 text-[11px] leading-snug',
-        variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-50',
-        variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-50',
-        variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-50',
+        variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-100',
+        variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-900 dark:text-teal-100',
+        variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-800 dark:text-red-100',
       )}
     >
       {children}
@@ -243,7 +243,7 @@ export function AuthPage() {
       setAuthOriginMismatch(
         `This deployment was built for “${configured}”, but you are on “${live}”. ` +
           `OAuth often ends on the wrong domain (bad_oauth_state). Fix: set GitHub variable FRONTEND_PUBLIC_URL to your real URL (e.g. ${live}), redeploy the frontend, ` +
-          `and in Supabase → Authentication → URL Configuration set Site URL to ${live} and add Redirect URL ${live}/**.`,
+          `and in Authentication → URL Configuration set Site URL to ${live} and add Redirect URL ${live}/**.`,
       )
     }
   }, [])
@@ -406,11 +406,10 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant={inviteSwitch ? 'gradient' : 'outline'}
+                    variant={inviteSwitch ? 'gradient' : 'ghost'}
                     className={cn(
                       'h-10 w-full text-sm font-semibold shadow-none',
-                      !inviteSwitch &&
-                        'border border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)] hover:shadow-none',
+                      !inviteSwitch && 'sn-auth-oauth-btn hover:shadow-none',
                     )}
                     onClick={handleGoogle}
                     disabled={googleLoading || loading || !loginSurfaceReady}
@@ -427,8 +426,8 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant="outline"
-                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
+                    variant="ghost"
+                    className="sn-auth-oauth-btn h-10 w-full text-sm hover:shadow-none"
                     disabled
                   >
                     <Apple className="me-2 size-4 opacity-60" aria-hidden />
@@ -437,8 +436,8 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant="outline"
-                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
+                    variant="ghost"
+                    className="sn-auth-oauth-btn h-10 w-full text-sm hover:shadow-none"
                     disabled
                   >
                     <Github className="me-2 size-4 opacity-60" aria-hidden />
@@ -510,23 +509,7 @@ export function AuthPage() {
                 </Button>
               </form>
 
-              <p className="text-center text-[10px] leading-snug text-[color:var(--text-40)]">
-                By continuing you agree to our{' '}
-                <a
-                  href="mailto:info@salesnest.org?subject=Terms%20of%20Service"
-                  className="text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)]"
-                >
-                  Terms
-                </a>{' '}
-                and{' '}
-                <a
-                  href="mailto:info@salesnest.org?subject=Privacy%20Policy"
-                  className="text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)]"
-                >
-                  Privacy Policy
-                </a>
-                .
-              </p>
+              <AuthLegalLinks />
             </div>
           </div>
         </div>

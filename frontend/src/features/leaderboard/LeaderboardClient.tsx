@@ -549,8 +549,10 @@ export function LeaderboardClient({
   const { user, getToken, role } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
 
-  /** Owners/admins see only their org's sales reps (team-scoped); reps keep the global board. */
+  /** Admin-only coach tooling on the team board. */
   const isOwnerLeaderboard = role === 'admin'
+  /** Org-scoped board: invited/accepted reps in the viewer's workspace (not global). */
+  const useTeamLeaderboard = role === 'admin' || role === 'salesrep'
 
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -570,7 +572,7 @@ export function LeaderboardClient({
       try {
         const token = await getToken()
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-        const path = isOwnerLeaderboard
+        const path = useTeamLeaderboard
           ? '/api/gamification/leaderboard/team'
           : '/api/gamification/leaderboard'
         const res = await fetch(`${apiUrl}${path}`, {
@@ -598,7 +600,7 @@ export function LeaderboardClient({
       }
     }
     fetchLeaderboard()
-  }, [user, getToken, timeFilter, isOwnerLeaderboard])
+  }, [user, getToken, timeFilter, useTeamLeaderboard])
 
   const currentUserId = user?.id ?? ''
   const myEntry = useMemo(

@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from app.database import get_db_session
+from app.features.auth.context import AuthContext
 from app.features.gamification.data import GamificationData
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.engine import GamificationEngine
@@ -76,10 +77,43 @@ def build_gamification_summary(user_id: str) -> GamificationSummary:
     return summary
 
 
-def leaderboard_top_rows(limit: int = 3) -> List[dict]:
-    """Minimal leaderboard rows for dashboard (sync)."""
+def rank_for_org_context(user_id: str, organization_id: str | None) -> Optional[int]:
+    """Team rank for invited roster reps in an org; global XP rank as fallback."""
     data = GamificationData()
-    raw = data.list_leaderboard(limit=limit)
+    global_rank = data.get_user_rank_by_xp(str(user_id))
+    if not organization_id:
+        return global_rank
+    team_rank = data.get_user_team_rank_by_xp(str(user_id), str(organization_id))
+    if team_rank is not None:
+        return team_rank
+    return global_rank
+
+
+def summary_for_auth(auth: AuthContext) -> GamificationSummary:
+    """Gamification summary with team rank for org sales reps; global rank otherwise."""
+    summary = build_gamification_summary(str(auth.user_id))
+    if auth.org_id and auth.role == "salesrep":
+        return summary.model_copy(
+            update={"rank": rank_for_org_context(str(auth.user_id), str(auth.org_id))}
+        )
+    return summary
+
+
+def leaderboard_org_id_for_auth(auth: AuthContext) -> str | None:
+    """Org-scoped leaderboard only for sales reps; admins get the global board."""
+    if auth.org_id and auth.role == "salesrep":
+        return str(auth.org_id)
+    return None
+
+
+def leaderboard_top_rows(limit: int = 3, organization_id: str | None = None) -> List[dict]:
+    """Minimal leaderboard rows for dashboard (sync). Org-scoped when organization_id is set."""
+    data = GamificationData()
+    raw = (
+        data.list_team_leaderboard(organization_id, limit=limit)
+        if organization_id
+        else data.list_leaderboard(limit=limit)
+    )
     out: List[dict] = []
     for i, r in enumerate(raw, start=1):
         out.append(

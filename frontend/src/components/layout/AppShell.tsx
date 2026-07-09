@@ -27,7 +27,7 @@ import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { getLeaderboard } from '@/features/gamification/api';
+import { getLeaderboard, getTeamLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { AppTourProvider } from '@/features/app-tour';
 import { prefetchLibraryNav, prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav';
@@ -100,8 +100,11 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     }
     const lbLimit = 3;
     void queryClient.prefetchQuery({
-      queryKey: ['gamification-leaderboard', uid, lbLimit],
-      queryFn: () => getLeaderboard(lbLimit),
+      queryKey: ['gamification-leaderboard', uid, lbLimit, role],
+      queryFn: () =>
+        role === 'admin' || role === 'salesrep'
+          ? getTeamLeaderboard(lbLimit)
+          : getLeaderboard(lbLimit),
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
     if (role === 'admin') {

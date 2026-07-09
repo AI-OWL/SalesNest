@@ -12,7 +12,12 @@
     "install:all": "make install",
     "install:backend": "make -C apps/api install",
     "lint:frontend": "cd frontend && npm run lint",
-    "test:api": "make -C apps/api test"
+    "lint:backend": "make -C apps/api lint",
+    "test:api": "make -C apps/api test",
+    "fix": "./scripts/fix.sh",
+    "prepush": "./scripts/fix.sh --verify",
+    "verify": "./scripts/verify.sh",
+    "verify:full": "./scripts/verify.sh --full"
   },
   "dependencies": {
     "pdfjs-dist": "4.10.38"

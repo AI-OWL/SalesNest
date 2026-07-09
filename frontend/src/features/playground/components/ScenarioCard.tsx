@@ -3,27 +3,52 @@
 import { useState } from 'react';
 import { Clock, Loader2, Zap, Shield, Users, Brain } from 'lucide-react';
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
+import {
+  TRAINING_SCENARIO_CARD_CLASS,
+  TRAINING_SCENARIO_CARD_HOVER_CLASS,
+  TRAINING_DISC_CHIP_CLASS,
+} from '@/features/training/trainingHubUi';
 import { cn } from '@/lib/utils';
 import type { PlaygroundScenario } from '../api';
 
 interface ScenarioCardProps {
   scenario: PlaygroundScenario;
   onSelect: (scenario: PlaygroundScenario) => Promise<void>;
+  variant?: 'default' | 'soft';
 }
 
-const DISC_CONFIG: Record<string, { label: string; color: string; Icon: typeof Zap }> = {
-  D: { label: 'Dominant', color: 'text-destructive bg-destructive/10 border-destructive/20', Icon: Zap },
-  I: { label: 'Influential', color: 'text-warning bg-warning/10 border-warning/20', Icon: Users },
-  S: { label: 'Steady', color: 'text-success bg-success/10 border-success/20', Icon: Shield },
-  C: { label: 'Conscientious', color: 'text-accent bg-accent/10 border-accent/20', Icon: Brain },
+const DISC_CONFIG: Record<
+  string,
+  { label: string; chipClass: string; Icon: typeof Zap }
+> = {
+  D: {
+    label: 'Dominant',
+    chipClass: TRAINING_DISC_CHIP_CLASS.D,
+    Icon: Zap,
+  },
+  I: {
+    label: 'Influential',
+    chipClass: TRAINING_DISC_CHIP_CLASS.I,
+    Icon: Users,
+  },
+  S: {
+    label: 'Steady',
+    chipClass: TRAINING_DISC_CHIP_CLASS.S,
+    Icon: Shield,
+  },
+  C: {
+    label: 'Conscientious',
+    chipClass: TRAINING_DISC_CHIP_CLASS.C,
+    Icon: Brain,
+  },
 };
 
-export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
+export function ScenarioCard({ scenario, onSelect, variant = 'default' }: ScenarioCardProps) {
   const [loading, setLoading] = useState(false);
+  const isSoft = variant === 'soft';
 
-  const discKey = scenario.persona_disc_type;
-  const disc =
-    discKey && DISC_CONFIG[discKey] ? DISC_CONFIG[discKey] : null;
+  const discKey = scenario.persona_disc_type?.toUpperCase() ?? '';
+  const disc = discKey && DISC_CONFIG[discKey] ? DISC_CONFIG[discKey] : null;
   const DiscIcon = disc?.Icon;
 
   const durationMin =
@@ -48,59 +73,71 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
       onClick={handleClick}
       disabled={loading}
       className={cn(
-        WORKSPACE_CARD_CLASS,
-        'group relative flex w-full flex-col gap-3 p-5 text-left transition-[border-color,box-shadow,transform] duration-200',
-        'shadow-[0_8px_24px_-16px_rgba(0,0,0,0.4)] hover:border-[color:var(--bb)] hover:shadow-[0_12px_32px_-18px_rgba(0,0,0,0.5)]',
-        'dark:shadow-[0_8px_24px_-16px_rgba(0,0,0,0.55)] dark:hover:shadow-[0_14px_36px_-20px_rgba(0,0,0,0.65)]',
-        'active:translate-y-px disabled:cursor-wait disabled:opacity-70',
+        'group relative flex w-full flex-col gap-3 p-5 text-left disabled:cursor-wait disabled:opacity-70',
+        isSoft
+          ? cn(TRAINING_SCENARIO_CARD_CLASS, TRAINING_SCENARIO_CARD_HOVER_CLASS)
+          : cn(
+              WORKSPACE_CARD_CLASS,
+              'shadow-[0_8px_24px_-16px_rgba(0,0,0,0.4)] hover:border-[color:var(--bb)] hover:shadow-[0_12px_32px_-18px_rgba(0,0,0,0.5)]',
+              'dark:shadow-[0_8px_24px_-16px_rgba(0,0,0,0.55)] dark:hover:shadow-[0_14px_36px_-20px_rgba(0,0,0,0.65)]',
+              'active:translate-y-px',
+            ),
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 pr-1 text-[13px] font-semibold leading-snug tracking-[-0.015em] text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
+      <div className="flex items-start justify-between gap-3">
+        <h3
+          className={cn(
+            'min-w-0 flex-1 font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]',
+            isSoft ? 'text-[14px]' : 'text-[13px]',
+          )}
+        >
           {scenario.title}
         </h3>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          {durationMin !== null && (
-            <span className="inline-flex items-center gap-0.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)] not-italic">
-              <Clock className="h-2.5 w-2.5" aria-hidden />
-              ~{durationMin} min
-            </span>
-          )}
-        </div>
+        {durationMin !== null ? (
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums text-[color:var(--t3)]">
+            <Clock className="h-3 w-3" aria-hidden />
+            ~{durationMin}m
+          </span>
+        ) : null}
       </div>
 
-      {scenario.description && (
-        <p className="line-clamp-2 text-[11.5px] font-normal leading-relaxed text-[color:var(--t2)]">
+      {scenario.description ? (
+        <p
+          className={cn(
+            'line-clamp-2 leading-relaxed text-[color:var(--t2)]',
+            isSoft ? 'text-[13px]' : 'text-[11.5px] font-normal',
+          )}
+        >
           {scenario.description}
         </p>
-      )}
+      ) : null}
 
-      <div className="mt-auto flex items-center justify-between pt-1">
-        <div className="flex items-center gap-2">
-          {disc && DiscIcon ? (
-            <span
-              className={cn(
-                'flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold',
-                disc.color,
-              )}
-            >
-              <DiscIcon className="h-2.5 w-2.5" />
-              {disc.label}
-            </span>
-          ) : (
-            <span className="flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-bold text-[color:var(--t3)]">
-              Curated
-            </span>
-          )}
-        </div>
-        <span className="ml-2 truncate text-[11px] font-medium text-[color:var(--t3)]">{scenario.persona_name}</span>
+      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        {disc && DiscIcon ? (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold',
+              disc.chipClass,
+            )}
+          >
+            <DiscIcon className="h-3 w-3" aria-hidden />
+            {disc.label}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[10px] font-semibold text-[color:var(--t3)]">
+            Curated
+          </span>
+        )}
+        <span className="truncate text-[12px] font-medium text-[color:var(--t3)]">
+          {scenario.persona_name}
+        </span>
       </div>
 
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-[color:var(--s3)]/85 backdrop-blur-[2px]">
+      {loading ? (
+        <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-[color:var(--s2)]/90 backdrop-blur-[2px]">
           <Loader2 className="h-5 w-5 animate-spin text-[color:var(--blue)]" />
         </div>
-      )}
+      ) : null}
     </button>
   );
 }

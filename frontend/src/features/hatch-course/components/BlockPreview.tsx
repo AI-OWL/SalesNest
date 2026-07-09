@@ -8,7 +8,15 @@ const noop = () => {};
  * Read-only learner preview of a block inside the admin editor.
  * All editing happens in the form panel below (ContentBlockEditor).
  */
-export function BlockPreview({ block }: { block: Block }) {
+export function BlockPreview({
+  block,
+  moduleId,
+  preview = false,
+}: {
+  block: Block;
+  moduleId?: string;
+  preview?: boolean;
+}) {
   const isIntro = block.type === 'intro';
   const isRead = block.type === 'read' || block.type.startsWith('read_');
   return (
@@ -19,7 +27,14 @@ export function BlockPreview({ block }: { block: Block }) {
         !isIntro && !isRead && 'overflow-visible rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]',
       )}
     >
-      <ScreenContent screen={block} onStepComplete={noop} onWrong={noop} variant="admin" />
+      <ScreenContent
+        screen={block}
+        onStepComplete={noop}
+        onWrong={noop}
+        variant="admin"
+        moduleId={moduleId}
+        preview={preview}
+      />
     </div>
   );
 }

@@ -39,12 +39,17 @@ from .leaderboard_ai import (
     generate_peer_insight_llm,
     generate_rank_insight_llm,
 )
-from .user_summary import build_gamification_summary
+from .user_summary import build_gamification_summary, rank_for_org_context, summary_for_auth
 
 logger = logging.getLogger(__name__)
 
 
 router = APIRouter()
+
+
+def _summary_for_auth(auth: AuthContext) -> GamificationSummary:
+    """Build gamification summary for the authenticated user (sync)."""
+    return summary_for_auth(auth)
 
 
 @router.get("/login")
@@ -66,7 +71,7 @@ async def login_info():
 
 
 @router.post("/login", response_model=GamificationSummary)
-async def register_login(current_user=Depends(get_current_user)):
+async def register_login(auth: AuthContext = Depends(get_auth_context)):
     """
     Register a login (awards daily login XP; practice streak is from scored training only).
     Idempotent per day.
@@ -77,24 +82,24 @@ async def register_login(current_user=Depends(get_current_user)):
     """
     try:
         engine = GamificationEngine()
-        login_result = engine.register_login(str(current_user.id))
-        summary = await get_my_gamification(current_user=current_user)
-        # Include XP awarded info for frontend notifications
-        summary.xp_awarded = login_result.get("xp_awarded", 0)
+        login_result = engine.register_login(str(auth.user_id))
+        summary = _summary_for_auth(auth).model_copy(
+            update={"xp_awarded": login_result.get("xp_awarded", 0)}
+        )
         return summary
     except Exception as e:
         import traceback
 
         logger.error(
-            f"Error in register_login for user {current_user.id}: {str(e)}\n{traceback.format_exc()}"
+            f"Error in register_login for user {auth.user_id}: {str(e)}\n{traceback.format_exc()}"
         )
         raise
 
 
 @router.get("/me", response_model=GamificationSummary)
-async def get_my_gamification(current_user=Depends(get_current_user)):
+async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
     """Single source of truth with streak week + ends_at (matches training dashboard)."""
-    return build_gamification_summary(str(current_user.id))
+    return _summary_for_auth(auth)
 
 
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])
@@ -216,15 +221,9 @@ async def get_team_leaderboard(
     auth: AuthContext = Depends(get_auth_context),
 ):
     """
-    Team-scoped standings for sales reps in the viewer's organization (invite / team join markers).
-    Only owner, admin, or manager roles may access; roster is filtered to auth.org_id (never cross-org).
-    Owners/admins/managers are not listed on the board — only matching sales reps.
+    Team-scoped standings for invited/accepted sales reps in the viewer's organization.
+    Admins and sales reps may access; roster is always filtered to auth.org_id.
     """
-    if not auth.is_admin:
-        raise HTTPException(
-            status_code=403,
-            detail="Team leaderboard is only available for organization admins and managers",
-        )
     if not auth.org_id:
         return []
 
@@ -255,12 +254,28 @@ async def get_team_leaderboard(
 @router.get("/user/{user_id}", response_model=GamificationSummary)
 async def get_user_profile(
     user_id: str,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
 ):
     """
-    Get another user's gamification profile.
-    Returns their XP, level, streak, achievements, and training stats.
+    Get another user's gamification profile within the viewer's org team roster.
     """
+    from uuid import UUID
+
+    try:
+        target_uuid = UUID(str(user_id).strip())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid user id") from exc
+
+    with get_db_session() as db:
+        from app.features.team.org_rep_roster import assert_can_view_team_member
+
+        assert_can_view_team_member(
+            db,
+            viewer_id=auth.user_id,
+            target_id=target_uuid,
+            org_id=auth.org_id,
+        )
+
     engine = GamificationEngine()
     data = GamificationData()
 
@@ -277,7 +292,7 @@ async def get_user_profile(
         last_login_date = stats.last_login_date
 
     training_stats = data.get_training_stats(user_id)
-    rank = data.get_user_rank_by_xp(user_id)
+    rank = rank_for_org_context(user_id, str(auth.org_id) if auth.org_id else None)
 
     return GamificationSummary(
         user_id=user_id,
@@ -528,11 +543,28 @@ async def leaderboard_rank_insight(
 @router.post("/leaderboard/insights/peer", response_model=LeaderboardPeerInsightResponse)
 async def leaderboard_peer_insight(
     body: LeaderboardPeerInsightRequest,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
 ):
-    """Deep profile for another leaderboard user: strengths + how the viewer can catch up."""
-    viewer_id = str(current_user.id)
+    """Deep profile for another teammate on the org roster."""
+    from uuid import UUID
+
+    viewer_id = str(auth.user_id)
     target_id = str(body.target_user_id).strip()
+    try:
+        target_uuid = UUID(target_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid user id") from exc
+
+    with get_db_session() as db:
+        from app.features.team.org_rep_roster import assert_can_view_team_member
+
+        assert_can_view_team_member(
+            db,
+            viewer_id=auth.user_id,
+            target_id=target_uuid,
+            org_id=auth.org_id,
+        )
+
     data = GamificationData()
 
     viewer_sum = await run_in_threadpool(build_gamification_summary, viewer_id)

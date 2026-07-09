@@ -13,11 +13,14 @@ from sqlalchemy.orm import joinedload
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.hatch_ai.llm import openai_chat_json
 from app.models import Persona, Profile, TrainingSession
 from app.models.playground_scenarios import PlaygroundScenario
 
 from .hub_classifier import scenario_belongs_hub
 from .schemas import (
+    PlaygroundConfirmedScenario,
+    PlaygroundScenarioDraftResponse,
     PlaygroundScenarioResponse,
     PlaygroundScenariosListResponse,
     PlaygroundStartResponse,
@@ -1481,13 +1484,14 @@ class PlaygroundService:
         org_id: Optional[UUID],
         scenario_id: Optional[str] = None,
         custom_prompt: Optional[str] = None,
+        confirmed_scenario=None,
         call_direction: str = "outbound",
         training_case: str = "typical",
         auth_token: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start a playground training session."""
-        if not scenario_id and not custom_prompt:
-            raise ValueError("Either scenario_id or custom_prompt is required")
+        if not scenario_id and not custom_prompt and not confirmed_scenario:
+            raise ValueError("scenario_id, custom_prompt, or confirmed_scenario is required")
 
         from training_hub.data.real_estate_scenarios import get_scenario_by_id
         from training_hub.scenario_voice_start import start_predefined_scenario_session
@@ -1529,7 +1533,179 @@ class PlaygroundService:
                     "or ask an admin to add you to an organization."
                 )
             return await self._start_from_scenario(user_id, org_id, scenario_id, direction, tcase)
+        if confirmed_scenario is not None:
+            return await self._start_from_confirmed(
+                user_id, org_id, confirmed_scenario, direction, tcase
+            )
         return await self._start_from_custom(user_id, org_id, custom_prompt, direction, tcase)
+
+    async def create_scenario_draft(
+        self,
+        user_id: UUID,
+        org_id: Optional[UUID],
+        user_prompt: Optional[str] = None,
+        upload=None,
+    ) -> PlaygroundScenarioDraftResponse:
+        from .document_scenario import extract_upload_text, generate_scenario_draft_from_sources
+
+        filename: Optional[str] = None
+        document_text: Optional[str] = None
+        if upload is not None and getattr(upload, "filename", None):
+            content = await upload.read()
+            filename = upload.filename
+            document_text = extract_upload_text(
+                upload.filename or "upload",
+                content,
+                upload.content_type or "application/octet-stream",
+            )
+
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            hub_id = self._hub_id_from_profile(profile)
+        company_context = self._get_company_context(org_id, hub_id=hub_id)
+
+        raw = await generate_scenario_draft_from_sources(
+            company_context=company_context,
+            user_prompt=user_prompt or "",
+            document_text=document_text,
+            hub_id=hub_id,
+        )
+        return self._draft_to_response(raw, filename=filename, user_notes=user_prompt)
+
+    def _draft_to_response(
+        self,
+        raw: dict,
+        *,
+        filename: Optional[str] = None,
+        user_notes: Optional[str] = None,
+    ) -> PlaygroundScenarioDraftResponse:
+        objections = raw.get("objection_patterns") or raw.get("objections") or []
+        if not isinstance(objections, list):
+            objections = []
+        practice_prompt = str(
+            raw.get("practice_prompt") or raw.get("description") or user_notes or ""
+        ).strip()
+        if len(practice_prompt) < 10:
+            practice_prompt = (user_notes or "Practice scenario from uploaded material.").strip()
+
+        disc = str(raw.get("persona_disc_type") or raw.get("disc_type") or "I").strip().upper()
+        if disc not in ("D", "I", "S", "C"):
+            disc = "I"
+
+        tags = raw.get("tags") or []
+        if not isinstance(tags, list):
+            tags = []
+        source = str(raw.get("source") or ("document" if filename else "text"))
+
+        return PlaygroundScenarioDraftResponse(
+            title=str(raw.get("title") or "Custom practice scenario")[:200],
+            description=str(raw.get("description") or "").strip() or None,
+            persona_name=str(raw.get("persona_name") or raw.get("name") or "Practice Client")[:120],
+            persona_disc_type=disc,
+            difficulty=str(raw.get("difficulty") or "medium")[:32],
+            tags=[str(t) for t in tags[:12]],
+            opening_line=str(raw.get("opening_line") or "").strip() or None,
+            situation_brief=str(raw.get("situation_brief") or "").strip() or None,
+            objection_patterns=[str(o).strip() for o in objections if str(o).strip()][:12],
+            user_notes=(user_notes or "").strip() or None,
+            document_summary=str(raw.get("document_summary") or "").strip() or None,
+            practice_prompt=practice_prompt[:8000],
+            system_prompt=str(raw.get("system_prompt") or "").strip() or None,
+            background=str(raw.get("background") or "").strip() or None,
+            tone=str(raw.get("tone") or "").strip() or None,
+            gender=raw.get("gender"),
+            industry=str(raw.get("industry") or "").strip() or None,
+            source=source,
+            filename=filename,
+        )
+
+    async def _start_from_confirmed(
+        self,
+        user_id: UUID,
+        org_id: Optional[UUID],
+        confirmed: PlaygroundConfirmedScenario,
+        call_direction: str = "outbound",
+        training_case: str = "typical",
+    ) -> PlaygroundStartResponse:
+        """Start session from a user-reviewed scenario draft."""
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            hub_id = self._hub_id_from_profile(profile)
+        company_context = self._get_company_context(org_id, hub_id=hub_id)
+
+        practice_prompt = confirmed.practice_prompt.strip()
+        if confirmed.system_prompt and confirmed.system_prompt.strip():
+            persona_data = _coerce_custom_persona_payload(
+                {
+                    "name": confirmed.persona_name,
+                    "disc_type": confirmed.persona_disc_type,
+                    "industry": confirmed.industry,
+                    "gender": confirmed.gender,
+                    "tone": confirmed.tone,
+                    "background": confirmed.background,
+                    "objection_patterns": confirmed.objection_patterns,
+                    "system_prompt": confirmed.system_prompt,
+                },
+                practice_prompt,
+                hub_id,
+            )
+        else:
+            persona_data = await self._generate_custom_persona(
+                company_context, practice_prompt, hub_id=hub_id
+            )
+            persona_data["name"] = confirmed.persona_name[:120]
+            if confirmed.persona_disc_type:
+                persona_data["disc_type"] = confirmed.persona_disc_type
+            if confirmed.objection_patterns:
+                persona_data["objection_patterns"] = confirmed.objection_patterns[:8]
+            if confirmed.background:
+                persona_data["background"] = confirmed.background[:8000]
+            if confirmed.tone:
+                persona_data["tone"] = confirmed.tone[:500]
+
+        with get_db_session() as db:
+            persona = Persona(
+                name=persona_data["name"],
+                industry=persona_data.get("industry", "General"),
+                disc_type=persona_data.get("disc_type", "D"),
+                gender=persona_data.get("gender"),
+                tone=persona_data.get("tone"),
+                objection_patterns=persona_data.get("objection_patterns", []),
+                background=persona_data.get("background"),
+                system_prompt=persona_data["system_prompt"],
+            )
+            db.add(persona)
+            db.flush()
+
+            session = TrainingSession(
+                user_id=user_id,
+                persona_id=persona.id,
+                session_type="voice",
+                status="in_progress",
+                started_at=datetime.utcnow(),
+                created_at=datetime.utcnow(),
+                session_metadata={
+                    "mode": "playground",
+                    "custom_prompt": practice_prompt[:200],
+                    "scenario_title": confirmed.title[:200],
+                    "scenario_description": (confirmed.description or "")[:2000],
+                    "opening_line": (confirmed.opening_line or "")[:2000],
+                    "situation_brief": (confirmed.situation_brief or "")[:4000],
+                    "document_summary": (confirmed.document_summary or "")[:2000],
+                    "scenario_source": confirmed.source or "document",
+                    "inbound_reason": practice_prompt[:800],
+                    "difficulty": confirmed.difficulty or "custom",
+                    "call_direction": call_direction,
+                    "training_case": training_case,
+                },
+            )
+            db.add(session)
+            db.flush()
+
+            return PlaygroundStartResponse(
+                session_id=str(session.id),
+                persona_name=persona.name,
+            )
 
     async def _start_from_scenario(
         self,
@@ -1737,33 +1913,18 @@ class PlaygroundService:
 
     async def _openai_json_personas(self, system_prompt: str, user_prompt: str) -> List[dict]:
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
-                response = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": settings.DEFAULT_CHAT_MODEL,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                        "temperature": 0.8,
-                    },
-                )
-                response.raise_for_status()
-                logger.info("[OPENAI] raw response status: %s", response.status_code)
-                data = response.json()
-                content = json.loads(data["choices"][0]["message"]["content"])
-                logger.info(
-                    "[OPENAI] personas parsed: %s",
-                    len(content.get("personas", []) if isinstance(content, dict) else []),
-                )
-                return content.get("personas", []) if isinstance(content, dict) else []
+            content = await openai_chat_json(
+                system_prompt,
+                user_prompt,
+                model=settings.DEFAULT_CHAT_MODEL,
+                temperature=0.8,
+                timeout=120.0,
+            )
+            logger.info(
+                "[OPENAI] personas parsed: %s",
+                len(content.get("personas", []) if isinstance(content, dict) else []),
+            )
+            return content.get("personas", []) if isinstance(content, dict) else []
         except Exception as e:
             logger.error("[OPENAI] OpenAI scenario JSON failed: %s", e, exc_info=True)
             return []
@@ -2008,30 +2169,16 @@ Generate one client persona matching the request and the vertical "{hid}"."""
         )
 
         try:
-            async with httpx.AsyncClient(timeout=45.0) as client:
-                response = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": settings.DEFAULT_CHAT_MODEL,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                        "temperature": 0.7,
-                    },
-                )
-                response.raise_for_status()
-                data = response.json()
-                raw = json.loads(data["choices"][0]["message"]["content"])
-                if not isinstance(raw, dict):
-                    raise ValueError("LLM returned non-object JSON for custom persona")
-                return _coerce_custom_persona_payload(raw, custom_prompt, hub_id)
+            raw = await openai_chat_json(
+                system_prompt,
+                user_prompt,
+                model=settings.DEFAULT_CHAT_MODEL,
+                temperature=0.7,
+                timeout=45.0,
+            )
+            if not isinstance(raw, dict):
+                raise ValueError("LLM returned non-object JSON for custom persona")
+            return _coerce_custom_persona_payload(raw, custom_prompt, hub_id)
 
         except Exception as e:
             logger.error(f"Custom persona generation failed: {e}")

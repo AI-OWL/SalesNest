@@ -4,6 +4,7 @@ Authentication API Routes
 
 import logging
 from typing import Any, Optional
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from jose import JWTError, jwt
@@ -12,9 +13,17 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
 from app.models import Lead, Profile
+from app.services.email_service import send_password_reset_email
 
 from .dev_auth import dev_user_from_token
-from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest, UpdateMeProfileBody
+from .dto import (
+    AuthResponse,
+    ConvertAnonRequest,
+    ForgotPasswordRequest,
+    SignInRequest,
+    SignUpRequest,
+    UpdateMeProfileBody,
+)
 from .role_model import default_role_for_signup, normalize_role, org_creator_role
 
 logger = logging.getLogger(__name__)
@@ -419,6 +428,7 @@ async def complete_password_change(user=Depends(get_current_user)):
             user_resp = supabase_admin.auth.admin.get_user_by_id(user_id)
             meta = dict(getattr(user_resp.user, "user_metadata", None) or {})
             meta.pop("must_change_password", None)
+            meta["must_change_password"] = False
             supabase_admin.auth.admin.update_user_by_id(
                 user_id,
                 {"user_metadata": meta},
@@ -608,6 +618,90 @@ def check_email(email: Optional[str] = Query(None)):
     except Exception as e:
         logger.warning(f"[Auth] check-email failed: {e}")
         return {"exists": False}
+
+
+def _auth_user_exists(db, email_clean: str) -> bool:
+    """True only when auth.users has a row (required for Supabase recovery links)."""
+    try:
+        row = db.execute(
+            text("SELECT 1 FROM auth.users WHERE LOWER(email) = :email LIMIT 1"),
+            {"email": email_clean},
+        ).fetchone()
+        return row is not None
+    except Exception as auth_err:
+        logger.warning("[Auth] auth.users lookup failed: %s", auth_err)
+        return False
+
+
+def _recovery_reset_url(supabase_admin, email: str) -> str:
+    """Build a SalesNest-only reset URL (no *.supabase.co links in user emails)."""
+    base = (settings.FRONTEND_URL or "").strip().rstrip("/")
+    if not base:
+        raise ValueError("FRONTEND_URL is not configured")
+
+    link_resp = supabase_admin.auth.admin.generate_link(
+        {
+            "type": "recovery",
+            "email": email,
+            "options": {"redirect_to": f"{base}/auth/reset-password"},
+        }
+    )
+    props = getattr(link_resp, "properties", None)
+    if props is None and isinstance(link_resp, dict):
+        props = link_resp.get("properties")
+    hashed_token = getattr(props, "hashed_token", None) if props is not None else None
+    if not hashed_token and isinstance(props, dict):
+        hashed_token = props.get("hashed_token")
+    if not hashed_token:
+        raise ValueError("Could not create a password reset link")
+
+    query = urlencode({"token_hash": str(hashed_token), "type": "recovery"})
+    return f"{base}/auth/reset-password?{query}"
+
+
+@router.post("/forgot-password")
+def forgot_password(body: ForgotPasswordRequest):
+    """
+    Send a SalesNest-branded password reset email via Resend.
+    Always returns { "sent": true } for valid emails to avoid account enumeration.
+    """
+    email_clean = body.email.strip().lower()
+    if not email_clean:
+        return {"sent": True}
+
+    if not (settings.RESEND_API_KEY or "").strip():
+        raise HTTPException(
+            status_code=503,
+            detail="Password reset email is not configured. Please contact support.",
+        )
+
+    supabase_admin = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=503, detail="Password reset is not available")
+
+    try:
+        with get_db_session() as db:
+            if not _auth_user_exists(db, email_clean):
+                logger.info("[Auth] forgot-password skipped (no account): %s", email_clean)
+                return {"sent": True}
+
+            profile = db.query(Profile).filter(Profile.email.ilike(email_clean)).first()
+            recipient_name = (profile.full_name or "").strip() if profile else ""
+
+        reset_url = _recovery_reset_url(supabase_admin, email_clean)
+        email_error = send_password_reset_email(
+            to_email=email_clean,
+            reset_url=reset_url,
+            recipient_name=recipient_name,
+        )
+        if email_error:
+            raise HTTPException(status_code=400, detail="Could not send reset email")
+        return {"sent": True}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("[Auth] forgot-password failed for %s: %s", email_clean, e)
+        raise HTTPException(status_code=400, detail="Could not send reset email")
 
 
 @router.post("/register")

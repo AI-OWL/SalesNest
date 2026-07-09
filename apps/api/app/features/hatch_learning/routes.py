@@ -79,6 +79,50 @@ def _is_arena_module(module) -> bool:
     return isinstance(bf, list) and len(bf) > 0 and bf[0] == "arena_intro"
 
 
+def _resolve_module_learning_access(
+    data: "HatchLearningData",
+    auth: AuthContext,
+    module,
+    course,
+):
+    """Authorize a rep/admin to use a module's voice assessment surfaces.
+
+    Order of resolution (mirrors ``service._enrollment_for_module`` so learners who reach the
+    assessment via library/admin previews — which may not have hit GET module-detail first —
+    are never blocked with a confusing "no enrollment" error):
+
+    1. Existing active enrollment → allowed.
+    2. Admin previewing a course in their own org → allowed (no enrollment needed).
+    3. Rep who belongs to the course org but is not yet enrolled → auto-enroll, then allowed.
+    4. Otherwise → 403 with an actionable message.
+
+    Returns the enrollment when one exists/was created (``None`` for admin org preview).
+    Raises ``HTTPException`` when access is denied.
+    """
+    enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
+    if enrolled:
+        return enrolled
+
+    same_org = auth.org_id is not None and course.organization_id == auth.org_id
+
+    # Admin previewing their own org's course — no enrollment required.
+    if same_org and auth.is_admin:
+        return None
+
+    # Rep in the course org but not yet enrolled — auto-enroll (same as module detail load).
+    if same_org:
+        created = data.ensure_enrollment_for_course(
+            str(auth.user_id), module.course_id, auth.org_id
+        )
+        if created:
+            return created
+
+    raise HTTPException(
+        status_code=403,
+        detail="You are not enrolled in this course. Ask your admin to assign it to you.",
+    )
+
+
 # --- Enrollment ---
 
 
@@ -878,15 +922,7 @@ async def hatch_module_assessment_voice_session(
         course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
         if not course:
             raise HTTPException(status_code=404, detail="Module not found")
-        enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
-        admin_org_preview = (
-            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
-        )
-        if not enrolled and not admin_org_preview:
-            raise HTTPException(
-                status_code=404,
-                detail="No active enrollment for this course",
-            )
+        _resolve_module_learning_access(data, auth, module, course)
         all_blocks = (
             db.query(HatchModuleContentBlock)
             .filter(HatchModuleContentBlock.module_id == module_id)
@@ -1004,15 +1040,7 @@ async def hatch_module_assessment_status(
         course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
         if not course:
             raise HTTPException(status_code=404, detail="Module not found")
-        enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
-        admin_org_preview = (
-            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
-        )
-        if not enrolled and not admin_org_preview:
-            raise HTTPException(
-                status_code=404,
-                detail="No active enrollment for this course",
-            )
+        _resolve_module_learning_access(data, auth, module, course)
 
         sessions = (
             db.query(TrainingSession)
@@ -1078,15 +1106,7 @@ async def hatch_module_assessment_mentor_chat(
         course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
         if not course:
             raise HTTPException(status_code=404, detail="Module not found")
-        enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
-        admin_org_preview = (
-            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
-        )
-        if not enrolled and not admin_org_preview:
-            raise HTTPException(
-                status_code=404,
-                detail="No active enrollment for this course",
-            )
+        _resolve_module_learning_access(data, auth, module, course)
 
         session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
         if not session:

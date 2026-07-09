@@ -1,6 +1,7 @@
 'use client'
 
 import { BookOpen, PenLine, Radio, Route, Archive } from 'lucide-react'
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 
 type LibraryStatsStripProps = {
@@ -24,36 +25,35 @@ export function LibraryStatsStrip({
       valueDisplay: catalogCourseCount.toLocaleString(),
       priorDisplay: 'All active courses',
       icon: BookOpen,
-      iconClass: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25',
+      iconClass: WORKSPACE_KPI_ICON_SHELL.emerald,
     },
     {
       title: 'Live',
       valueDisplay: publishedCourseCount.toLocaleString(),
       priorDisplay: 'Available to assign',
       icon: Radio,
-      iconClass:
-        'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]',
+      iconClass: WORKSPACE_KPI_ICON_SHELL.blue,
     },
     {
       title: 'Drafts',
       valueDisplay: draftCourseCount.toLocaleString(),
       priorDisplay: 'Still being built',
       icon: PenLine,
-      iconClass: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
+      iconClass: WORKSPACE_KPI_ICON_SHELL.orange,
     },
     {
       title: 'Archived',
       valueDisplay: archivedCourseCount.toLocaleString(),
       priorDisplay: 'Hidden from catalog',
       icon: Archive,
-      iconClass: 'bg-[color:var(--s4)] text-[color:var(--t2)] ring-[color:var(--line)]',
+      iconClass: WORKSPACE_KPI_ICON_SHELL.neutral,
     },
     {
       title: 'Tracks',
       valueDisplay: trackCount.toLocaleString(),
       priorDisplay: 'Learning paths',
       icon: Route,
-      iconClass: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
+      iconClass: WORKSPACE_KPI_ICON_SHELL.violet,
     },
   ] as const
 

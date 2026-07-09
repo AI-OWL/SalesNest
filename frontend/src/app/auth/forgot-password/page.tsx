@@ -1,236 +1,153 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useAuthStore, isLocalMode } from '@/store/authStore';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Zap, Loader2, Trophy, Target, TrendingUp, ArrowLeft, Mail, Info, UserPlus } from 'lucide-react';
+import { useState } from 'react'
+import Link from 'next/link'
+import { AtSign, Loader2, Mail } from 'lucide-react'
+import { useAuthStore, isLocalMode } from '@/store/authStore'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { AuthAlert, AuthShellLayout } from '@/components/ui/auth-shell-layout'
 
 export default function ForgotPasswordPage() {
-  const { resetPasswordForEmail, checkEmailExists } = useAuthStore();
+  const { resetPasswordForEmail, checkEmailExists } = useAuthStore()
 
-  const [email, setEmail] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [noAccountWithEmail, setNoAccountWithEmail] = useState(false);
+  const [email, setEmail] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+  const [noAccountWithEmail, setNoAccountWithEmail] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    setNoAccountWithEmail(false);
+    e.preventDefault()
+    setLoading(true)
+    setError(null)
+    setNoAccountWithEmail(false)
 
-    const emailTrimmed = email.trim();
-    const exists = await checkEmailExists(emailTrimmed);
+    const emailTrimmed = email.trim()
+    const exists = await checkEmailExists(emailTrimmed)
 
     if (!exists) {
-      setNoAccountWithEmail(true);
-      setLoading(false);
-      return;
+      setNoAccountWithEmail(true)
+      setLoading(false)
+      return
     }
 
-    const { error } = await resetPasswordForEmail(emailTrimmed);
+    const { error: resetError } = await resetPasswordForEmail(emailTrimmed)
 
-    if (error) {
-      setError(error.message || 'Failed to send reset email');
-      setLoading(false);
+    if (resetError) {
+      setError(resetError.message || 'Failed to send reset email')
+      setLoading(false)
     } else {
-      setSuccess(true);
-      setLoading(false);
+      setSuccess(true)
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen  flex">
-      {/* Left Side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-primary p-12 flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-3 mb-16">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-card/20 backdrop-blur">
-              <Zap className="h-7 w-7 text-white" />
-            </div>
-            <span className="text-3xl font-bold text-white">SalesNest</span>
-          </div>
-
-          <div className="mb-12">
-            <h1 className="text-4xl font-bold text-white mb-4">
-              Level Up Your Sales Game
-            </h1>
-            <p className="text-xl text-white/80">
-              Train with Hatch, track progress, compete with your team.
-            </p>
-          </div>
-
-          <div className="space-y-6">
-            {[
-              { icon: Target, title: "Hatch-Powered Practice", desc: "Train with realistic buyer personas" },
-              { icon: TrendingUp, title: "Track Progress", desc: "See your improvement over time" },
-              { icon: Trophy, title: "Compete & Win", desc: "Climb the team leaderboard" },
-            ].map((feature, index) => (
-              <div
-                key={feature.title}
-                className="flex items-start gap-4 animate-slide-up"
-                style={{ animationDelay: `${index * 150}ms` }}
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card/20">
-                  <feature.icon className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-white">{feature.title}</h3>
-                  <p className="text-white/70">{feature.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex gap-8">
-          <div>
-            <p className="text-3xl font-bold text-white">10K+</p>
-            <p className="text-white/70">Sessions completed</p>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-white">500+</p>
-            <p className="text-white/70">Sales reps trained</p>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-white">23%</p>
-            <p className="text-white/70">Avg improvement</p>
-          </div>
-        </div>
+    <AuthShellLayout>
+      <div className="space-y-0.5">
+        <h1 className="font-display text-xl font-bold tracking-tight text-[color:var(--text)] sm:text-2xl">
+          Reset your password
+        </h1>
+        <p className="text-xs leading-snug text-[color:var(--text-subhead)] sm:text-sm">
+          {success
+            ? 'Check your inbox for a reset link from SalesNest.'
+            : "Enter your work email and we'll send you a reset link."}
+        </p>
       </div>
 
-      {/* Right Side - Form */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md">
-          {/* Mobile Logo */}
-          <div className="lg:hidden text-center mb-8">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-primary">
-                <Zap className="h-7 w-7 text-white" />
+      <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
+        {isLocalMode ? (
+          <AuthAlert variant="warn">Password reset is not available in local development mode.</AuthAlert>
+        ) : null}
+
+        {success ? (
+          <div className="space-y-3">
+            <div className="flex justify-center py-1">
+              <div className="flex size-12 items-center justify-center rounded-full border border-teal-500/30 bg-teal-500/10">
+                <Mail className="size-5 text-teal-600 dark:text-teal-300" aria-hidden />
               </div>
-              <h1 className="text-3xl font-bold text-gradient-primary">SalesNest</h1>
             </div>
-            <p className="text-muted-foreground">Hatch-powered sales training platform</p>
+            <AuthAlert variant="ok">
+              We sent a password reset link to <strong>{email}</strong>. Check your inbox and click the link to set a
+              new password.
+            </AuthAlert>
+            <Button
+              type="button"
+              size="lg"
+              className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
+              asChild
+            >
+              <Link href="/auth/login">Back to login</Link>
+            </Button>
           </div>
-
-          <Card variant="elevated" className="border-0">
-            <CardHeader className="text-center pb-2">
-              <CardTitle className="text-2xl">Reset your password</CardTitle>
-              <CardDescription>
-                {success
-                  ? 'Check your inbox for a reset link'
-                  : "Enter your email and we'll send you a reset link"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLocalMode && (
-                <Alert className="mb-4">
-                  <Info className="h-4 w-4" />
-                  <AlertDescription>
-                    Password reset is not available in local development mode.
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {success ? (
-                <div className="text-center space-y-4">
-                  <div className="flex justify-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
-                      <Mail className="h-8 w-8 text-success" />
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    We sent a <strong>password reset link</strong> to <strong>{email}</strong>.
-                    Check your email and click the link to set a new password.
-                  </p>
-                </div>
-              ) : noAccountWithEmail ? (
-                <div className="text-center space-y-4">
-                  <Alert variant="destructive">
-                    <AlertDescription>
-                      There is no account associated with <strong>{email}</strong>. Please sign up to create an account.
-                    </AlertDescription>
-                  </Alert>
-                  <Button variant="gradient" className="w-full" size="lg" asChild>
-                    <Link href="/auth/login">
-                      <UserPlus className="h-4 w-4 mr-2" />
-                      Sign up
-                    </Link>
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
-                    Already have an account?{' '}
-                    <Link href="/auth/login" className="text-primary hover:underline">
-                      Back to login
-                    </Link>
-                    {' · '}
-                    <button
-                      type="button"
-                      onClick={() => setNoAccountWithEmail(false)}
-                      className="text-primary hover:underline"
-                    >
-                      Try another email
-                    </button>
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="reset-email">Email</Label>
-                    <Input
-                      id="reset-email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      disabled={loading || isLocalMode}
-                    />
-                  </div>
-
-                  {error && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  <Button
-                    type="submit"
-                    variant="gradient"
-                    className="w-full"
-                    size="lg"
-                    disabled={loading || isLocalMode}
-                  >
-                    {loading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Sending reset link...
-                      </>
-                    ) : (
-                      'Send Reset Link'
-                    )}
-                  </Button>
-                </form>
-              )}
-
-              <div className="mt-6 text-center">
-                <Link
-                  href="/auth/login"
-                  className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to login
-                </Link>
+        ) : noAccountWithEmail ? (
+          <div className="space-y-2">
+            <AuthAlert variant="error">
+              There is no account associated with <strong>{email}</strong>. Ask your admin for an invite or try another
+              email.
+            </AuthAlert>
+            <Button
+              type="button"
+              size="lg"
+              className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
+              asChild
+            >
+              <Link href="/auth/login">Back to login</Link>
+            </Button>
+            <button
+              type="button"
+              onClick={() => setNoAccountWithEmail(false)}
+              className="w-full text-center text-[11px] font-medium text-[color:var(--brand)] hover:text-[color:var(--brand-hover)] hover:underline"
+            >
+              Try another email
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-2">
+            <p className="text-start text-[11px] text-[color:var(--text-subhead)]">Work email</p>
+            <div className="relative">
+              <Input
+                id="reset-email"
+                type="email"
+                placeholder="name@company.com"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                disabled={loading || isLocalMode}
+                className="peer h-10 border-[color:var(--border)] bg-[color:var(--bg3)] ps-9 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0"
+              />
+              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[color:var(--text-40)] peer-disabled:opacity-50">
+                <AtSign className="size-4" aria-hidden />
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+
+            {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
+
+            <Button
+              type="submit"
+              size="lg"
+              className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
+              disabled={loading || isLocalMode}
+            >
+              {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Send reset link'}
+            </Button>
+          </form>
+        )}
+
+        {!success ? (
+          <p className="text-center text-[10px] leading-snug text-[color:var(--text-40)]">
+            Remember your password?{' '}
+            <Link
+              href="/auth/login"
+              className="text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)]"
+            >
+              Sign in
+            </Link>
+          </p>
+        ) : null}
       </div>
-    </div>
-  );
+    </AuthShellLayout>
+  )
 }

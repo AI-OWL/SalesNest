@@ -18,6 +18,7 @@ import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { analyticsRangeLabel } from '@/lib/analytics/analyticsDateRange';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from './repAnalyticsFetch';
+import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { RepLiveCoachStrip } from './RepLiveCoachStrip';
 import { RepWeeklyGlancePanel } from './RepWeeklyGlancePanel';
 import { formatSkillLabel } from './repAnalyticsCopy';
@@ -438,7 +439,7 @@ export function ModuleBreakdownCard({
             </div>
           ))}
           <Link
-            href="/hatch/learn"
+            href={REP_HOME_PROGRAMS_PATH}
             className="inline-flex items-center gap-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
           >
             Open course

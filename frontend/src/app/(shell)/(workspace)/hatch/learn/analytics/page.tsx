@@ -35,9 +35,8 @@ import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { RepDeepAnalytics } from '@/features/analytics/rep/RepDeepAnalytics';
 import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
 import { RepSkillSuperpowersPanel } from '@/features/analytics/rep/RepSkillSuperpowersPanel';
+import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
-import { RepRouteSkeleton } from '@/components/layout/rep-route-skeletons';
-import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import {
   analyticsPriorRangeBounds,
   analyticsRangeBounds,
@@ -49,14 +48,14 @@ import {
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 import { authFetch } from '@/lib/api/authFetch';
+import type { GamificationSummary } from '@/features/gamification/api';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
-import { getTrainingDashboard } from '@/features/training/api';
-import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
-import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
+import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   Dialog,
   DialogContent,
@@ -692,11 +691,16 @@ export default function HatchLearnAnalyticsPage() {
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
 
-  const { data: dash, isPending: dashPending } = useQuery({
-    queryKey: trainingDashboardQueryKey(user?.id),
-    queryFn: ({ signal }) => getTrainingDashboard(signal),
+  const { data: g } = useQuery({
+    queryKey: ['gamification-me', user?.id],
+    queryFn: async ({ signal }) => {
+      const r = await authFetch<GamificationSummary>('/api/gamification/me', { signal });
+      if (r.error || !r.data) return null;
+      return r.data;
+    },
     enabled: Boolean(user?.id && initialized),
     staleTime: 60_000,
+    retry: 1,
   });
 
   const { data: allSessions = [] } = useQuery({
@@ -795,8 +799,6 @@ export default function HatchLearnAnalyticsPage() {
     staleTime: 60_000,
   });
 
-  const g = dash?.gamification;
-
   const rangeBounds = useMemo(() => analyticsRangeBounds(dateRange), [dateRange]);
   const priorBounds = useMemo(() => analyticsPriorRangeBounds(dateRange), [dateRange]);
   const comparisonLead = analyticsRangeComparisonLead(dateRange);
@@ -838,17 +840,6 @@ export default function HatchLearnAnalyticsPage() {
 
   const hasSkillData = (skillRadarData?.current?.calls_analyzed ?? 0) > 0;
 
-  const waiting = Boolean(user?.id && initialized) && dashPending;
-  useAppTopLoader(waiting);
-
-  if (waiting) {
-    return (
-      <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
-        <RepRouteSkeleton variant="analytics" />
-      </HatchLearnDashboardShell>
-    );
-  }
-
   const KPI_TILE = cn(
     'isolate flex min-h-[132px] min-w-0 flex-col overflow-hidden',
     'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
@@ -888,24 +879,19 @@ export default function HatchLearnAnalyticsPage() {
         ? 'text-[color:var(--g)]'
         : 'text-red-400';
 
-  const isNewToAnalytics = (g?.total_sessions ?? 0) === 0;
+  const isNewToAnalytics = (g?.total_sessions ?? allSessions.length) === 0;
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+    <HatchLearnDashboardShell>
           <div className="sn-dashboard-readable w-full space-y-8">
 
-            {/* ── Header ──────────────────────────────────────────────────── */}
-            <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Training Hub</p>
-                <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-                  Performance Report
-                </h1>
-                <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-                  Your full rep dossier: superpowers, voice, modules, streaks, and live coaching from real session data.
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Link href="/hatch/learn" className={cn(
+            <RepPageHeader
+              roleLabel="Analytics"
+              pageTitle="Performance Report"
+              subtitle="Your full rep dossier: superpowers, voice, modules, streaks, and live coaching from real session data."
+              belowSubtitle={
+                <>
+                  <Link href={REP_HOME_PROGRAMS_PATH} className={cn(
                     'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                     'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                   )}>
@@ -919,12 +905,10 @@ export default function HatchLearnAnalyticsPage() {
                   <Link href="/hatch/learn/history" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
                     History
                   </Link>
-                </div>
-              </div>
-              <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
-                <RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />
-              </div>
-            </header>
+                </>
+              }
+              actions={<RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />}
+            />
 
             {/* ── KPI tiles (same shell as Learning Analytics / B2B program view) ─ */}
             <section aria-label="Summary metrics">
@@ -939,7 +923,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: sessionChange,
                     deltaClass: sessionDeltaClass,
                     Icon: Activity,
-                    iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+                    iconShell: REP_KPI_ICON_SHELL.sky,
                   },
                   {
                     name: 'Avg call score',
@@ -947,7 +931,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: scoreChange,
                     deltaClass: scoreDeltaClass,
                     Icon: Award,
-                    iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+                    iconShell: REP_KPI_ICON_SHELL.violet,
                   },
                   {
                     name: 'Total training time',
@@ -955,7 +939,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: minutesChange,
                     deltaClass: minutesDeltaClass,
                     Icon: TrendingUp,
-                    iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
+                    iconShell: REP_KPI_ICON_SHELL.neutral,
                   },
                   {
                     name: 'Team rank',
@@ -963,7 +947,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: g?.rank != null ? 'Live on leaderboard' : 'Run scored practice',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Trophy,
-                    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+                    iconShell: REP_KPI_ICON_SHELL.orange,
                   },
                 ].map((item) => {
                   const Icon = item.Icon;
@@ -1029,7 +1013,7 @@ export default function HatchLearnAnalyticsPage() {
                     <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
                   </Link>
                   <Link
-                    href="/hatch/learn"
+                    href={REP_HOME_PROGRAMS_PATH}
                     className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
                   >
                     Training course
@@ -1194,7 +1178,7 @@ export default function HatchLearnAnalyticsPage() {
                       <InsightCoachPanelLoading kind={insightModal} />
                     ) : null}
                     {insightAiError && !insightAiPending ? (
-                      <p className="rounded-lg border border-red-500/25 bg-red-500/5 px-3 py-2.5 text-[12px] leading-snug text-red-200">
+                      <p className={cn(HATCH_ERROR_ALERT_BANNER_CLASS, 'text-[12px]')}>
                         We couldn’t finish your personalized coaching just now. Try closing this panel and opening it again in a moment.
                       </p>
                     ) : null}
@@ -1373,7 +1357,7 @@ export default function HatchLearnAnalyticsPage() {
 
                 <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
                   <div className="mb-4 flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-300">
+                    <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', REP_KPI_ICON_SHELL.sky)}>
                       <BarChart3 className="size-[18px]" aria-hidden />
                     </div>
                     <div className="min-w-0">

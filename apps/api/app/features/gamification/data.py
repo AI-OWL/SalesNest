@@ -8,14 +8,17 @@ import uuid as uuid_lib
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import Date, and_, cast, exists, func, or_
+from sqlalchemy import Date, and_, cast, func, or_
 
 from app.database import get_db_session
+from app.features.team.org_rep_roster import (
+    invited_accepted_rep_clause,
+    profile_is_invited_accepted_rep,
+)
 from app.models import (
     Achievement,
     Profile,
     SessionScore,
-    TeamInvitation,
     TrainingSession,
     UserAchievement,
     UserGamification,
@@ -147,6 +150,76 @@ class GamificationData:
             higher = (
                 db.query(func.count(UserGamification.user_id))
                 .filter(UserGamification.xp_total > my_xp)
+                .scalar()
+            ) or 0
+            return int(higher) + 1
+
+    def get_user_team_rank_by_xp(self, user_id: str, organization_id: str) -> Optional[int]:
+        """Rank within the org's invited/accepted rep roster (1-based), or None if not on roster."""
+        try:
+            org_uuid = uuid_lib.UUID(str(organization_id).strip())
+            user_uuid = uuid_lib.UUID(str(user_id).strip())
+        except ValueError:
+            return None
+
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_uuid).first()
+            if not profile or not profile_is_invited_accepted_rep(db, profile, org_uuid):
+                return None
+
+            me = db.query(UserGamification).filter(UserGamification.user_id == user_uuid).first()
+            my_xp = int(me.xp_total or 0) if me else 0
+            my_sessions = int(
+                db.query(func.count(TrainingSession.id))
+                .filter(TrainingSession.user_id == user_uuid)
+                .scalar()
+                or 0
+            )
+            my_created_at = profile.created_at
+
+            stats_subq = (
+                db.query(
+                    TrainingSession.user_id.label("user_id"),
+                    func.count(TrainingSession.id).label("total_sessions"),
+                )
+                .group_by(TrainingSession.user_id)
+                .subquery()
+            )
+
+            higher_filters = [func.coalesce(UserGamification.xp_total, 0) > my_xp]
+            higher_filters.append(
+                and_(
+                    func.coalesce(UserGamification.xp_total, 0) == my_xp,
+                    func.coalesce(stats_subq.c.total_sessions, 0) > my_sessions,
+                )
+            )
+            created_at_tie = and_(
+                func.coalesce(UserGamification.xp_total, 0) == my_xp,
+                func.coalesce(stats_subq.c.total_sessions, 0) == my_sessions,
+            )
+            if my_created_at is not None:
+                # Match list_team_leaderboard: Profile.created_at.asc() (NULLs last in Postgres).
+                higher_filters.append(
+                    and_(
+                        created_at_tie,
+                        Profile.created_at.isnot(None),
+                        Profile.created_at < my_created_at,
+                    )
+                )
+            else:
+                higher_filters.append(
+                    and_(
+                        created_at_tie,
+                        Profile.created_at.isnot(None),
+                    )
+                )
+
+            higher = (
+                db.query(func.count(Profile.id))
+                .outerjoin(UserGamification, UserGamification.user_id == Profile.id)
+                .outerjoin(stats_subq, stats_subq.c.user_id == Profile.id)
+                .filter(invited_accepted_rep_clause(org_uuid))
+                .filter(or_(*higher_filters))
                 .scalar()
             ) or 0
             return int(higher) + 1
@@ -431,24 +504,7 @@ class GamificationData:
                 )
                 .outerjoin(UserGamification, UserGamification.user_id == Profile.id)
                 .outerjoin(stats_subq, stats_subq.c.user_id == Profile.id)
-                .filter(
-                    and_(
-                        Profile.organization_id == org_uuid,
-                        func.lower(Profile.role) == "salesrep",
-                        or_(
-                            exists().where(
-                                and_(
-                                    TeamInvitation.accepted_by_id == Profile.id,
-                                    TeamInvitation.organization_id == org_uuid,
-                                    TeamInvitation.status == "accepted",
-                                    TeamInvitation.accepted_by_id.isnot(None),
-                                )
-                            ),
-                            Profile.onboarding_path == "team",
-                            Profile.account_type == "team",
-                        ),
-                    )
-                )
+                .filter(invited_accepted_rep_clause(org_uuid))
                 .order_by(
                     func.coalesce(UserGamification.xp_total, 0).desc(),
                     func.coalesce(stats_subq.c.total_sessions, 0).desc(),

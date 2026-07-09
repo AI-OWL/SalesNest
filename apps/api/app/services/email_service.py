@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def _public_app_label() -> str:
-    return (settings.PUBLIC_APP_DISPLAY_NAME or "SalesNest.org").strip() or "SalesNest.org"
+    return (settings.PUBLIC_APP_DISPLAY_NAME or "SalesNest").strip() or "SalesNest"
 
 
 def _practice_url() -> str:
@@ -408,6 +408,88 @@ def send_org_admin_welcome_email(
         return None
     except Exception as e:
         logger.exception("Failed to send org admin welcome email to %s: %s", to_addr, e)
+        return str(e)
+
+
+# ── 1c. Password reset (SalesNest-branded via Resend) ─────────
+
+
+def _password_reset_email_html(
+    *,
+    recipient_name: str,
+    reset_url: str,
+    app_label: str,
+) -> str:
+    safe_name = _html_escape(recipient_name or "there")
+    body = f"""
+      <p style="font-size:15px;color:#374151;line-height:1.6;margin-top:0;">
+        Hi {safe_name},
+      </p>
+      <p style="font-size:15px;color:#374151;line-height:1.6;">
+        We received a request to reset your {app_label} password. Click the button below to choose a new one.
+      </p>
+      <div style="margin:28px 0;text-align:center;">
+        {_btn("Reset password", reset_url)}
+      </div>
+      <p style="font-size:13px;color:#6b7280;line-height:1.5;">
+        This link expires soon. If you did not request a password reset, you can safely ignore this email.
+      </p>
+      <p style="font-size:12px;color:#9ca3af;margin-top:24px;word-break:break-all;line-height:1.5;">
+        Or paste this link: {_html_escape(reset_url)}
+      </p>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_password_reset_email(
+    *,
+    to_email: str,
+    reset_url: str,
+    recipient_name: str = "",
+) -> Optional[str]:
+    """
+    Send a SalesNest-branded password reset email via Resend.
+    Returns None on success, error string on failure.
+    Logs only when RESEND_API_KEY is unset.
+    """
+    if not _resend_configured():
+        logger.warning(
+            "Password reset email NOT sent (RESEND_API_KEY unset): to=%s url=%s",
+            to_email,
+            reset_url,
+        )
+        return None
+
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email for password reset"
+    if not (reset_url or "").strip():
+        return "Reset link is required for password reset email"
+
+    app_label = _public_app_label()
+    display_name = (recipient_name or _display_name_from_email(to_addr)).strip() or "there"
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _password_reset_email_html(
+            recipient_name=display_name,
+            reset_url=reset_url.strip(),
+            app_label=app_label,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"Reset your {app_label} password",
+                "html": html,
+            }
+        )
+        logger.info("Password reset email sent to %s", to_addr)
+        return None
+    except Exception as e:
+        logger.exception("Failed to send password reset email to %s: %s", to_addr, e)
         return str(e)
 
 

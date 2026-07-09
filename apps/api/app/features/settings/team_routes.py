@@ -19,6 +19,7 @@ from app.features.invitations.service import (
     sync_pending_invites_for_joined_members,
 )
 from app.features.settings.profile_email import resolve_profile_email
+from app.features.team.org_rep_roster import org_team_roster_clause
 from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ async def list_team_members(
     auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
-    """List active profiles in the caller's organization."""
+    """List workspace admins and invited/accepted sales reps in the caller's organization."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
 
@@ -93,7 +94,7 @@ async def list_team_members(
 
     profiles = (
         db.query(Profile)
-        .filter(Profile.organization_id == auth.org_id)
+        .filter(org_team_roster_clause(auth.org_id))
         .order_by(Profile.created_at.asc())
         .all()
     )

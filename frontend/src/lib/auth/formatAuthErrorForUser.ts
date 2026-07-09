@@ -40,7 +40,18 @@ export function formatAuthErrorForUser(error: unknown, fallback = 'Something wen
   ) {
     return "We couldn't reach sign-in. Check your connection and try again."
   }
-  if (lower.includes('invalid login credentials') || lower.includes('invalid email or password')) {
+  if (lower.includes('user is banned') || lower.includes('banned_until')) {
+    return 'This account is temporarily locked. Contact your workspace admin or support.'
+  }
+  if (
+    lower.includes('invalid login credentials') ||
+    lower.includes('invalid email or password') ||
+    lower.includes('email or password') ||
+    lower.includes('wrong password') ||
+    lower.includes('incorrect password') ||
+    (lower.includes('invalid') &&
+      (lower.includes('credential') || lower.includes('credentials')))
+  ) {
     return 'Email or password is incorrect. Please try again.'
   }
   if (lower.includes('email not confirmed')) {
@@ -52,7 +63,17 @@ export function formatAuthErrorForUser(error: unknown, fallback = 'Something wen
   if (lower.includes('user already registered')) {
     return 'An account with this email already exists.'
   }
-  if (lower.includes('password')) {
+  if (
+    lower.includes('password') &&
+    (lower.includes('update') ||
+      lower.includes('change') ||
+      lower.includes('set') ||
+      lower.includes('same') ||
+      lower.includes('weak') ||
+      lower.includes('at least') ||
+      lower.includes('should be') ||
+      lower.includes('too short'))
+  ) {
     return 'Could not update your password. Please try again.'
   }
   if (isTechnicalMessage(raw)) {

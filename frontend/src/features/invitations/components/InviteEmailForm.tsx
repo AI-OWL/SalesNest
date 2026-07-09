@@ -15,6 +15,10 @@ interface InviteEmailFormProps {
   disabled?: boolean;
   initialEmail?: string | null;
   embedded?: boolean;
+  /** Standalone invite page — no outer panel or duplicate heading. */
+  plain?: boolean;
+  /** Stretch form to fill a flex parent (invite page two-column layout). */
+  fillHeight?: boolean;
 }
 
 const ROLES = [
@@ -36,6 +40,15 @@ const ROLES = [
 
 const TEAM_PANEL = 'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]';
 
+const ROLE_TRACK_CLASS =
+  'inline-flex w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] p-0.5 sm:w-auto dark:bg-[color:var(--s3)]';
+
+const ROLE_OPTION_SELECTED_CLASS =
+  'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-[color:var(--bb)] dark:bg-[color:var(--s2)] dark:text-[color:var(--t1)] dark:shadow-none dark:ring-[color:var(--line2)]';
+
+const ROLE_OPTION_DEFAULT_CLASS =
+  'text-[color:var(--t2)] hover:bg-[color:color-mix(in_oklab,var(--s1)_55%,transparent)] hover:text-[color:var(--t1)] dark:hover:bg-[color:var(--s4)]';
+
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -46,6 +59,8 @@ export function InviteEmailForm({
   disabled,
   initialEmail,
   embedded = false,
+  plain = false,
+  fillHeight = false,
 }: InviteEmailFormProps) {
   const [emailInput, setEmailInput] = useState('');
   const [emails, setEmails] = useState<string[]>([]);
@@ -126,13 +141,90 @@ export function InviteEmailForm({
   };
 
   const formDisabled = disabled || sending;
-  const labelClass = embedded
-    ? SETTINGS_FIELD_LABEL
-    : 'text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]';
+  const labelClass =
+    embedded || plain
+      ? SETTINGS_FIELD_LABEL
+      : 'text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]';
+
+  const roleAndSubmit = (
+    <div
+      className={cn(
+        plain
+          ? 'flex flex-col gap-4 border-t border-[color:var(--line2)] pt-5 sm:flex-row sm:items-end sm:justify-between'
+          : 'space-y-1.5',
+        fillHeight && 'mt-auto shrink-0',
+      )}
+    >
+      <div className={cn(plain ? 'min-w-0 flex-1 space-y-1.5' : undefined)}>
+        <p className={labelClass}>Role</p>
+        <div className={ROLE_TRACK_CLASS} role="radiogroup" aria-label="Invite role">
+          {ROLES.map((option) => {
+            const Icon = option.icon;
+            const selected = role === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={formDisabled}
+                onClick={() => setRole(option.value)}
+                className={cn(
+                  'inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-[12px] font-semibold transition-all sm:flex-none sm:px-4',
+                  selected ? ROLE_OPTION_SELECTED_CLASS : ROLE_OPTION_DEFAULT_CLASS,
+                  formDisabled && 'opacity-50',
+                )}
+              >
+                <Icon
+                  className={cn(
+                    'size-3.5 shrink-0',
+                    selected ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
+                  )}
+                  aria-hidden
+                />
+                <span className="sm:hidden">{option.shortLabel}</span>
+                <span className="hidden sm:inline">{option.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-[color:var(--t3)]">
+          {ROLES.find((r) => r.value === role)?.description ?? ''}
+        </p>
+      </div>
+
+      {plain ? (
+        <button
+          type="submit"
+          disabled={formDisabled || pendingCount === 0}
+          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-6 text-[13px] font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto"
+        >
+          {sending ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              Sending…
+            </>
+          ) : (
+            <>
+              <Send className="size-3.5" aria-hidden />
+              Send invites
+            </>
+          )}
+        </button>
+      ) : null}
+    </div>
+  );
 
   const form = (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="space-y-1.5">
+    <form
+      onSubmit={handleSubmit}
+      className={cn(
+        fillHeight ? 'flex h-full min-h-0 flex-1 flex-col' : 'space-y-4',
+        plain && !fillHeight && 'space-y-5',
+        fillHeight && 'gap-5',
+      )}
+    >
+      <div className={cn('space-y-1.5', fillHeight && 'min-h-0 flex-1 space-y-4')}>
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="team-invite-email-input" className={labelClass}>
             Email addresses
@@ -193,109 +285,79 @@ export function InviteEmailForm({
             <span className="hidden sm:inline">Add</span>
           </button>
         </div>
-        <p className="text-[11px] text-[color:var(--t3)]">Press Enter or comma to add multiple addresses.</p>
-      </div>
-
-      <div className="space-y-1.5">
-        <p className={labelClass}>Role</p>
-        <div
-          className="inline-flex w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5 sm:w-auto"
-          role="radiogroup"
-          aria-label="Invite role"
-        >
-          {ROLES.map((option) => {
-            const Icon = option.icon;
-            const selected = role === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={formDisabled}
-                onClick={() => setRole(option.value)}
-                className={cn(
-                  'inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-[12px] font-semibold transition-all sm:flex-none sm:px-4',
-                  selected
-                    ? 'bg-[color:var(--s2)] text-[color:var(--t1)] ring-1 ring-[color:var(--line2)]'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                  formDisabled && 'opacity-50',
-                )}
-              >
-                <Icon className="size-3.5 shrink-0" aria-hidden />
-                <span className="sm:hidden">{option.shortLabel}</span>
-                <span className="hidden sm:inline">{option.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-[11px] text-[color:var(--t3)]">
-          {ROLES.find((r) => r.value === role)?.description ?? ''}
-        </p>
-      </div>
-
-      {error ? (
-        <p
-          className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-3 py-2 text-[12px] leading-snug text-[color:var(--r)]"
-          role="alert"
-        >
-          {error}
-        </p>
-      ) : null}
-
-      {disabled ? (
-        <div className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-3 py-2">
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[color:var(--a)]" aria-hidden />
-          <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
-            Upgrade your plan to invite more team members.
-          </p>
-        </div>
-      ) : null}
-
-      <div
-        className={cn(
-          'flex flex-col gap-3 border-t border-[color:var(--line2)] pt-4 sm:flex-row sm:items-center',
-          embedded ? 'sm:justify-end' : 'sm:justify-between',
-        )}
-      >
-        {!embedded ? (
-          <p className="text-[11px] text-[color:var(--t2)]">
-            {pendingCount > 0 ? (
-              <>
-                <span className="font-semibold tabular-nums text-[color:var(--t1)]">{pendingCount}</span>{' '}
-                {pendingCount === 1 ? 'invite' : 'invites'} ready to send
-              </>
-            ) : (
-              'Add at least one email to continue'
-            )}
+        {!plain ? (
+          <p className="text-[11px] text-[color:var(--t3)]">
+            Press Enter or comma to add multiple addresses.
           </p>
         ) : null}
-        <button
-          type="submit"
-          disabled={formDisabled || pendingCount === 0}
+
+        {error ? (
+          <p
+            className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-3 py-2 text-[12px] leading-snug text-[color:var(--r)]"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        {disabled ? (
+          <div className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-3 py-2">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[color:var(--a)]" aria-hidden />
+            <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
+              Upgrade your plan to invite more team members.
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      {roleAndSubmit}
+
+      {!plain ? (
+        <div
           className={cn(
-            embedded
-              ? cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex h-10 items-center justify-center gap-2 px-5')
-              : 'inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto',
+            'flex flex-col gap-3 pt-1 sm:flex-row sm:items-center',
+            embedded ? 'sm:justify-end' : 'border-t border-[color:var(--line2)] pt-4 sm:justify-between',
           )}
         >
-          {sending ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
-              Sending…
-            </>
-          ) : (
-            <>
-              <Send className="size-3.5" aria-hidden />
-              Send invites
-            </>
-          )}
-        </button>
-      </div>
+          {!embedded ? (
+            <p className="text-[11px] text-[color:var(--t2)]">
+              {pendingCount > 0 ? (
+                <>
+                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">{pendingCount}</span>{' '}
+                  {pendingCount === 1 ? 'invite' : 'invites'} ready to send
+                </>
+              ) : (
+                'Add at least one email to continue'
+              )}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            disabled={formDisabled || pendingCount === 0}
+            className={cn(
+              embedded
+                ? cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex h-10 w-full items-center justify-center gap-2 px-5 sm:w-auto')
+                : 'inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto',
+            )}
+          >
+            {sending ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                Sending…
+              </>
+            ) : (
+              <>
+                <Send className="size-3.5" aria-hidden />
+                Send invites
+              </>
+            )}
+          </button>
+        </div>
+      ) : null}
     </form>
   );
 
-  if (embedded) return form;
+  if (embedded || plain) return form;
 
   return (
     <section id="team-invite-form" className={TEAM_PANEL}>

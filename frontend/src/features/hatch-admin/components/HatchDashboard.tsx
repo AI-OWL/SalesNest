@@ -27,6 +27,7 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
     setDateRange,
     rangeDays,
     teamAnalytics,
+    teamAnalyticsReady,
     enrolledProgressReps,
   } = useHatchCommandCenterData();
 
@@ -104,6 +105,7 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
         onDateRangeChange={setDateRange}
         rangeDays={rangeDays}
         teamAnalytics={teamAnalytics}
+        teamAnalyticsReady={teamAnalyticsReady}
         enrolledProgressReps={enrolledProgressReps}
         layoutVariant={variant === 'enterprise' ? 'enterprise' : 'legacy'}
         setupBanner={setupBanner}

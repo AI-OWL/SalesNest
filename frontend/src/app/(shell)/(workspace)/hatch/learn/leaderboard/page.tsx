@@ -167,7 +167,7 @@ function PodiumCard({
           </div>
         </div>
       </div>
-      <div className={cn('space-y-3 rounded-xl border p-3', theme.innerWell)}>
+      <div className={cn('space-y-3 rounded-lg p-3', theme.innerWell)}>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-muted-foreground">Readiness avg</span>
           <span className={cn('font-bold tabular-nums', scoreHueClass(entry.quiz_avg_score))}>
@@ -182,7 +182,7 @@ function PodiumCard({
           <span className="font-medium text-muted-foreground">Blocks done</span>
           <span className="font-bold tabular-nums text-foreground">{entry.blocks_completed.toLocaleString()}</span>
         </div>
-        <div className="flex items-center justify-between border-t border-[color:var(--line2)] pt-2 text-xs">
+        <div className="flex items-center justify-between pt-2 text-xs">
           <span className="font-medium text-muted-foreground">Rank Δ</span>
           <ChangeIndicator change={entry.change} />
         </div>

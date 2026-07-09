@@ -284,9 +284,14 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
             {item.primaryAction ? (
               <Button
                 type="button"
-                variant="default"
+                variant={item.primaryAction.variant ?? 'default'}
                 size="sm"
-                className="gap-1.5 rounded-lg border-0 bg-[color:var(--blue)] text-white shadow-none hover:brightness-110"
+                className={cn(
+                  'gap-1.5 rounded-lg shadow-none',
+                  (item.primaryAction.variant ?? 'default') === 'default' &&
+                    'border-0 bg-[color:var(--blue)] text-white hover:brightness-110',
+                  (item.primaryAction.variant ?? 'default') === 'outline' && INTEGRATION_GREY_BUTTON_CLASS,
+                )}
                 disabled={item.primaryAction.disabled || item.primaryAction.loading || isSoon}
                 onClick={item.primaryAction.onClick}
               >
@@ -303,7 +308,7 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
             {showTools && item.secondaryAction ? (
               <Button
                 type="button"
-                variant="outline"
+                variant={item.secondaryAction.variant ?? 'outline'}
                 size="sm"
                 className={INTEGRATION_GREY_BUTTON_CLASS}
                 disabled={item.secondaryAction.disabled || item.secondaryAction.loading}

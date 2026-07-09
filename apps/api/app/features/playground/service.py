@@ -13,6 +13,7 @@ from sqlalchemy.orm import joinedload
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.hatch_ai.llm import openai_chat_json
 from app.models import Persona, Profile, TrainingSession
 from app.models.playground_scenarios import PlaygroundScenario
 
@@ -1912,33 +1913,18 @@ class PlaygroundService:
 
     async def _openai_json_personas(self, system_prompt: str, user_prompt: str) -> List[dict]:
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
-                response = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": settings.DEFAULT_CHAT_MODEL,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                        "temperature": 0.8,
-                    },
-                )
-                response.raise_for_status()
-                logger.info("[OPENAI] raw response status: %s", response.status_code)
-                data = response.json()
-                content = json.loads(data["choices"][0]["message"]["content"])
-                logger.info(
-                    "[OPENAI] personas parsed: %s",
-                    len(content.get("personas", []) if isinstance(content, dict) else []),
-                )
-                return content.get("personas", []) if isinstance(content, dict) else []
+            content = await openai_chat_json(
+                system_prompt,
+                user_prompt,
+                model=settings.DEFAULT_CHAT_MODEL,
+                temperature=0.8,
+                timeout=120.0,
+            )
+            logger.info(
+                "[OPENAI] personas parsed: %s",
+                len(content.get("personas", []) if isinstance(content, dict) else []),
+            )
+            return content.get("personas", []) if isinstance(content, dict) else []
         except Exception as e:
             logger.error("[OPENAI] OpenAI scenario JSON failed: %s", e, exc_info=True)
             return []
@@ -2183,30 +2169,16 @@ Generate one client persona matching the request and the vertical "{hid}"."""
         )
 
         try:
-            async with httpx.AsyncClient(timeout=45.0) as client:
-                response = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": settings.DEFAULT_CHAT_MODEL,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                        "temperature": 0.7,
-                    },
-                )
-                response.raise_for_status()
-                data = response.json()
-                raw = json.loads(data["choices"][0]["message"]["content"])
-                if not isinstance(raw, dict):
-                    raise ValueError("LLM returned non-object JSON for custom persona")
-                return _coerce_custom_persona_payload(raw, custom_prompt, hub_id)
+            raw = await openai_chat_json(
+                system_prompt,
+                user_prompt,
+                model=settings.DEFAULT_CHAT_MODEL,
+                temperature=0.7,
+                timeout=45.0,
+            )
+            if not isinstance(raw, dict):
+                raise ValueError("LLM returned non-object JSON for custom persona")
+            return _coerce_custom_persona_payload(raw, custom_prompt, hub_id)
 
         except Exception as e:
             logger.error(f"Custom persona generation failed: {e}")

@@ -4,15 +4,13 @@ Extract practice scenarios from uploaded documents (RAG-lite chunk selection + L
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 from typing import List, Optional, Tuple
 
-import httpx
-
 from app.config import settings
 from app.features.hatch_admin.doc_extract import extract_text
+from app.features.hatch_ai.llm import openai_chat_json
 from app.features.onboarding_rag.chunking import chunk_document
 from app.features.onboarding_rag.extraction import text_to_document
 
@@ -233,33 +231,19 @@ async def generate_scenario_draft_from_sources(
     system, user = _draft_prompts(company_context, user_prompt, excerpt, hub_id)
 
     try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": settings.DEFAULT_CHAT_MODEL,
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": user},
-                    ],
-                    "response_format": {"type": "json_object"},
-                    "reasoning_effort": "minimal",
-                    "temperature": 0.5,
-                },
-            )
-            response.raise_for_status()
-            data = response.json()
-            raw = json.loads(data["choices"][0]["message"]["content"])
-            if not isinstance(raw, dict):
-                raise ValueError("LLM returned non-object JSON for scenario draft")
-            if not raw.get("document_summary") and doc_summary_hint:
-                raw["document_summary"] = doc_summary_hint
-            raw["source"] = "document" if doc_text else "text"
-            return raw
+        raw = await openai_chat_json(
+            system,
+            user,
+            model=settings.DEFAULT_CHAT_MODEL,
+            temperature=0.5,
+            timeout=60.0,
+        )
+        if not isinstance(raw, dict):
+            raise ValueError("LLM returned non-object JSON for scenario draft")
+        if not raw.get("document_summary") and doc_summary_hint:
+            raw["document_summary"] = doc_summary_hint
+        raw["source"] = "document" if doc_text else "text"
+        return raw
     except Exception as exc:
         logger.exception("Scenario draft generation failed: %s", exc)
         return _fallback_draft(user_prompt, excerpt, hub_id)

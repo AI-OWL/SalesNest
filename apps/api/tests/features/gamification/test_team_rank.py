@@ -46,7 +46,9 @@ def test_team_rank_counts_roster_members_above_user(_mock_roster, mock_session):
     stats_subq_query.group_by.return_value.subquery.return_value = MagicMock()
 
     rank_count_query = MagicMock()
-    rank_count_query.outerjoin.return_value.outerjoin.return_value.filter.return_value.filter.return_value.scalar.return_value = 2
+    rank_count_query.outerjoin.return_value.outerjoin.return_value.filter.return_value.filter.return_value.scalar.return_value = (
+        2
+    )
 
     db.query.side_effect = [
         profile_query,

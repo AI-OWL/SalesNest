@@ -47,6 +47,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def _summary_for_auth(auth: AuthContext) -> GamificationSummary:
+    """Build gamification summary for the authenticated user (sync)."""
+    summary = build_gamification_summary(str(auth.user_id))
+    if auth.org_id and auth.role == "salesrep":
+        data = GamificationData()
+        team_rank = data.get_user_team_rank_by_xp(str(auth.user_id), str(auth.org_id))
+        return summary.model_copy(update={"rank": team_rank})
+    return summary
+
+
 @router.get("/login")
 async def login_info():
     """
@@ -66,7 +76,7 @@ async def login_info():
 
 
 @router.post("/login", response_model=GamificationSummary)
-async def register_login(current_user=Depends(get_current_user)):
+async def register_login(auth: AuthContext = Depends(get_auth_context)):
     """
     Register a login (awards daily login XP; practice streak is from scored training only).
     Idempotent per day.
@@ -77,16 +87,16 @@ async def register_login(current_user=Depends(get_current_user)):
     """
     try:
         engine = GamificationEngine()
-        login_result = engine.register_login(str(current_user.id))
-        summary = await get_my_gamification(current_user=current_user)
-        # Include XP awarded info for frontend notifications
-        summary.xp_awarded = login_result.get("xp_awarded", 0)
+        login_result = engine.register_login(str(auth.user_id))
+        summary = _summary_for_auth(auth).model_copy(
+            update={"xp_awarded": login_result.get("xp_awarded", 0)}
+        )
         return summary
     except Exception as e:
         import traceback
 
         logger.error(
-            f"Error in register_login for user {current_user.id}: {str(e)}\n{traceback.format_exc()}"
+            f"Error in register_login for user {auth.user_id}: {str(e)}\n{traceback.format_exc()}"
         )
         raise
 
@@ -94,12 +104,7 @@ async def register_login(current_user=Depends(get_current_user)):
 @router.get("/me", response_model=GamificationSummary)
 async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
     """Single source of truth with streak week + ends_at (matches training dashboard)."""
-    summary = build_gamification_summary(str(auth.user_id))
-    if auth.org_id and auth.role == "salesrep":
-        data = GamificationData()
-        team_rank = data.get_user_team_rank_by_xp(str(auth.user_id), str(auth.org_id))
-        return summary.model_copy(update={"rank": team_rank})
-    return summary
+    return _summary_for_auth(auth)
 
 
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])

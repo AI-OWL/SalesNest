@@ -622,8 +622,6 @@ def check_email(email: Optional[str] = Query(None)):
 
 def _auth_user_exists(db, email_clean: str) -> bool:
     """True only when auth.users has a row (required for Supabase recovery links)."""
-    if settings.DB_MODE != "supabase":
-        return False
     try:
         row = db.execute(
             text("SELECT 1 FROM auth.users WHERE LOWER(email) = :email LIMIT 1"),
@@ -677,6 +675,10 @@ def forgot_password(body: ForgotPasswordRequest):
             detail="Password reset email is not configured. Please contact support.",
         )
 
+    supabase_admin = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=503, detail="Password reset is not available")
+
     try:
         with get_db_session() as db:
             if not _auth_user_exists(db, email_clean):
@@ -685,10 +687,6 @@ def forgot_password(body: ForgotPasswordRequest):
 
             profile = db.query(Profile).filter(Profile.email.ilike(email_clean)).first()
             recipient_name = (profile.full_name or "").strip() if profile else ""
-
-        supabase_admin = get_supabase_admin()
-        if not supabase_admin:
-            raise HTTPException(status_code=503, detail="Password reset is not available")
 
         reset_url = _recovery_reset_url(supabase_admin, email_clean)
         email_error = send_password_reset_email(

@@ -66,7 +66,7 @@ export function AnalysisPageHeader({
             type="button"
             variant="outline"
             onClick={onDownloadTranscript}
-            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
           >
             <Download className="size-4 text-[color:var(--t2)]" aria-hidden />
             Download
@@ -78,7 +78,7 @@ export function AnalysisPageHeader({
             variant="outline"
             disabled={isGenerating}
             onClick={onRerunAnalysis}
-            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-45"
+            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-45 dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
           >
             <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden />
             Re-run analysis

@@ -55,6 +55,7 @@ import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboard
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
+import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   Dialog,
   DialogContent,
@@ -922,7 +923,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: sessionChange,
                     deltaClass: sessionDeltaClass,
                     Icon: Activity,
-                    iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+                    iconShell: REP_KPI_ICON_SHELL.sky,
                   },
                   {
                     name: 'Avg call score',
@@ -930,7 +931,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: scoreChange,
                     deltaClass: scoreDeltaClass,
                     Icon: Award,
-                    iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+                    iconShell: REP_KPI_ICON_SHELL.violet,
                   },
                   {
                     name: 'Total training time',
@@ -938,7 +939,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: minutesChange,
                     deltaClass: minutesDeltaClass,
                     Icon: TrendingUp,
-                    iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
+                    iconShell: REP_KPI_ICON_SHELL.neutral,
                   },
                   {
                     name: 'Team rank',
@@ -946,7 +947,7 @@ export default function HatchLearnAnalyticsPage() {
                     change: g?.rank != null ? 'Live on leaderboard' : 'Run scored practice',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Trophy,
-                    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+                    iconShell: REP_KPI_ICON_SHELL.orange,
                   },
                 ].map((item) => {
                   const Icon = item.Icon;
@@ -1177,7 +1178,7 @@ export default function HatchLearnAnalyticsPage() {
                       <InsightCoachPanelLoading kind={insightModal} />
                     ) : null}
                     {insightAiError && !insightAiPending ? (
-                      <p className="rounded-lg border border-red-500/25 bg-red-500/5 px-3 py-2.5 text-[12px] leading-snug text-red-200">
+                      <p className={cn(HATCH_ERROR_ALERT_BANNER_CLASS, 'text-[12px]')}>
                         We couldn’t finish your personalized coaching just now. Try closing this panel and opening it again in a moment.
                       </p>
                     ) : null}
@@ -1356,7 +1357,7 @@ export default function HatchLearnAnalyticsPage() {
 
                 <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
                   <div className="mb-4 flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-300">
+                    <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', REP_KPI_ICON_SHELL.sky)}>
                       <BarChart3 className="size-[18px]" aria-hidden />
                     </div>
                     <div className="min-w-0">

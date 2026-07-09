@@ -12,6 +12,7 @@ import {
   RADAR_SKILL_KEYS,
   type RadarSkillKey,
 } from './repAnalyticsCopy';
+import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { repAnalyticsUi } from './repAnalyticsUi';
 import { RepKpiCard } from './RepKpiCard';
 import {
@@ -109,7 +110,7 @@ export function RepSkillSuperpowersPanel({
           value={String(avgScore ?? '—')}
           change={`${calls} call${calls === 1 ? '' : 's'} scored`}
           icon={Award}
-          iconShell="bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25"
+          iconShell={REP_KPI_ICON_SHELL.violet}
         />
         <RepKpiCard
           label="Focus today"
@@ -117,7 +118,7 @@ export function RepSkillSuperpowersPanel({
           change={weakest ? plainSkillLabel(weakest.key) : 'No data yet'}
           changeClassName="text-amber-300/90"
           icon={Target}
-          iconShell="bg-amber-500/10 text-amber-200 ring-1 ring-inset ring-amber-500/20"
+          iconShell={REP_KPI_ICON_SHELL.amber}
         />
         <RepKpiCard
           label="Strongest skill"
@@ -125,14 +126,14 @@ export function RepSkillSuperpowersPanel({
           change={strongest ? plainSkillLabel(strongest.key) : 'No data yet'}
           changeClassName="text-emerald-400"
           icon={TrendingUp}
-          iconShell="bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/25"
+          iconShell={REP_KPI_ICON_SHELL.emerald}
         />
         <RepKpiCard
           label="Calls scored"
           value={String(calls)}
           change={calls === 1 ? '1 session' : `${calls} sessions`}
           icon={Phone}
-          iconShell="bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20"
+          iconShell={REP_KPI_ICON_SHELL.sky}
         />
       </dl>
 

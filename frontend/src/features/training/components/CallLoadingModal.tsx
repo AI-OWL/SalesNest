@@ -156,7 +156,7 @@ export function CallLoadingModal({
     setMicLevel(s)
   }, [])
 
-  const { isRecording, startRecording, stopRecording } = useAudioRecorder({
+  const { isRecording, startRecording, stopRecording, setInputEnabled } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 48,
     speechStartThreshold: 0.048,
@@ -171,6 +171,11 @@ export function CallLoadingModal({
       clearQueue()
     },
   })
+
+  useEffect(() => {
+    if (!isRecording) return
+    setInputEnabled(!isMuted)
+  }, [isMuted, isRecording, setInputEnabled])
 
   // Single stable listener — avoids duplicate playback if queueAudio identity changes.
   useEffect(() => {

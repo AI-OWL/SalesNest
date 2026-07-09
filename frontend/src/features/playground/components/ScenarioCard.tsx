@@ -6,6 +6,7 @@ import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
   TRAINING_SCENARIO_CARD_CLASS,
   TRAINING_SCENARIO_CARD_HOVER_CLASS,
+  TRAINING_DISC_CHIP_CLASS,
 } from '@/features/training/trainingHubUi';
 import { cn } from '@/lib/utils';
 import type { PlaygroundScenario } from '../api';
@@ -22,22 +23,22 @@ const DISC_CONFIG: Record<
 > = {
   D: {
     label: 'Dominant',
-    chipClass: 'bg-orange-500/12 text-orange-300',
+    chipClass: TRAINING_DISC_CHIP_CLASS.D,
     Icon: Zap,
   },
   I: {
     label: 'Influential',
-    chipClass: 'bg-amber-500/12 text-amber-300',
+    chipClass: TRAINING_DISC_CHIP_CLASS.I,
     Icon: Users,
   },
   S: {
     label: 'Steady',
-    chipClass: 'bg-emerald-500/12 text-emerald-300',
+    chipClass: TRAINING_DISC_CHIP_CLASS.S,
     Icon: Shield,
   },
   C: {
     label: 'Conscientious',
-    chipClass: 'bg-sky-500/12 text-sky-300',
+    chipClass: TRAINING_DISC_CHIP_CLASS.C,
     Icon: Brain,
   },
 };
@@ -46,7 +47,7 @@ export function ScenarioCard({ scenario, onSelect, variant = 'default' }: Scenar
   const [loading, setLoading] = useState(false);
   const isSoft = variant === 'soft';
 
-  const discKey = scenario.persona_disc_type;
+  const discKey = scenario.persona_disc_type?.toUpperCase() ?? '';
   const disc = discKey && DISC_CONFIG[discKey] ? DISC_CONFIG[discKey] : null;
   const DiscIcon = disc?.Icon;
 

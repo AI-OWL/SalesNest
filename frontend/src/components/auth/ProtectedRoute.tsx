@@ -17,6 +17,8 @@ import {
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 import { formatAuthErrorForUser } from "@/lib/auth/formatAuthErrorForUser";
 import { useAppTopLoader } from "@/hooks/useAppTopLoader";
+import { HATCH_WARN_ALERT_BANNER_CLASS } from "@/components/hatch/hatchUiTokens";
+import { cn } from "@/lib/utils";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -194,7 +196,10 @@ export function ProtectedRoute({
       {sessionTabNotice ? (
         <div
           role="status"
-          className="fixed inset-x-0 top-0 z-[200] flex items-center justify-center gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-center text-sm text-amber-50"
+          className={cn(
+            HATCH_WARN_ALERT_BANNER_CLASS,
+            "fixed inset-x-0 top-0 z-[200] flex items-center justify-center gap-3 border-b px-4 py-2.5 text-center text-sm",
+          )}
         >
           <span>{sessionTabNotice}</span>
           <button
@@ -206,7 +211,7 @@ export function ProtectedRoute({
           </button>
           <button
             type="button"
-            className="shrink-0 rounded-md px-2 py-1 text-xs text-amber-100/80 hover:text-amber-50"
+            className="shrink-0 rounded-md px-2 py-1 text-xs text-amber-800/80 hover:text-amber-900 dark:text-amber-100/80 dark:hover:text-amber-50"
             onClick={() => setSessionTabNotice(null)}
             aria-label="Dismiss"
           >

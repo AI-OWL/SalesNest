@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
 import {
   formatDisplayRange,
@@ -54,7 +55,7 @@ const WEEKLY_KPI: Record<
   score: {
     label: 'Call score',
     icon: BarChart3,
-    iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+    iconShell: REP_KPI_ICON_SHELL.violet,
     getValue: (r) => String(Math.round(r.overall_score_this_week)),
     getChange: (r, delta) =>
       delta !== 0 ? `${delta > 0 ? '+' : ''}${delta} pts vs last week` : 'Same as last week',
@@ -64,7 +65,7 @@ const WEEKLY_KPI: Record<
   streak: {
     label: 'Streak',
     icon: Flame,
-    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+    iconShell: REP_KPI_ICON_SHELL.orange,
     getValue: (r) => String(r.streak_days),
     getChange: (r) =>
       r.streak_days === 1 ? '1 day in a row' : `${r.streak_days} days in a row`,
@@ -73,7 +74,7 @@ const WEEKLY_KPI: Record<
   timing: {
     label: 'Best time',
     icon: Clock,
-    iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+    iconShell: REP_KPI_ICON_SHELL.sky,
     getValue: (r) => r.time_pattern.best_day.slice(0, 3),
     getChange: (r) => formatDisplayRange(r.time_pattern.best_hour_range),
     getChangeClass: () => undefined,
@@ -81,7 +82,7 @@ const WEEKLY_KPI: Record<
   xp: {
     label: 'XP earned',
     icon: Star,
-    iconShell: 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/25',
+    iconShell: REP_KPI_ICON_SHELL.emerald,
     getValue: (r) => String(r.xp_earned_this_week),
     getChange: () => 'from practice',
     getChangeClass: () => undefined,

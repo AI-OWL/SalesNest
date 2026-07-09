@@ -89,7 +89,7 @@ function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' 
 export type CompanyDnaWalletCardProps = {
   companyName: string;
   healthScores: HealthScores;
-  /** From {@link resolveCompanyDnaReadinessStatus} — keeps badge aligned with resume strip. */
+  /** From {@link resolveCompanyDnaWorkspaceDisplayStatus} — keeps badge and % aligned across banner and cards. */
   readiness: CompanyDnaReadinessStatus;
   onViewProfile: () => void;
   className?: string;

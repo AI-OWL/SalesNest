@@ -136,7 +136,9 @@ export function hasWorkspaceKpiData(
   dashboard: EnhancedDashboardData,
   cc: CommandCenterResponse,
   teamAnalytics: TeamAnalyticsLite,
+  options?: { analyticsReady?: boolean },
 ): boolean {
+  if (options?.analyticsReady === false) return false;
   const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
   return kpi.enrolled > 0 || kpi.avg_completion > 0 || kpi.sessions > 0 || kpi.graduated > 0;
 }

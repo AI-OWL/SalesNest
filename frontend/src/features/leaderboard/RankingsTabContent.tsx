@@ -23,7 +23,6 @@ import {
 import { api } from '@/lib/api/authFetch'
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
-import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
 import {
   Dialog,
   DialogContent,
@@ -297,7 +296,7 @@ function PodiumCard({
           <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{entry.sessions} practice sessions</p>
         </div>
       </div>
-      <div className={cn('space-y-3 rounded-xl border p-3', theme.innerWell)}>
+      <div className={cn('space-y-3 rounded-lg p-3', theme.innerWell)}>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-[color:var(--t2)]">Avg score</span>
           <span className={cn('font-bold tabular-nums', entry.avgScore >= 0 ? scoreHueClass(avg) : 'text-[color:var(--t3)]')}>
@@ -312,7 +311,7 @@ function PodiumCard({
           <span className="font-medium text-[color:var(--t2)]">Streak</span>
           <span className="font-bold tabular-nums text-[color:var(--t1)]">{entry.streak}d</span>
         </div>
-        <div className="flex items-center justify-between border-t border-[color:var(--line2)] pt-2 text-xs">
+        <div className="flex items-center justify-between pt-2 text-xs">
           <span className="font-medium text-[color:var(--t2)]">Rank Δ</span>
           <ChangeIndicator change={entry.change} />
         </div>
@@ -423,6 +422,7 @@ export function RankingsTabContent({
       setLoading(false)
       if (cacheFresh) return
     } else {
+      setData([])
       setLoading(true)
     }
 
@@ -575,17 +575,11 @@ export function RankingsTabContent({
 
   // ── Render ────────────────────────────────────────────────────────────────
 
-  if (loading) {
-    return (
-      <TeamPageTabLoading
-        label="Loading practice leaderboard"
-        srDetail="fetching rankings, podium, and team stats"
-      />
-    )
-  }
-
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div
+      className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]"
+      aria-busy={loading}
+    >
 
       {/* ── Stats strip ── */}
       {isOwner && (loading ? (
@@ -640,7 +634,11 @@ export function RankingsTabContent({
         </section>
       ) : null)}
 
-      {!isOwner && (myEntry || summary) && (
+      {!isOwner && (loading ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-[88px] rounded-[12px] sn-skeleton" />)}
+        </div>
+      ) : (myEntry || summary) ? (
         <section
           aria-label="Your ranking key metrics"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
@@ -692,7 +690,7 @@ export function RankingsTabContent({
             headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
           />
         </section>
-      )}
+      ) : null)}
 
       {/* ── Top 3 Podium ── */}
       <div className="space-y-4">

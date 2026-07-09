@@ -129,6 +129,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
+            className="border-b-0"
             overline="Team"
             title={isManagerView ? managerHeader.title : 'Practice sessions'}
             description={

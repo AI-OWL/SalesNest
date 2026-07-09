@@ -191,13 +191,12 @@ export function RepHomeLearningResumeStrip({
       role="status"
       aria-live="polite"
       className={cn(
-        'sticky top-0 z-[14] box-border flex h-14 shrink-0 items-center overflow-hidden border-b border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))]',
+        'sticky top-0 z-[14] box-border flex h-14 shrink-0 items-center overflow-hidden bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))]',
         'pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-6 sm:pr-6',
         className,
       )}
     >
       <div className="mx-auto flex h-full w-full min-w-0 max-w-[1400px] flex-nowrap items-center gap-3 overflow-hidden sm:gap-4">
-        <span className="h-6 w-0.5 shrink-0 self-center rounded-full bg-[color:var(--blue)]" aria-hidden />
         <div className="min-w-0 flex-1 overflow-hidden" title={stripHoverTitle}>
           <p className="truncate text-[12px] font-semibold leading-tight text-[color:var(--t1)]">
             <span className="font-semibold">Next step in your course</span>

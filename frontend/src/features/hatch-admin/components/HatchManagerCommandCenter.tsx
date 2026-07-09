@@ -25,7 +25,6 @@ import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta'
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { analyticsRangeLegacyKey, effectiveRangeDays } from '@/lib/analytics/analyticsDateRange';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
-import { hasWorkspaceKpiData } from '@/components/workspace/KPICards';
 
 function programRoleEyebrow(role: UserRole): string {
   if (role === 'admin') return 'Admin';
@@ -51,6 +50,8 @@ export type HatchManagerCommandCenterProps = {
   /** Derived span for chart labels and KPI copy */
   rangeDays: number;
   teamAnalytics: TeamAnalyticsLite;
+  /** False until the first team-analytics fetch completes — avoids date-range flash from legacy KPIs. */
+  teamAnalyticsReady?: boolean;
   /** Hatch admin progress — merged into skill matrix / radar when heatmap has no row yet */
   enrolledProgressReps?: HatchRepProgressRow[];
   /**
@@ -89,6 +90,7 @@ export function HatchManagerCommandCenter({
   onDateRangeChange,
   rangeDays,
   teamAnalytics,
+  teamAnalyticsReady = false,
   enrolledProgressReps = [],
   layoutVariant = 'legacy',
   setupBanner,
@@ -120,7 +122,6 @@ export function HatchManagerCommandCenter({
   const activeDelta = cc.metrics.active_reps_delta;
   const isEnterprise = layoutVariant === 'enterprise';
   const softCommandPanel = HATCH_COMMAND_LIGHT_PANEL_CLASS;
-  const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
   return (
     <div
@@ -140,6 +141,7 @@ export function HatchManagerCommandCenter({
             rangeDays={rangeDays}
             cc={cc}
             teamAnalytics={teamAnalytics}
+            teamAnalyticsReady={teamAnalyticsReady}
             enrolledProgressReps={enrolledProgressReps}
             compactToLog
           />
@@ -170,25 +172,21 @@ export function HatchManagerCommandCenter({
                     Onboarding velocity, completion, and readiness in one surface—tighten modules so every rep finishes
                     the path you designed.
                   </p>
-                  {showDateRange ? (
-                    <div className="mt-4 flex flex-wrap items-center gap-2 sm:hidden">
-                      <AnalyticsDateRangeControl
-                        value={dateRange}
-                        onChange={onDateRangeChange}
-                        ariaLabel="Dashboard time range"
-                      />
-                    </div>
-                  ) : null}
-                </div>
-                {showDateRange ? (
-                  <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 sm:hidden">
                     <AnalyticsDateRangeControl
                       value={dateRange}
                       onChange={onDateRangeChange}
                       ariaLabel="Dashboard time range"
                     />
                   </div>
-                ) : null}
+                </div>
+                <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                  <AnalyticsDateRangeControl
+                    value={dateRange}
+                    onChange={onDateRangeChange}
+                    ariaLabel="Dashboard time range"
+                  />
+                </div>
               </div>
             </header>
           ) : null}

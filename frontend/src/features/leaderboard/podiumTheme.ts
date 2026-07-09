@@ -1,53 +1,40 @@
-/** Shared podium card shell — neutral panels with clear medal accents in both themes. */
+/** Shared podium card shell — neutral panels; rank is shown via badge/label only. */
 export const PODIUM_CARD_BASE =
-  'relative flex w-full flex-col justify-between overflow-hidden rounded-[22px] border bg-[color:var(--s2)] p-5 text-left shadow-[0_14px_34px_rgba(15,23,42,0.08)] transition-[border-color,background-color,box-shadow,transform] duration-200 before:absolute before:inset-x-0 before:top-0 before:h-1 motion-safe:hover:-translate-y-0.5 hover:bg-[color:var(--s3)] hover:shadow-[0_18px_42px_rgba(15,23,42,0.12)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]'
+  'relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25'
 
-/** Gold / silver / bronze accents for 1st · 2nd · 3rd place. */
+/** Gold / silver / bronze accents — badges and labels only, not card borders. */
 export const PODIUM_THEME = {
   1: {
-    shell:
-      'border-[color:color-mix(in_oklab,#f59e0b_34%,var(--line2))] ring-1 ring-[color:color-mix(in_oklab,#f59e0b_16%,transparent)] before:bg-[#f59e0b] md:min-h-[300px] md:z-10',
+    shell: 'md:min-h-[300px] md:z-10',
     rankBadge:
-      'border-[color:color-mix(in_oklab,#f59e0b_48%,var(--line2))] bg-[color:color-mix(in_oklab,#f59e0b_22%,var(--s2))] text-[color:var(--t1)] ring-1 ring-[color:color-mix(in_oklab,#f59e0b_16%,transparent)]',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-[#d97706]',
-    avatar:
-      'border border-[color:color-mix(in_oklab,#f59e0b_54%,var(--line2))] bg-[color:color-mix(in_oklab,#f59e0b_22%,var(--s2))] text-[color:var(--t1)]',
-    xpClass: 'text-[#d97706]',
-    innerWell:
-      'border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]',
-    youBadge:
-      'bg-[color:color-mix(in_oklab,#f59e0b_18%,var(--s2))] text-[color:var(--t1)] ring-1 ring-[color:color-mix(in_oklab,#f59e0b_32%,var(--line2))]',
-    youRing: 'ring-2 ring-amber-500/35 ring-offset-2 ring-offset-[color:var(--bg)]',
+      'border-[color:color-mix(in_oklab,#f59e0b_28%,var(--line2))] bg-[color:color-mix(in_oklab,#f59e0b_10%,var(--s1))] text-[#b45309] dark:text-[#fbbf24]',
+    placeLabel: 'text-[10px] font-semibold uppercase tracking-[0.12em] text-[#b45309] dark:text-[#fbbf24]',
+    avatar: 'border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
+    xpClass: 'text-[color:var(--t1)]',
+    innerWell: 'bg-[color:var(--s1)]/80',
+    youBadge: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]',
+    youRing: 'ring-2 ring-[color:var(--blue)]/25 ring-offset-2 ring-offset-[color:var(--bg)]',
   },
   2: {
-    shell:
-      'border-[color:color-mix(in_oklab,#94a3b8_38%,var(--line2))] ring-1 ring-[color:color-mix(in_oklab,#94a3b8_16%,transparent)] before:bg-[#94a3b8] md:min-h-[272px]',
-    rankBadge:
-      'border-[color:color-mix(in_oklab,#94a3b8_52%,var(--line2))] bg-[color:color-mix(in_oklab,#94a3b8_24%,var(--s2))] text-[color:var(--t1)] ring-1 ring-[color:color-mix(in_oklab,#94a3b8_18%,transparent)]',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-[color:color-mix(in_oklab,#94a3b8_72%,var(--t1))]',
-    avatar:
-      'border border-[color:color-mix(in_oklab,#94a3b8_54%,var(--line2))] bg-[color:color-mix(in_oklab,#94a3b8_22%,var(--s2))] text-[color:var(--t1)]',
-    xpClass: 'text-[color:color-mix(in_oklab,#94a3b8_82%,var(--t1))]',
-    innerWell:
-      'border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]',
-    youBadge:
-      'bg-[color:color-mix(in_oklab,#94a3b8_18%,var(--s2))] text-[color:var(--t1)] ring-1 ring-[color:color-mix(in_oklab,#94a3b8_32%,var(--line2))]',
-    youRing: 'ring-2 ring-slate-400/30 ring-offset-2 ring-offset-[color:var(--bg)]',
+    shell: 'md:min-h-[272px]',
+    rankBadge: 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
+    placeLabel: 'text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]',
+    avatar: 'border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
+    xpClass: 'text-[color:var(--t1)]',
+    innerWell: 'bg-[color:var(--s1)]/80',
+    youBadge: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]',
+    youRing: 'ring-2 ring-[color:var(--blue)]/25 ring-offset-2 ring-offset-[color:var(--bg)]',
   },
   3: {
-    shell:
-      'border-[color:color-mix(in_oklab,#f97316_34%,var(--line2))] ring-1 ring-[color:color-mix(in_oklab,#f97316_16%,transparent)] before:bg-[#f97316] md:min-h-[260px]',
+    shell: 'md:min-h-[260px]',
     rankBadge:
-      'border-[color:color-mix(in_oklab,#f97316_48%,var(--line2))] bg-[color:color-mix(in_oklab,#f97316_22%,var(--s2))] text-[color:var(--t1)] ring-1 ring-[color:color-mix(in_oklab,#f97316_16%,transparent)]',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-[#ea580c]',
-    avatar:
-      'border border-[color:color-mix(in_oklab,#f97316_54%,var(--line2))] bg-[color:color-mix(in_oklab,#f97316_22%,var(--s2))] text-[color:var(--t1)]',
-    xpClass: 'text-[#ea580c]',
-    innerWell:
-      'border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]',
-    youBadge:
-      'bg-[color:color-mix(in_oklab,#f97316_18%,var(--s2))] text-[color:var(--t1)] ring-1 ring-[color:color-mix(in_oklab,#f97316_32%,var(--line2))]',
-    youRing: 'ring-2 ring-orange-600/35 ring-offset-2 ring-offset-[color:var(--bg)]',
+      'border-[color:color-mix(in_oklab,#ea580c_24%,var(--line2))] bg-[color:color-mix(in_oklab,#ea580c_8%,var(--s1))] text-[#c2410c] dark:text-[#fb923c]',
+    placeLabel: 'text-[10px] font-semibold uppercase tracking-[0.12em] text-[#c2410c] dark:text-[#fb923c]',
+    avatar: 'border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
+    xpClass: 'text-[color:var(--t1)]',
+    innerWell: 'bg-[color:var(--s1)]/80',
+    youBadge: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]',
+    youRing: 'ring-2 ring-[color:var(--blue)]/25 ring-offset-2 ring-offset-[color:var(--bg)]',
   },
 } as const satisfies Record<
   1 | 2 | 3,

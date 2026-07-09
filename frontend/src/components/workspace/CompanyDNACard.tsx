@@ -10,7 +10,7 @@ import {
   loadCompanyDnaWire,
 } from '@/lib/companyDnaQuery';
 import { CompanyDnaWalletCard } from '@/components/workspace/CompanyDnaWalletCard';
-import { resolveCompanyDnaReadinessStatus, resolveWorkspaceDnaDisplayPct } from '@/lib/companyDna/dnaGuidance';
+import { resolveCompanyDnaWorkspaceDisplayStatus } from '@/lib/companyDna/dnaGuidance';
 import { resolveOrgDisplayName } from '@/lib/orgNewHireCourseTitle';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
@@ -136,8 +136,8 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
   }
 
   const hs = data.health_scores;
-  const readiness = resolveCompanyDnaReadinessStatus(data);
-  const overall = resolveWorkspaceDnaDisplayPct(data, profile);
+  const readiness = resolveCompanyDnaWorkspaceDisplayStatus(data, profile);
+  const overall = readiness.overallPct;
   const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
   const showNotice = zeroCount > 0;
 
@@ -148,7 +148,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
         className="h-full min-h-0 w-full flex-1"
         companyName={displayCompanyName}
         healthScores={{ ...hs, overall }}
-        readiness={{ ...readiness, overallPct: overall }}
+        readiness={readiness}
         onViewProfile={goToDna}
       />
     );

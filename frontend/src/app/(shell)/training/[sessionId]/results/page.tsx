@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
+import { RepKpiCard } from '@/features/analytics/rep/RepKpiCard';
+import { repAnalyticsUi } from '@/features/analytics/rep/repAnalyticsUi';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
@@ -185,32 +187,20 @@ function TranscriptAICoachBlock({ row }: { row: UserTurnCoaching }) {
   const better = row.better_approach?.trim() || row.coaching?.trim();
   if (!wrong && !better) return null;
   return (
-    <div
-      className="mt-2 w-full max-w-[min(100%,520px)] rounded-xl border p-3 text-left shadow-md sm:p-3.5"
-      style={{
-        background: 'var(--s1)',
-        borderColor: 'color-mix(in oklab, var(--blue) 32%, transparent)',
-      }}
-    >
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white"
-          style={{ background: 'var(--blue)' }}>
-          Hatch coaching
-        </span>
-        <span className="text-[10px] text-[color:var(--t2)]">Sharper line · stronger pull-in</span>
-      </div>
+    <div className="mt-3 w-full max-w-[min(100%,520px)] rounded-xl bg-[color:var(--s2)]/80 p-4 text-left">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+        Hatch coaching
+      </p>
       {wrong ? (
-        <div className="mb-2 rounded-lg border px-2.5 py-2"
-          style={{ borderColor: 'hsl(var(--warning)/0.3)', background: 'hsl(var(--warning)/0.1)' }}>
-          <p className="text-[9px] font-bold uppercase tracking-wide text-amber-200/90">Why this falls short</p>
-          <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">{wrong}</p>
+        <div className="mt-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-300/90">What to improve</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">{wrong}</p>
         </div>
       ) : null}
       {better ? (
-        <div className="rounded-lg border px-2.5 py-2"
-          style={{ borderColor: 'hsl(var(--success)/0.34)', background: 'hsl(var(--success)/0.1)' }}>
-          <p className="text-[9px] font-bold uppercase tracking-wide text-emerald-300">What to say instead</p>
-          <p className="mt-1 text-xs font-medium leading-relaxed text-[color:var(--t1)]">&ldquo;{better}&rdquo;</p>
+        <div className={cn(wrong ? 'mt-3' : 'mt-2')}>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300/90">Say this instead</p>
+          <p className="mt-1 text-[13px] font-medium leading-relaxed text-[color:var(--t1)]">&ldquo;{better}&rdquo;</p>
         </div>
       ) : null}
     </div>
@@ -286,6 +276,14 @@ function AISessionDebriefSection({
   onPracticeWithBot?: () => void;
 }) {
   const { strongest, stretch } = computeSkillSpread(scores);
+  const overallIconShell =
+    overall >= 80
+      ? 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20'
+      : overall >= 65
+        ? 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20'
+        : overall >= 50
+          ? 'bg-amber-500/10 text-amber-300 ring-1 ring-inset ring-amber-500/20'
+          : 'bg-red-500/10 text-red-300 ring-1 ring-inset ring-red-500/20';
   const paragraphs = buildDebriefNarrative(
     overall,
     tier,
@@ -300,16 +298,14 @@ function AISessionDebriefSection({
   );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
-      <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
-        <div className="flex items-center gap-3">
+    <section className="space-y-8">
+      <div>
+        <div className="flex items-center gap-2.5">
           <Brain className="h-5 w-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
           <h2 className="text-[17px] font-semibold text-[color:var(--t1)]">Debrief</h2>
         </div>
-      </div>
-      <div className="space-y-5 p-4 sm:p-6">
         {paragraphs.length > 0 ? (
-          <ul className="space-y-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <ul className="mt-4 space-y-3 text-[14px] leading-relaxed text-[color:var(--t2)]">
             {paragraphs.slice(0, 3).map((p, i) => {
               const parts = p.split(/\*\*(.+?)\*\*/g);
               return (
@@ -331,92 +327,127 @@ function AISessionDebriefSection({
             })}
           </ul>
         ) : null}
+      </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            { icon: Target, label: 'Overall', value: String(overall), sub: tier.label, color: tier.color },
-            { icon: TrendingUp, label: 'Strongest', value: String(strongest.value), sub: strongest.label, color: strongest.color },
-            { icon: Compass, label: 'Stretch focus', value: String(stretch.value), sub: stretch.label, color: stretch.color },
-            {
-              icon: MessageCircle,
-              label: 'Exchange',
-              value: `${userTurns + aiTurns}`,
-              sub: `${userTurns} you · ${aiTurns} them`,
-              color: '#94a3b8',
-            },
-          ].map((c) => (
-            <div
-              key={c.label}
-              className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/80 p-4 shadow-sm"
-            >
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
-                <c.icon className="h-3.5 w-3.5" style={{ color: c.color }} aria-hidden />
-                {c.label}
+      <dl className={repAnalyticsUi.kpiGrid}>
+        <RepKpiCard
+          label="Overall score"
+          value={String(overall)}
+          change={tier.label}
+          changeClassName="text-[color:var(--t2)]"
+          icon={Target}
+          iconShell={overallIconShell}
+        />
+        <RepKpiCard
+          label="Strongest skill"
+          value={String(strongest.value)}
+          change={strongest.label}
+          icon={TrendingUp}
+          iconShell="bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20"
+        />
+        <RepKpiCard
+          label="Stretch focus"
+          value={String(stretch.value)}
+          change={stretch.label}
+          icon={Compass}
+          iconShell="bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20"
+        />
+        <RepKpiCard
+          label="Exchange"
+          value={String(userTurns + aiTurns)}
+          change={`${userTurns} you · ${aiTurns} them`}
+          icon={MessageCircle}
+          iconShell="bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]"
+        />
+      </dl>
+
+      <div className="overflow-hidden rounded-2xl bg-[color:var(--s2)]/45">
+        <div className="grid md:grid-cols-2">
+          <div className="px-5 py-5 sm:px-6 sm:py-6 md:border-r md:border-white/[0.06]">
+            <div className="flex items-center gap-3 border-b border-white/[0.06] pb-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
+                <Sparkles className="h-4 w-4" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Strengths</h3>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">What worked in this call</p>
               </div>
-              <p
-                className="mt-2 text-2xl font-black tabular-nums text-[color:var(--t1)]"
-                style={{ color: c.label === 'Overall' ? c.color : undefined }}
-              >
-                {c.value}
-              </p>
-              <p className="mt-0.5 text-xs leading-snug text-[color:var(--t2)]">{c.sub}</p>
             </div>
-          ))}
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4">
-            <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
-              Strengths
-            </h3>
             {scoreData.strengths.length ? (
-              <ul className="mt-3 space-y-2 text-[14px] text-[color:var(--t1)]">
+              <ul className="mt-4 divide-y divide-white/[0.06]">
                 {scoreData.strengths.map((s, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="text-emerald-400">✓</span>
-                    <span>{s}</span>
+                  <li key={i} className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden />
+                    <span className="text-[14px] leading-relaxed text-[color:var(--t2)]">{s}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-[13px] text-[color:var(--t2)]">No strengths listed yet.</p>
+              <p className="mt-4 text-[13px] leading-relaxed text-[color:var(--t3)]">
+                No strengths listed yet. Run another practice and Hatch will surface what landed well.
+              </p>
             )}
           </div>
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4">
-            <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
-              <TrendingUp className="h-3.5 w-3.5 text-amber-400" aria-hidden />
-              Grow next
-            </h3>
+
+          <div className="border-t border-white/[0.06] px-5 py-5 sm:px-6 sm:py-6 md:border-t-0">
+            <div className="flex items-center gap-3 border-b border-white/[0.06] pb-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-300">
+                <TrendingUp className="h-4 w-4" aria-hidden />
+              </span>
+              <div>
+                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Grow next</h3>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Where to improve next time</p>
+              </div>
+            </div>
             {scoreData.improvements.length ? (
-              <ul className="mt-3 space-y-2 text-[14px] text-[color:var(--t1)]">
+              <ul className="mt-4 divide-y divide-white/[0.06]">
                 {scoreData.improvements.map((s, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="text-amber-400">→</span>
-                    <span>{s}</span>
+                  <li key={i} className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden />
+                    <span className="text-[14px] leading-relaxed text-[color:var(--t2)]">{s}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-[13px] text-[color:var(--t2)]">No growth areas listed yet.</p>
+              <p className="mt-4 text-[13px] leading-relaxed text-[color:var(--t3)]">
+                No growth areas listed yet.
+              </p>
             )}
           </div>
         </div>
 
         {scoreData.next_steps.length > 0 && onPracticeWithBot ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <ol className="list-decimal space-y-1 pl-5 text-[14px] text-[color:var(--t1)]">
-              {scoreData.next_steps.slice(0, 3).map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ol>
-            <Button
-              type="button"
-              onClick={onPracticeWithBot}
-              className="shrink-0 rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
-            >
-              Practice again
-            </Button>
+          <div className="border-t border-white/[0.06] px-5 py-5 sm:px-6 sm:py-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-3 border-b border-white/[0.06] pb-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
+                    <Compass className="h-4 w-4" aria-hidden />
+                  </span>
+                  <div>
+                    <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Next steps</h3>
+                    <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Try these on your next rep</p>
+                  </div>
+                </div>
+                <ol className="mt-4 space-y-3">
+                  {scoreData.next_steps.slice(0, 3).map((s, i) => (
+                    <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[color:var(--t2)]">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-semibold tabular-nums text-[color:var(--t1)]">
+                        {i + 1}
+                      </span>
+                      <span className="pt-0.5">{s}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <Button
+                type="button"
+                onClick={onPracticeWithBot}
+                className="shrink-0 rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
+              >
+                Practice again
+              </Button>
+            </div>
           </div>
         ) : null}
       </div>
@@ -672,6 +703,46 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     };
   }, [sessionId, session?.status, isLoading, scoreData]);
 
+  // Poll transcript while analysis is still running (call just ended).
+  useEffect(() => {
+    if (!sessionId || transcript.length > 0) return;
+    if (!isGenerating && scoreData) return;
+
+    let cancelled = false;
+    let n = 0;
+    const max = 24;
+    const id = setInterval(async () => {
+      if (cancelled) return;
+      n += 1;
+      if (n > max) {
+        clearInterval(id);
+        return;
+      }
+      try {
+        const token = await getToken();
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        const tRes = await fetch(`${apiBase}/api/training/sessions/${sessionId}/transcript`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          const rows = tData.transcript || [];
+          if (rows.length > 0) {
+            setTranscript(rows);
+            clearInterval(id);
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 2000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [sessionId, transcript.length, isGenerating, scoreData, getToken]);
+
   // ── Helpers ────────────────────────────────────────────────────────────────
   const sessionMeta = session?.metadata as Record<string, unknown> | undefined;
   const isScenarioPractice = session?.metadata?.mode === 'scenario_practice';
@@ -762,9 +833,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
   if (loadError || !session) {
     return (
-      <div className="sn-v3-scrollbar sn-dashboard-readable flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[color:var(--bg)] px-10 py-20">
-        <div className="flex flex-1 items-center justify-center">
-          <div className="max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-8 text-center">
+      <div className="sn-dashboard-readable flex min-h-[70vh] items-center justify-center bg-[color:var(--bg)] px-6 py-20 sm:px-10">
+        <div className="max-w-md rounded-2xl bg-[color:var(--s2)]/70 p-8 text-center">
           <h2 className="mb-3 text-xl font-semibold text-[color:var(--t1)]">Couldn&apos;t load results</h2>
           <p className="mb-6 text-[14px] text-[color:var(--t2)]">{loadError || 'Session not found'}</p>
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
@@ -784,7 +854,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             </Button>
           </div>
         </div>
-        </div>
       </div>
     );
   }
@@ -801,11 +870,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     .join(' · ');
 
   return (
-    <div className="sn-v3-scrollbar sn-dashboard-readable flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
-      <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 px-10 pb-20 pt-7">
+    <div className="sn-dashboard-readable w-full bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
+      <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-10 px-10 pb-20 pt-7">
 
         {/* ── Header ── */}
-        <div className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <button
               type="button"
@@ -827,8 +896,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 variant="outline"
                 onClick={handleDownloadTranscript}
                 className={cn(
-                  'rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] font-semibold text-[color:var(--t1)]',
-                  'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+                  'rounded-lg bg-[color:var(--s2)]/70 font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
                 )}
               >
                 <Download className="mr-2 h-4 w-4" />
@@ -845,8 +913,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                   void triggerScoring({ force: true });
                 }}
                 className={cn(
-                  'rounded-lg border-[color:var(--bb)] bg-[color:var(--blue)]/8 font-semibold text-[color:var(--t1)]',
-                  'hover:bg-[color:var(--blue)]/14 disabled:opacity-50',
+                  'rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] font-semibold text-[color:var(--t1)]',
+                  'hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))] disabled:opacity-50',
                 )}
                 title="Re-runs full Hatch scoring and debrief from your transcript"
               >
@@ -867,7 +935,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
         {/* ── Generating banner ── */}
         {isGenerating && (
-          <div className="flex items-center gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3 text-[color:var(--t1)]">
+          <div className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3">
             <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
             <span className="text-[13px] font-medium text-[color:var(--t2)]">Analysing your performance with Hatch…</span>
           </div>
@@ -910,90 +978,94 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           />
         )}
 
-        {/* ══════════════════════════════════════════
-            CONVERSATION TRANSCRIPT
-        ══════════════════════════════════════════ */}
-        <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] overflow-hidden">
+        {/* Conversation transcript */}
+        <section className="overflow-hidden rounded-2xl bg-[color:var(--s2)]/45">
           <button
-            onClick={() => setShowTranscript(p => !p)}
-            className="flex w-full items-center justify-between px-6 py-4 transition-colors hover:bg-[color:var(--s2)]/60"
+            type="button"
+            onClick={() => setShowTranscript((p) => !p)}
+            className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-white/[0.02] sm:px-6"
           >
-            <div className="flex items-center gap-3">
-              <h3 className="text-sm font-bold text-[color:var(--t1)]">Conversation transcript</h3>
-              {transcript.length > 0 && (
-                <span className="rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-xs font-semibold text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
+                <MessageCircle className="h-4 w-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">
+                  Conversation transcript
+                </h3>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+                  Chat replay with turn-by-turn coaching
+                </p>
+              </div>
+              {transcript.length > 0 ? (
+                <span className="hidden rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)] sm:inline-flex">
                   {transcript.length} messages
                 </span>
-              )}
+              ) : null}
             </div>
-            {showTranscript
-              ? <ChevronUp className="h-4 w-4 text-[color:var(--t2)]" />
-              : <ChevronDown className="h-4 w-4 text-[color:var(--t2)]" />}
+            {showTranscript ? (
+              <ChevronUp className="h-4 w-4 text-[color:var(--t3)]" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-[color:var(--t3)]" />
+            )}
           </button>
 
-          {showTranscript && (
-            <div
-              className="max-h-[560px] space-y-4 overflow-y-auto border-t px-6 py-5 border-[color:var(--line2)] bg-[color:var(--s2)]"
-            >
+          {showTranscript ? (
+            <div className="max-h-[620px] overflow-y-auto px-5 pb-5 sm:px-6">
               {transcript.length === 0 ? (
-                <div className="py-10 text-center">
-                  <p className="text-sm text-[color:var(--t2)]">No transcript available for this session.</p>
+                <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl bg-[color:var(--bg)]/35 px-6 py-10 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--t3)]">
+                    <MessageCircle className="h-5 w-5" aria-hidden />
+                  </div>
+                  <p className="mt-4 text-[14px] font-medium text-[color:var(--t2)]">
+                    No transcript available yet
+                  </p>
+                  <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-[color:var(--t3)]">
+                    Once the conversation is saved, it will appear here as a chat with your lines, the buyer&apos;s replies, and coaching notes.
+                  </p>
                 </div>
               ) : (
-                <>
+                <div className="space-y-6 rounded-xl bg-[color:var(--bg)]/35 px-4 py-5 sm:px-5">
                   {scoreData && userTurnCoaching.length === 0 && userTurns > 0 && !isGenerating && (
-                    <div
-                      className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3 text-sm text-[color:var(--t2)]"
-                    >
-                      <span className="font-semibold text-[color:var(--blue)]">Line-by-line Hatch coaching</span> will appear here
-                      after analysis finishes. If you don&apos;t see cards under your lines, tap{' '}
-                      <span className="font-semibold text-[color:var(--t1)]">Re-run Hatch analysis</span>.
-                    </div>
+                    <p className="rounded-xl bg-[color:var(--blue)]/8 px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      Line-by-line coaching will appear under your messages once analysis finishes.
+                    </p>
                   )}
                   {transcript.map((msg, i) => {
                     const coachRow = msg.speaker === 'user' ? coachingByIndex.get(i) : undefined;
+                    const speakerName =
+                      msg.speaker === 'user'
+                        ? 'You'
+                        : isHatchModuleAssessment && hatchProspectName
+                          ? hatchProspectName
+                          : persona?.name || 'Hatch Persona';
                     return (
                       <div key={i} className="w-full">
-                        <div className={`flex gap-3 ${msg.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
+                        <div className={cn('flex gap-3', msg.speaker === 'user' ? 'justify-end' : 'justify-start')}>
                           {msg.speaker === 'ai' && (
-                            <div
-                              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
-                              style={{
-                                background: 'rgba(59,130,246,0.15)',
-                                border: '1px solid rgba(59,130,246,0.3)',
-                              }}
-                            >
-                              <Bot className="h-4 w-4 text-blue-400" />
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
+                              <Bot className="h-4 w-4" />
                             </div>
                           )}
-                          <div
-                            className={`min-w-0 max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
-                              msg.speaker === 'user'
-                                ? 'rounded-tr-sm bg-[color:var(--blue)] text-white'
-                                : 'rounded-tl-sm border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]'
-                            }`}
-                          >
-                            <div className="mb-1 flex items-center justify-between gap-4">
-                              <span className="text-[10px] font-bold uppercase opacity-70">
-                                {msg.speaker === 'user'
-                                  ? 'You'
-                                  : isHatchModuleAssessment && hatchProspectName
-                                    ? hatchProspectName
-                                    : persona?.name || 'Hatch Persona'}
-                              </span>
-                              <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
+                          <div className={cn('min-w-0 max-w-[85%]', msg.speaker === 'user' && 'text-right')}>
+                            <div className={cn('mb-1.5 flex items-center gap-2', msg.speaker === 'user' ? 'justify-end' : 'justify-start')}>
+                              <span className="text-[11px] font-semibold text-[color:var(--t2)]">{speakerName}</span>
+                              <span className="text-[10px] text-[color:var(--t3)]">{fmt(msg.timestamp)}</span>
                             </div>
-                            <p className="leading-relaxed">{msg.text}</p>
+                            <div
+                              className={cn(
+                                'rounded-2xl px-4 py-3 text-left text-[14px] leading-relaxed shadow-[0_10px_24px_-20px_rgba(0,0,0,0.8)]',
+                                msg.speaker === 'user'
+                                  ? 'rounded-tr-md bg-[color:var(--blue)] text-white'
+                                  : 'rounded-tl-md bg-[color:var(--s2)] text-[color:var(--t1)]',
+                              )}
+                            >
+                              {msg.text}
+                            </div>
                           </div>
                           {msg.speaker === 'user' && (
-                            <div
-                              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
-                              style={{
-                                background: 'rgba(45,212,191,0.15)',
-                                border: '1px solid rgba(45,212,191,0.3)',
-                              }}
-                            >
-                              <User className="h-4 w-4 text-red-700 dark:text-red-400" />
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
+                              <User className="h-4 w-4" />
                             </div>
                           )}
                         </div>
@@ -1005,14 +1077,14 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                       </div>
                     );
                   })}
-                </>
+                </div>
               )}
             </div>
-          )}
-        </div>
+          ) : null}
+        </section>
 
-        {/* ── Practice Again / Back / Continue module ── */}
-        <div className="flex flex-wrap gap-3 border-t border-[color:var(--line2)] pt-6">
+        {/* Footer actions */}
+        <div className="flex flex-wrap items-center gap-4 pt-4">
           {isHatchModuleAssessment && safeReturnTo ? (
             <>
               <Button
@@ -1025,11 +1097,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               <Button
                 type="button"
                 onClick={() => router.push('/training')}
-                variant="outline"
-                className={cn(
-                  'rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] font-semibold text-[color:var(--t1)]',
-                  'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
-                )}
+                variant="ghost"
+                className="font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 Back to Training
               </Button>
@@ -1039,11 +1108,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               <Button
                 type="button"
                 onClick={() => router.push('/training')}
-                variant="outline"
-                className={cn(
-                  'rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] font-semibold text-[color:var(--t1)]',
-                  'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
-                )}
+                variant="ghost"
+                className="font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 Back to Training
               </Button>
@@ -1051,11 +1117,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 <Button
                   type="button"
                   onClick={() => router.push(safeReturnTo)}
-                  variant="outline"
-                  className={cn(
-                    'rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] font-semibold text-[color:var(--t1)]',
-                    'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
-                  )}
+                  variant="ghost"
+                  className="font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
                 >
                   Back to module
                 </Button>
@@ -1064,12 +1127,12 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 type="button"
                 onClick={() => {
                   if (isScenarioPractice) {
-                    router.push('/training');
+                    router.push('/training#training-hub-practice');
                   } else {
                     router.push('/training/preparation?mode=ai-practice');
                   }
                 }}
-                className="rounded-lg bg-[color:var(--blue)] font-bold text-white shadow-sm hover:bg-[color:var(--blue-h)]"
+                className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
                 Practice with the bot
               </Button>

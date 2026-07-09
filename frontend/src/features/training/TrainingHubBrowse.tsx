@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Building2, ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -22,7 +22,10 @@ import {
   type PlaygroundScenario,
 } from '@/features/playground/api';
 import { ScenarioGrid } from '@/features/playground/components/ScenarioGrid';
-import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
+import {
+  TRAINING_FOCUS_PILL_ACTIVE,
+  TRAINING_FOCUS_PILL_IDLE,
+} from '@/features/training/trainingHubUi';
 import { cn } from '@/lib/utils';
 import {
   TRAINING_HUB_CATEGORIES,
@@ -34,56 +37,22 @@ import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPl
 import { type CallDirection } from './components/CallDirectionSelector';
 import { type TrainingCallCase } from './components/TrainingCaseSelector';
 import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
+import { CustomPracticeComposer } from './components/CustomPracticeComposer';
+import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
+import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
+import {
+  createPlaygroundScenarioDraft,
+  type PlaygroundConfirmedScenario,
+  type PlaygroundScenarioDraft,
+} from '@/features/training/api/playgroundScenarioDraft';
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
 const SLOW_SCENARIO_FETCH_MS = 2800;
 const SCENARIO_PAGE_SIZE = 9;
 
-const HUB_SECTION_CLASS = cn(
-  WORKSPACE_CARD_CLASS,
-  'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
-);
-
-// ─── Custom input ─────────────────────────────────────────────────────────────
-
-function CustomInput({ onSubmit }: { onSubmit: (prompt: string) => Promise<void> }) {
-  const [value, setValue] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async () => {
-    const trimmed = value.trim();
-    if (!trimmed || loading) return;
-    setLoading(true);
-    try { await onSubmit(trimmed); } finally { setLoading(false); }
-  };
-
-  return (
-    <div className="flex gap-2.5">
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-        placeholder="e.g. skeptical CFO at a logistics company, stalling on signature…"
-        className="flex-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none transition-colors focus:border-[color:var(--bb)]"
-      />
-      <button
-        type="button"
-        onClick={handleSubmit}
-        disabled={!value.trim() || loading}
-        className="flex shrink-0 items-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 py-3 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.98]"
-      >
-        {loading
-          ? <RefreshCw className="h-4 w-4 animate-spin" />
-          : <><span>Start</span><ArrowRight className="h-4 w-4" /></>
-        }
-      </button>
-    </div>
-  );
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
+/** Soft panel surface for custom practice / DNA gate (no hard borders). */
+const HUB_SECTION_CLASS = 'rounded-2xl bg-[color:var(--s2)]/70 p-6 sm:p-7';
 
 export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCoachPreset | null }) {
   const router = useRouter();
@@ -125,7 +94,12 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [showRegeneratingBanner, setShowRegeneratingBanner] = useState(false);
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
+  const [scenarioDraft, setScenarioDraft] = useState<PlaygroundScenarioDraft | null>(null);
+  const [draftReviewOpen, setDraftReviewOpen] = useState(false);
+  const [draftConfirming, setDraftConfirming] = useState(false);
   const [currentScenarioPage, setCurrentScenarioPage] = useState(1);
+  const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
+  const [callToken, setCallToken] = useState<string | null>(null);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id],
@@ -235,8 +209,14 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
-    void import('@/app/(shell)/training/[sessionId]/page');
   }, []);
+
+  const beginPracticeCall = useCallback(async (sessionId: string) => {
+    const token = await getToken();
+    if (!token) return;
+    setCallToken(token);
+    setActiveCallSessionId(sessionId);
+  }, [getToken]);
 
   const handleConfirmPreviewStart = useCallback(async () => {
     if (!previewScenario) return;
@@ -250,9 +230,9 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         token,
       );
       setPreviewScenario(null);
-      router.push(`/training/${result.session_id}?mode=ai-practice`);
+      await beginPracticeCall(result.session_id);
     } finally { setPreviewStarting(false); }
-  }, [previewScenario, getToken, router, callPracticeDirection, trainingPracticeCase]);
+  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
     const token = await getToken();
@@ -262,8 +242,39 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       { custom_prompt: prompt, call_direction: callPracticeDirection, training_case: trainingPracticeCase },
       token,
     );
-    router.push(`/training/${result.session_id}?mode=ai-practice`);
-  }, [getToken, router, callPracticeDirection, trainingPracticeCase]);
+    await beginPracticeCall(result.session_id);
+  }, [getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+
+  const handleBuildFromDocument = useCallback(async (input: { prompt: string; file: File }) => {
+    const draft = await createPlaygroundScenarioDraft({
+      userPrompt: input.prompt,
+      file: input.file,
+    });
+    setScenarioDraft(draft);
+    setDraftReviewOpen(true);
+  }, []);
+
+  const handleConfirmDraft = useCallback(async (confirmed: PlaygroundConfirmedScenario) => {
+    setDraftConfirming(true);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Not signed in');
+      useVoiceSessionStore.getState().disconnect();
+      const result = await startPlaygroundSession(
+        {
+          confirmed_scenario: confirmed,
+          call_direction: callPracticeDirection,
+          training_case: trainingPracticeCase,
+        },
+        token,
+      );
+      setDraftReviewOpen(false);
+      setScenarioDraft(null);
+      await beginPracticeCall(result.session_id);
+    } finally {
+      setDraftConfirming(false);
+    }
+  }, [getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const showSlowScenarioBanner =
     (showGeneratingScenariosBanner && isPending) ||
@@ -287,8 +298,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       <div id="training-hub-practice" className="space-y-5">
         {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
 
-        <section className={cn(HUB_SECTION_CLASS, 'flex items-center gap-5 p-6 sm:p-7')}>
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] text-[color:var(--blue)]">
+        <section className={cn(HUB_SECTION_CLASS, 'flex items-center gap-5')}>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
             <Building2 className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -306,7 +317,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           </button>
         </section>
 
-        <section className={cn(HUB_SECTION_CLASS, 'p-6 sm:p-7')}>
+        <section className={HUB_SECTION_CLASS}>
           <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
             Custom practice
           </p>
@@ -317,7 +328,10 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             Type a buyer or situation and jump straight into a voice session.
           </p>
           <div className="mt-4">
-            <CustomInput onSubmit={handleCustomSubmit} />
+            <CustomPracticeComposer
+              onStartText={handleCustomSubmit}
+              onBuildFromDocument={handleBuildFromDocument}
+            />
           </div>
         </section>
       </div>
@@ -331,42 +345,41 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
 
       {/* ── Scenario library (floating on canvas) ───────────────────────── */}
-      <section className="space-y-5">
-
-        {/* Section header + controls row */}
+      <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
               Scenario library
             </p>
-            <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">Predefined scenarios</h2>
-            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-              Pick a focus area — then open a card to preview and start.
+            <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+              Predefined scenarios
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              Pick a focus area, then open a card to preview and start.
             </p>
           </div>
 
-          {/* Regenerate — top right of section */}
-          {!isPending && (scenarios.length > 0 || hasCompanyDna) && (
+          {!isPending && (scenarios.length > 0 || hasCompanyDna) ? (
             <button
               type="button"
               disabled={regenerate.isPending}
               onClick={() => regenerate.mutate()}
-              className="flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-all hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:opacity-40"
+              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', regenerate.isPending && 'animate-spin')} />
               {scenarios.length === 0 ? 'Generate scenarios' : 'Regenerate'}
             </button>
-          )}
+          ) : null}
         </div>
 
-        <div className="mt-5">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+        <div>
+          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
             Focus area
           </p>
           {isPending ? (
             <div className="flex flex-wrap gap-2">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-9 w-28 animate-pulse rounded-full bg-[color:var(--s3)]" />
+                <div key={i} className="h-9 w-28 animate-pulse rounded-full bg-[color:var(--s3)]/70" />
               ))}
             </div>
           ) : (
@@ -380,10 +393,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                     onClick={() => setFocusId(pill.id)}
                     aria-pressed={isActive}
                     className={cn(
-                      'rounded-full border px-4 py-2 text-[12px] font-semibold transition-all',
-                      isActive
-                        ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/18 text-[color:var(--blue)]'
-                        : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
+                      'rounded-full px-4 py-2 text-[12px] font-medium transition-colors',
+                      isActive ? TRAINING_FOCUS_PILL_ACTIVE : TRAINING_FOCUS_PILL_IDLE,
                     )}
                   >
                     {pill.label}
@@ -395,9 +406,9 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         </div>
 
         {/* Slow-load notice */}
-        {showSlowScenarioBanner && (
+        {showSlowScenarioBanner ? (
           <div
-            className="mt-5 flex items-center gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-4 py-3"
+            className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3"
             role="status"
             aria-live="polite"
           >
@@ -411,24 +422,22 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               </p>
             </div>
           </div>
-        )}
+        ) : null}
 
-        {/* Error */}
-        {isError && (
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-red-500/25 bg-red-500/[0.07] px-4 py-3 text-[13px] text-red-300">
+        {isError ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-red-500/10 px-4 py-3 text-[13px] text-red-300">
             <span>{error instanceof Error ? error.message : 'Failed to load scenarios'}</span>
             <button type="button" onClick={() => refetch()} className="font-semibold hover:underline">
               Retry
             </button>
           </div>
-        )}
+        ) : null}
 
-        {/* Cards */}
-        <div className="mt-6">
+        <div>
           {isPending ? (
-            <ScenarioGrid scenarios={[]} loading onSelect={openScenarioPreview} />
+            <ScenarioGrid scenarios={[]} loading onSelect={openScenarioPreview} variant="soft" />
           ) : filteredScenarios.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[color:var(--line2)] py-14 text-center">
+            <div className="py-14 text-center">
               <p className="text-[13px] font-medium text-[color:var(--t1)]">
                 {scenarios.length === 0 ? 'No scenarios in your workspace yet' : 'No scenarios for this focus yet'}
               </p>
@@ -442,11 +451,16 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </div>
           ) : (
             <>
-              <ScenarioGrid scenarios={visibleScenarios} loading={false} onSelect={openScenarioPreview} />
+              <ScenarioGrid
+                scenarios={visibleScenarios}
+                loading={false}
+                onSelect={openScenarioPreview}
+                variant="soft"
+              />
 
-              {filteredScenarios.length > 0 && (
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+              {filteredScenarios.length > 0 ? (
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-[12px] tabular-nums text-[color:var(--t3)]">
                     {(safeScenarioPage - 1) * SCENARIO_PAGE_SIZE + 1}
                     –
                     {Math.min(safeScenarioPage * SCENARIO_PAGE_SIZE, filteredScenarios.length)} of {filteredScenarios.length}
@@ -456,7 +470,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                       type="button"
                       onClick={() => setCurrentScenarioPage((p) => Math.max(1, p - 1))}
                       disabled={safeScenarioPage <= 1}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
                       aria-label="Previous page"
                     >
                       <ChevronLeft className="h-4 w-4" />
@@ -483,7 +497,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                               'inline-flex h-8 w-8 items-center justify-center rounded-lg text-[12px] font-semibold tabular-nums transition-colors',
                               safeScenarioPage === p
                                 ? 'bg-[color:var(--blue)] text-white'
-                                : 'border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
+                                : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
                             )}
                             aria-label={`Go to page ${p}`}
                             aria-current={safeScenarioPage === p ? 'page' : undefined}
@@ -497,21 +511,20 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                       type="button"
                       onClick={() => setCurrentScenarioPage((p) => Math.min(totalScenarioPages, p + 1))}
                       disabled={safeScenarioPage >= totalScenarioPages}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
                       aria-label="Next page"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
-              )}
+              ) : null}
             </>
           )}
         </div>
       </section>
 
-      {/* ── Custom practice ─────────────────────────────────────────────── */}
-      <section className={cn(HUB_SECTION_CLASS, 'p-6 sm:p-7')}>
+      <section className={HUB_SECTION_CLASS}>
         <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
           Custom practice
         </p>
@@ -522,7 +535,10 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           Or skip the grid — type a situation and start immediately.
         </p>
         <div className="mt-4">
-          <CustomInput onSubmit={handleCustomSubmit} />
+          <CustomPracticeComposer
+            onStartText={handleCustomSubmit}
+            onBuildFromDocument={handleBuildFromDocument}
+          />
         </div>
       </section>
 
@@ -533,6 +549,28 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         onStart={handleConfirmPreviewStart}
         starting={previewStarting}
       />
+
+      <DocumentScenarioReviewDialog
+        draft={scenarioDraft}
+        open={draftReviewOpen}
+        onOpenChange={(open) => {
+          setDraftReviewOpen(open);
+          if (!open) setScenarioDraft(null);
+        }}
+        onConfirm={handleConfirmDraft}
+        confirming={draftConfirming}
+      />
+
+      <PracticeVoiceCallOverlay
+        open={activeCallSessionId !== null}
+        sessionId={activeCallSessionId ?? ''}
+        token={callToken}
+        mode="ai-practice"
+        onClose={() => {
+          setActiveCallSessionId(null);
+          setCallToken(null);
+        }}
+      />
     </div>
   );
 }
@@ -541,19 +579,16 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
 function CoachBar({ text, onDismiss }: { text: string; onDismiss: () => void }) {
   return (
-    <div className={cn(
-      HUB_SECTION_CLASS,
-      'flex items-center gap-3 border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3',
-    )}>
+    <div className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3">
       <Sparkles className="h-3.5 w-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
-      <p className="flex-1 text-[12px] text-[color:var(--t2)]">
+      <p className="flex-1 text-[13px] text-[color:var(--t2)]">
         <span className="font-semibold text-[color:var(--t1)]">Recommended · </span>{text}
       </p>
       <button
         type="button"
         aria-label="Dismiss"
         onClick={onDismiss}
-        className="text-[16px] leading-none text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
+        className="text-[18px] leading-none text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
       >
         ×
       </button>

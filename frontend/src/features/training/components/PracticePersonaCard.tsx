@@ -2,6 +2,7 @@
 
 import { Mic } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { AIVoiceInput, type AIVoiceVisualState } from '@/components/ui/ai-voice-input';
 import { cn } from '@/lib/utils';
 
 const FRUSTRATION_LABELS = ['Calm', 'Annoyed', 'Irritated', 'Frustrated', 'Hostile', 'Disengaged'];
@@ -20,9 +21,9 @@ function getInitials(name: string): string {
 }
 
 const STATUS_COPY: Record<PracticeCallStatus, string> = {
-  listening: 'Listening…',
-  speaking: 'Speaking…',
-  thinking: 'Thinking…',
+  listening: 'Listening',
+  speaking: 'Speaking',
+  thinking: 'Thinking',
   'your-turn': 'Your turn',
 };
 
@@ -33,6 +34,10 @@ type LiveProps = {
   frustrationLevel: number;
   active?: boolean;
   thinking?: boolean;
+  /** Borderless, spacious layout for the core call screen. */
+  minimal?: boolean;
+  /** Short context line under the name, e.g. "AI buyer · Cold call". */
+  subtitle?: string;
 };
 
 type SummaryProps = {
@@ -49,8 +54,8 @@ export function PracticePersonaCard(props: PracticePersonaCardProps) {
   if (props.variant === 'summary') {
     const { name, subtitle, meta, scenarioTitle } = props;
     return (
-      <div className="flex items-center gap-4 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4">
-        <Avatar className="h-14 w-14 shrink-0 border border-[color:var(--line2)]">
+      <div className="flex items-center gap-4 rounded-2xl bg-[color:var(--s2)]/50 px-5 py-4">
+        <Avatar className="h-14 w-14 shrink-0">
           <AvatarFallback className="bg-[color:var(--blue)] text-base font-semibold text-white">
             {getInitials(name)}
           </AvatarFallback>
@@ -71,10 +76,78 @@ export function PracticePersonaCard(props: PracticePersonaCardProps) {
     );
   }
 
-  const { name, status, frustrationLevel, active, thinking } = props;
+  const { name, status, frustrationLevel, active, thinking, minimal = false } = props;
+  const subtitle = props.subtitle;
   const lv = Math.min(Math.max(frustrationLevel, 0), 5);
   const moodLabel = FRUSTRATION_LABELS[lv];
   const moodColor = FRUSTRATION_COLORS[lv];
+
+  if (minimal) {
+    const visualState: AIVoiceVisualState = thinking && !active
+      ? 'thinking'
+      : active || status === 'your-turn' || status === 'speaking'
+        ? 'active'
+        : 'idle';
+
+    return (
+      <div className="w-full max-w-md rounded-2xl bg-[color:var(--s2)]/45 px-6 py-8 sm:px-8 sm:py-10">
+        <AIVoiceInput
+          visualState={visualState}
+          statusLabel={STATUS_COPY[status]}
+          showMicButton={false}
+          showTimer={false}
+          visualizerBars={52}
+          headerSlot={
+            <div className="flex w-full flex-col items-center text-center">
+              <div className="relative mb-5">
+                {active ? (
+                  <div
+                    className="absolute -inset-8 rounded-full opacity-[0.14] blur-2xl"
+                    style={{ background: 'var(--blue)' }}
+                    aria-hidden
+                  />
+                ) : null}
+                {thinking && !active ? (
+                  <div
+                    className="absolute -inset-4 animate-spin rounded-full border border-[color:var(--line2)] border-t-[color:var(--blue)]/80"
+                    aria-hidden
+                  />
+                ) : null}
+                <Avatar
+                  className={cn(
+                    'relative h-[6.5rem] w-[6.5rem] sm:h-[7.5rem] sm:w-[7.5rem]',
+                    active && 'ring-2 ring-[color:var(--blue)]/40 ring-offset-4 ring-offset-[color:var(--bg)]',
+                  )}
+                >
+                  <AvatarFallback className="bg-[color:var(--blue)] text-[1.75rem] font-semibold text-white sm:text-[2rem]">
+                    {getInitials(name)}
+                  </AvatarFallback>
+                </Avatar>
+              </div>
+
+              <h2 className="text-[1.35rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.5rem]">
+                {name || 'Prospect'}
+              </h2>
+
+              <p className="mt-1.5 text-[13px] text-[color:var(--t3)]">
+                {subtitle ?? 'AI buyer · Practice call'}
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold"
+                  style={{ background: `${moodColor}1f`, color: moodColor }}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: moodColor }} aria-hidden />
+                  {moodLabel}
+                </span>
+              </div>
+            </div>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-[360px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-6 text-center">
@@ -159,4 +232,14 @@ export function resolvePracticeCallStatus(input: {
   if (isAIThinking && !isAISpeaking && !isLocalPlaybackActive) return 'thinking';
   if (isAISpeaking || isLocalPlaybackActive) return 'speaking';
   return 'listening';
+}
+
+/** Simple centered spinner for call end / results loading. */
+export function PracticeCenteredLoader({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
+      <p className="mt-5 text-[15px] font-medium text-[color:var(--t1)]">{label}</p>
+    </div>
+  );
 }

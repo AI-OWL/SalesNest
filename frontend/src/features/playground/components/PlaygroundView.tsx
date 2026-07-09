@@ -16,6 +16,7 @@ import { CustomScenarioInput } from './CustomScenarioInput';
 import { CallDirectionSelector, type CallDirection } from '@/features/training/components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from '@/features/training/components/TrainingCaseSelector';
 import { ScenarioPreviewDialog } from '@/features/training/components/ScenarioPreviewDialog';
+import { PracticeVoiceCallOverlay } from '@/features/training/components/PracticeVoiceCallOverlay';
 
 export function PlaygroundView() {
   const router = useRouter();
@@ -30,6 +31,15 @@ export function PlaygroundView() {
   const [error, setError] = useState<string | null>(null);
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
+  const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
+  const [callToken, setCallToken] = useState<string | null>(null);
+
+  const beginPracticeCall = useCallback(async (sessionId: string) => {
+    const token = await getToken();
+    if (!token) return;
+    setCallToken(token);
+    setActiveCallSessionId(sessionId);
+  }, [getToken]);
 
   const fetchScenarios = useCallback(async () => {
     try {
@@ -93,11 +103,11 @@ export function PlaygroundView() {
         token
       );
       setPreviewScenario(null);
-      router.push(`/training/${result.session_id}?mode=ai-practice`);
+      await beginPracticeCall(result.session_id);
     } finally {
       setPreviewStarting(false);
     }
-  }, [previewScenario, getToken, router, callPracticeDirection, trainingPracticeCase]);
+  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
@@ -115,7 +125,7 @@ export function PlaygroundView() {
       },
       token
     );
-    router.push(`/training/${result.session_id}?mode=ai-practice`);
+    await beginPracticeCall(result.session_id);
   };
 
   // No Company DNA — show setup prompt
@@ -235,6 +245,17 @@ export function PlaygroundView() {
         }}
         onStart={handleConfirmPreviewStart}
         starting={previewStarting}
+      />
+
+      <PracticeVoiceCallOverlay
+        open={activeCallSessionId !== null}
+        sessionId={activeCallSessionId ?? ''}
+        token={callToken}
+        mode="ai-practice"
+        onClose={() => {
+          setActiveCallSessionId(null);
+          setCallToken(null);
+        }}
       />
     </div>
   );

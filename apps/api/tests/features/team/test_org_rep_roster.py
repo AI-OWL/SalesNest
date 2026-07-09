@@ -2,7 +2,7 @@
 
 from uuid import uuid4
 
-from app.features.team.org_rep_roster import org_team_roster_clause, invited_accepted_rep_clause
+from app.features.team.org_rep_roster import invited_accepted_rep_clause, org_team_roster_clause
 
 
 def test_invited_accepted_rep_clause_is_org_scoped():

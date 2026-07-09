@@ -75,10 +75,13 @@ export async function generatePlaygroundScenarios(
   return response.json();
 }
 
+import type { PlaygroundConfirmedScenario } from '@/features/training/api/playgroundScenarioDraft';
+
 export async function startPlaygroundSession(
   data: {
     scenario_id?: string;
     custom_prompt?: string;
+    confirmed_scenario?: PlaygroundConfirmedScenario;
     call_direction?: 'inbound' | 'outbound';
     training_case?: 'worst_case' | 'typical' | 'best_case';
   },

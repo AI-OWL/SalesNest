@@ -152,7 +152,7 @@ export function PracticeVoiceCallOverlay({
       sendInterrupt();
       clearQueue();
     },
-    [sendInterrupt, clearQueue],
+    [sendInterrupt, clearQueue, playbackBusyRef],
   );
 
   const {

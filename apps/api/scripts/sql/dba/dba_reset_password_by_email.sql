@@ -7,9 +7,7 @@
 -- Run in Supabase Dashboard → SQL Editor (or psql as postgres).
 -- Requires: extension pgcrypto.
 --
--- Example (Coughlin Kia admin):
---   Email:    calebbrown@coughlincars.com
---   Password: SnKia-Coughlin2026!xR7m  (change v_password below before running)
+-- Set v_email and v_password in DECLARE before running.
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -17,7 +15,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 DO $$
 DECLARE
   v_email     text := 'calebbrown@coughlincars.com';
-  v_password  text := 'SnKia-Coughlin2026!xR7m';
+  v_password  text := '';
 
   v_user_id   uuid;
   v_encrypted text;
@@ -71,7 +69,6 @@ BEGIN
   RAISE NOTICE '=== Password reset complete ===';
   RAISE NOTICE 'Email:    %', lower(trim(v_email));
   RAISE NOTICE 'User ID:  %', v_user_id;
-  RAISE NOTICE 'Password: % (share securely; user should change after sign-in)', v_password;
   RAISE NOTICE 'Ban:      cleared (banned_until = NULL)';
   RAISE NOTICE 'Flags:    must_change_password cleared in auth + profile';
   RAISE NOTICE 'Sign in:  /auth/login';

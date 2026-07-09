@@ -621,18 +621,18 @@ def check_email(email: Optional[str] = Query(None)):
 
 
 def _auth_user_exists(db, email_clean: str) -> bool:
-    if settings.DB_MODE == "supabase":
-        try:
-            row = db.execute(
-                text("SELECT 1 FROM auth.users WHERE LOWER(email) = :email LIMIT 1"),
-                {"email": email_clean},
-            ).fetchone()
-            if row is not None:
-                return True
-        except Exception as auth_err:
-            logger.warning("[Auth] auth.users lookup failed: %s", auth_err)
-    profile = db.query(Profile).filter(Profile.email.ilike(email_clean)).first()
-    return profile is not None
+    """True only when auth.users has a row (required for Supabase recovery links)."""
+    if settings.DB_MODE != "supabase":
+        return False
+    try:
+        row = db.execute(
+            text("SELECT 1 FROM auth.users WHERE LOWER(email) = :email LIMIT 1"),
+            {"email": email_clean},
+        ).fetchone()
+        return row is not None
+    except Exception as auth_err:
+        logger.warning("[Auth] auth.users lookup failed: %s", auth_err)
+        return False
 
 
 def _recovery_reset_url(supabase_admin, email: str) -> str:

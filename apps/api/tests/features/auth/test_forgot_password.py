@@ -29,3 +29,14 @@ def test_auth_user_exists_checks_auth_users_table():
 
     with patch.object(auth_routes.settings, "DB_MODE", "supabase"):
         assert auth_routes._auth_user_exists(db, "user@example.com") is True
+
+
+def test_auth_user_exists_ignores_profile_only_rows():
+    db = MagicMock()
+    db.execute.return_value.fetchone.return_value = None
+    profile_query = MagicMock()
+    profile_query.filter.return_value.first.return_value = MagicMock()
+    db.query.return_value = profile_query
+
+    with patch.object(auth_routes.settings, "DB_MODE", "supabase"):
+        assert auth_routes._auth_user_exists(db, "user@example.com") is False

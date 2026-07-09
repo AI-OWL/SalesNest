@@ -11,6 +11,8 @@ type MicPermissionPromptProps = {
   backLabel?: string;
   preparing?: boolean;
   starting?: boolean;
+  /** When true, omit outer card chrome (for use inside Dialog). */
+  embedded?: boolean;
 };
 
 export function MicPermissionShell({ children }: { children: React.ReactNode }) {
@@ -29,10 +31,15 @@ export function MicPermissionPrompt({
   backLabel = 'Back',
   preparing = false,
   starting = false,
+  embedded = false,
 }: MicPermissionPromptProps) {
+  const shellClass = embedded
+    ? 'w-full text-center'
+    : 'w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-6 text-center';
+
   if (state === 'denied') {
     return (
-      <div className="w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-6 text-center">
+      <div className={shellClass}>
         <MicOff className="mx-auto h-9 w-9 text-destructive" aria-hidden />
         <h2 className="mt-3 text-[17px] font-semibold text-foreground">Microphone blocked</h2>
         <p className="mt-1.5 text-[13px] text-muted-foreground">
@@ -58,7 +65,7 @@ export function MicPermissionPrompt({
   }
 
   return (
-    <div className="w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-6 text-center">
+    <div className={shellClass}>
       <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--blue)]/12">
         <Mic className="h-5 w-5 text-[color:var(--blue)]" aria-hidden />
       </div>

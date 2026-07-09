@@ -48,6 +48,54 @@ class PlaygroundStartRequest(BaseModel):
     custom_prompt: Optional[str] = Field(None, max_length=2000)
     call_direction: Literal["inbound", "outbound"] = "outbound"
     training_case: Literal["worst_case", "typical", "best_case"] = "typical"
+    confirmed_scenario: Optional["PlaygroundConfirmedScenario"] = None
+
+
+class PlaygroundConfirmedScenario(BaseModel):
+    """User-reviewed scenario from text or document extraction."""
+
+    title: str = Field(..., min_length=2, max_length=200)
+    description: Optional[str] = Field(None, max_length=4000)
+    persona_name: str = Field(..., min_length=1, max_length=120)
+    persona_disc_type: Optional[Literal["D", "I", "S", "C"]] = None
+    difficulty: str = Field(default="medium", max_length=32)
+    opening_line: Optional[str] = Field(None, max_length=2000)
+    situation_brief: Optional[str] = Field(None, max_length=8000)
+    objection_patterns: List[str] = Field(default_factory=list, max_length=12)
+    user_notes: Optional[str] = Field(None, max_length=4000)
+    document_summary: Optional[str] = Field(None, max_length=4000)
+    practice_prompt: str = Field(..., min_length=10, max_length=8000)
+    system_prompt: Optional[str] = Field(None, max_length=32000)
+    background: Optional[str] = Field(None, max_length=8000)
+    tone: Optional[str] = Field(None, max_length=500)
+    gender: Optional[str] = Field(None, max_length=32)
+    industry: Optional[str] = Field(None, max_length=200)
+    source: Optional[str] = Field(None, max_length=32)
+
+
+class PlaygroundScenarioDraftResponse(BaseModel):
+    title: str
+    description: Optional[str] = None
+    persona_name: str
+    persona_disc_type: Optional[str] = None
+    difficulty: str = "medium"
+    tags: List[str] = Field(default_factory=list)
+    opening_line: Optional[str] = None
+    situation_brief: Optional[str] = None
+    objection_patterns: List[str] = Field(default_factory=list)
+    user_notes: Optional[str] = None
+    document_summary: Optional[str] = None
+    practice_prompt: str
+    system_prompt: Optional[str] = None
+    background: Optional[str] = None
+    tone: Optional[str] = None
+    gender: Optional[str] = None
+    industry: Optional[str] = None
+    source: str = "text"
+    filename: Optional[str] = None
+
+
+PlaygroundStartRequest.model_rebuild()
 
 
 class PlaygroundStartResponse(BaseModel):

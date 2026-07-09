@@ -4,8 +4,10 @@
  */
 export default function TrainingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sn-training-canvas flex min-h-0 min-w-0 flex-1 flex-col">
-      {children}
+    <div className="sn-training-canvas flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="sn-v3-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+        {children}
+      </div>
     </div>
   );
 }

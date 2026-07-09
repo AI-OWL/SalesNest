@@ -3,14 +3,16 @@ Playground Routes - Endpoints for scenario browsing and session creation
 """
 
 import logging
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.features.auth import AuthContext, get_auth_context, require_org
 from app.features.auth.routes import get_token
 
 from .schemas import (
     PlaygroundScenariosListResponse,
+    PlaygroundScenarioDraftResponse,
     PlaygroundStartRequest,
     PlaygroundStartResponse,
 )
@@ -43,6 +45,31 @@ async def generate_scenarios(
         raise HTTPException(status_code=500, detail="Failed to generate scenarios")
 
 
+@router.post("/scenarios/draft", response_model=PlaygroundScenarioDraftResponse)
+async def create_scenario_draft(
+    auth: AuthContext = Depends(get_auth_context),
+    user_prompt: Optional[str] = Form(default=None),
+    file: Optional[UploadFile] = File(default=None),
+):
+    """
+    Build a reviewable practice scenario from optional user notes and/or an uploaded document.
+    Uses text extraction and RAG-lite chunk selection for long files.
+    """
+    service = PlaygroundService()
+    try:
+        return await service.create_scenario_draft(
+            user_id=auth.user_id,
+            org_id=auth.org_id,
+            user_prompt=user_prompt,
+            upload=file,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("Scenario draft failed")
+        raise HTTPException(status_code=500, detail="Failed to build scenario from document.") from e
+
+
 @router.post("/sessions", response_model=PlaygroundStartResponse)
 async def start_session(
     payload: PlaygroundStartRequest,
@@ -50,10 +77,15 @@ async def start_session(
     token: str = Depends(get_token),
 ):
     """Start a playground training session from a scenario card or custom prompt."""
-    if not payload.scenario_id and not payload.custom_prompt:
+    modes = [
+        bool(payload.scenario_id),
+        bool(payload.custom_prompt and payload.custom_prompt.strip()),
+        bool(payload.confirmed_scenario),
+    ]
+    if sum(modes) != 1:
         raise HTTPException(
             status_code=400,
-            detail="Either scenario_id or custom_prompt is required",
+            detail="Provide exactly one of scenario_id, custom_prompt, or confirmed_scenario.",
         )
 
     service = PlaygroundService()
@@ -63,6 +95,7 @@ async def start_session(
             org_id=auth.org_id,
             scenario_id=payload.scenario_id,
             custom_prompt=payload.custom_prompt,
+            confirmed_scenario=payload.confirmed_scenario,
             call_direction=payload.call_direction,
             training_case=payload.training_case,
             auth_token=token,

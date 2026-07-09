@@ -137,6 +137,68 @@ function RoleBadge({ role }: { role: string }) {
   )
 }
 
+type PendingInviteRow = { id: string; email: string; role?: string | null }
+
+function PendingInvitationsPanel({
+  invites,
+  isAdmin,
+  revokingInviteId,
+  onRevoke,
+  maxRows = 5,
+}: {
+  invites: PendingInviteRow[]
+  isAdmin: boolean
+  revokingInviteId: string | null
+  onRevoke: (inviteId: string, email: string) => void
+  maxRows?: number
+}) {
+  if (invites.length === 0) return null
+
+  return (
+    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
+      <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
+        <div>
+          <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Pending invitations</h3>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Waiting to accept — reps appear here after they join</p>
+        </div>
+        {invites.length > maxRows && (
+          <Link href="/team/invite" className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline">
+            View all →
+          </Link>
+        )}
+      </div>
+      <ul className="divide-y divide-[color:var(--line2)]">
+        {invites.slice(0, maxRows).map((inv) => (
+          <li key={inv.id} className="flex items-center gap-3 px-5 py-3">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]">
+              <Clock className="size-3 text-[color:var(--t3)]" />
+            </div>
+            <span className="flex-1 truncate text-[12px] text-[color:var(--t2)]">{inv.email}</span>
+            <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
+              {roleLabel(inv.role || 'rep')}
+            </span>
+            {isAdmin ? (
+              <button
+                type="button"
+                disabled={revokingInviteId === inv.id}
+                onClick={() => onRevoke(inv.id, inv.email)}
+                className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] px-2 py-1 text-[10px] font-semibold text-[#ff6b6b] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
+              >
+                {revokingInviteId === inv.id ? (
+                  <Loader2 className="size-3 animate-spin" aria-hidden />
+                ) : (
+                  <Trash2 className="size-3" aria-hidden />
+                )}
+                Revoke
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Main component
@@ -304,30 +366,36 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   }
 
   if (!hasTeam) {
+    const pendingOnly = pendingInvites.length > 0
+
     return (
-      <div className="mx-auto w-full max-w-[1400px] px-7 pb-10 pt-4">
+      <div className="mx-auto w-full max-w-[1400px] space-y-5 px-7 pb-10 pt-4">
         <TeamPageEmptyPanel
-          icon={Users}
-          title="No teammates yet"
-          description="Invite reps and managers to join your workspace. When they accept, you'll see their practice activity, leaderboard standings, and coaching insights here."
+          icon={pendingOnly ? Clock : Users}
+          title={pendingOnly ? 'Waiting for teammates to join' : 'No teammates yet'}
+          description={
+            pendingOnly
+              ? `You have ${pendingInvites.length} pending invite${pendingInvites.length !== 1 ? 's' : ''}. Reps will show up here once they accept their invite.`
+              : "Invite reps and managers to join your workspace. When they accept, you'll see their practice activity, leaderboard standings, and coaching insights here."
+          }
           action={
             <Link
               href="/team/invite"
               className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white hover:brightness-110 active:scale-[0.98]"
             >
-              <UserPlus className="size-4" /> Invite team
+              <UserPlus className="size-4" /> {pendingOnly ? 'Manage invites' : 'Invite team'}
             </Link>
           }
         />
-        {pendingInvites.length > 0 && (
-          <p className="mt-4 text-center text-[12px] text-[color:var(--t3)]">
-            {pendingInvites.length} pending invite{pendingInvites.length !== 1 ? 's' : ''} already out —{' '}
-            <Link href="/team/invite" className="font-medium text-[color:var(--blue)] hover:underline">
-              Team invites
-            </Link>
-            .
-          </p>
-        )}
+        {pendingOnly ? (
+          <PendingInvitationsPanel
+            invites={pendingInvites}
+            isAdmin={isAdmin}
+            revokingInviteId={revokingInviteId}
+            onRevoke={(inviteId, email) => void handleRevokeInvite(inviteId, email)}
+            maxRows={20}
+          />
+        ) : null}
       </div>
     )
   }
@@ -383,47 +451,12 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       )}
 
       {/* Pending invites */}
-      {pendingInvites.length > 0 && (
-        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
-          <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
-            <div>
-              <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Pending invitations</h3>
-              <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Waiting to accept</p>
-            </div>
-            {pendingInvites.length > 5 && (
-              <Link href="/settings?tab=team" className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline">View all →</Link>
-            )}
-          </div>
-          <ul className="divide-y divide-[color:var(--line2)]">
-            {pendingInvites.slice(0, 5).map((inv) => (
-              <li key={inv.id} className="flex items-center gap-3 px-5 py-3">
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]">
-                  <Clock className="size-3 text-[color:var(--t3)]" />
-                </div>
-                <span className="flex-1 truncate text-[12px] text-[color:var(--t2)]">{inv.email}</span>
-                <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
-                  {roleLabel(inv.role || 'rep')}
-                </span>
-                {isAdmin ? (
-                  <button
-                    type="button"
-                    disabled={revokingInviteId === inv.id}
-                    onClick={() => void handleRevokeInvite(inv.id, inv.email)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] px-2 py-1 text-[10px] font-semibold text-[#ff6b6b] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
-                  >
-                    {revokingInviteId === inv.id ? (
-                      <Loader2 className="size-3 animate-spin" aria-hidden />
-                    ) : (
-                      <Trash2 className="size-3" aria-hidden />
-                    )}
-                    Revoke
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <PendingInvitationsPanel
+        invites={pendingInvites}
+        isAdmin={isAdmin}
+        revokingInviteId={revokingInviteId}
+        onRevoke={(inviteId, email) => void handleRevokeInvite(inviteId, email)}
+      />
 
       {/* Managers & admins — compact fixed-height table */}
       {leaders.length > 0 ? (

@@ -176,13 +176,13 @@ export function WorkspaceDashboard({
     (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
     (dashboard.team_stats?.total_enrolled ?? 0) === 0;
 
-  const { phase: onboardingPhase, repProgressActionPhase } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, repProgressActionPhase, pendingInviteCount } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
     hasRepAnalyticsData:
       (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
   });
-  const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
+  const setupCopy = workspaceEmptyStateCopy(onboardingPhase, { pendingInviteCount });
   const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
   const workspaceContextLine = useMemo(() => {

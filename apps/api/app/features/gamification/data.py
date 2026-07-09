@@ -8,14 +8,12 @@ import uuid as uuid_lib
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import Date, and_, cast, exists, func, or_
-
 from app.database import get_db_session
+from app.features.team.org_rep_roster import invited_accepted_rep_clause
 from app.models import (
     Achievement,
     Profile,
     SessionScore,
-    TeamInvitation,
     TrainingSession,
     UserAchievement,
     UserGamification,
@@ -150,6 +148,14 @@ class GamificationData:
                 .scalar()
             ) or 0
             return int(higher) + 1
+
+    def get_user_team_rank_by_xp(self, user_id: str, organization_id: str) -> int:
+        """Rank within the org's invited/accepted rep roster (1-based)."""
+        rows = self.list_team_leaderboard(organization_id, limit=500)
+        for idx, row in enumerate(rows, start=1):
+            if row["user_id"] == str(user_id):
+                return idx
+        return max(len(rows) + 1, 1)
 
     def get_profile_name(self, user_id: str) -> str:
         with get_db_session() as db:
@@ -431,24 +437,7 @@ class GamificationData:
                 )
                 .outerjoin(UserGamification, UserGamification.user_id == Profile.id)
                 .outerjoin(stats_subq, stats_subq.c.user_id == Profile.id)
-                .filter(
-                    and_(
-                        Profile.organization_id == org_uuid,
-                        func.lower(Profile.role) == "salesrep",
-                        or_(
-                            exists().where(
-                                and_(
-                                    TeamInvitation.accepted_by_id == Profile.id,
-                                    TeamInvitation.organization_id == org_uuid,
-                                    TeamInvitation.status == "accepted",
-                                    TeamInvitation.accepted_by_id.isnot(None),
-                                )
-                            ),
-                            Profile.onboarding_path == "team",
-                            Profile.account_type == "team",
-                        ),
-                    )
-                )
+                .filter(invited_accepted_rep_clause(org_uuid))
                 .order_by(
                     func.coalesce(UserGamification.xp_total, 0).desc(),
                     func.coalesce(stats_subq.c.total_sessions, 0).desc(),

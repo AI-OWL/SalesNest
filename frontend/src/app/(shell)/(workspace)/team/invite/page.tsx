@@ -17,7 +17,7 @@ function InvitePageInner() {
       <PageHeader
         overline="Organization"
         title="Invite teammates"
-        description="Send email invites with login credentials. New members appear on your roster after they accept."
+        description="Add teammates by email — they appear on your roster after accepting."
         backHref="/team"
         backLabel="Back to team"
       />
@@ -30,7 +30,7 @@ function InvitePageContent() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto min-h-[40vh] max-w-[1400px] px-7">
+        <div className="mx-auto min-h-[40vh] max-w-3xl px-7">
           <HatchInviteSkeleton />
         </div>
       }

@@ -92,9 +92,14 @@ async def register_login(current_user=Depends(get_current_user)):
 
 
 @router.get("/me", response_model=GamificationSummary)
-async def get_my_gamification(current_user=Depends(get_current_user)):
+async def get_my_gamification(auth: AuthContext = Depends(get_auth_context)):
     """Single source of truth with streak week + ends_at (matches training dashboard)."""
-    return build_gamification_summary(str(current_user.id))
+    summary = build_gamification_summary(str(auth.user_id))
+    if auth.org_id and auth.role == "salesrep":
+        data = GamificationData()
+        team_rank = data.get_user_team_rank_by_xp(str(auth.user_id), str(auth.org_id))
+        return summary.model_copy(update={"rank": team_rank})
+    return summary
 
 
 @router.get("/xp/timeseries", response_model=List[XpTimeseriesPoint])
@@ -216,15 +221,9 @@ async def get_team_leaderboard(
     auth: AuthContext = Depends(get_auth_context),
 ):
     """
-    Team-scoped standings for sales reps in the viewer's organization (invite / team join markers).
-    Only owner, admin, or manager roles may access; roster is filtered to auth.org_id (never cross-org).
-    Owners/admins/managers are not listed on the board — only matching sales reps.
+    Team-scoped standings for invited/accepted sales reps in the viewer's organization.
+    Admins and sales reps may access; roster is always filtered to auth.org_id.
     """
-    if not auth.is_admin:
-        raise HTTPException(
-            status_code=403,
-            detail="Team leaderboard is only available for organization admins and managers",
-        )
     if not auth.org_id:
         return []
 
@@ -255,12 +254,28 @@ async def get_team_leaderboard(
 @router.get("/user/{user_id}", response_model=GamificationSummary)
 async def get_user_profile(
     user_id: str,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
 ):
     """
-    Get another user's gamification profile.
-    Returns their XP, level, streak, achievements, and training stats.
+    Get another user's gamification profile within the viewer's org team roster.
     """
+    from uuid import UUID
+
+    try:
+        target_uuid = UUID(str(user_id).strip())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid user id") from exc
+
+    with get_db_session() as db:
+        from app.features.team.org_rep_roster import assert_can_view_team_member
+
+        assert_can_view_team_member(
+            db,
+            viewer_id=auth.user_id,
+            target_id=target_uuid,
+            org_id=auth.org_id,
+        )
+
     engine = GamificationEngine()
     data = GamificationData()
 
@@ -277,7 +292,10 @@ async def get_user_profile(
         last_login_date = stats.last_login_date
 
     training_stats = data.get_training_stats(user_id)
-    rank = data.get_user_rank_by_xp(user_id)
+    if auth.org_id and auth.role == "salesrep":
+        rank = data.get_user_team_rank_by_xp(user_id, str(auth.org_id))
+    else:
+        rank = data.get_user_rank_by_xp(user_id)
 
     return GamificationSummary(
         user_id=user_id,
@@ -528,11 +546,28 @@ async def leaderboard_rank_insight(
 @router.post("/leaderboard/insights/peer", response_model=LeaderboardPeerInsightResponse)
 async def leaderboard_peer_insight(
     body: LeaderboardPeerInsightRequest,
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
 ):
-    """Deep profile for another leaderboard user: strengths + how the viewer can catch up."""
-    viewer_id = str(current_user.id)
+    """Deep profile for another teammate on the org roster."""
+    from uuid import UUID
+
+    viewer_id = str(auth.user_id)
     target_id = str(body.target_user_id).strip()
+    try:
+        target_uuid = UUID(target_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid user id") from exc
+
+    with get_db_session() as db:
+        from app.features.team.org_rep_roster import assert_can_view_team_member
+
+        assert_can_view_team_member(
+            db,
+            viewer_id=auth.user_id,
+            target_id=target_uuid,
+            org_id=auth.org_id,
+        )
+
     data = GamificationData()
 
     viewer_sum = await run_in_threadpool(build_gamification_summary, viewer_id)

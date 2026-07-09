@@ -76,10 +76,14 @@ def build_gamification_summary(user_id: str) -> GamificationSummary:
     return summary
 
 
-def leaderboard_top_rows(limit: int = 3) -> List[dict]:
-    """Minimal leaderboard rows for dashboard (sync)."""
+def leaderboard_top_rows(limit: int = 3, organization_id: str | None = None) -> List[dict]:
+    """Minimal leaderboard rows for dashboard (sync). Org-scoped when organization_id is set."""
     data = GamificationData()
-    raw = data.list_leaderboard(limit=limit)
+    raw = (
+        data.list_team_leaderboard(organization_id, limit=limit)
+        if organization_id
+        else data.list_leaderboard(limit=limit)
+    )
     out: List[dict] = []
     for i, r in enumerate(raw, start=1):
         out.append(

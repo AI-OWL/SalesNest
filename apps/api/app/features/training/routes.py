@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
+from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.routes import get_current_user, get_token
 from app.features.feedback.background import (
     build_report_snapshot_sync,
@@ -156,14 +157,15 @@ async def list_training_sessions(
 
 @router.get("/dashboard")
 async def training_dashboard(
-    current_user=Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
 ):
     """
     Single round-trip for home: recent sessions + gamification summary + top leaderboard rows.
     Heavy DB work runs in a thread pool; sessions list stays async on the training engine.
     """
-    uid = str(current_user.id)
+    uid = str(auth.user_id)
+    org_id = str(auth.org_id) if auth.org_id else None
     engine = TrainingEngine(token=token)
 
     async def recent():
@@ -176,6 +178,11 @@ async def training_dashboard(
     async def summary_json():
         try:
             s = await run_in_threadpool(build_gamification_summary, uid)
+            if org_id and auth.role == "salesrep":
+                from app.features.gamification.data import GamificationData
+
+                team_rank = GamificationData().get_user_team_rank_by_xp(uid, org_id)
+                s = s.model_copy(update={"rank": team_rank})
             return s.model_dump(mode="json")
         except Exception:
             logger.exception("training_dashboard: gamification summary failed for user %s", uid)
@@ -198,7 +205,7 @@ async def training_dashboard(
 
     async def top_board():
         try:
-            return await run_in_threadpool(leaderboard_top_rows, 3)
+            return await run_in_threadpool(leaderboard_top_rows, 3, org_id)
         except Exception:
             logger.exception("training_dashboard: leaderboard failed for user %s", uid)
             return []

@@ -59,6 +59,29 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
   const isSpeechRef = useRef(false);
   const lastSpeechAtRef = useRef(0);
   const usingWorkletRef = useRef(false);
+  const inputEnabledRef = useRef(true);
+  const onAudioDataRef = useRef(onAudioData);
+  const onErrorRef = useRef(onError);
+  const onSpeechStartRef = useRef(onSpeechStart);
+  const onMicLevelRef = useRef(onMicLevel);
+
+  onAudioDataRef.current = onAudioData;
+  onErrorRef.current = onError;
+  onSpeechStartRef.current = onSpeechStart;
+  onMicLevelRef.current = onMicLevel;
+
+  const setInputEnabled = useCallback((enabled: boolean) => {
+    inputEnabledRef.current = enabled;
+    audioBufferRef.current = [];
+    if (!enabled) {
+      isSpeechRef.current = false;
+    }
+    if (streamRef.current) {
+      streamRef.current.getAudioTracks().forEach((track) => {
+        track.enabled = enabled;
+      });
+    }
+  }, []);
 
   const resampleToTargetRate = useCallback(
     (audioData: Float32Array, fromRate: number, toRate: number): Float32Array => {
@@ -80,6 +103,10 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
 
   const flushBuffer = useCallback(
     (audioContext: AudioContext) => {
+      if (!inputEnabledRef.current) {
+        audioBufferRef.current = [];
+        return;
+      }
       if (audioBufferRef.current.length === 0) return;
       try {
         const totalLength = audioBufferRef.current.reduce((sum, arr) => sum + arr.length, 0);
@@ -101,7 +128,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
           lastSpeechAtRef.current = now;
           if (!isSpeechRef.current) {
             isSpeechRef.current = true;
-            onSpeechStart?.(maxAmplitude);
+            onSpeechStartRef.current?.(maxAmplitude);
           }
         } else if (isSpeechRef.current && now - lastSpeechAtRef.current > 250) {
           isSpeechRef.current = false;
@@ -110,19 +137,19 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
         const resampled = resampleToTargetRate(combined, audioContext.sampleRate, sampleRate);
         const pcm16 = float32ToPCM16(resampled);
         const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
-        onAudioData?.(base64);
+        onAudioDataRef.current?.(base64);
         // VU meter: suppress very low peaks so the bar tracks speech, not HVAC/fan noise
         const noiseFloor = 0.018;
         const adj = Math.max(0, maxAmplitude - noiseFloor);
         const level = adj <= 0 ? 0 : Math.min(1, Math.sqrt(adj * 7));
-        onMicLevel?.(level);
+        onMicLevelRef.current?.(level);
       } catch (err) {
         const error = err instanceof Error ? err : new Error('Failed to process audio');
         console.error('[AudioRecorder] Processing error:', error);
-        onError?.(error);
+        onErrorRef.current?.(error);
       }
     },
-    [onAudioData, onError, onSpeechStart, onMicLevel, resampleToTargetRate, sampleRate, speechStartThreshold],
+    [resampleToTargetRate, sampleRate, speechStartThreshold],
   );
 
   const startRecording = useCallback(async () => {
@@ -147,6 +174,10 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       streamRef.current = stream;
+      inputEnabledRef.current = true;
+      stream.getAudioTracks().forEach((track) => {
+        track.enabled = true;
+      });
 
       const audioContext = new AudioContext();
       audioContextRef.current = audioContext;
@@ -254,6 +285,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     audioBufferRef.current = [];
     usingWorkletRef.current = false;
     isSpeechRef.current = false;
+    inputEnabledRef.current = true;
 
     setState({
       isRecording: false,
@@ -298,6 +330,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     stopRecording,
     pauseRecording,
     resumeRecording,
+    setInputEnabled,
     toggleRecording,
   };
 }

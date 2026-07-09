@@ -12,16 +12,9 @@ import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Mic, MicOff, PhoneOff, ArrowLeft } from 'lucide-react';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { MicPermissionPrompt, MicPermissionShell, VoiceSessionConnecting } from '@/features/training/components/MicPermissionPrompt';
-import {
-  PracticePersonaCard,
-  resolvePracticeCallStatus,
-} from '@/features/training/components/PracticePersonaCard';
-import { cn } from '@/lib/utils';
+import { PracticeCallSurface } from '@/features/training/components/PracticeCallSurface';
 
 export default function TrainingSessionPage() {
   const router = useRouter();
@@ -56,6 +49,8 @@ export default function TrainingSessionPage() {
 
   // Local state
   const [isMuted, setIsMuted] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
+  const micLevelSmoothRef = useRef(0);
   /** Browser mic + playback unlock must happen on user gesture before joining the voice bot. */
   const [micPermission, setMicPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
   const [token, setToken] = useState<string | null>(null);
@@ -103,26 +98,33 @@ export default function TrainingSessionPage() {
     onPlaybackEnd: () => {},
   });
 
+  const isMutedRef = useRef(isMuted);
+  const isConnectedRef = useRef(isConnected);
+  const isWsReadyRef = useRef(isWsReady);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+    isConnectedRef.current = isConnected;
+    isWsReadyRef.current = isWsReady;
+  }, [isMuted, isConnected, isWsReady]);
+
   // Audio recording
   const {
     isRecording,
     startRecording,
     stopRecording,
+    setInputEnabled,
     error: recordError,
   } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 48,
     speechStartThreshold: 0.048,
     onAudioData: (base64Audio) => {
-      if (!isMuted && isConnected && isWsReady) {
-        // Always uplink mic audio: gating on playback blocked the server from hearing you
-        // until the entire TTS queue finished (felt like ~30–60s+ latency). Echo is handled
-        // by getUserMedia constraints + server VAD / barge-in (onSpeechStart → sendInterrupt).
-        sendAudio(base64Audio);
-      }
+      if (isMutedRef.current || !isConnectedRef.current || !isWsReadyRef.current) return;
+      sendAudio(base64Audio);
     },
     onSpeechStart: (maxAmplitude) => {
-      if (isMuted) return;
+      if (isMutedRef.current) return;
       if (Date.now() < playbackBargeInGuardUntilRef.current) return;
       // Interrupt while PCM is still queued/playing, not only when Zustand says "speaking"
       // (flag can clear between streamed sentences while audio is still playing).
@@ -135,10 +137,32 @@ export default function TrainingSessionPage() {
       sendInterrupt();
       clearQueue();
     },
+    onMicLevel: (raw) => {
+      if (isMutedRef.current) return;
+      const smoothed = micLevelSmoothRef.current * 0.62 + raw * 0.38;
+      micLevelSmoothRef.current = smoothed;
+      setMicLevel(smoothed);
+    },
     onError: (error) => {
       console.error('Recording error:', error);
     },
   });
+
+  useEffect(() => {
+    if (!isRecording) return;
+    setInputEnabled(!isMuted);
+    if (isMuted) {
+      micLevelSmoothRef.current = 0;
+      setMicLevel(0);
+    }
+  }, [isMuted, isRecording, setInputEnabled]);
+
+  useEffect(() => {
+    if (!isConnected || isMuted) {
+      micLevelSmoothRef.current = 0;
+      setMicLevel(0);
+    }
+  }, [isConnected, isMuted]);
 
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
     try {
@@ -151,9 +175,9 @@ export default function TrainingSessionPage() {
     }
   }, [resumeAudioFromUserGesture]);
 
-  // WebSocket as soon as we have auth — overlaps with mic permission (faster "Almost ready").
+  // WebSocket only after mic unlock — prevents the bot speaking before "Allow & start".
   useEffect(() => {
-    if (!token || !sessionId) {
+    if (!token || !sessionId || micPermission !== 'granted') {
       return;
     }
     connect(sessionId, token);
@@ -161,18 +185,20 @@ export default function TrainingSessionPage() {
     return () => {
       disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId
-  }, [token, sessionId]);
+  }, [token, sessionId, micPermission, connect, disconnect]);
 
   // Start mic only after the server has acknowledged the session (avoids echo during opening TTS setup).
   useEffect(() => {
+    if (micPermission !== 'granted') return;
     if (isConnected && isWsReady && !isRecording) {
       startRecording();
     }
-  }, [isConnected, isWsReady, isRecording, startRecording]);
+  }, [micPermission, isConnected, isWsReady, isRecording, startRecording]);
 
   // Handle incoming audio from AI
   useEffect(() => {
+    if (micPermission !== 'granted') return;
+
     const handleAIAudio = (event: CustomEvent) => {
       const { data } = event.detail;
       queueAudio(data);
@@ -182,7 +208,7 @@ export default function TrainingSessionPage() {
     return () => {
       window.removeEventListener('ai-audio', handleAIAudio as EventListener);
     };
-  }, [queueAudio]);
+  }, [micPermission, queueAudio]);
 
   // Barge-in: stop AI playback immediately when backend signals interruption
   useEffect(() => {
@@ -209,10 +235,19 @@ export default function TrainingSessionPage() {
     }
   }, [sessionSummary, sessionId, mode, returnToParam, moduleIdParam, router, disconnect]);
 
-  // Toggle mute
+  // Toggle mute — disable mic track immediately so no audio uplinks before React re-renders.
   const toggleMute = useCallback(() => {
-    setIsMuted((prev) => !prev);
-  }, []);
+    setIsMuted((prev) => {
+      const next = !prev;
+      isMutedRef.current = next;
+      setInputEnabled(!next);
+      if (next) {
+        micLevelSmoothRef.current = 0;
+        setMicLevel(0);
+      }
+      return next;
+    });
+  }, [setInputEnabled]);
 
   // End session
   const handleEndSession = useCallback(() => {
@@ -222,13 +257,6 @@ export default function TrainingSessionPage() {
     clearQueue();
     endSession();
   }, [isEnding, stopRecording, clearQueue, endSession]);
-
-  // Format time
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   // Auth: wait for JWT before opening the socket
   if (!token) {
@@ -251,7 +279,6 @@ export default function TrainingSessionPage() {
         <MicPermissionPrompt
           state="pending"
           onAllow={handleAllowMicrophoneAndJoin}
-          preparing={(isConnecting || isConnected) && !isWsReady}
           onBack={() => router.push('/training')}
           backLabel="Back to hub"
         />
@@ -273,7 +300,6 @@ export default function TrainingSessionPage() {
     );
   }
 
-  // Connected to socket but server not ready yet — clearer than jumping straight into the call UI
   if (!connectionError && (!isConnected || !isWsReady)) {
     const phaseLabel =
       !isConnected && isConnecting
@@ -284,7 +310,6 @@ export default function TrainingSessionPage() {
     return <VoiceSessionConnecting label={phaseLabel} />;
   }
 
-  // Show error state
   if (connectionError) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -304,152 +329,27 @@ export default function TrainingSessionPage() {
     );
   }
 
-  // Main training UI
   return (
-    <div className="relative flex h-dvh min-h-0 flex-col overflow-hidden bg-[color:var(--bg)] font-sans antialiased not-italic">
-      {isEnding && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col bg-[color:var(--bg)]"
-          aria-live="polite"
-          aria-busy="true"
-        >
-          <RouteMorphLoading label="Ending call…" variant="embedded" />
-        </div>
-      )}
-
-      {/* Header — fixed */}
-      <header className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 sm:px-5">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push('/training')}
-          className="shrink-0 gap-2 rounded-full text-[color:var(--t2)] hover:text-[color:var(--t1)]"
-          disabled={isEnding}
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Exit
-        </Button>
-
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5 sm:justify-end sm:gap-2">
-          {sessionCallDirection && (
-            <Badge
-              variant="secondary"
-              className="border border-[color:var(--line2)] bg-[color:var(--s3)] text-[10px] font-medium capitalize text-[color:var(--t1)] sm:text-xs"
-            >
-              {sessionCallDirection === 'inbound' ? 'Inbound' : 'Outbound'} · practice
-            </Badge>
-          )}
-          {sessionTrainingCase && (
-            <Badge
-              variant="outline"
-              className={cn(
-                'hidden border-[color:var(--line2)] bg-[color:var(--s3)] text-[10px] sm:inline-flex sm:text-xs',
-                sessionTrainingCase === 'worst_case' && 'border-red-500/30 text-red-300',
-                sessionTrainingCase === 'best_case' && 'border-emerald-500/30 text-emerald-300',
-                sessionTrainingCase !== 'worst_case' &&
-                  sessionTrainingCase !== 'best_case' &&
-                  'text-[color:var(--t2)]',
-              )}
-            >
-              {sessionTrainingCase === 'worst_case'
-                ? 'Worst case'
-                : sessionTrainingCase === 'best_case'
-                  ? 'Best case'
-                  : 'Typical drill'}
-            </Badge>
-          )}
-          <Badge
-            variant="outline"
-            className="border-[color:var(--line2)] bg-[color:var(--s3)] font-mono text-xs tabular-nums text-[color:var(--t1)]"
-          >
-            {formatTime(sessionTime)}
-          </Badge>
-          <Badge
-            variant="secondary"
-            className="gap-1.5 border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)]"
-          >
-            {isRecording && (
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[color:var(--blue)]" />
-            )}
-            {isRecording ? 'Live' : 'Ready'}
-          </Badge>
-        </div>
-
-        <div className="hidden w-[4.5rem] shrink-0 sm:block" aria-hidden />
-      </header>
-
-      {/* Call body */}
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-28 pt-4 sm:pb-32">
-        <div className="flex w-full max-w-[360px] flex-col items-center gap-4">
-          <PracticePersonaCard
-            variant="live"
-            name={personaName ?? 'Prospect'}
-            status={resolvePracticeCallStatus({
-              userSpeechActive,
-              isAIThinking,
-              isAISpeaking,
-              isLocalPlaybackActive,
-            })}
-            frustrationLevel={frustrationLevel}
-            active={isAISpeaking || isLocalPlaybackActive}
-            thinking={isAIThinking && !isAISpeaking && !isLocalPlaybackActive}
-          />
-
-          {frustrationCallLost ? (
-            <div
-              className="flex w-full items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 animate-in fade-in duration-300"
-              role="alert"
-            >
-              <PhoneOff className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden />
-              <p className="m-0 text-[13px] leading-snug text-[color:var(--t2)]">
-                The prospect ended the call. Check your report for details.
-              </p>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Footer controls — fixed */}
-      <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-4 border-t border-[color:var(--line2)] bg-[color:var(--s2)]/95 px-6 py-5 backdrop-blur-sm">
-        <button
-          type="button"
-          onClick={toggleMute}
-          disabled={!isConnected || isEnding}
-          className={cn(
-            'flex h-14 w-14 items-center justify-center rounded-full border-2 transition-all',
-            isMuted
-              ? 'border-amber-500/45 bg-amber-500/10 text-amber-200'
-              : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] hover:bg-[color:var(--s4)]',
-            (!isConnected || isEnding) && 'cursor-not-allowed opacity-40',
-          )}
-          aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
-        >
-          {isMuted ? (
-            <MicOff className="h-6 w-6" aria-hidden />
-          ) : (
-            <Mic className="h-6 w-6" aria-hidden />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={handleEndSession}
-          disabled={isEnding}
-          className={cn(
-            'flex h-14 w-14 items-center justify-center rounded-full transition-all',
-            'bg-red-600 text-white shadow-[0_4px_16px_rgba(220,38,38,0.35)]',
-            'hover:bg-red-500 active:scale-[0.98]',
-            isEnding && 'cursor-wait opacity-90',
-          )}
-          aria-label="End call"
-        >
-          {isEnding ? (
-            <Loader2 className="h-6 w-6 animate-spin text-white" aria-hidden />
-          ) : (
-            <PhoneOff className="h-6 w-6" aria-hidden />
-          )}
-        </button>
-      </div>
-    </div>
+    <PracticeCallSurface
+      personaName={personaName ?? 'Prospect'}
+      sessionTime={sessionTime}
+      sessionCallDirection={sessionCallDirection}
+      sessionTrainingCase={sessionTrainingCase}
+      frustrationLevel={frustrationLevel}
+      frustrationCallLost={frustrationCallLost}
+      userSpeechActive={userSpeechActive}
+      isAIThinking={isAIThinking}
+      isAISpeaking={isAISpeaking}
+      isLocalPlaybackActive={isLocalPlaybackActive}
+      isRecording={isRecording}
+      isMuted={isMuted}
+      isConnected={isConnected}
+      isEnding={isEnding}
+      micLevel={micLevel}
+      onExit={() => router.push('/training')}
+      onToggleMute={toggleMute}
+      onEndCall={handleEndSession}
+      exitLabel="Exit"
+    />
   );
 }

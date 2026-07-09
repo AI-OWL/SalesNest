@@ -39,7 +39,7 @@ from .leaderboard_ai import (
     generate_peer_insight_llm,
     generate_rank_insight_llm,
 )
-from .user_summary import build_gamification_summary, summary_for_auth
+from .user_summary import build_gamification_summary, rank_for_org_context, summary_for_auth
 
 logger = logging.getLogger(__name__)
 
@@ -292,10 +292,7 @@ async def get_user_profile(
         last_login_date = stats.last_login_date
 
     training_stats = data.get_training_stats(user_id)
-    if auth.org_id and auth.role == "salesrep":
-        rank = data.get_user_team_rank_by_xp(user_id, str(auth.org_id))
-    else:
-        rank = data.get_user_rank_by_xp(user_id)
+    rank = rank_for_org_context(user_id, str(auth.org_id) if auth.org_id else None)
 
     return GamificationSummary(
         user_id=user_id,

@@ -77,12 +77,25 @@ def build_gamification_summary(user_id: str) -> GamificationSummary:
     return summary
 
 
+def rank_for_org_context(user_id: str, organization_id: str | None) -> Optional[int]:
+    """Team rank for invited roster reps in an org; global XP rank as fallback."""
+    data = GamificationData()
+    global_rank = data.get_user_rank_by_xp(str(user_id))
+    if not organization_id:
+        return global_rank
+    team_rank = data.get_user_team_rank_by_xp(str(user_id), str(organization_id))
+    if team_rank is not None:
+        return team_rank
+    return global_rank
+
+
 def summary_for_auth(auth: AuthContext) -> GamificationSummary:
     """Gamification summary with team rank for org sales reps; global rank otherwise."""
     summary = build_gamification_summary(str(auth.user_id))
     if auth.org_id and auth.role == "salesrep":
-        team_rank = GamificationData().get_user_team_rank_by_xp(str(auth.user_id), str(auth.org_id))
-        return summary.model_copy(update={"rank": team_rank})
+        return summary.model_copy(
+            update={"rank": rank_for_org_context(str(auth.user_id), str(auth.org_id))}
+        )
     return summary
 
 

@@ -35,6 +35,7 @@ import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { RepDeepAnalytics } from '@/features/analytics/rep/RepDeepAnalytics';
 import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
 import { RepSkillSuperpowersPanel } from '@/features/analytics/rep/RepSkillSuperpowersPanel';
+import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import {
   analyticsPriorRangeBounds,
@@ -889,7 +890,7 @@ export default function HatchLearnAnalyticsPage() {
               subtitle="Your full rep dossier: superpowers, voice, modules, streaks, and live coaching from real session data."
               belowSubtitle={
                 <>
-                  <Link href="/hatch/learn" className={cn(
+                  <Link href={REP_HOME_PROGRAMS_PATH} className={cn(
                     'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                     'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                   )}>
@@ -1011,7 +1012,7 @@ export default function HatchLearnAnalyticsPage() {
                     <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
                   </Link>
                   <Link
-                    href="/hatch/learn"
+                    href={REP_HOME_PROGRAMS_PATH}
                     className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
                   >
                     Training course

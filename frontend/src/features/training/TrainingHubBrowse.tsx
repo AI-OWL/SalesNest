@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -413,7 +413,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             role="status"
             aria-live="polite"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0 animate-pulse text-[color:var(--blue)]" />
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
             <div>
               <p className="text-[13px] font-semibold text-[color:var(--t1)]">{slowScenarioBannerText}</p>
               <p className="text-[12px] text-[color:var(--t2)]">
@@ -587,7 +587,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 function CoachBar({ text, onDismiss }: { text: string; onDismiss: () => void }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3">
-      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
       <p className="flex-1 text-[13px] text-[color:var(--t2)]">
         <span className="font-semibold text-[color:var(--t1)]">Recommended · </span>{text}
       </p>

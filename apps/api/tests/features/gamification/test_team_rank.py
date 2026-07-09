@@ -33,10 +33,28 @@ def test_team_rank_counts_roster_members_above_user(_mock_roster, mock_session):
     gamification = MagicMock()
     gamification.xp_total = 100
 
-    query = db.query.return_value
-    filter_chain = query.filter.return_value
-    filter_chain.first.side_effect = [profile, gamification]
-    filter_chain.scalar.side_effect = [5, 2]  # sessions, higher-ranked count
+    profile_query = MagicMock()
+    profile_query.filter.return_value.first.return_value = profile
+
+    gamification_query = MagicMock()
+    gamification_query.filter.return_value.first.return_value = gamification
+
+    session_count_query = MagicMock()
+    session_count_query.filter.return_value.scalar.return_value = 5
+
+    stats_subq_query = MagicMock()
+    stats_subq_query.group_by.return_value.subquery.return_value = MagicMock()
+
+    rank_count_query = MagicMock()
+    rank_count_query.outerjoin.return_value.outerjoin.return_value.filter.return_value.filter.return_value.scalar.return_value = 2
+
+    db.query.side_effect = [
+        profile_query,
+        gamification_query,
+        session_count_query,
+        stats_subq_query,
+        rank_count_query,
+    ]
 
     org_id = str(uuid4())
     user_id = str(uuid4())

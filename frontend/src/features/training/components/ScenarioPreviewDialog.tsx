@@ -6,7 +6,6 @@ import {
   Loader2,
   MessageSquareQuote,
   Mic,
-  Sparkles,
   Target,
   UserRound,
 } from 'lucide-react';
@@ -71,9 +70,16 @@ function formatDifficulty(value: string): string {
 
 function displayTitle(title: string): string {
   return title
-    .replace(/\s*[—–]\s*/g, ': ')
-    .replace(/\s+-\s+/g, ': ')
-    .replace(/-/g, ' ')
+    .replace(/\s*[—–-]\s*/g, ' ')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function displayText(value: string): string {
+  return value
+    .replace(/\s*[—–-]\s*/g, ' ')
+    .replace(/[-_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -160,6 +166,9 @@ export function ScenarioPreviewDialog({
   const disc = DISC_STYLE[discKey];
   const difficultyKey = scenario.difficulty?.trim().toLowerCase() ?? 'medium';
   const situation = scenario.situation_brief?.trim() || scenario.description?.trim() || null;
+  const situationText = situation ? displayText(situation) : null;
+  const openingLine = scenario.opening_line?.trim() ? displayText(scenario.opening_line.trim()) : null;
+  const personaName = displayText(scenario.persona_name);
   const tags = scenario.tags.slice(0, 4).map(displayTag);
 
   return (
@@ -170,12 +179,9 @@ export function ScenarioPreviewDialog({
       >
         <div className="border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-6 py-5">
           <DialogHeader className="space-y-2 text-left">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-                Practice preview
-              </p>
-            </div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+              Practice preview
+            </p>
             <DialogTitle className="text-[1.25rem] font-semibold leading-snug tracking-tight">
               {displayTitle(scenario.title)}
             </DialogTitle>
@@ -202,7 +208,7 @@ export function ScenarioPreviewDialog({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[18px] font-semibold leading-tight text-[color:var(--t1)]">
-                  {scenario.persona_name}
+                  {personaName}
                 </p>
                 <p className="mt-1 text-[13px] text-[color:var(--t2)]">AI buyer in this practice call</p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -237,18 +243,18 @@ export function ScenarioPreviewDialog({
             </div>
           </div>
 
-          {situation ? (
+          {situationText ? (
             <Panel icon={Target} title="The situation" accent="amber">
               <p className="text-[15px] font-medium leading-relaxed text-[color:var(--t1)]">
-                {situation}
+                {situationText}
               </p>
             </Panel>
           ) : null}
 
-          {scenario.opening_line ? (
+          {openingLine ? (
             <Panel icon={MessageSquareQuote} title="How they may start" accent="violet">
               <p className="text-[15px] font-medium leading-relaxed text-[color:var(--t1)]">
-                &ldquo;{scenario.opening_line}&rdquo;
+                &ldquo;{openingLine}&rdquo;
               </p>
               <p className="mt-2 text-[12px] text-[color:var(--t3)]">
                 Be ready to respond naturally after they open.
@@ -266,7 +272,7 @@ export function ScenarioPreviewDialog({
               <div className="rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5">
                 <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
                   <span className="font-semibold text-[color:var(--t1)]">Their role:</span>{' '}
-                  {scenario.persona_name} as the buyer
+                  {personaName} as the buyer
                 </p>
               </div>
               <div className="rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5">

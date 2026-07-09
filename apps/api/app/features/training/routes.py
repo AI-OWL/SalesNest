@@ -514,7 +514,11 @@ async def voice_training_websocket(
 @router.get("/sessions/{session_id}/transcript")
 async def get_session_transcript(session_id: str, user=Depends(get_current_user)):
     """Get the conversation transcript for a training session"""
-    logger.info("training.transcript.fetch_start", session_id=session_id, user_id=str(user.id))
+    logger.info(
+        "training.transcript.fetch_start session_id=%s user_id=%s",
+        session_id,
+        user.id,
+    )
 
     try:
         from uuid import UUID
@@ -574,19 +578,23 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
                 "created_at": (session.created_at if hasattr(session, "created_at") else None),
             }
             logger.info(
-                "training.transcript.fetch_done",
-                session_id=session_id,
-                user_id=str(user.id),
-                message_count=len(messages),
-                duration_seconds=duration_seconds,
+                "training.transcript.fetch_done session_id=%s user_id=%s message_count=%s duration_seconds=%s",
+                session_id,
+                user.id,
+                len(messages),
+                duration_seconds,
             )
             return response_data
 
     except ValueError as e:
-        logger.warning("training.transcript.invalid_uuid", session_id=session_id, error=str(e))
+        logger.warning(
+            "training.transcript.invalid_uuid session_id=%s error=%s",
+            session_id,
+            e,
+        )
         raise HTTPException(status_code=400, detail="Invalid session ID")
     except Exception as e:
-        logger.exception("training.transcript.fetch_failed", session_id=session_id)
+        logger.exception("training.transcript.fetch_failed session_id=%s", session_id)
         raise HTTPException(status_code=500, detail=str(e))
 
 

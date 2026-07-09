@@ -2,7 +2,6 @@
 
 import { Loader2, Mic, MicOff, PhoneOff, ShieldCheck } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import {
   resolvePracticeCallStatus,
   type PracticeCallStatus,
@@ -158,16 +157,6 @@ export function PracticeCallSurface({
 
   return (
     <div className="relative flex h-dvh min-h-0 flex-col overflow-hidden bg-[color:var(--bg)] font-sans antialiased not-italic">
-      {isEnding ? (
-        <div
-          className="absolute inset-0 z-50 flex flex-col bg-[color:var(--bg)]"
-          aria-live="polite"
-          aria-busy="true"
-        >
-          <RouteMorphLoading label="Ending call…" variant="embedded" />
-        </div>
-      ) : null}
-
       <header className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s1)_92%,var(--bg))] px-4 py-3 backdrop-blur-sm sm:px-6">
         <button
           type="button"

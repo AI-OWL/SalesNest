@@ -762,8 +762,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
   if (loadError || !session) {
     return (
-      <div className="sn-dashboard-readable flex min-h-0 flex-1 items-center justify-center bg-[color:var(--bg)] px-10 py-20">
-        <div className="max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-8 text-center">
+      <div className="sn-v3-scrollbar sn-dashboard-readable flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[color:var(--bg)] px-10 py-20">
+        <div className="flex flex-1 items-center justify-center">
+          <div className="max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-8 text-center">
           <h2 className="mb-3 text-xl font-semibold text-[color:var(--t1)]">Couldn&apos;t load results</h2>
           <p className="mb-6 text-[14px] text-[color:var(--t2)]">{loadError || 'Session not found'}</p>
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
@@ -783,6 +784,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             </Button>
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -799,7 +801,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     .join(' · ');
 
   return (
-    <div className="sn-dashboard-readable min-h-0 flex-1 bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
+    <div className="sn-v3-scrollbar sn-dashboard-readable flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
       <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-6 px-10 pb-20 pt-7">
 
         {/* ── Header ── */}

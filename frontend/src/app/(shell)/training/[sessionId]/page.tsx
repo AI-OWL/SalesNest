@@ -219,21 +219,27 @@ export default function TrainingSessionPage() {
     return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
   }, [clearQueue]);
 
-  // Handle session end → redirect to the results page (same as leads flow)
+  const navigateToResults = useCallback(() => {
+    if (sessionEndedRef.current) return;
+    sessionEndedRef.current = true;
+    const qs = new URLSearchParams();
+    if (mode) qs.set('mode', mode);
+    if (returnToParam) qs.set('return_to', returnToParam);
+    if (moduleIdParam) qs.set('module_id', moduleIdParam);
+    const q = qs.toString();
+    router.push(`/training/${sessionId}/results${q ? `?${q}` : ''}`);
+  }, [sessionId, mode, returnToParam, moduleIdParam, router]);
+
+  // Prospect hang-up: redirect once the server sends session summary (user-initiated end navigates immediately).
   useEffect(() => {
-    if (sessionSummary && typeof sessionSummary === 'object' && Object.keys(sessionSummary).length > 0) {
-      if (sessionEndedRef.current) return;
-      sessionEndedRef.current = true;
-      disconnect();
-      const qs = new URLSearchParams();
-      if (mode) qs.set('mode', mode);
-      if (returnToParam) qs.set('return_to', returnToParam);
-      if (moduleIdParam) qs.set('module_id', moduleIdParam);
-      const q = qs.toString();
-      const dest = `/training/${sessionId}/results${q ? `?${q}` : ''}`;
-      router.push(dest);
+    if (!sessionSummary || typeof sessionSummary !== 'object' || Object.keys(sessionSummary).length === 0) {
+      return;
     }
-  }, [sessionSummary, sessionId, mode, returnToParam, moduleIdParam, router, disconnect]);
+    if (sessionEndedRef.current) return;
+    stopRecording();
+    clearQueue();
+    navigateToResults();
+  }, [sessionSummary, stopRecording, clearQueue, navigateToResults]);
 
   // Toggle mute — disable mic track immediately so no audio uplinks before React re-renders.
   const toggleMute = useCallback(() => {
@@ -249,14 +255,15 @@ export default function TrainingSessionPage() {
     });
   }, [setInputEnabled]);
 
-  // End session
+  // End session — go straight to results so only one "Loading results" state appears.
   const handleEndSession = useCallback(() => {
     if (isEnding) return;
     setIsEnding(true);
     stopRecording();
     clearQueue();
     endSession();
-  }, [isEnding, stopRecording, clearQueue, endSession]);
+    navigateToResults();
+  }, [isEnding, stopRecording, clearQueue, endSession, navigateToResults]);
 
   // Auth: wait for JWT before opening the socket
   if (!token) {

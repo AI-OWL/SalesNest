@@ -297,7 +297,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
         onError?.(error);
       }
     },
-    [sampleRate, onPlaybackStart, onPlaybackEnd, onError],
+    [sampleRate, onPlaybackStart, onPlaybackEnd, onError, useLiveKit],
   );
 
   /**

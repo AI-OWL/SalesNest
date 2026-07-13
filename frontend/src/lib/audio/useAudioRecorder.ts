@@ -248,7 +248,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
       }));
       onError?.(error);
     }
-  }, [chunkDuration, flushBuffer, onError]);
+  }, [chunkDuration, flushBuffer, onError, useLiveKit]);
 
   const stopRecording = useCallback(() => {
     if (intervalRef.current) {

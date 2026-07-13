@@ -16,7 +16,6 @@ import { useRepSkillDetail } from '@/hooks/useRepSkillDetail'
 import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange'
 import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCenterTypes'
 import {
-  buildAssignableFromMembers,
   canManageMember,
   isRepRole,
   memberRoleMatches,
@@ -255,7 +254,6 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   const profileUserId = profileRep?.user_id ?? null
   const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(profileUserId, DEFAULT_ANALYTICS_DATE_RANGE)
-  const assignableReps = useMemo(() => buildAssignableFromMembers(members), [members])
 
   useEffect(() => {
     let cancelled = false
@@ -657,7 +655,6 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           courseOptions={libraryCourseOptions}
           initialCourseId={assignTarget.initialCourseId}
           initialProfileIds={assignTarget.rep.user_id ? [assignTarget.rep.user_id] : []}
-          assignableReps={assignableReps}
           onClose={() => setAssignTarget(null)}
           onEnrolled={() => {
             showToast(`Assignment updated for ${assignTarget.rep.name}.`, 'success')

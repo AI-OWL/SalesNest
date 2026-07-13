@@ -8,8 +8,7 @@ import type { ArenaCallScreen } from "../screenFlowTypes";
 import { ArenaCallEnded, type ArenaCallEndedPhase } from "./ArenaCallEnded";
 import { useAuthStore } from "@/store/authStore";
 import { useVoiceSessionStore } from "@/store/voiceSessionStore";
-import { useAudioRecorder } from "@/lib/audio/useAudioRecorder";
-import { useAudioPlayback } from "@/lib/audio/useAudioPlayback";
+import { setLiveKitMicrophoneEnabled } from "@/features/voice/livekit/liveKitVoiceTransport";
 import { createTrainingSession } from "@/features/training/api";
 import type { CreateTrainingSessionInput } from "@/types";
 
@@ -116,8 +115,7 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
   const subtitle = prospectSubtitle ?? "";
 
   const [elapsed, setElapsed] = useState(0);
-  const [prospectSpeaking, setProspectSpeaking] = useState(false);
-  const [userSpeaking, setUserSpeaking] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const [callEnded, setCallEnded] = useState(false);
   const [starting, setStarting] = useState(false);
   /** True once user clicks "Start call" — timer runs from then. */
@@ -130,39 +128,25 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
   const {
     isConnected,
     isConnecting,
+    isWsReady,
     connectionError,
+    isAISpeaking,
+    userSpeechActive,
     transcript,
     sessionSummary,
     connect,
-    sendAudio,
     endSession,
     disconnect,
   } = useVoiceSessionStore();
 
-  const { startRecording, stopRecording, isRecording } = useAudioRecorder({
-    onAudioData: (base64) => {
-      if (isConnected && !callEnded) {
-        sendAudio(base64);
-        setUserSpeaking(true);
-      }
-    },
-  });
+  const prospectSpeaking = isAISpeaking;
+  const userSpeaking = userSpeechActive;
 
-  const { queueAudio, clearQueue } = useAudioPlayback();
-
-  // Handle AI audio events
   useEffect(() => {
-    const handler = (e: Event) => {
-      const customEvent = e as CustomEvent<{ data: string }>;
-      if (customEvent.detail?.data) {
-        queueAudio(customEvent.detail.data);
-        setProspectSpeaking(true);
-        setTimeout(() => setProspectSpeaking(false), 500);
-      }
-    };
-    window.addEventListener("ai-audio", handler);
-    return () => window.removeEventListener("ai-audio", handler);
-  }, [queueAudio]);
+    if (isConnected) {
+      void setLiveKitMicrophoneEnabled(!isMuted);
+    }
+  }, [isMuted, isConnected]);
 
   const remaining = Math.max(0, timeLimitSeconds - elapsed);
 
@@ -213,10 +197,8 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
   // End call and finalize transcript
   const handleEndCall = useCallback(() => {
     setCallEnded(true);
-    stopRecording();
-    clearQueue();
     endSession();
-  }, [stopRecording, clearQueue, endSession]);
+  }, [endSession]);
 
   // Auto-end when countdown reaches 0
   useEffect(() => {
@@ -225,19 +207,12 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
     }
   }, [remaining, timerStarted, callEnded, handleEndCall]);
 
-  // Start recording only after WebSocket is connected
-  useEffect(() => {
-    if (isConnected && !isRecording && !callEnded) {
-      startRecording();
-    }
-  }, [isConnected, isRecording, callEnded, startRecording]);
+  // LiveKit publishes mic via WebRTC — no manual recorder needed.
 
   const finalizeCall = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
 
-    stopRecording();
-    clearQueue();
     disconnect();
 
     const repTranscript = transcript
@@ -252,7 +227,7 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
       botTranscript,
       durationSeconds: elapsed,
     });
-  }, [transcript, elapsed, onComplete, stopRecording, clearQueue, disconnect]);
+  }, [transcript, elapsed, onComplete, disconnect]);
 
   // When backend signals session end, notify parent
   useEffect(() => {
@@ -342,26 +317,20 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
       <div className="relative z-10 pb-12 pt-8 px-8">
         <div className="flex flex-col items-center space-y-6">
           <div className="w-full max-w-[140px]">
-            <Waveform speaking={isRecording && !callEnded} colorVar="var(--hatch-flow-highlight)" bars={20} />
+            <Waveform speaking={userSpeaking && !callEnded} colorVar="var(--hatch-flow-highlight)" bars={20} />
           </div>
 
           <div className="flex items-center justify-between w-full max-w-[320px]">
             <div className="flex flex-col items-center gap-2">
               <button
                 className="w-14 h-14 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground hover:bg-muted/80 transition-colors"
-                onClick={() => {
-                  if (isRecording) {
-                    stopRecording();
-                  } else if (isConnected && !callEnded) {
-                    startRecording();
-                  }
-                }}
+                onClick={() => setIsMuted((m) => !m)}
                 disabled={!isConnected || callEnded}
               >
-                {isRecording ? <MicOff className="w-5 h-5 text-destructive" /> : <Mic className="w-5 h-5" />}
+                {isMuted ? <MicOff className="w-5 h-5 text-destructive" /> : <Mic className="w-5 h-5" />}
               </button>
               <span className="text-[9px] font-black tracking-widest text-muted-foreground uppercase">
-                {isRecording ? "Mute" : "Unmute"}
+                {isMuted ? "Muted" : "Mic on"}
               </span>
             </div>
 
@@ -370,7 +339,7 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
                 {m}:{s}
               </span>
               <span className="text-[9px] font-black tracking-widest text-success uppercase">
-                {isConnected ? "Live Session" : timerStarted && (isConnecting || starting) ? "Connecting..." : "Ready"}
+                {isConnected && isWsReady ? "Live Session" : timerStarted && (isConnecting || starting) ? "Connecting..." : "Ready"}
               </span>
             </div>
 

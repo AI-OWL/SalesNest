@@ -1,19 +1,16 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Phone, PhoneOff, Mic, MicOff, X, Target, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useVoiceSessionStore } from '@/store/voiceSessionStore';
-import { useAudioRecorder } from '@/lib/audio/useAudioRecorder';
-import { useAudioPlayback } from '@/lib/audio/useAudioPlayback';
-import { useAuthStore } from '@/store/authStore';
+import { useLiveKitVoiceCall } from '@/features/voice/useLiveKitVoiceCall';
+import { setLiveKitMicrophoneEnabled } from '@/features/voice/livekit/liveKitVoiceTransport';
 import { cn } from '@/lib/utils';
 
 interface CallModalProps {
   isOpen: boolean;
   sessionId: string;
-  wsUrl: string;
   personaName: string;
   objectives: string[];
   /** Minimum score (0–100) to count as passed; defaults to 70. */
@@ -27,10 +24,9 @@ interface CallModalProps {
 export function CallModal({
   isOpen,
   sessionId,
-  wsUrl,
   personaName,
   objectives,
-  passThreshold = 70,
+  passThreshold: _passThreshold = 70,
   title = 'Practice Call',
   onClose,
   onComplete,
@@ -38,108 +34,71 @@ export function CallModal({
   const [isMuted, setIsMuted] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
   const [isEnding, setIsEnding] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const completedRef = useRef(false);
 
-  const { getToken } = useAuthStore();
   const {
     isConnected,
     isConnecting,
+    isWsReady,
+    connectionError,
     isAISpeaking,
     isAIThinking,
-    sessionSummary,
-    connectionError,
-    connect,
-    sendAudio,
-    endSession,
-    disconnect,
-  } = useVoiceSessionStore();
-
-  const { startRecording, stopRecording, isRecording } = useAudioRecorder({
-    onAudioData: (base64) => {
-      if (!isMuted && isConnected) {
-        sendAudio(base64);
-      }
-    },
+    hangUp,
+    reset,
+  } = useLiveKitVoiceCall({
+    sessionId: isOpen ? sessionId : null,
+    enabled: isOpen,
   });
 
-  const { queueAudio, clearQueue, resumeAudioFromUserGesture } = useAudioPlayback();
-
-  // Connect on mount; cleanup: disconnect and release mic when modal closes or session changes
   useEffect(() => {
-    if (isOpen && sessionId) {
-      const initConnection = async () => {
-        await resumeAudioFromUserGesture();
-        const token = await getToken();
-        if (token) {
-          connect(sessionId, token);
-        }
-      };
-      initConnection();
+    if (!isOpen) {
+      completedRef.current = false;
+      setIsEnding(false);
+      setCallDuration(0);
+      setIsMuted(false);
+      reset();
     }
-    return () => {
-      stopRecording();
-      disconnect();
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, [isOpen, sessionId, connect, disconnect, getToken, stopRecording, resumeAudioFromUserGesture]);
+  }, [isOpen, sessionId, reset]);
 
-  // Start recording when connected; do not restart when call is ending (so mic is released)
   useEffect(() => {
-    if (isConnected && !isRecording && !isEnding) {
-      startRecording();
+    if (isOpen && isConnected) {
       timerRef.current = setInterval(() => {
         setCallDuration((d) => d + 1);
       }, 1000);
+      return () => {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+      };
     }
+  }, [isOpen, isConnected]);
 
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, [isConnected, isRecording, isEnding, startRecording]);
-
-  // Handle AI audio events
   useEffect(() => {
-    const handler = (e: Event) => {
-      const customEvent = e as CustomEvent<{ data: string }>;
-      if (customEvent.detail?.data) {
-        queueAudio(customEvent.detail.data);
-      }
-    };
-    window.addEventListener('ai-audio', handler);
-    return () => window.removeEventListener('ai-audio', handler);
-  }, [queueAudio]);
-
-  // Handle session end
-  useEffect(() => {
-    if (sessionSummary && isEnding) {
-      stopRecording();
-      clearQueue();
-      onComplete({
-        score: sessionSummary.score || 0,
-        passed: (sessionSummary.score || 0) >= passThreshold,
-      });
+    if (isConnected) {
+      void setLiveKitMicrophoneEnabled(!isMuted);
     }
-  }, [sessionSummary, isEnding, onComplete, passThreshold, stopRecording, clearQueue]);
+  }, [isMuted, isConnected]);
+
+  const finishCall = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    hangUp();
+    onComplete({ score: 0, passed: false });
+  }, [hangUp, onComplete]);
 
   const handleEndCall = useCallback(() => {
+    if (isEnding) return;
     setIsEnding(true);
-    stopRecording();
-    clearQueue();
-    endSession();
-  }, [stopRecording, clearQueue, endSession]);
+    finishCall();
+  }, [isEnding, finishCall]);
 
   const handleClose = useCallback(() => {
-    stopRecording();
-    clearQueue();
-    disconnect();
+    hangUp();
+    reset();
     onClose();
-  }, [stopRecording, clearQueue, disconnect, onClose]);
+  }, [hangUp, reset, onClose]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -149,6 +108,8 @@ export function CallModal({
 
   if (!isOpen) return null;
 
+  const ready = isConnected && isWsReady;
+
   return (
     <AnimatePresence>
       <motion.div
@@ -157,40 +118,36 @@ export function CallModal({
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex flex-col bg-background"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-border">
-            <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <div className="flex items-center justify-between border-b border-border p-4">
+          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
           <Button variant="ghost" size="icon" onClick={handleClose}>
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </Button>
         </div>
 
-        {/* Main content */}
-        <div className="flex-1 flex flex-col items-center justify-center p-8">
-          {/* Connection status */}
-          {isConnecting && (
-            <div className="flex items-center gap-3 mb-8">
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-              <span className="text-muted-foreground">Connecting...</span>
+        <div className="flex flex-1 flex-col items-center justify-center p-8">
+          {(isConnecting || (isOpen && !ready && !connectionError)) && (
+            <div className="mb-8 flex items-center gap-3">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <span className="text-muted-foreground">Connecting to voice agent…</span>
             </div>
           )}
 
           {connectionError && (
-            <div className="mb-8 p-4 rounded-lg bg-destructive/10 border border-destructive/30">
+            <div className="mb-8 rounded-lg border border-destructive/30 bg-destructive/10 p-4">
               <p className="text-sm text-destructive">{connectionError}</p>
             </div>
           )}
 
-          {/* Persona Avatar */}
           <div className="relative mb-6">
             <div
               className={cn(
-                'w-28 h-28 rounded-full bg-muted flex items-center justify-center transition-all duration-300',
-                isAISpeaking && 'ring-4 ring-muted-foreground/25 animate-pulse',
+                'flex h-28 w-28 items-center justify-center rounded-full bg-muted transition-all duration-300',
+                isAISpeaking && 'animate-pulse ring-4 ring-muted-foreground/25',
                 isAIThinking && 'ring-2 ring-muted-foreground/20',
               )}
             >
-              <Phone className="w-10 h-10 text-muted-foreground" />
+              <Phone className="h-10 w-10 text-muted-foreground" />
             </div>
             {isAIThinking && (
               <motion.div
@@ -203,30 +160,21 @@ export function CallModal({
             )}
           </div>
 
-          {/* Persona Name & Status */}
-          <h3 className="text-xl font-bold text-foreground mb-1">{personaName}</h3>
-          <p className="text-muted-foreground mb-6">
-            {isConnecting
-              ? 'Connecting...'
-              : isConnected
-                ? formatTime(callDuration)
-                : 'Disconnected'}
+          <h3 className="mb-1 text-xl font-bold text-foreground">{personaName}</h3>
+          <p className="mb-6 text-muted-foreground">
+            {isConnecting ? 'Connecting...' : ready ? formatTime(callDuration) : 'Disconnected'}
           </p>
 
-          {/* Objectives */}
           {objectives.length > 0 && (
-            <div className="bg-card border border-border rounded-lg p-4 mb-8 max-w-md w-full">
-              <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                <Target className="w-4 h-4 text-muted-foreground" />
+            <div className="mb-8 w-full max-w-md rounded-lg border border-border bg-card p-4">
+              <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Target className="h-4 w-4 text-muted-foreground" />
                 Call Objectives
               </h4>
               <ul className="space-y-2">
                 {objectives.map((obj, i) => (
-                  <li
-                    key={i}
-                    className="text-sm text-muted-foreground flex items-start gap-2"
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground mt-1.5 shrink-0" />
+                  <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />
                     {obj}
                   </li>
                 ))}
@@ -234,7 +182,6 @@ export function CallModal({
             </div>
           )}
 
-          {/* Controls — mute and end call side by side */}
           <div className="flex items-center justify-center gap-4">
             <Button
               type="button"
@@ -245,14 +192,10 @@ export function CallModal({
                 isMuted && 'border-amber-500/45 bg-amber-500/10 text-amber-700 dark:text-amber-200',
               )}
               onClick={() => setIsMuted(!isMuted)}
-              disabled={!isConnected || isEnding}
+              disabled={!ready || isEnding}
               aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
             >
-              {isMuted ? (
-                <MicOff className="h-6 w-6" />
-              ) : (
-                <Mic className="h-6 w-6 text-muted-foreground" />
-              )}
+              {isMuted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6 text-muted-foreground" />}
             </Button>
 
             <Button
@@ -261,7 +204,7 @@ export function CallModal({
               size="icon"
               className="h-14 w-14 rounded-full shadow-md"
               onClick={handleEndCall}
-              disabled={isEnding}
+              disabled={isEnding || !ready}
               aria-label="End call"
             >
               {isEnding ? (
@@ -272,10 +215,9 @@ export function CallModal({
             </Button>
           </div>
 
-          {/* Status indicator */}
-          {isConnected && (
+          {ready && (
             <p className="mt-6 text-xs text-muted-foreground">
-              {isMuted ? 'Microphone muted' : 'Microphone active'}
+              {isMuted ? 'Microphone muted' : 'LiveKit voice · microphone active'}
             </p>
           )}
         </div>

@@ -221,9 +221,9 @@ class TrainingEngine:
         defer_greeting: bool = False,
     ) -> Optional[SessionOrchestrator]:
         """
-        Start a voice training session with AI.
+        Deprecated — real-time voice runs on apps/voice-agent (LiveKit).
 
-        ENHANCED: Now handles sessions without persona by using lead data or generic defaults.
+        Start a voice training session with AI (legacy SessionOrchestrator).
 
         Args:
             session_id: UUID of the training session

@@ -96,7 +96,6 @@ export interface QuizSubmitResult {
 export interface CallStartResult {
   training_session_id: string;
   scenario: CallScenario;
-  websocket_url: string;
 }
 
 export interface CallCompleteInput {

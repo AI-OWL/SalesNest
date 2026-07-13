@@ -25,3 +25,8 @@ variable "ecr_frontend_repo_name" {
   default     = "salesnest-dev-frontend"
   description = "ECR repository name for frontend (must match ECR stack)"
 }
+variable "ecr_voice_agent_repo_name" {
+  type        = string
+  default     = "salesnest-dev-voice-agent"
+  description = "ECR repository name for LiveKit voice worker (must match voice-agent ECR stack)"
+}

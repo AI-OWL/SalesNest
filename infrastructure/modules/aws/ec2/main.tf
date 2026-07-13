@@ -6,10 +6,14 @@ data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
 locals {
-  account_id = data.aws_caller_identity.current.account_id
-  region     = var.aws_region != "" ? var.aws_region : data.aws_region.current.name
-  name       = "${var.project_name}-${var.environment}-${var.service_name}"
-  image_uri  = "${var.ecr_repository_url}:${var.container_image_tag}"
+  account_id      = data.aws_caller_identity.current.account_id
+  region          = var.aws_region != "" ? var.aws_region : data.aws_region.current.name
+  name            = "${var.project_name}-${var.environment}-${var.service_name}"
+  instance_name   = var.instance_display_name != "" ? var.instance_display_name : local.name
+  container_name  = var.container_name != "" ? var.container_name : var.service_name
+  image_uri       = "${var.ecr_repository_url}:${var.container_image_tag}"
+  port_publish    = var.expose_container_port ? "-p ${var.container_port}:${var.container_port}" : ""
+  container_extra = trimspace(var.container_run_options)
 }
 
 # IAM role for EC2 (ECR pull + SSM for Run Command)
@@ -62,16 +66,17 @@ systemctl start docker
 # ECR login
 aws ecr get-login-password --region ${local.region} | docker login --username AWS --password-stdin ${local.account_id}.dkr.ecr.${local.region}.amazonaws.com
 
+${var.user_data_extra}
+
 # Pull and run (idempotent: stop/rm if exists)
 IMAGE="${local.image_uri}"
-CONTAINER_NAME="${var.service_name}"
+CONTAINER_NAME="${local.container_name}"
 PORT=${var.container_port}
 
 docker pull "$IMAGE" || true
 docker stop $CONTAINER_NAME 2>/dev/null || true
 docker rm $CONTAINER_NAME 2>/dev/null || true
-docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT "$IMAGE"
-${var.user_data_extra}
+docker run -d --name $CONTAINER_NAME --restart unless-stopped ${local.port_publish} ${local.container_extra} "$IMAGE"
 EOT
 }
 
@@ -114,6 +119,6 @@ resource "aws_instance" "main" {
   }
 
   tags = {
-    Name = local.name
+    Name = local.instance_name
   }
 }

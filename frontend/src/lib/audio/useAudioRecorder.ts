@@ -6,6 +6,7 @@
  */
 
 import { useState, useRef, useCallback } from 'react';
+import { isLiveKitVoiceTransport } from '@/features/voice/livekit/voiceTransport';
 import { float32ToPCM16, arrayBufferToBase64 } from './pcm-converter';
 
 export interface AudioRecorderOptions {
@@ -34,6 +35,7 @@ function captureWorkletUrl(): string {
 }
 
 export function useAudioRecorder(options: AudioRecorderOptions = {}) {
+  const useLiveKit = isLiveKitVoiceTransport();
   const {
     sampleRate = 24000,
     onAudioData,
@@ -153,6 +155,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
   );
 
   const startRecording = useCallback(async () => {
+    if (useLiveKit) return;
     try {
       const audioConstraints = {
         channelCount: 1,

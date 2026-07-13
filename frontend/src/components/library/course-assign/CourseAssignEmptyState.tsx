@@ -66,7 +66,7 @@ export function CourseAssignEmptyState({
         </p>
         <p className="mt-1 max-w-[300px] text-[13px] leading-relaxed text-[color:var(--t2)]">
           {hasPending
-            ? `You have ${pendingInviteCount} pending invite${pendingInviteCount !== 1 ? 's' : ''}. Assign a course after someone accepts.`
+            ? `You have ${pendingInviteCount} pending invite${pendingInviteCount !== 1 ? 's' : ''}. If someone already joined, use Retry to refresh your roster.`
             : 'Invite sales reps to your workspace before assigning this course.'}
         </p>
       </div>

@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from typing import Optional
 from uuid import UUID
 
-from app.config import settings
 from app.database import get_db_session
 from app.models.company_dna import CompanyDna
 from app.models.hatch_config import HatchConfig
@@ -67,7 +66,7 @@ class HatchCallIntegration:
             block_id: The block ID for inline calls
 
         Returns:
-            Dict with session_id, ws_url, and persona_name
+            Dict with session_id and persona_name (voice via LiveKit token API)
         """
         with get_db_session() as db:
             # Build enriched persona from call config + Company DNA
@@ -111,15 +110,10 @@ class HatchCallIntegration:
             db.add(session)
             db.flush()
 
-            # Build WebSocket URL
-            base_url = self.get_ws_url()
-            ws_url = f"{base_url}/api/training/voice/{session.id}"
-
             logger.info(f"Created hatch training session {session.id} for {call_type} call")
 
             return {
                 "session_id": str(session.id),
-                "ws_url": ws_url,
                 "persona_name": persona.name,
             }
 
@@ -266,14 +260,6 @@ class HatchCallIntegration:
             db.add(session)
             db.flush()
             return session
-
-    def get_ws_url(self) -> str:
-        """Get WebSocket URL for voice training."""
-        base_url = getattr(settings, "API_BASE_URL", "http://localhost:8000")
-        # Convert http(s) to ws(s)
-        if base_url.startswith("https://"):
-            return base_url.replace("https://", "wss://")
-        return base_url.replace("http://", "ws://")
 
     def complete_training_session(
         self,

@@ -25,10 +25,11 @@ Minimum `.env.local`:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=ws://localhost:8000
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
+
+Voice training uses **LiveKit** (token from API) — `NEXT_PUBLIC_WS_URL` is not used.
 
 ---
 

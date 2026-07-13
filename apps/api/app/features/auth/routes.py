@@ -288,6 +288,25 @@ async def sign_in(request: SignInRequest):
         except Exception as e:
             logger.warning(f"Failed to register gamification login for user {user_id}: {e}")
 
+        # Invited reps often sign in with the emailed temp password instead of the invite link.
+        try:
+            from uuid import UUID
+
+            from app.features.invitations.service import auto_accept_pending_email_invite_for_user
+
+            with get_db_session() as db:
+                auto_accept_pending_email_invite_for_user(
+                    db,
+                    UUID(str(user_id)),
+                    jwt_email=response.user.email or request.email,
+                )
+        except Exception as accept_err:
+            logger.debug(
+                "[Auth] auto-accept pending invite on sign-in failed (non-fatal) for %s: %s",
+                user_id,
+                accept_err,
+            )
+
         return AuthResponse(
             access_token=response.session.access_token,
             user={"id": user_id, "email": response.user.email},

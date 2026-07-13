@@ -51,6 +51,9 @@ def _apply_prospect_identity_from_session_metadata(
     if not isinstance(pn, str) or not pn.strip():
         if mode not in ("hatch_module_assessment", "hatch_capstone", "scenario_practice"):
             return display_name
+        # Training Hub catalog scenarios embed the full prompt on the persona — keep it.
+        if mode == "scenario_practice":
+            return display_name
         pn = "Prospect"
 
     full_name = " ".join(pn.split())
@@ -419,61 +422,42 @@ def _apply_speech_rate_modifier(voice_params: Dict[str, Any], modifier: float) -
         return
 
 
-async def prepare_human_agent_session(
-    training_session_id: str,
-    token: str,
+async def resolve_voice_bundle_for_training_session(
+    ts,
     *,
     defer_greeting: bool = False,
 ) -> Dict[str, Any]:
     """
-    Validate token + training session; resolve persona like the legacy voice pipeline.
+    Resolve persona, voice params, and opening line for a training session.
 
-    When defer_greeting is True, the voice agent waits for a client {type:"pickup"} message
-    before processing audio or playing the opening (leads / ringing UX).
-
-    When False (default), the session goes live immediately after auth — used by /training/[id]
-    which connects directly without a pickup step.
-
-    Returns:
-        ok, error, persona_voice, ocean, persona_display_name, defer_greeting
+    Shared by the LiveKit session bridge (service auth) and prepare_human_agent_session (JWT).
     """
-    sub = decode_jwt_sub(token)
-    if not sub:
-        return {"ok": False, "error": "Invalid or expired token"}
-
-    engine = TrainingEngine(token=token)
-    ts = await engine.get_session(training_session_id)
-    if not ts:
-        return {"ok": False, "error": "Training session not found"}
-
-    if str(ts.user_id).lower() != str(sub).lower():
-        log.warning(
-            "voice_persona.session_denied",
-            session_id=training_session_id,
-            expected=sub,
-            got=str(ts.user_id),
-        )
-        return {"ok": False, "error": "You do not have access to this session"}
-
     session_metadata: Dict[str, Any] = {}
     if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
         session_metadata = dict(ts.metadata)
 
     persona: Optional[PersonaResponse] = persona_from_predefined_metadata(session_metadata)
     pe = PersonaEngine()
-    if not persona and ts.persona_id:
-        persona = await pe.get_persona(ts.persona_id)
-        if not persona:
-            log.warning("voice_persona.persona_missing", persona_id=ts.persona_id)
+    persona_id = getattr(ts, "persona_id", None)
+    lead_id = getattr(ts, "lead_id", None)
+    user_id = getattr(ts, "user_id", None)
+    training_session_id = str(getattr(ts, "id", ""))
 
-    if not persona and ts.lead_id:
-        persona = await engine._build_persona_from_lead(ts.lead_id)
+    if not persona and persona_id:
+        persona = await pe.get_persona(str(persona_id))
+        if not persona:
+            log.warning("voice_persona.persona_missing", persona_id=persona_id)
+
+    engine = TrainingEngine(token=None)
+    if not persona and lead_id:
+        persona = await engine._build_persona_from_lead(str(lead_id))
 
     if not persona:
         persona = engine._build_generic_persona()
 
     pv, ocean, display_name = voice_persona_bundle(persona)
-    _inject_industry_into_voice_persona(pv, str(ts.user_id))
+    if user_id:
+        _inject_industry_into_voice_persona(pv, str(user_id))
 
     display_name = _apply_prospect_identity_from_session_metadata(
         pv, session_metadata, display_name
@@ -488,8 +472,11 @@ async def prepare_human_agent_session(
                 session_metadata["inbound_reason"] = _ir
 
     lead_uuid: Optional[PyUUID] = None
-    if ts.lead_id:
-        lead_uuid = PyUUID(str(ts.lead_id))
+    if lead_id:
+        try:
+            lead_uuid = PyUUID(str(lead_id))
+        except ValueError:
+            lead_uuid = None
     elif isinstance(persona, PersonaResponse) and persona.source_lead_id:
         try:
             lead_uuid = PyUUID(str(persona.source_lead_id))
@@ -562,6 +549,45 @@ async def prepare_human_agent_session(
         "opening_line_override": opening_line_override,
         "session_metadata": session_metadata,
     }
+
+
+async def prepare_human_agent_session(
+    training_session_id: str,
+    token: str,
+    *,
+    defer_greeting: bool = False,
+) -> Dict[str, Any]:
+    """
+    Validate token + training session; resolve persona like the legacy voice pipeline.
+
+    When defer_greeting is True, the voice agent waits for a client {type:"pickup"} message
+    before processing audio or playing the opening (leads / ringing UX).
+
+    When False (default), the session goes live immediately after auth — used by /training/[id]
+    which connects directly without a pickup step.
+
+    Returns:
+        ok, error, persona_voice, ocean, persona_display_name, defer_greeting
+    """
+    sub = decode_jwt_sub(token)
+    if not sub:
+        return {"ok": False, "error": "Invalid or expired token"}
+
+    engine = TrainingEngine(token=token)
+    ts = await engine.get_session(training_session_id)
+    if not ts:
+        return {"ok": False, "error": "Training session not found"}
+
+    if str(ts.user_id).lower() != str(sub).lower():
+        log.warning(
+            "voice_persona.session_denied",
+            session_id=training_session_id,
+            expected=sub,
+            got=str(ts.user_id),
+        )
+        return {"ok": False, "error": "You do not have access to this session"}
+
+    return await resolve_voice_bundle_for_training_session(ts, defer_greeting=defer_greeting)
 
 
 def persist_voice_transcript_to_db(

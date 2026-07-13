@@ -165,7 +165,6 @@ class PersonalizedQuizResponse(BaseModel):
 class CallStartResponse(BaseModel):
     call_attempt_id: UUID
     training_session_id: Optional[UUID] = None
-    ws_url: Optional[str] = None
     persona_name: Optional[str] = None
     objectives: list[str] = Field(default_factory=list)
 

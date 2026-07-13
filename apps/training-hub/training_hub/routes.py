@@ -1,7 +1,7 @@
 """
-Training Hub — predefined scenario catalog and session start (voice-compatible).
+Training Hub — predefined scenario catalog and session start.
 
-Uses the same TrainingSession + Persona + /api/voice/agent/ws/{session_id} path as lead practice.
+Voice calls use LiveKit: POST /api/voice/livekit/sessions/{id}/token + apps/voice-agent worker.
 """
 
 from __future__ import annotations

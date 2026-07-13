@@ -67,6 +67,13 @@ export function HatchCourseEnrollModal({
 
   useEffect(() => setMounted(true), [])
 
+  // Pull a fresh roster when the modal opens (backend syncs pending email invites).
+  useEffect(() => {
+    if (!assignableReps?.length) {
+      void refresh()
+    }
+  }, [assignableReps?.length, refresh])
+
   useEffect(() => {
     setSelectedCourseId(pickCourseId())
   }, [pickCourseId])

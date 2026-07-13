@@ -1,0 +1,135 @@
+/**
+ * LiveKit WebRTC transport for SalesNest voice training.
+ * Replaces the legacy WebSocket PCM pipeline (apps/api/app/voice/compat_router).
+ */
+
+import { createLogger, withError } from '@/lib/logging';
+import {
+  ConnectionState,
+  Room,
+  RoomEvent,
+  Track,
+} from 'livekit-client';
+import type { LiveKitTokenPayload } from '@/features/voice/livekit/fetchLiveKitToken';
+
+const log = createLogger('voice.livekit');
+
+export type LiveKitVoiceCallbacks = {
+  onConnected?: (payload: LiveKitTokenPayload) => void;
+  onDisconnected?: () => void;
+  onError?: (message: string) => void;
+  onAgentSpeaking?: (speaking: boolean) => void;
+  onUserSpeaking?: (speaking: boolean) => void;
+  onTranscript?: (role: 'user' | 'assistant', text: string) => void;
+};
+
+let activeRoom: Room | null = null;
+
+export function getActiveLiveKitRoom(): Room | null {
+  return activeRoom;
+}
+
+export async function connectLiveKitVoice(
+  payload: LiveKitTokenPayload,
+  callbacks: LiveKitVoiceCallbacks = {},
+): Promise<Room> {
+  await disconnectLiveKitVoice();
+
+  const room = new Room({
+    adaptiveStream: true,
+    dynacast: true,
+  });
+  activeRoom = room;
+
+  room.on(RoomEvent.Connected, () => {
+    log.info('livekit_connected', { room: payload.room_name });
+    callbacks.onConnected?.(payload);
+  });
+
+  room.on(RoomEvent.Disconnected, () => {
+    log.info('livekit_disconnected', { room: payload.room_name });
+    callbacks.onDisconnected?.();
+    if (activeRoom === room) activeRoom = null;
+  });
+
+  room.on(RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
+    if (state === ConnectionState.Disconnected) {
+      callbacks.onDisconnected?.();
+    }
+  });
+
+  room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+    if (track.kind === Track.Kind.Audio && !participant.isLocal) {
+      const el = track.attach();
+      el.id = `livekit-agent-audio-${participant.identity}`;
+      document.body.appendChild(el);
+      callbacks.onAgentSpeaking?.(true);
+      track.on('ended', () => callbacks.onAgentSpeaking?.(false));
+    }
+  });
+
+  room.on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {
+    if (track.kind === Track.Kind.Audio && !participant.isLocal) {
+      track.detach().forEach((el) => el.remove());
+      callbacks.onAgentSpeaking?.(false);
+    }
+  });
+
+  room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+    const localSpeaking = speakers.some((s) => s.isLocal);
+    callbacks.onUserSpeaking?.(localSpeaking);
+  });
+
+  room.on(RoomEvent.DataReceived, (data) => {
+    try {
+      const text = new TextDecoder().decode(data);
+      const msg = JSON.parse(text) as { type?: string; role?: string; content?: string };
+      if (msg.type === 'transcript' && msg.content) {
+        const role = msg.role === 'user' ? 'user' : 'assistant';
+        callbacks.onTranscript?.(role, msg.content);
+      }
+    } catch {
+      /* optional agent data channel */
+    }
+  });
+
+  try {
+    await room.connect(payload.livekit_url, payload.token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+  } catch (err) {
+    log.error('livekit_connect_failed', withError(err));
+    callbacks.onError?.(err instanceof Error ? err.message : 'LiveKit connection failed');
+    throw err;
+  }
+
+  return room;
+}
+
+export async function disconnectLiveKitVoice(): Promise<void> {
+  if (!activeRoom) return;
+  try {
+    activeRoom.removeAllListeners();
+    await activeRoom.disconnect();
+  } catch (err) {
+    log.warn('livekit_disconnect_error', withError(err));
+  } finally {
+    activeRoom = null;
+  }
+  document.querySelectorAll('[id^="livekit-agent-audio-"]').forEach((el) => el.remove());
+}
+
+export async function sendLiveKitPickup(): Promise<void> {
+  if (!activeRoom) return;
+  const data = new TextEncoder().encode(JSON.stringify({ type: 'pickup' }));
+  await activeRoom.localParticipant.publishData(data, { reliable: true });
+}
+
+export async function endLiveKitVoice(): Promise<void> {
+  await disconnectLiveKitVoice();
+}
+
+export async function setLiveKitMicrophoneEnabled(enabled: boolean): Promise<void> {
+  const room = getActiveLiveKitRoom();
+  if (!room) return;
+  await room.localParticipant.setMicrophoneEnabled(enabled);
+}

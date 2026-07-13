@@ -170,11 +170,10 @@ async def list_invitations(
     db: Session = Depends(get_db),
 ):
     """List all invitations and invite links for the organization."""
-    # Invite healing runs on GET /auth/me and GET /settings/team/members — skip here so
-    # assign-course and invite list stay fast when opened together.
     if auth.org_id:
         expired_n = service.sync_expired_invitations(db, org_id=auth.org_id)
-        if expired_n:
+        healed_n = service.sync_pending_invites_for_joined_members(db, auth.org_id)
+        if expired_n or healed_n:
             db.commit()
 
     invitations = (

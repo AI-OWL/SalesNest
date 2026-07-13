@@ -93,7 +93,6 @@ class QuizSubmitResponse(BaseModel):
 class CallStartResponse(BaseModel):
     training_session_id: str
     scenario: CallScenarioSchema
-    websocket_url: str
 
 
 class CallCompleteRequest(BaseModel):

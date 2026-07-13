@@ -101,7 +101,6 @@ export interface QuizResult {
 export interface CallStartResult {
   call_attempt_id: string;
   training_session_id: string | null;
-  ws_url: string | null;
   persona_name: string | null;
   objectives: string[];
 }

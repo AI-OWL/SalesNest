@@ -35,9 +35,11 @@ Store secrets in the repo:
 | Type | Examples |
 |------|----------|
 | **Secrets** | `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, AWS credentials |
-| **Variables** | `API_PUBLIC_URL`, `NEXT_PUBLIC_SUPABASE_URL`, ECR repo names |
+| **Variables** | `API_PUBLIC_URL`, `NEXT_PUBLIC_SUPABASE_URL`, ECR repo names, `LIVEKIT_URL`, `LIVEKIT_AGENT_NAME` |
 
 Deploy workflows read from `${{ secrets.* }}` and `${{ vars.* }}` — see `.github/workflows/deploy.yml`.
+
+**LiveKit voice (production):** also set `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `VOICE_AGENT_INTERNAL_SECRET`, `DEEPGRAM_API_KEY`, and variables `LIVEKIT_URL`, `LIVEKIT_AGENT_NAME`, `ECR_VOICE_AGENT_REPO_NAME`. Full checklist: [docs/AWS_VOICE_DEPLOYMENT.md](./AWS_VOICE_DEPLOYMENT.md).
 
 To list infra values for GitHub setup:
 

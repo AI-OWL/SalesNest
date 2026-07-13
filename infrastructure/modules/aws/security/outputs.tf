@@ -12,3 +12,8 @@ output "frontend_sg_id" {
   description = "Security group ID for frontend EC2"
   value       = aws_security_group.frontend.id
 }
+
+output "voice_agent_sg_id" {
+  description = "Security group ID for LiveKit voice worker EC2"
+  value       = aws_security_group.voice_agent.id
+}

@@ -74,7 +74,7 @@ export function onboardingDnaDisplayPctFromProfile(
 }
 
 /**
- * Single workspace DNA % for header, wallet card, and admin dashboard.
+ * Single workspace DNA % for header, wallet card, resume strip, and admin dashboard.
  * Uses live health scores plus onboarding display % (never lower than setup progress).
  */
 export function resolveWorkspaceDnaDisplayPct(
@@ -84,6 +84,17 @@ export function resolveWorkspaceDnaDisplayPct(
   const healthOverall = clampOverallPct(dna?.health_scores?.overall);
   const onboardingPct = onboardingDnaDisplayPctFromProfile(profile);
   return Math.min(100, Math.max(healthOverall, onboardingPct));
+}
+
+/** Readiness for UI surfaces that show a % — badge/phase from health scores, pct from {@link resolveWorkspaceDnaDisplayPct}. */
+export function resolveCompanyDnaWorkspaceDisplayStatus(
+  dna: CompanyDnaWire,
+  profile?: { onboarding_data?: Record<string, unknown> | null } | null,
+): CompanyDnaReadinessStatus {
+  return {
+    ...resolveCompanyDnaReadinessStatus(dna),
+    overallPct: resolveWorkspaceDnaDisplayPct(dna, profile),
+  };
 }
 
 export function countDnaSourceKinds(files: Record<string, unknown>[]) {

@@ -570,7 +570,6 @@ class HatchLearningService:
             return CallStartResponse(
                 call_attempt_id=attempt.id,
                 training_session_id=(UUID(session_data["session_id"]) if session_data else None),
-                ws_url=session_data["ws_url"] if session_data else None,
                 persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
             )
@@ -649,7 +648,6 @@ class HatchLearningService:
             return CallStartResponse(
                 call_attempt_id=attempt.id,
                 training_session_id=(UUID(session_data["session_id"]) if session_data else None),
-                ws_url=session_data["ws_url"] if session_data else None,
                 persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
             )
@@ -777,7 +775,6 @@ class HatchLearningService:
             return CallStartResponse(
                 call_attempt_id=attempt.id,
                 training_session_id=(UUID(session_data["session_id"]) if session_data else None),
-                ws_url=session_data["ws_url"] if session_data else None,
                 persona_name=session_data["persona_name"] if session_data else None,
                 objectives=objectives,
             )

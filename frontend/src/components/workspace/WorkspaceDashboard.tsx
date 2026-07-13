@@ -15,7 +15,7 @@ import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards'
 import type { DraftModuleStats } from '@/components/ui/program-cohort-cards';
 import type { TrainingModule } from '@/types/module';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
-import { hasWorkspaceKpiData, KPICards } from '@/components/workspace/KPICards';
+import { KPICards } from '@/components/workspace/KPICards';
 import { QuickActions } from '@/components/workspace/QuickActions';
 import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRadar';
 import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
@@ -83,6 +83,8 @@ export type WorkspaceDashboardProps = {
   rangeDays: number;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
+  /** When true, shows the header date-range control (computed by the parent from team analytics). */
+  showDateRange?: boolean;
   enrolledProgressReps?: readonly HatchRepProgressRow[];
   belowLeaderboard?: ReactNode;
   /**
@@ -101,6 +103,7 @@ export function WorkspaceDashboard({
   rangeDays,
   cc,
   teamAnalytics,
+  showDateRange = false,
   enrolledProgressReps,
   belowLeaderboard,
   compactToLog = false,
@@ -194,7 +197,6 @@ export function WorkspaceDashboard({
       (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
   });
   const setupCopy = workspaceEmptyStateCopy(onboardingPhase, { pendingInviteCount });
-  const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
   const workspaceContextLine = useMemo(() => {
     const parts: string[] = [];

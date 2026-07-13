@@ -51,6 +51,8 @@ export type HatchManagerCommandCenterProps = {
   /** Derived span for chart labels and KPI copy */
   rangeDays: number;
   teamAnalytics: TeamAnalyticsLite;
+  /** False until the first team-analytics fetch completes — avoids date-range flash from legacy KPIs. */
+  teamAnalyticsReady?: boolean;
   /** Hatch admin progress — merged into skill matrix / radar when heatmap has no row yet */
   enrolledProgressReps?: HatchRepProgressRow[];
   /**
@@ -89,6 +91,7 @@ export function HatchManagerCommandCenter({
   onDateRangeChange,
   rangeDays,
   teamAnalytics,
+  teamAnalyticsReady = false,
   enrolledProgressReps = [],
   layoutVariant = 'legacy',
   setupBanner,
@@ -120,7 +123,9 @@ export function HatchManagerCommandCenter({
   const activeDelta = cc.metrics.active_reps_delta;
   const isEnterprise = layoutVariant === 'enterprise';
   const softCommandPanel = HATCH_COMMAND_LIGHT_PANEL_CLASS;
-  const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics);
+  const showDateRange = hasWorkspaceKpiData(dashboard, cc, teamAnalytics, {
+    analyticsReady: teamAnalyticsReady,
+  });
 
   return (
     <div
@@ -140,6 +145,7 @@ export function HatchManagerCommandCenter({
             rangeDays={rangeDays}
             cc={cc}
             teamAnalytics={teamAnalytics}
+            showDateRange={showDateRange}
             enrolledProgressReps={enrolledProgressReps}
             compactToLog
           />

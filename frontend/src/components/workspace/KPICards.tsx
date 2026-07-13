@@ -131,13 +131,17 @@ export function resolveWorkspaceKpiData(
   return buildKpiFromTeamAnalytics(teamAnalytics) ?? buildLegacyKpi(dashboard, cc, teamAnalytics);
 }
 
-/** True when at least one headline KPI has a non-zero value (enables date range filtering). */
+/** True when team analytics are loaded and at least one scoped KPI is non-zero. */
 export function hasWorkspaceKpiData(
-  dashboard: EnhancedDashboardData,
-  cc: CommandCenterResponse,
+  _dashboard: EnhancedDashboardData,
+  _cc: CommandCenterResponse,
   teamAnalytics: TeamAnalyticsLite,
+  options?: { analyticsReady?: boolean },
 ): boolean {
-  const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
+  if (options?.analyticsReady !== true) return false;
+  const scoped = teamAnalytics?.workspace_kpis;
+  if (!scoped) return false;
+  const kpi = kpiFromWorkspaceSnapshot(scoped);
   return kpi.enrolled > 0 || kpi.avg_completion > 0 || kpi.sessions > 0 || kpi.graduated > 0;
 }
 

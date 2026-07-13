@@ -17,6 +17,15 @@ echo "BACKEND_INSTANCE_ID:"
 (cd infrastructure/awsdev/us-east-2/services/backend/ec2 && terraform output -raw instance_id 2>/dev/null) || echo "  (run: cd infrastructure/awsdev/us-east-2/services/backend/ec2 && terraform output -raw instance_id)"
 echo ""
 
+echo "VOICE_AGENT_INSTANCE_ID:"
+(cd infrastructure/awsdev/us-east-2/services/voice-agent/ec2 && terraform output -raw instance_id 2>/dev/null) || echo "  (run: cd infrastructure/awsdev/us-east-2/services/voice-agent/ec2 && terraform output -raw instance_id)"
+echo ""
+
+echo "VOICE_AGENT_API_URL (GitHub variable):"
+BACKEND_IP=$(cd infrastructure/awsdev/us-east-2/services/backend/ec2 && terraform output -raw private_ip 2>/dev/null || echo "10.0.13.84")
+echo "  http://${BACKEND_IP}:8000"
+echo ""
+
 echo "FRONTEND_INSTANCE_ID:"
 (cd infrastructure/awsdev/us-east-2/services/frontend/ec2 && terraform output -raw instance_id 2>/dev/null) || echo "  (run: cd infrastructure/awsdev/us-east-2/services/frontend/ec2 && terraform output -raw instance_id)"
 echo ""
@@ -30,3 +39,7 @@ echo ""
 
 echo "ECR_FRONTEND_REPO_NAME:"
 (cd infrastructure/awsdev/us-east-2/services/frontend/ecr && terraform output -raw repository_name 2>/dev/null) || echo "  salesnest-dev-frontend"
+echo ""
+
+echo "ECR_VOICE_AGENT_REPO_NAME:"
+(cd infrastructure/awsdev/us-east-2/services/voice-agent/ecr && terraform output -raw repository_name 2>/dev/null) || echo "  salesnest-dev-voice-agent"

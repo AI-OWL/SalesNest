@@ -1,17 +1,16 @@
 "use client";
 
 /**
- * In-module voice surface for Hatch module_assessment — same WS/audio stack as /training/[sessionId]
- * but rendered inside the course room overlay (no route change to Training Hub).
+ * In-module voice surface for Hatch module_assessment — LiveKit WebRTC (same stack as Training Hub).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAudioPlayback, useAudioRecorder } from "@/lib/audio";
 import { useAuthStore } from "@/store/authStore";
-import { useVoiceSessionStore } from "@/store/voiceSessionStore";
+import { useLiveKitVoiceCall } from "@/features/voice/useLiveKitVoiceCall";
+import { setLiveKitMicrophoneEnabled } from "@/features/voice/livekit/liveKitVoiceTransport";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Mic, MicOff, Phone, PhoneOff } from "lucide-react";
+import { ArrowLeft, Mic, MicOff, Phone } from "lucide-react";
 import { MicPermissionPrompt, MicPermissionShell, VoiceSessionConnecting } from "@/features/training/components/MicPermissionPrompt";
 import {
   PracticePersonaCard,
@@ -33,6 +32,12 @@ export function ModuleAssessmentVoiceSession({
   onAbort,
 }: ModuleAssessmentVoiceSessionProps) {
   const { getToken } = useAuthStore();
+  const [isMuted, setIsMuted] = useState(false);
+  const [micPermission, setMicPermission] = useState<"pending" | "granted" | "denied">("pending");
+  const [token, setToken] = useState<string | null>(null);
+  const [sessionTime, setSessionTime] = useState(0);
+  const sessionEndedRef = useRef(false);
+
   const {
     isConnected,
     isConnecting,
@@ -42,34 +47,21 @@ export function ModuleAssessmentVoiceSession({
     isAISpeaking,
     userSpeechActive,
     personaName,
-    sessionSummary,
     frustrationLevel,
     frustrationCallLost,
     sessionCallDirection,
     sessionTrainingCase,
-    connect,
-    disconnect,
-    sendAudio,
-    sendInterrupt,
-    endSession,
+    hangUp,
     reset,
-  } = useVoiceSessionStore();
-
-  const [isMuted, setIsMuted] = useState(false);
-  const [micPermission, setMicPermission] = useState<"pending" | "granted" | "denied">("pending");
-  const [token, setToken] = useState<string | null>(null);
-  const [sessionTime, setSessionTime] = useState(0);
-  const sessionEndedRef = useRef(false);
-  const bargeInCooldownRef = useRef(0);
-  const playbackBargeInGuardUntilRef = useRef(0);
-  const isMutedRef = useRef(isMuted);
-  const isConnectedRef = useRef(isConnected);
-  const isWsReadyRef = useRef(isWsReady);
-  const isAISpeakingRef = useRef(isAISpeaking);
-  isMutedRef.current = isMuted;
-  isConnectedRef.current = isConnected;
-  isWsReadyRef.current = isWsReady;
-  isAISpeakingRef.current = isAISpeaking;
+  } = useLiveKitVoiceCall({
+    sessionId,
+    enabled: Boolean(token) && micPermission === "granted",
+    onSessionSummary: () => {
+      if (sessionEndedRef.current) return;
+      sessionEndedRef.current = true;
+      onSessionFinished();
+    },
+  });
 
   useEffect(() => {
     reset();
@@ -99,132 +91,32 @@ export function ModuleAssessmentVoiceSession({
     }
   }, [isConnected]);
 
-  const {
-    queueAudio,
-    clearQueue,
-    playbackBusyRef,
-    isPlaying: isLocalPlaybackActive,
-    resumeAudioFromUserGesture,
-  } = useAudioPlayback({
-    onPlaybackStart: () => {
-      playbackBargeInGuardUntilRef.current = Date.now() + 1300;
-    },
-    onPlaybackEnd: () => {},
-  });
-
-  const {
-    startRecording,
-    stopRecording,
-    isRecording,
-    setInputEnabled,
-  } = useAudioRecorder({
-    sampleRate: 24000,
-    chunkDuration: 48,
-    speechStartThreshold: 0.048,
-    onAudioData: (base64Audio) => {
-      if (isMutedRef.current) return;
-      if (isConnectedRef.current && isWsReadyRef.current) {
-        sendAudio(base64Audio);
-      }
-    },
-    onSpeechStart: (maxAmplitude) => {
-      if (isMutedRef.current) return;
-      if (Date.now() < playbackBargeInGuardUntilRef.current) return;
-      if (!isAISpeakingRef.current && !playbackBusyRef.current) return;
-      if (playbackBusyRef.current && maxAmplitude < 0.082) return;
-      const now = Date.now();
-      if (now < bargeInCooldownRef.current) return;
-      bargeInCooldownRef.current = now + 900;
-      sendInterrupt();
-      clearQueue();
-    },
-    onError: (error) => {
-      console.error("Recording error:", error);
-    },
-  });
-
   useEffect(() => {
-    if (!isRecording) return;
-    setInputEnabled(!isMuted);
-  }, [isMuted, isRecording, setInputEnabled]);
+    void setLiveKitMicrophoneEnabled(!isMuted);
+  }, [isMuted, isConnected]);
 
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
     try {
-      await resumeAudioFromUserGesture();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((t) => t.stop());
       setMicPermission("granted");
     } catch {
       setMicPermission("denied");
     }
-  }, [resumeAudioFromUserGesture]);
-
-  useEffect(() => {
-    if (!token || !sessionId || micPermission !== "granted") {
-      return;
-    }
-    connect(sessionId, token);
-    return () => {
-      disconnect();
-    };
-  }, [token, sessionId, micPermission, connect, disconnect]);
-
-  useEffect(() => {
-    if (isConnected && isWsReady && !isRecording) {
-      startRecording();
-    }
-  }, [isConnected, isWsReady, isRecording, startRecording]);
-
-  useEffect(() => {
-    const handleAIAudio = (event: Event) => {
-      const { data } = (event as CustomEvent<{ data: string }>).detail;
-      queueAudio(data);
-    };
-    window.addEventListener("ai-audio", handleAIAudio as EventListener);
-    return () => {
-      window.removeEventListener("ai-audio", handleAIAudio as EventListener);
-    };
-  }, [queueAudio]);
-
-  useEffect(() => {
-    const handleInterrupt = () => {
-      clearQueue();
-    };
-    window.addEventListener("ai-interrupt", handleInterrupt as EventListener);
-    return () => {
-      window.removeEventListener("ai-interrupt", handleInterrupt as EventListener);
-    };
-  }, [clearQueue]);
-
-  useEffect(() => {
-    if (
-      !sessionSummary ||
-      typeof sessionSummary !== "object" ||
-      Object.keys(sessionSummary).length === 0
-    ) {
-      return;
-    }
-    if (sessionEndedRef.current) return;
-    sessionEndedRef.current = true;
-    stopRecording();
-    clearQueue();
-    disconnect();
-    onSessionFinished();
-  }, [sessionSummary, stopRecording, clearQueue, disconnect, onSessionFinished]);
+  }, []);
 
   const handleEndSession = useCallback(() => {
-    stopRecording();
-    clearQueue();
-    endSession();
-  }, [stopRecording, clearQueue, endSession]);
+    if (sessionEndedRef.current) return;
+    sessionEndedRef.current = true;
+    hangUp();
+    onSessionFinished();
+  }, [hangUp, onSessionFinished]);
 
   const handleExit = useCallback(() => {
-    stopRecording();
-    clearQueue();
-    disconnect();
+    hangUp();
     reset();
     onAbort();
-  }, [stopRecording, clearQueue, disconnect, reset, onAbort]);
+  }, [hangUp, reset, onAbort]);
 
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => !prev);
@@ -334,9 +226,9 @@ export function ModuleAssessmentVoiceSession({
           >
             {formatTime(sessionTime)}
           </Badge>
-          <Badge variant={isRecording ? "destructive" : "secondary"} className="gap-1.5 text-xs">
-            {isRecording && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}
-            {isRecording ? "Live" : "Ready"}
+          <Badge variant={isConnected ? "destructive" : "secondary"} className="gap-1.5 text-xs">
+            {isConnected && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}
+            {isConnected ? "Live" : "Ready"}
           </Badge>
         </div>
         <Button variant="destructive" size="sm" onClick={handleEndSession} className="shrink-0 gap-2">
@@ -354,11 +246,11 @@ export function ModuleAssessmentVoiceSession({
               userSpeechActive,
               isAIThinking,
               isAISpeaking,
-              isLocalPlaybackActive,
+              isLocalPlaybackActive: isAISpeaking,
             })}
             frustrationLevel={frustrationLevel}
-            active={isAISpeaking || isLocalPlaybackActive}
-            thinking={isAIThinking && !isAISpeaking && !isLocalPlaybackActive}
+            active={isAISpeaking}
+            thinking={isAIThinking && !isAISpeaking}
           />
 
           {frustrationCallLost ? (
@@ -366,7 +258,6 @@ export function ModuleAssessmentVoiceSession({
               className="flex w-full items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 animate-in fade-in duration-300"
               role="alert"
             >
-              <PhoneOff className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden />
               <p className="m-0 text-[13px] leading-snug text-muted-foreground">
                 The prospect ended the call. Your report will include what triggered it.
               </p>
@@ -384,6 +275,7 @@ export function ModuleAssessmentVoiceSession({
             "rounded-full shadow-elevated",
             !isMuted && "bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]",
           )}
+          aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
         >
           {isMuted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
         </Button>

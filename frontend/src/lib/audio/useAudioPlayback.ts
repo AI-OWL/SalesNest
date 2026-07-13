@@ -5,6 +5,7 @@
  */
 
 import { useState, useRef, useCallback, useEffect, type MutableRefObject } from 'react';
+import { isLiveKitVoiceTransport } from '@/features/voice/livekit/voiceTransport';
 import { pcm16Base64ToFloat32 } from './pcm-converter';
 
 export interface AudioPlaybackOptions {
@@ -21,6 +22,7 @@ export interface AudioPlaybackState {
 }
 
 export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
+  const useLiveKit = isLiveKitVoiceTransport();
   const {
     sampleRate = 24000,
     onPlaybackStart,
@@ -256,6 +258,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
    */
   const playImmediate = useCallback(
     async (base64Audio: string) => {
+      if (useLiveKit) return;
       try {
         if (!audioContextRef.current) {
           throw new Error('AudioContext not initialized');
@@ -294,7 +297,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
         onError?.(error);
       }
     },
-    [sampleRate, onPlaybackStart, onPlaybackEnd, onError],
+    [sampleRate, onPlaybackStart, onPlaybackEnd, onError, useLiveKit],
   );
 
   /**

@@ -67,7 +67,7 @@ export function ApplyModulePracticeGate({
     setError(null);
     try {
       const result = await startModulePractice(moduleId);
-      if (result.error || !result.data?.training_session_id || !result.data?.ws_url) {
+      if (result.error || !result.data?.training_session_id) {
         setError(result.error ?? 'Could not start practice session');
         return;
       }
@@ -191,11 +191,10 @@ export function ApplyModulePracticeGate({
         )}
       </motion.section>
 
-      {callSession?.training_session_id && callSession.ws_url && (
+      {callSession?.training_session_id && (
         <CallModal
           isOpen={modalOpen}
           sessionId={callSession.training_session_id}
-          wsUrl={callSession.ws_url}
           personaName={callSession.persona_name || 'Prospect'}
           objectives={callSession.objectives?.length ? callSession.objectives : focusList}
           passThreshold={requiredScore}

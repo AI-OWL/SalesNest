@@ -1,0 +1,7 @@
+# SalesNest LiveKit voice worker — based on livekit/agents voice_agents/basic_agent.py
+livekit-agents>=1.6.1
+livekit-plugins-openai>=1.6.1
+livekit-plugins-silero>=1.6.1
+livekit-plugins-deepgram>=1.6.1
+python-dotenv>=1.0.0
+httpx>=0.25.0

@@ -46,7 +46,7 @@ export function MilestoneCallSection({
     setIsLoading(true);
     try {
       const result = await onStart();
-      if (result && result.training_session_id && result.ws_url) {
+      if (result && result.training_session_id) {
         setCallSession(result);
         setIsModalOpen(true);
       }
@@ -178,11 +178,10 @@ export function MilestoneCallSection({
       </motion.section>
 
       {/* Call Modal */}
-      {callSession && callSession.training_session_id && callSession.ws_url && (
+      {callSession && callSession.training_session_id && (
         <CallModal
           isOpen={isModalOpen}
           sessionId={callSession.training_session_id}
-          wsUrl={callSession.ws_url}
           personaName={callSession.persona_name || 'Hatch Prospect'}
           objectives={callSession.objectives}
           onClose={handleModalClose}

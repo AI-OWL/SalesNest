@@ -65,7 +65,8 @@ data "aws_iam_policy_document" "deploy" {
     ]
     resources = [
       "${local.ecr_arn_prefix}/${var.ecr_backend_repo_name}",
-      "${local.ecr_arn_prefix}/${var.ecr_frontend_repo_name}"
+      "${local.ecr_arn_prefix}/${var.ecr_frontend_repo_name}",
+      "${local.ecr_arn_prefix}/${var.ecr_voice_agent_repo_name}"
     ]
   }
   statement {

@@ -32,6 +32,5 @@ mkdir -p /opt/salesnest
 touch /opt/salesnest/backend.env
 chmod 600 /opt/salesnest/backend.env
 EOT
-  # Backend images + layers routinely exceed 20 GB when tags accumulate; avoid disk-full pull failures.
   root_volume_size_gb = 40
 }

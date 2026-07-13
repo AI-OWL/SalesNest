@@ -19,6 +19,8 @@ from .schemas import (
     AdminPlacementResultsResponse,
     CallCompleteRequest,
     CallCompleteResponse,
+    CallScenarioPersonaConfig,
+    CallScenarioSchema,
     CallStartResponse,
     NeverSkipModulesRequest,
     PlacementAttemptResponse,
@@ -294,10 +296,6 @@ async def start_placement_call(
             persona_id=persona_id,
         )
 
-        ws_url = call_integration.get_ws_url()
-
-        from .schemas import CallScenarioPersonaConfig, CallScenarioSchema
-
         return CallStartResponse(
             training_session_id=str(training_session.id),
             scenario=CallScenarioSchema(
@@ -309,7 +307,6 @@ async def start_placement_call(
                 competency=scenario.get("competency", "general"),
                 duration_seconds=scenario.get("duration_seconds", 300),
             ),
-            websocket_url=f"{ws_url}/ws/training/{training_session.id}",
         )
 
     except PermissionError as e:

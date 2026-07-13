@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { useAudioRecorder, useAudioPlayback } from '@/lib/audio';
-import { useVoiceSessionStore } from '@/store/voiceSessionStore';
+import { useLiveKitVoiceCall } from '@/features/voice/useLiveKitVoiceCall';
+import { setLiveKitMicrophoneEnabled } from '@/features/voice/livekit/liveKitVoiceTransport';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, Mic, MicOff, PhoneOff, X } from 'lucide-react';
@@ -51,6 +51,20 @@ export function PracticeVoiceCallOverlay({
 }: PracticeVoiceCallOverlayProps) {
   const router = useRouter();
 
+  const [isMuted, setIsMuted] = useState(false);
+  const [micPermission, setMicPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
+  const [sessionTime, setSessionTime] = useState(0);
+  const [isEnding, setIsEnding] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const sessionEndedRef = useRef(false);
+
+  const navigateToResults = useCallback(() => {
+    if (sessionEndedRef.current) return;
+    sessionEndedRef.current = true;
+    router.push(buildResultsPath(sessionId, mode, returnTo, moduleId));
+  }, [router, sessionId, mode, returnTo, moduleId]);
+
   const {
     isConnected,
     isConnecting,
@@ -60,53 +74,26 @@ export function PracticeVoiceCallOverlay({
     isAISpeaking,
     userSpeechActive,
     personaName,
-    sessionSummary,
     frustrationLevel,
     frustrationCallLost,
-    connect,
-    disconnect,
-    sendAudio,
-    sendInterrupt,
-    endSession,
-  } = useVoiceSessionStore();
-
-  const [isMuted, setIsMuted] = useState(false);
-  const [micPermission, setMicPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
-  const [sessionTime, setSessionTime] = useState(0);
-  const [isEnding, setIsEnding] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const sessionEndedRef = useRef(false);
-  const bargeInCooldownRef = useRef(0);
-  const playbackBargeInGuardUntilRef = useRef(0);
-  const micPermissionRef = useRef(micPermission);
-  micPermissionRef.current = micPermission;
-  const callSessionRef = useRef<string | null>(null);
-  const isMutedRef = useRef(isMuted);
-  const isConnectedRef = useRef(isConnected);
-  const isWsReadyRef = useRef(isWsReady);
-  const isAISpeakingRef = useRef(isAISpeaking);
-  isMutedRef.current = isMuted;
-  isConnectedRef.current = isConnected;
-  isWsReadyRef.current = isWsReady;
-  isAISpeakingRef.current = isAISpeaking;
-
-  const releaseCallResources = useCallback((stopMic: () => void, clearPlayback: () => void) => {
-    stopMic();
-    clearPlayback();
-    disconnect();
-  }, [disconnect]);
+    hangUp,
+    reset,
+  } = useLiveKitVoiceCall({
+    sessionId: open ? sessionId : null,
+    enabled: open && micPermission === 'granted' && Boolean(token),
+    onSessionSummary: navigateToResults,
+  });
 
   useEffect(() => {
     if (!open) {
       sessionEndedRef.current = false;
-      callSessionRef.current = null;
       setMicPermission('pending');
       setIsMuted(false);
       setSessionTime(0);
       setIsEnding(false);
+      reset();
     }
-  }, [open, sessionId]);
+  }, [open, sessionId, reset]);
 
   useEffect(() => {
     if (open && isConnected) {
@@ -117,154 +104,34 @@ export function PracticeVoiceCallOverlay({
     }
   }, [open, isConnected]);
 
-  const {
-    queueAudio,
-    clearQueue,
-    playbackBusyRef,
-    isPlaying: isLocalPlaybackActive,
-    resumeAudioFromUserGesture,
-  } = useAudioPlayback({
-    onPlaybackStart: () => {
-      playbackBargeInGuardUntilRef.current = Date.now() + 1300;
-    },
-    onPlaybackEnd: () => {},
-  });
-
-  const handleAudioData = useCallback(
-    (base64Audio: string) => {
-      if (isMutedRef.current) return;
-      if (isConnectedRef.current && isWsReadyRef.current) {
-        sendAudio(base64Audio);
-      }
-    },
-    [sendAudio],
-  );
-
-  const handleSpeechStart = useCallback(
-    (maxAmplitude: number) => {
-      if (isMutedRef.current) return;
-      if (Date.now() < playbackBargeInGuardUntilRef.current) return;
-      if (!isAISpeakingRef.current && !playbackBusyRef.current) return;
-      if (playbackBusyRef.current && maxAmplitude < 0.082) return;
-      const now = Date.now();
-      if (now < bargeInCooldownRef.current) return;
-      bargeInCooldownRef.current = now + 900;
-      sendInterrupt();
-      clearQueue();
-    },
-    [sendInterrupt, clearQueue, playbackBusyRef],
-  );
-
-  const {
-    isRecording,
-    startRecording,
-    stopRecording,
-    setInputEnabled,
-  } = useAudioRecorder({
-    sampleRate: 24000,
-    chunkDuration: 48,
-    speechStartThreshold: 0.048,
-    onAudioData: handleAudioData,
-    onSpeechStart: handleSpeechStart,
-    onError: (error) => {
-      console.error('Recording error:', error);
-    },
-  });
-
   useEffect(() => {
-    if (!isRecording) return;
-    setInputEnabled(!isMuted);
-  }, [isMuted, isRecording, setInputEnabled]);
+    if (isConnected) {
+      void setLiveKitMicrophoneEnabled(!isMuted);
+    }
+  }, [isMuted, isConnected]);
 
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
     try {
-      await resumeAudioFromUserGesture();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
       setMicPermission('granted');
     } catch {
       setMicPermission('denied');
     }
-  }, [resumeAudioFromUserGesture]);
-
-  useEffect(() => {
-    if (!open || !token || !sessionId || micPermission !== 'granted') {
-      return;
-    }
-    if (callSessionRef.current === sessionId) {
-      return;
-    }
-    callSessionRef.current = sessionId;
-    connect(sessionId, token);
-    return () => {
-      if (callSessionRef.current === sessionId) {
-        callSessionRef.current = null;
-      }
-      disconnect();
-    };
-    // Intentionally omit unstable audio recorder/playback callbacks from deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, token, sessionId, micPermission, connect, disconnect]);
-
-  useEffect(() => {
-    if (open && isConnected && isWsReady && micPermission === 'granted' && !isRecording) {
-      startRecording();
-    }
-  }, [open, isConnected, isWsReady, micPermission, isRecording, startRecording]);
-
-  useEffect(() => {
-    const handleAIAudio = (event: CustomEvent) => {
-      if (micPermissionRef.current !== 'granted') return;
-      queueAudio(event.detail.data);
-    };
-    window.addEventListener('ai-audio', handleAIAudio as EventListener);
-    return () => window.removeEventListener('ai-audio', handleAIAudio as EventListener);
-  }, [queueAudio]);
-
-  useEffect(() => {
-    const handleInterrupt = () => clearQueue();
-    window.addEventListener('ai-interrupt', handleInterrupt as EventListener);
-    return () => window.removeEventListener('ai-interrupt', handleInterrupt as EventListener);
-  }, [clearQueue]);
-
-  useEffect(() => {
-    if (
-      !open ||
-      !sessionSummary ||
-      typeof sessionSummary !== 'object' ||
-      Object.keys(sessionSummary).length === 0
-    ) {
-      return;
-    }
-    if (sessionEndedRef.current) return;
-    sessionEndedRef.current = true;
-    releaseCallResources(stopRecording, clearQueue);
-    router.push(buildResultsPath(sessionId, mode, returnTo, moduleId));
-  }, [
-    open,
-    sessionSummary,
-    sessionId,
-    mode,
-    returnTo,
-    moduleId,
-    router,
-    releaseCallResources,
-    stopRecording,
-    clearQueue,
-  ]);
+  }, []);
 
   const handleDismiss = useCallback(() => {
-    releaseCallResources(stopRecording, clearQueue);
+    hangUp();
+    reset();
     onClose();
-  }, [releaseCallResources, stopRecording, clearQueue, onClose]);
+  }, [hangUp, reset, onClose]);
 
   const handleEndSession = useCallback(() => {
     if (isEnding) return;
     setIsEnding(true);
-    stopRecording();
-    clearQueue();
-    endSession();
-  }, [isEnding, stopRecording, clearQueue, endSession]);
+    hangUp();
+    navigateToResults();
+  }, [isEnding, hangUp, navigateToResults]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -323,11 +190,11 @@ export function PracticeVoiceCallOverlay({
                 userSpeechActive,
                 isAIThinking,
                 isAISpeaking,
-                isLocalPlaybackActive,
+                isLocalPlaybackActive: isAISpeaking,
               })}
               frustrationLevel={frustrationLevel}
-              active={isAISpeaking || isLocalPlaybackActive}
-              thinking={isAIThinking && !isAISpeaking && !isLocalPlaybackActive}
+              active={isAISpeaking}
+              thinking={isAIThinking && !isAISpeaking}
             />
 
             {frustrationCallLost ? (

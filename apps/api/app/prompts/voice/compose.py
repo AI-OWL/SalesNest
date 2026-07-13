@@ -26,7 +26,7 @@ def compose_training_system_prompt(
 
     system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
 
-    custom = str(meta.get("custom_prompt") or "").strip()
+    custom = str(meta.get("custom_prompt") or meta.get("scenario") or "").strip()
     if custom:
         ctx = client_description_context(custom)
         if ctx:

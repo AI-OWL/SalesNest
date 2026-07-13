@@ -1,0 +1,104 @@
+"""Build LiveKit agent config from existing SalesNest voice persona pipeline."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any, Dict
+from uuid import UUID
+
+from app.voice.config import voice_settings
+from app.voice.persona.prompt_builder import build_system_prompt
+from app.voice.training_call_case import normalize_training_case, training_case_system_prompt_suffix
+from app.voice.training_call_direction import (
+    call_direction_system_prompt_suffix,
+    normalize_call_direction,
+)
+
+log = logging.getLogger(__name__)
+
+
+async def build_agent_config_for_session(
+    session_id: str,
+    *,
+    defer_greeting: bool = False,
+) -> Dict[str, Any]:
+    """
+    Resolve persona + composed system prompt for the LiveKit worker.
+
+    Uses the same prompt stack as the legacy WebSocket agent (without transport).
+    Internal agent endpoint uses service auth — user JWT not required.
+    """
+    prep = await _prepare_from_session_row(session_id, defer_greeting=defer_greeting)
+    if not prep.get("ok"):
+        return prep
+
+    meta = prep.get("session_metadata") or {}
+    persona = prep["persona_voice"]
+    voice_params = prep.get("voice_params") or {}
+    call_direction = normalize_call_direction(meta.get("call_direction"))
+    training_case = normalize_training_case(meta.get("training_case"))
+
+    system_prompt = build_system_prompt(
+        persona, voice_params, context=None, training_sales_counterpart=True
+    )
+    dir_suffix = call_direction_system_prompt_suffix(call_direction)
+    if dir_suffix:
+        system_prompt = f"{system_prompt}\n\n{dir_suffix}"
+    case_suffix = training_case_system_prompt_suffix(training_case)
+    if case_suffix:
+        system_prompt = f"{system_prompt}\n\n{case_suffix}"
+
+    _focus = meta.get("focus_area")
+    if _focus:
+        from app.voice.emotion.focus_playbooks import focus_playbook_suffix
+
+        system_prompt = f"{system_prompt}{focus_playbook_suffix(str(_focus))}"
+
+    _emo_scenario_id = meta.get("emotional_scenario_id")
+    if _emo_scenario_id:
+        from app.voice.emotion.sales_emotion_scenarios import (
+            build_scenario_system_context,
+            get_emotional_scenario,
+        )
+
+        esc = get_emotional_scenario(str(_emo_scenario_id))
+        if esc:
+            system_prompt = f"{system_prompt}\n\n{build_scenario_system_context(esc)}"
+
+    from app.prompts.voice.compose import compose_training_system_prompt
+
+    digest_cap = int(getattr(voice_settings, "TRAINING_HATCH_DIGEST_MAX_CHARS", 4000) or 4000)
+    system_prompt = compose_training_system_prompt(system_prompt, meta, digest_max_chars=digest_cap)
+
+    opening = (prep.get("opening_line_override") or meta.get("opening_line") or "").strip()
+
+    return {
+        "ok": True,
+        "session_id": session_id,
+        "system_prompt": system_prompt,
+        "opening_line": opening,
+        "defer_greeting": defer_greeting,
+        "persona_display_name": prep.get("persona_display_name"),
+        "scenario_title": meta.get("scenario_title") or meta.get("title"),
+        "scenario_id": meta.get("scenario_id"),
+        "openai_voice": voice_params.get("openai_voice") or voice_settings.TTS_OPENAI_DEFAULT_VOICE,
+        "llm_model": voice_settings.LLM_MODEL or "gpt-4o-mini",
+        "call_direction": call_direction,
+        "training_case": training_case,
+    }
+
+
+async def _prepare_from_session_row(
+    session_id: str, *, defer_greeting: bool = False
+) -> Dict[str, Any]:
+    """Load persona bundle using service-level DB access (no user JWT)."""
+    from app.database import get_db_session
+    from app.features.training.voice_persona_bridge import resolve_voice_bundle_for_training_session
+    from app.models.training_sessions import TrainingSession
+
+    with get_db_session() as db:
+        ts = db.query(TrainingSession).filter(TrainingSession.id == UUID(session_id)).first()
+        if not ts:
+            return {"ok": False, "error": "Training session not found"}
+
+    return await resolve_voice_bundle_for_training_session(ts, defer_greeting=defer_greeting)

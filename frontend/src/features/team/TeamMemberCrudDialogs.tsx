@@ -92,7 +92,12 @@ export function TeamMemberCrudDialogs({
             <Button type="button" variant="outline" className="h-9 border-[color:var(--line2)]" onClick={onRoleClose}>
               Cancel
             </Button>
-            <Button type="button" className="h-9" disabled={saving} onClick={onRoleSave}>
+            <Button
+              type="button"
+              className="h-9 bg-[color:var(--blue)] text-white hover:brightness-110"
+              disabled={saving}
+              onClick={onRoleSave}
+            >
               {saving ? <Loader2 className="size-4 animate-spin" /> : 'Save role'}
             </Button>
           </DialogFooter>

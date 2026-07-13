@@ -16,7 +16,6 @@ import { useRepSkillDetail } from '@/hooks/useRepSkillDetail'
 import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange'
 import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCenterTypes'
 import {
-  buildAssignableFromMembers,
   canManageMember,
   isRepRole,
   memberRoleMatches,
@@ -75,13 +74,13 @@ function avatarColors(_name: string): { bg: string; text: string } {
 
 function scoreBgClass(v: number): string {
   if (v >= 70) return 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] text-[color:var(--blue)]'
-  if (v >= 40) return 'border-amber-500/25 bg-amber-500/10 text-amber-300'
+  if (v >= 40) return 'border-amber-600/30 bg-amber-500/15 text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300'
   return 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]'
 }
 
 function RepAttentionBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+    <span className="inline-flex shrink-0 items-center rounded-md border border-amber-600/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
       Needs attention
     </span>
   )
@@ -129,7 +128,7 @@ function RoleBadge({ role }: { role: string }) {
   const map: Record<string, string> = {
     owner:   'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
     admin:   'bg-violet-500/10 text-violet-300 border-violet-500/20',
-    manager: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+    manager: 'bg-amber-500/15 text-amber-700 border-amber-600/25 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
   }
   return (
     <span className={cn('inline-flex items-center rounded-md border px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide', map[role] ?? 'bg-[color:var(--s3)] text-[color:var(--t2)] border-[color:var(--line2)]')}>
@@ -255,7 +254,6 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   const profileUserId = profileRep?.user_id ?? null
   const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(profileUserId, DEFAULT_ANALYTICS_DATE_RANGE)
-  const assignableReps = useMemo(() => buildAssignableFromMembers(members), [members])
 
   useEffect(() => {
     let cancelled = false
@@ -442,10 +440,10 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
       {/* Attention banner — only show when there are reps needing coaching */}
       {needsAttentionCount > 0 && (
-        <div className="flex items-start gap-3 rounded-[12px] border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3.5 text-[13px]">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-400" />
+        <div className="flex items-start gap-3 rounded-[12px] border border-amber-600/25 bg-amber-500/[0.08] px-4 py-3.5 text-[13px] dark:border-amber-500/25 dark:bg-amber-500/[0.06]">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span className="leading-relaxed text-[color:var(--t2)]">
-            <span className="font-semibold text-amber-400">{needsAttentionCount} rep{needsAttentionCount !== 1 ? 's' : ''} need{needsAttentionCount === 1 ? 's' : ''} attention</span>
+            <span className="font-semibold text-amber-700 dark:text-amber-400">{needsAttentionCount} rep{needsAttentionCount !== 1 ? 's' : ''} need{needsAttentionCount === 1 ? 's' : ''} attention</span>
             {' — '}low skill scores or inactive for 14+ days. Open their profile to assign a course or schedule coaching.
           </span>
         </div>
@@ -657,7 +655,6 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           courseOptions={libraryCourseOptions}
           initialCourseId={assignTarget.initialCourseId}
           initialProfileIds={assignTarget.rep.user_id ? [assignTarget.rep.user_id] : []}
-          assignableReps={assignableReps}
           onClose={() => setAssignTarget(null)}
           onEnrolled={() => {
             showToast(`Assignment updated for ${assignTarget.rep.name}.`, 'success')

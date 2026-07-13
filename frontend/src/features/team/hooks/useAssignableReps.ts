@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import { buildCourseAssignableFromMembers } from '@/features/team/lib/courseAssignUtils';
@@ -37,6 +37,7 @@ export function useAssignableReps(externalReps?: AssignedRep[]): AssignableRepsS
     queryFn: loadTeamMembers,
     enabled: !useExternal,
     staleTime: teamMembersStaleMs,
+    refetchOnMount: 'always',
     retry: 2,
   });
 
@@ -53,15 +54,15 @@ export function useAssignableReps(externalReps?: AssignedRep[]): AssignableRepsS
     return buildCourseAssignableFromMembers(members ?? []);
   }, [externalReps, members, useExternal]);
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     if (useExternal) return;
     await refetch();
     await fetchInvitations(true);
-  };
+  }, [fetchInvitations, refetch, useExternal]);
 
   return {
     reps,
-    loading: useExternal ? false : isLoading || (isFetching && !members),
+    loading: useExternal ? false : isLoading || isFetching,
     error: useExternal ? null : error instanceof Error ? error.message : error ? String(error) : null,
     pendingInviteCount,
     refresh,

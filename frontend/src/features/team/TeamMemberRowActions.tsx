@@ -24,8 +24,14 @@ type TeamMemberRowActionsProps = {
   onRemove?: () => void;
 };
 
+const teamMenuItemClass =
+  'gap-2.5 text-[13px] transition-colors data-[highlighted]:bg-[color:var(--s4)] data-[highlighted]:text-[color:var(--t1)]';
+
+const teamMenuItemDestructiveClass =
+  'gap-2.5 text-[13px] text-[#ff6b6b] transition-colors focus:text-[#ff6b6b] data-[highlighted]:bg-[color:color-mix(in_oklab,var(--r)_14%,var(--s2))] data-[highlighted]:text-[#ff6b6b]';
+
 const iconBtnClass =
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25';
+  'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25';
 
 function TeamMemberMoreMenu({
   member,
@@ -55,13 +61,13 @@ function TeamMemberMoreMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48 border-[color:var(--line2)] bg-[color:var(--s2)]">
         {onViewRankings ? (
-          <DropdownMenuItem onClick={onViewRankings} className="gap-2.5 text-[13px]">
+          <DropdownMenuItem onClick={onViewRankings} className={teamMenuItemClass}>
             <Trophy className="size-3.5 text-[color:var(--t3)]" aria-hidden />
             View rankings
           </DropdownMenuItem>
         ) : null}
         {onAssignTraining ? (
-          <DropdownMenuItem onClick={onAssignTraining} className="gap-2.5 text-[13px]">
+          <DropdownMenuItem onClick={onAssignTraining} className={teamMenuItemClass}>
             <BookOpen className="size-3.5 text-[color:var(--t3)]" aria-hidden />
             Assign training
           </DropdownMenuItem>
@@ -69,14 +75,11 @@ function TeamMemberMoreMenu({
         {hasAdmin ? (
           <>
             <DropdownMenuSeparator className="bg-[color:var(--line2)]" />
-            <DropdownMenuItem onClick={onChangeRole} className="gap-2.5 text-[13px]">
+            <DropdownMenuItem onClick={onChangeRole} className={teamMenuItemClass}>
               <UserCog className="size-3.5 text-[color:var(--t3)]" aria-hidden />
               Change role
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={onRemove}
-              className="gap-2.5 text-[13px] text-[#ff6b6b] focus:text-[#ff6b6b]"
-            >
+            <DropdownMenuItem onClick={onRemove} className={teamMenuItemDestructiveClass}>
               <Trash2 className="size-3.5" aria-hidden />
               Remove from team
             </DropdownMenuItem>
@@ -132,9 +135,9 @@ export function TeamMemberRowActions({
           type="button"
           onClick={onViewProfile}
           className={cn(
-            'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25',
+            'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25',
             needsAttention
-              ? 'border border-amber-500/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/15'
+              ? 'border border-amber-600/35 bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/15'
               : 'border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
           )}
         >

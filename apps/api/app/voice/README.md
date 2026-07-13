@@ -1,14 +1,34 @@
-# Voice — audio processing for roleplay training
+# Voice (LiveKit)
 
-Real-time WebSocket voice agent: STT → LLM → TTS with persona, emotion, and scenario layers.
+All real-time training calls use **LiveKit** + `apps/voice-agent`.
 
-| Area | Description |
-|------|-------------|
-| `core/` | Session loop, STT/TTS/LLM clients, VAD |
-| `persona/` | DISC/OCEAN mapping, SSML, voice selection |
-| `scenarios/` | Opening, backchannel, edge cases, error recovery |
-| `emotion/` | User emotion detection and persona reactions |
-| `intelligence/` | Utterance classification, silence, re-engagement |
-| `ws_adapter.py` | FastAPI WebSocket entry for training calls |
+## API routes (`livekit/`)
 
-Future extensions (diagram): dedicated roleplay training endpoints under `apps/training-hub/`.
+| Route | Who calls it |
+|-------|----------------|
+| `POST /api/voice/livekit/sessions/{id}/token` | Frontend (logged-in rep) |
+| `GET /api/voice/livekit/internal/sessions/{id}/agent-config` | Voice worker only |
+| `POST /api/voice/livekit/internal/sessions/{id}/complete` | Voice worker only |
+
+## Shared domain code (not transport)
+
+- `persona/` — prospect prompts, voice selection
+- `emotion/`, `frustration/` — used when composing prompts
+- `livekit/session_bridge.py` — builds agent config from `TrainingSession.metadata`
+
+## Removed
+
+- `compat_router.py`, `ws_adapter.py`
+- `POST /api/training/voice/{id}` WebSocket
+
+## Env (`apps/api/.env`)
+
+```
+LIVEKIT_URL=
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
+LIVEKIT_AGENT_NAME=salesnest-voice
+VOICE_AGENT_INTERNAL_SECRET=
+```
+
+Must match `apps/voice-agent/.env`.

@@ -41,9 +41,33 @@ variable "container_image_tag" {
 }
 
 variable "container_port" {
-  description = "Port the container listens on"
+  description = "Port the container listens on (ignored when expose_container_port = false)"
   type        = number
   default     = 8000
+}
+
+variable "expose_container_port" {
+  description = "Publish container_port on the host (-p). Set false for outbound-only workers (e.g. voice agent)."
+  type        = bool
+  default     = true
+}
+
+variable "container_name" {
+  description = "Docker container name (defaults to service_name)"
+  type        = string
+  default     = ""
+}
+
+variable "container_run_options" {
+  description = "Extra docker run flags (e.g. --env-file, --add-host)"
+  type        = string
+  default     = ""
+}
+
+variable "instance_display_name" {
+  description = "EC2 Name tag override (defaults to project-environment-service)"
+  type        = string
+  default     = ""
 }
 
 variable "key_name" {

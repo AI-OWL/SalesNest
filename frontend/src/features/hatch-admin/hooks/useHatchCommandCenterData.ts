@@ -32,6 +32,7 @@ export function useHatchCommandCenterData() {
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const rangeDays = effectiveRangeDays(dateRange);
   const [teamAnalytics, setTeamAnalytics] = useState<TeamAnalyticsLite>(null);
+  const [teamAnalyticsReady, setTeamAnalyticsReady] = useState(false);
   const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
   const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
 
@@ -74,6 +75,7 @@ export function useHatchCommandCenterData() {
     ]);
     if (!taRes.error && taRes.data) setTeamAnalytics(taRes.data);
     if (!progRes.error && progRes.data) setEnrolledProgressReps(progRes.data.reps ?? []);
+    setTeamAnalyticsReady(true);
     setWorkspaceDataVersion((v) => v + 1);
   }, [dateRange]);
 
@@ -111,6 +113,7 @@ export function useHatchCommandCenterData() {
       else setDateRange({ mode: 'preset', days: 30 });
     },
     teamAnalytics,
+    teamAnalyticsReady,
     enrolledProgressReps,
     refetchWorkspaceData,
     workspaceDataVersion,

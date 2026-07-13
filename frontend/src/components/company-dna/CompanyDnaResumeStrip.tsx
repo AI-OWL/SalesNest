@@ -19,7 +19,7 @@ import {
   companyDnaContinueHrefFromWire,
   countDnaSourceKinds,
   DNA_READY_OVERALL_PCT,
-  resolveCompanyDnaReadinessStatus,
+  resolveCompanyDnaWorkspaceDisplayStatus,
   resolveNextIncompleteDnaDimension,
 } from '@/lib/companyDna/dnaGuidance'
 import { profileStrengthDimensionLabel } from '@/lib/profileStrength/buildProfileStrengthGaps'
@@ -150,6 +150,7 @@ export function CompanyDnaResumeStrip({
 }: CompanyDnaResumeStripProps) {
   const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
+  const profile = useAuthStore((s) => s.profile)
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
@@ -186,7 +187,7 @@ export function CompanyDnaResumeStrip({
   if (dnaQuery.isLoading || dnaQuery.isError || !dnaQuery.data) return null
 
   const dna = dnaQuery.data
-  const readiness = resolveCompanyDnaReadinessStatus(dna)
+  const readiness = resolveCompanyDnaWorkspaceDisplayStatus(dna, profile)
   if (!readiness.showNaggingResumeStrip) return null
 
   if (!suggestionsQuery.isFetched) return null
@@ -256,7 +257,7 @@ export function CompanyDnaResumeStrip({
       role="status"
       aria-live="polite"
       className={cn(
-        'sticky top-0 z-[14] shrink-0 border-b border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))]',
+        'sticky top-0 z-[14] shrink-0 bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))]',
         'py-2.5 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-6 sm:pr-6',
         className,
       )}
@@ -270,8 +271,7 @@ export function CompanyDnaResumeStrip({
         >
           <X className="size-4" strokeWidth={2} aria-hidden />
         </button>
-        <div className="min-w-0 flex-1 sm:flex sm:min-w-0 sm:items-start sm:gap-3 sm:pr-2">
-          <span className="mt-0.5 hidden h-7 w-0.5 shrink-0 rounded-full bg-[color:var(--blue)] sm:block" aria-hidden />
+        <div className="min-w-0 flex-1 sm:min-w-0 sm:pr-2">
           <div className="min-w-0">
             <p className="text-balance break-words text-[12px] font-semibold leading-snug text-[color:var(--t1)]">{headline}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-[color:var(--t2)]">{detail}</p>

@@ -14,6 +14,7 @@ import {
   profileNeedsDnaReview,
   teamDnaReviewHref,
 } from "@/lib/auth/dnaReviewPending";
+import { shouldSkipAdminTeamOnboarding } from "@/lib/repWorkspaceIntegrationsOnboarding";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 import { formatAuthErrorForUser } from "@/lib/auth/formatAuthErrorForUser";
 import { useAppTopLoader } from "@/hooks/useAppTopLoader";
@@ -103,7 +104,8 @@ export function ProtectedRoute({
     if (userMustChangePassword(profile, user)) {
       const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
       if (!currentPath.startsWith("/auth/required-password-change")) {
-        const redirect = role === "salesrep" ? "/home" : (pathname ?? undefined);
+        const skipOnboarding = shouldSkipAdminTeamOnboarding(profile, role);
+        const redirect = skipOnboarding ? "/home" : (pathname ?? undefined);
         router.replace(requiredPasswordChangeHref(redirect));
       }
       return;
@@ -111,7 +113,10 @@ export function ProtectedRoute({
 
     if (profile === null) return;
 
-    if (role !== "salesrep" && profileNeedsDnaReview(profile)) {
+    // Sales reps invited into an existing org never run product/team onboarding.
+    if (shouldSkipAdminTeamOnboarding(profile, role)) return;
+
+    if (profileNeedsDnaReview(profile)) {
       const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
       const params =
         typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
@@ -121,7 +126,6 @@ export function ProtectedRoute({
       return;
     }
 
-    if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
     if (checkingOnboarding) return;
     const userId = user?.id ?? null;
@@ -179,7 +183,7 @@ export function ProtectedRoute({
   }
 
   const dnaReviewBlocking =
-    role !== "salesrep" &&
+    !shouldSkipAdminTeamOnboarding(profile, role) &&
     profile &&
     profileNeedsDnaReview(profile) &&
     !dnaReviewGateAllowedPath(

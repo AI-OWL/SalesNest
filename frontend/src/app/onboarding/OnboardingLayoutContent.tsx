@@ -37,10 +37,15 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     if (isTestOnboarding || !initialized || !user || user.is_anonymous || !profile) return;
     if (!userMustChangePassword(profile, user)) return;
     if (pathname.startsWith('/auth/')) return;
-    const qs = searchParams.toString();
-    const redirectTarget = qs ? `${pathname}?${qs}` : pathname;
+    // Reps go home after password change; admins may resume team onboarding.
+    const redirectTarget = shouldSkipAdminTeamOnboarding(profile, role)
+      ? '/home'
+      : (() => {
+          const qs = searchParams.toString();
+          return qs ? `${pathname}?${qs}` : pathname;
+        })();
     router.replace(requiredPasswordChangeHref(redirectTarget));
-  }, [initialized, user, profile, router, pathname, searchParams, isTestOnboarding]);
+  }, [initialized, user, profile, role, router, pathname, searchParams, isTestOnboarding]);
 
   useEffect(() => {
     if (!initialized || !user || user.is_anonymous || !profile) return;

@@ -9,6 +9,7 @@ import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
 import { CourseStructurePanel } from '@/features/hatch-course/components/CourseStructurePanel';
 import { HatchStructureDetailModal } from '@/features/hatch-course/components/HatchStructureDetailModal';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { useToast, Toast } from '@/app/(shell)/settings/settings-sections';
 import { cn } from '@/lib/utils';
 
 function CourseEditWithAiInner() {
@@ -19,6 +20,7 @@ function CourseEditWithAiInner() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [enrollOpen, setEnrollOpen] = useState(false);
+  const { toast, show: showToast } = useToast();
 
   useEffect(() => {
     if (courseIdParam) {
@@ -138,9 +140,13 @@ function CourseEditWithAiInner() {
           courseId={course.id}
           courseTitle={course.title}
           onClose={() => setEnrollOpen(false)}
-          onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
+          onEnrolled={() => {
+            showToast('Course assigned successfully.', 'success');
+            window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'));
+          }}
         />
       ) : null}
+      <Toast toast={toast} />
     </div>
   );
 }

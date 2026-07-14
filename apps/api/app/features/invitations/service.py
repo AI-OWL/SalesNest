@@ -108,12 +108,16 @@ def normalize_invite_role(role: Optional[str]) -> str:
 
 
 def _skip_onboarding_for_invited_salesrep(profile: Profile) -> None:
-    """Invited reps skip admin team onboarding but still connect workspace tools before the dashboard."""
-    profile.onboarding_completed = False
+    """Invited sales reps never run product/team onboarding — only admins/owners do.
+
+    Marks the profile complete so incomplete-onboarding gates cannot send them to
+    `/onboarding`. Workspace-tools connect stays optional (not forced).
+    """
+    profile.onboarding_completed = True
     profile.account_type = profile.account_type or "team"
     profile.onboarding_path = profile.onboarding_path or "team"
     od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
-    od.pop("rep_workspace_integrations_completed", None)
+    od["rep_workspace_integrations_completed"] = True
     profile.onboarding_data = od
 
 

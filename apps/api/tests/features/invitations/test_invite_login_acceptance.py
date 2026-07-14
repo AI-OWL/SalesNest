@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.features.invitations.service import (
+    _skip_onboarding_for_invited_salesrep,
     auto_accept_pending_email_invite_for_user,
     sync_pending_invites_for_joined_members,
 )
@@ -69,6 +70,21 @@ def test_sync_pending_invites_accepts_logged_in_rep_without_org(
         db, invitation.invite_token, rep_id, jwt_email=email, suppress_side_effects=True
     )
     db.flush.assert_called_once()
+
+
+def test_skip_onboarding_marks_invited_salesrep_complete():
+    """Invited reps must not be routed through admin/team onboarding."""
+    profile = _rep_profile(profile_id=uuid.uuid4(), email="rep@example.com")
+    profile.onboarding_completed = False
+    profile.onboarding_data = {"must_change_password": True}
+
+    _skip_onboarding_for_invited_salesrep(profile)
+
+    assert profile.onboarding_completed is True
+    assert profile.account_type == "team"
+    assert profile.onboarding_path == "team"
+    assert profile.onboarding_data["rep_workspace_integrations_completed"] is True
+    assert profile.onboarding_data["must_change_password"] is True
 
 
 @patch("app.features.invitations.service.accept_invitation")

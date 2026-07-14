@@ -5,7 +5,9 @@ import {
   userMustChangePassword,
 } from '@/lib/auth/mustChangePassword';
 import { profileNeedsDnaReview, teamDnaReviewHref } from '@/lib/auth/dnaReviewPending';
-import { isSalesRepRole } from '@/lib/repWorkspaceIntegrationsOnboarding';
+import {
+  shouldSkipAdminTeamOnboarding,
+} from '@/lib/repWorkspaceIntegrationsOnboarding';
 
 type MinimalUser = {
   is_anonymous?: boolean;
@@ -32,11 +34,16 @@ function isOnboardingPathPicker(path: string): boolean {
 
 /**
  * Where incomplete onboarding should start — resumes team draft when present.
+ * Admins/owners only — callers must not use this for sales reps.
  */
 export function resolveIncompleteOnboardingEntryHref(
   profile: unknown,
   user: MinimalUser,
 ): string {
+  if (shouldSkipAdminTeamOnboarding(profile)) {
+    return '/home';
+  }
+
   if (profileNeedsDnaReview(profile)) {
     const orgId = (profile as { organization_id?: string } | null | undefined)?.organization_id;
     return teamDnaReviewHref(orgId);
@@ -56,7 +63,7 @@ export function resolveIncompleteOnboardingEntryHref(
  * Respects an explicit `redirect` query from the login URL when safe.
  * Completed users never return to onboarding — even if login URL still has
  * `?redirect=/onboarding/team` from an earlier session.
- * Sales reps are invited into an existing org and never complete onboarding.
+ * Sales reps are invited into an existing org and never complete team onboarding.
  */
 export function resolvePostAuthOnboardingHref(opts: {
   redirectFromQuery: string | null | undefined;
@@ -74,13 +81,13 @@ export function resolvePostAuthOnboardingHref(opts: {
   );
 
   if (userMustChangePassword(profile, user)) {
-    if (isSalesRepRole(effectiveRole)) {
+    if (shouldSkipAdminTeamOnboarding(profile, effectiveRole)) {
       return requiredPasswordChangeHref('/home');
     }
     return requiredPasswordChangeHref(redirectFromQuery);
   }
 
-  if (isSalesRepRole(effectiveRole)) {
+  if (shouldSkipAdminTeamOnboarding(profile, effectiveRole)) {
     return defaultHomeForRole;
   }
 

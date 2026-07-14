@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { Loader2, Search, X } from 'lucide-react'
+import { CheckCircle2, Loader2, Search, X } from 'lucide-react'
 import type { AssignedRep } from '@/types/module'
 import { cn } from '@/lib/utils'
 import { postHatchCourseEnroll } from '@/features/hatch-admin/api'
@@ -67,11 +67,13 @@ export function HatchCourseEnrollModal({
 
   useEffect(() => setMounted(true), [])
 
-  // Pull a fresh roster when the modal opens (backend syncs pending email invites).
+  // Pull a fresh roster once when the modal opens (not on every refresh identity change).
+  const didRefreshOnOpen = useRef(false)
   useEffect(() => {
-    if (!assignableReps?.length) {
-      void refresh()
-    }
+    if (assignableReps?.length) return
+    if (didRefreshOnOpen.current) return
+    didRefreshOnOpen.current = true
+    void refresh()
   }, [assignableReps?.length, refresh])
 
   useEffect(() => {
@@ -83,6 +85,8 @@ export function HatchCourseEnrollModal({
   useEffect(() => {
     const ids = initialProfileIdsKey ? (JSON.parse(initialProfileIdsKey) as string[]) : []
     setSelectedRepIds(ids)
+    setSummary(null)
+    setLastResults(null)
   }, [courseId, initialProfileIdsKey])
 
   const activeCourseId = courseOptions?.length ? selectedCourseId : courseId
@@ -131,9 +135,12 @@ export function HatchCourseEnrollModal({
       const skipped = results.length - enrolled
       setSummary(
         skipped > 0
-          ? `Updated ${enrolled} learner${enrolled === 1 ? '' : 's'}; ${skipped} skipped (see below).`
-          : `Enrolled ${enrolled} learner${enrolled === 1 ? '' : 's'}.`,
+          ? `Assigned ${enrolled} learner${enrolled === 1 ? '' : 's'}; ${skipped} skipped (see below).`
+          : `Successfully assigned to ${enrolled} learner${enrolled === 1 ? '' : 's'}.`,
       )
+      if (enrolled > 0) {
+        setSelectedRepIds([])
+      }
       onEnrolled?.()
     } finally {
       setSubmitting(false)
@@ -299,7 +306,20 @@ export function HatchCourseEnrollModal({
           </div>
 
           {summary ? (
-            <p className="shrink-0 text-[13px] leading-relaxed text-[color:var(--t2)]">{summary}</p>
+            <div
+              role="status"
+              className={cn(
+                'flex shrink-0 items-start gap-2 rounded-lg border px-3 py-2.5 text-[13px] leading-relaxed',
+                summary.toLowerCase().includes('fail')
+                  ? 'border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_10%,var(--s3))] text-[color:var(--t1)]'
+                  : 'border-[color:color-mix(in_oklab,var(--g)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s3))] text-[color:var(--t1)]',
+              )}
+            >
+              {!summary.toLowerCase().includes('fail') ? (
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
+              ) : null}
+              <p>{summary}</p>
+            </div>
           ) : null}
           {lastResults && lastResults.some((x) => x.outcome !== 'enrolled' && x.outcome !== 'reactivated') ? (
             <ul className="max-h-20 shrink-0 space-y-0.5 overflow-y-auto text-[12px] leading-snug text-[color:var(--t2)]">

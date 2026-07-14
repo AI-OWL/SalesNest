@@ -11,23 +11,26 @@ type EditorSaveRowProps = {
   label?: string
 }
 
-export function EditorSaveRow({ saving, saved, onSave, label = 'Save changes' }: EditorSaveRowProps) {
+export function EditorSaveRow({ saving, saved, onSave, label = 'Save' }: EditorSaveRowProps) {
   return (
-    <div className="mt-10 flex items-center justify-end gap-3 border-t border-[color:var(--line2)] pt-5">
+    <div className="mt-10 flex flex-wrap items-center justify-end gap-3 pt-2">
       {saved ? (
-        <span className="flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--g)]">
-          <Check className="size-4" aria-hidden />
-          Saved
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--gt)] px-3 py-1 text-[12px] font-semibold text-[color:var(--g)]"
+          role="status"
+        >
+          <Check className="size-3.5" aria-hidden />
+          Lesson saved
         </span>
       ) : null}
       <button
         type="button"
-        className={cn(editorPrimaryBtnClass, 'min-w-[8.5rem]', saved && 'bg-[color:var(--g)]')}
+        className={cn(editorPrimaryBtnClass, saved && 'bg-[color:var(--g)]')}
         onClick={onSave}
         disabled={saving}
       >
-        {saving ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-        {saving ? 'Saving…' : label}
+        {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+        {saving ? 'Saving…' : saved ? 'Saved' : label}
       </button>
     </div>
   )

@@ -9,6 +9,7 @@ import { CourseCardHero } from '@/components/library/CourseCardHero'
 import { ProjectCard } from '@/components/ui/project-card'
 import { cn } from '@/lib/utils'
 import { prefetchLibraryCourseNav } from '@/lib/nav/prefetchMainNav'
+import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -109,7 +110,10 @@ export function LibraryCourseGridCard({
   }, [menuOpen])
 
   const detailHref = `/library/courses/${encodeURIComponent(c.id)}`
-  const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(c.id)}`
+  const firstModuleId = moduleOutline?.[0]?.id?.trim()
+  const hatchEdit = firstModuleId
+    ? libraryModuleEditorHref(firstModuleId, c.id)
+    : detailHref
 
   const warmCourseDetail = () => {
     router.prefetch(detailHref)
@@ -225,7 +229,7 @@ export function LibraryCourseGridCard({
                     }}
                   >
                     <Pencil className="size-3.5 text-[color:var(--t2)]" />
-                    Edit
+                    Edit course
                   </Link>
                   <div className="my-1 h-px bg-[color:var(--line)]" />
                   <button
@@ -289,7 +293,7 @@ export function LibraryCourseGridCard({
         )
       }
       footerSlot={
-        isRep || !onRequestAssign ? undefined : (
+        isRep || !onRequestAssign || c.status !== 'published' ? undefined : (
         <button
           type="button"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] hover:underline"

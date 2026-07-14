@@ -17,7 +17,6 @@ import {
 } from '@/lib/library/courseAdminApi'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
-import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { cn } from '@/lib/utils'
 
 export type CurriculumModule = {
@@ -38,7 +37,6 @@ export type CurriculumModule = {
 
 type LibraryCourseCurriculumProps = {
   courseId: string
-  hatchEditHref: string
   modules: CurriculumModule[]
   onChanged: () => void
 }
@@ -98,7 +96,9 @@ function statusMeta(mod: CurriculumModule, empty: boolean): { label: string; dot
   if (mod.dna_stale) return { label: 'Needs refresh', dot: 'bg-[color:var(--a)]' }
   if (s === 'published') return { label: 'Live', dot: 'bg-[color:var(--g)]' }
   if (s === 'archived') return { label: 'Archived', dot: 'bg-[color:var(--t3)]' }
-  return { label: 'Ready', dot: 'bg-[color:var(--blue)]' }
+  if (s === 'ready') return { label: 'Ready', dot: 'bg-[color:var(--blue)]' }
+  // Draft with lessons — still editable; Publish will mark ready automatically.
+  return { label: 'Draft', dot: 'bg-[color:var(--a)]' }
 }
 
 function bulkGenerateButtonLabel(emptyCount: number, totalModules: number): string {
@@ -115,7 +115,6 @@ function bulkGenerateConfirmMessage(emptyCount: number): string {
 
 export function LibraryCourseCurriculum({
   courseId,
-  hatchEditHref,
   modules,
   onChanged,
 }: LibraryCourseCurriculumProps) {
@@ -233,14 +232,6 @@ export function LibraryCourseCurriculum({
               {bulkGenerateButtonLabel(emptyCount, sorted.length)}
             </button>
           ) : null}
-          <Link
-            href={hatchEditHref}
-            title="Use AI to reorder, rename, add, or restructure your course modules."
-            aria-label="Edit with Hatch AI — use AI to reorder, rename, add, or restructure your course modules"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
-          >
-            Edit with Hatch AI
-          </Link>
         </div>
       </div>
 
@@ -430,8 +421,8 @@ export function LibraryCourseCurriculum({
                     </span>
                   </button>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    {(empty || mod.dna_stale) && (
+                  {(empty || mod.dna_stale) ? (
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         disabled={busy !== null}
@@ -449,20 +440,8 @@ export function LibraryCourseCurriculum({
                         )}
                         <span className="hidden sm:inline">Generate</span>
                       </button>
-                    )}
-                    <Link
-                      href={libraryModuleEditorHref(mod.id, courseId)}
-                      className={cn(
-                        'inline-flex h-7 items-center rounded-lg px-2.5 text-[11px] font-medium transition-colors',
-                        open
-                          ? 'bg-[color:var(--s3)] text-[color:var(--t1)] hover:bg-[color:var(--s4)]'
-                          : 'bg-[color:var(--s3)]/80 text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                      )}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      Edit
-                    </Link>
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
 
                 {open ? (

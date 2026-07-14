@@ -98,11 +98,13 @@ function ModuleEditorPageInner() {
   const editorCourseId = parentCourseId || course.id;
 
   return (
-    <AdminModuleView
-      moduleId={moduleId}
-      courseId={editorCourseId}
-      initialBlockId={lessonFromQuery || undefined}
-    />
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      <AdminModuleView
+        moduleId={moduleId}
+        courseId={editorCourseId}
+        initialBlockId={lessonFromQuery || undefined}
+      />
+    </div>
   );
 }
 

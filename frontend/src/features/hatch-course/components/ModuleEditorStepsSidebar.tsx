@@ -8,7 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { editorGhostBtnClass, editorOutlineBtnClass } from './adminEditorStyles'
 import { blockLabel } from './moduleStepLabels'
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes'
 
@@ -38,43 +37,50 @@ export function ModuleEditorStepsSidebar({
   return (
     <aside
       className={cn(
-        'flex w-[240px] shrink-0 flex-col border-r border-[color:var(--line)] bg-[color:var(--bg)]',
+        'flex h-full min-h-0 w-[192px] shrink-0 flex-col border-r border-[color:var(--line)] bg-[color:var(--bg)]',
         className,
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[color:var(--line)] px-4 py-3">
-        <span className="text-[13px] font-medium text-[color:var(--t1)]">Lessons</span>
-        <span className="text-[12px] tabular-nums text-[color:var(--t2)]">{steps.length}</span>
+      <div className="shrink-0 px-4 pb-1 pt-4">
+        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+          Lessons
+        </p>
       </div>
 
       <nav
-        className="flex-1 overflow-y-auto px-3 pb-2 pt-3 sn-scrollbar-none"
-        aria-label="Module lessons"
+        className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2"
+        aria-label="Lesson outline"
       >
-        <ul className="space-y-1.5">
+        <ul className="space-y-0.5">
           {steps.map((step, index) => {
             const isActive = activeStepId === step.id
             const title = stepDisplayTitle(step.content, step.block_type)
-            const typeLabel = blockLabel(step.block_type)
 
             return (
               <li key={step.id}>
                 <div
                   className={cn(
-                    'group flex items-start gap-2 rounded-md px-2 py-2.5',
-                    isActive && 'bg-[color:var(--s2)]',
+                    'group relative flex items-center rounded-md',
+                    isActive && 'bg-[color:var(--s1)]',
                   )}
                 >
+                  {isActive ? (
+                    <span
+                      className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-[color:var(--blue)]"
+                      aria-hidden
+                    />
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => onSelect(step.id)}
-                    className="min-w-0 flex-1 text-left"
+                    className="min-w-0 flex-1 px-2.5 py-2 text-left"
+                    title={blockLabel(step.block_type)}
                   >
                     <span className="flex items-baseline gap-2">
                       <span
                         className={cn(
-                          'text-[11px] font-medium tabular-nums',
-                          isActive ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
+                          'w-4 shrink-0 text-[11px] tabular-nums',
+                          isActive ? 'font-medium text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
                         )}
                       >
                         {index + 1}
@@ -82,29 +88,20 @@ export function ModuleEditorStepsSidebar({
                       <span
                         className={cn(
                           'block truncate text-[13px] leading-snug',
-                          isActive
-                            ? 'font-semibold text-[color:var(--t1)]'
-                            : 'font-medium text-[color:var(--t1)]/90',
+                          isActive ? 'font-medium text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
                         )}
                       >
                         {title}
                       </span>
                     </span>
-                    <span className="mt-0.5 block truncate pl-5 text-[11px] text-[color:var(--t2)]">
-                      {typeLabel}
-                    </span>
                   </button>
-
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       onDeleteRequest(step.id)
                     }}
-                    className={cn(
-                      'shrink-0 rounded p-1 text-[color:var(--t2)] opacity-0 transition-opacity hover:text-[color:var(--rt)] group-hover:opacity-100',
-                      isActive && 'opacity-100',
-                    )}
+                    className="mr-1 shrink-0 rounded p-1 text-[color:var(--t3)] opacity-0 transition-opacity hover:text-[color:var(--r)] group-hover:opacity-100 focus:opacity-100"
                     aria-label="Delete lesson"
                   >
                     <Trash2 className="size-3.5" />
@@ -116,7 +113,7 @@ export function ModuleEditorStepsSidebar({
         </ul>
       </nav>
 
-      <div className="shrink-0 border-t border-[color:var(--line)] p-3">
+      <div className="shrink-0 border-t border-[color:var(--line)] p-2.5">
         <AddStepMenu onAdd={onAdd} />
       </div>
     </aside>
@@ -127,18 +124,21 @@ function AddStepMenu({ onAdd }: { onAdd: (blockType: string) => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(editorOutlineBtnClass, 'h-8 w-full text-[12px]')}>
+        <button
+          type="button"
+          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
+        >
           <Plus className="size-3.5" />
           Add lesson
-          <ChevronDown className="size-3 opacity-50" />
+          <ChevronDown className="size-3 opacity-40" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        side="bottom"
+        side="top"
         align="start"
         sideOffset={4}
         collisionPadding={12}
-        className="z-[500] max-h-[min(360px,60vh)] w-[min(320px,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-1 shadow-lg sn-scrollbar-none"
+        className="z-[500] max-h-[min(360px,60vh)] w-[240px] overflow-y-auto rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] p-1 shadow-lg sn-v3-scrollbar"
       >
         {MODULE_EDITOR_ADD_STEP_TYPES.map(({ type, label }) => (
           <DropdownMenuItem

@@ -45,11 +45,10 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
       <div
         className={cn(
           'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden',
-          isModuleEditor
-            ? 'h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none'
-            : innerAppCanvas
-              ? 'min-h-0 flex-1 overflow-hidden'
-              : 'min-h-0 flex-1 overflow-y-auto',
+          // Stay within AppShell's flex column — do not re-apply 100dvh or the editor clips/can't scroll.
+          isModuleEditor || innerAppCanvas
+            ? 'min-h-0 flex-1 overflow-hidden'
+            : 'min-h-0 flex-1 overflow-y-auto',
         )}
       >
         {isModuleEditor ? (

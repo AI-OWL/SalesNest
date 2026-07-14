@@ -163,7 +163,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
             )}
           </Button>
         )}
-        <Button variant="ghost" size="icon-sm" asChild title="Preview as learner">
+        <Button variant="ghost" size="icon-sm" asChild title="Review as learner">
           <Link href={`/hatch/admin/preview/${module.id}`}>
             <Eye className="w-4 h-4" />
           </Link>

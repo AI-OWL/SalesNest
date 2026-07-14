@@ -10,6 +10,7 @@ import {
   FileText,
   Pencil,
   Play,
+  Rocket,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -23,6 +24,8 @@ import {
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
+import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal'
+import { useHatchCourseStore, type Course, type Module } from '@/store/hatchCourseStore'
 import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
@@ -38,7 +41,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
-import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
+import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 
 type HatchCourseDetailPayload = {
   id: string
@@ -77,6 +80,11 @@ const PAGE_SCROLL = cn(
   'sn-v3-scrollbar gap-0 px-0 pb-12 pt-0 sm:pt-0 sm:pb-14',
 )
 
+const BTN_SECONDARY =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]'
+const BTN_PRIMARY =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50'
+
 function CourseDetailShell({ children }: { children: ReactNode }) {
   return <div className={PAGE_SHELL}>{children}</div>
 }
@@ -96,19 +104,68 @@ function payloadFromCache(courseId: string): HatchCourseDetailPayload | null {
   return {
     id: cached.id,
     title: formatLibraryCourseTitle(cached.title),
-    status: 'draft',
+    status: cached.status || 'draft',
     modules: cached.modules ?? [],
+  }
+}
+
+function toPublishCourse(data: HatchCourseDetailPayload): Course {
+  const modules = (data.modules ?? []).map(
+    (m): Module => ({
+      id: m.id,
+      course_id: data.id,
+      title: m.title,
+      description: m.description ?? null,
+      order_index: m.order_index ?? 0,
+      is_required: true,
+      has_milestone_call: false,
+      has_assessment_quiz: false,
+      milestone_call_config: null,
+      assessment_quiz_config: null,
+      status: m.status || 'draft',
+      content_blocks: (m.content_blocks ?? []).map((b) => ({
+        id: b.id,
+        module_id: m.id,
+        block_type: b.block_type as Module['content_blocks'][number]['block_type'],
+        order_index: b.order_index ?? 0,
+        content: (b.content && typeof b.content === 'object'
+          ? (b.content as Record<string, unknown>)
+          : {}) as Record<string, any>,
+        created_at: '',
+        updated_at: '',
+      })),
+      created_at: '',
+      updated_at: '',
+    }),
+  )
+  return {
+    id: data.id,
+    organization_id: '',
+    title: data.title,
+    description: data.description ?? null,
+    status: data.status,
+    version: 1,
+    created_by: '',
+    published_at: null,
+    modules,
+    created_at: '',
+    updated_at: data.updated_at ?? '',
+    library_audience: data.library_audience,
   }
 }
 
 /** Admin/owner library course detail — About above curriculum on one scrollable page. */
 export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string }) {
   const { toast, show: showToast } = useToast()
+  const publishCourse = useHatchCourseStore((s) => s.publishCourse)
+  const updateModule = useHatchCourseStore((s) => s.updateModule)
+  const publishing = useHatchCourseStore((s) => s.publishing)
   const initialCached = payloadFromCache(courseId)
   const [data, setData] = useState<HatchCourseDetailPayload | null>(initialCached)
   const [loading, setLoading] = useState(!initialCached)
   const [err, setErr] = useState<string | null>(null)
   const [enrollOpen, setEnrollOpen] = useState(false)
+  const [goLiveOpen, setGoLiveOpen] = useState(false)
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent === true
@@ -127,6 +184,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
       setCachedLibraryCourse(courseId, {
         id: res.data.id,
         title: formatLibraryCourseTitle(res.data.title),
+        status: res.data.status,
         modules: res.data.modules ?? [],
       })
     } finally {
@@ -190,8 +248,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const totalLessons = useMemo(() => countLessons(sortedMods), [sortedMods])
   const duration = useMemo(() => resolveCourseDuration(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
-  const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
-  const learnerPreviewHref = useMemo(() => {
+  const learnerReviewHref = useMemo(() => {
     const firstWithLessons = sortedMods.find((m) => (m.content_blocks?.length ?? 0) > 0)
     if (!firstWithLessons) return null
     const firstBlock = [...(firstWithLessons.content_blocks ?? [])].sort(
@@ -204,6 +261,37 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
       returnTo: libraryCourseDetailHref(courseId),
     })
   }, [sortedMods, courseId])
+
+  // Overleaf-style module editor (side-by-side edit + preview), not the structure/AI edit page.
+  const editHref = useMemo(() => {
+    const first = sortedMods[0]
+    if (first) return libraryModuleEditorHref(first.id, courseId)
+    return null
+  }, [sortedMods, courseId])
+
+  const handleGoLive = useCallback(async () => {
+    if (!data) return
+    const draftWithContent = sortedMods.filter(
+      (m) =>
+        (m.status || '').toLowerCase() === 'draft' && (m.content_blocks?.length ?? 0) > 0,
+    )
+    for (const mod of draftWithContent) {
+      const ok = await updateModule(courseId, mod.id, { status: 'ready' })
+      if (!ok) {
+        showToast(`Could not prepare module “${mod.title}” for publish.`, 'error')
+        return
+      }
+    }
+    const ok = await publishCourse(courseId)
+    if (!ok) {
+      const storeError = useHatchCourseStore.getState().error
+      showToast(storeError || 'Could not publish. Try again.', 'error')
+      return
+    }
+    setGoLiveOpen(false)
+    showToast('Course published. You can assign it to reps.', 'success')
+    await load({ silent: true })
+  }, [data, sortedMods, courseId, updateModule, publishCourse, showToast, load])
 
   if (loading) {
     return (
@@ -239,9 +327,14 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const aud = audienceLabel(data.library_audience)
   const isNewHire = data.library_audience === 'new_hire'
   const pill = statusPill(data.status)
+  const statusKey = data.status.toLowerCase()
+  const isDraft = statusKey === 'draft'
+  const isLive = statusKey === 'published'
+  const isArchived = statusKey === 'archived'
   const staleCount =
     data.stale_module_count ?? sortedMods.filter((m) => m.status === 'draft' && m.dna_stale).length
   const emptyLessonModules = sortedMods.filter((m) => (m.content_blocks?.length ?? 0) === 0).length
+  const publishCoursePayload = toPublishCourse(data)
 
   return (
     <CourseDetailShell>
@@ -283,33 +376,48 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2 pt-1">
-                {learnerPreviewHref ? (
-                  <Link
-                    href={learnerPreviewHref}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
-                  >
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pt-1">
+                {learnerReviewHref ? (
+                  <Link href={learnerReviewHref} className={BTN_SECONDARY}>
                     <Play className="size-3.5" aria-hidden="true" />
-                    Preview as learner
+                    Review as learner
                   </Link>
                 ) : null}
-                <Link
-                  href={hatchEdit}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
-                >
-                  <Pencil className="size-3.5" aria-hidden="true" />
-                  Edit
-                </Link>
-                <button
-                  type="button"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
-                  onClick={() => setEnrollOpen(true)}
-                >
-                  <UserPlus className="size-4" aria-hidden="true" />
-                  Assign
-                </button>
+                {!isArchived && editHref ? (
+                  <Link href={editHref} className={BTN_SECONDARY}>
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                    Edit
+                  </Link>
+                ) : null}
+                {isDraft ? (
+                  <button
+                    type="button"
+                    className={BTN_PRIMARY}
+                    onClick={() => setGoLiveOpen(true)}
+                  >
+                    <Rocket className="size-3.5" aria-hidden="true" />
+                    Publish
+                  </button>
+                ) : null}
+                {isLive ? (
+                  <button
+                    type="button"
+                    className={BTN_PRIMARY}
+                    onClick={() => setEnrollOpen(true)}
+                  >
+                    <UserPlus className="size-4" aria-hidden="true" />
+                    Assign
+                  </button>
+                ) : null}
               </div>
             </div>
+
+            {isDraft ? (
+              <p className="mb-4 max-w-2xl text-[12px] leading-relaxed text-[color:var(--t3)]">
+                This course is a draft. Edit content, review it as a learner, then publish when you are
+                ready to assign reps.
+              </p>
+            ) : null}
 
             {(emptyLessonModules > 0 || staleCount > 0) && (
               <div className="mb-5 flex flex-wrap gap-2">
@@ -349,7 +457,6 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
           />
           <LibraryCourseCurriculum
             courseId={courseId}
-            hatchEditHref={hatchEdit}
             modules={sortedMods}
             onChanged={() => void load()}
           />
@@ -366,6 +473,13 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
             }}
           />
         )}
+        <CoursePublishModal
+          course={publishCoursePayload}
+          isOpen={goLiveOpen}
+          onClose={() => setGoLiveOpen(false)}
+          onPublish={() => void handleGoLive()}
+          publishing={publishing}
+        />
         <Toast toast={toast} />
       </div>
     </CourseDetailShell>

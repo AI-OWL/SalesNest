@@ -22,9 +22,9 @@ export function BlockPreview({
   return (
     <div
       className={cn(
-        isIntro && 'min-h-0 overflow-y-auto overscroll-contain',
-        isRead && 'max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]',
-        !isIntro && !isRead && 'overflow-visible rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]',
+        'min-h-0 overscroll-contain',
+        (isIntro || isRead) && 'overflow-y-auto',
+        !isIntro && !isRead && 'overflow-visible',
       )}
     >
       <ScreenContent

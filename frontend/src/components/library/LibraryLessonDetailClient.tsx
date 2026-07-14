@@ -5,16 +5,16 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
-  ChevronRight,
-  ExternalLink,
+  Pencil,
   Play,
+  Sparkles,
+  Type,
+  X,
 } from 'lucide-react'
 import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
-  generateHatchBlockContent,
   generateHatchModuleContent,
-  saveLessonAdminContext,
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
@@ -22,29 +22,25 @@ import {
   LibraryLessonBlockPreview,
   previewContentTitle,
 } from '@/components/library/LibraryLessonBlockPreview'
-import { LibraryLessonHatchPanel } from '@/components/library/LibraryLessonHatchPanel'
 import { LibraryLessonHatchSelection } from '@/components/library/LibraryLessonHatchSelection'
 import {
   extractLessonSections,
   lessonDisplayTitle,
-  lessonHatchNotes,
   lessonListPrimary,
 } from '@/lib/library/libraryCurriculumContent'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
-import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
-import {
-  LIBRARY_COURSE_EDITOR_LABEL,
-  LIBRARY_LESSON_EDITOR_OPEN_TITLE,
-  libraryLessonEditorOpenAriaLabel,
-} from '@/lib/library/libraryCourseDisplay'
+import { ContentBlockEditor } from '@/features/hatch-course/components/ContentBlockEditor'
+import { EditorStyleNotepad } from '@/features/hatch-course/components/EditorStyleNotepad'
+import { LiveLessonPreview } from '@/features/hatch-course/components/LiveLessonPreview'
+import { ModuleAiChat } from '@/features/hatch-course/components/ModuleAiChat'
+import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore'
 import {
   getCachedLibraryCourse,
   setCachedLibraryCourse,
   type CachedLibraryCoursePayload,
 } from '@/lib/library/courseLessonNavCache'
-import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
+import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 
@@ -84,13 +80,16 @@ export function LibraryLessonDetailClient({
   const [data, setData] = useState<CachedLibraryCoursePayload | null>(initialCached)
   const [loading, setLoading] = useState(!initialCached)
   const [err, setErr] = useState<string | null>(null)
-  const [notes, setNotes] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [regenerating, setRegenerating] = useState(false)
   const [autoGenerating, setAutoGenerating] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const [hatchOpen, setHatchOpen] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [styleOpen, setStyleOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
+  const [draftContent, setDraftContent] = useState<Record<string, unknown> | null>(null)
   const lessonContentRef = useRef<HTMLElement>(null)
+  const fetchCourse = useHatchCourseStore((s) => s.fetchCourse)
+  const fetchModule = useHatchCourseStore((s) => s.fetchModule)
+  const currentModule = useHatchCourseStore((s) => s.currentModule)
 
   const lessonInPayload = useCallback(
     (payload: CachedLibraryCoursePayload | null, mid: string, lid: string) => {
@@ -182,11 +181,6 @@ export function LibraryLessonDetailClient({
     if (nextBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, nextBlock.id))
   }, [router, courseId, moduleId, prevBlock, nextBlock])
 
-  useEffect(() => {
-    if (!lesson) return
-    setNotes(lessonHatchNotes(lesson.content))
-  }, [lesson])
-
   const showToast = (msg: string) => {
     setToast(msg)
     setTimeout(() => setToast(null), 4000)
@@ -218,48 +212,75 @@ export function LibraryLessonDetailClient({
   }, [mod, moduleNeedsContent, courseId, moduleId, load])
 
   useEffect(() => {
+    if (isEditing) return
     lessonContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [lessonId, isEditing])
+
+  useEffect(() => {
+    setIsEditing(false)
+    setStyleOpen(false)
+    setAiOpen(false)
+    setDraftContent(null)
   }, [lessonId])
 
-  const handleSaveNotes = async () => {
-    if (!lesson) return
-    setSaving(true)
-    const { error } = await saveLessonAdminContext(moduleId, lesson.id, lesson.content, notes)
-    setSaving(false)
-    if (error) {
-      showToast(error)
-      return
-    }
-    showToast('Notes saved')
-    await load({ silent: true })
-  }
+  const startEditing = useCallback(async () => {
+    setIsEditing(true)
+    setStyleOpen(false)
+    setAiOpen(false)
+    setDraftContent(null)
+    await fetchCourse(courseId)
+    await fetchModule(moduleId, { force: true })
+  }, [courseId, moduleId, fetchCourse, fetchModule])
 
-  const handleRegenerate = async () => {
-    if (!lesson) return
-    setRegenerating(true)
-    showToast('Regenerating from Company DNA…')
-    if (notes.trim() && notes !== lessonHatchNotes(lesson.content)) {
-      await saveLessonAdminContext(moduleId, lesson.id, lesson.content, notes)
-    }
-    const { error } = await generateHatchBlockContent(courseId, moduleId, lesson.id)
-    setRegenerating(false)
-    if (error) {
-      showToast(error)
-      return
-    }
-    showToast('Lesson updated')
+  const stopEditing = useCallback(async () => {
+    setIsEditing(false)
+    setStyleOpen(false)
+    setAiOpen(false)
+    setDraftContent(null)
     await load({ silent: true })
-  }
+  }, [load])
 
-  const shell = cn('mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10')
+  useEffect(() => {
+    if (!isEditing) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        void stopEditing()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isEditing, stopEditing])
+
+  const editorBlock = useMemo((): ContentBlock | null => {
+    if (!lesson) return null
+    const fromStore = currentModule?.content_blocks?.find((b) => b.id === lessonId)
+    if (fromStore) return fromStore
+    return {
+      id: lesson.id,
+      module_id: moduleId,
+      block_type: lesson.block_type as ContentBlock['block_type'],
+      order_index: lesson.order_index,
+      content: (lesson.content ?? {}) as Record<string, unknown>,
+      created_at: '',
+      updated_at: '',
+    }
+  }, [lesson, currentModule?.content_blocks, lessonId, moduleId])
+
+  const handleDraftChange = useCallback((content: Record<string, unknown>) => {
+    setDraftContent(content)
+  }, [])
+
+  const handleSaved = useCallback((ok: boolean) => {
+    setToast(ok ? 'Lesson saved successfully.' : 'Could not save. Try again.')
+    window.setTimeout(() => setToast(null), 4000)
+  }, [])
+
   const courseHref = `/library/courses/${encodeURIComponent(courseId)}`
 
   if (loading || autoGenerating) {
     return (
-      <div
-        className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]')}
-        aria-busy="true"
-      >
+      <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]" aria-busy="true">
         <RouteMorphLoading
           label={autoGenerating ? 'Generating lesson from Company DNA' : 'Loading lesson'}
           variant="embedded"
@@ -270,7 +291,7 @@ export function LibraryLessonDetailClient({
 
   if (err || !data || !mod || !lesson || lessonIndex < 0) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'flex flex-col items-center justify-center px-7 py-16')}>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-7 py-16">
         <p className="text-[15px] font-medium text-[color:var(--t1)]">
           {err ?? 'Lesson not found'}
         </p>
@@ -291,35 +312,153 @@ export function LibraryLessonDetailClient({
   const prev = prevBlock
   const next = nextBlock
 
-  return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'sn-v3-scrollbar flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]')}>
-      <div className={cn(shell, 'py-6 pb-12')}>
-        <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-[color:var(--t2)]">
-          <Link href="/library?tab=courses" className="hover:text-[color:var(--t2)]">
-            Library
-          </Link>
-          <ChevronRight className="size-3" aria-hidden="true" />
-          <Link href={courseHref} className="hover:text-[color:var(--t2)]">
-            {data.title}
-          </Link>
-          <ChevronRight className="size-3" aria-hidden="true" />
-          <span className="text-[color:var(--t2)]">{mod.title}</span>
-        </nav>
+  /* ── Edit mode: simple full-height editor ── */
+  if (isEditing && editorBlock && canManage) {
+    return (
+      <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[color:var(--line)] bg-[color:var(--s1)] px-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium text-[color:var(--t3)]">Editing lesson</p>
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+              {title}
+            </p>
+          </div>
 
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAiOpen((o) => !o)}
+              aria-pressed={aiOpen}
+              className={cn(
+                'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                aiOpen
+                  ? 'bg-[color:var(--s3)] text-[color:var(--t1)]'
+                  : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+              )}
+            >
+              <Sparkles className="size-3.5" aria-hidden />
+              Ask Hatch
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void stopEditing()}
+              className="inline-flex size-9 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              aria-label="Close editor"
+              title="Close editor"
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+        </header>
+
+        {toast ? (
+          <p
+            className={cn(
+              'shrink-0 px-4 py-2.5 text-[13px] font-medium',
+              toast.toLowerCase().includes('could not') || toast.toLowerCase().includes('try again')
+                ? 'bg-[color:var(--rt)] text-[color:var(--r)]'
+                : 'bg-[color:var(--gt)] text-[color:var(--g)]',
+            )}
+            role="status"
+          >
+            {toast}
+          </p>
+        ) : null}
+
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <section
+            className="flex h-full min-h-0 min-w-0 flex-1 flex-col border-r border-[color:var(--line)] bg-[color:var(--s1)]"
+            aria-label="Lesson editor"
+          >
+            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--line)] px-5">
+              <p className="text-[13px] font-medium text-[color:var(--t2)]">Edit</p>
+              <button
+                type="button"
+                onClick={() => setStyleOpen((o) => !o)}
+                aria-pressed={styleOpen}
+                title="Format text"
+                className={cn(
+                  'inline-flex size-8 items-center justify-center rounded-md transition-colors',
+                  styleOpen
+                    ? 'bg-[color:var(--s3)] text-[color:var(--t1)]'
+                    : 'text-[color:var(--t3)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+                )}
+              >
+                <Type className="size-3.5" aria-hidden />
+              </button>
+            </div>
+            <EditorStyleNotepad open={styleOpen} onClose={() => setStyleOpen(false)} />
+            <div className="sn-v3-scrollbar h-0 min-h-0 flex-1 overflow-y-auto touch-pan-y px-6 py-6 sm:px-10">
+              <div className="mx-auto max-w-[520px] pb-16">
+                <ContentBlockEditor
+                  key={`${editorBlock.id}:${editorBlock.updated_at}`}
+                  block={editorBlock}
+                  moduleId={moduleId}
+                  courseId={courseId}
+                  onDraftChange={handleDraftChange}
+                  onEditorFocus={() => setStyleOpen(true)}
+                  onSaved={handleSaved}
+                />
+              </div>
+            </div>
+          </section>
+
+          <LiveLessonPreview
+            block={editorBlock}
+            draftContent={draftContent}
+            moduleId={moduleId}
+            className="flex-1"
+          />
+
+          {aiOpen ? (
+            <aside
+              className="flex h-full min-h-0 w-[280px] shrink-0 flex-col border-l border-[color:var(--line)] bg-[color:var(--s1)]"
+              aria-label="Hatch assistant"
+            >
+              <div className="flex h-11 shrink-0 items-center justify-between border-b border-[color:var(--line)] px-4">
+                <p className="text-[13px] font-medium text-[color:var(--t2)]">Ask Hatch</p>
+                <button
+                  type="button"
+                  onClick={() => setAiOpen(false)}
+                  className="inline-flex size-8 items-center justify-center rounded-md text-[color:var(--t3)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                  aria-label="Close assistant"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <ModuleAiChat
+                  courseId={courseId}
+                  moduleTitle={mod.title}
+                  embeddedInSidePanel
+                />
+              </div>
+            </aside>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
+
+  /* ── View mode: review lesson; Edit opens the editor ── */
+  return (
+    <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto bg-[color:var(--bg)]">
+      <div className={cn('mx-auto w-full px-7 pb-14 pt-7', WORKSPACE_CONTENT_MAX)}>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <Link
               href={courseHref}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Back to curriculum
             </Link>
-            <h1 className="mt-3 text-[22px] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
+            <h1 className="mt-4 text-[26px] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
               {title}
             </h1>
             {subtitle ? (
-              <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-[color:var(--t2)]">
                 {subtitle}
               </p>
             ) : null}
@@ -338,7 +477,7 @@ export function LibraryLessonDetailClient({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2 pt-1">
             <Link
               href={
                 canManage
@@ -349,21 +488,20 @@ export function LibraryLessonDetailClient({
                     })
                   : `/hatch/learn/modules/${encodeURIComponent(moduleId)}?blockId=${encodeURIComponent(lesson.id)}`
               }
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
             >
               <Play className="size-3.5" aria-hidden="true" />
-              {canManage ? 'Preview as learner' : 'Start lesson'}
+              {canManage ? 'Review as learner' : 'Start lesson'}
             </Link>
             {canManage ? (
-              <Link
-                href={libraryModuleEditorHref(moduleId, courseId, lesson.id)}
-                title={LIBRARY_LESSON_EDITOR_OPEN_TITLE}
-                aria-label={libraryLessonEditorOpenAriaLabel()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+              <button
+                type="button"
+                onClick={() => void startEditing()}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white hover:opacity-90"
               >
-                {LIBRARY_COURSE_EDITOR_LABEL}
-                <ExternalLink className="size-3.5 opacity-60" aria-hidden="true" />
-              </Link>
+                <Pencil className="size-3.5" aria-hidden="true" />
+                Edit
+              </button>
             ) : null}
           </div>
         </div>
@@ -376,7 +514,7 @@ export function LibraryLessonDetailClient({
 
         <section
           ref={lessonContentRef}
-          className="relative mt-6 w-full rounded-2xl bg-[color:var(--s2)] p-5 sm:p-6 lg:p-8"
+          className="relative mt-8 w-full rounded-xl bg-[color:var(--s1)] p-6 ring-1 ring-[color:var(--line)] sm:p-8 lg:p-10"
         >
           {lesson.block_type.toLowerCase() !== 'intro' ? (
             <p className="mb-4 text-[13px] font-medium text-[color:var(--t2)]">
@@ -385,12 +523,9 @@ export function LibraryLessonDetailClient({
           ) : null}
 
           {canManage ? (
-            <p className="mb-5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Select text, then{' '}
-              <span className="font-semibold text-[color:var(--t1)]">Ask Hatch</span>,{' '}
-              <span className="font-semibold text-[color:var(--t1)]">Improve</span>, or{' '}
-              <span className="font-semibold text-[color:var(--t1)]">Edit</span>. Double-click a
-              selection to open Ask Hatch.
+            <p className="mb-6 text-[13px] leading-relaxed text-[color:var(--t3)]">
+              Review this lesson, then click <span className="font-medium text-[color:var(--t1)]">Edit</span> to
+              change it.
             </p>
           ) : null}
 
@@ -411,25 +546,10 @@ export function LibraryLessonDetailClient({
           {lessonBodyEmpty && canManage ? (
             <div className="mt-5 rounded-lg bg-[color:var(--at)]/20 px-4 py-3">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                This lesson has no generated body yet. Wait for Sales Ramp content generation on the course
-                page, or open <strong className="font-medium text-[color:var(--t1)]">{LIBRARY_COURSE_EDITOR_LABEL}</strong>{' '}
-                to regenerate.
+                This lesson has no generated body yet. Click{' '}
+                <strong className="font-medium text-[color:var(--t1)]">Edit</strong> to write it here.
               </p>
             </div>
-          ) : null}
-
-          {canManage ? (
-            <LibraryLessonHatchPanel
-              open={hatchOpen}
-              onOpenChange={setHatchOpen}
-              notes={notes}
-              onNotesChange={setNotes}
-              onSave={() => void handleSaveNotes()}
-              onRegenerate={() => void handleRegenerate()}
-              saving={saving}
-              regenerating={regenerating}
-              hasStoredNotes={Boolean(lessonHatchNotes(lesson.content))}
-            />
           ) : null}
         </section>
 
@@ -439,7 +559,7 @@ export function LibraryLessonDetailClient({
               <button
                 type="button"
                 onClick={() => goToLesson(prev.id)}
-                className="rounded-lg bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 ← Previous lesson
               </button>
@@ -450,7 +570,7 @@ export function LibraryLessonDetailClient({
               <button
                 type="button"
                 onClick={() => goToLesson(next.id)}
-                className="rounded-lg bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 Next lesson →
               </button>

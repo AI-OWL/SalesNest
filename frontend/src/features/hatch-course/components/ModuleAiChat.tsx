@@ -233,24 +233,21 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
       {/* Messages — flex-1 + min-h-0 keeps the composer pinned to the bottom */}
       <div
         ref={scrollRef}
-        className="sn-scrollbar-none min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
+        className="sn-v3-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
       >
         {messages.length === 0 && (
-          <div className="py-2">
-            <p className="mb-1 text-sm font-semibold text-[color:var(--t1)]">Ask for a change</p>
-            <p className="mb-3 text-xs leading-relaxed text-[color:var(--t2)]">
-              Type below or tap a suggestion. Edits apply to this module when you send.
+          <div className="py-3">
+            <p className="mb-1 text-[13px] font-medium text-[color:var(--t1)]">Ask for a change</p>
+            <p className="mb-4 text-[12px] leading-relaxed text-[color:var(--t3)]">
+              Type below, or try a suggestion.
             </p>
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
-              Suggestions
-            </p>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               {EXAMPLE_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => handleExampleClick(prompt)}
-                  className="w-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/35 px-3 py-2.5 text-left text-xs text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]/80"
+                  className="w-full rounded-md px-2.5 py-2 text-left text-[12px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
                 >
                   {prompt}
                 </button>

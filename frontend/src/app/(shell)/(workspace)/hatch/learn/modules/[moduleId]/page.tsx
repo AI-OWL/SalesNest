@@ -187,17 +187,36 @@ function ModuleLearningInner() {
   }
 
   return (
-    <ModuleRoom
-      courseId={course.id}
-      module={currentModule}
-      onBack={handleBack}
-      onCompleteModule={handleCompleteModule}
-      onRefreshModule={
-        preview.isLibraryPreview ? loadLibraryPreview : () => fetchModule(moduleId)
-      }
-      initialBlockId={initialBlockId}
-      backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
-    />
+    <div className="flex min-h-0 flex-1 flex-col">
+      {preview.isLibraryPreview ? (
+        <div className="sticky top-0 z-20 border-b border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-2.5">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] font-medium text-[color:var(--blue)]">
+              Reviewing as learner — progress is not saved
+            </p>
+            {previewBackHref ? (
+              <Link
+                href={previewBackHref}
+                className="text-[13px] font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
+              >
+                Back to course
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      <ModuleRoom
+        courseId={course.id}
+        module={currentModule}
+        onBack={handleBack}
+        onCompleteModule={handleCompleteModule}
+        onRefreshModule={
+          preview.isLibraryPreview ? loadLibraryPreview : () => fetchModule(moduleId)
+        }
+        initialBlockId={initialBlockId}
+        backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
+      />
+    </div>
   );
 }
 

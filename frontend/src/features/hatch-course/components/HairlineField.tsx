@@ -2,7 +2,13 @@
 
 import { cn } from '@/lib/utils'
 import { EditorExpandableTextarea } from './EditorExpandableTextarea'
-import { editorFieldLabel, hairlineInputClass, hairlineTextareaClass } from './adminEditorStyles'
+import {
+  docBodyTextareaClass,
+  docTitleInputClass,
+  editorFieldLabel,
+  hairlineInputClass,
+  hairlineTextareaClass,
+} from './adminEditorStyles'
 
 type HairlineFieldProps = {
   label: string
@@ -12,6 +18,8 @@ type HairlineFieldProps = {
   multiline?: boolean
   rows?: number
   className?: string
+  /** Document-style: title = large heading, body = prose, hide form label. */
+  variant?: 'field' | 'docTitle' | 'docBody'
 }
 
 export function HairlineField({
@@ -22,9 +30,50 @@ export function HairlineField({
   multiline = false,
   rows = 3,
   className,
+  variant = 'field',
 }: HairlineFieldProps) {
+  if (variant === 'docTitle') {
+    return (
+      <div className={cn(className)}>
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder || label}
+          rows={1}
+          aria-label={label}
+          className={cn(docTitleInputClass, 'sn-scrollbar-none')}
+          onInput={(e) => {
+            const el = e.currentTarget
+            el.style.height = 'auto'
+            el.style.height = `${el.scrollHeight}px`
+          }}
+          ref={(el) => {
+            if (!el) return
+            el.style.height = 'auto'
+            el.style.height = `${el.scrollHeight}px`
+          }}
+        />
+      </div>
+    )
+  }
+
+  if (variant === 'docBody') {
+    return (
+      <div className={cn(className)}>
+        <textarea
+          className={cn(docBodyTextareaClass, 'sn-scrollbar-none')}
+          rows={rows}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder || label}
+          aria-label={label}
+        />
+      </div>
+    )
+  }
+
   return (
-    <div className={cn('space-y-2', className)}>
+    <div className={cn('space-y-1.5', className)}>
       <label className={editorFieldLabel}>{label}</label>
       {multiline ? (
         <EditorExpandableTextarea

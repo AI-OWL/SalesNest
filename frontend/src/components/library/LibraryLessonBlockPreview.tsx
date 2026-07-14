@@ -72,7 +72,7 @@ export function LibraryLessonBlockPreview({ lesson, lessonIndex, moduleId }: Lib
     <div className="library-lesson-preview w-full text-foreground [&_.max-w-6xl]:max-w-none">
       {isVoiceAssessmentStep ? (
         <p className="mb-3 rounded-lg bg-[color:var(--s3)]/60 px-3 py-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
-          Use <span className="font-semibold text-[color:var(--t1)]">Preview as learner</span> or{' '}
+          Use <span className="font-semibold text-[color:var(--t1)]">Review as learner</span> or{' '}
           <span className="font-semibold text-[color:var(--t1)]">Start lesson</span> above to launch the live voice
           certification.
         </p>

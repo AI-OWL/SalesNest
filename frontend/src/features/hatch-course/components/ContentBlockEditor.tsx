@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -152,12 +152,21 @@ interface ContentBlockEditorProps {
   block: ContentBlock;
   moduleId: string;
   courseId: string;
+  /** Live draft for Overleaf-style preview pane. */
+  onDraftChange?: (content: Record<string, unknown>) => void;
+  /** Fires when the user focuses an editable field (opens style notepad). */
+  onEditorFocus?: () => void;
+  /** Called after a save attempt finishes. */
+  onSaved?: (ok: boolean) => void;
 }
 
 export function ContentBlockEditor({
   block,
   moduleId,
-  courseId,
+  courseId: _courseId,
+  onDraftChange,
+  onEditorFocus,
+  onSaved,
 }: ContentBlockEditorProps) {
   const { updateContentBlock, saving } = useHatchCourseStore();
   const [saved, setSaved] = useState(false);
@@ -431,8 +440,8 @@ export function ContentBlockEditor({
     [blockType]
   );
 
-  const handleSaveForm = async () => {
-    let content: Record<string, unknown> = blockContent as Record<string, unknown>;
+  const buildDraftContent = useCallback((): Record<string, unknown> => {
+    let content: Record<string, unknown> = { ...(blockContent as Record<string, unknown>) };
 
     if (blockType === 'intro') {
       content = {
@@ -592,84 +601,147 @@ export function ContentBlockEditor({
       };
     }
 
-    await updateContentBlock(moduleId, block.id, { content });
-    setSaved(true);
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-    savedTimerRef.current = setTimeout(() => setSaved(false), 2200);
+    return content;
+  }, [
+    autopsyKillerIndex,
+    autopsyTranscriptText,
+    autopsyVerdict,
+    blockContent,
+    blockType,
+    callKillSuccessMessage,
+    decoderMapping,
+    decoderMeaningsText,
+    decoderSignalsText,
+    exampleCards,
+    icpFields,
+    icpPromptText,
+    introBody,
+    introBullets,
+    introTitle,
+    liHeadline,
+    liName,
+    liSections,
+    persAdaptPrompt,
+    persAdaptTypesText,
+    pitches,
+    qfInitialScore,
+    qfInstruction,
+    qfProspects,
+    quizCorrectIndex,
+    quizFeedbackRight,
+    quizFeedbackWrong,
+    quizOptions,
+    quizQuestion,
+    readBody,
+    readEyebrow,
+    readMoments,
+    readTitle,
+    soWhatFeaturePrompt,
+    soWhatPrompts,
+    usesCardsEditor,
+    usesMomentsEditor,
+  ]);
+
+  useEffect(() => {
+    onDraftChange?.(buildDraftContent());
+  }, [buildDraftContent, onDraftChange]);
+
+  const handleSaveForm = async () => {
+    const content = buildDraftContent();
+    const ok = await updateContentBlock(moduleId, block.id, { content });
+    if (ok) {
+      setSaved(true);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSaved(false), 2800);
+    }
+    onSaved?.(ok);
   };
 
   const handleSaveJson = async (next: Record<string, unknown>) => {
-    await updateContentBlock(moduleId, block.id, { content: next });
-    setSaved(true);
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-    savedTimerRef.current = setTimeout(() => setSaved(false), 2200);
+    const ok = await updateContentBlock(moduleId, block.id, { content: next });
+    if (ok) {
+      setSaved(true);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSaved(false), 2800);
+    }
+    onSaved?.(ok);
   };
 
 
   return (
-    <div>
+    <div
+      onFocusCapture={() => onEditorFocus?.()}
+      className="min-h-0"
+    >
       {isLearnerPreviewOnlyBlock(blockType) ? (
         <AdminLearnerStepPreview block={block} moduleId={moduleId} />
       ) : hasFormSupport ? (
         <div>
             {blockType === 'intro' && (
-              <div className="space-y-8">
-                <HairlineField
-                  label="Title"
-                  value={introTitle}
-                  onChange={setIntroTitle}
-                  placeholder="Module intro title"
-                />
+              <div className="flex min-h-0 flex-col gap-5">
+                <div className="shrink-0 space-y-3 border-b border-[color:var(--line)] pb-4">
+                  <HairlineField
+                    label="Title"
+                    variant="docTitle"
+                    value={introTitle}
+                    onChange={setIntroTitle}
+                    placeholder="Untitled intro"
+                  />
+                </div>
                 <HairlineField
                   label="Body"
+                  variant="docBody"
                   value={introBody}
                   onChange={setIntroBody}
-                  placeholder="Welcome copy (2–3 sentences)"
+                  placeholder="Start writing the welcome copy…"
                   multiline
-                  rows={3}
+                  rows={5}
                 />
                 <BulletListEditor
                   label="What you'll do"
                   items={introBullets.length > 0 ? introBullets : ['']}
                   onChange={setIntroBullets}
-                  placeholder="Bullet text"
+                  placeholder="Add a bullet"
                 />
                 <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
             {isReadLikeBlockType(blockType) && (
-              <div className="space-y-6">
-                <HairlineField
-                  label="Title"
-                  value={readTitle}
-                  onChange={setReadTitle}
-                  placeholder="Lesson title"
-                />
+              <div className="flex min-h-0 flex-col gap-5">
+                <div className="shrink-0 space-y-3 border-b border-[color:var(--line)] pb-4">
+                  <HairlineField
+                    label="Title"
+                    variant="docTitle"
+                    value={readTitle}
+                    onChange={setReadTitle}
+                    placeholder="Untitled lesson"
+                  />
+                  {(usesMomentsEditor || readMoments.length > 0) &&
+                  (readEyebrow.trim() || usesMomentsEditor) ? (
+                    <HairlineField
+                      label="Section label"
+                      value={readEyebrow}
+                      onChange={setReadEyebrow}
+                      placeholder="Optional section label (e.g. Company DNA)"
+                    />
+                  ) : null}
+                </div>
 
                 {(usesMomentsEditor || readMoments.length > 0) ? (
-                  <>
-                    {readEyebrow.trim() || usesMomentsEditor ? (
-                      <HairlineField
-                        label="Section label"
-                        value={readEyebrow}
-                        onChange={setReadEyebrow}
-                        placeholder="Optional, e.g. Company DNA"
-                      />
-                    ) : null}
-                    <ReadMomentsEditor moments={readMoments} onChange={setReadMoments} />
-                  </>
+                  <ReadMomentsEditor moments={readMoments} onChange={setReadMoments} />
                 ) : (usesCardsEditor || exampleCards.length > 0) ? (
                   <ExampleCardsEditor cards={exampleCards} onChange={setExampleCards} />
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <HairlineField
                       label="Body"
+                      variant="docBody"
                       value={readBody}
                       onChange={setReadBody}
-                      placeholder="Main reading content"
+                      placeholder="Start writing…"
                       multiline
-                      rows={8}
+                      rows={12}
                     />
                     <button
                       type="button"
@@ -680,7 +752,7 @@ export function ContentBlockEditor({
                         ])
                       }
                     >
-                      Split into content blocks
+                      Split into shorter sections
                     </button>
                   </div>
                 )}

@@ -11,7 +11,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api';
 import {
-  generatePlaygroundScenarios,
   getPlaygroundScenarios,
   startPlaygroundSession,
   type PlaygroundScenario,
@@ -220,14 +219,12 @@ export function RepHomeMyLearningSection({
     queryKey: ['rep-home-scenarios-empty', user?.id, hasAssignedTraining],
     enabled: Boolean(!hasAssignedTraining && user?.id),
     staleTime: 120_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
-      let data = await getPlaygroundScenarios(token);
-      if (data.scenarios.length === 0 && data.has_company_dna) {
-        data = await generatePlaygroundScenarios(token);
-      }
-      return data;
+      return getPlaygroundScenarios(token);
     },
   });
 

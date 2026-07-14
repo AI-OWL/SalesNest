@@ -154,9 +154,14 @@ jobs:
         id: meta-voice
         env:
           ECR_REGISTRY: ${{ steps.ecr.outputs.registry }}
-          ECR_REPO: ${{ vars.ECR_VOICE_AGENT_REPO_NAME }}
+          ECR_REPO: ${{ vars.ECR_VOICE_AGENT_REPO_NAME || 'salesnest-dev-voice-agent' }}
           IMAGE_TAG: ${{ steps.tag.outputs.tag }}
         run: |
+          ECR_REPO="${ECR_REPO:-salesnest-dev-voice-agent}"
+          if [ -z "$ECR_REPO" ]; then
+            echo "::error::ECR_VOICE_AGENT_REPO_NAME is empty. Set GitHub variable ECR_VOICE_AGENT_REPO_NAME=salesnest-dev-voice-agent"
+            exit 1
+          fi
           docker build --provenance=false --sbom=false \
             -f apps/voice-agent/Dockerfile -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest ./apps/voice-agent
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
@@ -304,7 +309,7 @@ jobs:
               "export VOICE_AGENT_INTERNAL_SECRET=${{ secrets.VOICE_AGENT_INTERNAL_SECRET }}",
               "export OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}",
               "export DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }}",
-              "export SALESNEST_API_URL=${{ vars.VOICE_AGENT_API_URL }}",
+              "export SALESNEST_API_URL=${{ vars.VOICE_AGENT_API_URL || 'http://10.0.13.84:8000' }}",
               "mkdir -p /opt/salesnest",
               "echo LIVEKIT_URL=$LIVEKIT_URL > /opt/salesnest/voice-agent.env",
               "echo LIVEKIT_API_KEY=$LIVEKIT_API_KEY >> /opt/salesnest/voice-agent.env",

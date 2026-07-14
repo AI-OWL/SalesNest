@@ -138,9 +138,15 @@ def _profile_must_change_password(db: Session, user_id: str) -> bool:
 
 
 def _set_must_change_password(db: Session, user_id: str, role: str, email_norm: str) -> None:
+    from app.features.auth.role_model import normalize_role
+
     uid = UUID(user_id)
     full_name = _display_name_from_email(email_norm)
-    invite_onboarding = {"must_change_password": True}
+    is_rep = normalize_role(role) == "salesrep"
+    invite_onboarding: dict = {"must_change_password": True}
+    if is_rep:
+        # Reps invited into an existing org never complete admin/team onboarding.
+        invite_onboarding["rep_workspace_integrations_completed"] = True
     existing = db.query(Profile).filter(Profile.id == uid).first()
     if not existing:
         db.add(
@@ -150,6 +156,7 @@ def _set_must_change_password(db: Session, user_id: str, role: str, email_norm: 
                 full_name=full_name,
                 role=role,
                 organization_id=None,
+                onboarding_completed=is_rep,
                 onboarding_data=invite_onboarding,
             )
         )
@@ -160,6 +167,9 @@ def _set_must_change_password(db: Session, user_id: str, role: str, email_norm: 
             existing.full_name = full_name
         od = dict(existing.onboarding_data) if isinstance(existing.onboarding_data, dict) else {}
         od["must_change_password"] = True
+        if is_rep:
+            existing.onboarding_completed = True
+            od["rep_workspace_integrations_completed"] = True
         existing.onboarding_data = od
     db.flush()
 

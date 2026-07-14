@@ -44,14 +44,40 @@ export interface PlaygroundStartResponse {
   persona_name: string;
 }
 
+const SCENARIOS_GET_TIMEOUT_MS = 30_000;
+const SCENARIOS_GENERATE_TIMEOUT_MS = 120_000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export async function getPlaygroundScenarios(
   token: string
 ): Promise<PlaygroundScenariosResponse> {
-  const response = await fetch(`${API_URL}/api/playground/scenarios`, {
-    headers: {
-      'Authorization': `Bearer ${token}`,
+  const response = await fetchWithTimeout(
+    `${API_URL}/api/playground/scenarios`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     },
-  });
+    SCENARIOS_GET_TIMEOUT_MS,
+  );
   if (!response.ok) {
     const errBody = await response.json().catch(() => ({}));
     throw new Error(formatFastApiDetail(errBody.detail, 'Failed to fetch playground scenarios'));
@@ -62,12 +88,16 @@ export async function getPlaygroundScenarios(
 export async function generatePlaygroundScenarios(
   token: string
 ): Promise<PlaygroundScenariosResponse> {
-  const response = await fetch(`${API_URL}/api/playground/scenarios/generate`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
+  const response = await fetchWithTimeout(
+    `${API_URL}/api/playground/scenarios/generate`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
     },
-  });
+    SCENARIOS_GENERATE_TIMEOUT_MS,
+  );
   if (!response.ok) {
     const errBody = await response.json().catch(() => ({}));
     throw new Error(formatFastApiDetail(errBody.detail, 'Failed to generate scenarios'));

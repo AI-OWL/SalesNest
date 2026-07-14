@@ -27,7 +27,7 @@ router = APIRouter()
 async def get_scenarios(
     auth: AuthContext = Depends(get_auth_context),
 ):
-    """Get scenario cards for the organization. Users without an org get an empty list (custom prompt still works)."""
+    """List scenario cards for the organization (catalog fallback; AI generation is POST /scenarios/generate)."""
     service = PlaygroundService()
     return await service.get_or_generate_scenarios(auth.org_id, auth.user_id)
 

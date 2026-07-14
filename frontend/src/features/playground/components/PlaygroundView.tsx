@@ -50,15 +50,6 @@ export function PlaygroundView() {
       const data = await getPlaygroundScenarios(token);
       setScenarios(data.scenarios);
       setHasCompanyDna(data.has_company_dna);
-
-      // Auto-generate if Company DNA exists but no scenarios yet
-      if (data.scenarios.length === 0 && data.has_company_dna) {
-        setGenerating(true);
-        const generated = await generatePlaygroundScenarios(token);
-        setScenarios(generated.scenarios);
-        setHasCompanyDna(generated.has_company_dna);
-        setGenerating(false);
-      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load scenarios');
       setGenerating(false);

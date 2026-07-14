@@ -103,18 +103,16 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [callToken, setCallToken] = useState<string | null>(null);
 
   const { data, isPending, isError, error, refetch } = useQuery({
-    queryKey: [...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id],
+    queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
-      let data = await getPlaygroundScenarios(token);
-      if (data.scenarios.length === 0 && data.has_company_dna) {
-        data = await generatePlaygroundScenarios(token);
-      }
-      return data;
+      return getPlaygroundScenarios(token);
     },
     enabled: Boolean(user?.id),
     staleTime: 30_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
@@ -133,7 +131,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       return generatePlaygroundScenarios(token);
     },
     onSuccess: (res) => {
-      queryClient.setQueryData([...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id], res);
+      queryClient.setQueryData([...PLAYGROUND_QUERY_KEY, user?.id], res);
     },
   });
 
@@ -283,7 +281,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const slowScenarioBannerText =
     regenerate.isPending && showRegeneratingBanner
       ? 'Regenerating your Hatch scenario set…'
-      : 'Generating scenarios for your industry…';
+      : 'Loading scenarios…';
 
   const focusPills = useMemo(
     () => [{ id: '', label: 'All topics' }, ...category.subcategories.map((s) => ({ id: s.id, label: s.label }))],
@@ -419,7 +417,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               <p className="text-[12px] text-[color:var(--t2)]">
                 {regenerate.isPending && showRegeneratingBanner
                   ? 'Hang tight — the list will refresh when the new set is ready.'
-                  : 'Hatch is building cards for your signup vertical. This can take up to a minute on first visit.'}
+                  : 'Fetching your practice catalog. This should only take a moment.'}
               </p>
             </div>
           </div>

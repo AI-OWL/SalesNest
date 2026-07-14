@@ -26,6 +26,7 @@ import { clearLibraryCourseJobForCourse } from '@/lib/library/libraryCourseGener
 import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
+import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
 import {
   LibraryCourseListToolbar,
   LibraryCourseSearchInput,
@@ -127,6 +128,7 @@ export function LibraryCoursesSection({
   const role = useAuthStore((s) => s.role)
   const isAdmin = role === 'admin'
   const queryClient = useQueryClient()
+  const { toast, show: showToast } = useToast()
 
   // Warm team roster cache so "Assign course" opens with reps already loaded.
   useQuery({
@@ -656,6 +658,7 @@ export function LibraryCoursesSection({
           courseTitle={enrollCourse.title}
           onClose={() => setEnrollCourse(null)}
           onEnrolled={() => {
+            showToast('Course assigned successfully.', 'success')
             window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
             void queryClient.invalidateQueries({ queryKey: teamMembersQueryKey })
           }}
@@ -710,6 +713,8 @@ export function LibraryCoursesSection({
           }}
         />
       ) : null}
+
+      <Toast toast={toast} />
     </div>
   )
 }

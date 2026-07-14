@@ -23,6 +23,7 @@ import {
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
+import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
@@ -102,6 +103,7 @@ function payloadFromCache(courseId: string): HatchCourseDetailPayload | null {
 
 /** Admin/owner library course detail — About above curriculum on one scrollable page. */
 export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string }) {
+  const { toast, show: showToast } = useToast()
   const initialCached = payloadFromCache(courseId)
   const [data, setData] = useState<HatchCourseDetailPayload | null>(initialCached)
   const [loading, setLoading] = useState(!initialCached)
@@ -358,9 +360,13 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
             courseId={courseId}
             courseTitle={data.title}
             onClose={() => setEnrollOpen(false)}
-            onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
+            onEnrolled={() => {
+              showToast('Course assigned successfully.', 'success')
+              window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
+            }}
           />
         )}
+        <Toast toast={toast} />
       </div>
     </CourseDetailShell>
   )

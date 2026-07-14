@@ -1,4 +1,4 @@
-/** Rep workspace tools onboarding — required after accepting a team invite. */
+/** Rep workspace tools onboarding — optional after accepting a team invite. */
 
 export const REP_WORKSPACE_INTEGRATIONS_PATH = '/onboarding/workspace-integrations'
 
@@ -7,7 +7,7 @@ export function isSalesRepRole(role: string | null | undefined): boolean {
   return r === 'salesrep' || r === 'rep'
 }
 
-/** Invited reps skip admin team DNA onboarding (`/onboarding/team`) but not workspace connect. */
+/** Invited reps skip admin/owner product onboarding (`/onboarding`, `/onboarding/team`). */
 export function shouldSkipAdminTeamOnboarding(
   profile: unknown,
   role?: string | null,
@@ -37,7 +37,7 @@ export function repWorkspaceIntegrationsCompleted(profile: unknown): boolean {
   return od.rep_workspace_integrations_completed === true
 }
 
-/** Sales reps must connect (or skip) workspace tools before the dashboard. */
+/** Optional workspace-tools step for sales reps (not enforced by ProtectedRoute). */
 export function repNeedsWorkspaceIntegrationsOnboarding(
   profile: unknown,
   role?: string | null,

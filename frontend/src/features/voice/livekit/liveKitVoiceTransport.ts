@@ -14,10 +14,13 @@ import type { LiveKitTokenPayload } from '@/features/voice/livekit/fetchLiveKitT
 
 const log = createLogger('voice.livekit');
 
+const AGENT_JOIN_TIMEOUT_MS = 20_000;
+
 export type LiveKitVoiceCallbacks = {
   onConnected?: (payload: LiveKitTokenPayload) => void;
   onDisconnected?: () => void;
   onError?: (message: string) => void;
+  onAgentJoined?: () => void;
   onAgentSpeaking?: (speaking: boolean) => void;
   onUserSpeaking?: (speaking: boolean) => void;
   onTranscript?: (role: 'user' | 'assistant', text: string) => void;
@@ -40,13 +43,42 @@ export async function connectLiveKitVoice(
     dynacast: true,
   });
   activeRoom = room;
+  let agentJoined = false;
+  let agentJoinTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const markAgentJoined = () => {
+    if (agentJoined) return;
+    agentJoined = true;
+    if (agentJoinTimer) {
+      clearTimeout(agentJoinTimer);
+      agentJoinTimer = null;
+    }
+    callbacks.onAgentJoined?.();
+  };
+
+  const hasRemoteParticipant = () =>
+    Array.from(room.remoteParticipants.values()).some((p) => !p.isLocal);
+
+  room.on(RoomEvent.ParticipantConnected, (participant) => {
+    if (!participant.isLocal) markAgentJoined();
+  });
 
   room.on(RoomEvent.Connected, () => {
     log.info('livekit_connected', { room: payload.room_name });
     callbacks.onConnected?.(payload);
+    if (hasRemoteParticipant()) markAgentJoined();
+    agentJoinTimer = setTimeout(() => {
+      if (!agentJoined) {
+        log.error('livekit_agent_join_timeout', { room: payload.room_name });
+        callbacks.onError?.(
+          'Voice agent did not join the call. Restart apps/voice-agent (make dev) and try again.',
+        );
+      }
+    }, AGENT_JOIN_TIMEOUT_MS);
   });
 
   room.on(RoomEvent.Disconnected, () => {
+    if (agentJoinTimer) clearTimeout(agentJoinTimer);
     log.info('livekit_disconnected', { room: payload.room_name });
     callbacks.onDisconnected?.();
     if (activeRoom === room) activeRoom = null;
@@ -60,6 +92,7 @@ export async function connectLiveKitVoice(
 
   room.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
     if (track.kind === Track.Kind.Audio && !participant.isLocal) {
+      markAgentJoined();
       const el = track.attach();
       el.id = `livekit-agent-audio-${participant.identity}`;
       document.body.appendChild(el);

@@ -17,14 +17,20 @@ logger = logging.getLogger("salesnest-voice")
 
 
 def defer_greeting_from_job(ctx: JobContext) -> bool:
-    raw = (getattr(ctx.job, "metadata", None) or "").strip()
-    if not raw:
-        return False
-    try:
-        meta = json.loads(raw)
-    except json.JSONDecodeError:
-        return False
-    return bool(meta.get("defer_greeting"))
+    for raw in (
+        getattr(ctx.job, "metadata", None),
+        getattr(getattr(ctx.job, "agent_dispatch", None), "metadata", None),
+    ):
+        text = (raw or "").strip()
+        if not text:
+            continue
+        try:
+            meta = json.loads(text)
+        except json.JSONDecodeError:
+            continue
+        if meta.get("defer_greeting"):
+            return True
+    return False
 
 
 async def load_agent_config(ctx: JobContext, session_id: str | None) -> dict[str, Any]:

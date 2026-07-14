@@ -579,7 +579,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     setScoringError(null);
     try {
       const q = opts?.force ? '?force=true' : '';
-      const res = await api.post<ScoreData>(`/api/scoring/sessions/${sessionId}/score${q}`);
+      const res = await api.post<ScoreData>(
+        `/api/scoring/sessions/${sessionId}/score${q}`,
+        undefined,
+        { timeoutMs: 120_000 },
+      );
       if (res.error) {
         const err =
           typeof res.error === 'string' ? res.error : "Couldn't analyse this session.";
@@ -589,7 +593,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             ? 'Your call was too short to grade. Try a longer conversation next time.'
             : low.includes('transcript unavailable') || low.includes('session not found')
               ? "Analysis isn't ready yet — wait a few seconds and tap Retry."
-              : err
+              : low.includes('timed out') || low.includes('cancelled')
+                ? 'Analysis is taking longer than usual. Tap Retry — your transcript is saved.'
+                : err
         );
       } else if (res.data) {
         setScoreData(res.data);

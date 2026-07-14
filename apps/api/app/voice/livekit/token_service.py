@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 
 from livekit import api
 
+from app.voice.livekit.agent_name import resolved_livekit_agent_name
 from app.voice.livekit.config import livekit_settings
 
 
@@ -15,7 +17,7 @@ def room_name_for_session(session_id: str) -> str:
 
 
 def _agent_name() -> str:
-    return (livekit_settings.LIVEKIT_AGENT_NAME or "salesnest-voice").strip()
+    return resolved_livekit_agent_name()
 
 
 def _room_agent_dispatch(*, defer_greeting: bool = False) -> api.RoomAgentDispatch:
@@ -58,6 +60,6 @@ def create_participant_token(
             )
         )
         .with_room_config(room_config)
-        .with_ttl(livekit_settings.LIVEKIT_TOKEN_TTL_SEC)
+        .with_ttl(timedelta(seconds=livekit_settings.LIVEKIT_TOKEN_TTL_SEC))
     )
     return token.to_jwt()

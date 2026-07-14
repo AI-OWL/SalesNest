@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any
 
 import httpx
+
+logger = logging.getLogger("salesnest-voice")
 
 API_URL = (os.getenv("SALESNEST_API_URL") or "http://localhost:8000").rstrip("/")
 AGENT_SECRET = (os.getenv("VOICE_AGENT_INTERNAL_SECRET") or "").strip()
@@ -25,6 +28,13 @@ async def fetch_agent_config(session_id: str, *, defer_greeting: bool = False) -
             f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/agent-config{query}",
             headers=_headers(),
         )
+        if r.is_error:
+            logger.error(
+                "agent_config_http_error status=%s body=%s session_id=%s",
+                r.status_code,
+                r.text[:500],
+                session_id,
+            )
         r.raise_for_status()
         return r.json()
 

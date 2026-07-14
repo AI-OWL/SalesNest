@@ -332,10 +332,36 @@ class GamificationEngine:
         )
 
         self.sync_voice_practice_streak(user_id)
-        updated = self._recompute_and_persist_level(user_id)
+        self._recompute_and_persist_level(user_id)
         unlocked = self.evaluate_achievements(user_id)
         if unlocked:
-            updated = self._recompute_and_persist_level(user_id)
+            self._recompute_and_persist_level(user_id)
+
+        with get_db_session() as db:
+            final_stats = (
+                db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            )
+            if not final_stats:
+                return {
+                    "xp_awarded": xp_amount if created else 0,
+                    "overall_score": overall,
+                    "level": 1,
+                    "xp_total": previous_xp_total + (xp_amount if created else 0),
+                    "xp_in_level": 0,
+                    "xp_to_next": 100,
+                    "achievements_unlocked": unlocked,
+                }
+
+            result = {
+                "xp_awarded": xp_amount if created else 0,
+                "overall_score": overall,
+                "level": int(final_stats.level or 1),
+                "xp_total": int(final_stats.xp_total or 0),
+                "xp_in_level": int(final_stats.xp_in_level or 0),
+                "xp_to_next": int(final_stats.xp_to_next or 0),
+                "achievements_unlocked": unlocked,
+            }
+            streak = int(final_stats.streak_current or 0)
 
         try:
             from hatch.notifications.rep_inbox import maybe_notify_gamification_side_effects
@@ -344,14 +370,12 @@ class GamificationEngine:
 
             with get_db_session() as db:
                 rep = db.query(Profile).filter(Profile.id == user_id).first()
-                gam = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-                streak = int(gam.streak_current or 0) if gam else 0
                 if rep:
                     maybe_notify_gamification_side_effects(
                         db,
                         rep_profile=rep,
                         previous_xp_total=previous_xp_total,
-                        new_xp_total=int(updated.xp_total or 0),
+                        new_xp_total=int(result["xp_total"]),
                         streak_count=streak,
                         achievements_unlocked=unlocked,
                         batch_key=str(session_id),
@@ -360,15 +384,7 @@ class GamificationEngine:
         except Exception:
             logger.exception("Gamification notification side effects failed user=%s", user_id)
 
-        return {
-            "xp_awarded": xp_amount if created else 0,
-            "overall_score": overall,
-            "level": int(updated.level),
-            "xp_total": int(updated.xp_total),
-            "xp_in_level": int(updated.xp_in_level),
-            "xp_to_next": int(updated.xp_to_next),
-            "achievements_unlocked": unlocked,
-        }
+        return result
 
     def evaluate_achievements(self, user_id: str) -> List[str]:
         """

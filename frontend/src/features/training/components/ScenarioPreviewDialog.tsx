@@ -13,6 +13,7 @@ import type { PlaygroundScenario } from '@/features/playground/api';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -185,6 +186,9 @@ export function ScenarioPreviewDialog({
             <DialogTitle className="text-[1.25rem] font-semibold leading-snug tracking-tight">
               {displayTitle(scenario.title)}
             </DialogTitle>
+            <DialogDescription className="sr-only">
+              Preview scenario details before starting a voice practice call.
+            </DialogDescription>
             <p className="max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
               Check who you are calling and what is happening. Start when you are ready to roleplay by voice.
             </p>

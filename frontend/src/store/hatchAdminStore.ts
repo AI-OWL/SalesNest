@@ -32,25 +32,15 @@ function isTransientAuthError(error: string | null, status?: number): boolean {
   return status === 401 || error === 'Not authenticated' || error === 'Session expired';
 }
 
-function isRetryableFetchError(error: string | null, status?: number): boolean {
-  if (status === 0 && error) {
-    return /timed out|cancelled|network|failed to fetch/i.test(error);
-  }
-  return false;
+function isRetryableDashboardError(error: string | null, status?: number): boolean {
+  if (isTransientAuthError(error, status)) return true;
+  if (status === 0) return true;
+  if (!error) return false;
+  return /timed out|cancelled|network|fetch failed|failed to fetch/i.test(error);
 }
 
-async function fetchEnhancedDashboardWithRetry() {
-  const maxAttempts = 3;
-  let last = await getEnhancedDashboard();
-  for (let attempt = 1; attempt < maxAttempts; attempt += 1) {
-    if (!last.error || !isRetryableFetchError(last.error, last.status)) {
-      return last;
-    }
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 800 * attempt));
-    last = await getEnhancedDashboard();
-  }
-  return last;
-}
+let enhancedDashboardInflight: Promise<void> | null = null;
+let basicDashboardInflight: Promise<void> | null = null;
 
 interface HatchAdminState {
   // Data
@@ -109,51 +99,82 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   // --- Fetch Actions ---
 
   fetchDashboard: async () => {
-    set({ loading: true, error: null });
-    try {
-      const result = await getDashboard();
-      if (result.error) {
+    if (basicDashboardInflight) return basicDashboardInflight;
+    basicDashboardInflight = (async () => {
+      set({ loading: true, error: null });
+      try {
+        const result = await getDashboard();
+        if (result.error) {
+          const retryable = isRetryableDashboardError(result.error, result.status);
+          set({
+            error: result.error,
+            loading: false,
+            initialized: retryable ? get().initialized && Boolean(get().dashboard) : true,
+          });
+          return;
+        }
         set({
-          error: result.error,
+          dashboard: result.data,
+          checklist: result.data?.checklist ?? null,
           loading: false,
-          initialized: isTransientAuthError(result.error, result.status) ? get().initialized : true,
+          initialized: true,
+          error: null,
         });
-        return;
+      } catch {
+        set({
+          error: 'Failed to load dashboard',
+          loading: false,
+          initialized: Boolean(get().dashboard),
+        });
       }
-      set({
-        dashboard: result.data,
-        checklist: result.data?.checklist ?? null,
-        loading: false,
-        initialized: true,
-      });
-    } catch {
-      set({ error: 'Failed to load dashboard', loading: false, initialized: true });
-    }
+    })().finally(() => {
+      basicDashboardInflight = null;
+    });
+    return basicDashboardInflight;
   },
 
   fetchEnhancedDashboard: async () => {
-    if (get().loading) return;
-    set({ loading: true, error: null });
-    try {
-      const result = await fetchEnhancedDashboardWithRetry();
-      if (result.error) {
+    if (enhancedDashboardInflight) return enhancedDashboardInflight;
+    enhancedDashboardInflight = (async () => {
+      set({ loading: true, error: null });
+      try {
+        const result = await getEnhancedDashboard();
+        if (result.error) {
+          const retryable = isRetryableDashboardError(result.error, result.status);
+          const hasBasic = Boolean(get().dashboard);
+          if (!hasBasic) {
+            await get().fetchDashboard();
+          }
+          const afterBasic = get().dashboard;
+          set({
+            error: afterBasic ? null : result.error,
+            loading: false,
+            initialized: Boolean(afterBasic) || !retryable,
+          });
+          return;
+        }
         set({
-          error: result.error,
+          enhancedDashboard: result.data,
+          dashboard: result.data,
+          checklist: result.data?.checklist ?? null,
           loading: false,
-          initialized: isTransientAuthError(result.error, result.status) ? get().initialized : true,
+          initialized: true,
+          error: null,
         });
-        return;
+      } catch {
+        if (!get().dashboard) {
+          await get().fetchDashboard();
+        }
+        set({
+          error: get().dashboard ? null : 'Failed to load dashboard',
+          loading: false,
+          initialized: Boolean(get().dashboard),
+        });
       }
-      set({
-        enhancedDashboard: result.data,
-        dashboard: result.data,
-        checklist: result.data?.checklist ?? null,
-        loading: false,
-        initialized: true,
-      });
-    } catch {
-      set({ error: 'Failed to load dashboard', loading: false, initialized: true });
-    }
+    })().finally(() => {
+      enhancedDashboardInflight = null;
+    });
+    return enhancedDashboardInflight;
   },
 
   fetchCoursePreview: async () => {
@@ -296,6 +317,8 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   clearError: () => set({ error: null }),
 
   reset: () => {
+    enhancedDashboardInflight = null;
+    basicDashboardInflight = null;
     set({
       companyDna: null,
       hatchConfig: null,

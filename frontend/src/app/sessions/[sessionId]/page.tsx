@@ -10,6 +10,7 @@ import { Eye, Play, Calendar, Clock, Building2, User, Sparkles } from 'lucide-re
 import { api } from '@/lib/api/authFetch';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
+import { PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
 
 interface SessionData {
   id: string;
@@ -246,7 +247,7 @@ export default function SessionDetailPage() {
                   onClick={() => router.push('/training#training-hub-practice')}
                 >
                   <Play className="h-4 w-4" />
-                  Practice with the bot
+                  {PRACTICE_AGAIN_WITH_HATCH}
                 </button>
               </>
             }

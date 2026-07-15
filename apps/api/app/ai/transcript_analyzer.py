@@ -11,6 +11,7 @@ from typing import Any, Dict, List
 from openai import AsyncOpenAI
 
 from app.features.scoring.normalization import sanitize_score_dict
+from app.lib.human_copy import humanize_scoring_payload
 from app.prompts.coach_voice import COACH_VOICE_RULES
 
 
@@ -199,14 +200,14 @@ Analyze this sales conversation and provide scores."""
                     result["metrics"]["user_turn_coaching"] = cleaned
             result["_from_api"] = True  # Mark as real score (not fallback)
 
-            return result
+            return humanize_scoring_payload(result)
 
         except Exception as e:
             print(f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}")
             # Return fallback scores so the session still gets a result
             fallback = self._generate_fallback_scores(basic_metrics)
             fallback["_from_api"] = False
-            return fallback
+            return humanize_scoring_payload(fallback)
 
     def _format_transcript(self, transcript: List[Dict[str, Any]]) -> str:
         """
@@ -304,16 +305,16 @@ Analyze this sales conversation and provide scores."""
                 }
             ),
             "strengths": [
-                "Completed the training session",
-                f'Maintained conversation with {basic_metrics["turn_count"]} exchanges',
+                "You finished the practice call",
+                f'You kept the conversation going with {basic_metrics["turn_count"]} back and forths',
             ],
             "improvements": [
-                "Practice more to improve scores",
-                "Focus on specific objection handling techniques",
+                "Run another round and stretch the conversation a bit longer",
+                "Work on handling pushback when the buyer hesitates",
             ],
             "next_steps": [
-                "Start another practice call with the Hatch bot and focus on objection handling",
-                "Run the same scenario again and work on open discovery questions before you pitch",
+                "Jump back in with Hatch and practice handling budget concerns out loud",
+                "Try the same scenario again and lead with two discovery questions before you pitch",
             ],
             "metrics": {
                 **basic_metrics,

@@ -96,77 +96,59 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
 
     set({ loading: true, error: null })
     try {
-      // Fire login and data fetches in parallel
-      // Login is idempotent (only awards XP once per day)
-      const [loginRes, xpRes, achRes, lbRes] = await Promise.allSettled([
-        gamificationApi.login(),
-        gamificationApi.xpTimeseries(30).catch(err => {
-          logger.warn('Failed to fetch XP timeseries:', err);
-          return [];
-        }),
-        gamificationApi.achievements().catch(err => {
-          logger.warn('Failed to fetch achievements:', err);
-          return [];
-        }),
-        gamificationApi.leaderboard(200).catch(err => {
-          logger.warn('Failed to fetch leaderboard:', err);
-          return [];
-        }),
-      ])
+      const loginRes = await gamificationApi.login().catch((err) => {
+        logger.warn('Login endpoint failed:', err)
+        return null
+      })
 
-      // Extract summary from login result, fallback to /me endpoint
-      let summary: GamificationSummary | null = null
-      if (loginRes.status === 'fulfilled') {
-        summary = loginRes.value
-        logger.info(`Login registered, XP awarded: ${summary?.xp_awarded ?? 0}`)
-      } else {
-        logger.warn('Login endpoint failed, trying to get current state:', loginRes.reason)
+      let summary: GamificationSummary | null = loginRes
+      if (!summary) {
         try {
           summary = await gamificationApi.me()
         } catch (meErr: any) {
-          if (meErr.status === 404 || meErr.status === 500) {
-            logger.warn('Gamification not initialized, user may be new')
-          } else {
+          if (meErr.status !== 404 && meErr.status !== 500) {
             throw meErr
           }
+          logger.warn('Gamification not initialized, user may be new')
         }
       }
 
-      // Extract results from Promise.allSettled
-      const xpData = xpRes.status === 'fulfilled' ? xpRes.value : []
-      const achData = achRes.status === 'fulfilled' ? achRes.value : []
-      const lbData = lbRes.status === 'fulfilled' ? lbRes.value : []
-
-      // Check for changes to trigger animations
       const previousSummary = get().summary
       const previousStreak = previousSummary?.streak_current ?? 0
       const currentStreak = summary?.streak_current ?? 0
-
-      // Show XP notification if XP was awarded (from login or summary)
       const xpAwarded = summary?.xp_awarded ?? 0
+
+      set({
+        previousSummary,
+        summary: summary || null,
+        initialized: true,
+        loading: false,
+        error: null,
+      })
+
       if (xpAwarded > 0) {
-        // Add a small delay to ensure the notification appears after page load
         setTimeout(() => {
           get().addXPNotification(xpAwarded, 'Daily login bonus')
         }, 800)
       }
 
-      // Show streak animation if streak increased
       if (currentStreak > previousStreak && previousStreak > 0) {
         setTimeout(() => {
           get().showStreakAnimation(currentStreak, previousStreak)
-        }, 1200) // Show after XP notification
+        }, 1200)
       }
 
-      set({
-        previousSummary: previousSummary,
-        summary: summary || null,
-        xpSeries: xpData,
-        achievements: achData,
-        leaderboard: lbData,
-        initialized: true,
-        loading: false,
-        error: null, // Clear any previous errors
+      // Enrich sidebar stats in the background — never block shell render on these.
+      void Promise.allSettled([
+        gamificationApi.xpTimeseries(30),
+        gamificationApi.achievements(),
+        gamificationApi.leaderboard(10),
+      ]).then(([xpRes, achRes, lbRes]) => {
+        set({
+          xpSeries: xpRes.status === 'fulfilled' ? xpRes.value : [],
+          achievements: achRes.status === 'fulfilled' ? achRes.value : [],
+          leaderboard: lbRes.status === 'fulfilled' ? lbRes.value : [],
+        })
       })
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "Failed to load gamification"

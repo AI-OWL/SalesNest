@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { humanizeNotificationText } from '@/lib/copy/humanize';
 
 /** Narrow feed by notification type (matches backend tab filters). */
 export type NotificationCategoryFilter =
@@ -159,7 +160,7 @@ export function SalesNestInboxNotificationRow({
                     !isRead ? 'font-semibold' : 'font-medium',
                   )}
                 >
-                  {notification.title}
+                  {humanizeNotificationText(notification.title)}
                 </p>
               </div>
               <div className="hidden shrink-0 text-right md:block">
@@ -186,7 +187,9 @@ export function SalesNestInboxNotificationRow({
             </div>
 
             {notification.body ? (
-              <p className="line-clamp-2 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-sm">{notification.body}</p>
+              <p className="line-clamp-2 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-sm">
+                {humanizeNotificationText(notification.body)}
+              </p>
             ) : null}
 
             <div className="flex items-center gap-1.5 text-[12px] tabular-nums text-[color:color-mix(in_oklab,var(--t1)_78%,var(--t2)_22%)] md:hidden">
@@ -248,7 +251,7 @@ export function SalesNestInboxNotificationRow({
                   {formatTypeLabel(notification.type)}
                 </p>
                 <DialogTitle className="mt-1 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-                  {notification.title}
+                  {humanizeNotificationText(notification.title)}
                 </DialogTitle>
                 <p className="mt-1.5 text-[12px] tabular-nums text-[color:var(--t3)]">
                   {absoluteTimeLabel}
@@ -264,7 +267,7 @@ export function SalesNestInboxNotificationRow({
           {notification.body ? (
             <div className="px-5 py-4">
               <DialogDescription className="text-[14px] leading-[1.6] text-[color:var(--t2)]">
-                {notification.body.replace(/\s—\s/g, '. ')}
+                {humanizeNotificationText(notification.body)}
               </DialogDescription>
             </div>
           ) : null}

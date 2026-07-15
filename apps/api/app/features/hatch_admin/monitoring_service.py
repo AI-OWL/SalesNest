@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
+from app.features.auth.role_model import LEGACY_REP_ROLES
 from app.features.settings.profile_email import resolve_profile_email
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
@@ -235,6 +236,15 @@ def _viewer_may_access_rep(
     return target_user_id in allowed
 
 
+MONITORED_LEARNER_ROLES = LEGACY_REP_ROLES | frozenset({"", "manager"})
+
+
+def _is_monitored_learner(profile: Profile) -> bool:
+    """Profiles whose Hatch enrollments appear in admin monitoring."""
+    role_l = (profile.role or "").lower().strip()
+    return role_l in MONITORED_LEARNER_ROLES
+
+
 def _iter_salesrep_enrollments(
     bundle: _OrgMonitoringBundle,
     allowed_user_ids: Optional[set[UUID]] = None,
@@ -245,8 +255,7 @@ def _iter_salesrep_enrollments(
         profile = bundle.profiles_by_user.get(enrollment.user_id)
         if not profile:
             continue
-        role_l = (profile.role or "").lower()
-        if role_l not in ("salesrep", ""):
+        if not _is_monitored_learner(profile):
             continue
         yield enrollment, profile
 
@@ -997,7 +1006,7 @@ class HatchMonitoringService:
             progress_by_user = {r.user_id: r for r in reps_resp.reps}
 
             q = db.query(Profile).filter(Profile.organization_id == organization_id)
-            q = q.filter(func.lower(Profile.role).in_(("salesrep", "")))
+            q = q.filter(func.lower(Profile.role).in_(tuple(MONITORED_LEARNER_ROLES)))
             if allowed is not None:
                 if not allowed:
                     return AnalyticsSearchableMembersResponse(members=[])
@@ -1286,8 +1295,7 @@ class HatchMonitoringService:
                 profile = db.query(Profile).filter(Profile.id == en.user_id).first()
                 if not profile:
                     continue
-                role_l = (profile.role or "").lower()
-                if role_l not in ("salesrep", ""):
+                if not _is_monitored_learner(profile):
                     continue
                 rep_ids_by_course[str(en.course_id)] += 1
 

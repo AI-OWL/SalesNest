@@ -73,19 +73,6 @@ class HatchLearningData:
         )
 
     def list_user_enrollments(self, user_id: str) -> list[HatchEnrollment]:
-        """All non-graduated enrollments for the user (newest activity first)."""
-        return (
-            self.db.query(HatchEnrollment)
-            .filter(
-                HatchEnrollment.user_id == user_id,
-                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
-            )
-            .options(joinedload(HatchEnrollment.course))
-            .order_by(HatchEnrollment.updated_at.desc())
-            .all()
-        )
-
-    def list_user_enrollments(self, user_id: str) -> list[HatchEnrollment]:
         """All enrollments visible on rep home / programs (newest activity first).
 
         Includes graduated rows so completed paths appear under “Your programs”.
@@ -201,6 +188,35 @@ class HatchLearningData:
             .filter(HatchModuleProgress.enrollment_id == enrollment_id)
             .all()
         )
+
+    def get_modules_by_course_ids(self, course_ids: list[UUID]) -> dict[UUID, list[HatchModule]]:
+        if not course_ids:
+            return {}
+        rows = (
+            self.db.query(HatchModule)
+            .filter(HatchModule.course_id.in_(course_ids))
+            .order_by(HatchModule.order_index)
+            .all()
+        )
+        grouped: dict[UUID, list[HatchModule]] = {}
+        for module in rows:
+            grouped.setdefault(module.course_id, []).append(module)
+        return grouped
+
+    def get_module_progress_by_enrollment_ids(
+        self, enrollment_ids: list[UUID]
+    ) -> dict[UUID, list[HatchModuleProgress]]:
+        if not enrollment_ids:
+            return {}
+        rows = (
+            self.db.query(HatchModuleProgress)
+            .filter(HatchModuleProgress.enrollment_id.in_(enrollment_ids))
+            .all()
+        )
+        grouped: dict[UUID, list[HatchModuleProgress]] = {}
+        for row in rows:
+            grouped.setdefault(row.enrollment_id, []).append(row)
+        return grouped
 
     def create_module_progress(self, enrollment_id: UUID, module_id: UUID) -> HatchModuleProgress:
         progress = HatchModuleProgress(

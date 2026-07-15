@@ -8,10 +8,6 @@ import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
   RotateCw,
-  ChevronDown,
-  ChevronUp,
-  User,
-  Bot,
   Download,
   Sparkles,
   Brain,
@@ -22,6 +18,8 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
+import { humanizeDisplayList, PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
+import { PracticeTranscriptReplay } from '@/components/training/PracticeTranscriptReplay';
 import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { RepKpiCard } from '@/features/analytics/rep/RepKpiCard';
 import { repAnalyticsUi } from '@/features/analytics/rep/repAnalyticsUi';
@@ -105,18 +103,18 @@ interface TranscriptMessage {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] = [
-  { key: 'tonality',          label: 'Tonality',          color: '#3B82F6' },
-  { key: 'pacing',            label: 'Pacing',            color: '#0D9488' },
-  { key: 'objection_handling',label: 'Objection Handling',color: '#E53935' },
-  { key: 'talk_listen_ratio', label: 'Talk/Listen Ratio', color: '#22C55E' },
-  { key: 'overall',           label: 'Overall Score',     color: '#F59E0B' },
+  { key: 'tonality',          label: 'Tonality',            color: '#3B82F6' },
+  { key: 'pacing',            label: 'Pacing',                color: '#0D9488' },
+  { key: 'objection_handling',label: 'Objection handling',  color: '#E53935' },
+  { key: 'talk_listen_ratio', label: 'Talk listen balance', color: '#22C55E' },
+  { key: 'overall',           label: 'Overall score',       color: '#F59E0B' },
 ];
 
 function scoreTier(s: number) {
-  if (s >= 80) return { label: 'Excellent',     color: '#22C55E' };
-  if (s >= 65) return { label: 'Good',          color: '#3B82F6' };
-  if (s >= 50) return { label: 'Developing',    color: '#F59E0B' };
-  return           { label: 'Needs Practice',  color: '#E53935' };
+  if (s >= 80) return { label: 'Crushing it',     color: '#22C55E' };
+  if (s >= 65) return { label: 'Solid work',      color: '#3B82F6' };
+  if (s >= 50) return { label: 'Getting there',   color: '#F59E0B' };
+  return           { label: 'Keep practicing', color: '#E53935' };
 }
 
 function fmt(ts: string) {
@@ -183,31 +181,6 @@ function coachingByTranscriptIndex(
   return out;
 }
 
-function TranscriptAICoachBlock({ row }: { row: UserTurnCoaching }) {
-  const wrong = row.what_was_wrong?.trim();
-  const better = row.better_approach?.trim() || row.coaching?.trim();
-  if (!wrong && !better) return null;
-  return (
-    <div className="mt-3 w-full max-w-[min(100%,520px)] rounded-xl bg-[color:var(--s2)]/80 p-4 text-left">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-        Hatch coaching
-      </p>
-      {wrong ? (
-        <div className="mt-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-300/90">What to improve</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">{wrong}</p>
-        </div>
-      ) : null}
-      {better ? (
-        <div className={cn(wrong ? 'mt-3' : 'mt-2')}>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300/90">Say this instead</p>
-          <p className="mt-1 text-[13px] font-medium leading-relaxed text-[color:var(--t1)]">&ldquo;{better}&rdquo;</p>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function computeSkillSpread(scores: SessionScores) {
   const dims = SCORE_META.filter((m) => m.key !== 'overall').map((m) => ({
     ...m,
@@ -231,8 +204,11 @@ function buildDebriefNarrative(
   aiTurns: number,
 ): string[] {
   const lines: string[] = [];
+  const friendlyStrengths = humanizeDisplayList(strengths);
+  const friendlyImprovements = humanizeDisplayList(improvements);
+
   lines.push(
-    `This session scored ${overall}/100 overall (${tier.label}). Your strongest measured skill was **${strongest.label}** (${strongest.value}); the biggest stretch for next time is **${stretch.label}** (${stretch.value}).`,
+    `You scored **${overall}/100** (${tier.label}). Your best move today was **${strongest.label}** (${strongest.value}). Next time, give **${stretch.label}** (${stretch.value}) a little extra love.`,
   );
   if (objections && objections.total_raised > 0) {
     const pct =
@@ -240,19 +216,19 @@ function buildDebriefNarrative(
         ? Math.round((objections.total_overcome / objections.total_raised) * 100)
         : 0;
     lines.push(
-      `When ${customerName} pushed back, the model tracked ${objections.total_raised} objection moment${objections.total_raised === 1 ? '' : 's'} — you moved past ${objections.total_overcome} (${pct}% resolved in this analysis).`,
+      `${customerName} pushed back ${objections.total_raised} time${objections.total_raised === 1 ? '' : 's'}. You handled ${objections.total_overcome} of them (${pct}% in this run). Not bad. Not perfect. Room to grow.`,
     );
   }
   if (userTurns + aiTurns > 0) {
     lines.push(
-      `Conversation shape: about **${userTurns}** of your turns and **${aiTurns}** from Hatch — use the coaching notes below to see how tone, pacing, objections, and talk/listen balance showed up together.`,
+      `You spoke **${userTurns}** times. ${customerName} spoke **${aiTurns}** times. Scroll the replay below for quick tips under your lines.`,
     );
   }
-  if (strengths.length) {
-    lines.push(`What stood out positively: ${strengths.slice(0, 4).join(' · ')}`);
+  if (friendlyStrengths.length) {
+    lines.push(`What landed: ${friendlyStrengths.slice(0, 4).join(' · ')}`);
   }
-  if (improvements.length) {
-    lines.push(`Where to grow next: ${improvements.slice(0, 4).join(' · ')}`);
+  if (friendlyImprovements.length) {
+    lines.push(`Try this next: ${friendlyImprovements.slice(0, 4).join(' · ')}`);
   }
   return lines;
 }
@@ -303,7 +279,7 @@ function AISessionDebriefSection({
       <div>
         <div className="flex items-center gap-2.5">
           <Brain className="h-5 w-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
-          <h2 className="text-[17px] font-semibold text-[color:var(--t1)]">Debrief</h2>
+          <h2 className="text-[17px] font-semibold text-[color:var(--t1)]">Your debrief</h2>
         </div>
         {paragraphs.length > 0 ? (
           <ul className="mt-4 space-y-3 text-[14px] leading-relaxed text-[color:var(--t2)]">
@@ -370,13 +346,13 @@ function AISessionDebriefSection({
                 <Sparkles className="h-4 w-4" aria-hidden />
               </span>
               <div>
-                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Strengths</h3>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">What worked in this call</p>
+                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">What landed</h3>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Stuff you did well on this call</p>
               </div>
             </div>
             {scoreData.strengths.length ? (
               <ul className="mt-4 divide-y divide-white/[0.06]">
-                {scoreData.strengths.map((s, i) => (
+                {humanizeDisplayList(scoreData.strengths).map((s, i) => (
                   <li key={i} className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden />
                     <span className="text-[14px] leading-relaxed text-[color:var(--t2)]">{s}</span>
@@ -385,7 +361,7 @@ function AISessionDebriefSection({
               </ul>
             ) : (
               <p className="mt-4 text-[13px] leading-relaxed text-[color:var(--t3)]">
-                No strengths listed yet. Run another practice and Hatch will surface what landed well.
+                Hatch is still thinking. Run another practice and we will call out what clicked.
               </p>
             )}
           </div>
@@ -396,13 +372,13 @@ function AISessionDebriefSection({
                 <TrendingUp className="h-4 w-4" aria-hidden />
               </span>
               <div>
-                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Grow next</h3>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Where to improve next time</p>
+                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Level up next</h3>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Easy wins for your next rep</p>
               </div>
             </div>
             {scoreData.improvements.length ? (
               <ul className="mt-4 divide-y divide-white/[0.06]">
-                {scoreData.improvements.map((s, i) => (
+                {humanizeDisplayList(scoreData.improvements).map((s, i) => (
                   <li key={i} className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden />
                     <span className="text-[14px] leading-relaxed text-[color:var(--t2)]">{s}</span>
@@ -411,7 +387,7 @@ function AISessionDebriefSection({
               </ul>
             ) : (
               <p className="mt-4 text-[13px] leading-relaxed text-[color:var(--t3)]">
-                No growth areas listed yet.
+                Nothing flagged yet. Nice problem to have.
               </p>
             )}
           </div>
@@ -426,12 +402,12 @@ function AISessionDebriefSection({
                     <Compass className="h-4 w-4" aria-hidden />
                   </span>
                   <div>
-                    <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Next steps</h3>
-                    <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Try these on your next rep</p>
+                    <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Try this next</h3>
+                    <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Three small moves for your next call</p>
                   </div>
                 </div>
                 <ol className="mt-4 space-y-3">
-                  {scoreData.next_steps.slice(0, 3).map((s, i) => (
+                  {humanizeDisplayList(scoreData.next_steps).slice(0, 3).map((s, i) => (
                     <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[color:var(--t2)]">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-semibold tabular-nums text-[color:var(--t1)]">
                         {i + 1}
@@ -446,7 +422,7 @@ function AISessionDebriefSection({
                 onClick={onPracticeWithBot}
                 className="shrink-0 rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
-                Practice again
+                {PRACTICE_AGAIN_WITH_HATCH}
               </Button>
             </div>
           </div>
@@ -528,7 +504,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const [isGenerating,      setIsGenerating]      = useState(false);
   const [scoringError,      setScoringError]      = useState<string | null>(null);
   const [loadError,         setLoadError]         = useState<string | null>(null);
-  const [showTranscript,    setShowTranscript]    = useState(true);
 
   const scoreTriggeredRef = useRef(false);
 
@@ -908,7 +883,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 )}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Download transcript
+                Download replay
               </Button>
             )}
             {scoreData && userTurns > 0 && (
@@ -925,10 +900,10 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                   'hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))] disabled:opacity-50',
                   'dark:border-transparent dark:bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] dark:hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]',
                 )}
-                title="Re-runs full Hatch scoring and debrief from your transcript"
+                title="Run Hatch scoring again from your saved replay"
               >
                 <Sparkles className="mr-2 h-4 w-4 text-[color:var(--blue)]" />
-                Re-run Hatch analysis
+                Score it again
               </Button>
             )}
           </div>
@@ -946,7 +921,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {isGenerating && (
           <div className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3">
             <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-            <span className="text-[13px] font-medium text-[color:var(--t2)]">Analysing your performance with Hatch…</span>
+            <span className="text-[13px] font-medium text-[color:var(--t2)]">Hatch is chewing on your call. Almost there…</span>
           </div>
         )}
 
@@ -993,110 +968,13 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           />
         )}
 
-        {/* Conversation transcript */}
-        <section className="overflow-hidden rounded-2xl bg-[color:var(--s2)]/45">
-          <button
-            type="button"
-            onClick={() => setShowTranscript((p) => !p)}
-            className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-white/[0.02] sm:px-6"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
-                <MessageCircle className="h-4 w-4" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">
-                  Conversation transcript
-                </h3>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
-                  Chat replay with turn-by-turn coaching
-                </p>
-              </div>
-              {transcript.length > 0 ? (
-                <span className="hidden rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)] sm:inline-flex">
-                  {transcript.length} messages
-                </span>
-              ) : null}
-            </div>
-            {showTranscript ? (
-              <ChevronUp className="h-4 w-4 text-[color:var(--t3)]" />
-            ) : (
-              <ChevronDown className="h-4 w-4 text-[color:var(--t3)]" />
-            )}
-          </button>
-
-          {showTranscript ? (
-            <div className="max-h-[620px] overflow-y-auto px-5 pb-5 sm:px-6">
-              {transcript.length === 0 ? (
-                <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl bg-[color:var(--bg)]/35 px-6 py-10 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--t3)]">
-                    <MessageCircle className="h-5 w-5" aria-hidden />
-                  </div>
-                  <p className="mt-4 text-[14px] font-medium text-[color:var(--t2)]">
-                    No transcript available yet
-                  </p>
-                  <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-[color:var(--t3)]">
-                    Once the conversation is saved, it will appear here as a chat with your lines, the buyer&apos;s replies, and coaching notes.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-6 rounded-xl bg-[color:var(--bg)]/35 px-4 py-5 sm:px-5">
-                  {scoreData && userTurnCoaching.length === 0 && userTurns > 0 && !isGenerating && (
-                    <p className="rounded-xl bg-[color:var(--blue)]/8 px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                      Line-by-line coaching will appear under your messages once analysis finishes.
-                    </p>
-                  )}
-                  {transcript.map((msg, i) => {
-                    const coachRow = msg.speaker === 'user' ? coachingByIndex.get(i) : undefined;
-                    const speakerName =
-                      msg.speaker === 'user'
-                        ? 'You'
-                        : isHatchModuleAssessment && hatchProspectName
-                          ? hatchProspectName
-                          : persona?.name || 'Hatch Persona';
-                    return (
-                      <div key={i} className="w-full">
-                        <div className={cn('flex gap-3', msg.speaker === 'user' ? 'justify-end' : 'justify-start')}>
-                          {msg.speaker === 'ai' && (
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
-                              <Bot className="h-4 w-4" />
-                            </div>
-                          )}
-                          <div className={cn('min-w-0 max-w-[85%]', msg.speaker === 'user' && 'text-right')}>
-                            <div className={cn('mb-1.5 flex items-center gap-2', msg.speaker === 'user' ? 'justify-end' : 'justify-start')}>
-                              <span className="text-[11px] font-semibold text-[color:var(--t2)]">{speakerName}</span>
-                              <span className="text-[10px] text-[color:var(--t3)]">{fmt(msg.timestamp)}</span>
-                            </div>
-                            <div
-                              className={cn(
-                                'rounded-2xl px-4 py-3 text-left text-[14px] leading-relaxed shadow-[0_10px_24px_-20px_rgba(0,0,0,0.8)]',
-                                msg.speaker === 'user'
-                                  ? 'rounded-tr-md bg-[color:var(--blue)] text-white'
-                                  : 'rounded-tl-md bg-[color:var(--s2)] text-[color:var(--t1)]',
-                              )}
-                            >
-                              {msg.text}
-                            </div>
-                          </div>
-                          {msg.speaker === 'user' && (
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
-                              <User className="h-4 w-4" />
-                            </div>
-                          )}
-                        </div>
-                        {msg.speaker === 'user' && coachRow ? (
-                          <div className="mt-2 flex justify-end pr-11">
-                            <TranscriptAICoachBlock row={coachRow} />
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          ) : null}
-        </section>
+        <PracticeTranscriptReplay
+          messages={transcript}
+          personaName={customerName}
+          coachingByIndex={coachingByIndex}
+          showCoachingHint={Boolean(scoreData && userTurnCoaching.length === 0 && userTurns > 0 && !isGenerating)}
+          defaultOpen
+        />
 
         {/* Footer actions */}
         <div className="flex flex-wrap items-center gap-4 pt-4">
@@ -1149,7 +1027,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 }}
                 className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
-                Practice with the bot
+                {PRACTICE_AGAIN_WITH_HATCH}
               </Button>
             </>
           )}

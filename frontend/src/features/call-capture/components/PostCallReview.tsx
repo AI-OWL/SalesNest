@@ -143,7 +143,7 @@ export function PostCallReview({
   useEffect(() => {
     if (!dimensions.length) return
     let cancelled = false
-    void listHatchEnrollments()
+    void listHatchEnrollments({ view: 'outline' })
       .then((enrollments) => {
         if (cancelled) return
         const rows = Array.isArray(enrollments) ? enrollments : []

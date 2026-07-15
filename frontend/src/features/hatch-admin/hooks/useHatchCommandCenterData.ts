@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/api/authFetch';
 import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 import {
@@ -15,6 +15,7 @@ import {
   fetchTeamAnalytics,
   type HatchRepProgressRow,
 } from '@/features/hatch-admin/api';
+import { HATCH_ENROLLMENTS_CHANGED_EVENT } from '@/features/home/repHomeEnrollmentInvalidation';
 import type { TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 
 export function useHatchCommandCenterData() {
@@ -35,6 +36,7 @@ export function useHatchCommandCenterData() {
   const [teamAnalyticsReady, setTeamAnalyticsReady] = useState(false);
   const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
   const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
+  const loadStartedRef = useRef(false);
 
   useEffect(() => {
     if (!authReady) return;
@@ -55,18 +57,35 @@ export function useHatchCommandCenterData() {
   }, [authReady]);
 
   useEffect(() => {
-    if (!authReady) return;
-    if (!initialized) {
-      void fetchEnhancedDashboard();
-      const t = window.setTimeout(() => {
-        const s = useHatchAdminStore.getState();
-        if (!s.enhancedDashboard && !s.dashboard) {
-          void s.fetchDashboard();
-        }
-      }, 2500);
-      return () => window.clearTimeout(t);
+    if (!authReady) {
+      loadStartedRef.current = false;
+      return;
     }
-  }, [authReady, initialized, fetchDashboard, fetchEnhancedDashboard]);
+
+    const state = useHatchAdminStore.getState();
+    if (state.enhancedDashboard) return;
+    if (loadStartedRef.current && state.initialized && !state.error) return;
+
+    loadStartedRef.current = true;
+    let cancelled = false;
+
+    void (async () => {
+      const current = useHatchAdminStore.getState();
+      if (!current.dashboard) {
+        await current.fetchDashboard();
+      }
+      if (cancelled) return;
+
+      const mid = useHatchAdminStore.getState();
+      if (!mid.enhancedDashboard) {
+        await mid.fetchEnhancedDashboard();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, enhancedDashboard, initialized, error]);
 
   const refetchWorkspaceData = useCallback(async () => {
     const [taRes, progRes] = await Promise.all([
@@ -90,9 +109,14 @@ export function useHatchCommandCenterData() {
     const intervalId = window.setInterval(() => {
       void refetchWorkspaceData();
     }, 60_000);
+    const onEnrollmentsChanged = () => {
+      void refetchWorkspaceData();
+    };
+    window.addEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onEnrollmentsChanged);
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
+      window.removeEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onEnrollmentsChanged);
     };
   }, [initialized, enhancedDashboard, dashboard, refetchWorkspaceData]);
 
@@ -101,8 +125,13 @@ export function useHatchCommandCenterData() {
     enhancedDashboard,
     loading: loading || !authReady,
     initialized,
-    error: authReady ? error : null,
-    fetchEnhancedDashboard,
+    error: authReady && !dashboard && !enhancedDashboard ? error : null,
+    fetchEnhancedDashboard: async () => {
+      loadStartedRef.current = false;
+      const state = useHatchAdminStore.getState();
+      if (!state.dashboard) await state.fetchDashboard();
+      await state.fetchEnhancedDashboard();
+    },
     industryLine,
     dateRange,
     setDateRange,

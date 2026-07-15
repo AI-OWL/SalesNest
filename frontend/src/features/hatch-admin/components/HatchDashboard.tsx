@@ -35,12 +35,15 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
     return <HatchAdminPageSkeleton label="Loading dashboard" />;
   }
 
-  if (error) {
+  if (error && !enhancedDashboard && !dashboard) {
     return (
       <HatchLeadLibraryPageChrome>
         <div className="py-20 text-center">
           <p className="text-amber-600 dark:text-amber-400">{error}</p>
-          <Button variant="outline" className="mt-4 rounded-xl" onClick={fetchEnhancedDashboard}>
+          <p className="mt-2 text-sm text-[color:var(--t2)]">
+            We&apos;re still waking up your workspace — try again in a moment.
+          </p>
+          <Button variant="outline" className="mt-4 rounded-xl" onClick={() => void fetchEnhancedDashboard()}>
             Retry
           </Button>
         </div>

@@ -7,6 +7,7 @@ import { BarChart3, BrainCircuit, Library, Menu, Mic2, Plug, ShieldCheck, Users,
 import { cn } from '@/lib/utils'
 import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
+import { BookDemoButton } from '@/components/landing/BookDemoButton'
 
 const NAV_LINKS = [
   { href: '/lp/product', label: 'Product' },
@@ -199,12 +200,11 @@ export function LandingNav() {
           >
             Log in
           </Link>
-          <Link
-            href="/lp/request-demo"
+          <BookDemoButton
             className="hidden rounded-md bg-[var(--teal)] px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[color:var(--brand-hover)] md:inline-block"
           >
             Book a demo
-          </Link>
+          </BookDemoButton>
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[color:var(--text-40)] hover:bg-[color:var(--border)] hover:text-[color:var(--text)] md:hidden"
@@ -320,13 +320,12 @@ export function LandingNav() {
               >
                 Log in
               </Link>
-              <Link
-                href="/lp/request-demo"
-                className="mx-3 mb-2 mt-1 rounded-lg bg-[var(--brand)] py-3 text-center text-base font-semibold text-white hover:bg-[color:var(--brand-hover)]"
+              <BookDemoButton
+                className="mx-3 mb-2 mt-1 w-[calc(100%-1.5rem)] rounded-lg bg-[var(--brand)] py-3 text-center text-base font-semibold text-white hover:bg-[color:var(--brand-hover)]"
                 onClick={() => setOpen(false)}
               >
                 Book a demo
-              </Link>
+              </BookDemoButton>
             </div>
           </motion.div>
         ) : null}

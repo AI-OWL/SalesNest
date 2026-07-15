@@ -16,19 +16,19 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import { getProgress } from '@/features/hatch-learning/api';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
 import { REP_HOME_ENROLLMENT_EVENT, dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
 import {
   REP_HOME_STALE_MS,
+  fetchRepHomeLearnProgress,
   getStoredRepHomeEnrollmentId,
-  parseLearnProgress,
   repHomeProgressQueryKey,
   resolveRepHomeProgressEnrollmentId,
   setStoredRepHomeEnrollmentId,
 } from '@/features/home/repHomeQueries';
 import {
   REP_HOME_GC_MS,
+  REP_HOME_ENROLLMENTS_STALE_MS,
   repHomeEnrolledCoursesQueryKey,
   repHomeLibraryCatalogQueryKey,
 } from '@/features/home/repHomeQueryKeys';
@@ -78,18 +78,18 @@ export function RepHomeCourseMapRow() {
     queryKey: repHomeEnrolledCoursesQueryKey(user?.id),
     queryFn: fetchRepHomeEnrolledCourses,
     enabled: Boolean(user?.id && authInitialized),
-    staleTime: REP_HOME_STALE_MS,
+    staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: 1,
   });
 
   const libraryCatalogQuery = useQuery({
     queryKey: repHomeLibraryCatalogQueryKey(user?.id),
     queryFn: fetchHatchCoursesForLibrary,
-    enabled: Boolean(user?.id && authInitialized && (coursesQuery.data?.length ?? 0) > 0),
+    enabled: Boolean(user?.id && authInitialized),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
     refetchOnMount: false,
@@ -129,11 +129,9 @@ export function RepHomeCourseMapRow() {
 
   const progressQuery = useQuery({
     queryKey: repHomeProgressQueryKey(user?.id, progressEnrollmentId),
-    queryFn: async () =>
-      parseLearnProgress(
-        await getProgress(
-          progressEnrollmentId ? { enrollmentId: progressEnrollmentId } : undefined,
-        ),
+    queryFn: () =>
+      fetchRepHomeLearnProgress(
+        progressEnrollmentId ? { enrollmentId: progressEnrollmentId } : undefined,
       ),
     enabled: Boolean(user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
@@ -162,12 +160,9 @@ export function RepHomeCourseMapRow() {
     return [...modules].sort((a, b) => a.order_index - b.order_index);
   }, [learn?.modules, activeEnrollment]);
 
-  /** First fetch only — keep cached course map visible during background refetch. */
+  /** First fetch only — show enrollments as soon as they land; progress fills in after. */
   const showCourseMapLoading =
-    !authInitialized ||
-    !user?.id ||
-    coursesQuery.isPending ||
-    Boolean(progressEnrollmentId && progressQuery.isPending && progressQuery.data === undefined);
+    !authInitialized || !user?.id || coursesQuery.isPending;
 
   const courseProgress = useMemo(() => {
     const total = learn?.total_modules ?? sortedModules.length;

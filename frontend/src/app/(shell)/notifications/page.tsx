@@ -342,7 +342,7 @@ function NotificationsContent() {
               </h1>
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Team invites, rep milestones, coaching signals, and system alerts, filtered to what matters for your role.
+              Wins, coaching nudges, invites, and the occasional &ldquo;hey, don&apos;t lose your streak.&rdquo; All in one spot.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
@@ -413,9 +413,9 @@ function NotificationsContent() {
               <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--s2)]">
                 <Bell className="size-5 text-[color:var(--t3)]" aria-hidden />
               </div>
-              <p className="text-[15px] font-medium text-[color:var(--t1)]">You&apos;re all caught up</p>
+              <p className="text-[15px] font-medium text-[color:var(--t1)]">All quiet here</p>
               <p className="max-w-sm text-[13px] text-[color:var(--t2)]">
-                New coaching outcomes, milestones, and updates will appear here.
+                When something fun happens, we will drop it in. Go practice and give us something to celebrate.
               </p>
             </div>
           ) : (

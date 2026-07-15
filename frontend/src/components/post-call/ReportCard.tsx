@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '@/lib/api/authFetch';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
 
 interface ReportMetric {
   label: string;
@@ -691,10 +692,10 @@ export function ReportCard({
           {onRestart && (
             <>
               <p className="text-center text-sm text-muted-foreground">
-                Run another live call with the bot and work on the areas above — not pen-and-paper rehearsal.
+                Hop back in with Hatch and work on the spots above. Real reps beat note taking every time.
               </p>
               <Button className="w-full" size="lg" onClick={onRestart}>
-                Practice with the bot
+                {PRACTICE_AGAIN_WITH_HATCH}
               </Button>
             </>
           )}

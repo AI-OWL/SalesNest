@@ -72,70 +72,88 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     initialize();
   }, [user, initialized, initialize]);
 
-  // Warm main nav surfaces once per session (not on every route change).
+  // Warm main nav surfaces once per session — defer so login + destination page win first.
   useEffect(() => {
     const uid = user?.id;
-    if (!uid || navPrefetchRef.current) return;
+    if (!uid || navPrefetchRef.current || role == null) return;
     navPrefetchRef.current = true;
-    const common = { staleTime: TRAINING_DASHBOARD_STALE_MS } as const;
-    void queryClient.prefetchQuery({
-      queryKey: trainingDashboardQueryKey(uid),
-      queryFn: ({ signal }) => getTrainingDashboard(signal),
-      ...common,
-    });
-    void queryClient.prefetchQuery({
-      queryKey: trainingSessionsListQueryKey(uid),
-      queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
-      staleTime: TRAINING_SESSIONS_LIST_STALE_MS,
-    });
-    if (role === 'salesrep') {
+
+    const run = () => {
+      const common = { staleTime: TRAINING_DASHBOARD_STALE_MS } as const;
       void queryClient.prefetchQuery({
-        queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
-        queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
-        staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
+        queryKey: trainingDashboardQueryKey(uid),
+        queryFn: ({ signal }) => getTrainingDashboard(signal),
+        ...common,
       });
-      void prefetchRepHomeCourseData(queryClient, uid).catch(() => {
-        /* home row handles errors */
+      void queryClient.prefetchQuery({
+        queryKey: trainingSessionsListQueryKey(uid),
+        queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
+        staleTime: TRAINING_SESSIONS_LIST_STALE_MS,
       });
-    }
-    const lbLimit = 3;
-    void queryClient.prefetchQuery({
-      queryKey: ['gamification-leaderboard', uid, lbLimit, role],
-      queryFn: () =>
-        role === 'admin' || role === 'salesrep'
-          ? getTeamLeaderboard(lbLimit)
-          : getLeaderboard(lbLimit),
-      staleTime: TRAINING_DASHBOARD_STALE_MS,
-    });
-    if (role === 'admin') {
-      void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE).catch(() => {
-        /* analytics page handles errors */
+      if (role === 'salesrep') {
+        void queryClient.prefetchQuery({
+          queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
+          queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
+          staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
+        });
+        void prefetchRepHomeCourseData(queryClient, uid).catch(() => {
+          /* home row handles errors */
+        });
+      }
+      const lbLimit = 3;
+      void queryClient.prefetchQuery({
+        queryKey: ['gamification-leaderboard', uid, lbLimit, role],
+        queryFn: () =>
+          role === 'admin' || role === 'salesrep'
+            ? getTeamLeaderboard(lbLimit)
+            : getLeaderboard(lbLimit),
+        staleTime: TRAINING_DASHBOARD_STALE_MS,
       });
-      void prefetchAnalyticsSearchableMembers(queryClient).catch(() => {
-        /* search handles errors */
-      });
-      prefetchWorkspaceNav();
-      prefetchLibraryNav();
-    }
+      if (role === 'admin') {
+        void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE).catch(() => {
+          /* analytics page handles errors */
+        });
+        void prefetchAnalyticsSearchableMembers(queryClient).catch(() => {
+          /* search handles errors */
+        });
+        prefetchLibraryNav();
+        window.setTimeout(() => {
+          prefetchWorkspaceNav();
+        }, 1200);
+      }
+    };
+
+    const schedule =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? (fn: () => void) => window.requestIdleCallback(fn, { timeout: 2000 })
+        : (fn: () => void) => setTimeout(fn, 250);
+    schedule(run);
   }, [user?.id, queryClient, role]);
 
   useEffect(() => {
     if (!user?.id || role == null || role === 'salesrep') return;
     if (!DNA_PREFETCH_ROLES.includes(role)) return;
-    void Promise.all([
-      queryClient.prefetchQuery({
-        queryKey: companyDnaQueryKeys.workspace,
-        queryFn: loadCompanyDnaWire,
-        staleTime: companyDnaStaleMs,
-      }),
-      queryClient.prefetchQuery({
-        queryKey: companyDnaQueryKeys.suggestions,
-        queryFn: loadModuleSuggestions,
-        staleTime: companyDnaStaleMs,
-      }),
-    ]).catch(() => {
-      /* strip/page handle missing DNA or suggestions */
-    });
+    const run = () => {
+      void Promise.all([
+        queryClient.prefetchQuery({
+          queryKey: companyDnaQueryKeys.workspace,
+          queryFn: loadCompanyDnaWire,
+          staleTime: companyDnaStaleMs,
+        }),
+        queryClient.prefetchQuery({
+          queryKey: companyDnaQueryKeys.suggestions,
+          queryFn: loadModuleSuggestions,
+          staleTime: companyDnaStaleMs,
+        }),
+      ]).catch(() => {
+        /* strip/page handle missing DNA or suggestions */
+      });
+    };
+    const schedule =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? (fn: () => void) => window.requestIdleCallback(fn, { timeout: 3000 })
+        : (fn: () => void) => setTimeout(fn, 500);
+    schedule(run);
   }, [user?.id, role, queryClient]);
 
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */

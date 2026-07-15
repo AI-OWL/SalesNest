@@ -280,7 +280,7 @@ export async function getDashboard() {
 
 export async function getEnhancedDashboard() {
   return api.get<EnhancedDashboardData>('/api/hatch/admin/dashboard/enhanced', {
-    timeoutMs: 60_000,
+    timeoutMs: 45_000,
   });
 }
 

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { RepLoadingBanner } from '@/components/layout/RepLoadingBanner';
 import { RepRouteSkeleton } from '@/components/layout/rep-route-skeletons';
 
 /** Operator / learner routes share one AppShell so the sidebar stays mounted on client navigations. */
@@ -37,8 +38,11 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
     <ProtectedRoute
       loadingFallback={
         <AppShell enterpriseFrame={enterpriseFrame}>
-          <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" aria-label="Loading workspace">
-            <RepRouteSkeleton variant="home" />
+          <div className="min-h-0 flex-1 bg-[color:var(--bg)] px-6 py-6 sm:px-10 sm:py-7" aria-busy="true" aria-label="Loading workspace">
+            <RepLoadingBanner context="home" label="Loading your workspace" />
+            <div className="mt-6">
+              <RepRouteSkeleton variant="home" />
+            </div>
           </div>
         </AppShell>
       }

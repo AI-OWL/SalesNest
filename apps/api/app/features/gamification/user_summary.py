@@ -89,8 +89,30 @@ def rank_for_org_context(user_id: str, organization_id: str | None) -> Optional[
     return global_rank
 
 
+def summary_cached_for_auth(auth: AuthContext) -> GamificationSummary:
+    """Fast read of persisted gamification stats (no streak sync / level recompute)."""
+    uid = str(auth.user_id)
+    data = GamificationData()
+    row = data.get_or_create_user_gamification(uid)
+    base = GamificationSummary(
+        user_id=uid,
+        xp_total=int(row.xp_total or 0),
+        level=int(row.level or 1),
+        xp_in_level=int(row.xp_in_level or 0),
+        xp_to_next=int(row.xp_to_next or 100),
+        streak_current=int(row.streak_current or 0),
+        streak_longest=int(row.streak_longest or 0),
+        last_login_date=row.last_login_date,
+        total_sessions=0,
+        average_score=0.0,
+        best_score=0,
+        rank=None,
+    )
+    return enrich_gamification_summary(base, uid)
+
+
 def summary_for_auth(auth: AuthContext) -> GamificationSummary:
-    """Gamification summary with team rank for org sales reps; global rank otherwise."""
+    """Full gamification summary with team rank for org sales reps; global rank otherwise."""
     summary = build_gamification_summary(str(auth.user_id))
     if auth.org_id and auth.role == "salesrep":
         return summary.model_copy(

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Bot, MessageSquare, User } from 'lucide-react';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 import type { TranscriptLine } from './SessionTranscriptView';
 
 function formatTimestamp(timestamp: string) {
@@ -34,12 +35,12 @@ function TranscriptEmptyState({ variant }: { variant: 'empty' | 'error' }) {
         <MessageSquare className="size-7" strokeWidth={1.75} />
       </div>
       <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-        {isError ? "Couldn't load this transcript" : 'No transcript for this session'}
+        {isError ? "Couldn't load this replay" : 'No replay saved yet'}
       </h2>
       <p className="mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
         {isError
-          ? 'Something went wrong while fetching the conversation. Try again from practice history.'
-          : "There's nothing to replay yet. If you just finished a call, give it a moment to save."}
+          ? 'Something hiccuped while loading the call. Try again from your practice history.'
+          : 'Finish a call and your chat style replay will show up here in a few seconds.'}
       </p>
     </div>
   );
@@ -114,13 +115,15 @@ export function TranscriptThread({ messages }: { messages: TranscriptLine[] }) {
               >
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
-                    {isUser ? 'You' : 'Practice persona'}
+                    {isUser ? 'You' : 'Buyer'}
                   </span>
                   <time className="text-[11px] tabular-nums text-[color:var(--t3)]">
                     {formatTimestamp(message.timestamp)}
                   </time>
                 </div>
-                <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{message.text}</p>
+                <p className="text-[14px] leading-[1.65] text-[color:var(--t1)]">
+                  {humanizeDisplayText(message.text)}
+                </p>
               </div>
             </div>
           </div>
@@ -151,7 +154,7 @@ export function TranscriptMessagePanel({
 
   return (
     <section
-      aria-label="Conversation transcript"
+      aria-label="Call replay"
       className={cn(ENTERPRISE_SURFACE_STATIC, heightClass, 'flex flex-col overflow-hidden', className)}
     >
       {isLoading ? (

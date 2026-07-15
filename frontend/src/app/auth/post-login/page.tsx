@@ -10,7 +10,7 @@ import { inviteLandingHref } from '@/lib/auth/inviteAuth';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
 import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
-const SPLASH_MIN_MS = 700;
+const SPLASH_MIN_MS = 150;
 
 /**
  * OAuth / SSO return: show the same Instagram-style splash as email login, then route.
@@ -20,7 +20,7 @@ export default function AuthPostLoginPage() {
   const router = useRouter();
   const showLoginSplash = useLoginSplashStore((s) => s.show);
   const splashActive = useLoginSplashStore((s) => s.active);
-  const { initialize, fetchProfile } = useAuthStore();
+  const { initialize } = useAuthStore();
 
   useAppTopLoader(splashActive);
 
@@ -35,7 +35,6 @@ export default function AuthPostLoginPage() {
       const splashStart = Date.now();
       try {
         await initialize();
-        await fetchProfile();
       } catch {
         /* still route — ProtectedRoute will recover */
       }
@@ -74,7 +73,7 @@ export default function AuthPostLoginPage() {
     return () => {
       cancelled = true;
     };
-  }, [initialize, fetchProfile, router]);
+  }, [initialize, router]);
 
   return null;
 }

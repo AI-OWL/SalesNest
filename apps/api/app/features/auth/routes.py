@@ -6,7 +6,7 @@ import logging
 from typing import Any, Optional
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query
 from jose import JWTError, jwt
 from sqlalchemy import text
 
@@ -59,6 +59,33 @@ def _client_profile_extras(onboarding_data: Any, top_level_fallback: Any = None)
     if dd is not None:
         extras["default_difficulty"] = dd
     return extras
+
+
+def _slim_profile_for_session(profile: Optional[dict]) -> Optional[dict]:
+    """Post-login bootstrap: only fields routing and gates need."""
+    if not profile:
+        return None
+    od = profile.get("onboarding_data")
+    slim_od: dict[str, Any] = {}
+    if isinstance(od, dict):
+        if od.get("must_change_password"):
+            slim_od["must_change_password"] = True
+        if od.get("dna_review_pending"):
+            slim_od["dna_review_pending"] = od["dna_review_pending"]
+    out: dict[str, Any] = {
+        "id": profile.get("id"),
+        "email": profile.get("email"),
+        "organization_id": profile.get("organization_id"),
+        "role": profile.get("role"),
+        "onboarding_completed": profile.get("onboarding_completed", False),
+        "onboarding_path": profile.get("onboarding_path"),
+        "must_change_password": bool(
+            profile.get("must_change_password") or slim_od.get("must_change_password")
+        ),
+    }
+    if slim_od:
+        out["onboarding_data"] = slim_od
+    return out
 
 
 class JWTUser:
@@ -330,7 +357,14 @@ async def sign_out(user=Depends(get_current_user)):
 
 
 @router.get("/me")
-async def get_me(user=Depends(get_current_user)):
+async def get_me(
+    background_tasks: BackgroundTasks,
+    user=Depends(get_current_user),
+    fields: Optional[str] = Query(
+        None,
+        description="Comma-separated scopes. Use `session` for post-login bootstrap (smaller payload).",
+    ),
+):
     """
     Get current user profile. Reads from SQLAlchemy (source of truth).
 
@@ -406,13 +440,17 @@ async def get_me(user=Depends(get_current_user)):
         except Exception as e:
             logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
 
-    ensure_default_lead_exists(user_id)
+    background_tasks.add_task(ensure_default_lead_exists, user_id)
 
-    # profile_to_client_dict accepts a plain dict safely
+    profile = profile_to_client_dict(profile_data) if profile_data else None
+    field_set = {f.strip().lower() for f in (fields or "").split(",") if f.strip()}
+    if "session" in field_set:
+        profile = _slim_profile_for_session(profile)
+
     return {
         "id": user.id,
         "email": user.email,
-        "profile": profile_to_client_dict(profile_data) if profile_data else None,
+        "profile": profile,
     }
 
 

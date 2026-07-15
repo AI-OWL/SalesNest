@@ -225,7 +225,7 @@ const initPromise = new Promise<void>((resolve) => {
 let authStateChangeUnsubscribe: (() => void) | null = null;
 let initializing = false;
 const PROFILE_CACHE_MS = 30_000;
-const PROFILE_FETCH_TIMEOUT_MS = 15_000;
+const PROFILE_FETCH_TIMEOUT_MS = 8_000;
 let lastProfileFetchAt = 0;
 let profileFetchInFlight: Promise<void> | null = null;
 let permissionsFetchInFlight: Promise<void> | null = null;
@@ -454,7 +454,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           // Permissions are non-blocking — never tie profile load to their network outcome.
           void get().fetchPermissions();
 
-          const meRes = await safeApiFetch(`${API_BASE}/api/auth/me`, headers);
+          const meRes = await safeApiFetch(`${API_BASE}/api/auth/me?fields=session`, headers);
 
           let row: Record<string, unknown> | null = null;
           if (meRes?.ok) {
@@ -508,23 +508,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
           row = mergeInviteMustChangePasswordIntoProfile(row, user) ?? row;
 
-          const onboardingRes = await safeApiFetch(`${API_BASE}/api/onboarding/status`, headers);
-          if (onboardingRes?.ok) {
-            try {
-              const st = (await onboardingRes.json()) as { completed?: boolean };
-              if (typeof st?.completed === 'boolean') {
-                row = { ...row, onboarding_completed: st.completed };
-              }
-              log.info('onboarding_status_merged', { completed: st?.completed });
-            } catch (error) {
-              log.warn('onboarding_status_parse_failed', withError(error));
-            }
-          } else if (onboardingRes) {
-            log.warn('onboarding_status_merge_http', { status: onboardingRes.status });
-          }
-
+          // /api/auth/me already includes onboarding_completed — set profile immediately.
           set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
           lastProfileFetchAt = Date.now();
+
+          // Optional cross-check in the background; never block first paint on it.
+          void (async () => {
+            const onboardingRes = await safeApiFetch(`${API_BASE}/api/onboarding/status`, headers);
+            if (!onboardingRes?.ok) return;
+            try {
+              const st = (await onboardingRes.json()) as { completed?: boolean };
+              if (typeof st?.completed !== 'boolean') return;
+              const current = get().profile;
+              if (!current || profileIdFromRow(current) !== user.id) return;
+              if (current.onboarding_completed === st.completed) return;
+              set({
+                profile: { ...current, onboarding_completed: st.completed },
+              });
+            } catch (error) {
+              log.warn('onboarding_status_background_merge_failed', withError(error));
+            }
+          })();
         } catch (error) {
           log.error('fetch_profile_exception', withError(error));
         }
@@ -653,11 +657,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         loading: false,
       });
       if (session?.user) {
-        try {
-          await get().fetchProfile();
-        } catch (error) {
+        void get().fetchProfile().catch((error) => {
           log.warn('init_fetch_profile_failed', withError(error));
-        }
+        });
       }
       set({ initialized: true });
       if (initResolve) { initResolve(); initResolve = null; }

@@ -19,12 +19,6 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
 import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate'
 import { inviteLandingHref } from '@/lib/auth/inviteAuth'
-import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire, loadModuleSuggestions } from '@/lib/companyDnaQuery'
-import {
-  prefetchAnalyticsOverview,
-  prefetchAnalyticsSearchableMembers,
-} from '@/lib/analytics/analyticsQuery'
-import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -36,7 +30,6 @@ import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/invit
 import { cn } from '@/lib/utils'
 import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
-import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries'
 
 /**
  * Subtle animated curves for auth / marketing panels — calm, professional.
@@ -263,40 +256,12 @@ export function AuthPage() {
       queryClient.clear()
       showLoginSplash()
 
-      const loginRole = useAuthStore.getState().role
-      // Defer heavy workspace prefetches until after navigation so login does not
-      // compete with /api/auth/me and the destination page's dashboard load.
-      window.setTimeout(() => {
-        if (loginRole === 'admin') {
-          void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE)
-          void prefetchAnalyticsSearchableMembers(queryClient)
-        }
-        if (loginRole === 'salesrep') {
-          const uid = useAuthStore.getState().user?.id
-          if (uid) void prefetchRepHomeCourseData(queryClient, uid).catch(() => {})
-        }
-        void queryClient
-          .prefetchQuery({
-            queryKey: companyDnaQueryKeys.workspace,
-            queryFn: loadCompanyDnaWire,
-            staleTime: companyDnaStaleMs,
-          })
-          .then(() =>
-            queryClient.prefetchQuery({
-              queryKey: companyDnaQueryKeys.suggestions,
-              queryFn: loadModuleSuggestions,
-              staleTime: companyDnaStaleMs,
-            }),
-          )
-      }, 1500)
-
       const st = useAuthStore.getState()
       const inviteBlock = await resolvePendingInviteLoginBlock(redirectTo, st.profile?.organization_id ?? null, {
         profile: st.profile,
         user: st.user,
       })
       if (inviteBlock) {
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 700))
         router.replace(inviteLandingHref(inviteBlock.inviteToken))
         return
       }
@@ -310,7 +275,6 @@ export function AuthPage() {
         role: st.role,
       })
 
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 700))
       router.replace(next)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed')

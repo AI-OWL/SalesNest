@@ -5,6 +5,7 @@
  */
 
 import { api } from '@/lib/api/authFetch';
+import type { AuthFetchResult } from '@/lib/api/authFetch';
 import type { ContentBlockType } from '@/store/hatchCourseStore';
 
 // --- Types ---
@@ -134,6 +135,51 @@ export interface ProgressOverview {
   total_time_spent_seconds: number;
   assigned_by?: string | null;
   due_date?: string | null;
+}
+
+export interface CourseMapModuleSummary {
+  id: string;
+  title: string;
+  order_index: number;
+  progress_status: string;
+}
+
+export interface CourseMapProgress {
+  enrollment_id: string;
+  course_id: string;
+  course_title: string;
+  status: string;
+  modules: CourseMapModuleSummary[];
+  completed_modules: number;
+  total_modules: number;
+  progress_percent: number;
+}
+
+export function courseMapProgressToOverview(map: CourseMapProgress): ProgressOverview {
+  return {
+    enrollment_id: map.enrollment_id,
+    course_id: map.course_id,
+    course_title: map.course_title,
+    course_description: null,
+    status: map.status,
+    completed_modules: map.completed_modules,
+    total_modules: map.total_modules,
+    progress_percent: map.progress_percent,
+    total_time_spent_seconds: 0,
+    modules: map.modules.map((m) => ({
+      id: m.id,
+      title: m.title,
+      description: null,
+      order_index: m.order_index,
+      is_required: true,
+      has_milestone_call: false,
+      has_assessment_quiz: false,
+      status: 'published',
+      progress_status: m.progress_status,
+      blocks_completed: 0,
+      blocks_total: 0,
+    })),
+  };
 }
 
 export interface GraduateResult {
@@ -324,12 +370,16 @@ export interface HatchEnrollmentListItem {
   updated_at: string;
   module_count?: number;
   modules?: HatchEnrollmentModuleOutlineItem[];
+  first_module_id?: string | null;
   completed_modules?: number;
   progress_percent?: number;
 }
 
-export async function listHatchEnrollments() {
-  return api.get<HatchEnrollmentListItem[]>('/api/hatch/learn/enrollments');
+export async function listHatchEnrollments(options?: { view?: 'summary' | 'outline' }) {
+  const view = options?.view ?? 'summary';
+  return api.get<HatchEnrollmentListItem[]>(
+    `/api/hatch/learn/enrollments?view=${encodeURIComponent(view)}`,
+  );
 }
 
 /** Strip accidental query/hash suffixes (e.g. bad localStorage or double-proxied URLs). */
@@ -341,16 +391,33 @@ export function sanitizeHatchEnrollmentId(raw: string | null | undefined): strin
   return id.length > 0 ? id : null;
 }
 
+export async function getProgress(options: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+  view: 'course_map';
+}): Promise<AuthFetchResult<CourseMapProgress>>;
 export async function getProgress(options?: {
   enrollmentId?: string | null;
   courseId?: string | null;
-}) {
+  view?: 'full';
+}): Promise<AuthFetchResult<ProgressOverview>>;
+export async function getProgress(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+  view?: 'full' | 'course_map';
+}): Promise<AuthFetchResult<ProgressOverview | CourseMapProgress>> {
   const params = new URLSearchParams();
   const enrollmentId = sanitizeHatchEnrollmentId(options?.enrollmentId);
   const courseId = options?.courseId?.trim().split('?')[0]?.split('#')[0]?.trim();
   if (enrollmentId) params.set('enrollment_id', enrollmentId);
   if (courseId) params.set('course_id', courseId);
+  if ((options?.view ?? 'full') === 'course_map') {
+    params.set('view', 'course_map');
+  }
   const q = params.toString() ? `?${params.toString()}` : '';
+  if ((options?.view ?? 'full') === 'course_map') {
+    return api.get<CourseMapProgress>(`/api/hatch/learn/progress${q}`);
+  }
   return api.get<ProgressOverview>(`/api/hatch/learn/progress${q}`);
 }
 

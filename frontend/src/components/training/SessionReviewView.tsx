@@ -19,6 +19,7 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
+import { PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
 import type { TranscriptLine } from './SessionTranscriptView';
 import { TranscriptMessagePanel } from './TranscriptMessagePanel';
 
@@ -253,7 +254,7 @@ function CoachingSection({
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
           <h3 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
             <Mic className="size-3.5" aria-hidden />
-            Practice with the bot
+            {PRACTICE_AGAIN_WITH_HATCH}
           </h3>
           <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
             Run another live session and focus on these areas from your feedback — not pen-and-paper drills.
@@ -290,14 +291,14 @@ function CoachingSection({
               className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6"
             >
               <Mic className="mr-2 size-4" aria-hidden />
-              Practice with the bot
+              {PRACTICE_AGAIN_WITH_HATCH}
             </Button>
           ) : null}
         </div>
       ) : onPracticeAgain ? (
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
           <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Practice with the bot
+            {PRACTICE_AGAIN_WITH_HATCH}
           </h3>
           <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
             Run another live session to apply what you learned — the bot gives you instant feedback on each call.
@@ -308,7 +309,7 @@ function CoachingSection({
             className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6"
           >
             <Mic className="mr-2 size-4" aria-hidden />
-            Practice with the bot
+            {PRACTICE_AGAIN_WITH_HATCH}
           </Button>
         </div>
       ) : null}
@@ -401,7 +402,7 @@ export function SessionReviewView({
               onClick={onPracticeAgain}
               className="h-9 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)]"
             >
-              Practice with the bot
+              {PRACTICE_AGAIN_WITH_HATCH}
             </Button>
           ) : null}
         </div>

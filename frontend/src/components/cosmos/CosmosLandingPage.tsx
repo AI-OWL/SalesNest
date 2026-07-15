@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { DemoBookingProvider } from '@/components/landing/DemoBookingProvider'
 import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
 import { Features } from '@/components/sections/Features'
@@ -28,7 +29,8 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
   }, [])
 
   return (
-    <div className="obsidian-cosmos cosmos-landing-root">
+    <DemoBookingProvider>
+      <div className="obsidian-cosmos cosmos-landing-root">
       {/* Thin teal progress bar — top of viewport, replaces floating dot */}
       <ScrollProgress />
 
@@ -69,6 +71,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
           </CosmosFlowBoundary>
         </main>
       </div>
-    </div>
+      </div>
+    </DemoBookingProvider>
   )
 }

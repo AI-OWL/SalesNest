@@ -7,6 +7,7 @@ import { CheckCircle2, Loader2, Search, X } from 'lucide-react'
 import type { AssignedRep } from '@/types/module'
 import { cn } from '@/lib/utils'
 import { postHatchCourseEnroll } from '@/features/hatch-admin/api'
+import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollmentInvalidation'
 import { useAssignableReps } from '@/features/team/hooks/useAssignableReps'
 import { CourseAssignEmptyState } from '@/components/library/course-assign/CourseAssignEmptyState'
 import {
@@ -140,6 +141,7 @@ export function HatchCourseEnrollModal({
       )
       if (enrolled > 0) {
         setSelectedRepIds([])
+        dispatchHatchEnrollmentsChanged()
       }
       onEnrolled?.()
     } finally {

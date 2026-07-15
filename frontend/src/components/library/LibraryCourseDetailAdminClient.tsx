@@ -21,6 +21,7 @@ import {
   resolveCourseDuration,
 } from '@/lib/library/courseDetailDerivations'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
+import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollmentInvalidation'
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
@@ -362,7 +363,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
             onClose={() => setEnrollOpen(false)}
             onEnrolled={() => {
               showToast('Course assigned successfully.', 'success')
-              window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
+              dispatchHatchEnrollmentsChanged()
             }}
           />
         )}

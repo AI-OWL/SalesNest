@@ -63,6 +63,12 @@ async def score_session(
     return scores
 
 
+@router.get("/sessions/{session_id}/score", response_model=GetScoresResponse)
+async def get_session_score_alias(session_id: str, current_user=Depends(get_current_user)):
+    """Compatibility alias — some clients poll GET /score; canonical path is GET /scores."""
+    return await get_session_scores(session_id, current_user)
+
+
 @router.get("/sessions/{session_id}/scores", response_model=GetScoresResponse)
 async def get_session_scores(session_id: str, current_user=Depends(get_current_user)):
     """

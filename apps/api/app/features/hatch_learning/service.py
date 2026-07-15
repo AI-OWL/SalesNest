@@ -1060,14 +1060,53 @@ class HatchLearningService:
 
     # --- Progress Overview ---
 
-    def list_enrollments(self, user_id: str) -> list[EnrollmentListItemResponse]:
+    def list_enrollments(
+        self, user_id: str, *, view: str = "outline"
+    ) -> list[EnrollmentListItemResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             rows = data.list_user_enrollments(user_id)
+            if not rows:
+                return []
+
+            course_ids = list({e.course_id for e in rows})
+            modules_by_course = data.get_modules_by_course_ids(course_ids)
+            enrollment_ids = [e.id for e in rows]
+            progress_by_enrollment = data.get_module_progress_by_enrollment_ids(enrollment_ids)
+            summary_view = view.strip().lower() == "summary"
+
             out: list[EnrollmentListItemResponse] = []
             for e in rows:
-                mods = data.get_course_modules(e.course_id)
+                mods = modules_by_course.get(e.course_id, [])
                 total_modules = len(mods)
+                first_module_id = mods[0].id if mods else None
+                if e.status in ("completed", "graduated"):
+                    completed_count = total_modules
+                    progress_percent = 100.0 if total_modules > 0 else 0.0
+                else:
+                    all_progress = progress_by_enrollment.get(e.id, [])
+                    completed_count = sum(1 for p in all_progress if p.status == "completed")
+                    progress_percent = (
+                        (completed_count / total_modules * 100) if total_modules > 0 else 0.0
+                    )
+
+                if summary_view:
+                    out.append(
+                        EnrollmentListItemResponse(
+                            enrollment_id=e.id,
+                            course_id=e.course_id,
+                            course_title=(e.course.title if e.course else "") or "Course",
+                            status=e.status,
+                            updated_at=e.updated_at,
+                            module_count=total_modules,
+                            modules=[],
+                            first_module_id=first_module_id,
+                            completed_modules=completed_count,
+                            progress_percent=round(progress_percent, 1),
+                        )
+                    )
+                    continue
+
                 outline = [
                     {
                         "id": m.id,
@@ -1075,15 +1114,6 @@ class HatchLearningService:
                     }
                     for m in mods
                 ]
-                if e.status in ("completed", "graduated"):
-                    completed_count = total_modules
-                    progress_percent = 100.0 if total_modules > 0 else 0.0
-                else:
-                    all_progress = data.get_all_module_progress(e.id)
-                    completed_count = sum(1 for p in all_progress if p.status == "completed")
-                    progress_percent = (
-                        (completed_count / total_modules * 100) if total_modules > 0 else 0.0
-                    )
                 out.append(
                     EnrollmentListItemResponse(
                         enrollment_id=e.id,
@@ -1093,6 +1123,7 @@ class HatchLearningService:
                         updated_at=e.updated_at,
                         module_count=total_modules,
                         modules=outline,
+                        first_module_id=first_module_id,
                         completed_modules=completed_count,
                         progress_percent=round(progress_percent, 1),
                     )
@@ -1189,6 +1220,67 @@ class HatchLearningService:
                 total_modules=total_modules,
                 progress_percent=round(progress_percent, 1),
                 total_time_spent_seconds=total_time,
+            )
+
+    def get_progress_course_map(
+        self,
+        user_id: str,
+        enrollment_id: Optional[UUID] = None,
+        course_id: Optional[UUID] = None,
+    ):
+        from app.features.hatch_learning.schemas import (
+            CourseMapModuleSummary,
+            CourseMapProgressResponse,
+        )
+
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            if enrollment_id is not None:
+                enrollment = data.get_enrollment_by_id(enrollment_id)
+                if not enrollment or str(enrollment.user_id) != str(user_id):
+                    return None
+            elif course_id is not None:
+                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
+                if not enrollment:
+                    return None
+            else:
+                enrollment = data.get_active_enrollment(user_id)
+                if not enrollment:
+                    return None
+
+            modules_by_course = data.get_modules_by_course_ids([enrollment.course_id])
+            modules = modules_by_course.get(enrollment.course_id, [])
+            all_progress = data.get_all_module_progress(enrollment.id)
+            progress_map = {str(p.module_id): p for p in all_progress}
+
+            slim_modules = []
+            completed_count = 0
+            for m in modules:
+                p = progress_map.get(str(m.id))
+                progress_status = p.status if p else "not_started"
+                if progress_status == "completed":
+                    completed_count += 1
+                slim_modules.append(
+                    CourseMapModuleSummary(
+                        id=m.id,
+                        title=m.title or "Module",
+                        order_index=m.order_index,
+                        progress_status=progress_status,
+                    )
+                )
+
+            total_modules = len(modules)
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+            course = enrollment.course
+            return CourseMapProgressResponse(
+                enrollment_id=enrollment.id,
+                course_id=enrollment.course_id,
+                course_title=course.title if course else "",
+                status=enrollment.status,
+                modules=slim_modules,
+                completed_modules=completed_count,
+                total_modules=total_modules,
+                progress_percent=round(progress_percent, 1),
             )
 
     def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:

@@ -104,7 +104,7 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
     () => extractRepsForProgressTable(enhancedDashboard),
     [enhancedDashboard],
   );
-  const reps = repsProp && repsProp.length > 0 ? repsProp : repsFromDashboard;
+  const reps = repsProp !== undefined ? repsProp : repsFromDashboard;
 
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');

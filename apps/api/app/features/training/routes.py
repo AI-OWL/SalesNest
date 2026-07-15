@@ -152,13 +152,18 @@ async def list_training_sessions(
 async def training_dashboard(
     auth: AuthContext = Depends(get_auth_context),
     token: str = Depends(get_token),
+    view: Optional[str] = Query(
+        None,
+        description="Use `home` for a minimal shell payload (no leaderboard, trimmed fields).",
+    ),
 ):
     """
-    Single round-trip for home: recent sessions + gamification summary + top leaderboard rows.
-    Heavy DB work runs in a thread pool; sessions list stays async on the training engine.
+    Single round-trip for home: recent sessions + gamification summary.
+    Pass view=home to avoid over-fetching on post-login shell render.
     """
     uid = str(auth.user_id)
     engine = TrainingEngine(token=token)
+    home_view = (view or "").strip().lower() == "home"
 
     async def recent():
         try:
@@ -169,7 +174,10 @@ async def training_dashboard(
 
     async def summary_json():
         try:
-            s = await run_in_threadpool(summary_for_auth, auth)
+            from app.features.gamification.user_summary import summary_cached_for_auth
+
+            builder = summary_cached_for_auth if home_view else summary_for_auth
+            s = await run_in_threadpool(builder, auth)
             return s.model_dump(mode="json")
         except Exception:
             logger.exception("training_dashboard: gamification summary failed for user %s", uid)
@@ -189,6 +197,40 @@ async def training_dashboard(
                 streak_ends_at=streak_ends_at_iso(),
                 streak_was_reset=False,
             ).model_dump(mode="json")
+
+    if home_view:
+        recent_sessions, gamification = await asyncio.gather(recent(), summary_json())
+        slim_sessions = []
+        for s in recent_sessions:
+            d = s.model_dump(mode="json")
+            slim_sessions.append(
+                {
+                    "id": d.get("id"),
+                    "session_id": d.get("session_id") or d.get("id"),
+                    "lead_id": d.get("lead_id"),
+                    "lead_display_name": d.get("lead_display_name"),
+                    "lead_company_name": d.get("lead_company_name"),
+                    "lead_source": d.get("lead_source"),
+                    "metadata": d.get("metadata"),
+                    "overall_score": d.get("overall_score"),
+                    "score": d.get("score"),
+                    "created_at": d.get("created_at"),
+                    "started_at": d.get("started_at"),
+                    "duration_seconds": d.get("duration_seconds"),
+                    "duration": d.get("duration"),
+                    "status": d.get("status"),
+                }
+            )
+        slim_gamification = {
+            "user_id": gamification.get("user_id"),
+            "xp_total": gamification.get("xp_total"),
+            "streak_current": gamification.get("streak_current"),
+            "streak_ends_at": gamification.get("streak_ends_at"),
+        }
+        return {
+            "recent_sessions": slim_sessions,
+            "gamification": slim_gamification,
+        }
 
     async def top_board():
         try:

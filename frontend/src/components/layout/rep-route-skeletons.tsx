@@ -1,19 +1,13 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { SkeletonLeaderboard } from '@/components/ui/skeletons/SkeletonLeaderboard';
 import { cn } from '@/lib/utils';
+import type { LoadingContext } from '@/lib/copy/loadingCopy';
 import {
   REP_HOME_PAGE_COLUMN,
   REP_HOME_PAGE_HEADER,
 } from '@/features/home/repHomePageChrome';
 
-export type RepRouteSkeletonVariant =
-  | 'home'
-  | 'training'
-  | 'programs'
-  | 'profile'
-  | 'leaderboard'
-  | 'analytics'
-  | 'generic';
+export type RepRouteSkeletonVariant = LoadingContext;
 
 function RepPageHeaderSkeleton() {
   return (
@@ -46,7 +40,7 @@ function RepCourseMapSkeleton() {
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4"
+            className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 shadow-[0_10px_30px_-24px_rgba(0,0,0,0.9)]"
           >
             <Skeleton className="h-28 w-full rounded-xl" />
             <Skeleton className="h-4 w-[70%]" />
@@ -72,14 +66,52 @@ export function RepHomePageSkeleton() {
   );
 }
 
+function RepKpiRowSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="space-y-4 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-5"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="size-9 rounded-xl" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-9 w-16" />
+            <Skeleton className="h-6 w-28 rounded-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RepProgramCardSkeleton() {
+  return (
+    <div className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_10px_30px_-24px_rgba(0,0,0,0.9)]">
+      <Skeleton className="h-5 w-20 rounded-full" />
+      <Skeleton className="h-7 w-[82%]" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-[72%]" />
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-9 w-28 rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
 export function RepProgramsPageSkeleton() {
   return (
-    <div className={cn(REP_HOME_PAGE_COLUMN, 'space-y-6 pb-16 pt-2')}>
+    <div className={cn(REP_HOME_PAGE_COLUMN, 'space-y-8 pb-16 pt-2')}>
       <div className="space-y-2">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-[min(100%,28rem)]" />
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-9 w-[min(100%,14rem)]" />
+        <Skeleton className="h-4 w-[min(100%,30rem)]" />
       </div>
+      <RepKpiRowSkeleton />
       <div className="flex flex-wrap gap-2">
         {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-8 w-24 rounded-full" />
@@ -87,16 +119,7 @@ export function RepProgramsPageSkeleton() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5"
-          >
-            <Skeleton className="h-4 w-16 rounded-full" />
-            <Skeleton className="h-6 w-[80%]" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-[70%]" />
-            <Skeleton className="h-9 w-full rounded-lg" />
-          </div>
+          <RepProgramCardSkeleton key={i} />
         ))}
       </div>
     </div>
@@ -224,13 +247,27 @@ export function RepAnalyticsPageSkeleton() {
 
 export function RepGenericPageSkeleton() {
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 md:px-6 md:py-6">
+    <div className={cn(REP_HOME_PAGE_COLUMN, 'space-y-8 pb-16 pt-2')}>
       <div className="space-y-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-96 max-w-full" />
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-4 w-[min(100%,24rem)]" />
       </div>
-      <Skeleton className="h-40 w-full rounded-lg" />
-      <Skeleton className="h-40 w-full rounded-lg" />
+      <RepKpiRowSkeleton count={3} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-[80%]" />
+        </div>
+        <div className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-[70%]" />
+        </div>
+      </div>
     </div>
   );
 }

@@ -24,6 +24,7 @@ export function HeroSection3D({ subtitle }: HeroSection3DProps) {
           subtitle={subtitle}
           infoBadgeText={null}
           ctaButtonText="Book a demo"
+          openBookingModal
           proofPoints={['Reps practice first', 'Managers coach what matters', 'Leaders see readiness']}
         />
 

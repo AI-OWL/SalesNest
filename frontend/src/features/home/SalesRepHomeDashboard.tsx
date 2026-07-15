@@ -9,6 +9,7 @@ import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
 import { REP_HOME_PAGE_COLUMN } from '@/features/home/repHomePageChrome';
+import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
 
@@ -599,6 +600,7 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
 
 export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | 'hatch' } = {}) {
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
+  useRepHomeEnrollmentsSync();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
 
   const { initialize: initGam, initialized: gamInitialized } = useGamificationStore();

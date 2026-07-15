@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from types import SimpleNamespace
 from typing import Any, Dict
 from uuid import UUID
 
@@ -100,5 +101,15 @@ async def _prepare_from_session_row(
         ts = db.query(TrainingSession).filter(TrainingSession.id == UUID(session_id)).first()
         if not ts:
             return {"ok": False, "error": "Training session not found"}
+        # Copy scalars while the ORM session is open — expire_on_commit would detach `ts`.
+        session_row = SimpleNamespace(
+            id=ts.id,
+            user_id=ts.user_id,
+            persona_id=ts.persona_id,
+            lead_id=ts.lead_id,
+            metadata=dict(ts.metadata) if isinstance(ts.metadata, dict) else {},
+        )
 
-    return await resolve_voice_bundle_for_training_session(ts, defer_greeting=defer_greeting)
+    return await resolve_voice_bundle_for_training_session(
+        session_row, defer_greeting=defer_greeting
+    )

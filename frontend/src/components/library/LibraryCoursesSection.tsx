@@ -25,6 +25,7 @@ import {
 import { clearLibraryCourseJobForCourse } from '@/lib/library/libraryCourseGenerationJob'
 import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
+import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollmentInvalidation'
 import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
 import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
 import {
@@ -659,7 +660,7 @@ export function LibraryCoursesSection({
           onClose={() => setEnrollCourse(null)}
           onEnrolled={() => {
             showToast('Course assigned successfully.', 'success')
-            window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
+            dispatchHatchEnrollmentsChanged()
             void queryClient.invalidateQueries({ queryKey: teamMembersQueryKey })
           }}
         />

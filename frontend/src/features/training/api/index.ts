@@ -12,7 +12,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 export interface TrainingDashboardResponse {
   recent_sessions: Record<string, unknown>[]
   gamification: GamificationSummary
-  leaderboard_top: Array<{
+  leaderboard_top?: Array<{
     user_id: string
     name: string
     xp_total: number
@@ -22,7 +22,10 @@ export interface TrainingDashboardResponse {
   }>
 }
 
-export async function getTrainingDashboard(signal?: AbortSignal): Promise<TrainingDashboardResponse> {
+export async function getTrainingDashboard(
+  signal?: AbortSignal,
+  options?: { view?: 'home' | 'full' },
+): Promise<TrainingDashboardResponse> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), 20_000)
   const onAbort = () => {
@@ -31,8 +34,11 @@ export async function getTrainingDashboard(signal?: AbortSignal): Promise<Traini
   }
   signal?.addEventListener('abort', onAbort, { once: true })
 
+  const view = options?.view ?? 'home'
+  const path = view === 'home' ? '/api/training/dashboard?view=home' : '/api/training/dashboard'
+
   try {
-    const result = await authFetch<TrainingDashboardResponse>('/api/training/dashboard', {
+    const result = await authFetch<TrainingDashboardResponse>(path, {
       signal: controller.signal,
       timeoutMs: 20_000,
     })

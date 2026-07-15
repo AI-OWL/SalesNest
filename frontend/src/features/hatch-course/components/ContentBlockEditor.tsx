@@ -677,10 +677,10 @@ export function ContentBlockEditor({
       {isLearnerPreviewOnlyBlock(blockType) ? (
         <AdminLearnerStepPreview block={block} moduleId={moduleId} />
       ) : hasFormSupport ? (
-        <div>
+        <div className="module-editor-content-sections">
             {blockType === 'intro' && (
               <div className="flex w-full min-h-0 flex-col gap-5">
-                <div className="w-full shrink-0 space-y-3 pb-2">
+                <div data-editor-heading className="w-full shrink-0 space-y-3 pb-2">
                   <HairlineField
                     label="Title"
                     variant="docTitle"
@@ -712,7 +712,7 @@ export function ContentBlockEditor({
 
             {isReadLikeBlockType(blockType) && (
               <div className="flex min-h-0 flex-col gap-5">
-                <div className="shrink-0 space-y-3 pb-2">
+                <div data-editor-heading className="shrink-0 space-y-3 pb-2">
                   <HairlineField
                     label="Title"
                     variant="docTitle"

@@ -79,10 +79,13 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
   }
 
   return (
-    <div className="space-y-6">
-      <ul className="space-y-8">
+    <div data-editor-card-group className="space-y-6">
+      <ul className="space-y-4">
         {moments.map((moment, index) => (
-          <li key={index} className="space-y-3">
+          <li
+            key={index}
+            className="space-y-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4 sm:p-5"
+          >
             <div className="flex items-center gap-2">
               <span className="text-[12px] font-medium tabular-nums text-[color:var(--t3)]">
                 {index + 1}

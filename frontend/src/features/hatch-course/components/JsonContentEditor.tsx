@@ -51,7 +51,7 @@ export function JsonContentEditor({
   const isEmpty = Object.keys(value).length === 0
 
   return (
-    <div className="space-y-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] p-4">
+    <div className="space-y-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
       <EditorField
         label="Advanced content (JSON)"
         hint={
@@ -61,7 +61,7 @@ export function JsonContentEditor({
         }
       >
         <EditorExpandableTextarea
-          className={`${editorTextareaClass} rounded-lg bg-[color:var(--s2)] px-3 py-3 font-mono text-[13px] leading-relaxed ring-1 ring-inset ring-[color:var(--line2)] focus-within:ring-[color:var(--blue)]`}
+          className={`${editorTextareaClass} rounded-lg bg-[color:var(--s3)] px-3 py-3 font-mono text-[13px] leading-relaxed ring-1 ring-inset ring-[color:var(--line2)] focus-within:ring-[color:var(--blue)]`}
           rows={20}
           spellCheck={false}
           value={text}

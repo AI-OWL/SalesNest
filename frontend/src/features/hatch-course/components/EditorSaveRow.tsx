@@ -13,7 +13,10 @@ type EditorSaveRowProps = {
 
 export function EditorSaveRow({ saving, saved, onSave, label = 'Save lesson' }: EditorSaveRowProps) {
   return (
-    <div className="sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-3 bg-[color:var(--s1)] py-3">
+    <div
+      data-editor-save-row
+      className="mt-8 flex flex-wrap items-center justify-between gap-3 py-3"
+    >
       <div className="min-h-[28px]">
         {saved ? (
           <span
@@ -24,7 +27,7 @@ export function EditorSaveRow({ saving, saved, onSave, label = 'Save lesson' }: 
             Saved
           </span>
         ) : (
-          <span className="text-[12px] text-[color:var(--t3)]">Changes stay local until you save</span>
+          <span className="text-[12px] font-medium text-[color:var(--t2)]">Changes stay local until you save</span>
         )}
       </div>
       <button

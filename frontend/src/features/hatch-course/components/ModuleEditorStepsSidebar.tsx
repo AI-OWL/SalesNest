@@ -18,10 +18,12 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { BookOpen, ClipboardCheck, GripVertical, Phone, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, ClipboardCheck, GripVertical, Phone, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { StepTypePill } from './StepTypePill'
 import { stepDisplayTitle } from './moduleEditorStepTypes'
+import { editorOverlaySurfaceClass } from './adminEditorStyles'
+import { AddLessonPopover } from './AddLessonPopover'
 
 type StepRow = {
   id: string
@@ -34,6 +36,9 @@ type ModuleEditorStepsSidebarProps = {
   activeStepId: string | null
   onSelect: (stepId: string) => void
   onReorder: (orderedIds: string[]) => void
+  addPopoverOpen: boolean
+  onAddPopoverOpenChange: (open: boolean) => void
+  onAdd: (blockType: string) => void
   onClose: () => void
   moduleTitle: string
   disabled?: boolean
@@ -45,6 +50,9 @@ export function ModuleEditorStepsSidebar({
   activeStepId,
   onSelect,
   onReorder,
+  addPopoverOpen,
+  onAddPopoverOpenChange,
+  onAdd,
   onClose,
   moduleTitle,
   disabled = false,
@@ -71,62 +79,86 @@ export function ModuleEditorStepsSidebar({
   return (
     <aside
       className={cn(
-        'flex h-full min-h-0 w-[min(340px,calc(100vw-64px))] flex-col border-r border-[color:var(--line)] bg-[color:var(--s1)] shadow-[var(--shadow-modal)]',
+        'flex h-full min-h-0 w-[min(420px,calc(100vw-24px))] flex-col',
+        editorOverlaySurfaceClass,
         className,
       )}
       aria-label="Lessons"
     >
-      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line)] px-4">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            Lessons
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 bg-[color:var(--s2)] px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          {addPopoverOpen ? (
+            <button
+              type="button"
+              onClick={() => onAddPopoverOpenChange(false)}
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[color:var(--t2)] outline-none transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+              aria-label="Back to lessons"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+            </button>
+          ) : null}
+          <div className="min-w-0">
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+            {addPopoverOpen ? 'Add lesson' : 'Lessons'}
           </p>
-          <p className="truncate text-[12px] text-[color:var(--t2)]">
-            {moduleTitle} · {steps.length} {steps.length === 1 ? 'lesson' : 'lessons'}
+          <p className="truncate text-[11px] text-[color:var(--t3)]">
+            {addPopoverOpen
+              ? 'Choose a lesson type'
+              : `${moduleTitle} · ${steps.length} ${steps.length === 1 ? 'lesson' : 'lessons'}`}
           </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[color:var(--t2)] outline-none transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[color:var(--t3)] outline-none transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
           aria-label="Close module structure"
         >
           <X className="size-4" aria-hidden />
         </button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col px-3 py-3">
-        <div className="flex items-center gap-2 rounded-lg px-2 py-2 text-[13px] font-medium text-[color:var(--t1)]">
-          <BookOpen className="size-4 text-[color:var(--blue)]" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{moduleTitle}</span>
-          <span className="text-[11px] tabular-nums text-[color:var(--t3)]">{steps.length}</span>
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--s3)] p-3">
+        <AddLessonPopover
+          open={addPopoverOpen}
+          disabled={disabled}
+          triggerClassName="w-full"
+          onOpenChange={onAddPopoverOpenChange}
+          onAdd={onAdd}
+        />
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-            <nav
-              className="sn-v3-scrollbar mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pl-4"
-              aria-label="Lesson outline"
-            >
-              <ul className="space-y-1 border-l border-[color:var(--line)] pl-2">
-                {steps.map((step, index) => (
-                  <SortableStepRow
-                    key={step.id}
-                    step={step}
-                    index={index}
-                    active={activeStepId === step.id}
-                    disabled={disabled}
-                    onSelect={onSelect}
-                  />
-                ))}
-              </ul>
-            </nav>
-          </SortableContext>
-        </DndContext>
+        {!addPopoverOpen ? (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
+              <nav
+                className="sn-v3-scrollbar mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                aria-label="Lesson outline"
+              >
+                <ul className="space-y-1">
+                  {steps.map((step, index) => (
+                    <SortableStepRow
+                      key={step.id}
+                      step={step}
+                      index={index}
+                      active={activeStepId === step.id}
+                      disabled={disabled}
+                      onSelect={onSelect}
+                    />
+                  ))}
+                  {steps.length === 0 ? (
+                    <li className="px-3 py-8 text-center text-[13px] text-[color:var(--t2)]">
+                      No lessons yet
+                    </li>
+                  ) : null}
+                </ul>
+              </nav>
+            </SortableContext>
+          </DndContext>
+        ) : null}
       </div>
 
     </aside>
@@ -165,11 +197,11 @@ function SortableStepRow({
         transition,
       }}
       className={cn(
-        'group relative flex items-center rounded-lg border bg-[color:var(--s1)] transition-colors',
+        'group relative flex items-center rounded-lg transition-colors',
         active
-          ? 'border-[color:var(--bb)] bg-[color:var(--bt)]'
-          : 'border-transparent hover:border-[color:var(--line)] hover:bg-[color:var(--s2)]',
-        isOver && !isDragging && 'border-[color:var(--blue)]',
+          ? 'bg-[color:var(--bt)]'
+          : 'hover:bg-[color:var(--s4)]',
+        isOver && !isDragging && 'ring-1 ring-inset ring-[color:var(--blue)]',
         isDragging && 'z-20 opacity-70 shadow-[var(--shadow-card)]',
       )}
     >

@@ -45,10 +45,17 @@ export const editorPrimaryBtnClass =
   'inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40'
 
 export const editorOutlineBtnClass =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40'
 
 export const editorSecondaryBtnClass =
-  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40'
+
+/** Shared chrome for editor overlays (Lessons, Add lesson, Ask Hatch). */
+export const editorOverlayBackdropClass =
+  'module-editor-overlay-backdrop'
+
+export const editorOverlaySurfaceClass =
+  'overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[var(--shadow-modal)]'
 
 export const moduleEditorMetaLabel = 'text-[12px] text-[color:var(--t3)]'
 

@@ -84,7 +84,7 @@ export function ExampleCardsEditor({ cards, onChange }: ExampleCardsEditorProps)
   }
 
   return (
-    <div className="space-y-1">
+    <div data-editor-card-group className="space-y-1">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-[12px] text-[color:var(--t3)]">
           {cards.length} {cards.length === 1 ? 'example' : 'examples'} — edit inline below
@@ -97,7 +97,7 @@ export function ExampleCardsEditor({ cards, onChange }: ExampleCardsEditorProps)
 
       <ul className="space-y-4">
         {cards.map((card, index) => (
-          <li key={index} className="space-y-3 rounded-xl bg-[color:var(--s2)] p-4 sm:p-5">
+          <li key={index} className="space-y-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[13px] font-semibold text-[color:var(--t1)]">
                 Example {index + 1}

@@ -4,12 +4,12 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  Check,
   ChevronLeft,
   ChevronRight,
   Loader2,
   ListTree,
   RefreshCw,
+  Sparkles,
   Type,
   X,
 } from 'lucide-react';
@@ -31,13 +31,15 @@ import { LiveLessonPreview } from './LiveLessonPreview';
 import { blockLabel } from './moduleStepLabels';
 import {
   editorOutlineBtnClass,
+  editorOverlayBackdropClass,
+  editorOverlaySurfaceClass,
   editorPrimaryBtnClass,
+  editorSecondaryBtnClass,
   moduleEditorDetailPanelClass,
   moduleEditorLessonCardWidth,
 } from './adminEditorStyles';
 import { ModuleAiChat } from './ModuleAiChat';
 import { ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
-import { AddLessonPopover } from './AddLessonPopover';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -60,21 +62,28 @@ function AISidePanel({
 }) {
   return (
     <aside
-      className="flex h-full min-h-0 w-[min(100%,300px)] shrink-0 flex-col border-l border-[color:var(--line)] bg-[color:var(--s1)]"
+      className={cn(
+        'flex h-full min-h-0 w-[min(420px,calc(100vw-24px))] shrink-0 flex-col',
+        editorOverlaySurfaceClass,
+        'rounded-none border-y-0 border-r-0',
+      )}
       aria-label="Hatch assistant"
     >
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-3">
-        <p className="text-[13px] font-medium text-[color:var(--t1)]">Ask Hatch</p>
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 bg-[color:var(--s2)] px-4">
+        <div>
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">Ask Hatch</p>
+          <p className="text-[11px] text-[color:var(--t3)]">Edit this module with AI</p>
+        </div>
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+          className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t3)] outline-none transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
           aria-label="Close assistant"
         >
-          <X className="size-3.5" />
+          <X className="size-4" />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-[color:var(--line)]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--s3)]">
         <ModuleAiChat courseId={courseId} moduleTitle={moduleTitle} embeddedInSidePanel />
       </div>
     </aside>
@@ -135,7 +144,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const debouncedDescription = useDebounce(description, 800);
   const hasSynced = useRef(false);
   const serverValues = useRef({ title: '', description: '' });
-  const titleRef = useRef<HTMLInputElement>(null);
 
   const [moduleLoadPhase, setModuleLoadPhase] = useState<'loading' | 'ready' | 'missing'>('loading');
 
@@ -220,6 +228,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       setLessonDirty(false);
       setEditingBlockId(blockId);
       if (closeOutline) {
+        setAddPopoverOpen(false);
         setOutlineOpen(false);
         window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
       }
@@ -264,6 +273,11 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && addPopoverOpen) {
+        e.preventDefault();
+        setAddPopoverOpen(false);
+        return;
+      }
       if (e.key === 'Escape' && outlineOpen) {
         e.preventDefault();
         setOutlineOpen(false);
@@ -277,7 +291,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [aiOpen, outlineOpen]);
+  }, [addPopoverOpen, aiOpen, outlineOpen]);
 
   useEffect(() => {
     if (!lessonDirty) return;
@@ -476,9 +490,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         </div>
       )}
 
-      <header className="flex min-h-[72px] shrink-0 items-center gap-4 border-b border-[color:var(--line)] bg-[color:var(--s1)] px-5">
+      <header className="flex min-h-[72px] shrink-0 items-center gap-4 bg-[color:var(--bg)] px-5">
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
+          <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-[color:var(--t2)]">
             <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
             <Link
               href={courseDetailHref}
@@ -493,45 +507,22 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             <span aria-hidden>/</span>
             <span className="truncate">{editorModule.title}</span>
           </div>
-          <div className="mt-1 flex min-w-0 items-center gap-2">
-            <input
-              ref={titleRef}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Untitled module"
-              className="min-w-0 max-w-xl flex-1 truncate bg-transparent text-[16px] font-semibold tracking-[-0.015em] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-              aria-label="Module title"
-            />
-            <button
-              type="button"
-              onClick={() => void handleStatusToggle()}
-              title={status === 'ready' ? 'Mark module as draft' : 'Mark module as ready'}
-              className={cn(
-                'inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
-                status === 'ready'
-                  ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
-                  : 'bg-[color:var(--at)] text-[color:var(--a)]',
-              )}
-            >
-              {status === 'ready' ? 'Ready' : 'Draft'}
-            </button>
-          </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <span
+          <button
+            type="button"
+            onClick={() => void handleStatusToggle()}
+            title={status === 'ready' ? 'Mark module as draft' : 'Mark module as ready'}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium',
-              lessonDirty
-                ? 'bg-[color:var(--at)] text-[color:var(--a)]'
-                : 'text-[color:var(--t3)]',
+              'inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[12px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+              status === 'ready'
+                ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
+                : 'bg-[color:var(--at)] text-[color:var(--a)]',
             )}
-            role="status"
-            aria-live="polite"
           >
-            {!saving && !lessonDirty ? <Check className="size-3.5" aria-hidden /> : null}
-            {saving ? 'Saving…' : lessonDirty ? 'Unsaved changes' : 'Saved'}
-          </span>
+            {status === 'ready' ? 'Ready' : 'Draft'}
+          </button>
 
           <button
             type="button"
@@ -546,12 +537,33 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
               handleRegenerate()
             }}
             disabled={generatingContent}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
+            className={editorSecondaryBtnClass}
           >
             <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
             <span className="hidden sm:inline">
               {generatingContent ? 'Regenerating…' : 'Regenerate'}
             </span>
+          </button>
+
+          <button
+            ref={outlineTriggerRef}
+            type="button"
+            onClick={() => {
+              setAddPopoverOpen(false);
+              setAiOpen(false);
+              setOutlineOpen((open) => !open);
+            }}
+            aria-expanded={outlineOpen}
+            aria-controls="module-editor-outline"
+            aria-label={`Lessons (${sortedBlocks.length})`}
+            className={cn(
+              editorSecondaryBtnClass,
+              'gap-2 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+              outlineOpen && 'bg-[color:var(--bt)] text-[color:var(--blue)]',
+            )}
+          >
+            <ListTree className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Lessons ({sortedBlocks.length})</span>
           </button>
 
           <button
@@ -563,12 +575,13 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             }}
             aria-pressed={aiOpen}
             className={cn(
-              'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors',
+              editorSecondaryBtnClass,
               aiOpen
                 ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-                : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+                : '',
             )}
           >
+            <Sparkles className="size-3.5" aria-hidden />
             <span className="hidden sm:inline">Ask Hatch</span>
           </button>
 
@@ -578,45 +591,14 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             onClick={(event) => {
               if (!confirmDiscardedChanges()) event.preventDefault();
             }}
-            className="inline-flex size-9 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            className="inline-flex size-9 items-center justify-center rounded-lg text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
             aria-label="Close editor"
             title="Close editor"
           >
-            <X className="size-5" aria-hidden />
+            <X className="size-4" aria-hidden />
           </Link>
         </div>
       </header>
-
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[color:var(--line)] bg-[color:var(--s1)] px-5">
-        <button
-          ref={outlineTriggerRef}
-          type="button"
-          onClick={() => {
-            setAddPopoverOpen(false);
-            setAiOpen(false);
-            setOutlineOpen((open) => !open);
-          }}
-          aria-expanded={outlineOpen}
-          aria-controls="module-editor-outline"
-          className={cn(
-            'inline-flex h-9 items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] outline-none transition-colors hover:bg-[color:var(--s3)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
-            outlineOpen && 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]',
-          )}
-        >
-          <ListTree className="size-4" aria-hidden />
-          Lessons ({sortedBlocks.length})
-        </button>
-        <AddLessonPopover
-          open={addPopoverOpen}
-          disabled={saving}
-          onOpenChange={(open) => {
-            setOutlineOpen(false);
-            setAiOpen(false);
-            setAddPopoverOpen(open);
-          }}
-          onAdd={(type) => void handleAddBlock(type, sortedBlocks.length - 1)}
-        />
-      </div>
 
       {saveToast ? (
         <p
@@ -635,27 +617,36 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       {outlineOpen ? (
         <div
           id="module-editor-outline"
-          className="fixed inset-y-0 left-0 right-0 z-[120] md:left-[72px]"
+          className="fixed inset-0 z-[120]"
           role="dialog"
           aria-modal="true"
           aria-label="Lessons"
         >
           <button
             type="button"
-            className="absolute inset-0 bg-black/60"
+            className={cn('absolute inset-0', editorOverlayBackdropClass)}
             aria-label="Close lessons"
             onClick={() => {
+              setAddPopoverOpen(false);
               setOutlineOpen(false);
               window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
             }}
           />
-          <div className="absolute inset-y-0 left-0 z-10 animate-in slide-in-from-left-4 duration-200">
+          <div className="absolute inset-y-0 right-0 z-10 animate-in fade-in-0 slide-in-from-right-4 duration-200">
             <ModuleEditorStepsSidebar
               steps={sortedBlocks}
               activeStepId={editingBlockId}
               moduleTitle={editorModule.title}
               disabled={saving}
+              className="rounded-none border-y-0 border-r-0"
+              addPopoverOpen={addPopoverOpen}
+              onAddPopoverOpenChange={(open) => {
+                setAiOpen(false);
+                setAddPopoverOpen(open);
+              }}
+              onAdd={(type) => void handleAddBlock(type, sortedBlocks.length - 1)}
               onClose={() => {
+                setAddPopoverOpen(false);
                 setOutlineOpen(false);
                 window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
               }}
@@ -696,7 +687,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
               <div className="flex min-h-0 w-full flex-1 overflow-hidden">
                 <section
-                  className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--s1)]"
+                  className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]"
                   aria-label="Lesson editor"
                 >
                   {activeBlock ? (
@@ -727,7 +718,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       <div
                         className={cn(
                           'sn-v3-scrollbar h-0 min-h-0 flex-1 overflow-y-auto overflow-x-hidden',
-                          'overscroll-y-auto px-6 pb-8 pt-2 sm:px-8',
+                          'overscroll-y-auto px-6 pb-12 pt-2 sm:px-8',
                           'touch-pan-y',
                         )}
                       >
@@ -765,14 +756,14 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     className="flex-1"
                   />
                 ) : (
-                  <div className="flex min-w-0 flex-1 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t3)]">
+                  <div className="flex min-w-0 flex-1 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t2)]">
                     Preview
                   </div>
                 )}
               </div>
 
               {(prevLesson || nextLesson || nextModule) && activeBlock ? (
-                <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--s1)] px-4 py-2.5">
+                <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--bg)] px-4 py-2.5">
                   {prevLesson ? (
                     <button
                       type="button"
@@ -823,12 +814,25 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         </div>
 
         {aiOpen ? (
-          <div className="absolute inset-y-0 right-0 z-[55] shadow-[var(--shadow-modal)]">
-            <AISidePanel
-              courseId={courseId}
-              moduleTitle={editorModule.title}
-              onClose={() => setAiOpen(false)}
+          <div
+            className="fixed inset-0 z-[120]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ask Hatch"
+          >
+            <button
+              type="button"
+              className={cn('absolute inset-0', editorOverlayBackdropClass)}
+              aria-label="Close assistant"
+              onClick={() => setAiOpen(false)}
             />
+            <div className="absolute inset-y-0 right-0 z-10 animate-in fade-in-0 slide-in-from-right-4 duration-200">
+              <AISidePanel
+                courseId={courseId}
+                moduleTitle={editorModule.title}
+                onClose={() => setAiOpen(false)}
+              />
+            </div>
           </div>
         ) : null}
       </div>

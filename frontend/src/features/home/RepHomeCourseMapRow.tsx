@@ -363,7 +363,7 @@ export function RepHomeCourseMapRow() {
               <BookOpen className="h-6 w-6" strokeWidth={1.5} />
             </div>
             <p className="max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
-              No published modules for this program yet. Check back when your admin adds content to the path.
+              No modules are available for this program yet. Check back when your admin adds content to the path.
             </p>
             {viewCoursesLink}
           </div>

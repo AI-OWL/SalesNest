@@ -57,7 +57,7 @@ export function AdminCoachingBrief({
           <div className={cn(kpiTile, 'border-l-2 border-l-rose-400/50')}>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Training modules</p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-rose-200">{published_modules}</p>
-            <p className="mt-2 text-[11px] leading-snug text-zinc-500">Published modules in your active program</p>
+            <p className="mt-2 text-[11px] leading-snug text-zinc-500">Modules in your active program</p>
           </div>
         </div>
 

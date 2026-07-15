@@ -63,10 +63,6 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const isModuleEditor = Boolean(
     pathname && /^\/hatch\/admin\/course\/modules\//.test(pathname),
   );
-  const isLibraryLessonEditor = Boolean(
-    pathname &&
-      /\/library\/courses\/[^/]+\/modules\/[^/]+\/lessons\//.test(pathname),
-  );
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const queryClient = useQueryClient();
   const { initialize, initialized } = useGamificationStore();
@@ -175,7 +171,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         <RepHomeLearningResumeStrip variant="banner" />
         <CompanyDnaResumeStrip variant="banner" />
         {mainInner}
-        {enterpriseFrame && !isModuleEditor && !isLibraryLessonEditor ? (
+        {enterpriseFrame && !isModuleEditor ? (
           <HatchAdminFooter />
         ) : null}
       </main>

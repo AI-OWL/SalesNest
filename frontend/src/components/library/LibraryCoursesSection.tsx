@@ -15,7 +15,7 @@ import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/modul
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { LibraryCreateCourseEmptyState } from '@/components/library/LibraryCreateCourseEmptyState'
-import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
 import { authFetch } from '@/lib/api/authFetch'
 import {
   countHiddenEmptyDraftShells,

@@ -94,10 +94,9 @@ function statusMeta(mod: CurriculumModule, empty: boolean): { label: string; dot
   const s = mod.status.toLowerCase()
   if (empty) return { label: 'Needs lessons', dot: 'bg-[color:var(--a)]' }
   if (mod.dna_stale) return { label: 'Needs refresh', dot: 'bg-[color:var(--a)]' }
-  if (s === 'published') return { label: 'Live', dot: 'bg-[color:var(--g)]' }
+  if (s === 'ready') return { label: 'Ready', dot: 'bg-[color:var(--g)]' }
   if (s === 'archived') return { label: 'Archived', dot: 'bg-[color:var(--t3)]' }
-  if (s === 'ready') return { label: 'Ready', dot: 'bg-[color:var(--blue)]' }
-  // Draft with lessons — still editable; Publish will mark ready automatically.
+  // Draft modules remain editable until an admin marks them ready.
   return { label: 'Draft', dot: 'bg-[color:var(--a)]' }
 }
 

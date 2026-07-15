@@ -21,7 +21,7 @@ export function moduleSummariesFromEnrollmentCourse(
     is_required: true,
     has_milestone_call: false,
     has_assessment_quiz: false,
-    status: 'published',
+    status: 'ready',
     progress_status: completed ? 'completed' : 'not_started',
     blocks_completed: 0,
     blocks_total: 0,

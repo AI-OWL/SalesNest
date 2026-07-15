@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import type { TrainingModule, LearningTrack } from '@/types/module'
-import { libraryModuleDetailHref, libraryModuleEditHref } from '@/lib/library/moduleEditorHref'
+import { libraryModuleDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { DnaCompanyProfileHint } from '@/components/library/DnaCompanyProfileHint'
 import { DnaHeaderOngoingKpis } from '@/components/library/DnaHeaderOngoingKpis'
 import {
@@ -199,7 +199,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   const onCreated = useCallback(
     (newModule: TrainingModule, opts?: { navigateTo?: 'edit' | 'detail' }) => {
       if (opts?.navigateTo === 'edit') {
-        router.push(libraryModuleEditHref(newModule.id))
+        router.push(libraryModuleEditorHref(newModule.id, newModule.course_id))
         router.refresh()
         return
       }

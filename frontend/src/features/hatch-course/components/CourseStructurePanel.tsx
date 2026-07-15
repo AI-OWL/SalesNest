@@ -7,14 +7,14 @@ import { cn } from '@/lib/utils'
 
 function moduleStatusStyle(status: string): string {
   const s = status.toLowerCase()
-  if (s === 'ready' || s === 'published') return 'bg-[color:var(--gt)] text-[color:var(--g)]'
+  if (s === 'ready') return 'bg-[color:var(--gt)] text-[color:var(--g)]'
   if (s === 'draft') return 'bg-[color:var(--at)] text-[color:var(--a)]'
   return 'bg-[color:var(--s4)] text-[color:var(--t2)]'
 }
 
 function moduleStatusDot(status: string): string {
   const s = status.toLowerCase()
-  if (s === 'ready' || s === 'published') return 'bg-[color:var(--g)]'
+  if (s === 'ready') return 'bg-[color:var(--g)]'
   if (s === 'draft') return 'bg-[color:var(--a)]'
   return 'bg-[color:var(--t3)]'
 }

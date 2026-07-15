@@ -24,7 +24,11 @@ import {
   libraryModuleEditorHref,
 } from '@/lib/library/moduleEditorHref';
 import { pickEditorModule } from '@/lib/hatch/pickEditorModule';
-import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import {
+  normalizeHatchModuleStatus,
+  useHatchCourseStore,
+  type HatchModuleStatus,
+} from '@/store/hatchCourseStore';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { EditorStyleNotepad } from './EditorStyleNotepad';
 import { LiveLessonPreview } from './LiveLessonPreview';
@@ -100,7 +104,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState('draft');
+  const [status, setStatus] = useState<HatchModuleStatus>('draft');
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   /** Google Docs–style notepad — off until the user focuses the editor. */
@@ -157,7 +161,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     if (!editorModule) return;
     setTitle(editorModule.title);
     setDescription(editorModule.description ?? '');
-    setStatus(editorModule.status);
+    setStatus(normalizeHatchModuleStatus(editorModule.status));
     serverValues.current = {
       title: editorModule.title,
       description: editorModule.description ?? '',
@@ -256,7 +260,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }, [moduleId, sortedBlocks, editingBlockId, initialBlockId]);
 
   const handleStatusToggle = async () => {
-    const next = status === 'ready' ? 'draft' : 'ready';
+    const next: HatchModuleStatus = status === 'ready' ? 'draft' : 'ready';
     setStatus(next);
     await updateModule(courseId, moduleId, { status: next });
   };

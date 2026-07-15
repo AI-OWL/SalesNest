@@ -54,6 +54,15 @@ export interface ContentBlock {
   created_at: string; updated_at: string;
 }
 
+export type HatchModuleStatus = 'draft' | 'ready';
+type HatchModuleWireStatus = HatchModuleStatus | 'published';
+
+/** Normalize API/cache values while the published → ready data migration rolls out. */
+export function normalizeHatchModuleStatus(status: unknown): HatchModuleStatus {
+  const value = String(status ?? '').trim().toLowerCase();
+  return value === 'ready' || value === 'published' ? 'ready' : 'draft';
+}
+
 export interface Module {
   id: string; course_id: string; title: string;
   description: string | null; order_index: number;
@@ -61,7 +70,7 @@ export interface Module {
   has_assessment_quiz: boolean;
   milestone_call_config: Record<string, any> | null;
   assessment_quiz_config: Record<string, any> | null;
-  status: string; content_blocks: ContentBlock[];
+  status: HatchModuleWireStatus; content_blocks: ContentBlock[];
   created_at: string; updated_at: string;
 }
 

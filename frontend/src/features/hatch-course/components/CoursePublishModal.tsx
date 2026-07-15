@@ -30,6 +30,8 @@ function getChecklist(course: Course): ChecklistItemResult[] {
   const allModulesHaveBlocks = course.modules.every(
     (m) => m.content_blocks && m.content_blocks.length > 0,
   );
+  const modulesNotReady = course.modules.filter((m) => m.status !== 'ready');
+  const allModulesReady = modulesNotReady.length === 0;
   const hasDescription = Boolean(course.description && course.description.trim().length > 0);
   const draftWithoutContent = course.modules.filter(
     (m) => m.status === 'draft' && !(m.content_blocks && m.content_blocks.length > 0),
@@ -47,6 +49,16 @@ function getChecklist(course: Course): ChecklistItemResult[] {
       hint:
         hasModules && !allModulesHaveBlocks
           ? `${draftWithoutContent.length || 'Some'} module(s) still need lessons — open the curriculum to finish.`
+          : undefined,
+    },
+    {
+      label: 'Every module is ready',
+      passed: hasModules && allModulesReady,
+      hint:
+        hasModules && !allModulesReady
+          ? `${modulesNotReady.length} module${modulesNotReady.length === 1 ? '' : 's'} still ${
+              modulesNotReady.length === 1 ? 'needs' : 'need'
+            } to be marked Ready.`
           : undefined,
     },
     {

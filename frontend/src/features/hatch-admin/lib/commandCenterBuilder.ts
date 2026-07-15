@@ -203,7 +203,7 @@ function coachingBlock(dashboard: EnhancedDashboardData): { title: string; body:
         : 'Finish owner setup so your team sees courses, practice, and scores in one place.';
       return {
         title: 'Finish setup, then invite your team',
-        body: `${organization_name}: ${modules} published module${modules === 1 ? '' : 's'} in ${courseLabel}. ${setupHint} After reps enroll, progress charts populate automatically.`,
+        body: `${organization_name}: ${modules} course module${modules === 1 ? '' : 's'} in ${courseLabel}. ${setupHint} After reps enroll, progress charts populate automatically.`,
       };
     }
     return {

@@ -33,8 +33,7 @@ interface ModuleCardProps {
 
 const STATUS_BADGE_VARIANT: Record<string, 'secondary' | 'outline' | 'default'> = {
   draft: 'secondary',
-  ready: 'outline',
-  published: 'default',
+  ready: 'default',
 };
 
 export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProps) {
@@ -88,10 +87,6 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
           <Badge
             variant={statusVariant}
             size="sm"
-            className={cn(
-              module.status === 'ready' &&
-                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] font-semibold text-[var(--sn-red)]',
-            )}
           >
             {module.status}
           </Badge>

@@ -25,7 +25,12 @@ import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollMo
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal'
-import { useHatchCourseStore, type Course, type Module } from '@/store/hatchCourseStore'
+import {
+  normalizeHatchModuleStatus,
+  useHatchCourseStore,
+  type Course,
+  type Module,
+} from '@/store/hatchCourseStore'
 import { useToast, Toast } from '@/app/(shell)/settings/settings-sections'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
@@ -122,7 +127,7 @@ function toPublishCourse(data: HatchCourseDetailPayload): Course {
       has_assessment_quiz: false,
       milestone_call_config: null,
       assessment_quiz_config: null,
-      status: m.status || 'draft',
+      status: normalizeHatchModuleStatus(m.status),
       content_blocks: (m.content_blocks ?? []).map((b) => ({
         id: b.id,
         module_id: m.id,
@@ -158,7 +163,6 @@ function toPublishCourse(data: HatchCourseDetailPayload): Course {
 export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string }) {
   const { toast, show: showToast } = useToast()
   const publishCourse = useHatchCourseStore((s) => s.publishCourse)
-  const updateModule = useHatchCourseStore((s) => s.updateModule)
   const publishing = useHatchCourseStore((s) => s.publishing)
   const initialCached = payloadFromCache(courseId)
   const [data, setData] = useState<HatchCourseDetailPayload | null>(initialCached)
@@ -271,17 +275,6 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
 
   const handleGoLive = useCallback(async () => {
     if (!data) return
-    const draftWithContent = sortedMods.filter(
-      (m) =>
-        (m.status || '').toLowerCase() === 'draft' && (m.content_blocks?.length ?? 0) > 0,
-    )
-    for (const mod of draftWithContent) {
-      const ok = await updateModule(courseId, mod.id, { status: 'ready' })
-      if (!ok) {
-        showToast(`Could not prepare module “${mod.title}” for publish.`, 'error')
-        return
-      }
-    }
     const ok = await publishCourse(courseId)
     if (!ok) {
       const storeError = useHatchCourseStore.getState().error
@@ -291,7 +284,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     setGoLiveOpen(false)
     showToast('Course published. You can assign it to reps.', 'success')
     await load({ silent: true })
-  }, [data, sortedMods, courseId, updateModule, publishCourse, showToast, load])
+  }, [data, courseId, publishCourse, showToast, load])
 
   if (loading) {
     return (

@@ -13,6 +13,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from app.database import get_db_session
 from app.features.hatch_courses.course_title_key import course_title_match_key
+from app.features.hatch_courses.module_status import normalize_hatch_module_status
 from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
@@ -372,12 +373,12 @@ class HatchCourseService:
             if course.status == "published":
                 raise ValueError("Course is already published")
 
-            # Validate all modules are ready
+            # Module readiness is editorial; the course status remains the release gate.
             for module in course.modules:
-                if module.status == "draft":
+                if normalize_hatch_module_status(module.status) != "ready":
                     raise ValueError(
                         f"Module '{module.title}' is still in draft. "
-                        "Mark all modules as ready before publishing."
+                        "Mark all modules ready before publishing the course."
                     )
 
             # Archive existing published courses
@@ -750,7 +751,7 @@ class HatchCourseService:
                 ),
                 "milestone_call_config": module.milestone_call_config,
                 "assessment_quiz_config": module.assessment_quiz_config,
-                "status": module.status,
+                "status": normalize_hatch_module_status(module.status),
             }
             content_blocks_data = [
                 {
@@ -853,7 +854,7 @@ class HatchCourseService:
                     ),
                     "milestone_call_config": module.milestone_call_config,
                     "assessment_quiz_config": module.assessment_quiz_config,
-                    "status": module.status,
+                    "status": normalize_hatch_module_status(module.status),
                 },
                 content_blocks_data=[
                     {
@@ -895,7 +896,7 @@ class HatchCourseService:
             )
             module.milestone_call_config = module_data.get("milestone_call_config")
             module.assessment_quiz_config = module_data.get("assessment_quiz_config")
-            module.status = module_data.get("status", "draft")
+            module.status = normalize_hatch_module_status(module_data.get("status"))
 
             for block in list(module.content_blocks or []):
                 db.delete(block)
@@ -1209,7 +1210,7 @@ class HatchCourseService:
             "module_metadata": meta_dict,
             "dna_stale": dna_stale,
             "built_from_dna_at": built_from,
-            "status": module.status,
+            "status": normalize_hatch_module_status(module.status),
             "content_blocks": (
                 [
                     HatchCourseService._serialize_block(b)

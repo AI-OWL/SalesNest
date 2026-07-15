@@ -21,15 +21,13 @@ const VERTICAL_STEP = 280;
 // Map admin statuses to shared building variants
 const STATUS_TO_VARIANT: Record<string, 'completed' | 'active' | 'locked'> = {
   draft: 'locked',
-  ready: 'active',
-  published: 'completed',
+  ready: 'completed',
 };
 
 // Capsule styling per admin status (using design tokens)
 const CAPSULE_STYLES: Record<string, string> = {
   draft: 'bg-card border-border text-muted-foreground',
-  ready: 'bg-card border-primary/30 text-primary',
-  published: 'bg-card border-success/30 text-success',
+  ready: 'bg-card border-success/30 text-success',
 };
 
 function getNodePositions(count: number): { x: number; y: number }[] {

@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { Loader2, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { normalizeBlockContentForEditor } from '@/features/hatch-course-rooms/adapter';
@@ -54,9 +52,6 @@ const fieldLabelClass = editorFieldLabel;
 const inputClass = editorInputClass;
 
 const textareaClass = editorTextareaClass;
-
-const saveBtnClass =
-  'inline-flex h-8 items-center gap-1.5 rounded-[8px] px-4 text-[12px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40';
 
 function getString(obj: Record<string, unknown>, key: string, fallback = ''): string {
   const v = obj[key];
@@ -671,15 +666,15 @@ export function ContentBlockEditor({
   return (
     <div
       onFocusCapture={() => onEditorFocus?.()}
-      className="min-h-0"
+      className="min-h-0 w-full"
     >
       {isLearnerPreviewOnlyBlock(blockType) ? (
         <AdminLearnerStepPreview block={block} moduleId={moduleId} />
       ) : hasFormSupport ? (
         <div>
             {blockType === 'intro' && (
-              <div className="flex min-h-0 flex-col gap-5">
-                <div className="shrink-0 space-y-3 border-b border-[color:var(--line)] pb-4">
+              <div className="flex w-full min-h-0 flex-col gap-5">
+                <div className="w-full shrink-0 space-y-3 pb-2">
                   <HairlineField
                     label="Title"
                     variant="docTitle"
@@ -689,6 +684,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <HairlineField
+                  className="w-full"
                   label="Body"
                   variant="docBody"
                   value={introBody}
@@ -698,6 +694,7 @@ export function ContentBlockEditor({
                   rows={5}
                 />
                 <BulletListEditor
+                  className="w-full"
                   label="What you'll do"
                   items={introBullets.length > 0 ? introBullets : ['']}
                   onChange={setIntroBullets}
@@ -709,7 +706,7 @@ export function ContentBlockEditor({
 
             {isReadLikeBlockType(blockType) && (
               <div className="flex min-h-0 flex-col gap-5">
-                <div className="shrink-0 space-y-3 border-b border-[color:var(--line)] pb-4">
+                <div className="shrink-0 space-y-3 pb-2">
                   <HairlineField
                     label="Title"
                     variant="docTitle"
@@ -762,7 +759,7 @@ export function ContentBlockEditor({
             )}
 
             {blockType === 'quiz' && (
-              <div className="space-y-3">
+              <div className="space-y-5">
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Question</Label>
                   <EditorExpandableTextarea
@@ -777,11 +774,11 @@ export function ContentBlockEditor({
                 <div className="space-y-2">
                   <Label className={fieldLabelClass}>Options</Label>
                   {quizOptions.map((opt, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div key={idx} className="flex items-center gap-2 rounded-lg bg-[color:var(--s2)] px-3 py-2">
                       <input
                         type="radio"
                         name={`quiz-correct-${block.id}`}
-                        className="h-4 w-4 accent-primary"
+                        className="h-4 w-4 accent-[color:var(--blue)]"
                         checked={quizCorrectIndex === idx}
                         onChange={() => setQuizCorrectIndex(idx)}
                       />
@@ -797,7 +794,7 @@ export function ContentBlockEditor({
                       />
                     </div>
                   ))}
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[11px] text-[color:var(--t3)]">
                     Select the correct option using the radio button.
                   </p>
                 </div>
@@ -827,20 +824,7 @@ export function ContentBlockEditor({
                     placeholder="Feedback shown when learner is wrong"
                   />
                 </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -884,7 +868,7 @@ export function ContentBlockEditor({
                         const current = decoderMapping[signalIndex] ?? 0;
                         return (
                           <div key={signalIndex} className="flex items-start gap-2">
-                            <div className="flex-1 text-xs text-foreground/90 leading-snug pt-2">
+                            <div className="flex-1 text-xs text-[color:var(--t1)]/90 leading-snug pt-2">
                               {signalIndex + 1}. {signal}
                             </div>
                             <select
@@ -913,20 +897,7 @@ export function ContentBlockEditor({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -969,10 +940,10 @@ export function ContentBlockEditor({
                             }}
                             placeholder="Section title (e.g. About, Experience)"
                           />
-                          <label className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
+                          <label className="flex items-center gap-2 text-xs text-[color:var(--t3)] whitespace-nowrap">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 accent-primary"
+                              className="h-4 w-4 accent-[color:var(--blue)]"
                               checked={sec.isSignal}
                               onChange={(e) => {
                                 const next = [...liSections];
@@ -984,7 +955,7 @@ export function ContentBlockEditor({
                           </label>
                           <button
                             type="button"
-                            className="text-xs text-muted-foreground hover:text-destructive transition-colors"
+                            className="text-xs text-[color:var(--t3)] hover:text-[color:var(--r)] transition-colors"
                             onClick={() => setLiSections((prev) => prev.filter((_, i) => i !== idx))}
                             disabled={liSections.length <= 1}
                           >
@@ -1015,20 +986,7 @@ export function ContentBlockEditor({
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
             {blockType === 'activity_so_what' && (
@@ -1064,13 +1022,7 @@ export function ContentBlockEditor({
                     />
                   ))}
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1085,13 +1037,13 @@ export function ContentBlockEditor({
                         className={cn(editorNestedCardClass, 'p-3 space-y-2')}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-[color:var(--t3)]">
                             Pitch {idx + 1}
                           </span>
-                          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <label className="flex items-center gap-2 text-xs text-[color:var(--t3)]">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 accent-primary"
+                              className="h-4 w-4 accent-[color:var(--blue)]"
                               checked={pitch.isStrong}
                               onChange={(e) => {
                                 const next = [...pitches];
@@ -1149,13 +1101,7 @@ export function ContentBlockEditor({
                     + Add pitch
                   </button>
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1174,13 +1120,7 @@ export function ContentBlockEditor({
                     placeholder="What should the learner see when they succeed?"
                   />
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1225,20 +1165,14 @@ export function ContentBlockEditor({
                     />
                   </div>
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
             {blockType === 'activity_qualification_funnel' && (
               <div className="space-y-4">
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Each profile is a <span className="font-medium text-foreground">person</span>: their need, how they
+                <p className="text-xs leading-relaxed text-[color:var(--t3)]">
+                  Each profile is a <span className="font-medium text-[color:var(--t1)]">person</span>: their need, how they
                   buy, and what is at stake for them. Learners qualify from human fit — not company size or tech stack
                   alone.
                 </p>
@@ -1272,12 +1206,12 @@ export function ContentBlockEditor({
                         className={cn(editorNestedCardClass, 'p-3 space-y-2')}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-muted-foreground">
+                          <span className="text-xs font-medium text-[color:var(--t3)]">
                             Prospect {idx + 1}
                           </span>
                           <button
                             type="button"
-                            className="text-xs text-muted-foreground hover:text-destructive transition-colors"
+                            className="text-xs text-[color:var(--t3)] hover:text-[color:var(--r)] transition-colors"
                             onClick={() => setQfProspects((prev) => prev.filter((_, i) => i !== idx))}
                             disabled={qfProspects.length <= 1}
                           >
@@ -1373,13 +1307,7 @@ export function ContentBlockEditor({
                     + Add prospect
                   </button>
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1432,27 +1360,14 @@ export function ContentBlockEditor({
                   {icpFields.length > 1 ? (
                     <button
                       type="button"
-                      className="ml-3 text-xs text-muted-foreground hover:text-foreground"
+                      className="ml-3 text-xs text-[color:var(--t3)] hover:text-[color:var(--t1)]"
                       onClick={() => setIcpFields(icpFields.slice(0, -1))}
                     >
                       Remove last
                     </button>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1482,20 +1397,7 @@ export function ContentBlockEditor({
                     placeholder={'Driver\nExpressive\nAnalytical\nAmiable'}
                   />
                 </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 

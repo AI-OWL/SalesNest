@@ -5,8 +5,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
+  Loader2,
   Pencil,
   Play,
+  RefreshCw,
   Sparkles,
   Type,
   X,
@@ -14,6 +16,7 @@ import {
 import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
+  generateHatchBlockContent,
   generateHatchModuleContent,
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
@@ -29,6 +32,7 @@ import {
   lessonListPrimary,
 } from '@/lib/library/libraryCurriculumContent'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
+import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
 import { ContentBlockEditor } from '@/features/hatch-course/components/ContentBlockEditor'
 import { EditorStyleNotepad } from '@/features/hatch-course/components/EditorStyleNotepad'
 import { LiveLessonPreview } from '@/features/hatch-course/components/LiveLessonPreview'
@@ -86,6 +90,7 @@ export function LibraryLessonDetailClient({
   const [styleOpen, setStyleOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [draftContent, setDraftContent] = useState<Record<string, unknown> | null>(null)
+  const [regenerating, setRegenerating] = useState(false)
   const lessonContentRef = useRef<HTMLElement>(null)
   const fetchCourse = useHatchCourseStore((s) => s.fetchCourse)
   const fetchModule = useHatchCourseStore((s) => s.fetchModule)
@@ -169,9 +174,32 @@ export function LibraryLessonDetailClient({
   const prevBlock = lessonIndex > 0 ? blocks[lessonIndex - 1] : null
   const nextBlock = lessonIndex >= 0 && lessonIndex < blocks.length - 1 ? blocks[lessonIndex + 1] : null
 
+  const sortedModules = useMemo(
+    () => [...(data?.modules ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
+    [data?.modules],
+  )
+
+  const nextModule = useMemo(() => {
+    if (!nextBlock && lessonIndex === blocks.length - 1 && blocks.length > 0) {
+      const idx = sortedModules.findIndex((m) => m.id === moduleId)
+      if (idx >= 0 && idx < sortedModules.length - 1) return sortedModules[idx + 1] ?? null
+    }
+    return null
+  }, [nextBlock, lessonIndex, blocks.length, sortedModules, moduleId])
+
+  const nextModuleFirstLesson = useMemo(() => {
+    if (!nextModule) return null
+    const lessons = [...(nextModule.content_blocks ?? [])].sort(
+      (a, b) => a.order_index - b.order_index,
+    )
+    return lessons[0] ?? null
+  }, [nextModule])
+
   const goToLesson = useCallback(
-    (targetLessonId: string) => {
-      router.push(libraryLessonDetailHref(courseId, moduleId, targetLessonId), { scroll: false })
+    (targetLessonId: string, targetModuleId: string = moduleId) => {
+      router.push(libraryLessonDetailHref(courseId, targetModuleId, targetLessonId), {
+        scroll: false,
+      })
     },
     [router, courseId, moduleId],
   )
@@ -179,7 +207,20 @@ export function LibraryLessonDetailClient({
   useEffect(() => {
     if (prevBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, prevBlock.id))
     if (nextBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, nextBlock.id))
-  }, [router, courseId, moduleId, prevBlock, nextBlock])
+    if (nextModule && nextModuleFirstLesson) {
+      router.prefetch(
+        libraryLessonDetailHref(courseId, nextModule.id, nextModuleFirstLesson.id),
+      )
+    }
+  }, [
+    router,
+    courseId,
+    moduleId,
+    prevBlock,
+    nextBlock,
+    nextModule,
+    nextModuleFirstLesson,
+  ])
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -240,6 +281,33 @@ export function LibraryLessonDetailClient({
     await load({ silent: true })
   }, [load])
 
+  const handleRegenerateLesson = useCallback(async () => {
+    if (regenerating) return
+    if (
+      !window.confirm(
+        'Regenerate this lesson from Company DNA? Your current edits for this lesson will be replaced.',
+      )
+    ) {
+      return
+    }
+    setRegenerating(true)
+    setDraftContent(null)
+    try {
+      const { ok, error } = await generateHatchBlockContent(courseId, moduleId, lessonId)
+      if (!ok) {
+        setToast(error ?? 'Could not regenerate. Try again.')
+        window.setTimeout(() => setToast(null), 4000)
+        return
+      }
+      await fetchModule(moduleId, { force: true })
+      await load({ silent: true })
+      setToast('Lesson regenerated.')
+      window.setTimeout(() => setToast(null), 4000)
+    } finally {
+      setRegenerating(false)
+    }
+  }, [regenerating, courseId, moduleId, lessonId, fetchModule, load])
+
   useEffect(() => {
     if (!isEditing) return
     const onKey = (e: KeyboardEvent) => {
@@ -276,7 +344,7 @@ export function LibraryLessonDetailClient({
     window.setTimeout(() => setToast(null), 4000)
   }, [])
 
-  const courseHref = `/library/courses/${encodeURIComponent(courseId)}`
+  const courseHref = libraryCourseDetailHref(courseId)
 
   if (loading || autoGenerating) {
     return (
@@ -327,6 +395,22 @@ export function LibraryLessonDetailClient({
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
+              onClick={() => void handleRegenerateLesson()}
+              disabled={regenerating}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {regenerating ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              ) : (
+                <RefreshCw className="size-3.5" aria-hidden />
+              )}
+              <span className="hidden sm:inline">
+                {regenerating ? 'Regenerating…' : 'Regenerate'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setAiOpen((o) => !o)}
               aria-pressed={aiOpen}
               className={cn(
@@ -368,11 +452,14 @@ export function LibraryLessonDetailClient({
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <section
-            className="flex h-full min-h-0 min-w-0 flex-1 flex-col border-r border-[color:var(--line)] bg-[color:var(--s1)]"
+            className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--s1)]"
             aria-label="Lesson editor"
           >
-            <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[color:var(--line)] px-5">
-              <p className="text-[13px] font-medium text-[color:var(--t2)]">Edit</p>
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-6">
+              <div>
+                <p className="text-[13px] font-medium text-[color:var(--t1)]">Edit lesson</p>
+                <p className="text-[11px] text-[color:var(--t3)]">Changes appear in preview</p>
+              </div>
               <button
                 type="button"
                 onClick={() => setStyleOpen((o) => !o)}
@@ -389,8 +476,8 @@ export function LibraryLessonDetailClient({
               </button>
             </div>
             <EditorStyleNotepad open={styleOpen} onClose={() => setStyleOpen(false)} />
-            <div className="sn-v3-scrollbar h-0 min-h-0 flex-1 overflow-y-auto touch-pan-y px-6 py-6 sm:px-10">
-              <div className="mx-auto max-w-[520px] pb-16">
+            <div className="sn-v3-scrollbar h-0 min-h-0 flex-1 overflow-y-auto touch-pan-y px-6 pb-8 pt-2 sm:px-8">
+              <div className="mx-auto w-full max-w-[480px] p-1 sm:p-2">
                 <ContentBlockEditor
                   key={`${editorBlock.id}:${editorBlock.updated_at}`}
                   block={editorBlock}
@@ -553,7 +640,7 @@ export function LibraryLessonDetailClient({
           ) : null}
         </section>
 
-        {(prev || next) && (
+        {(prev || next || nextModule) && (
           <div className="mt-8 flex flex-wrap justify-between gap-3">
             {prev ? (
               <button
@@ -574,6 +661,23 @@ export function LibraryLessonDetailClient({
               >
                 Next lesson →
               </button>
+            ) : nextModule && nextModuleFirstLesson ? (
+              <button
+                type="button"
+                onClick={() => goToLesson(nextModuleFirstLesson.id, nextModule.id)}
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                title={nextModule.title}
+              >
+                Next module →
+              </button>
+            ) : nextModule ? (
+              <Link
+                href={libraryCourseDetailHref(courseId, { moduleId: nextModule.id })}
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                title={nextModule.title}
+              >
+                Next module →
+              </Link>
             ) : null}
           </div>
         )}

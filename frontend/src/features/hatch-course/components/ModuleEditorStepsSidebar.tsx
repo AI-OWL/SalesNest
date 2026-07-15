@@ -37,7 +37,7 @@ export function ModuleEditorStepsSidebar({
   return (
     <aside
       className={cn(
-        'flex h-full min-h-0 w-[192px] shrink-0 flex-col border-r border-[color:var(--line)] bg-[color:var(--bg)]',
+        'flex h-full min-h-0 w-[200px] shrink-0 flex-col border-r border-[color:var(--line)] bg-[color:var(--s1)]',
         className,
       )}
     >
@@ -126,7 +126,7 @@ function AddStepMenu({ onAdd }: { onAdd: (blockType: string) => void }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
+          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[color:var(--line2)] text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]"
         >
           <Plus className="size-3.5" />
           Add lesson

@@ -25,13 +25,13 @@ export const docTitleInputClass = cn(
   'focus:outline-none focus:ring-0',
 )
 
-/** Doc body prose. */
+/** Doc body prose — grows with content; outer panel scrolls like preview. */
 export const docBodyTextareaClass = cn(
-  'w-full resize-none bg-transparent border-0 px-0 py-0',
+  'w-full resize-none overflow-hidden bg-transparent border-0 px-0 py-0',
   'text-[16px] leading-[1.8] text-[color:var(--t1)]',
   'placeholder:text-[color:var(--t3)]/70',
   'focus:outline-none focus:ring-0',
-  'min-h-[8rem]',
+  'min-h-[12rem]',
 )
 
 export const editorInputClass = hairlineInputClass
@@ -42,10 +42,10 @@ export const editorGhostBtnClass =
   'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
 
 export const editorPrimaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-full bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40'
 
 export const editorOutlineBtnClass =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40'
 
 export const editorSecondaryBtnClass =
   'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40'
@@ -54,6 +54,9 @@ export const moduleEditorMetaLabel = 'text-[12px] text-[color:var(--t3)]'
 
 export const moduleEditorStepTypeLabel =
   'inline-flex items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)]'
+
+/** Shared edit + preview lesson card width. */
+export const moduleEditorLessonCardWidth = 'mx-auto w-full max-w-[480px]'
 
 /** Centered paper page on the canvas. */
 export const moduleEditorDetailPanelClass = cn(

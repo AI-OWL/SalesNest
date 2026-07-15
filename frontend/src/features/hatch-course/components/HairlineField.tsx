@@ -67,6 +67,16 @@ export function HairlineField({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder || label}
           aria-label={label}
+          onInput={(e) => {
+            const el = e.currentTarget
+            el.style.height = 'auto'
+            el.style.height = `${Math.max(el.scrollHeight, 192)}px`
+          }}
+          ref={(el) => {
+            if (!el) return
+            el.style.height = 'auto'
+            el.style.height = `${Math.max(el.scrollHeight, 192)}px`
+          }}
         />
       </div>
     )

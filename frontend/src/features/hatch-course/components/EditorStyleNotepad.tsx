@@ -78,32 +78,36 @@ export function EditorStyleNotepad({ open, onClose, className }: EditorStyleNote
   return (
     <div
       className={cn(
-        'flex h-10 shrink-0 items-center gap-0.5 border-b border-[color:var(--line)] bg-[color:var(--s1)] px-3',
+        'mx-4 flex h-10 shrink-0 items-center gap-0.5 rounded-lg bg-[color:var(--s2)] px-3',
         className,
       )}
       aria-label="Style notepad"
     >
       <div className="flex flex-1 items-center gap-0.5">
-        {TOOLS.map(({ id, label, icon: Icon, action }) => (
-          <button
-            key={id}
-            type="button"
-            title={label}
-            aria-label={label}
-            onMouseDown={(e) => {
-              e.preventDefault()
-              action()
-            }}
-            className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-          >
-            <Icon className="size-3.5" aria-hidden />
-          </button>
+        {TOOLS.map(({ id, label, icon: Icon, action }, index) => (
+          <span key={id} className="contents">
+            {index === 3 ? (
+              <span className="mx-1 h-4 w-px bg-[color:var(--line)]" aria-hidden />
+            ) : null}
+            <button
+              type="button"
+              title={label}
+              aria-label={label}
+              onMouseDown={(e) => {
+                e.preventDefault()
+                action()
+              }}
+              className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
+            >
+              <Icon className="size-3.5" aria-hidden />
+            </button>
+          </span>
         ))}
       </div>
       <button
         type="button"
         onClick={onClose}
-        className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+        className="inline-flex size-7 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
         aria-label="Close style bar"
       >
         <X className="size-3.5" />

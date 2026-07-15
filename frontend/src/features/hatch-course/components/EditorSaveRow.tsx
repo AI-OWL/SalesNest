@@ -11,18 +11,22 @@ type EditorSaveRowProps = {
   label?: string
 }
 
-export function EditorSaveRow({ saving, saved, onSave, label = 'Save' }: EditorSaveRowProps) {
+export function EditorSaveRow({ saving, saved, onSave, label = 'Save lesson' }: EditorSaveRowProps) {
   return (
-    <div className="mt-10 flex flex-wrap items-center justify-end gap-3 pt-2">
-      {saved ? (
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--gt)] px-3 py-1 text-[12px] font-semibold text-[color:var(--g)]"
-          role="status"
-        >
-          <Check className="size-3.5" aria-hidden />
-          Lesson saved
-        </span>
-      ) : null}
+    <div className="sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-3 bg-[color:var(--s1)] py-3">
+      <div className="min-h-[28px]">
+        {saved ? (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--gt)] px-2.5 py-1 text-[12px] font-medium text-[color:var(--g)]"
+            role="status"
+          >
+            <Check className="size-3.5" aria-hidden />
+            Saved
+          </span>
+        ) : (
+          <span className="text-[12px] text-[color:var(--t3)]">Changes stay local until you save</span>
+        )}
+      </div>
       <button
         type="button"
         className={cn(editorPrimaryBtnClass, saved && 'bg-[color:var(--g)]')}

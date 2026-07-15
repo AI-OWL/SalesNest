@@ -34,7 +34,7 @@ import {
   moduleEditorLessonCardWidth,
 } from './adminEditorStyles';
 import { ModuleAiChat } from './ModuleAiChat';
-import { AddStepMenu, ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
+import { AddStepMenu } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -93,7 +93,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     fetchModule,
     updateModule,
     addContentBlock,
-    deleteContentBlock,
     generateContent,
   } = useHatchCourseStore();
 
@@ -272,23 +271,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       }
     },
     [moduleId, addContentBlock],
-  );
-
-  const handleDeleteBlock = useCallback(
-    async (blockId: string) => {
-      const block = sortedBlocks.find((b) => b.id === blockId);
-      const label = block
-        ? stepDisplayTitle(block.content, block.block_type)
-        : 'this lesson';
-      if (!window.confirm(`Delete “${label}”? This can’t be undone.`)) return;
-      const ok = await deleteContentBlock(moduleId, blockId);
-      if (!ok) return;
-      const remaining = (useHatchCourseStore.getState().currentModule?.content_blocks ?? [])
-        .slice()
-        .sort((a, b) => a.order_index - b.order_index);
-      setEditingBlockId(remaining[0]?.id ?? null);
-    },
-    [sortedBlocks, moduleId, deleteContentBlock],
   );
 
   const handleRegenerate = useCallback(() => {
@@ -517,15 +499,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           ) : (
             <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
               <div className="flex min-h-0 w-full flex-1 overflow-hidden">
-                <ModuleEditorStepsSidebar
-                  steps={sortedBlocks}
-                  activeStepId={editingBlockId}
-                  onSelect={goToLesson}
-                  onAdd={(type) => handleAddBlock(type, sortedBlocks.length - 1)}
-                  onDeleteRequest={(id) => void handleDeleteBlock(id)}
-                  className="hidden lg:flex"
-                />
-
                 <section
                   className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--s1)]"
                   aria-label="Lesson editor"

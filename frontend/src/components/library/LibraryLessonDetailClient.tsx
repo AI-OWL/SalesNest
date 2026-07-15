@@ -9,7 +9,6 @@ import {
   Pencil,
   Play,
   RefreshCw,
-  Sparkles,
   Type,
   X,
 } from 'lucide-react'
@@ -420,7 +419,6 @@ export function LibraryLessonDetailClient({
                   : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
               )}
             >
-              <Sparkles className="size-3.5" aria-hidden />
               Ask Hatch
             </button>
 

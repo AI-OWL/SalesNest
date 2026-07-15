@@ -231,6 +231,10 @@ jobs:
               "export DEEPGRAM_API_KEY=${{ secrets.DEEPGRAM_API_KEY }}",
               "echo [deploy] ecr login",
               "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)",
+              "echo [deploy] free disk before pull - prune unused images, running container image is kept",
+              "df -h / || true",
+              "docker image prune -af || true",
+              "df -h / || true",
               "echo [deploy] pull $IMAGE",
               "docker pull $IMAGE",
               "echo [deploy] stop old container",
@@ -246,7 +250,8 @@ jobs:
             --query 'Command.CommandId' \
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
-          MAX_ATTEMPTS=300
+          # Must exceed --timeout-seconds (1800). Prior 300*5s=1500s failed while Status=InProgress.
+          MAX_ATTEMPTS=400
           SLEEP_SEC=5
           WAIT_RC=1
           for i in $(seq 1 "$MAX_ATTEMPTS"); do
@@ -259,7 +264,13 @@ jobs:
             case "$SSM_STATUS" in
               Success) WAIT_RC=0; break ;;
               Failed|Cancelled|Canceled|TimedOut|Undeliverable|Terminated|DeliveryTimedOut) WAIT_RC=1; break ;;
-              *) [ "$i" -eq "$MAX_ATTEMPTS" ] && break; sleep "$SLEEP_SEC" ;;
+              *)
+                if [ $((i % 12)) -eq 0 ]; then
+                  echo "[ssm-wait] attempt=$i/$MAX_ATTEMPTS status=${SSM_STATUS:-unknown}"
+                fi
+                [ "$i" -eq "$MAX_ATTEMPTS" ] && break
+                sleep "$SLEEP_SEC"
+                ;;
             esac
           done
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
@@ -269,7 +280,11 @@ jobs:
           STATUS=$(echo "$INV" | jq -r .Status)
           RC=$(echo "$INV" | jq -r .ResponseCode)
           if [ "$WAIT_RC" != "0" ] || [ "$STATUS" != "Success" ] || [ "$RC" != "0" ]; then
-            echo "::error::Backend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            if [ "$STATUS" = "InProgress" ] || [ "$STATUS" = "Pending" ]; then
+              echo "::error::Backend SSM deploy still $STATUS after wait (CommandId=$CMD_ID). Check EC2 disk space / docker pull; command may still be running."
+            else
+              echo "::error::Backend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            fi
             exit 1
           fi
 
@@ -333,7 +348,8 @@ jobs:
             --query 'Command.CommandId' \
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
-          MAX_ATTEMPTS=300
+          # Must exceed --timeout-seconds (1800). Prior 300*5s=1500s failed while Status=InProgress.
+          MAX_ATTEMPTS=400
           SLEEP_SEC=5
           WAIT_RC=1
           for i in $(seq 1 "$MAX_ATTEMPTS"); do
@@ -346,7 +362,13 @@ jobs:
             case "$SSM_STATUS" in
               Success) WAIT_RC=0; break ;;
               Failed|Cancelled|Canceled|TimedOut|Undeliverable|Terminated|DeliveryTimedOut) WAIT_RC=1; break ;;
-              *) [ "$i" -eq "$MAX_ATTEMPTS" ] && break; sleep "$SLEEP_SEC" ;;
+              *)
+                if [ $((i % 12)) -eq 0 ]; then
+                  echo "[ssm-wait] attempt=$i/$MAX_ATTEMPTS status=${SSM_STATUS:-unknown}"
+                fi
+                [ "$i" -eq "$MAX_ATTEMPTS" ] && break
+                sleep "$SLEEP_SEC"
+                ;;
             esac
           done
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
@@ -356,7 +378,11 @@ jobs:
           STATUS=$(echo "$INV" | jq -r .Status)
           RC=$(echo "$INV" | jq -r .ResponseCode)
           if [ "$WAIT_RC" != "0" ] || [ "$STATUS" != "Success" ] || [ "$RC" != "0" ]; then
-            echo "::error::Voice agent SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            if [ "$STATUS" = "InProgress" ] || [ "$STATUS" = "Pending" ]; then
+              echo "::error::Voice agent SSM deploy still $STATUS after wait (CommandId=$CMD_ID). Check EC2 disk space / docker pull; command may still be running."
+            else
+              echo "::error::Voice agent SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            fi
             exit 1
           fi
 
@@ -402,7 +428,8 @@ jobs:
             --query 'Command.CommandId' \
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting for completion…)"
-          MAX_ATTEMPTS=200
+          # Must exceed --timeout-seconds (1800). Prior frontend wait (200*5s=1000s) was too short.
+          MAX_ATTEMPTS=400
           SLEEP_SEC=5
           WAIT_RC=1
           for i in $(seq 1 "$MAX_ATTEMPTS"); do
@@ -415,7 +442,13 @@ jobs:
             case "$SSM_STATUS" in
               Success) WAIT_RC=0; break ;;
               Failed|Cancelled|Canceled|TimedOut|Undeliverable|Terminated|DeliveryTimedOut) WAIT_RC=1; break ;;
-              *) [ "$i" -eq "$MAX_ATTEMPTS" ] && break; sleep "$SLEEP_SEC" ;;
+              *)
+                if [ $((i % 12)) -eq 0 ]; then
+                  echo "[ssm-wait] attempt=$i/$MAX_ATTEMPTS status=${SSM_STATUS:-unknown}"
+                fi
+                [ "$i" -eq "$MAX_ATTEMPTS" ] && break
+                sleep "$SLEEP_SEC"
+                ;;
             esac
           done
           INV=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json)
@@ -425,6 +458,10 @@ jobs:
           STATUS=$(echo "$INV" | jq -r .Status)
           RC=$(echo "$INV" | jq -r .ResponseCode)
           if [ "$WAIT_RC" != "0" ] || [ "$STATUS" != "Success" ] || [ "$RC" != "0" ]; then
-            echo "::error::Frontend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            if [ "$STATUS" = "InProgress" ] || [ "$STATUS" = "Pending" ]; then
+              echo "::error::Frontend SSM deploy still $STATUS after wait (CommandId=$CMD_ID). Check EC2 disk space / docker pull; command may still be running."
+            else
+              echo "::error::Frontend SSM deploy failed (wait=$WAIT_RC Status=$STATUS ResponseCode=$RC). See stdout/stderr above."
+            fi
             exit 1
           fi

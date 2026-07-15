@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Monitor, Smartphone } from 'lucide-react'
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter'
 import { BlockPreview } from './BlockPreview'
 import type { ContentBlock } from '@/store/hatchCourseStore'
@@ -21,6 +22,7 @@ export function LiveLessonPreview({
   moduleId,
   className,
 }: LiveLessonPreviewProps) {
+  const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop')
   const adapted = useMemo(
     () =>
       adaptBlock({
@@ -46,10 +48,33 @@ export function LiveLessonPreview({
           <p className="text-[13px] font-medium text-[color:var(--t1)]">Preview</p>
           <p className="text-[11px] text-[color:var(--t3)]">Updates as you type</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-[color:var(--s3)] px-2 py-1 text-[11px] font-medium text-[color:var(--t2)]">
-          <span className="size-1.5 rounded-full bg-[color:var(--g)]" aria-hidden />
-          Live
-        </span>
+        <div
+          className="inline-flex items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5"
+          role="group"
+          aria-label="Preview viewport"
+        >
+          {(['desktop', 'mobile'] as const).map((mode) => {
+            const active = viewport === mode
+            const Icon = mode === 'desktop' ? Monitor : Smartphone
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewport(mode)}
+                aria-pressed={active}
+                className={cn(
+                  'inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+                  active
+                    ? 'bg-[color:var(--s3)] text-[color:var(--t1)]'
+                    : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]',
+                )}
+              >
+                <Icon className="size-3.5" aria-hidden />
+                <span className="hidden xl:inline">{mode}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
       <div
         className={cn(
@@ -60,9 +85,9 @@ export function LiveLessonPreview({
       >
         <div
           className={cn(
-            moduleEditorLessonCardWidth,
+            viewport === 'mobile' ? 'mx-auto w-full max-w-[360px]' : moduleEditorLessonCardWidth,
             'overflow-hidden rounded-2xl bg-[color:var(--s1)] p-6 sm:p-8',
-            'shadow-[0_16px_50px_-32px_rgba(16,24,40,0.28)]',
+            'border border-[color:var(--line)] shadow-[var(--shadow-card)] transition-[max-width] duration-200',
             '[&_button]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
           )}
         >

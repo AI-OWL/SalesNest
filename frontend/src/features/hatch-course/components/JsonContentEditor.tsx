@@ -12,16 +12,27 @@ type JsonContentEditorProps = {
   saving: boolean
   saved: boolean
   onSave: (content: Record<string, unknown>) => void | Promise<void>
+  onDraftChange?: (content: Record<string, unknown>) => void
+  onDirtyChange?: (dirty: boolean) => void
 }
 
-export function JsonContentEditor({ blockId, value, saving, saved, onSave }: JsonContentEditorProps) {
+export function JsonContentEditor({
+  blockId,
+  value,
+  saving,
+  saved,
+  onSave,
+  onDraftChange,
+  onDirtyChange,
+}: JsonContentEditorProps) {
   const [text, setText] = useState(() => JSON.stringify(value, null, 2))
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     setText(JSON.stringify(value, null, 2))
     setError(null)
-  }, [blockId, value])
+    onDirtyChange?.(false)
+  }, [blockId, onDirtyChange, value])
 
   const handleSave = () => {
     try {
@@ -40,9 +51,9 @@ export function JsonContentEditor({ blockId, value, saving, saved, onSave }: Jso
   const isEmpty = Object.keys(value).length === 0
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] p-4">
       <EditorField
-        label="Content (JSON)"
+        label="Advanced content (JSON)"
         hint={
           isEmpty
             ? 'No structured fields for this step type yet — edit raw JSON or regenerate the module.'
@@ -50,15 +61,25 @@ export function JsonContentEditor({ blockId, value, saving, saved, onSave }: Jso
         }
       >
         <EditorExpandableTextarea
-          className={editorTextareaClass}
+          className={`${editorTextareaClass} rounded-lg bg-[color:var(--s2)] px-3 py-3 font-mono text-[13px] leading-relaxed ring-1 ring-inset ring-[color:var(--line2)] focus-within:ring-[color:var(--blue)]`}
           rows={20}
           spellCheck={false}
           value={text}
           onChange={(e) => {
-            setText(e.target.value)
+            const nextText = e.target.value
+            setText(nextText)
+            onDirtyChange?.(nextText !== JSON.stringify(value, null, 2))
+            try {
+              const parsed = JSON.parse(nextText) as unknown
+              if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                onDraftChange?.(parsed as Record<string, unknown>)
+              }
+            } catch {
+              // Keep the last valid preview while the JSON is incomplete.
+            }
             if (error) setError(null)
           }}
-          modalTitle="Content (JSON)"
+          modalTitle="Advanced content (JSON)"
           modalDescription="Edit fields directly. Save when finished."
         />
       </EditorField>

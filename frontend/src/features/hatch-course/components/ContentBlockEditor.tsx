@@ -149,6 +149,8 @@ interface ContentBlockEditorProps {
   courseId: string;
   /** Live draft for Overleaf-style preview pane. */
   onDraftChange?: (content: Record<string, unknown>) => void;
+  /** Reports whether the local form differs from the persisted block content. */
+  onDirtyChange?: (dirty: boolean) => void;
   /** Fires when the user focuses an editable field (opens style notepad). */
   onEditorFocus?: () => void;
   /** Called after a save attempt finishes. */
@@ -160,6 +162,7 @@ export function ContentBlockEditor({
   moduleId,
   courseId: _courseId,
   onDraftChange,
+  onDirtyChange,
   onEditorFocus,
   onSaved,
 }: ContentBlockEditorProps) {
@@ -638,7 +641,8 @@ export function ContentBlockEditor({
   ]);
 
   useEffect(() => {
-    onDraftChange?.(buildDraftContent());
+    const next = buildDraftContent();
+    onDraftChange?.(next);
   }, [buildDraftContent, onDraftChange]);
 
   const handleSaveForm = async () => {
@@ -646,6 +650,7 @@ export function ContentBlockEditor({
     const ok = await updateContentBlock(moduleId, block.id, { content });
     if (ok) {
       setSaved(true);
+      onDirtyChange?.(false);
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2800);
     }
@@ -656,6 +661,7 @@ export function ContentBlockEditor({
     const ok = await updateContentBlock(moduleId, block.id, { content: next });
     if (ok) {
       setSaved(true);
+      onDirtyChange?.(false);
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2800);
     }
@@ -1408,6 +1414,8 @@ export function ContentBlockEditor({
           value={blockContent}
           saving={saving}
           saved={saved}
+          onDraftChange={onDraftChange}
+          onDirtyChange={onDirtyChange}
           onSave={handleSaveJson}
         />
       )}

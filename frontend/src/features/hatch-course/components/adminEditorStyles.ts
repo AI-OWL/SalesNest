@@ -42,7 +42,7 @@ export const editorGhostBtnClass =
   'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
 
 export const editorPrimaryBtnClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40'
 
 export const editorOutlineBtnClass =
   'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40'
@@ -62,7 +62,7 @@ export const moduleEditorLessonCardWidth = 'mx-auto w-full max-w-[480px]'
 export const moduleEditorDetailPanelClass = cn(
   'flex min-h-0 w-full flex-col rounded-xl bg-[color:var(--s1)]',
   'ring-1 ring-[color:var(--line)]',
-  'shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_-4px_rgba(16,24,40,0.08)]',
+  'shadow-[var(--shadow-card)]',
 )
 
 export const moduleEditorDetailPanelWidth = 'w-full max-w-[816px] h-full max-h-full'

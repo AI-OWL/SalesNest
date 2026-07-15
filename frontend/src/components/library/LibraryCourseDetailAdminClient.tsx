@@ -8,7 +8,6 @@ import {
   BookOpen,
   Clock,
   FileText,
-  Pencil,
   Play,
   Rocket,
   UserPlus,
@@ -46,7 +45,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
-import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
 
 type HatchCourseDetailPayload = {
   id: string
@@ -88,7 +87,7 @@ const PAGE_SCROLL = cn(
 const BTN_SECONDARY =
   'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]'
 const BTN_PRIMARY =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50'
+  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-[color:var(--color-primary-text)] outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)] disabled:opacity-50'
 
 function CourseDetailShell({ children }: { children: ReactNode }) {
   return <div className={PAGE_SHELL}>{children}</div>
@@ -266,13 +265,6 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     })
   }, [sortedMods, courseId])
 
-  // Overleaf-style module editor (side-by-side edit + preview), not the structure/AI edit page.
-  const editHref = useMemo(() => {
-    const first = sortedMods[0]
-    if (first) return libraryModuleEditorHref(first.id, courseId)
-    return null
-  }, [sortedMods, courseId])
-
   const handleGoLive = useCallback(async () => {
     if (!data) return
     const ok = await publishCourse(courseId)
@@ -376,12 +368,6 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     Review as learner
                   </Link>
                 ) : null}
-                {!isArchived && editHref ? (
-                  <Link href={editHref} className={BTN_SECONDARY}>
-                    <Pencil className="size-3.5" aria-hidden="true" />
-                    Edit
-                  </Link>
-                ) : null}
                 {isDraft ? (
                   <button
                     type="button"
@@ -451,7 +437,8 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
           <LibraryCourseCurriculum
             courseId={courseId}
             modules={sortedMods}
-            onChanged={() => void load()}
+            editable={!isArchived}
+            onChanged={() => void load({ silent: true })}
           />
         </div>
 

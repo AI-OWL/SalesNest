@@ -809,6 +809,22 @@ async def add_module(
     return module
 
 
+# Static path must be registered before /modules/{module_id}, or "reorder" is parsed as a UUID.
+@router.put("/{course_id}/modules/reorder")
+async def reorder_modules(
+    course_id: str,
+    payload: ModuleReorderRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    service = HatchCourseService()
+    count = service.reorder_modules(
+        UUID(course_id),
+        auth.org_id,
+        [item.model_dump() for item in payload.modules],
+    )
+    return {"message": "Modules reordered", "count": count}
+
+
 @router.put("/{course_id}/modules/{module_id}", response_model=ModuleResponse)
 async def update_module(
     course_id: str,
@@ -837,21 +853,6 @@ async def delete_module(
     return {"message": "Module deleted successfully"}
 
 
-@router.put("/{course_id}/modules/reorder")
-async def reorder_modules(
-    course_id: str,
-    payload: ModuleReorderRequest,
-    auth: AuthContext = Depends(require_admin()),
-):
-    service = HatchCourseService()
-    count = service.reorder_modules(
-        UUID(course_id),
-        auth.org_id,
-        [item.model_dump() for item in payload.modules],
-    )
-    return {"message": "Modules reordered", "count": count}
-
-
 # ============================================================
 # Content Block CRUD
 # ============================================================
@@ -866,6 +867,18 @@ async def add_content_block(
     service = HatchCourseService()
     block = service.add_content_block(UUID(module_id), payload.model_dump(exclude_none=True))
     return block
+
+
+# Static path must be registered before /blocks/{block_id}, or "reorder" is parsed as a UUID.
+@router.put("/modules/{module_id}/blocks/reorder")
+async def reorder_blocks(
+    module_id: str,
+    payload: BlockReorderRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    service = HatchCourseService()
+    count = service.reorder_blocks(UUID(module_id), [item.model_dump() for item in payload.blocks])
+    return {"message": "Blocks reordered", "count": count}
 
 
 @router.put("/modules/{module_id}/blocks/{block_id}", response_model=ContentBlockResponse)
@@ -931,17 +944,6 @@ async def delete_content_block(
     service = HatchCourseService()
     service.delete_content_block(UUID(module_id), UUID(block_id))
     return {"message": "Block deleted successfully"}
-
-
-@router.put("/modules/{module_id}/blocks/reorder")
-async def reorder_blocks(
-    module_id: str,
-    payload: BlockReorderRequest,
-    auth: AuthContext = Depends(require_admin()),
-):
-    service = HatchCourseService()
-    count = service.reorder_blocks(UUID(module_id), [item.model_dump() for item in payload.blocks])
-    return {"message": "Blocks reordered", "count": count}
 
 
 # ============================================================

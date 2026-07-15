@@ -84,9 +84,8 @@ export function CoursePublishModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !publishing && onClose()}>
       <DialogContent
-        className="w-full max-w-[520px] gap-0 overflow-hidden rounded-2xl p-0 text-[color:var(--t1)] shadow-[0_24px_80px_-24px_rgba(16,24,40,0.4)] ring-1 ring-black/10 sm:max-w-[520px]"
+        className="w-full max-w-[520px] gap-0 overflow-hidden rounded-2xl bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[520px]"
         overlayClassName="bg-black/50 backdrop-blur-sm"
-        style={{ backgroundColor: 'var(--s1)' }}
       >
         <DialogHeader className="px-6 pb-5 pt-6 text-left sm:px-7 sm:pt-7">
           <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-[color:var(--bt)] text-[color:var(--blue)]">
@@ -150,7 +149,7 @@ export function CoursePublishModal({
           <Button
             onClick={onPublish}
             disabled={!allPassed || publishing}
-            className="h-9 min-w-[118px] rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:opacity-90"
+            className="h-9 min-w-[118px] rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
           >
             {publishing ? (
               <>

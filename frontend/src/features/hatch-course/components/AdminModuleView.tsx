@@ -19,7 +19,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
-import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref';
+import {
+  libraryCourseDetailHref,
+  libraryModuleEditorHref,
+} from '@/lib/library/moduleEditorHref';
 import { pickEditorModule } from '@/lib/hatch/pickEditorModule';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { ContentBlockEditor } from './ContentBlockEditor';
@@ -113,6 +116,14 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     () => pickEditorModule(course?.modules, currentModule, moduleId),
     [course?.modules, currentModule, moduleId],
   );
+
+  const nextModule = useMemo(() => {
+    const modules = [...(course?.modules ?? [])].sort(
+      (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
+    );
+    const moduleIndex = modules.findIndex((module) => module.id === moduleId);
+    return moduleIndex >= 0 ? modules[moduleIndex + 1] ?? null : null;
+  }, [course?.modules, moduleId]);
 
   const debouncedTitle = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
@@ -572,8 +583,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                 )}
               </div>
 
-              {(prevLesson || nextLesson) && activeBlock ? (
-                <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-2.5">
+              {(prevLesson || nextLesson || nextModule) && activeBlock ? (
+                <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--s1)] px-4 py-2.5">
                   {prevLesson ? (
                     <button
                       type="button"
@@ -602,6 +613,14 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       </span>
                       <ChevronRight className="size-4 shrink-0" aria-hidden />
                     </button>
+                  ) : nextModule ? (
+                    <Link
+                      href={libraryModuleEditorHref(nextModule.id, courseId)}
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                    >
+                      <span className="truncate">Next module · {nextModule.title}</span>
+                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                    </Link>
                   ) : (
                     <span />
                   )}

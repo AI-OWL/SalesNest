@@ -2,6 +2,13 @@
 
 import { CheckCircle2, XCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import type { Course } from '@/store/hatchCourseStore';
 
 interface CoursePublishModalProps {
@@ -63,80 +70,87 @@ export function CoursePublishModal({
   const allPassed = checklist.every((item) => item.passed);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-background/90"
-        onClick={onClose}
-      />
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !publishing && onClose()}>
+      <DialogContent
+        className="w-full max-w-[520px] gap-0 overflow-hidden rounded-2xl p-0 text-[color:var(--t1)] shadow-[0_24px_80px_-24px_rgba(16,24,40,0.4)] ring-1 ring-black/10 sm:max-w-[520px]"
+        overlayClassName="bg-black/50 backdrop-blur-sm"
+        style={{ backgroundColor: 'var(--s1)' }}
+      >
+        <DialogHeader className="px-6 pb-5 pt-6 text-left sm:px-7 sm:pt-7">
+          <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-[color:var(--bt)] text-[color:var(--blue)]">
+            <CheckCircle2 className="size-5" aria-hidden />
+          </div>
+          <DialogTitle className="text-[22px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
+            Publish course
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="font-medium text-[color:var(--t1)]">{course.title}</span>
+            {' · '}
+            {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
+          </DialogDescription>
+        </DialogHeader>
 
-      <div className="relative z-10 w-full max-w-md mx-4 p-6 rounded-xl bg-card border border-border shadow-elevated space-y-5">
-        <div>
-          <h2 className="text-xl font-bold text-foreground">Publish</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {course.title} &middot; {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">Before you publish</h3>
+        <div className="px-6 pb-6 sm:px-7">
+          <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+            Readiness check
+          </h3>
           <ul className="space-y-2">
             {checklist.map((item) => (
-              <li key={item.label} className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  {item.passed ? (
-                    <CheckCircle2 className="w-5 h-5 text-success flex-shrink-0" />
-                  ) : (
-                    <XCircle className="w-5 h-5 text-destructive flex-shrink-0" />
-                  )}
-                  <span
-                    className={`text-sm ${
-                      item.passed ? 'text-foreground' : 'text-muted-foreground'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
+              <li
+                key={item.label}
+                className="flex items-start gap-3 rounded-xl bg-[color:var(--s2)] px-4 py-3"
+              >
+                {item.passed ? (
+                  <CheckCircle2 className="mt-0.5 size-4.5 shrink-0 text-[color:var(--g)]" />
+                ) : (
+                  <XCircle className="mt-0.5 size-4.5 shrink-0 text-[color:var(--r)]" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{item.label}</p>
+                  {!item.passed && item.hint ? (
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                      {item.hint}
+                    </p>
+                  ) : null}
                 </div>
-                {!item.passed && item.hint ? (
-                  <p className="pl-7 text-xs text-muted-foreground">{item.hint}</p>
-                ) : null}
               </li>
             ))}
           </ul>
+
+          <div className="mt-4 flex items-start gap-3 rounded-xl bg-[color:var(--at)] px-4 py-3.5">
+            <AlertTriangle className="mt-0.5 size-4.5 shrink-0 text-[color:var(--a)]" />
+            <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+              Publishing makes this course available to assign. The previous live version is
+              archived, and enrolled reps move to this version.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-warning/10 border border-warning/30">
-          <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-foreground">
-            Publishing makes this course available to assign. Any previously live version for
-            your org is archived, and enrolled reps move to this version.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 pt-2">
+        <div className="flex items-center justify-end gap-2 bg-[color:var(--s2)] px-6 py-4 sm:px-7">
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={onClose}
             disabled={publishing}
-            className="flex-1"
+            className="h-9 rounded-lg px-4 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
           >
             Cancel
           </Button>
           <Button
             onClick={onPublish}
             disabled={!allPassed || publishing}
-            className="flex-1"
+            className="h-9 min-w-[118px] rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:opacity-90"
           >
             {publishing ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
                 Publishing…
               </>
             ) : (
-              'Publish'
+              'Publish course'
             )}
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

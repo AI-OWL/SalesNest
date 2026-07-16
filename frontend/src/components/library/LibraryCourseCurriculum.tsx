@@ -722,7 +722,7 @@ export function LibraryCourseCurriculum({
                   type="button"
                   disabled={!title.trim() || busy !== null}
                   onClick={() => void submitRename()}
-                  className="h-10 rounded-xl bg-[color:var(--t1)] px-5 font-semibold text-[color:var(--s1)] hover:opacity-90"
+                  className="h-10 rounded-xl bg-[color:var(--blue)] px-5 font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
                 >
                   {busy ? <Loader2 className="size-4 animate-spin" /> : null}
                   Save name
@@ -741,10 +741,9 @@ export function LibraryCourseCurriculum({
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
                   disabled={!title.trim() || !description.trim() || busy !== null}
                   onClick={() => void submitAddManual()}
-                  className="h-10 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                  className="h-10 w-full rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[13px] font-semibold text-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
                 >
                   {busy === 'add-manual' ? <Loader2 className="size-4 animate-spin" /> : null}
                   Skip. I&apos;ll build this myself

@@ -29,12 +29,24 @@ const pillClass =
 function statusBadge(status: string | undefined) {
   const s = (status || 'draft').toLowerCase()
   if (s === 'published') {
-    return { label: 'Live', className: cn(pillClass, 'text-[color:var(--t1)]') }
+    return {
+      label: 'Live',
+      className: cn(
+        pillClass,
+        'border-transparent bg-[color:var(--gt)] text-[color:var(--g)]',
+      ),
+    }
   }
   if (s === 'archived') {
     return { label: 'Archived', className: pillClass }
   }
-  return { label: 'Draft', className: pillClass }
+  return {
+    label: 'Draft',
+    className: cn(
+      pillClass,
+      'border-transparent bg-[color:var(--at)] text-[color:var(--a)]',
+    ),
+  }
 }
 
 type LibraryCourseGridCardProps = {

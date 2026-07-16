@@ -1080,7 +1080,12 @@ class HatchLearningService:
                 mods = modules_by_course.get(e.course_id, [])
                 total_modules = len(mods)
                 first_module_id = mods[0].id if mods else None
-                if e.status in ("completed", "graduated"):
+                # Genuine completion always has completed_at. Reassignment marks other
+                # in-flight enrollments graduated without completed_at — do not inflate those.
+                genuinely_complete = e.status == "completed" or (
+                    e.status == "graduated" and e.completed_at is not None
+                )
+                if genuinely_complete:
                     completed_count = total_modules
                     progress_percent = 100.0 if total_modules > 0 else 0.0
                 else:
@@ -1098,6 +1103,7 @@ class HatchLearningService:
                             course_title=(e.course.title if e.course else "") or "Course",
                             status=e.status,
                             updated_at=e.updated_at,
+                            completed_at=e.completed_at,
                             module_count=total_modules,
                             modules=[],
                             first_module_id=first_module_id,
@@ -1121,6 +1127,7 @@ class HatchLearningService:
                         course_title=(e.course.title if e.course else "") or "Course",
                         status=e.status,
                         updated_at=e.updated_at,
+                        completed_at=e.completed_at,
                         module_count=total_modules,
                         modules=outline,
                         first_module_id=first_module_id,
@@ -1165,6 +1172,9 @@ class HatchLearningService:
             module_summaries = []
             completed_count = 0
             total_time = 0
+            enrollment_done = enrollment.status == "completed" or (
+                enrollment.status == "graduated" and enrollment.completed_at is not None
+            )
 
             for m in modules:
                 p = progress_map.get(str(m.id))
@@ -1173,7 +1183,9 @@ class HatchLearningService:
                 )
                 blocks_total = len(m.content_blocks) if m.content_blocks else 0
                 blocks_completed = len(p.content_blocks_completed) if p else 0
-                progress_status = p.status if p else "not_started"
+                progress_status = (
+                    "completed" if enrollment_done else (p.status if p else "not_started")
+                )
                 if progress_status == "completed":
                     completed_count += 1
                 if p:
@@ -1206,7 +1218,13 @@ class HatchLearningService:
                 )
 
             total_modules = len(modules)
-            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+            if enrollment_done and total_modules > 0:
+                completed_count = total_modules
+                progress_percent = 100.0
+            else:
+                progress_percent = (
+                    (completed_count / total_modules * 100) if total_modules > 0 else 0
+                )
 
             course = enrollment.course
             return ProgressOverviewResponse(
@@ -1215,6 +1233,7 @@ class HatchLearningService:
                 course_title=course.title if course else "",
                 course_description=course.description if course else None,
                 status=enrollment.status,
+                completed_at=enrollment.completed_at,
                 modules=module_summaries,
                 completed_modules=completed_count,
                 total_modules=total_modules,
@@ -1248,35 +1267,50 @@ class HatchLearningService:
                 if not enrollment:
                     return None
 
-            modules_by_course = data.get_modules_by_course_ids([enrollment.course_id])
-            modules = modules_by_course.get(enrollment.course_id, [])
+            modules = data.get_course_modules(enrollment.course_id)
             all_progress = data.get_all_module_progress(enrollment.id)
             progress_map = {str(p.module_id): p for p in all_progress}
 
             slim_modules = []
             completed_count = 0
+            enrollment_done = enrollment.status == "completed" or (
+                enrollment.status == "graduated" and enrollment.completed_at is not None
+            )
             for m in modules:
                 p = progress_map.get(str(m.id))
-                progress_status = p.status if p else "not_started"
+                progress_status = (
+                    "completed" if enrollment_done else (p.status if p else "not_started")
+                )
                 if progress_status == "completed":
                     completed_count += 1
+                blocks_total = len(m.content_blocks) if m.content_blocks else 0
+                blocks_completed = len(p.content_blocks_completed) if p else 0
                 slim_modules.append(
                     CourseMapModuleSummary(
                         id=m.id,
                         title=m.title or "Module",
                         order_index=m.order_index,
                         progress_status=progress_status,
+                        blocks_completed=blocks_completed,
+                        blocks_total=blocks_total,
                     )
                 )
 
             total_modules = len(modules)
-            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+            if enrollment_done and total_modules > 0:
+                completed_count = total_modules
+                progress_percent = 100.0
+            else:
+                progress_percent = (
+                    (completed_count / total_modules * 100) if total_modules > 0 else 0
+                )
             course = enrollment.course
             return CourseMapProgressResponse(
                 enrollment_id=enrollment.id,
                 course_id=enrollment.course_id,
                 course_title=course.title if course else "",
                 status=enrollment.status,
+                completed_at=enrollment.completed_at,
                 modules=slim_modules,
                 completed_modules=completed_count,
                 total_modules=total_modules,

@@ -14,8 +14,7 @@ import {
 } from 'lucide-react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
-import { RepProgramsPageSkeleton } from '@/components/layout/rep-route-skeletons';
-import { RepLoadingBanner } from '@/components/layout/RepLoadingBanner';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { RepHomeCoursesPathGrid } from '@/features/home/RepHomeCoursesPathGrid';
 import { LibraryModulePagination } from '@/components/library/LibraryModulePagination';
@@ -29,6 +28,7 @@ import {
   fetchRepHomeEnrolledCourses,
   filterRepHomeCourses,
   isEnrollmentCompleted,
+  isEnrollmentPreviousProgram,
   mergeEnrolledCoursesWithLibrary,
   resolveRepHomeProgramModuleCount,
 } from '@/features/home/repHomeEnrolledCourses';
@@ -95,10 +95,10 @@ export function RepHomeProgramsPage() {
   );
 
   const summary = useMemo(() => {
-    const completed = enrolledCourses.filter((c) =>
-      isEnrollmentCompleted(c.enrollmentStatus),
+    const completed = enrolledCourses.filter((c) => isEnrollmentCompleted(c)).length;
+    const inProgress = enrolledCourses.filter(
+      (c) => !isEnrollmentCompleted(c) && !isEnrollmentPreviousProgram(c),
     ).length;
-    const inProgress = enrolledCourses.length - completed;
     const modules = enrolledCourses.reduce(
       (sum, row) => sum + resolveRepHomeProgramModuleCount(row),
       0,
@@ -169,9 +169,6 @@ export function RepHomeProgramsPage() {
     [summary],
   );
 
-  const courseDetailPath = (courseId: string) =>
-    `/library/courses/${encodeURIComponent(courseId)}`;
-
   const selectEnrollment = (enrollmentId: string) => {
     if (user?.id) setStoredRepHomeEnrollmentId(user.id, enrollmentId);
     dispatchRepHomeEnrollmentChanged(enrollmentId);
@@ -182,20 +179,13 @@ export function RepHomeProgramsPage() {
     router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}`);
   };
 
-  const viewCourseDetails = (courseId: string) => {
-    router.push(courseDetailPath(courseId));
-  };
-
   const pending = coursesQuery.isLoading && !coursesQuery.isFetched;
 
   return (
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         {pending ? (
-          <div className="space-y-6">
-            <RepLoadingBanner context="programs" label="Loading your courses" />
-            <RepProgramsPageSkeleton />
-          </div>
+          <RouteMorphLoading label="Loading your courses" variant="embedded" />
         ) : (
           <>
         <RepPageHeader
@@ -346,11 +336,9 @@ export function RepHomeProgramsPage() {
                 <>
                   <RepHomeCoursesPathGrid
                     courses={pageCourses}
-                    allCourses={enrolledCourses}
                     showRoad={false}
                     cardNumberOffset={(safePage - 1) * REP_HOME_PROGRAMS_PAGE_SIZE}
                     onLearnCourse={learnCourse}
-                    onViewCourseDetails={viewCourseDetails}
                   />
                   <LibraryModulePagination
                     page={safePage}

@@ -3,7 +3,17 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Loader2, MoreVertical, Pencil, RotateCcw, Trash2, UserPlus } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Play,
+  RotateCcw,
+  Trash2,
+  UserPlus,
+} from 'lucide-react'
 import type { LibraryCourse } from '@/types/module'
 import { CourseCardHero } from '@/components/library/CourseCardHero'
 import { ProjectCard } from '@/components/ui/project-card'
@@ -49,6 +59,17 @@ function statusBadge(status: string | undefined) {
   }
 }
 
+export type LibraryCourseEnrollmentCardProps = {
+  pathStatus: 'completed' | 'active' | 'locked' | 'previous'
+  learnLabel: 'Start' | 'Continue' | 'Review'
+  learnDisabled?: boolean
+  onLearn?: () => void
+  /** e.g. "3 of 8 modules" or "100% complete" */
+  progressLabel?: string
+  /** Optional path index label like "01" when shown on a road map */
+  pathNumber?: string
+}
+
 type LibraryCourseGridCardProps = {
   course: LibraryCourse
   moduleCount: number
@@ -56,6 +77,8 @@ type LibraryCourseGridCardProps = {
   outlineIsPlanned?: boolean
   /** Admin/owner: full actions. Rep: browse-only card matching the same visual. */
   variant?: 'admin' | 'rep'
+  /** Enrollment progress + learn CTA for rep home/programs. */
+  enrollment?: LibraryCourseEnrollmentCardProps
   /** Runs before navigating to course detail (e.g. set active enrollment on home). */
   onOpenCourse?: () => void
   onRequestAssign?: () => void
@@ -76,6 +99,7 @@ export function LibraryCourseGridCard({
   moduleOutline,
   outlineIsPlanned = false,
   variant = 'admin',
+  enrollment,
   onOpenCourse,
   onRequestAssign,
   onRequestDelete,
@@ -87,7 +111,7 @@ export function LibraryCourseGridCard({
   selectionDisabledReason,
   hasDuplicateTitle = false,
 }: LibraryCourseGridCardProps) {
-  const isRep = variant === 'rep'
+  const isRep = variant === 'rep' || Boolean(enrollment)
   const audLabel = libraryAudienceReviewLabel(c.library_audience)
   const audTag = normalizeLibraryAudienceTag(c.library_audience) ?? ''
   const isGenerating =
@@ -99,7 +123,7 @@ export function LibraryCourseGridCard({
       ? { label: 'Needs attention', className: cn(pillClass, 'text-[color:var(--r)]') }
       : statusBadge(c.status)
   const isNewHire = audTag === 'new_hire'
-  const showSelect = typeof onToggleSelect === 'function'
+  const showSelect = typeof onToggleSelect === 'function' && !isRep
 
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -127,30 +151,44 @@ export function LibraryCourseGridCard({
   }
 
   const modulePreview =
-    moduleOutline && moduleOutline.length > 0
+    !isRep && moduleOutline && moduleOutline.length > 0
       ? `Includes ${moduleOutline
           .slice(0, 3)
           .map((m) => m.title)
           .join(', ')}${moduleOutline.length > 3 ? `, and ${moduleOutline.length - 3} more` : ''}.`
-      : isGenerating
+      : !isRep && isGenerating
         ? (c.generation_step_label ||
             `Generating… ${c.generation_progress_pct != null ? `${c.generation_progress_pct}%` : ''}`.trim())
-        : isFailed
+        : !isRep && isFailed
           ? (c.generation_warning ||
               'Generation did not finish. Open the course to generate lessons or try again.')
-          : outlineIsPlanned
-          ? 'Module outline is being generated for this program.'
-          : null
+          : !isRep && outlineIsPlanned
+            ? 'Module outline is being generated for this program.'
+            : null
+
+  const enrollmentBlurb = enrollment
+    ? enrollment.pathStatus === 'completed'
+      ? 'Finished — open anytime to review lessons and practice.'
+      : enrollment.pathStatus === 'previous'
+        ? 'Paused when a newer program was assigned. Progress was not marked complete.'
+        : null
+    : null
 
   const description =
+    (isRep
+      ? c.description?.trim() ||
+        enrollmentBlurb ||
+        'Guided lessons, practice calls, and certification checkpoints.'
+      : null) ||
     modulePreview ||
     c.description?.trim() ||
     'Hatch training program with guided lessons, practice, and certification.'
 
   const durationLabel = formatDurationMinutes(moduleCount)
   const meta = [
-    ...(isRep ? [] : [audLabel || 'Training program']),
-    `${moduleCount} module${moduleCount === 1 ? '' : 's'}`,
+    enrollment?.progressLabel,
+    !isRep ? audLabel || 'Training program' : null,
+    !enrollment ? `${moduleCount} module${moduleCount === 1 ? '' : 's'}` : null,
     durationLabel,
     !isRep && c.dna_stale && c.status === 'draft' ? 'DNA update needed' : null,
     !isRep && hasDuplicateTitle ? 'Duplicate name' : null,
@@ -158,9 +196,18 @@ export function LibraryCourseGridCard({
     .filter(Boolean)
     .join(' · ')
 
+  const enrollmentDone = enrollment?.pathStatus === 'completed'
+  const enrollmentActive = enrollment?.pathStatus === 'active'
+  const enrollmentPrevious = enrollment?.pathStatus === 'previous'
+
   return (
     <ProjectCard
-      className={cn('h-full', !isRep && selected && 'ring-2 ring-[color:var(--blue)]')}
+      className={cn(
+        'h-full',
+        !isRep && selected && 'ring-2 ring-[color:var(--blue)]',
+        enrollmentActive && 'ring-1 ring-[color:var(--bb)]',
+        (enrollment?.pathStatus === 'locked' || enrollmentPrevious) && 'opacity-[0.92]',
+      )}
       headerClassName="!aspect-auto h-[112px]"
       role="link"
       tabIndex={0}
@@ -184,7 +231,32 @@ export function LibraryCourseGridCard({
       link={detailHref}
       linkText={isRep ? 'View program' : 'View course'}
       headerOverlay={
-        isRep ? undefined : (
+        enrollment ? (
+          <div className="flex items-start justify-between gap-2">
+            {enrollment.pathNumber ? (
+              <span className="font-mono text-[10px] font-semibold tabular-nums tracking-widest text-[color:var(--t2)]">
+                {enrollment.pathNumber}
+              </span>
+            ) : (
+              <span />
+            )}
+            {enrollmentDone ? (
+              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] shadow-sm backdrop-blur-md">
+                <CheckCircle2 className="h-3 w-3" strokeWidth={2.5} aria-hidden />
+                Done
+              </span>
+            ) : enrollmentActive ? (
+              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] shadow-sm backdrop-blur-md">
+                <span className="size-1.5 rounded-full bg-[color:var(--blue)]" aria-hidden />
+                Active
+              </span>
+            ) : enrollmentPrevious ? (
+              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)] shadow-sm backdrop-blur-md">
+                Previous
+              </span>
+            ) : null}
+          </div>
+        ) : isRep ? undefined : (
         <>
           <div className="flex items-start justify-between gap-2">
             {showSelect ? (
@@ -285,7 +357,24 @@ export function LibraryCourseGridCard({
         )
       }
       badges={
-        isRep ? (
+        enrollment ? (
+          <>
+            {audLabel ? <span className={pillClass}>{audLabel}</span> : null}
+            {enrollmentDone ? (
+              <span className={cn(pillClass, 'border-transparent bg-[color:var(--gt)] text-[color:var(--g)]')}>
+                Completed
+              </span>
+            ) : enrollmentActive ? (
+              <span className={cn(pillClass, 'border-transparent bg-[color:var(--bt)] text-[color:var(--blue)]')}>
+                In progress
+              </span>
+            ) : enrollmentPrevious ? (
+              <span className={pillClass}>Previous program</span>
+            ) : (
+              <span className={pillClass}>Up next</span>
+            )}
+          </>
+        ) : isRep ? (
           <>
             {audLabel ? <span className={pillClass}>{audLabel}</span> : null}
             {isNewHire ? <span className={pillClass}>Sales ramp</span> : null}
@@ -299,7 +388,27 @@ export function LibraryCourseGridCard({
         )
       }
       footerSlot={
-        !isRep && c.status === 'archived' && onRequestRestore ? (
+        enrollment ? (
+          enrollmentPrevious ? (
+            <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+              Not completed — replaced by a newer assigned program.
+            </p>
+          ) : (
+            <button
+              type="button"
+              disabled={enrollment.learnDisabled}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                if (!enrollment.learnDisabled) enrollment.onLearn?.()
+              }}
+            >
+              <Play className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
+              {enrollment.learnLabel}
+            </button>
+          )
+        ) : !isRep && c.status === 'archived' && onRequestRestore ? (
           <button
             type="button"
             disabled={restoring}

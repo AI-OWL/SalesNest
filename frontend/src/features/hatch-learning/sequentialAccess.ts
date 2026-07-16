@@ -33,6 +33,65 @@ export function getLessonAccess(
   return idx < firstIdx ? 'completed' : 'locked';
 }
 
+/**
+ * Lesson access from enrollment progress counts (course outline has no per-block flags).
+ * Assumes sequential completion: first N lessons done, next is current, rest locked.
+ */
+export function getOutlineLessonAccess(opts: {
+  lessonIndex: number
+  lessonCount: number
+  blocksCompleted: number
+  moduleProgressStatus?: string | null
+  moduleUnlocked: boolean
+}): LessonAccess {
+  if (!opts.moduleUnlocked) return 'locked'
+  const status = (opts.moduleProgressStatus ?? '').toLowerCase()
+  if (status === 'completed' || opts.lessonCount <= 0) return 'completed'
+  const done = Math.max(0, Math.min(opts.lessonCount, Math.floor(opts.blocksCompleted)))
+  if (opts.lessonIndex < done) return 'completed'
+  if (opts.lessonIndex === done) return 'current'
+  return 'locked'
+}
+
+/**
+ * Learner course-structure access: merge local learn progress (completed block ids +
+ * saved flow index like "4 / 10") with API counts so the outline matches the workspace.
+ */
+export function getLearnerOutlineLessonAccess(opts: {
+  lessonId: string
+  lessonIndex: number
+  lessons: { id: string }[]
+  completedBlockIds: Set<string>
+  flowIndex: number
+  apiBlocksCompleted: number
+  moduleProgressStatus?: string | null
+  moduleUnlocked: boolean
+}): LessonAccess {
+  if (!opts.moduleUnlocked) return 'locked'
+  const status = (opts.moduleProgressStatus ?? '').toLowerCase()
+  if (status === 'completed' || opts.lessons.length <= 0) return 'completed'
+
+  const flowIdx = Math.max(0, Math.min(opts.flowIndex, Math.max(0, opts.lessons.length - 1)))
+  const hasLocalProgress = opts.flowIndex > 0 || opts.completedBlockIds.size > 0
+
+  // No local learn progress — fall back to API completed-block count.
+  if (!hasLocalProgress && opts.apiBlocksCompleted > 0) {
+    return getOutlineLessonAccess({
+      lessonIndex: opts.lessonIndex,
+      lessonCount: opts.lessons.length,
+      blocksCompleted: opts.apiBlocksCompleted,
+      moduleProgressStatus: opts.moduleProgressStatus,
+      moduleUnlocked: opts.moduleUnlocked,
+    })
+  }
+
+  // Flow index mirrors workspace "N / total": prior screens are done, this one is current.
+  if (opts.lessonIndex < flowIdx) return 'completed'
+  if (opts.lessonIndex === flowIdx) return 'current'
+  if (opts.completedBlockIds.has(opts.lessonId)) return 'completed'
+  return 'locked'
+}
+
 export function sortBlocks(blocks: ContentBlock[]): ContentBlock[] {
   return [...blocks].sort((a, b) => a.order_index - b.order_index);
 }

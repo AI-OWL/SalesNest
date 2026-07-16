@@ -4,9 +4,9 @@ import { CheckCircle2, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ModuleSummary } from '@/features/hatch-learning/api';
 import {
-  MODULE_METAS,
   ModuleArt,
   moduleArtBgStyle,
+  resolveModuleArtMeta,
 } from '@/features/home/SalesRepHomeDashboard';
 import { RoadPathEndMarker } from '@/features/hatch-learning/components/roadPathMarkers';
 import { REP_HOME_MUTED_TEXT } from '@/features/home/repHomePageChrome';
@@ -54,9 +54,8 @@ export function SalesModuleCardsGrid({
     return ordered;
   };
 
-  const count = maxCards
-    ? Math.min(maxCards, MODULE_METAS.length)
-    : Math.min(modules.length, MODULE_METAS.length);
+  // Always render every module the API returned — never truncate to art-asset count.
+  const count = maxCards != null ? Math.min(maxCards, modules.length) : modules.length;
   const display = buildSnakeOrder(count, 3);
 
   // nextIncompleteIndex is based on the FULL module list, not the filtered one
@@ -197,11 +196,7 @@ export function SalesModuleCardsGrid({
           const isActive = status === 'active';
           const isCompleted = status === 'completed';
 
-          // ✅ FIX: use order_index (1-based) to look up the correct meta and card number
-          // instead of the array position `index` which shifts when the list is filtered
-          const metaIndex = Math.min(mod.order_index - 1, MODULE_METAS.length - 1);
-          const meta = MODULE_METAS[metaIndex];
-
+          const meta = resolveModuleArtMeta(mod.order_index, index);
           const moduleTitle = mod.title?.trim() || meta.name;
 
           return (

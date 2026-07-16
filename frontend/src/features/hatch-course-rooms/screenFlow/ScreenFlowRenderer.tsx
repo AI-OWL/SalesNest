@@ -10,42 +10,11 @@ import { ArenaIntro } from "./screens/ArenaIntro";
 import { ModuleAssessment } from "./screens/ModuleAssessment";
 import { ModuleAssessmentReport } from "./screens/ModuleAssessmentReport";
 import type { ModuleAssessmentReportScreen, ModuleFlowConfig, Screen } from "./screenFlowTypes";
-
-const FLOW_PROGRESS_KEY_PREFIX = "hatch-module-flow-index-";
-
-function flowProgressKey(moduleId: string): string {
-  return `${FLOW_PROGRESS_KEY_PREFIX}${moduleId}`;
-}
-
-function loadSavedFlowIndex(moduleId: string): number {
-  if (typeof window === "undefined") return 0;
-  try {
-    const raw = localStorage.getItem(flowProgressKey(moduleId));
-    if (!raw) return 0;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function saveFlowIndex(moduleId: string, index: number): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(flowProgressKey(moduleId), String(Math.max(0, Math.floor(index))));
-  } catch {
-    // ignore
-  }
-}
-
-function clearSavedFlowIndex(moduleId: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(flowProgressKey(moduleId));
-  } catch {
-    // ignore
-  }
-}
+import {
+  clearModuleFlowIndex,
+  getModuleFlowIndex,
+  setModuleFlowIndex,
+} from "../progressStorage";
 
 function resolveInitialFlowIndex(
   moduleId: string,
@@ -56,13 +25,15 @@ function resolveInitialFlowIndex(
     const idx = screens.findIndex((s) => s.id === initialBlockId);
     if (idx >= 0) return idx;
   }
-  return loadSavedFlowIndex(moduleId);
+  return getModuleFlowIndex(moduleId);
 }
 
 export interface ScreenFlowRendererProps {
   flow: ModuleFlowConfig;
   onBack: () => void;
   onCompleteModule: () => void;
+  /** Persist a lesson/block as completed when the learner continues past it. */
+  onBlockComplete?: (blockId: string) => void;
   /** Open directly on this content block (library lesson preview). */
   initialBlockId?: string | null;
   /** Override top back label (library admin preview). */
@@ -87,6 +58,7 @@ export function ScreenFlowRenderer({
   flow,
   onBack,
   onCompleteModule,
+  onBlockComplete,
   initialBlockId = null,
   backLabel,
   uiTestMode = false,
@@ -116,8 +88,20 @@ export function ScreenFlowRenderer({
 
   useEffect(() => {
     if (total <= 0) return;
-    saveFlowIndex(flow.moduleId, Math.min(currentIndex, total - 1));
+    setModuleFlowIndex(flow.moduleId, Math.min(currentIndex, total - 1), total);
   }, [flow.moduleId, currentIndex, total]);
+
+  // Backfill: screens before the saved position are treated as completed (syncs course structure).
+  useEffect(() => {
+    if (!onBlockComplete || total <= 0) return;
+    const idx = Math.min(currentIndex, total - 1);
+    for (let i = 0; i < idx; i++) {
+      const id = screens[i]?.id?.trim();
+      if (id) onBlockComplete(id);
+    }
+    // Only when entering / restoring a module — not on every index tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-shot backfill per module
+  }, [flow.moduleId]);
 
   const screen = screens[currentIndex];
   const isReadScreen = screen ? isReadScreenType(screen.type) : false;
@@ -190,28 +174,38 @@ export function ScreenFlowRenderer({
     setFailFlash(false);
   }, []);
 
-  const handleAssessmentCallFinished = useCallback((sessionId: string) => {
-    setModuleAssessmentSessionId(sessionId.trim());
-    setSuccessFlash(false);
-    setFailFlash(false);
-    setCurrentIndex((i) => i + 1);
-    setStepComplete(false);
-  }, []);
+  const handleAssessmentCallFinished = useCallback(
+    (sessionId: string) => {
+      setModuleAssessmentSessionId(sessionId.trim());
+      setSuccessFlash(false);
+      setFailFlash(false);
+      const leavingId = screens[currentIndex]?.id?.trim();
+      if (leavingId && onBlockComplete) onBlockComplete(leavingId);
+      setCurrentIndex((i) => i + 1);
+      setStepComplete(false);
+    },
+    [screens, currentIndex, onBlockComplete],
+  );
 
   const handleContinue = useCallback(() => {
     setSuccessFlash(false);
     setFailFlash(false);
-    const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
+    const leaving = screens[currentIndex];
+    const leavingId = leaving?.id?.trim();
+    if (leavingId && onBlockComplete) {
+      onBlockComplete(leavingId);
+    }
+    const leavingReport = leaving?.type === "module_assessment_report";
     if (currentIndex >= total - 1) {
       if (leavingReport) setModuleAssessmentSessionId(null);
-      clearSavedFlowIndex(flow.moduleId);
+      clearModuleFlowIndex(flow.moduleId);
       onCompleteModule();
       return;
     }
     if (leavingReport) setModuleAssessmentSessionId(null);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
-  }, [currentIndex, total, onCompleteModule, screens, flow.moduleId]); // <-- Added flow.moduleId here
+  }, [currentIndex, total, onCompleteModule, onBlockComplete, screens, flow.moduleId]);
 
   // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
   // When stepComplete is true, keep green footer until the user clicks Continue.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from types import SimpleNamespace
 from uuid import UUID
 
 from app.database import get_db_session
@@ -28,6 +29,9 @@ async def enrich_module_detail_with_dynamic_quizzes(
     from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 
     lesson_digest = ""
+    # Snapshot ORM fields while the session is open — async quiz work must not touch
+    # a detached HatchModuleProgress after get_db_session() exits.
+    progress_snapshot = None
     with get_db_session() as db:
         blocks = (
             db.query(HatchModuleContentBlock)
@@ -42,6 +46,10 @@ async def enrich_module_detail_with_dynamic_quizzes(
             return detail
         enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
         progress = data.get_module_progress(enrollment.id, module_id) if enrollment else None
+        if progress is not None:
+            progress_snapshot = SimpleNamespace(
+                module_practice=dict(progress.module_practice or {}),
+            )
 
     updated_blocks = []
     cache_updates: dict = {}
@@ -57,7 +65,7 @@ async def enrich_module_detail_with_dynamic_quizzes(
             user_id,
             block.id,
             static,
-            progress,
+            progress_snapshot,
             lesson_digest=lesson_digest,
         )
         cache_updates[str(block.id)] = quiz

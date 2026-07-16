@@ -567,15 +567,16 @@ export function LibraryCoursesSection({
                     moduleCount={modCount}
                     moduleOutline={moduleOutline}
                     outlineIsPlanned={plannedOutline}
+                    variant={isAdmin ? 'admin' : 'rep'}
                     hasDuplicateTitle={duplicateCourseIds.has(c.id)}
-                    onRequestAssign={() => setEnrollCourse(c)}
-                    onRequestDelete={() => setCourseToDelete(c)}
+                    onRequestAssign={isAdmin ? () => setEnrollCourse(c) : undefined}
+                    onRequestDelete={isAdmin ? () => setCourseToDelete(c) : undefined}
                     onRequestRestore={
-                      c.status === 'archived' ? () => void restoreCourse(c) : undefined
+                      isAdmin && c.status === 'archived' ? () => void restoreCourse(c) : undefined
                     }
                     restoring={restoringCourseId === c.id}
-                    selected={selectedIds.has(c.id)}
-                    onToggleSelect={() => toggleCourseSelect(c.id)}
+                    selected={isAdmin ? selectedIds.has(c.id) : false}
+                    onToggleSelect={isAdmin ? () => toggleCourseSelect(c.id) : undefined}
                     selectionDisabled={!isLibraryCourseDeletable(c)}
                     selectionDisabledReason="Live courses must be unpublished before deleting"
                   />

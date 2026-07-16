@@ -1073,10 +1073,10 @@ export const SALES_BUILDINGS: React.FC<{ variant: BuildingVariant }>[] = [
 export function getSalesBuilding(
   index: number
 ): React.FC<{ variant: BuildingVariant }> {
-  return (
-    SALES_BUILDINGS[Math.min(index, SALES_BUILDINGS.length - 1)] ??
-    BuildingCompanyInfo
-  );
+  const n = SALES_BUILDINGS.length;
+  if (n <= 0) return BuildingCompanyInfo;
+  const idx = ((Math.max(0, Math.floor(index)) % n) + n) % n;
+  return SALES_BUILDINGS[idx] ?? BuildingCompanyInfo;
 }
 
 export function IsometricBuilding({

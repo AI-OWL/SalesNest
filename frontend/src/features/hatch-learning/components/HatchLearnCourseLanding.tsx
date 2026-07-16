@@ -6,9 +6,9 @@ import { useQueries } from '@tanstack/react-query';
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Lock, Mic } from 'lucide-react';
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
-  MODULE_METAS,
   ModuleArt,
   moduleArtBgStyle,
+  resolveModuleArtMeta,
 } from '@/features/home/SalesRepHomeDashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { ContentBlockType, ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api';
 import { getModule } from '@/features/hatch-learning/api';
+import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress';
 import { Button } from '@/components/ui/button';
 
 function formatPracticeTime(seconds: number): string {
@@ -174,8 +175,8 @@ function SectionStatusBadge({
   return null;
 }
 
-function moduleArtIndex(mod: ModuleSummary): number {
-  return Math.min(Math.max(0, mod.order_index - 1), MODULE_METAS.length - 1);
+function moduleArtMeta(mod: ModuleSummary) {
+  return resolveModuleArtMeta(mod.order_index);
 }
 
 function moduleVisualStatus(
@@ -280,7 +281,29 @@ export function HatchLearnCourseLanding({
   const focusedModule = initialExpandedModuleId
     ? modules.find((m) => m.id === initialExpandedModuleId)
     : null;
-  const progressPct = Math.min(100, Math.max(0, progress.progress_percent));
+  const [lessonProgressTick, setLessonProgressTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setLessonProgressTick((t) => t + 1);
+    window.addEventListener('focus', bump);
+    document.addEventListener('visibilitychange', bump);
+    return () => {
+      window.removeEventListener('focus', bump);
+      document.removeEventListener('visibilitychange', bump);
+    };
+  }, []);
+
+  const lessonProgress = useMemo(
+    () =>
+      resolveLearnerLessonProgressDisplay({
+        courseId: progress.course_id,
+        outlineModules: [],
+        progressModules: modules,
+        enrollmentStatus: progress.status,
+        completedAt: progress.completed_at,
+      }),
+    [progress.course_id, progress.status, progress.completed_at, modules, lessonProgressTick],
+  );
+  const progressPct = lessonProgress.pct;
 
   return (
     <div
@@ -326,7 +349,11 @@ export function HatchLearnCourseLanding({
               <StatChip label={`${modules.length} sections`} />
               {totalLessons > 0 ? <StatChip label={`${totalLessons} lessons`} /> : null}
               <StatChip
-                label={`${progress.completed_modules} of ${progress.total_modules} complete`}
+                label={
+                  lessonProgress.totalLessons > 0
+                    ? `${lessonProgress.completedLessons} of ${lessonProgress.totalLessons} lessons`
+                    : `${progress.completed_modules} of ${progress.total_modules} modules`
+                }
               />
               {hasPracticeTime ? <StatChip label={`${practicedLabel} practiced`} /> : null}
             </div>
@@ -338,9 +365,14 @@ export function HatchLearnCourseLanding({
                 <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                   Your progress
                 </p>
-                <p className="mt-1 text-[32px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                <p className="mt-1 text-[15px] font-medium text-[color:var(--t1)]">
+                  {lessonProgress.totalLessons > 0
+                    ? `${lessonProgress.completedLessons} of ${lessonProgress.totalLessons} lessons`
+                    : `${lessonProgress.completedModules} of ${lessonProgress.totalModules} modules`}
+                </p>
+                <p className="mt-1 text-[28px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--blue)]">
                   {progressPct}
-                  <span className="text-[18px] text-[color:var(--t3)]">%</span>
+                  <span className="text-[16px] text-[color:var(--t3)]">%</span>
                 </p>
               </div>
               <div
@@ -383,7 +415,7 @@ export function HatchLearnCourseLanding({
                 className="mt-5 h-11 w-full rounded-xl bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--blue)_55%,transparent)] hover:bg-[color:var(--blue-h)]"
                 onClick={() => onOpenModule(startModuleId)}
               >
-                {progress.progress_percent > 0 ? 'Continue course' : 'Start course'}
+                {progressPct > 0 ? 'Continue course' : 'Start course'}
               </Button>
             ) : null}
           </div>
@@ -440,7 +472,7 @@ export function HatchLearnCourseLanding({
             const sortedBlocks = sortBlocks(blocks);
             const voiceUnlocked = isVoiceTrainingUnlocked(sortedBlocks);
 
-            const artIdx = moduleArtIndex(mod);
+            const artMeta = moduleArtMeta(mod);
             const artStatus = moduleVisualStatus(mod, modules);
             const isFocused = initialExpandedModuleId === mod.id;
 
@@ -470,7 +502,7 @@ export function HatchLearnCourseLanding({
                       style={moduleArtBgStyle(artStatus)}
                     >
                       <div className="absolute inset-0 flex items-center justify-center p-1">
-                        <ModuleArt artId={MODULE_METAS[artIdx].artId} status={artStatus} />
+                        <ModuleArt artId={artMeta.artId} status={artStatus} />
                       </div>
                     </div>
                     <ChevronDown

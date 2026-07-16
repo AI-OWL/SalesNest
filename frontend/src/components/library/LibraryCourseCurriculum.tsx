@@ -28,12 +28,24 @@ import {
   Copy,
   GripVertical,
   Loader2,
+  Lock,
   MoreHorizontal,
   Pencil,
+  Play,
   Plus,
   Trash2,
   Wand2,
 } from 'lucide-react'
+import type { ModuleSummary } from '@/features/hatch-learning/api'
+import {
+  getLearnerOutlineLessonAccess,
+  isModuleUnlocked,
+  type LessonAccess,
+} from '@/features/hatch-learning/sequentialAccess'
+import {
+  getCompletedBlocks,
+  getModuleFlowIndex,
+} from '@/features/hatch-course-rooms/progressStorage'
 import { motion } from 'framer-motion'
 import {
   DropdownMenu,
@@ -89,6 +101,17 @@ type LibraryCourseCurriculumProps = {
   modules: CurriculumModule[]
   onChanged: () => void
   editable?: boolean
+  /**
+   * Learner/rep browse mode: same structure UI as admin, but module/lesson links go to
+   * the learn path (or a custom opener) and edit chrome stays hidden.
+   */
+  learnerMode?: boolean
+  /** Enrollment progress for learnerMode status + sequential unlock. */
+  progressModules?: ModuleSummary[]
+  /** Overrides default admin editor navigation when opening a module. */
+  onOpenModule?: (moduleId: string) => void
+  /** Overrides default admin lesson detail href for each lesson row. */
+  lessonHref?: (moduleId: string, lessonId: string) => string
 }
 
 type ModuleDialog =
@@ -160,6 +183,30 @@ function moduleStatus(
   return { label: 'Draft', dotClassName: 'bg-[color:var(--a)]' }
 }
 
+function learnerModuleStatus(
+  prog: ModuleSummary | undefined,
+  unlocked: boolean,
+): { label: string; dotClassName: string; locked: boolean } {
+  if (!unlocked) {
+    return { label: 'Locked', dotClassName: 'bg-[color:var(--t3)]', locked: true }
+  }
+  const s = (prog?.progress_status ?? '').toLowerCase()
+  if (s === 'completed') {
+    return { label: 'Completed', dotClassName: 'bg-[color:var(--g)]', locked: false }
+  }
+  if (s === 'in_progress') {
+    return { label: 'In progress', dotClassName: 'bg-[color:var(--blue)]', locked: false }
+  }
+  return { label: 'Up next', dotClassName: 'bg-[color:var(--blue)]', locked: false }
+}
+
+function learnerStartLabel(prog: ModuleSummary | undefined): 'Start' | 'Continue' | 'Review' {
+  const s = (prog?.progress_status ?? '').toLowerCase()
+  if (s === 'completed') return 'Review'
+  if (s === 'in_progress' || (prog?.blocks_completed ?? 0) > 0) return 'Continue'
+  return 'Start'
+}
+
 function lessonTypeMeta(blockType: string): { label: string; className: string } {
   const type = blockType.toLowerCase()
   if (type === 'intro') {
@@ -198,8 +245,22 @@ export function LibraryCourseCurriculum({
   modules,
   onChanged,
   editable = true,
+  learnerMode = false,
+  progressModules = [],
+  onOpenModule,
+  lessonHref,
 }: LibraryCourseCurriculumProps) {
   const router = useRouter()
+  const canEdit = editable && !learnerMode
+  const progressById = useMemo(
+    () => new Map(progressModules.map((m) => [String(m.id), m] as const)),
+    [progressModules],
+  )
+  const progressInOrder = useMemo(
+    () =>
+      [...progressModules].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
+    [progressModules],
+  )
   const reorderModules = useHatchCourseStore((state) => state.reorderModules)
   const updateModule = useHatchCourseStore((state) => state.updateModule)
   const deleteModule = useHatchCourseStore((state) => state.deleteModule)
@@ -250,8 +311,18 @@ export function LibraryCourseCurriculum({
   )
 
   const openEditor = useCallback(
-    (moduleId: string) => router.push(libraryModuleEditorHref(moduleId, courseId)),
-    [courseId, router],
+    (moduleId: string) => {
+      if (onOpenModule) {
+        onOpenModule(moduleId)
+        return
+      }
+      if (learnerMode) {
+        router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}`)
+        return
+      }
+      router.push(libraryModuleEditorHref(moduleId, courseId))
+    },
+    [courseId, learnerMode, onOpenModule, router],
   )
 
   const ensureDraftStatus = useCallback(
@@ -453,7 +524,7 @@ export function LibraryCourseCurriculum({
 
   const handleDragEnd = useCallback(
     async ({ active, over }: DragEndEvent) => {
-      if (!editable || !over || active.id === over.id) return
+      if (!canEdit || !over || active.id === over.id) return
       const from = displayModules.findIndex((module) => module.id === active.id)
       const to = displayModules.findIndex((module) => module.id === over.id)
       if (from < 0 || to < 0 || from === to) return
@@ -476,7 +547,7 @@ export function LibraryCourseCurriculum({
       }
       onChanged()
     },
-    [courseId, displayModules, editable, onChanged, reorderModules],
+    [canEdit, courseId, displayModules, onChanged, reorderModules],
   )
 
   const submitRename = async () => {
@@ -568,7 +639,7 @@ export function LibraryCourseCurriculum({
             {displayModules.length} modules · {lessonTotal} lessons
           </p>
         </div>
-        {editable && displayModules.some((module) => module.content_blocks.length === 0) ? (
+        {canEdit && displayModules.some((module) => module.content_blocks.length === 0) ? (
           <Button
             type="button"
             disabled={busy !== null}
@@ -602,33 +673,51 @@ export function LibraryCourseCurriculum({
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => void handleDragEnd(event)}>
         <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
           <ul className="space-y-2.5">
-            {displayModules.map((module, index) => (
-              <SortableModuleRow
-                key={module.id}
-                courseId={courseId}
-                module={module}
-                index={index}
-                expanded={expandedModuleId === module.id}
-                disabled={!editable || busy !== null}
-                onOpen={openEditor}
-                onToggle={() =>
-                  setExpandedModuleId((current) => (current === module.id ? null : module.id))
-                }
-                onDuplicate={(item) => void duplicate(item)}
-                onRename={(item) => setDialog({ type: 'rename', module: item })}
-                onDelete={(item) => setDialog({ type: 'delete', module: item })}
-              />
-            ))}
+            {displayModules.map((module, index) => {
+              const prog = progressById.get(module.id)
+              const unlocked =
+                !learnerMode ||
+                (prog
+                  ? isModuleUnlocked(prog, progressInOrder)
+                  : index === 0 ||
+                    displayModules
+                      .slice(0, index)
+                      .every((m) => progressById.get(m.id)?.progress_status === 'completed'))
+              return (
+                <SortableModuleRow
+                  key={module.id}
+                  courseId={courseId}
+                  module={module}
+                  index={index}
+                  expanded={expandedModuleId === module.id}
+                  disabled={!canEdit || busy !== null}
+                  showEditChrome={canEdit}
+                  learnerMode={learnerMode}
+                  learnerProgress={prog}
+                  learnerUnlocked={unlocked}
+                  lessonHref={lessonHref}
+                  onOpen={openEditor}
+                  onToggle={() =>
+                    setExpandedModuleId((current) => (current === module.id ? null : module.id))
+                  }
+                  onDuplicate={(item) => void duplicate(item)}
+                  onRename={(item) => setDialog({ type: 'rename', module: item })}
+                  onDelete={(item) => setDialog({ type: 'delete', module: item })}
+                />
+              )
+            })}
             {displayModules.length === 0 ? (
               <li className="rounded-xl bg-[color:var(--s2)] px-5 py-12 text-center text-[13px] text-[color:var(--t2)]">
-                No modules yet. Add the first module below.
+                {canEdit
+                  ? 'No modules yet. Add the first module below.'
+                  : 'No modules yet for this program.'}
               </li>
             ) : null}
           </ul>
         </SortableContext>
       </DndContext>
 
-      {editable ? (
+      {canEdit ? (
         <button
           type="button"
           onClick={() => setDialog({ type: 'add' })}
@@ -979,6 +1068,11 @@ function SortableModuleRow({
   index,
   expanded,
   disabled,
+  showEditChrome = true,
+  learnerMode = false,
+  learnerProgress,
+  learnerUnlocked = true,
+  lessonHref,
   onOpen,
   onToggle,
   onDuplicate,
@@ -990,6 +1084,11 @@ function SortableModuleRow({
   index: number
   expanded: boolean
   disabled: boolean
+  showEditChrome?: boolean
+  learnerMode?: boolean
+  learnerProgress?: ModuleSummary
+  learnerUnlocked?: boolean
+  lessonHref?: (moduleId: string, lessonId: string) => string
   onOpen: (moduleId: string) => void
   onToggle: () => void
   onDuplicate: (module: CurriculumModule) => void
@@ -1010,7 +1109,11 @@ function SortableModuleRow({
     [module.content_blocks],
   )
   const empty = lessons.length === 0
-  const status = moduleStatus(module, empty)
+  const adminStatus = moduleStatus(module, empty)
+  const learnerStatus = learnerModuleStatus(learnerProgress, learnerUnlocked)
+  const status = learnerMode ? learnerStatus : adminStatus
+  const moduleLocked = learnerMode && learnerStatus.locked
+  const startLabel = learnerStartLabel(learnerProgress)
 
   return (
     <li
@@ -1024,7 +1127,8 @@ function SortableModuleRow({
         'group overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] transition-[background-color,box-shadow,border-color] duration-200',
         expanded
           ? 'shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-[color:var(--blue)]/25'
-          : 'hover:border-[color:rgba(255,255,255,0.12)]',
+          : !moduleLocked && 'hover:border-[color:rgba(255,255,255,0.12)]',
+        moduleLocked && 'opacity-[0.72]',
         isOver && !isDragging && 'border-[color:var(--blue)]',
         isDragging && 'z-20 opacity-70 shadow-[var(--shadow-card)]',
       )}
@@ -1035,16 +1139,18 @@ function SortableModuleRow({
           expanded ? 'bg-[color:var(--bt)]/12' : 'bg-transparent',
         )}
       >
-        <button
-          type="button"
-          disabled={disabled}
-          className="inline-flex size-8 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-[color:var(--t3)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label={`Reorder module ${index + 1}: ${module.title}`}
-          {...listeners}
-          {...attributes}
-        >
-          <GripVertical className="size-4" aria-hidden />
-        </button>
+        {showEditChrome ? (
+          <button
+            type="button"
+            disabled={disabled}
+            className="inline-flex size-8 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-[color:var(--t3)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label={`Reorder module ${index + 1}: ${module.title}`}
+            {...listeners}
+            {...attributes}
+          >
+            <GripVertical className="size-4" aria-hidden />
+          </button>
+        ) : null}
 
         <button
           type="button"
@@ -1068,18 +1174,27 @@ function SortableModuleRow({
 
         <button
           type="button"
-          onClick={() => onOpen(module.id)}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+          disabled={moduleLocked}
+          onClick={() => {
+            if (moduleLocked) return
+            onOpen(module.id)
+          }}
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+            moduleLocked && 'cursor-not-allowed',
+          )}
         >
           <span
             className={cn(
               'flex size-7 shrink-0 items-center justify-center rounded-md text-[12px] font-bold tabular-nums',
-              expanded
-                ? 'bg-[color:var(--blue)]/20 text-[color:var(--blue)]'
-                : 'bg-[color:var(--s4)] text-[color:var(--t2)]',
+              moduleLocked
+                ? 'bg-[color:var(--s4)] text-[color:var(--t3)]'
+                : expanded
+                  ? 'bg-[color:var(--blue)]/20 text-[color:var(--blue)]'
+                  : 'bg-[color:var(--s4)] text-[color:var(--t2)]',
             )}
           >
-            {index + 1}
+            {moduleLocked ? <Lock className="size-3.5" aria-hidden /> : index + 1}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
@@ -1092,50 +1207,65 @@ function SortableModuleRow({
                 <span className={cn('size-1.5 rounded-full', status.dotClassName)} aria-hidden />
                 {status.label}
               </span>
-              {expanded ? (
-                <span className="rounded-md bg-[color:var(--blue)]/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-                  Expanded
-                </span>
-              ) : null}
             </span>
           </span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-          <button
-            type="button"
-            onClick={() => onRename(module)}
-            disabled={disabled}
-            className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] disabled:pointer-events-none disabled:opacity-40"
-            aria-label={`Rename ${module.title}`}
-            title="Rename module"
-          >
-            <Pencil className="size-3.5" aria-hidden />
-          </button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                disabled={disabled}
-                className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] disabled:opacity-40"
-                aria-label={`Actions for ${module.title}`}
-              >
-                <MoreHorizontal className="size-4" aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40 border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)]">
-              <DropdownMenuItem onSelect={() => onDuplicate(module)}>
-                <Copy className="size-3.5" /> Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onRename(module)}>
-                <Pencil className="size-3.5" /> Rename
-              </DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(module)}>
-                <Trash2 className="size-3.5" /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        {learnerMode ? (
+          moduleLocked ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 px-2 text-[12px] font-medium text-[color:var(--t3)]">
+              <Lock className="size-3.5" aria-hidden />
+              Locked
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpen(module.id)}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <Play className="size-3.5" aria-hidden />
+              {startLabel}
+            </button>
+          )
+        ) : null}
+
+        {showEditChrome ? (
+          <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+            <button
+              type="button"
+              onClick={() => onRename(module)}
+              disabled={disabled}
+              className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] disabled:pointer-events-none disabled:opacity-40"
+              aria-label={`Rename ${module.title}`}
+              title="Rename module"
+            >
+              <Pencil className="size-3.5" aria-hidden />
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] disabled:opacity-40"
+                  aria-label={`Actions for ${module.title}`}
+                >
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40 border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)]">
+                <DropdownMenuItem onSelect={() => onDuplicate(module)}>
+                  <Copy className="size-3.5" /> Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onRename(module)}>
+                  <Pencil className="size-3.5" /> Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={() => onDelete(module)}>
+                  <Trash2 className="size-3.5" /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ) : null}
       </div>
 
       {expanded ? (
@@ -1143,7 +1273,11 @@ function SortableModuleRow({
           id={`module-lessons-${module.id}`}
           className="border-t border-[color:var(--line2)] bg-[color:var(--s3)] px-3 pb-3 pt-2 sm:px-4"
         >
-          {lessons.length > 0 ? (
+          {moduleLocked ? (
+            <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-[13px] text-[color:var(--t2)]">
+              Complete the previous module to unlock these lessons.
+            </p>
+          ) : lessons.length > 0 ? (
             <>
               <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                 Lessons
@@ -1152,37 +1286,115 @@ function SortableModuleRow({
                 {lessons.map((lesson, lessonIndex) => {
                   const typeMeta = lessonTypeMeta(lesson.block_type)
                   const hint = lessonRowHint(lesson, lessonIndex)
+                  const href = lessonHref
+                    ? lessonHref(module.id, lesson.id)
+                    : libraryLessonDetailHref(courseId, module.id, lesson.id)
+                  const lessonAccess: LessonAccess = learnerMode
+                    ? getLearnerOutlineLessonAccess({
+                        lessonId: lesson.id,
+                        lessonIndex,
+                        lessons,
+                        completedBlockIds: getCompletedBlocks(courseId, module.id),
+                        flowIndex: getModuleFlowIndex(module.id),
+                        apiBlocksCompleted: learnerProgress?.blocks_completed ?? 0,
+                        moduleProgressStatus: learnerProgress?.progress_status,
+                        moduleUnlocked: !moduleLocked,
+                      })
+                    : 'current'
+                  const lessonLocked = learnerMode && lessonAccess === 'locked'
+                  const rowClass =
+                    'group/lesson -mx-1 flex items-center gap-3 px-1 py-2.5 transition-colors duration-150 sm:gap-4 sm:py-3'
+                  const inner = (
+                    <>
+                      <span
+                        className={cn(
+                          'flex w-6 shrink-0 items-center justify-center text-[12px] font-medium tabular-nums',
+                          lessonLocked
+                            ? 'text-[color:var(--t3)]'
+                            : lessonAccess === 'completed'
+                              ? 'text-[color:var(--g)]'
+                              : 'text-[color:var(--t2)] group-hover/lesson:text-[color:var(--t1)]',
+                        )}
+                      >
+                        {lessonLocked ? (
+                          <Lock className="size-3.5" aria-hidden />
+                        ) : lessonAccess === 'completed' ? (
+                          <CheckCircle2 className="size-3.5" aria-hidden />
+                        ) : (
+                          lessonIndex + 1
+                        )}
+                      </span>
+                      <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+                        <div className="min-w-0">
+                          <p
+                            className={cn(
+                              'text-[13px] font-medium leading-snug',
+                              lessonLocked ? 'text-[color:var(--t3)]' : 'text-[color:var(--t1)]',
+                            )}
+                          >
+                            {lessonRowTitle(lesson, lessonIndex)}
+                          </p>
+                          {hint && !lessonLocked ? (
+                            <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                              {hint}
+                            </p>
+                          ) : lessonLocked ? (
+                            <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+                              Complete the previous lesson to unlock
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                          {learnerMode && lessonAccess === 'current' ? (
+                            <span className="rounded-md bg-[color:var(--bt)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+                              Current
+                            </span>
+                          ) : null}
+                          <span
+                            className={cn(
+                              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                              lessonLocked
+                                ? 'bg-[color:var(--s4)] text-[color:var(--t3)]'
+                                : typeMeta.className,
+                            )}
+                          >
+                            {typeMeta.label}
+                          </span>
+                          <span className="w-9 text-right text-[11px] tabular-nums text-[color:var(--t2)]">
+                            {blockMinutes(lesson.block_type)}m
+                          </span>
+                        </div>
+                      </div>
+                      {lessonLocked ? (
+                        <Lock className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                      ) : (
+                        <ChevronRight
+                          className="size-4 shrink-0 text-[color:var(--t2)] transition-transform duration-150 group-hover/lesson:translate-x-0.5 group-hover/lesson:text-[color:var(--blue)]"
+                          aria-hidden
+                        />
+                      )}
+                    </>
+                  )
                   return (
                     <li key={lesson.id}>
-                      <Link
-                        href={libraryLessonDetailHref(courseId, module.id, lesson.id)}
-                        className="group/lesson -mx-1 flex items-center gap-3 px-1 py-2.5 transition-colors duration-150 hover:bg-[color:var(--s2)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)] sm:gap-4 sm:py-3"
-                      >
-                        <span className="flex w-6 shrink-0 justify-center text-[12px] font-medium tabular-nums text-[color:var(--t2)] group-hover/lesson:text-[color:var(--t1)]">
-                          {lessonIndex + 1}
-                        </span>
-                        <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
-                          <div className="min-w-0">
-                            <p className="text-[13px] font-medium leading-snug text-[color:var(--t1)]">
-                              {lessonRowTitle(lesson, lessonIndex)}
-                            </p>
-                            {hint ? (
-                              <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-                                {hint}
-                              </p>
-                            ) : null}
-                          </div>
-                          <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-                            <span className={cn('rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide', typeMeta.className)}>
-                              {typeMeta.label}
-                            </span>
-                            <span className="w-9 text-right text-[11px] tabular-nums text-[color:var(--t2)]">
-                              {blockMinutes(lesson.block_type)}m
-                            </span>
-                          </div>
+                      {lessonLocked ? (
+                        <div
+                          className={cn(rowClass, 'cursor-not-allowed opacity-70')}
+                          aria-disabled="true"
+                        >
+                          {inner}
                         </div>
-                        <ChevronRight className="size-4 shrink-0 text-[color:var(--t2)] transition-transform duration-150 group-hover/lesson:translate-x-0.5 group-hover/lesson:text-[color:var(--blue)]" aria-hidden />
-                      </Link>
+                      ) : (
+                        <Link
+                          href={href}
+                          className={cn(
+                            rowClass,
+                            'hover:bg-[color:var(--s2)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]',
+                          )}
+                        >
+                          {inner}
+                        </Link>
+                      )}
                     </li>
                   )
                 })}

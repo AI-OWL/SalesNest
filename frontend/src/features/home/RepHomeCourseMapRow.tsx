@@ -37,6 +37,7 @@ import {
   mergeEnrolledCoursesWithLibrary,
   repHomeEnrollmentCourseTitle,
 } from '@/features/home/repHomeEnrolledCourses';
+import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress';
 import { resolveRepHomeCourseMapModules } from '@/features/home/repHomeModuleFallback';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import {
@@ -49,8 +50,6 @@ import {
   REP_HOME_SELECT_ITEM,
   REP_HOME_SELECT_TRIGGER,
 } from '@/features/home/repHomePageChrome';
-
-const COMPLETED_STATUS = 'completed';
 
 const SECTION_CLASS = 'w-full shrink-0 scroll-mt-[calc(52px+1.25rem)] sm:scroll-mt-28';
 
@@ -136,9 +135,9 @@ export function RepHomeCourseMapRow() {
     enabled: Boolean(user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     placeholderData: (prev) => prev,
   });
 
@@ -156,31 +155,57 @@ export function RepHomeCourseMapRow() {
   };
 
   const sortedModules = useMemo(() => {
-    const modules = resolveRepHomeCourseMapModules(learn?.modules, activeEnrollment);
+    const modules = resolveRepHomeCourseMapModules(
+      learn?.modules,
+      activeEnrollment,
+      learn?.status,
+      learn?.completed_at,
+    );
     return [...modules].sort((a, b) => a.order_index - b.order_index);
-  }, [learn?.modules, activeEnrollment]);
+  }, [learn?.modules, learn?.status, learn?.completed_at, activeEnrollment]);
+
+  /** Re-read local lesson flow progress when returning from the learn workspace. */
+  const [lessonProgressTick, setLessonProgressTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setLessonProgressTick((t) => t + 1);
+    window.addEventListener('focus', bump);
+    document.addEventListener('visibilitychange', bump);
+    return () => {
+      window.removeEventListener('focus', bump);
+      document.removeEventListener('visibilitychange', bump);
+    };
+  }, []);
 
   /** First fetch only — show enrollments as soon as they land; progress fills in after. */
   const showCourseMapLoading =
     !authInitialized || !user?.id || coursesQuery.isPending;
 
-  const courseProgress = useMemo(() => {
-    const total = learn?.total_modules ?? sortedModules.length;
-    const completed =
-      learn?.completed_modules ??
-      sortedModules.filter((m) => m.progress_status === COMPLETED_STATUS).length;
-    let pct: number;
-    if (typeof learn?.progress_percent === 'number') {
-      pct = Math.min(100, Math.max(0, Math.round(learn.progress_percent)));
-    } else if (total <= 0) {
-      pct = 0;
-    } else {
-      pct = Math.min(100, Math.max(0, Math.round((completed / total) * 100)));
-    }
-    return { pct, completed, total };
-  }, [learn, sortedModules]);
+  const courseId = learn?.course_id ?? activeEnrollment?.course.id ?? '';
 
-  const { pct: courseProgressPct, completed: completedModules, total: totalModules } = courseProgress;
+  const courseProgress = useMemo(() => {
+    if (!courseId) {
+      return {
+        pct: 0,
+        completedLessons: 0,
+        totalLessons: 0,
+        completedModules: 0,
+        totalModules: sortedModules.length,
+      };
+    }
+    return resolveLearnerLessonProgressDisplay({
+      courseId,
+      outlineModules: [],
+      progressModules: learn?.modules ?? sortedModules,
+      enrollmentStatus: learn?.status ?? activeEnrollment?.enrollmentStatus ?? null,
+      completedAt: learn?.completed_at ?? activeEnrollment?.completedAt ?? null,
+    });
+  }, [courseId, learn, sortedModules, activeEnrollment, lessonProgressTick]);
+
+  const courseProgressPct = courseProgress.pct;
+  const completedModules = courseProgress.completedModules;
+  const totalModules = courseProgress.totalModules;
+  const completedLessons = courseProgress.completedLessons;
+  const totalLessons = courseProgress.totalLessons;
 
   if (!authInitialized || !user?.id) {
     return (
@@ -262,9 +287,11 @@ export function RepHomeCourseMapRow() {
   const showCourseSelect = enrolledCourses.length > 1 && effectiveEnrollmentId;
 
   const progressLabel =
-    totalModules > 0
-      ? `${completedModules} of ${totalModules} modules completed`
-      : 'Course progress';
+    totalLessons > 0
+      ? `${completedLessons} of ${totalLessons} lessons completed`
+      : totalModules > 0
+        ? `${completedModules} of ${totalModules} modules completed`
+        : 'Course progress';
 
   const viewCoursesLink = (
     <Link href={REP_HOME_PROGRAMS_PATH} className={cn(REP_HOME_PRIMARY_BTN, 'h-9 shrink-0 px-4')}>
@@ -289,7 +316,7 @@ export function RepHomeCourseMapRow() {
               <h2 className="text-[clamp(1.2rem,2.4vw,1.5rem)] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
                 {activeCourseTitle}
               </h2>
-              {Boolean(learn) && totalModules > 0 ? (
+              {Boolean(learn) && (totalLessons > 0 || totalModules > 0) ? (
                 <div className="flex max-w-xl items-center gap-3">
                   <div
                     className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--line2)]"

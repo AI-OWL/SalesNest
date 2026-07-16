@@ -793,13 +793,6 @@ class HatchAdminService:
                 .first()
             )
             if existing:
-                # Deactivate any other enrollments so this one becomes active
-                db.query(HatchEnrollment).filter(
-                    HatchEnrollment.user_id == user_id,
-                    HatchEnrollment.course_id != course.id,
-                    HatchEnrollment.status.in_(["enrolled", "in_progress"]),
-                ).update({"status": "graduated"}, synchronize_session=False)
-                db.flush()
                 return {
                     "success": True,
                     "message": "Already enrolled in this course",
@@ -808,13 +801,7 @@ class HatchAdminService:
                     "course_title": course.title,
                 }
 
-            # Deactivate existing enrollments in other courses
-            db.query(HatchEnrollment).filter(
-                HatchEnrollment.user_id == user_id,
-                HatchEnrollment.status.in_(["enrolled", "in_progress"]),
-            ).update({"status": "graduated"}, synchronize_session=False)
-
-            # Create enrollment
+            # Create enrollment (does not alter other courses — multiple may be active)
             enrollment = HatchEnrollment(
                 user_id=user_id,
                 organization_id=organization_id,
@@ -842,9 +829,9 @@ class HatchAdminService:
         """
         Admin: enroll org profiles in a specific Hatch course.
 
-        Creates `HatchEnrollment` rows keyed by (user_id/profile_id, course_id). Matches
-        `dev_self_enroll` semantics: other in-flight enrollments (enrolled/in_progress) on
-        *other* courses are marked graduated so the learner has one active Hatch path.
+        Creates or reactivates `HatchEnrollment` rows keyed by (user_id/profile_id, course_id).
+        Does not change enrollments on other courses — learners may have multiple courses
+        enrolled / in progress at once.
         """
         results: List[dict] = []
         now = datetime.now(timezone.utc)
@@ -946,12 +933,6 @@ class HatchAdminService:
                         }
                     )
                     continue
-
-                db.query(HatchEnrollment).filter(
-                    HatchEnrollment.user_id == profile.id,
-                    HatchEnrollment.course_id != course.id,
-                    HatchEnrollment.status.in_(["enrolled", "in_progress"]),
-                ).update({"status": "graduated", "updated_at": now}, synchronize_session=False)
 
                 graduated = [r for r in rows if r.status == "graduated"]
                 if graduated:

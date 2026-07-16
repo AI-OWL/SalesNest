@@ -3,6 +3,7 @@ Hatch Learning Data Access Layer
 """
 
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
@@ -20,6 +21,8 @@ from app.models.profiles import Profile
 
 logger = logging.getLogger(__name__)
 
+_ACTIVE_ENROLLMENT_STATUSES = ("enrolled", "in_progress", "completed")
+
 
 class HatchLearningData:
     def __init__(self, db: Session):
@@ -33,7 +36,7 @@ class HatchLearningData:
             self.db.query(HatchEnrollment)
             .filter(
                 HatchEnrollment.user_id == user_id,
-                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
+                HatchEnrollment.status.in_(list(_ACTIVE_ENROLLMENT_STATUSES)),
             )
             .options(joinedload(HatchEnrollment.course))
             .order_by(
@@ -57,7 +60,7 @@ class HatchLearningData:
             .filter(
                 HatchEnrollment.user_id == user_id,
                 HatchEnrollment.course_id == course_id,
-                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
+                HatchEnrollment.status.in_(list(_ACTIVE_ENROLLMENT_STATUSES)),
             )
             .options(joinedload(HatchEnrollment.course))
             .order_by(HatchEnrollment.updated_at.desc())
@@ -92,6 +95,21 @@ class HatchLearningData:
     def get_profile(self, user_id: str) -> Optional[Profile]:
         return self.db.query(Profile).filter(Profile.id == user_id).first()
 
+    def get_any_enrollment_for_course(
+        self, user_id: str, course_id: UUID
+    ) -> Optional[HatchEnrollment]:
+        """Any enrollment row for this user on the course (newest activity first)."""
+        return (
+            self.db.query(HatchEnrollment)
+            .filter(
+                HatchEnrollment.user_id == user_id,
+                HatchEnrollment.course_id == course_id,
+            )
+            .options(joinedload(HatchEnrollment.course))
+            .order_by(HatchEnrollment.updated_at.desc(), HatchEnrollment.created_at.desc())
+            .first()
+        )
+
     def ensure_enrollment_for_course(
         self,
         user_id: str,
@@ -99,11 +117,14 @@ class HatchLearningData:
         organization_id: UUID,
     ) -> Optional[HatchEnrollment]:
         """
-        Create an enrollment when the user belongs to the course org but is not yet
-        enrolled (e.g. admin preview from Library, or new-hire course before publish enroll).
+        Ensure the user has an enrollment for the course (org members only).
+
+        Never inserts a second row for the same (user_id, course_id). If a graduated
+        (or other non-active) row exists, reactivate it in place — same pattern as
+        ``enroll_profiles_in_hatch_course`` for the target course.
         """
-        existing = self.get_active_enrollment_for_course(user_id, course_id)
-        if existing:
+        existing = self.get_any_enrollment_for_course(user_id, course_id)
+        if existing and existing.status in _ACTIVE_ENROLLMENT_STATUSES:
             return existing
 
         course = self.db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
@@ -114,11 +135,29 @@ class HatchLearningData:
         if not profile or profile.organization_id != organization_id:
             return None
 
+        now = datetime.now(timezone.utc)
+        cv = str(course.version or "1")
+
+        if existing:
+            # Match admin reactivate: reopen status + clear graduated_at; leave completed_at.
+            existing.status = "enrolled"
+            existing.course_version = cv
+            existing.updated_at = now
+            existing.graduated_at = None
+            self.db.flush()
+            logger.info(
+                "Reactivated enrollment %s for user %s on course %s (was non-active)",
+                existing.id,
+                user_id,
+                course_id,
+            )
+            return existing
+
         enrollment = HatchEnrollment(
             user_id=user_id,
             organization_id=organization_id,
             course_id=course_id,
-            course_version=str(course.version or "1"),
+            course_version=cv,
             status="enrolled",
         )
         self.db.add(enrollment)

@@ -32,5 +32,5 @@ mkdir -p /opt/salesnest
 touch /opt/salesnest/backend.env
 chmod 600 /opt/salesnest/backend.env
 EOT
-  root_volume_size_gb = 40
+  root_volume_size_gb = 80
 }

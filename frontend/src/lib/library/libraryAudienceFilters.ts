@@ -1,4 +1,5 @@
 import type { LibraryCourse } from '@/types/module'
+import { normalizeLibraryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 
 export type LibraryAudienceScope =
   | 'all'
@@ -29,7 +30,8 @@ export function courseMatchesAudienceScope(
   scope: LibraryAudienceScope,
 ): boolean {
   if (scope === 'all') return true
-  const tag = (course.library_audience || '').trim()
-  if (scope === 'none') return !tag
+  const raw = (course.library_audience || '').trim()
+  const tag = normalizeLibraryAudienceTag(raw)
+  if (scope === 'none') return !raw
   return tag === scope
 }

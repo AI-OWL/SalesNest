@@ -45,7 +45,10 @@ interface HatchLearningState {
   initialized: boolean;
 
   // Actions
-  fetchEnrollment: () => Promise<void>;
+  fetchEnrollment: (options?: {
+    enrollmentId?: string | null;
+    courseId?: string | null;
+  }) => Promise<void>;
   fetchModule: (moduleId: string) => Promise<void>;
   startModule: (moduleId: string) => Promise<ModuleDetail | null>;
   completeBlock: (blockId: string) => Promise<void>;
@@ -56,7 +59,10 @@ interface HatchLearningState {
   startInlineCall: (moduleId: string, blockId: string) => Promise<CallStartResult | null>;
   completeInlineCall: (moduleId: string, blockId: string, data: { score?: number; objectives_met?: Record<string, unknown>; duration_seconds?: number }) => Promise<CallCompleteResult | null>;
   completeModule: (moduleId: string) => Promise<ModuleCompleteResult | null>;
-  fetchProgress: () => Promise<void>;
+  fetchProgress: (options?: {
+    enrollmentId?: string | null;
+    courseId?: string | null;
+  }) => Promise<void>;
   graduate: () => Promise<GraduateResult | null>;
   clearError: () => void;
   reset: () => void;
@@ -73,12 +79,21 @@ export const useHatchLearningStore = create<HatchLearningState>((set, get) => ({
   error: null,
   initialized: false,
 
-  fetchEnrollment: async () => {
-    const { initialized, loading } = get();
-    if (initialized || loading) return;
+  fetchEnrollment: async (options) => {
+    const { loading, enrollment } = get();
+    if (loading) return;
+    const courseId = options?.courseId?.trim() || null;
+    const enrollmentId = options?.enrollmentId?.trim() || null;
+    const already =
+      (courseId && enrollment?.course_id === courseId) ||
+      (enrollmentId && enrollment?.id === enrollmentId);
+    if (already) return;
     set({ loading: true, error: null });
     try {
-      const result = await getEnrollment();
+      const result = await getEnrollment({
+        courseId: courseId ?? undefined,
+        enrollmentId: enrollmentId ?? undefined,
+      });
       if (result.error) {
         set({ error: result.status === 404 ? null : result.error, loading: false, initialized: true });
         return;
@@ -327,10 +342,14 @@ export const useHatchLearningStore = create<HatchLearningState>((set, get) => ({
     }
   },
 
-  fetchProgress: async () => {
+  fetchProgress: async (options) => {
     set({ loading: true, error: null });
     try {
-      const result = await getProgress();
+      const { enrollment } = get();
+      const result = await getProgress({
+        enrollmentId: options?.enrollmentId ?? enrollment?.id,
+        courseId: options?.courseId ?? enrollment?.course_id,
+      });
       if (result.error) {
         set({ error: result.error, loading: false });
         return;
@@ -344,7 +363,11 @@ export const useHatchLearningStore = create<HatchLearningState>((set, get) => ({
   graduate: async () => {
     set({ submitting: true, error: null });
     try {
-      const result = await graduateApi();
+      const { enrollment, progress } = get();
+      const result = await graduateApi({
+        enrollmentId: enrollment?.id ?? progress?.enrollment_id,
+        courseId: enrollment?.course_id ?? progress?.course_id,
+      });
       if (result.error) {
         set({ error: result.error, submitting: false });
         return null;

@@ -107,6 +107,22 @@ export const MODULE_METAS: ModuleMeta[] = [
   },
 ];
 
+/** Safe art meta for module cards — supports 0-based and 1-based `order_index`. */
+export function resolveModuleArtMeta(
+  orderIndex: number | null | undefined,
+  fallbackIndex = 0,
+): (typeof MODULE_METAS)[number] {
+  const raw =
+    typeof orderIndex === 'number' && Number.isFinite(orderIndex) ? orderIndex : fallbackIndex;
+  // 0 → first art; 1+ treated as 1-based (legacy UI convention).
+  const zeroBased = raw <= 0 ? 0 : raw - 1;
+  // Cycle the 10 hand-designed visuals for courses with more modules — never clamp
+  // so modules 11+ all look like the arena card.
+  const n = MODULE_METAS.length;
+  const idx = ((Math.max(0, Math.floor(zeroBased)) % n) + n) % n;
+  return MODULE_METAS[idx] ?? MODULE_METAS[0];
+}
+
 /* ─── ART STYLING ───────────────────────────────────────────────────── */
 
 export function moduleArtBgStyle(_status: ExtendedStatus): CSSProperties {

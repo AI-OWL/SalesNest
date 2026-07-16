@@ -43,8 +43,11 @@ function ModuleLearningInner() {
     : null;
 
   useEffect(() => {
-    fetchCourse();
-  }, [fetchCourse]);
+    void fetchCourse({
+      courseId: searchParams.get('course_id'),
+      enrollmentId: searchParams.get('enrollment_id'),
+    });
+  }, [fetchCourse, searchParams]);
 
   useEffect(() => {
     const isCurrentModuleReady =
@@ -66,15 +69,28 @@ function ModuleLearningInner() {
       return;
     }
     setJustCompletedModuleId(moduleId);
+    const courseQ = course?.id
+      ? `?course_id=${encodeURIComponent(course.id)}`
+      : '';
     const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
     if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
-      router.push(`/hatch/learn/modules/${resolvedNextModuleId}`);
+      router.push(
+        `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
+      );
     } else if (out.courseCompleted) {
-      router.push('/hatch/learn/complete');
+      router.push(`/hatch/learn/complete${courseQ}`);
     } else {
       router.push(courseHubHref);
     }
-  }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router, courseHubHref]);
+  }, [
+    moduleId,
+    nextModuleId,
+    completeModule,
+    setJustCompletedModuleId,
+    router,
+    courseHubHref,
+    course?.id,
+  ]);
 
   if (moduleLoading) {
     return <HatchLearnModuleRoomSkeleton />;

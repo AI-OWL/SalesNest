@@ -178,7 +178,7 @@ export function HatchCourseEnrollModal({
         ref={panelRef}
         className={cn(
           'flex w-full max-w-lg flex-col overflow-hidden rounded-2xl',
-          'border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-2xl',
+          'border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[var(--shadow-modal)]',
           'max-h-[min(88vh,680px)] text-left',
         )}
         onClick={(e) => e.stopPropagation()}
@@ -288,7 +288,7 @@ export function HatchCourseEnrollModal({
                           className={cn(
                             'flex size-[18px] shrink-0 items-center justify-center rounded border',
                             selected
-                              ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white'
+                              ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-[color:var(--color-primary-text)]'
                               : 'border-[color:var(--line2)] bg-[color:var(--s2)]',
                           )}
                           aria-hidden
@@ -342,10 +342,10 @@ export function HatchCourseEnrollModal({
             type="button"
             disabled={selectedRepIds.length === 0 || submitting || allReps.length === 0}
             aria-describedby="hatch-enroll-sr-hint"
-            className="w-full rounded-lg bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-lg bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             onClick={() => void submit()}
           >
-            {submitting ? <Loader2 className="mx-auto size-4 animate-spin text-white" aria-hidden /> : assignLabel}
+            {submitting ? <Loader2 className="mx-auto size-4 animate-spin" aria-hidden /> : assignLabel}
           </button>
           {allReps.length === 0 ? (
             <p className="text-center text-[12px] text-[color:var(--t2)]">

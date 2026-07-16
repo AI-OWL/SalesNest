@@ -27,6 +27,21 @@
   border-color: rgba(79, 142, 247, 0.2);
 }
 
+.module-editor-overlay-backdrop {
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+/* Keep secondary editor copy readable on both light and dark surfaces. */
+.module-editor-surface {
+  --t3: color-mix(in oklab, var(--t2) 82%, var(--t1) 18%);
+}
+
+.module-editor-surface .text-muted-foreground {
+  color: color-mix(in oklab, var(--t2) 82%, var(--t1) 18%);
+}
+
 /* ── Primary sidebar (PROMPT 1) ─────────────────────────────────────────── */
 .sn-sidebar {
   width: 228px;
@@ -41,14 +56,14 @@
 }
 
 .sn-sidebar.sn-sidebar--collapsed {
-  width: 52px;
+  width: 72px;
 }
 
 .sn-sidebar.sn-sidebar--collapsed .hide-on-collapse {
   display: none !important;
 }
 
-/* Collapsed rail: logo + expand control must fit in a narrow column (52px). */
+/* Collapsed rail: icon-only navigation remains visible on focused editor surfaces. */
 .sn-sidebar.sn-sidebar--collapsed .sn-sidebar__logo-row {
   flex-direction: column;
   align-items: center;

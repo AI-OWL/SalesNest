@@ -7,7 +7,6 @@ export { ReadingBlockEditor } from './ReadingBlockEditor';
 export { QuizBlockEditor } from './QuizBlockEditor';
 export { CallBlockEditor } from './CallBlockEditor';
 export { ContentBlockEditor } from './ContentBlockEditor';
-export { ModuleEditor } from './ModuleEditor';
 export { AiEditPanel } from './AiEditPanel';
 export { CoursePublishModal } from './CoursePublishModal';
 export { AdminPipelineView } from './AdminPipelineView';

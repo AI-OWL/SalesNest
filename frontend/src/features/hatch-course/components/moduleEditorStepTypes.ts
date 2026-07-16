@@ -83,6 +83,21 @@ const MANUAL_ADD_TYPES = [
   'read_pitch_structure',
 ] as const
 
+const ACTIVITY_ADD_LABELS: Record<string, string> = {
+  activity_so_what: 'Feature-to-value practice',
+  activity_pitch_judge: 'Pitch judge',
+  activity_signal_decoder: 'Signal decoder',
+  activity_call_kill: 'Call decision practice',
+  activity_objection_autopsy: 'Objection autopsy',
+  activity_qualification_funnel: 'Qualification funnel',
+  activity_linkedin_autopsy: 'LinkedIn profile autopsy',
+  activity_personality_jukebox: 'Personality jukebox',
+  activity_iceberg_dig: 'Iceberg discovery',
+  activity_push_or_pause: 'Push or pause',
+  activity_wire_tap: 'Conversation wiretap',
+  activity_conversation_mix: 'Conversation mix',
+}
+
 function buildAddStepTypes(): { type: string; label: string; category: StepPillCategory }[] {
   const seen = new Set<string>()
   const rows: { type: string; label: string; category: StepPillCategory }[] = []
@@ -93,7 +108,7 @@ function buildAddStepTypes(): { type: string; label: string; category: StepPillC
     seen.add(key)
     rows.push({
       type: key,
-      label: BLOCK_TYPE_LABELS[key] ?? blockLabel(key),
+      label: ACTIVITY_ADD_LABELS[key] ?? BLOCK_TYPE_LABELS[key] ?? blockLabel(key),
       category: getStepTypePill(key).category,
     })
   }
@@ -124,6 +139,38 @@ function buildAddStepTypes(): { type: string; label: string; category: StepPillC
 }
 
 export const MODULE_EDITOR_ADD_STEP_TYPES = buildAddStepTypes()
+
+export type AddStepGroup = {
+  label: string
+  items: typeof MODULE_EDITOR_ADD_STEP_TYPES
+}
+
+const ADD_STEP_GROUP_ORDER = [
+  'Lesson types',
+  'Quiz',
+  'Activities',
+  'Simulations',
+  'Checkpoints',
+  'Completion',
+  'Other',
+] as const
+
+function addStepGroup(type: string): (typeof ADD_STEP_GROUP_ORDER)[number] {
+  if (type === 'intro' || type === 'read' || type.startsWith('read_')) return 'Lesson types'
+  if (type === 'quiz' || type.includes('quiz')) return 'Quiz'
+  if (type.startsWith('activity_')) return 'Activities'
+  if (type.startsWith('arena_') || type.startsWith('situation_brief')) return 'Simulations'
+  if (type.startsWith('note_') || type.includes('assessment')) return 'Checkpoints'
+  if (type === 'complete') return 'Completion'
+  return 'Other'
+}
+
+export const MODULE_EDITOR_ADD_STEP_GROUPS: AddStepGroup[] = ADD_STEP_GROUP_ORDER.map(
+  (label) => ({
+    label,
+    items: MODULE_EDITOR_ADD_STEP_TYPES.filter((item) => addStepGroup(item.type) === label),
+  }),
+).filter((group) => group.items.length > 0)
 
 export function stepDisplayTitle(content: unknown, blockType: string): string {
   const normalized = normalizeBlockContentForEditor(blockType, content)

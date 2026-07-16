@@ -20,9 +20,7 @@ import { cn } from '@/lib/utils';
 
 export type RepHomeProgramsSectionProps = {
   courses: RepHomeEnrolledCourse[];
-  allCourses: RepHomeEnrolledCourse[];
   onLearnCourse: (enrollmentId: string, courseId: string, moduleId: string) => void;
-  onViewCourseDetails: (courseId: string) => void;
   pageSize?: number;
   /** Show “View all programs” when more than one page of results. */
   showViewAllLink?: boolean;
@@ -31,9 +29,7 @@ export type RepHomeProgramsSectionProps = {
 
 export function RepHomeProgramsSection({
   courses,
-  allCourses,
   onLearnCourse,
-  onViewCourseDetails,
   pageSize = REP_HOME_PROGRAMS_PREVIEW_PAGE_SIZE,
   showViewAllLink = true,
   className,
@@ -77,11 +73,9 @@ export function RepHomeProgramsSection({
 
       <RepHomeCoursesPathGrid
         courses={pageCourses}
-        allCourses={allCourses}
         showRoad={false}
         cardNumberOffset={cardNumberOffset}
         onLearnCourse={onLearnCourse}
-        onViewCourseDetails={onViewCourseDetails}
       />
 
       <LibraryModulePagination

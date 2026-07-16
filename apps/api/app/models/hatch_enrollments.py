@@ -5,7 +5,7 @@ HatchEnrollment Model - Maps to hatch_enrollments table
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -14,6 +14,9 @@ from . import Base
 
 class HatchEnrollment(Base):
     __tablename__ = "hatch_enrollments"
+    __table_args__ = (
+        UniqueConstraint("user_id", "course_id", name="uq_hatch_enrollments_user_course"),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(

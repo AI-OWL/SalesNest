@@ -205,6 +205,7 @@ class EnrollmentListItemResponse(BaseModel):
     course_title: str
     status: str
     updated_at: datetime
+    completed_at: Optional[datetime] = None
     module_count: int = 0
     modules: list[EnrollmentModuleOutlineItem] = Field(default_factory=list)
     first_module_id: Optional[UUID] = None
@@ -217,6 +218,8 @@ class CourseMapModuleSummary(BaseModel):
     title: str
     order_index: int
     progress_status: str = "not_started"
+    blocks_completed: int = 0
+    blocks_total: int = 0
 
 
 class CourseMapProgressResponse(BaseModel):
@@ -224,6 +227,7 @@ class CourseMapProgressResponse(BaseModel):
     course_id: UUID
     course_title: str
     status: str
+    completed_at: Optional[datetime] = None
     modules: list[CourseMapModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0
     total_modules: int = 0
@@ -239,6 +243,7 @@ class ProgressOverviewResponse(BaseModel):
     course_title: str
     course_description: Optional[str] = None
     status: str
+    completed_at: Optional[datetime] = None
     modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0
     total_modules: int = 0

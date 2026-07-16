@@ -20,14 +20,14 @@ type ModuleCardProps = {
 }
 
 function statusDotColor(status: ModuleStatus): string {
-  if (status === 'draft') return 'var(--blue)'
+  if (status === 'draft') return 'var(--a)'
   if (status === 'in_review') return 'var(--a)'
   if (status === 'live') return 'var(--g)'
   return 'var(--t3)'
 }
 
 function statusBadge(status: ModuleStatus): { bg: string; fg: string; label: string } {
-  if (status === 'draft') return { bg: 'var(--bt)', fg: 'var(--blue)', label: 'Draft' }
+  if (status === 'draft') return { bg: 'var(--at)', fg: 'var(--a)', label: 'Draft' }
   if (status === 'in_review') return { bg: 'var(--at)', fg: 'var(--a)', label: 'In review' }
   if (status === 'live') return { bg: 'var(--gt)', fg: 'var(--g)', label: 'Live' }
   return { bg: 'var(--s4)', fg: 'var(--t3)', label: 'Archived' }

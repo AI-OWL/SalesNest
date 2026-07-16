@@ -292,7 +292,13 @@ async def run_library_course_job(
         )
 
         def _persist() -> Dict[str, Any]:
+            from app.features.company_dna.library_course_hatch_persist import (
+                normalize_library_audience_tag,
+            )
+
             la = (library_audience_override or "").strip()[:32] or None
+            if la:
+                la = normalize_library_audience_tag(la) or la
             if not la:
                 la = derive_library_audience_tag(audience)
             return persist_outline_to_hatch(

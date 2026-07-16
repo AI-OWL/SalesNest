@@ -275,7 +275,7 @@ export function DnaCreateFlow({
 
   if (step === 1) {
     return (
-      <div className="text-white">
+      <div className="text-[color:var(--t1)]">
         <DnaHorizontalStepper current={1} />
         <div className="space-y-10 sm:space-y-12">
           <DnaAudienceCardGrid selected={audience} onSelect={setAudience} />
@@ -326,16 +326,21 @@ export function DnaCreateFlow({
   if (step === 2) {
     const label = skills[0] && audience ? `${skills[0]} — ${audience.replace(/_/g, ' ')}` : 'your module'
     return (
-      <div className="text-white">
+      <div className="text-[color:var(--t1)]">
         <DnaHorizontalStepper current={2} />
-        <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Building your module…</h2>
-        <p className="mt-2 text-[14px] text-[#B0B7C0]">Usually about a minute. You can close this and come back.</p>
-        <div className="mt-6 rounded-xl border border-[#32343A] bg-[#2A2B2F] p-6">
-          <p className="text-[14px] font-medium text-white">Hatch is building “{label}”…</p>
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#32343A]">
-            <div className="h-full bg-[#3772FF] transition-all duration-300" style={{ width: `${progress.pct}%` }} />
+        <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[26px]">
+          Building your module…
+        </h2>
+        <p className="mt-2 text-[14px] text-[color:var(--t2)]">Usually about a minute. You can close this and come back.</p>
+        <div className="mt-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-6">
+          <p className="text-[14px] font-medium text-[color:var(--t1)]">Hatch is building “{label}”…</p>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[color:var(--line2)]">
+            <div
+              className="h-full bg-[color:var(--blue)] transition-all duration-300"
+              style={{ width: `${progress.pct}%` }}
+            />
           </div>
-          <ol className="mt-5 space-y-2.5 text-[12px] text-[#B0B7C0]">
+          <ol className="mt-5 space-y-2.5 text-[12px] text-[color:var(--t2)]">
             {[
               'Reading company DNA profile',
               'Identifying key objections from call recordings',
@@ -343,26 +348,26 @@ export function DnaCreateFlow({
               'Creating scoring rubric',
               'Final review and formatting',
             ].map((t, i) => (
-              <li key={t} className={cn('flex items-center gap-2', i + 1 < progress.cur && 'text-[#10B981]')}>
+              <li key={t} className={cn('flex items-center gap-2', i + 1 < progress.cur && 'text-[color:var(--g)]')}>
                 <span className="size-1.5 rounded-full bg-current opacity-70" />
                 {t}
               </li>
             ))}
           </ol>
         </div>
-        <div className="mt-4 rounded-xl border border-[#1F4E7A] bg-[#102030] px-5 py-3.5 text-[12px] leading-snug text-[#7DD3FC]">
+        <div className="mt-4 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-5 py-3.5 text-[12px] leading-snug text-[color:var(--t2)]">
           You can close this window — the module will appear in your Library as a draft when ready.
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            className="text-[13px] font-medium text-[#B0B7C0] transition-colors hover:text-white"
+            className="text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             onClick={onCloseWhileBuilding}
           >
             Close — notify me when done
           </button>
-          <span className="inline-flex items-center gap-2 rounded-lg border border-[#32343A] bg-[#1C1D21] px-3 py-2 text-[12px] text-[#B0B7C0]">
-            <Loader2 className="size-3.5 animate-spin text-[#3772FF]" aria-hidden />
+          <span className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
+            <Loader2 className="size-3.5 animate-spin text-[color:var(--blue)]" aria-hidden />
             Waiting…
           </span>
         </div>
@@ -372,43 +377,45 @@ export function DnaCreateFlow({
 
   const mod = generated!
   return (
-    <div className="text-white">
+    <div className="text-[color:var(--t1)]">
       <DnaHorizontalStepper current={3} />
-      <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Your module is ready — review it</h2>
-      <p className="mt-2 text-[14px] text-[#B0B7C0]">Edit the title, then save or publish.</p>
-      <div className="mt-6 overflow-hidden rounded-xl border border-[#32343A] bg-[#2A2B2F]">
+      <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[26px]">
+        Your module is ready — review it
+      </h2>
+      <p className="mt-2 text-[14px] text-[color:var(--t2)]">Edit the title, then save or publish.</p>
+      <div className="mt-6 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
         <div className="px-6 py-5">
-          <p className="mb-1.5 text-[11px] font-medium text-[#B0B7C0]">Module title</p>
+          <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t2)]">Module title</p>
           <FlowInput
             value={titleEdit}
             onChange={(e) => setTitleEdit(e.target.value)}
-            className="border-[#32343A] bg-[#1C1D21] text-white focus:border-[#3772FF] focus:ring-2 focus:ring-[#3772FF]/25"
+            className="border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bb)]"
           />
-          <p className="mt-2 text-[11px] text-[#B0B7C0]">
+          <p className="mt-2 text-[11px] text-[color:var(--t2)]">
             {mod.lesson_count} lessons · ~{mod.estimated_minutes} min · Voice Hatch scored
           </p>
-          <span className="mt-2 inline-block rounded-md bg-[#123A31] px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
+          <span className="mt-2 inline-block rounded-md bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">
             Hatch generated
           </span>
         </div>
-        <ul className="divide-y divide-[#32343A]/90">
+        <ul className="divide-y divide-[color:var(--line2)]">
           {mod.lessons.map((lesson, i) => (
             <li key={lesson.id} className="flex items-center gap-3 px-6 py-3">
-              <span className="w-5 text-[11px] font-semibold text-[#B0B7C0]">{i + 1}</span>
-              <span className="flex-1 text-[12px] font-medium text-white">{lesson.title}</span>
-              <span className="rounded bg-[#1B2F55] px-1.5 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
+              <span className="w-5 text-[11px] font-semibold text-[color:var(--t3)]">{i + 1}</span>
+              <span className="flex-1 text-[12px] font-medium text-[color:var(--t1)]">{lesson.title}</span>
+              <span className="rounded bg-[color:var(--bt)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
                 {lesson.type === 'voice_drill' ? 'Voice drill' : lesson.type === 'ai_scored' ? 'Hatch scored' : 'Reading'}
               </span>
-              <span className="text-[11px] text-[#B0B7C0]">{lesson.duration_minutes}m</span>
+              <span className="text-[11px] text-[color:var(--t3)]">{lesson.duration_minutes}m</span>
             </li>
           ))}
         </ul>
       </div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div>
-          <p className="mb-1.5 text-[11px] font-medium text-[#B0B7C0]">Assign to track</p>
+          <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t2)]">Assign to track</p>
           <select
-            className="w-full rounded-lg border border-[#32343A] bg-[#1C1D21] px-3.5 py-2.5 text-[13px] text-white outline-none focus:border-[#3772FF] focus:ring-2 focus:ring-[#3772FF]/25"
+            className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5 text-[13px] text-[color:var(--t1)] outline-none focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bb)]"
             value={trackId}
             onChange={(e) => setTrackId(e.target.value)}
           >
@@ -424,7 +431,7 @@ export function DnaCreateFlow({
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 pt-2">
         <button
           type="button"
-          className="rounded-lg border border-[#32343A] bg-[#2A2B2F] px-3.5 py-2.5 text-[12px] font-medium text-[#B0B7C0] transition-colors hover:bg-[#303136] hover:text-white"
+          className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
           onClick={() => void onFinished(mod, 'edit')}
         >
           Edit in full editor
@@ -432,14 +439,14 @@ export function DnaCreateFlow({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-lg border border-[#32343A] bg-[#2A2B2F] px-3.5 py-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[#303136]"
+            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
             onClick={() => void patchStatus('draft')}
           >
             Save as draft
           </button>
           <button
             type="button"
-            className="rounded-lg bg-[#3772FF] px-3.5 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#2F63DC]"
+            className="rounded-lg bg-[color:var(--blue)] px-3.5 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
             onClick={() => void patchStatus('live')}
           >
             Publish module →

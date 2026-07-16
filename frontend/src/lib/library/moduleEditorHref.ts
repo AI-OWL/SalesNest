@@ -20,11 +20,6 @@ export function libraryModuleDetailHref(moduleId: string, courseId?: string | nu
   return `/library/${encodeURIComponent(mid)}`
 }
 
-/** Lightweight edit shell after creation flows (full Hatch editor optional). */
-export function libraryModuleEditHref(moduleId: string): string {
-  return `/library/${moduleId}/edit`
-}
-
 /**
  * Hatch admin — full block editor.
  * Pass `courseId` when opening from a specific Hatch program (library course detail) so the editor

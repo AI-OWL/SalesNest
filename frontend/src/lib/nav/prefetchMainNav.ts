@@ -62,6 +62,7 @@ export function prefetchLibraryCourseNav(courseId: string): void {
   void fetchLibraryCourseById<{
     id: string
     title: string
+    status?: string
     modules?: {
       id: string
       title: string
@@ -74,6 +75,7 @@ export function prefetchLibraryCourseNav(courseId: string): void {
     setCachedLibraryCourse(id, {
       id: res.data.id,
       title: res.data.title,
+      status: res.data.status,
       modules: (res.data.modules ?? []).map((m, i) => ({
         id: m.id,
         title: m.title,

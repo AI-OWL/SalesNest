@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, PenLine, Radio, Route, Archive } from 'lucide-react'
+import { BookOpen, PenLine, Radio, Archive } from 'lucide-react'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 
@@ -9,7 +9,6 @@ type LibraryStatsStripProps = {
   publishedCourseCount: number
   draftCourseCount: number
   archivedCourseCount: number
-  trackCount: number
 }
 
 export function LibraryStatsStrip({
@@ -17,7 +16,6 @@ export function LibraryStatsStrip({
   publishedCourseCount,
   draftCourseCount,
   archivedCourseCount,
-  trackCount,
 }: LibraryStatsStripProps) {
   const items = [
     {
@@ -48,17 +46,10 @@ export function LibraryStatsStrip({
       icon: Archive,
       iconClass: WORKSPACE_KPI_ICON_SHELL.neutral,
     },
-    {
-      title: 'Tracks',
-      valueDisplay: trackCount.toLocaleString(),
-      priorDisplay: 'Learning paths',
-      icon: Route,
-      iconClass: WORKSPACE_KPI_ICON_SHELL.violet,
-    },
   ] as const
 
   return (
-    <section aria-label="Library KPIs" className="grid grid-cols-1 gap-3 px-7 py-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
+    <section aria-label="Library KPIs" className="grid grid-cols-1 gap-3 px-7 py-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       {items.map((item, index) => (
         <WorkspaceKpiStatisticCard
           key={item.title}

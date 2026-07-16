@@ -61,24 +61,12 @@ type HatchCourseWire = {
   }[]
 }
 
-/** Module statuses reps can see when not using enrollment progress alignment. */
-function isRepLearnerVisibleModuleStatus(status: string | undefined): boolean {
-  const s = String(status ?? '').toLowerCase()
-  return s === 'published' || s === 'ready'
-}
-
-function normalizeModules(
-  raw: HatchCourseWire['modules'],
-  repView: boolean,
-): CurriculumModule[] {
+function normalizeModules(raw: HatchCourseWire['modules']): CurriculumModule[] {
   const rows = [...(raw ?? [])].sort(
     (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
   )
-  const filtered = repView
-    ? rows.filter((m) => isRepLearnerVisibleModuleStatus(m.status))
-    : rows
 
-  return filtered.map((m) => ({
+  return rows.map((m) => ({
     id: String(m.id),
     title: m.title || 'Module',
     description: m.description ?? null,
@@ -100,14 +88,14 @@ function curriculumFromProgressSummaries(
     .map((pm, idx) => {
       const raw = rawById.get(String(pm.id))
       if (raw) {
-        return normalizeModules([raw], false)[0]!
+        return normalizeModules([raw])[0]!
       }
       return {
         id: String(pm.id),
         title: pm.title || 'Module',
         description: pm.description ?? null,
         order_index: pm.order_index ?? idx,
-        status: pm.status ?? 'published',
+        status: pm.status ?? 'ready',
         dna_stale: false,
         content_blocks: [],
       }
@@ -115,8 +103,7 @@ function curriculumFromProgressSummaries(
 }
 
 /**
- * Reps should see the same module path as GET /hatch/learn/progress — not only
- * library modules tagged `published` (many programs use `ready` until publish).
+ * Reps should see the same module path as GET /hatch/learn/progress.
  */
 function alignRepCourseModulesWithProgress(
   course: LibraryCourseDetailData,
@@ -134,16 +121,15 @@ function alignRepCourseModulesWithProgress(
     }
   }
 
-  const fallback = normalizeModules(rawModules, true)
+  const fallback = normalizeModules(rawModules)
   return fallback.length > 0 ? { ...course, modules: fallback } : course
 }
 
 export function normalizeHatchCourseDetail(
   raw: HatchCourseWire,
-  options?: { repView?: boolean },
+  _options?: { repView?: boolean },
 ): LibraryCourseDetailData {
-  const repView = options?.repView ?? false
-  const modules = normalizeModules(raw.modules, repView)
+  const modules = normalizeModules(raw.modules)
   const stale_module_count =
     typeof raw.stale_module_count === 'number'
       ? raw.stale_module_count

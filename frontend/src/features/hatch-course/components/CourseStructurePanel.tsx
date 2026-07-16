@@ -7,14 +7,14 @@ import { cn } from '@/lib/utils'
 
 function moduleStatusStyle(status: string): string {
   const s = status.toLowerCase()
-  if (s === 'ready' || s === 'published') return 'bg-[color:var(--gt)] text-[color:var(--g)]'
+  if (s === 'ready') return 'bg-[color:var(--gt)] text-[color:var(--g)]'
   if (s === 'draft') return 'bg-[color:var(--at)] text-[color:var(--a)]'
   return 'bg-[color:var(--s4)] text-[color:var(--t2)]'
 }
 
 function moduleStatusDot(status: string): string {
   const s = status.toLowerCase()
-  if (s === 'ready' || s === 'published') return 'bg-[color:var(--g)]'
+  if (s === 'ready') return 'bg-[color:var(--g)]'
   if (s === 'draft') return 'bg-[color:var(--a)]'
   return 'bg-[color:var(--t3)]'
 }
@@ -123,7 +123,7 @@ export function CourseStructurePanel({
   return (
     <div
       className={cn(
-        'flex h-full min-h-0 flex-col gap-4 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
+        'flex h-full min-h-0 flex-col gap-4 overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] p-6 shadow-[var(--shadow-card)]',
         className,
       )}
     >
@@ -205,7 +205,7 @@ export function CourseStructurePanel({
             <button
               type="button"
               disabled={!newTitle.trim() || saving}
-              className="inline-flex size-8 items-center justify-center rounded-md bg-[color:var(--s3)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--blue)] hover:text-white disabled:opacity-40"
+              className="inline-flex size-8 items-center justify-center rounded-md bg-[color:var(--s3)] text-[color:var(--t2)] outline-none transition-colors hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] disabled:opacity-40"
               onClick={() => void submitCreate()}
               aria-label="Create module"
             >

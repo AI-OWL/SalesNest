@@ -10,6 +10,10 @@ interface CreationProgressProps {
   steps: CreationStep[];
   currentStepIndex: number;
   className?: string;
+  /** Override default "Creating your course…" heading. */
+  heading?: string;
+  /** Override the footer timing hint under the progress bar. */
+  timingHint?: string;
 }
 
 /** Slight credit for the in-flight step so the bar moves during long single-step work (e.g. planning). */
@@ -26,7 +30,13 @@ const rowVariants = {
   animate: { opacity: 1, x: 0 },
 };
 
-export function CreationProgress({ steps, currentStepIndex, className }: CreationProgressProps) {
+export function CreationProgress({
+  steps,
+  currentStepIndex,
+  className,
+  heading = 'Creating your course…',
+  timingHint,
+}: CreationProgressProps) {
   const activeRef = useRef<HTMLDivElement>(null);
   const completedCount = steps.filter((s) => s.status === 'completed').length;
   const activeIndex = steps.findIndex((s) => s.status === 'in_progress');
@@ -35,6 +45,11 @@ export function CreationProgress({ steps, currentStepIndex, className }: Creatio
   const progressPercent = progressValue(steps);
   const activeLabel = highlightedIndex >= 0 ? steps[highlightedIndex]?.label : null;
   const isPlanningOnly = steps.length === 1 && steps[0]?.status === 'in_progress';
+  const resolvedTimingHint =
+    timingHint ??
+    (isPlanningOnly
+      ? 'Planning your module sequence — this part usually takes under a minute.'
+      : 'Each module can take several minutes while we generate lessons and practice screens. You can keep this tab open.');
 
   useEffect(() => {
     if (activeIndex < 0 || !activeRef.current) return;
@@ -64,7 +79,7 @@ export function CreationProgress({ steps, currentStepIndex, className }: Creatio
             <Zap className="h-4 w-4 text-warning" aria-hidden />
           </motion.span>
           <div>
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">Creating your course…</h3>
+            <h3 className="text-sm font-semibold tracking-tight text-foreground">{heading}</h3>
             <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
               {activeLabel ? (
                 <>
@@ -96,11 +111,7 @@ export function CreationProgress({ steps, currentStepIndex, className }: Creatio
             transition={{ type: 'spring', stiffness: 120, damping: 22, mass: 0.8 }}
           />
         </div>
-        <p className="text-[11px] leading-snug text-muted-foreground">
-          {isPlanningOnly
-            ? 'Planning your module sequence — this part usually takes under a minute.'
-            : 'Each module can take several minutes while we generate lessons and practice screens. You can keep this tab open.'}
-        </p>
+        <p className="text-[11px] leading-snug text-muted-foreground">{resolvedTimingHint}</p>
       </div>
 
       <LayoutGroup>

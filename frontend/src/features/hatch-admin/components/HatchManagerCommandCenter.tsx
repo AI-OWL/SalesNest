@@ -260,7 +260,7 @@ export function HatchManagerCommandCenter({
             </div>
             <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-rose-400/60')}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
-                Published modules
+                Course modules
               </p>
               <div className="mt-1 flex items-end gap-2">
                 <p className="text-3xl font-bold tabular-nums tracking-tight text-[color:var(--t1)]">

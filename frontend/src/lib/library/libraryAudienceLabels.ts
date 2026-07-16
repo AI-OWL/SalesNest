@@ -16,8 +16,39 @@ export const LIBRARY_PRIMARY_AUDIENCE_CHIPS: ReadonlyArray<{
   { tag: 'mixed', label: 'Mixed / not sure', audienceForm: 'Mixed audience' },
 ]
 
+/** Wizard / legacy ids → canonical `library_audience` tags used by filters. */
+const LIBRARY_AUDIENCE_ALIASES: Record<string, LibraryPrimaryAudienceTag> = {
+  new_hire: 'new_hire',
+  newhire: 'new_hire',
+  'new hire': 'new_hire',
+  brand_new_hire: 'new_hire',
+  experienced: 'experienced',
+  experienced_new_hire: 'experienced',
+  'experienced new hire': 'experienced',
+  'experienced reps': 'experienced',
+  existing: 'existing',
+  existing_employee: 'existing',
+  'existing employee': 'existing',
+  'existing reps': 'existing',
+  manager: 'manager',
+  managers: 'manager',
+  all_reps: 'all_reps',
+  'all reps': 'all_reps',
+  mixed: 'mixed',
+  custom: 'mixed',
+}
+
+export function normalizeLibraryAudienceTag(
+  tag: string | null | undefined,
+): LibraryPrimaryAudienceTag | null {
+  const raw = (tag || '').trim().toLowerCase()
+  if (!raw) return null
+  return LIBRARY_AUDIENCE_ALIASES[raw] ?? LIBRARY_AUDIENCE_ALIASES[raw.replace(/-/g, '_')] ?? null
+}
+
 export function libraryAudienceReviewLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
+  const canonical = normalizeLibraryAudienceTag(tag) ?? tag.trim()
   const map: Record<string, string> = {
     new_hire: 'New hires',
     experienced: 'Experienced reps',
@@ -26,5 +57,5 @@ export function libraryAudienceReviewLabel(tag: string | null | undefined): stri
     all_reps: 'All reps',
     mixed: 'Mixed audience',
   }
-  return map[tag] ?? tag.replace(/_/g, ' ')
+  return map[canonical] ?? String(canonical).replace(/_/g, ' ')
 }

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import type { TrainingModule, LearningTrack } from '@/types/module'
-import { libraryModuleDetailHref, libraryModuleEditHref } from '@/lib/library/moduleEditorHref'
+import { libraryModuleDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { DnaCompanyProfileHint } from '@/components/library/DnaCompanyProfileHint'
 import { DnaHeaderOngoingKpis } from '@/components/library/DnaHeaderOngoingKpis'
 import {
@@ -41,17 +41,17 @@ function ToastStack({
       {items.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2 rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#222226] px-4 py-3 text-[12px] text-[color:var(--t1)] shadow-lg"
+          className="pointer-events-auto flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-3 text-[12px] text-[color:var(--t1)] shadow-lg"
         >
           <span
             className={
               t.kind === 'success'
-                ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#30D158]'
+                ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--g)]'
                 : t.kind === 'error'
-                  ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF453A]'
+                  ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--r)]'
                   : t.kind === 'building'
-                    ? 'mt-1 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#FF9F0A]'
-                    : 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#4F8EF7]'
+                    ? 'mt-1 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[color:var(--a)]'
+                    : 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--blue)]'
             }
           />
           <p className="flex-1 leading-snug">{t.text}</p>
@@ -199,7 +199,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   const onCreated = useCallback(
     (newModule: TrainingModule, opts?: { navigateTo?: 'edit' | 'detail' }) => {
       if (opts?.navigateTo === 'edit') {
-        router.push(libraryModuleEditHref(newModule.id))
+        router.push(libraryModuleEditorHref(newModule.id, newModule.course_id))
         router.refresh()
         return
       }
@@ -324,7 +324,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
     <div
       className={cn(
         'sn-library-create sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto font-[family-name:var(--font-inter),system-ui,sans-serif] text-foreground',
-        isCourseWizard ? 'bg-[#0E0F12]' : isDnaFlow ? 'bg-[#141417]' : isChat ? 'bg-[color:var(--s1)]' : 'bg-[color:var(--bg)]',
+        isChat ? 'bg-[color:var(--s1)]' : 'bg-[color:var(--bg)]',
       )}
     >
       {isCourseWizard ? (
@@ -338,7 +338,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
             /* Match `/library/create` DNA body gutters so KPI lines up with step 1 circle */
             isDnaFlow && 'md:px-10',
             isDnaFlow
-              ? 'border-b-0 bg-[#141417]'
+              ? 'border-b-0 bg-[color:var(--bg)]'
               : 'border-b border-[color:var(--line)] bg-[color:var(--bg)]/80 backdrop-blur-sm',
           )}
         >
@@ -350,16 +350,16 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
                   type="button"
                   aria-label="Back"
                   onClick={handleHeaderBack}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-full border border-[#32343A] bg-transparent text-[#9CA3AF] transition-all duration-200 ease-in-out hover:border-[#3F4450] hover:bg-[#2A2B2F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3772FF]/35"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-full border border-[color:var(--line2)] bg-transparent text-[color:var(--t3)] transition-all duration-200 ease-in-out hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]"
                 >
                   <ChevronLeft className="size-5 shrink-0" aria-hidden strokeWidth={2} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">Modules</p>
-                  <h1 className="mt-2 text-balance text-[clamp(1.75rem,2.5vw+1rem,2.25rem)] font-semibold leading-tight tracking-[-0.02em] text-white">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t3)]">Modules</p>
+                  <h1 className="mt-2 text-balance text-[clamp(1.75rem,2.5vw+1rem,2.25rem)] font-semibold leading-tight tracking-[-0.02em] text-[color:var(--t1)]">
                     Company DNA
                   </h1>
-                  <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[#B0B7C0]">
+                  <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[color:var(--t2)]">
                     Turn your saved profile into a focused module—choose who it is for, pick up to three skills, then
                     finalize. Your work saves as a draft until you publish.
                   </p>
@@ -377,7 +377,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
               type="button"
               aria-label="Back"
               onClick={handleHeaderBack}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[rgba(255,255,255,0.10)] bg-[#222226] text-[color:var(--t2)] transition-colors duration-200 hover:border-[rgba(255,255,255,0.14)] hover:bg-[#2A2A2F] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F8EF7]/30"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t2)] transition-colors duration-200 hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]"
             >
               <ChevronLeft className="size-5 shrink-0 opacity-90" aria-hidden strokeWidth={2} />
             </button>
@@ -404,7 +404,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
           className={cn(
             'px-5 pb-10 sm:px-8 sm:pb-12 md:px-10 md:pb-14',
             !isDnaFlow && 'pt-10 sm:pt-12',
-            isDnaFlow && 'bg-[#141417] pt-4 pb-8 sm:pt-6 sm:pb-10',
+            isDnaFlow && 'bg-[color:var(--bg)] pt-4 pb-8 sm:pt-6 sm:pb-10',
           )}
         >
           <div
@@ -413,7 +413,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
               isDnaFlow
                 ? 'max-w-[1320px] px-6 py-6 sm:px-8 sm:py-8'
                 : cn(
-                    'rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#1C1C1F] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)]',
+                    'rounded-[14px] border border-[color:var(--line)] bg-[color:var(--s1)] shadow-[0_8px_30px_-12px_rgba(16,24,40,0.12)]',
                     WORKSPACE_CONTENT_MAX,
                     'px-6 py-6 sm:px-8 sm:py-8 md:px-10 md:py-10',
                   ),
@@ -425,11 +425,11 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
       ) : null}
 
       {abandonOpen ? (
-        <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/40 p-4">
           <div
             role="alertdialog"
             aria-labelledby={`${pageId}-abandon-title`}
-            className="w-full max-w-sm rounded-xl border border-[rgba(255,255,255,0.11)] bg-[#1C1C1F] p-5 shadow-xl"
+            className="w-full max-w-sm rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] p-5 shadow-xl"
           >
             <h3 id={`${pageId}-abandon-title`} className="text-[15px] font-semibold text-[color:var(--t1)]">
               Leave this flow?
@@ -440,14 +440,14 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                className="rounded-[7px] border border-[rgba(255,255,255,0.10)] bg-transparent px-4 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:bg-[#222226]"
+                className="rounded-[7px] border border-[color:var(--line)] bg-transparent px-4 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
                 onClick={() => setAbandonOpen(false)}
               >
                 Keep editing
               </button>
               <button
                 type="button"
-                className="rounded-[7px] bg-[#4F8EF7] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#3D7DE0]"
+                className="rounded-[7px] bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[color:var(--blue-h)]"
                 onClick={() => {
                   setAbandonOpen(false)
                   setDirty(false)

@@ -5,16 +5,13 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
-  ChevronRight,
-  ExternalLink,
+  Pencil,
   Play,
 } from 'lucide-react'
 import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
-  generateHatchBlockContent,
   generateHatchModuleContent,
-  saveLessonAdminContext,
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
@@ -22,29 +19,23 @@ import {
   LibraryLessonBlockPreview,
   previewContentTitle,
 } from '@/components/library/LibraryLessonBlockPreview'
-import { LibraryLessonHatchPanel } from '@/components/library/LibraryLessonHatchPanel'
-import { LibraryLessonHatchSelection } from '@/components/library/LibraryLessonHatchSelection'
 import {
   extractLessonSections,
   lessonDisplayTitle,
-  lessonHatchNotes,
   lessonListPrimary,
 } from '@/lib/library/libraryCurriculumContent'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
-import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import {
-  LIBRARY_COURSE_EDITOR_LABEL,
-  LIBRARY_LESSON_EDITOR_OPEN_TITLE,
-  libraryLessonEditorOpenAriaLabel,
-} from '@/lib/library/libraryCourseDisplay'
+  libraryCourseDetailHref,
+  libraryModuleEditorHref,
+} from '@/lib/library/moduleEditorHref'
 import {
   getCachedLibraryCourse,
   setCachedLibraryCourse,
   type CachedLibraryCoursePayload,
 } from '@/lib/library/courseLessonNavCache'
-import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
+import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 
@@ -84,12 +75,8 @@ export function LibraryLessonDetailClient({
   const [data, setData] = useState<CachedLibraryCoursePayload | null>(initialCached)
   const [loading, setLoading] = useState(!initialCached)
   const [err, setErr] = useState<string | null>(null)
-  const [notes, setNotes] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [regenerating, setRegenerating] = useState(false)
   const [autoGenerating, setAutoGenerating] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const [hatchOpen, setHatchOpen] = useState(false)
   const lessonContentRef = useRef<HTMLElement>(null)
 
   const lessonInPayload = useCallback(
@@ -170,9 +157,32 @@ export function LibraryLessonDetailClient({
   const prevBlock = lessonIndex > 0 ? blocks[lessonIndex - 1] : null
   const nextBlock = lessonIndex >= 0 && lessonIndex < blocks.length - 1 ? blocks[lessonIndex + 1] : null
 
+  const sortedModules = useMemo(
+    () => [...(data?.modules ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
+    [data?.modules],
+  )
+
+  const nextModule = useMemo(() => {
+    if (!nextBlock && lessonIndex === blocks.length - 1 && blocks.length > 0) {
+      const idx = sortedModules.findIndex((m) => m.id === moduleId)
+      if (idx >= 0 && idx < sortedModules.length - 1) return sortedModules[idx + 1] ?? null
+    }
+    return null
+  }, [nextBlock, lessonIndex, blocks.length, sortedModules, moduleId])
+
+  const nextModuleFirstLesson = useMemo(() => {
+    if (!nextModule) return null
+    const lessons = [...(nextModule.content_blocks ?? [])].sort(
+      (a, b) => a.order_index - b.order_index,
+    )
+    return lessons[0] ?? null
+  }, [nextModule])
+
   const goToLesson = useCallback(
-    (targetLessonId: string) => {
-      router.push(libraryLessonDetailHref(courseId, moduleId, targetLessonId), { scroll: false })
+    (targetLessonId: string, targetModuleId: string = moduleId) => {
+      router.push(libraryLessonDetailHref(courseId, targetModuleId, targetLessonId), {
+        scroll: false,
+      })
     },
     [router, courseId, moduleId],
   )
@@ -180,12 +190,20 @@ export function LibraryLessonDetailClient({
   useEffect(() => {
     if (prevBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, prevBlock.id))
     if (nextBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, nextBlock.id))
-  }, [router, courseId, moduleId, prevBlock, nextBlock])
-
-  useEffect(() => {
-    if (!lesson) return
-    setNotes(lessonHatchNotes(lesson.content))
-  }, [lesson])
+    if (nextModule && nextModuleFirstLesson) {
+      router.prefetch(
+        libraryLessonDetailHref(courseId, nextModule.id, nextModuleFirstLesson.id),
+      )
+    }
+  }, [
+    router,
+    courseId,
+    moduleId,
+    prevBlock,
+    nextBlock,
+    nextModule,
+    nextModuleFirstLesson,
+  ])
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -221,45 +239,11 @@ export function LibraryLessonDetailClient({
     lessonContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [lessonId])
 
-  const handleSaveNotes = async () => {
-    if (!lesson) return
-    setSaving(true)
-    const { error } = await saveLessonAdminContext(moduleId, lesson.id, lesson.content, notes)
-    setSaving(false)
-    if (error) {
-      showToast(error)
-      return
-    }
-    showToast('Notes saved')
-    await load({ silent: true })
-  }
-
-  const handleRegenerate = async () => {
-    if (!lesson) return
-    setRegenerating(true)
-    showToast('Regenerating from Company DNA…')
-    if (notes.trim() && notes !== lessonHatchNotes(lesson.content)) {
-      await saveLessonAdminContext(moduleId, lesson.id, lesson.content, notes)
-    }
-    const { error } = await generateHatchBlockContent(courseId, moduleId, lesson.id)
-    setRegenerating(false)
-    if (error) {
-      showToast(error)
-      return
-    }
-    showToast('Lesson updated')
-    await load({ silent: true })
-  }
-
-  const shell = cn('mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10')
-  const courseHref = `/library/courses/${encodeURIComponent(courseId)}`
+  const courseHref = libraryCourseDetailHref(courseId)
 
   if (loading || autoGenerating) {
     return (
-      <div
-        className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]')}
-        aria-busy="true"
-      >
+      <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]" aria-busy="true">
         <RouteMorphLoading
           label={autoGenerating ? 'Generating lesson from Company DNA' : 'Loading lesson'}
           variant="embedded"
@@ -270,7 +254,7 @@ export function LibraryLessonDetailClient({
 
   if (err || !data || !mod || !lesson || lessonIndex < 0) {
     return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'flex flex-col items-center justify-center px-7 py-16')}>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-7 py-16">
         <p className="text-[15px] font-medium text-[color:var(--t1)]">
           {err ?? 'Lesson not found'}
         </p>
@@ -292,34 +276,22 @@ export function LibraryLessonDetailClient({
   const next = nextBlock
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'sn-v3-scrollbar flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]')}>
-      <div className={cn(shell, 'py-6 pb-12')}>
-        <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-[color:var(--t2)]">
-          <Link href="/library?tab=courses" className="hover:text-[color:var(--t2)]">
-            Library
-          </Link>
-          <ChevronRight className="size-3" aria-hidden="true" />
-          <Link href={courseHref} className="hover:text-[color:var(--t2)]">
-            {data.title}
-          </Link>
-          <ChevronRight className="size-3" aria-hidden="true" />
-          <span className="text-[color:var(--t2)]">{mod.title}</span>
-        </nav>
-
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+    <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto bg-[color:var(--bg)]">
+      <div className={cn('mx-auto w-full px-7 pb-14 pt-7', WORKSPACE_CONTENT_MAX)}>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <Link
               href={courseHref}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Back to curriculum
             </Link>
-            <h1 className="mt-3 text-[22px] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
+            <h1 className="mt-4 text-[26px] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
               {title}
             </h1>
             {subtitle ? (
-              <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-[color:var(--t2)]">
                 {subtitle}
               </p>
             ) : null}
@@ -338,7 +310,7 @@ export function LibraryLessonDetailClient({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2 pt-1">
             <Link
               href={
                 canManage
@@ -349,20 +321,18 @@ export function LibraryLessonDetailClient({
                     })
                   : `/hatch/learn/modules/${encodeURIComponent(moduleId)}?blockId=${encodeURIComponent(lesson.id)}`
               }
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
             >
               <Play className="size-3.5" aria-hidden="true" />
-              {canManage ? 'Preview as learner' : 'Start lesson'}
+              {canManage ? 'Review as learner' : 'Start lesson'}
             </Link>
             {canManage ? (
               <Link
-                href={libraryModuleEditorHref(moduleId, courseId, lesson.id)}
-                title={LIBRARY_LESSON_EDITOR_OPEN_TITLE}
-                aria-label={libraryLessonEditorOpenAriaLabel()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                href={libraryModuleEditorHref(moduleId, courseId, lessonId)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white hover:opacity-90"
               >
-                {LIBRARY_COURSE_EDITOR_LABEL}
-                <ExternalLink className="size-3.5 opacity-60" aria-hidden="true" />
+                <Pencil className="size-3.5" aria-hidden="true" />
+                Edit
               </Link>
             ) : null}
           </div>
@@ -376,7 +346,7 @@ export function LibraryLessonDetailClient({
 
         <section
           ref={lessonContentRef}
-          className="relative mt-6 w-full rounded-2xl bg-[color:var(--s2)] p-5 sm:p-6 lg:p-8"
+          className="relative mt-8 w-full rounded-xl bg-[color:var(--s1)] p-6 ring-1 ring-[color:var(--line)] sm:p-8 lg:p-10"
         >
           {lesson.block_type.toLowerCase() !== 'intro' ? (
             <p className="mb-4 text-[13px] font-medium text-[color:var(--t2)]">
@@ -385,12 +355,9 @@ export function LibraryLessonDetailClient({
           ) : null}
 
           {canManage ? (
-            <p className="mb-5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Select text, then{' '}
-              <span className="font-semibold text-[color:var(--t1)]">Ask Hatch</span>,{' '}
-              <span className="font-semibold text-[color:var(--t1)]">Improve</span>, or{' '}
-              <span className="font-semibold text-[color:var(--t1)]">Edit</span>. Double-click a
-              selection to open Ask Hatch.
+            <p className="mb-6 text-[13px] leading-relaxed text-[color:var(--t3)]">
+              Review this lesson, then click <span className="font-medium text-[color:var(--t1)]">Edit</span> to
+              change it.
             </p>
           ) : null}
 
@@ -398,48 +365,23 @@ export function LibraryLessonDetailClient({
             <LibraryLessonBlockPreview lesson={lesson} lessonIndex={lessonIndex} moduleId={moduleId} />
           </div>
 
-          {canManage ? (
-            <LibraryLessonHatchSelection
-              courseId={courseId}
-              moduleId={moduleId}
-              blockId={lesson.id}
-              containerRef={lessonContentRef}
-              onLessonUpdated={() => void load()}
-            />
-          ) : null}
-
           {lessonBodyEmpty && canManage ? (
             <div className="mt-5 rounded-lg bg-[color:var(--at)]/20 px-4 py-3">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                This lesson has no generated body yet. Wait for Sales Ramp content generation on the course
-                page, or open <strong className="font-medium text-[color:var(--t1)]">{LIBRARY_COURSE_EDITOR_LABEL}</strong>{' '}
-                to regenerate.
+                This lesson has no generated body yet. Click{' '}
+                <strong className="font-medium text-[color:var(--t1)]">Edit</strong> to write it here.
               </p>
             </div>
           ) : null}
-
-          {canManage ? (
-            <LibraryLessonHatchPanel
-              open={hatchOpen}
-              onOpenChange={setHatchOpen}
-              notes={notes}
-              onNotesChange={setNotes}
-              onSave={() => void handleSaveNotes()}
-              onRegenerate={() => void handleRegenerate()}
-              saving={saving}
-              regenerating={regenerating}
-              hasStoredNotes={Boolean(lessonHatchNotes(lesson.content))}
-            />
-          ) : null}
         </section>
 
-        {(prev || next) && (
+        {(prev || next || nextModule) && (
           <div className="mt-8 flex flex-wrap justify-between gap-3">
             {prev ? (
               <button
                 type="button"
                 onClick={() => goToLesson(prev.id)}
-                className="rounded-lg bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 ← Previous lesson
               </button>
@@ -450,10 +392,27 @@ export function LibraryLessonDetailClient({
               <button
                 type="button"
                 onClick={() => goToLesson(next.id)}
-                className="rounded-lg bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 Next lesson →
               </button>
+            ) : nextModule && nextModuleFirstLesson ? (
+              <button
+                type="button"
+                onClick={() => goToLesson(nextModuleFirstLesson.id, nextModule.id)}
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                title={nextModule.title}
+              >
+                Next module →
+              </button>
+            ) : nextModule ? (
+              <Link
+                href={libraryCourseDetailHref(courseId, { moduleId: nextModule.id })}
+                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                title={nextModule.title}
+              >
+                Next module →
+              </Link>
             ) : null}
           </div>
         )}

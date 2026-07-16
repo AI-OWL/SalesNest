@@ -30,9 +30,29 @@ export type ContentBlockType =
   | 'icp_profile_highlight' | 'signal_match' | 'phrase_picker'
   | 'reflection' | 'debrief' | 'module_intro' | 'concept'
   | 'checkpoint' | 'good_bad' | 'roleplay'
+  | 'complete'
+  | 'module_assessment' | 'module_assessment_report'
+  | 'arena_intro' | 'arena_mentor' | 'situation_brief' | 'situation_brief_2'
+  | 'activity_so_what' | 'activity_pitch_judge' | 'activity_signal_decoder'
+  | 'activity_call_kill' | 'activity_objection_autopsy'
+  | 'activity_qualification_funnel' | 'activity_linkedin_autopsy'
   | 'activity_personality_jukebox' | 'activity_iceberg_dig'
   | 'activity_push_or_pause' | 'activity_wire_tap' | 'activity_conversation_mix'
-  | 'read_personality_types' | 'note_icp_verify' | 'note_personality_adapt';
+  | 'read_personality_types' | 'note_icp_verify' | 'note_personality_adapt'
+  | 'read_company_who_we_are' | 'read_company_examples' | 'read_company_mission_values'
+  | 'read_role_understanding' | 'read_role_examples' | 'read_role_business_impact'
+  | 'read_role_performance' | 'read_role_kpi_examples'
+  | 'read_icp_prospect' | 'read_icp_examples' | 'read_icp_pain' | 'read_icp_emotions'
+  | 'read_icp_pain_examples' | 'read_icp_motivations' | 'read_icp_motivation_examples'
+  | 'read_icp_communication'
+  | 'read_icp_personality_conscientious' | 'read_icp_personality_dominant'
+  | 'read_icp_personality_influencer' | 'read_icp_personality_skeptical'
+  | 'read_icp_personality_steady'
+  | 'read_pitch_structure' | 'read_pitch_examples' | 'read_pitch_practice_intro'
+  | 'read_pitch_delivery' | 'read_pitch_delivery_examples' | 'read_pitch_delivery_practice'
+  | 'read_pitch_customer_focus' | 'read_pitch_customer_examples'
+  | 'read_pitch_engagement_practice'
+  | (string & {})
 
 export interface CourseSummary {
   id: string
@@ -54,6 +74,15 @@ export interface ContentBlock {
   created_at: string; updated_at: string;
 }
 
+export type HatchModuleStatus = 'draft' | 'ready';
+type HatchModuleWireStatus = HatchModuleStatus | 'published';
+
+/** Normalize API/cache values while the published → ready data migration rolls out. */
+export function normalizeHatchModuleStatus(status: unknown): HatchModuleStatus {
+  const value = String(status ?? '').trim().toLowerCase();
+  return value === 'ready' || value === 'published' ? 'ready' : 'draft';
+}
+
 export interface Module {
   id: string; course_id: string; title: string;
   description: string | null; order_index: number;
@@ -61,7 +90,7 @@ export interface Module {
   has_assessment_quiz: boolean;
   milestone_call_config: Record<string, any> | null;
   assessment_quiz_config: Record<string, any> | null;
-  status: string; content_blocks: ContentBlock[];
+  status: HatchModuleWireStatus; content_blocks: ContentBlock[];
   created_at: string; updated_at: string;
 }
 
@@ -140,17 +169,23 @@ export interface CreationStep {
 const POLL_INTERVAL_MS = 3_000;
 const POLL_TIMEOUT_MS = 300_000; // 5 minutes
 
-interface GenerationStatus {
+export interface GenerationStatus {
   status: 'generating' | 'complete';
   modules_ready: number;
   total_modules: number;
   percent: number;
 }
 
-async function pollUntilComplete(
+/**
+ * Poll GET …/generate-content/status until complete or timeout (3s / 5 min).
+ * Optional `isDone` lets single-module callers finish when their target is ready
+ * without waiting for every sibling module on the course.
+ */
+export async function pollUntilComplete(
   courseId: string,
   onProgress: (ready: number, total: number, percent: number) => void,
   timeoutMs = POLL_TIMEOUT_MS,
+  isDone?: (status: GenerationStatus) => boolean,
 ): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -161,7 +196,7 @@ async function pollUntilComplete(
     if (res.error || !res.data) continue;
     const { status, modules_ready, total_modules, percent } = res.data;
     onProgress(modules_ready, total_modules, percent);
-    if (status === 'complete') return true;
+    if (isDone ? isDone(res.data) : status === 'complete') return true;
   }
   return false; // timed out
 }

@@ -25,6 +25,16 @@ export type HatchModuleWire = {
   }[]
 }
 
+export async function restoreHatchCourseToDraft(
+  courseId: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  const res = await authFetch(`/api/hatch/courses/${encodeURIComponent(courseId)}/restore`, {
+    method: 'POST',
+  })
+  if (res.error) return { ok: false, error: res.error }
+  return { ok: true, error: null }
+}
+
 export async function addHatchModule(
   courseId: string,
   payload: {

@@ -1,8 +1,9 @@
 'use client'
 
 import type { LucideIcon } from 'lucide-react'
-import { Award, Calendar, FileText, GraduationCap, Layers, Mic, Target, Users } from 'lucide-react'
+import { Award, Calendar, FileText, GraduationCap, Layers, Mic, Users } from 'lucide-react'
 import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api'
+import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress'
 import { resolveCourseDuration, type CourseIncludes } from '@/lib/library/courseDetailDerivations'
 import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
@@ -21,6 +22,8 @@ type LibraryCourseAboutTabProps = {
   totalMinutes?: number
   includes: CourseIncludes
   isRep?: boolean
+  /** Required for rep lesson-weighted progress (local learn flow sync). */
+  courseId?: string
   progress?: ProgressOverview | null
   progressModules?: ModuleSummary[]
   progressLoading?: boolean
@@ -61,7 +64,7 @@ const INCLUDE_STATS: {
     label: 'Certifications',
     sublabel: 'Voice certification steps',
     icon: GraduationCap,
-    iconShell: 'bg-yellow-500/10 text-yellow-200 ring-yellow-400/35',
+    iconShell: 'bg-amber-500/15 text-amber-700 ring-amber-500/35 dark:bg-yellow-500/10 dark:text-yellow-200 dark:ring-yellow-400/35',
   },
 ]
 
@@ -122,18 +125,31 @@ export function LibraryCourseAboutTab({
   totalLessons,
   includes,
   isRep = false,
+  courseId,
   progress = null,
+  progressModules,
   progressLoading = false,
   inPanel = false,
 }: LibraryCourseAboutTabProps) {
   const sorted = [...modules].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
   const duration = resolveCourseDuration(sorted)
-  const progressPercent = progress?.progress_percent
-  const completedModules = progress?.completed_modules ?? 0
-  const totalModules = progress?.total_modules ?? sorted.length
   const timeSpentSec = progress?.total_time_spent_seconds ?? 0
-  const enrollmentStatus = progress?.status
-  const showProgress = isRep && progress && totalModules > 0
+  const lessonProgress =
+    isRep && courseId
+      ? resolveLearnerLessonProgressDisplay({
+          courseId,
+          outlineModules: sorted,
+          progressModules: progressModules ?? progress?.modules ?? null,
+          enrollmentStatus: progress?.status,
+          completedAt: progress?.completed_at,
+        })
+      : null
+  const progressPercent = lessonProgress?.pct ?? 0
+  const completedLessons = lessonProgress?.completedLessons ?? 0
+  const lessonTotal = lessonProgress?.totalLessons ?? totalLessons
+  const completedModules = lessonProgress?.completedModules ?? progress?.completed_modules ?? 0
+  const totalModules = lessonProgress?.totalModules ?? progress?.total_modules ?? sorted.length
+  const showProgress = Boolean(isRep && progress && (totalModules > 0 || lessonTotal > 0))
 
   const formatTimeSpent = (seconds: number) => {
     if (seconds < 60) return `${seconds}s`
@@ -197,51 +213,6 @@ export function LibraryCourseAboutTab({
         </div>
       ) : null}
 
-      {/* Rep progress — only data source for enrollment/progress on rep course detail */}
-      {isRep && progressLoading ? (
-        <div
-          className="h-[120px] rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] p-5 sn-sk"
-          aria-busy="true"
-        />
-      ) : null}
-      {showProgress ? (
-        <div className="rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] p-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                Your progress
-              </p>
-              <p className="mt-1 text-[28px] font-bold tabular-nums tracking-[-0.04em] text-[color:var(--t1)]">
-                {Math.round(progressPercent ?? 0)}%
-              </p>
-              <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
-                {completedModules} of {totalModules} modules completed
-                {timeSpentSec > 0 ? ` · ${formatTimeSpent(timeSpentSec)} spent` : ''}
-              </p>
-              {enrollmentStatus ? (
-                <p className="mt-1 text-[11px] capitalize text-[color:var(--t3)]">
-                  Enrollment: {enrollmentStatus.replace(/_/g, ' ')}
-                </p>
-              ) : null}
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--bt)] px-3 py-1 text-[12px] font-semibold text-[color:var(--blue)]">
-              <Target className="size-3.5" aria-hidden />
-              Sequential unlock
-            </span>
-          </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[color:var(--blue)] to-[color:color-mix(in_oklab,var(--blue)_70%,var(--pu))] transition-[width] duration-500"
-              style={{ width: `${Math.min(100, Math.max(0, progressPercent ?? 0))}%` }}
-            />
-          </div>
-        </div>
-      ) : isRep && !progressLoading && !progress ? (
-        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3 text-[13px] text-[color:var(--t2)]">
-          You are not enrolled in this program yet. Your manager can assign it from the library.
-        </p>
-      ) : null}
-
       {/* Standalone metrics — omitted inPanel (header chips already show modules/lessons/duration/audience) */}
       {!inPanel ? (
         <div>
@@ -276,6 +247,53 @@ export function LibraryCourseAboutTab({
       ) : null}
 
       <WhatsIncludedKpiCards includes={includes} />
+
+      {/* Rep progress — below what's-included KPIs */}
+      {isRep && progressLoading ? (
+        <div className="space-y-3 pt-1" aria-busy="true">
+          <div className="h-3 w-28 sn-sk rounded" />
+          <div className="h-1.5 w-full max-w-xl sn-sk rounded-full" />
+        </div>
+      ) : null}
+      {showProgress ? (
+        <section className="space-y-3 border-t border-[color:var(--line2)] pt-6" aria-label="Your progress">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              Your progress
+            </p>
+            <p className="mt-1.5 text-[15px] font-medium text-[color:var(--t1)]">
+              {lessonTotal > 0
+                ? `${completedLessons} of ${lessonTotal} lessons completed`
+                : `${completedModules} of ${totalModules} modules completed`}
+            </p>
+            {lessonTotal > 0 && totalModules > 0 ? (
+              <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
+                {completedModules} of {totalModules} modules finished
+                {timeSpentSec > 0 ? ` · ${formatTimeSpent(timeSpentSec)} spent` : ''}
+              </p>
+            ) : timeSpentSec > 0 ? (
+              <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
+                {formatTimeSpent(timeSpentSec)} spent learning
+              </p>
+            ) : null}
+          </div>
+          <div className="h-2 max-w-md overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <div
+              className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500 ease-out"
+              style={{ width: `${progressPercent}%` }}
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              role="progressbar"
+              aria-label={`${progressPercent}% complete`}
+            />
+          </div>
+        </section>
+      ) : isRep && !progressLoading && !progress ? (
+        <p className="border-t border-[color:var(--line2)] pt-6 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          You are not enrolled in this program yet. Your manager can assign it from the library.
+        </p>
+      ) : null}
     </div>
   )
 }

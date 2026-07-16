@@ -1,4 +1,5 @@
-/** Library shell is client-rendered; keep sidebar visible without morph takeover. */
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+
 export default function LibraryLoading() {
-  return <div className="min-h-[40vh] flex-1 bg-[color:var(--bg)]" aria-hidden />;
+  return <RouteMorphLoading label="Loading courses" variant="embedded" />
 }

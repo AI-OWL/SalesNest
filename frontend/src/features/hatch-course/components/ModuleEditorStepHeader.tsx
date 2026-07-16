@@ -1,29 +1,28 @@
 'use client'
 
 import { blockLabel } from './moduleStepLabels'
-import { ModuleEditorStepActions } from './ModuleEditorStepActions'
-import { moduleEditorStepTypeLabel } from './adminEditorStyles'
 
 type ModuleEditorStepHeaderProps = {
   blockType: string
-  title: string
   stepIndex: number
   totalSteps: number
   onDeleteRequest?: () => void
+  onPrevLesson?: () => void
+  onNextLesson?: () => void
 }
 
 export function ModuleEditorStepHeader({
   blockType,
   stepIndex,
   totalSteps,
-  onDeleteRequest,
 }: ModuleEditorStepHeaderProps) {
   return (
-    <header className="mb-5 flex items-center justify-between gap-3 border-b border-[color:var(--line2)] pb-4">
-      <p className={moduleEditorStepTypeLabel}>
-        Lesson {stepIndex} of {totalSteps} · {blockLabel(blockType)}
+    <div className="min-w-0">
+      <p className="text-[11px] text-[color:var(--t3)]">
+        Lesson {stepIndex} of {totalSteps}
+        <span className="mx-1.5 text-[color:var(--line2)]">·</span>
+        <span className="text-[color:var(--t2)]">{blockLabel(blockType)}</span>
       </p>
-      <ModuleEditorStepActions onDeleteRequest={onDeleteRequest} />
-    </header>
+    </div>
   )
 }

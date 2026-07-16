@@ -419,6 +419,12 @@ async def start_generate_library_course(
         fallback=(outcome or "").strip() or "Generating course…",
     )
     la_tag = (library_audience or "").strip()[:32] or None
+    if la_tag:
+        from app.features.company_dna.library_course_hatch_persist import (
+            normalize_library_audience_tag,
+        )
+
+        la_tag = normalize_library_audience_tag(la_tag) or la_tag
     if not la_tag and aud_s:
         from app.features.company_dna.library_course_hatch_persist import (
             derive_library_audience_tag,

@@ -67,7 +67,7 @@ export function getCourseOverviewCoach(input: {
       tone: 'attention',
       title: 'Add modules before content can ship',
       summary: `“${input.course?.title || 'Your draft'}” is open but has no modules — add one from a document or quick-add flow.`,
-      bullets: ['Once modules exist, generate or write screens, then mark each as ready.'],
+      bullets: ['Once modules exist, generate or write screens, then mark each module ready.'],
     };
   }
 
@@ -86,7 +86,7 @@ export function getCourseOverviewCoach(input: {
     return {
       tone: 'positive',
       title: 'Ready to go live',
-      summary: 'Every module in your working draft is marked ready — publishing will update what reps see.',
+      summary: 'Every module in your working draft is ready — publishing the course will update what reps see.',
       bullets: hasPublished
         ? [`Current live: “${published!.title}” v${String(published!.version)}.`]
         : ['First publish creates the live course your team enrolls into.'],
@@ -113,7 +113,7 @@ export function getCourseOverviewCoach(input: {
       title: 'Iterate safely while reps stay on the live version',
       summary: `Learners stay on “${published!.title}” until you publish this draft.`,
       bullets: [
-        `${input.readyCount}/${modCount} modules ready — finish review so publish unlocks.`,
+        `${input.readyCount}/${modCount} modules ready — finish review so course publishing unlocks.`,
       ],
     };
   }
@@ -148,7 +148,7 @@ export function getCourseOverviewCoach(input: {
   return {
     tone: 'default',
     title: 'Keep building your draft',
-    summary: 'Add modules, mark them ready, then publish when the narrative feels complete.',
+    summary: 'Add modules, mark them ready, then publish the course when the narrative feels complete.',
     bullets: [],
   };
 }
@@ -186,7 +186,7 @@ export function getDraftModulesCoachLine(input: {
 }): string | null {
   if (!input.course || input.sortedModules.length === 0) return null;
   if (input.draftModuleCount > 0) {
-    return `Prioritize the ${input.draftModuleCount} module${input.draftModuleCount === 1 ? '' : 's'} not marked ready — publishing stays locked until all are ready.`;
+    return `Prioritize the ${input.draftModuleCount} draft module${input.draftModuleCount === 1 ? '' : 's'} — course publishing stays locked until all modules are ready.`;
   }
   if (input.readyCount === input.sortedModules.length && input.sortedModules.length > 0) {
     return 'All set — scroll up to publish, or reorder modules if the story should flow differently.';

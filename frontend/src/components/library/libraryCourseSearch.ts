@@ -1,4 +1,5 @@
 import type { LibraryCourse } from '@/types/module'
+import { libraryAudienceReviewLabel } from '@/lib/library/libraryAudienceLabels'
 
 const HATCH_COURSE_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -26,11 +27,18 @@ export function courseMatchesSearch(course: LibraryCourse, query: string): boole
   if (!q) return true
   const title = (course.title || '').toLowerCase()
   const desc = (course.description || '').toLowerCase()
-  const aud = (course.library_audience || '').toLowerCase().replace(/_/g, ' ')
+  const audRaw = (course.library_audience || '').toLowerCase().replace(/_/g, ' ')
+  const audLabel = (libraryAudienceReviewLabel(course.library_audience) || '').toLowerCase()
   const moduleTitles = (course.hatch_module_outline ?? [])
     .map((m) => (m.title || '').toLowerCase())
     .join(' ')
-  return title.includes(q) || desc.includes(q) || aud.includes(q) || moduleTitles.includes(q)
+  return (
+    title.includes(q) ||
+    desc.includes(q) ||
+    audRaw.includes(q) ||
+    audLabel.includes(q) ||
+    moduleTitles.includes(q)
+  )
 }
 
 /** Only draft Hatch courses with valid ids can be deleted from the library UI. */

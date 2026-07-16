@@ -2,6 +2,7 @@ import { authFetch } from '@/lib/api/authFetch'
 import { clearInflightDedupe, dedupeAsync } from '@/lib/async/inFlightDedupe'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
+import { normalizeLibraryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
 /** Draft Hatch rows with no modules and a generic title (org churn) — hidden from default library catalog. */
@@ -88,10 +89,11 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
           .map((m) => ({ id: m.id, title: (m.title || 'Module').slice(0, 500) }))
       : []
     const ids = outline.length > 0 ? outline.map((m) => m.id) : Array.isArray(r.module_ids) ? r.module_ids : []
-    const la =
+    const rawLa =
       typeof r.library_audience === 'string' && r.library_audience.trim()
         ? r.library_audience.trim().slice(0, 32)
         : null
+    const la = normalizeLibraryAudienceTag(rawLa) ?? rawLa
     return {
       id: r.id,
       title: formatLibraryCourseTitle((r.title || 'Untitled course').slice(0, 500)),

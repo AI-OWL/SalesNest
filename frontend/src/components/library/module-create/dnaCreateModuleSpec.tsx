@@ -85,17 +85,17 @@ export function DnaHorizontalStepper({ current }: { current: 1 | 2 | 3 }) {
                 <span
                   className={cn(
                     'flex size-10 shrink-0 items-center justify-center rounded-full text-[15px] font-bold tabular-nums transition-colors duration-200 ease-in-out',
-                    isActive && 'bg-[#3772FF] text-white',
-                    !isActive && !isDone && 'bg-[#1C1D21] text-[#C4CBD4]',
-                    isDone && 'bg-[#1C1D21] text-white',
+                    isActive && 'bg-[color:var(--blue)] text-white',
+                    !isActive && !isDone && 'bg-[color:var(--s4)] text-[color:var(--t3)]',
+                    isDone && 'bg-[color:var(--s4)] text-[color:var(--t1)]',
                   )}
                 >
-                  {isDone ? <Check className="size-4 text-white" strokeWidth={3} aria-hidden /> : stepNum}
+                  {isDone ? <Check className="size-4 text-[color:var(--t1)]" strokeWidth={3} aria-hidden /> : stepNum}
                 </span>
                 <span
                   className={cn(
                     'truncate text-sm font-semibold',
-                    isActive ? 'text-white' : isDone ? 'text-white' : 'text-[#B0B7C0]',
+                    isActive || isDone ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]',
                   )}
                 >
                   {label}
@@ -107,7 +107,7 @@ export function DnaHorizontalStepper({ current }: { current: 1 | 2 | 3 }) {
                   aria-hidden
                   className={cn(
                     /* 1px dotted: vertical stack / horizontal row */
-                    'box-border shrink-0 border-dotted border-[#8B95A6] [border-width:1px]',
+                    'box-border shrink-0 border-dotted border-[color:var(--t3)] [border-width:1px]',
                     'ml-[19px] h-9 w-0 self-start border-l',
                     'sm:mx-2.5 sm:h-0 sm:w-auto sm:flex-1 sm:self-center sm:min-w-[1.25rem] sm:border-l-0 sm:border-t',
                   )}
@@ -130,8 +130,8 @@ export function DnaAudienceCardGrid({
 }) {
   return (
     <section className="space-y-4">
-      <h3 className="text-[18px] font-semibold text-white">Select your target audience</h3>
-      <p className="-mt-1 text-[14px] text-[#B0B7C0]">Who is this module primarily for?</p>
+      <h3 className="text-[18px] font-semibold text-[color:var(--t1)]">Select your target audience</h3>
+      <p className="-mt-1 text-[14px] text-[color:var(--t2)]">Who is this module primarily for?</p>
       <div role="radiogroup" aria-label="Target audience" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {AUDIENCE_CARDS.map(({ id, title, description, metric }) => {
           const isSelected = selected === id
@@ -143,17 +143,27 @@ export function DnaAudienceCardGrid({
               aria-checked={isSelected}
               onClick={() => onSelect(id)}
               className={cn(
-                'min-w-0 rounded-xl border border-transparent bg-[#2A2B2F] px-4 py-4 text-left transition-all duration-200 ease-in-out sm:px-5',
+                'min-w-0 rounded-xl border border-transparent bg-[color:var(--s3)] px-4 py-4 text-left transition-all duration-200 ease-in-out sm:px-5',
                 isSelected
-                  ? 'border-[#3772FF] bg-[#3772FF] text-white'
-                  : 'text-white hover:border-[#5B93FF]/55 hover:bg-[color-mix(in_oklab,#5B93FF_14%,#2A2B2F)]',
+                  ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white'
+                  : 'text-[color:var(--t1)] hover:border-[color:var(--bb)] hover:bg-[color-mix(in_oklab,var(--blue)_10%,var(--s3))]',
               )}
             >
-              <span className="mb-2 inline-flex rounded-full bg-[#32343A] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#C4CBD4]">
+              <span
+                className={cn(
+                  'mb-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                  isSelected ? 'bg-white/20 text-white' : 'bg-[color:var(--s4)] text-[color:var(--t3)]',
+                )}
+              >
                 {metric}
               </span>
               <span className="block text-sm font-bold text-current">{title}</span>
-              <span className={cn('mt-1 block text-xs leading-snug sm:text-[13px]', isSelected ? 'text-white/85' : 'text-[#B8BFC8]')}>
+              <span
+                className={cn(
+                  'mt-1 block text-xs leading-snug sm:text-[13px]',
+                  isSelected ? 'text-white/85' : 'text-[color:var(--t2)]',
+                )}
+              >
                 {description}
               </span>
             </button>
@@ -191,8 +201,8 @@ export function DnaSkillChipGrid({
 
   return (
     <section className="space-y-4">
-      <h3 className="text-[18px] font-semibold text-white">Choose your focus skills</h3>
-      <p className="-mt-1 text-[14px] text-[#B0B7C0]">Select up to {maxSkills} skills.</p>
+      <h3 className="text-[18px] font-semibold text-[color:var(--t1)]">Choose your focus skills</h3>
+      <p className="-mt-1 text-[14px] text-[color:var(--t2)]">Select up to {maxSkills} skills.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {DNA_SKILL_PRESETS.map(({ label, description, Icon }) => {
           const selected = skills.includes(label)
@@ -208,14 +218,22 @@ export function DnaSkillChipGrid({
               className={cn(
                 'flex min-h-[92px] flex-col items-start justify-center gap-2 rounded-xl border border-transparent px-4 py-3.5 text-left transition-all duration-200 ease-in-out',
                 selected
-                  ? 'border-[#3772FF] bg-[#3772FF] text-white'
-                  : 'bg-[#2A2B2F] text-white hover:border-[#5B93FF]/55 hover:bg-[color-mix(in_oklab,#5B93FF_14%,#2A2B2F)]',
-                disabled && !selected && 'cursor-not-allowed opacity-35 disabled:hover:border-transparent disabled:hover:bg-[#2A2B2F]',
+                  ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white'
+                  : 'bg-[color:var(--s3)] text-[color:var(--t1)] hover:border-[color:var(--bb)] hover:bg-[color-mix(in_oklab,var(--blue)_10%,var(--s3))]',
+                disabled &&
+                  !selected &&
+                  'cursor-not-allowed opacity-35 disabled:hover:border-transparent disabled:hover:bg-[color:var(--s3)]',
               )}
             >
-              <Icon className={cn('size-5 shrink-0', selected ? 'text-white' : 'text-[#B0B7C0]')} aria-hidden strokeWidth={2} />
+              <Icon
+                className={cn('size-5 shrink-0', selected ? 'text-white' : 'text-[color:var(--t3)]')}
+                aria-hidden
+                strokeWidth={2}
+              />
               <span className="min-w-0 text-sm font-semibold leading-snug">{label}</span>
-              {!selected ? <span className="min-w-0 text-xs leading-snug text-[#B8BFC8]">{description}</span> : null}
+              {!selected ? (
+                <span className="min-w-0 text-xs leading-snug text-[color:var(--t2)]">{description}</span>
+              ) : null}
             </button>
           )
         })}
@@ -228,7 +246,7 @@ export function DnaSkillChipGrid({
               onClick={() => onToggle(label)}
               aria-pressed
               aria-label={`${label}, custom skill. Press to remove.`}
-              className="flex min-h-[92px] flex-col items-start justify-center gap-2 rounded-xl border border-[#3772FF] bg-[#3772FF] px-4 py-3.5 text-left text-sm font-semibold text-white transition-all duration-200 ease-in-out"
+              className="flex min-h-[92px] flex-col items-start justify-center gap-2 rounded-xl border border-[color:var(--blue)] bg-[color:var(--blue)] px-4 py-3.5 text-left text-sm font-semibold text-white transition-all duration-200 ease-in-out"
             >
               <Sparkles className="size-5 shrink-0 text-white/90" aria-hidden strokeWidth={2} />
               <span className="min-w-0 leading-snug">{label}</span>
@@ -237,7 +255,7 @@ export function DnaSkillChipGrid({
       </div>
 
       {addingCustom ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-[#32343A] bg-[#1C1D21] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4 sm:flex-row sm:items-center sm:justify-between">
           <input
             type="text"
             value={customDraft}
@@ -251,21 +269,21 @@ export function DnaSkillChipGrid({
             }}
             placeholder="Type a skill, press Enter"
             autoFocus
-            className="min-h-11 w-full flex-1 bg-transparent px-1 text-sm text-white outline-none placeholder:text-[#8E97A3] sm:max-w-xl"
+            className="min-h-11 w-full flex-1 bg-transparent px-1 text-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] sm:max-w-xl"
           />
           <div className="flex gap-3">
             <button
               type="button"
               onClick={onCommitCustom}
               disabled={!customDraft.trim() || atMax}
-              className="rounded-full bg-[#3772FF] px-4 py-2.5 text-sm font-bold text-white transition-all duration-200 ease-in-out hover:opacity-90 disabled:opacity-40"
+              className="rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-sm font-bold text-white transition-all duration-200 ease-in-out hover:opacity-90 disabled:opacity-40"
             >
               Add
             </button>
             <button
               type="button"
               onClick={onCancelAddCustom}
-              className="px-2 py-2.5 text-sm font-medium text-[#9CA3AF] transition-all duration-200 ease-in-out hover:text-white"
+              className="px-2 py-2.5 text-sm font-medium text-[color:var(--t3)] transition-all duration-200 ease-in-out hover:text-[color:var(--t1)]"
             >
               Cancel
             </button>
@@ -276,7 +294,7 @@ export function DnaSkillChipGrid({
           type="button"
           disabled={atMax}
           onClick={onStartAddCustom}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#9CA3AF] transition-all duration-200 ease-in-out hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[color:var(--t3)] transition-all duration-200 ease-in-out hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus className="size-4" aria-hidden strokeWidth={2.25} />
           + Add custom skill
@@ -298,8 +316,8 @@ export type DnaAttachmentItem = {
 function contextFileGlyph(fileName: string) {
   const n = fileName.toLowerCase()
   if (/\.(xlsx|xls|csv)$/i.test(n))
-    return <FileSpreadsheet className="size-4 shrink-0 text-[#5B93FF]" aria-hidden strokeWidth={2} />
-  return <FileText className="size-4 shrink-0 text-[#5B93FF]" aria-hidden strokeWidth={2} />
+    return <FileSpreadsheet className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden strokeWidth={2} />
+  return <FileText className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden strokeWidth={2} />
 }
 
 function formatCtxSize(bytes: number): string {
@@ -364,10 +382,10 @@ export function DnaAdditionalContextField({
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-[18px] font-semibold text-white">
-          Additional context <span className="font-normal text-[#B0B7C0]">(optional)</span>
+        <h3 className="text-[18px] font-semibold text-[color:var(--t1)]">
+          Additional context <span className="font-normal text-[color:var(--t2)]">(optional)</span>
         </h3>
-        <p className="mt-1 text-[14px] text-[#B0B7C0]">
+        <p className="mt-1 text-[14px] text-[color:var(--t2)]">
           Brief notes plus optional uploads — scenarios, decks, objection lists. We pull text locally; nothing is saved to
           your Company DNA unless you upload there separately.
         </p>
@@ -382,20 +400,20 @@ export function DnaAdditionalContextField({
           aria-describedby={mergedId}
           placeholder="Add scenarios, talk tracks, or constraints..."
           className={cn(
-            'min-h-[160px] w-full resize-y rounded-xl border border-[#32343A] bg-[#2A2B2F] px-5 py-5 pb-10 text-sm leading-relaxed text-white outline-none transition-all duration-200 ease-in-out',
-            'placeholder:text-[#8E97A3] focus-visible:border-[#3772FF]',
+            'min-h-[160px] w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-5 pb-10 text-sm leading-relaxed text-[color:var(--t1)] outline-none transition-all duration-200 ease-in-out',
+            'placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)]',
           )}
         />
-        <span className="pointer-events-none absolute bottom-4 right-4 text-xs tabular-nums text-[#8E97A3]">
+        <span className="pointer-events-none absolute bottom-4 right-4 text-xs tabular-nums text-[color:var(--t3)]">
           {len}/{maxLen}
         </span>
       </div>
 
       <div className="space-y-3">
-        <label id={mergedId} className="text-[13px] font-semibold text-white">
-          Attach files <span className="font-normal text-[#B0B7C0]">(optional)</span>
+        <label id={mergedId} className="text-[13px] font-semibold text-[color:var(--t1)]">
+          Attach files <span className="font-normal text-[color:var(--t2)]">(optional)</span>
         </label>
-        <p className="text-[13px] text-[#8E97A3]">{helpLine}</p>
+        <p className="text-[13px] text-[color:var(--t3)]">{helpLine}</p>
 
         <input
           ref={inputRef}
@@ -421,19 +439,21 @@ export function DnaAdditionalContextField({
           onDrop={onDropCb}
           className={cn(
             'flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-5 py-8 text-center transition-colors duration-200',
-            dragOver ? 'border-[#5B93FF]/60 bg-[color-mix(in_oklab,#5B93FF_10%,#1C1D21)]' : 'border-[#32343A] bg-[#1C1D21]',
+            dragOver
+              ? 'border-[color:var(--bb)] bg-[color:var(--bt)]'
+              : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
             atCapacity
               ? 'cursor-not-allowed opacity-45'
-              : 'cursor-pointer hover:border-[#5B93FF]/45 hover:bg-[color-mix(in_oklab,#5B93FF_8%,#1C1D21)]',
+              : 'cursor-pointer hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]',
           )}
         >
-          <span className="flex size-11 items-center justify-center rounded-xl border border-[#32343A] bg-[#141417] text-[#3772FF]">
+          <span className="flex size-11 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--bg)] text-[color:var(--blue)]">
             <UploadCloud className="size-5 shrink-0" aria-hidden strokeWidth={2} />
           </span>
-          <span className="text-[14px] font-semibold text-white">
+          <span className="text-[14px] font-semibold text-[color:var(--t1)]">
             {atCapacity ? 'Maximum files attached' : 'Drop files or click to browse'}
           </span>
-          <span className="max-w-[32ch] text-[12px] leading-snug text-[#8E97A3]">
+          <span className="max-w-[32ch] text-[12px] leading-snug text-[color:var(--t3)]">
             {!atCapacity ? `Up to ${maxFiles} files.` : `Remove one to attach another (${maxFiles} max).`}
           </span>
         </button>
@@ -445,19 +465,21 @@ export function DnaAdditionalContextField({
                 key={a.id}
                 className={cn(
                   'flex items-center gap-3 rounded-xl border px-4 py-3',
-                  a.status === 'error' ? 'border-[rgba(244,92,71,0.35)] bg-[rgba(244,92,71,0.06)]' : 'border-[#32343A] bg-[#2A2B2F]',
+                  a.status === 'error'
+                    ? 'border-[color:var(--r)]/35 bg-[color:var(--rt)]'
+                    : 'border-[color:var(--line2)] bg-[color:var(--s3)]',
                 )}
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[#32343A] bg-[#1C1D21]">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]">
                   {a.status === 'parsing' ? (
-                    <Loader2 className="size-4 animate-spin text-[#3772FF]" aria-hidden strokeWidth={2} />
+                    <Loader2 className="size-4 animate-spin text-[color:var(--blue)]" aria-hidden strokeWidth={2} />
                   ) : (
                     contextFileGlyph(a.name)
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-white">{a.name}</p>
-                  <p className="text-[11px] text-[#8E97A3]">
+                  <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{a.name}</p>
+                  <p className="text-[11px] text-[color:var(--t3)]">
                     {formatCtxSize(a.size)}
                     {a.status === 'ready' && ` · ${a.text.length.toLocaleString()} chars`}
                     {a.status === 'error' && a.error ? ` · ${a.error}` : null}
@@ -466,7 +488,7 @@ export function DnaAdditionalContextField({
                 <button
                   type="button"
                   aria-label={`Remove ${a.name}`}
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-[#9CA3AF] transition-colors hover:border-[#32343A] hover:bg-[#1C1D21] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3772FF]/35"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-[color:var(--t3)] transition-colors hover:border-[color:var(--line2)] hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]"
                   onClick={() => onRemoveAttachment(a.id)}
                 >
                   <Trash2 className="size-4" aria-hidden strokeWidth={2} />
@@ -494,7 +516,7 @@ export function DnaStepOneFooter({
       <button
         type="button"
         onClick={onCancel}
-        className="px-2 py-2.5 text-sm font-medium text-[#9CA3AF] transition-all duration-200 ease-in-out hover:text-white"
+        className="px-2 py-2.5 text-sm font-medium text-[color:var(--t3)] transition-all duration-200 ease-in-out hover:text-[color:var(--t1)]"
       >
         Cancel
       </button>
@@ -502,7 +524,7 @@ export function DnaStepOneFooter({
         type="button"
         disabled={!canGenerate}
         onClick={onGenerate}
-        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#3772FF] px-6 py-3 text-sm font-bold text-white transition-all duration-200 ease-in-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex items-center justify-center gap-2 rounded-full bg-[color:var(--blue)] px-6 py-3 text-sm font-bold text-white transition-all duration-200 ease-in-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
       >
         Finalize
         <ArrowRight className="size-4" aria-hidden strokeWidth={2.25} />

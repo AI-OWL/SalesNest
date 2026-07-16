@@ -14,6 +14,8 @@ export {
   getCourseProgress,
   clearCourseProgress,
   hydrateFromBackend,
+  getModuleFlowIndex,
+  getModuleFlowTotal,
 } from './progressStorage';
 export {
   getSkillProgress,

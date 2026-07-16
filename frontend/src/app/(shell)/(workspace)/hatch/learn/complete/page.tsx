@@ -1,28 +1,29 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useHatchLearningStore } from '@/store/hatchLearningStore';
 import { useAuthStore } from '@/store/authStore';
 import { GraduationCelebration } from '@/features/hatch-learning';
 import { HatchCelebrationSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
-export default function HatchCompletePage() {
+function HatchCompleteInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const courseId = searchParams.get('course_id');
+  const enrollmentId = searchParams.get('enrollment_id');
   const { enrollment, progress, loading, fetchEnrollment, fetchProgress, graduate } =
     useHatchLearningStore();
   const { fetchProfile } = useAuthStore();
 
   useEffect(() => {
-    fetchEnrollment();
-    fetchProgress();
-  }, [fetchEnrollment, fetchProgress]);
+    void fetchEnrollment({ courseId, enrollmentId });
+    void fetchProgress({ courseId, enrollmentId });
+  }, [fetchEnrollment, fetchProgress, courseId, enrollmentId]);
 
   const handleContinue = async () => {
-    // Call graduate endpoint to flip hatch_required to false
     const result = await graduate();
     if (result?.success) {
-      // Refresh profile so ProtectedRoute sees hatch_required=false
       await fetchProfile();
       router.replace('/home');
     }
@@ -45,5 +46,13 @@ export default function HatchCompletePage() {
       stats={stats}
       onContinue={handleContinue}
     />
+  );
+}
+
+export default function HatchCompletePage() {
+  return (
+    <Suspense fallback={<HatchCelebrationSkeleton />}>
+      <HatchCompleteInner />
+    </Suspense>
   );
 }

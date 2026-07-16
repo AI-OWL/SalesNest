@@ -7,7 +7,6 @@ export {
   QuizBlockEditor,
   CallBlockEditor,
   ContentBlockEditor,
-  ModuleEditor,
   AiEditPanel,
   CoursePublishModal,
 } from './components';

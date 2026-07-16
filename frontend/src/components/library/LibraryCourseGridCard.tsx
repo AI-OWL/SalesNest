@@ -3,27 +3,17 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react'
+import { AlertTriangle, Loader2, MoreVertical, Pencil, RotateCcw, Trash2, UserPlus } from 'lucide-react'
 import type { LibraryCourse } from '@/types/module'
 import { CourseCardHero } from '@/components/library/CourseCardHero'
 import { ProjectCard } from '@/components/ui/project-card'
 import { cn } from '@/lib/utils'
 import { prefetchLibraryCourseNav } from '@/lib/nav/prefetchMainNav'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
-
-function libraryAudienceLabel(tag: string | null | undefined): string | null {
-  if (!tag) return null
-  const map: Record<string, string> = {
-    new_hire: 'New hires',
-    experienced: 'Experienced reps',
-    existing: 'Existing reps',
-    manager: 'Managers',
-    all_reps: 'All reps',
-    mixed: 'Mixed audience',
-    custom: 'Custom program',
-  }
-  return map[tag] ?? tag.replace(/_/g, ' ')
-}
+import {
+  libraryAudienceReviewLabel,
+  normalizeLibraryAudienceTag,
+} from '@/lib/library/libraryAudienceLabels'
 
 function formatDurationMinutes(moduleCount: number): string {
   const mins = Math.max(moduleCount * 35, 35)
@@ -58,6 +48,8 @@ type LibraryCourseGridCardProps = {
   onOpenCourse?: () => void
   onRequestAssign?: () => void
   onRequestDelete?: () => void
+  onRequestRestore?: () => void
+  restoring?: boolean
   selected?: boolean
   onToggleSelect?: () => void
   selectionDisabled?: boolean
@@ -75,6 +67,8 @@ export function LibraryCourseGridCard({
   onOpenCourse,
   onRequestAssign,
   onRequestDelete,
+  onRequestRestore,
+  restoring = false,
   selected = false,
   onToggleSelect,
   selectionDisabled = false,
@@ -82,8 +76,8 @@ export function LibraryCourseGridCard({
   hasDuplicateTitle = false,
 }: LibraryCourseGridCardProps) {
   const isRep = variant === 'rep'
-  const audLabel = libraryAudienceLabel(c.library_audience)
-  const audTag = c.library_audience?.trim() ?? ''
+  const audLabel = libraryAudienceReviewLabel(c.library_audience)
+  const audTag = normalizeLibraryAudienceTag(c.library_audience) ?? ''
   const isGenerating =
     c.generation_status === 'queued' || c.generation_status === 'running'
   const isFailed = c.generation_status === 'failed'
@@ -293,7 +287,25 @@ export function LibraryCourseGridCard({
         )
       }
       footerSlot={
-        isRep || !onRequestAssign || c.status !== 'published' ? undefined : (
+        !isRep && c.status === 'archived' && onRequestRestore ? (
+          <button
+            type="button"
+            disabled={restoring}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] hover:underline disabled:pointer-events-none disabled:opacity-60"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onRequestRestore()
+            }}
+          >
+            {restoring ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <RotateCcw className="size-4" aria-hidden />
+            )}
+            {restoring ? 'Restoring…' : 'Restore to draft'}
+          </button>
+        ) : isRep || !onRequestAssign || c.status !== 'published' ? undefined : (
         <button
           type="button"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] hover:underline"

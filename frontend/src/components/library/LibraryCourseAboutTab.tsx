@@ -61,7 +61,7 @@ const INCLUDE_STATS: {
     label: 'Certifications',
     sublabel: 'Voice certification steps',
     icon: GraduationCap,
-    iconShell: 'bg-yellow-500/10 text-yellow-200 ring-yellow-400/35',
+    iconShell: 'bg-amber-500/15 text-amber-700 ring-amber-500/35 dark:bg-yellow-500/10 dark:text-yellow-200 dark:ring-yellow-400/35',
   },
 ]
 

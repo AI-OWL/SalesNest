@@ -11,7 +11,7 @@ import {
 import Link from 'next/link'
 import { Layers, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
+import type { LibraryCourse, TrainingModule } from '@/types/module'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { LibraryCreateCourseEmptyState } from '@/components/library/LibraryCreateCourseEmptyState'
@@ -23,6 +23,7 @@ import {
   filterCatalogLibraryCourses,
 } from '@/lib/library/hatchCoursesForLibrary'
 import { clearLibraryCourseJobForCourse } from '@/lib/library/libraryCourseGenerationJob'
+import { restoreHatchCourseToDraft } from '@/lib/library/courseAdminApi'
 import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
@@ -43,31 +44,23 @@ import {
   type LibraryAudienceScope,
 } from '@/lib/library/libraryAudienceFilters'
 import {
+  libraryAudienceReviewLabel,
+  normalizeLibraryAudienceTag,
+} from '@/lib/library/libraryAudienceLabels'
+import {
   courseOutlineIsPlanned,
   resolveLibraryCourseModuleCount,
   resolveLibraryCourseModuleOutline,
 } from '@/lib/library/resolveCourseModuleOutline'
 import { findDuplicateCourseTitles } from '@/lib/library/libraryCourseDuplicates'
 
-function libraryAudienceLabel(tag: string | null | undefined): string | null {
-  if (!tag) return null
-  const map: Record<string, string> = {
-    new_hire: 'New hires',
-    experienced: 'Experienced reps',
-    existing: 'Existing reps',
-    manager: 'Managers',
-    all_reps: 'All reps',
-    mixed: 'Mixed audience',
-  }
-  return map[tag] ?? tag.replace(/_/g, ' ')
-}
-
 function audienceBadgeClass(tag: string): string {
-  if (tag === 'new_hire') return 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
-  if (tag === 'experienced') return 'bg-sky-500/15 text-sky-900 dark:text-sky-100'
-  if (tag === 'existing') return 'bg-violet-500/15 text-violet-900 dark:text-violet-100'
-  if (tag === 'manager') return 'bg-amber-500/15 text-amber-900 dark:text-amber-100'
-  if (tag === 'all_reps') return 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+  const canonical = normalizeLibraryAudienceTag(tag) ?? tag
+  if (canonical === 'new_hire') return 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+  if (canonical === 'experienced') return 'bg-sky-500/15 text-sky-900 dark:text-sky-100'
+  if (canonical === 'existing') return 'bg-violet-500/15 text-violet-900 dark:text-violet-100'
+  if (canonical === 'manager') return 'bg-amber-500/15 text-amber-900 dark:text-amber-100'
+  if (canonical === 'all_reps') return 'bg-[color:var(--bt)] text-[color:var(--blue)]'
   return 'bg-[color:var(--s4)] text-[color:var(--t2)]'
 }
 
@@ -78,7 +71,6 @@ type LibraryCoursesSectionProps = {
   /** True while Hatch courses are loading on first visit (server always sends an empty list). */
   coursesLoading?: boolean
   modules: TrainingModule[]
-  tracks: LearningTrack[]
   onCoursesChange?: (courses: LibraryCourse[]) => void
   /** When set (e.g. from Library tabs), status pills are hidden and the list is scoped to this course status. */
   libraryCourseView?: LibraryCourseListView
@@ -121,7 +113,6 @@ export function LibraryCoursesSection({
   initialCourses: courses,
   coursesLoading = false,
   modules,
-  tracks,
   onCoursesChange,
   libraryCourseView = 'catalog',
 }: LibraryCoursesSectionProps) {
@@ -146,6 +137,7 @@ export function LibraryCoursesSection({
   const [enrollCourse, setEnrollCourse] = useState<LibraryCourse | null>(null)
   const [courseToDelete, setCourseToDelete] = useState<LibraryCourse | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [restoringCourseId, setRestoringCourseId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
@@ -154,6 +146,27 @@ export function LibraryCoursesSection({
     const { courses: data } = await fetchHatchCoursesForLibraryWithMeta({ force: true })
     onCoursesChange?.(data)
   }, [onCoursesChange])
+
+  const restoreCourse = useCallback(
+    async (course: LibraryCourse) => {
+      setRestoringCourseId(course.id)
+      const result = await restoreHatchCourseToDraft(course.id)
+      if (!result.ok) {
+        showToast(result.error || 'Could not restore this course.', 'error')
+        setRestoringCourseId(null)
+        return
+      }
+      onCoursesChange?.(
+        courses.map((item) =>
+          item.id === course.id ? { ...item, status: 'draft' as const } : item,
+        ),
+      )
+      setRestoringCourseId(null)
+      showToast('Course restored as a draft.', 'success')
+      await refresh()
+    },
+    [courses, onCoursesChange, refresh, showToast],
+  )
 
   const applyCourseRemoval = useCallback(
     (removedIds: string[]) => {
@@ -414,13 +427,6 @@ export function LibraryCoursesSection({
         </div>
       ) : null}
 
-      {libraryCourseView === 'catalog' && tracks.length > 0 ? (
-        <p className="-mt-1 text-[13px] text-[color:var(--t3)]">
-          <span className="font-semibold text-[color:var(--t2)]">Tracks</span> remain for legacy ordering; prefer courses for
-          new work.
-        </p>
-      ) : null}
-
       {courses.length > 0 && libraryCourseView !== 'catalog' && !coursesLoading ? (
         <LibraryCourseSearchInput value={searchQuery} onChange={setSearchQuery} className="max-w-sm" />
       ) : null}
@@ -549,6 +555,10 @@ export function LibraryCoursesSection({
                     hasDuplicateTitle={duplicateCourseIds.has(c.id)}
                     onRequestAssign={() => setEnrollCourse(c)}
                     onRequestDelete={() => setCourseToDelete(c)}
+                    onRequestRestore={
+                      c.status === 'archived' ? () => void restoreCourse(c) : undefined
+                    }
+                    restoring={restoringCourseId === c.id}
                     selected={selectedIds.has(c.id)}
                     onToggleSelect={() => toggleCourseSelect(c.id)}
                     selectionDisabled={!isLibraryCourseDeletable(c)}
@@ -558,7 +568,7 @@ export function LibraryCoursesSection({
               )
             }
 
-            const audLabel = libraryAudienceLabel(c.library_audience)
+            const audLabel = libraryAudienceReviewLabel(c.library_audience)
             const audTag = c.library_audience?.trim()
 
             return (

@@ -8,7 +8,9 @@ import {
   BookOpen,
   Clock,
   FileText,
+  Loader2,
   Play,
+  RotateCcw,
   Rocket,
   UserPlus,
   Users,
@@ -40,12 +42,14 @@ import {
 } from '@/lib/library/ensureNewHireProgram'
 import {
   generateHatchModuleContent,
+  restoreHatchCourseToDraft,
   waitForHatchGeneration,
 } from '@/lib/library/courseAdminApi'
 import { cn } from '@/lib/utils'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
 import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
+import { libraryAudienceReviewLabel } from '@/lib/library/libraryAudienceLabels'
 
 type HatchCourseDetailPayload = {
   id: string
@@ -56,19 +60,6 @@ type HatchCourseDetailPayload = {
   modules: CurriculumModule[]
   updated_at?: string
   stale_module_count?: number
-}
-
-function audienceLabel(tag: string | null | undefined): string | null {
-  if (!tag) return null
-  const map: Record<string, string> = {
-    new_hire: 'New hires',
-    experienced: 'Experienced reps',
-    existing: 'Existing reps',
-    manager: 'Managers',
-    all_reps: 'All reps',
-    mixed: 'Mixed audience',
-  }
-  return map[tag] ?? tag.replace(/_/g, ' ')
 }
 
 function statusPill(status: string) {
@@ -169,6 +160,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const [err, setErr] = useState<string | null>(null)
   const [enrollOpen, setEnrollOpen] = useState(false)
   const [goLiveOpen, setGoLiveOpen] = useState(false)
+  const [restoring, setRestoring] = useState(false)
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent === true
@@ -278,6 +270,19 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     await load({ silent: true })
   }, [data, courseId, publishCourse, showToast, load])
 
+  const handleRestore = useCallback(async () => {
+    setRestoring(true)
+    const result = await restoreHatchCourseToDraft(courseId)
+    setRestoring(false)
+    if (!result.ok) {
+      showToast(result.error || 'Could not restore this course.', 'error')
+      return
+    }
+    showToast('Course restored as a draft.', 'success')
+    await useHatchCourseStore.getState().fetchAllCourses()
+    await load({ silent: true })
+  }, [courseId, load, showToast])
+
   if (loading) {
     return (
       <CourseDetailShell>
@@ -309,7 +314,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     )
   }
 
-  const aud = audienceLabel(data.library_audience)
+  const aud = libraryAudienceReviewLabel(data.library_audience)
   const isNewHire = data.library_audience === 'new_hire'
   const pill = statusPill(data.status)
   const statusKey = data.status.toLowerCase()
@@ -386,6 +391,21 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                   >
                     <UserPlus className="size-4" aria-hidden="true" />
                     Assign
+                  </button>
+                ) : null}
+                {isArchived ? (
+                  <button
+                    type="button"
+                    className={BTN_PRIMARY}
+                    disabled={restoring}
+                    onClick={() => void handleRestore()}
+                  >
+                    {restoring ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                    )}
+                    {restoring ? 'Restoring…' : 'Restore to draft'}
                   </button>
                 ) : null}
               </div>

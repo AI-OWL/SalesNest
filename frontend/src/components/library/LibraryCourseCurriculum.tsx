@@ -388,7 +388,7 @@ export function LibraryCourseCurriculum({
         <button
           type="button"
           onClick={() => setDialog({ type: 'add' })}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] text-[13px] font-medium text-[color:var(--t2)] outline-none transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 text-[13px] font-semibold text-[color:var(--blue)] outline-none transition-colors hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
         >
           <Plus className="size-4" aria-hidden />
           Add module
@@ -604,9 +604,11 @@ function SortableModuleRow({
         <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <button
             type="button"
-            onClick={() => onOpen(module.id)}
-            className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
-            aria-label={`Edit ${module.title}`}
+            onClick={() => onRename(module)}
+            disabled={disabled}
+            className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] outline-none hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] disabled:pointer-events-none disabled:opacity-40"
+            aria-label={`Rename ${module.title}`}
+            title="Rename module"
           >
             <Pencil className="size-3.5" aria-hidden />
           </button>

@@ -468,6 +468,25 @@ async def update_course(
     return course
 
 
+@router.post("/{course_id}/restore", response_model=CourseResponse)
+async def restore_course(
+    course_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    service = HatchCourseService()
+    try:
+        return service.restore_course_to_draft(
+            _require_uuid(course_id, "course_id"), auth.org_id
+        )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
+    except ValueError as e:
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=404, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
+
+
 @router.delete("/{course_id}")
 async def delete_course(
     course_id: str,

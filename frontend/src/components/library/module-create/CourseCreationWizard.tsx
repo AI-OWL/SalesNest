@@ -64,6 +64,7 @@ import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { humanizeCourseGenerationError } from '@/lib/library/courseGenerationErrors'
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession'
 import { ProgressLoadingState } from '@/components/ui/progress-loading-state'
+import { normalizeLibraryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import {
   libraryJobActiveStepIndex,
   newHireActiveStepIndex,
@@ -1309,6 +1310,10 @@ export function CourseCreationWizard({
     setBuildLabel('Initializing…')
 
     const aud = state.audienceCustom || state.audienceType
+    const libraryAudience =
+      normalizeLibraryAudienceTag(state.audienceType) ||
+      normalizeLibraryAudienceTag(aud) ||
+      (state.audienceCustom.trim() ? 'mixed' : null)
     const tm = state.teamCustom || state.team
     const brief = [
       resolvedCourseName && `Course: ${resolvedCourseName}`,
@@ -1341,7 +1346,7 @@ export function CourseCreationWizard({
     fd.set('audience', JSON.stringify([aud]))
     fd.set('pasted_text', state.extraNotes || '')
     fd.set('format', state.generateFormat === 'all' ? 'mixed' : state.generateFormat)
-    fd.set('library_audience', aud)
+    if (libraryAudience) fd.set('library_audience', libraryAudience)
     fd.set('difficulty', state.difficulty)
     fd.set('expectations', state.expectations || state.courseGoal || '')
     fd.set('num_modules', String(state.numModules))

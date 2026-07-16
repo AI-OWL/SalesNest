@@ -32,6 +32,7 @@ import {
 } from '@/features/home/repHomePageChrome'
 import { pickResumeModule } from '@/features/home/repHomeResumeUtils'
 import { deriveCourseIncludes, countLessons } from '@/lib/library/courseDetailDerivations'
+import { libraryAudienceReviewLabel } from '@/lib/library/libraryAudienceLabels'
 import {
   fetchLibraryCourseDetailBundle,
   LIBRARY_COURSE_DETAIL_GC_MS,
@@ -197,19 +198,6 @@ async function fetchRepCourseDetail(courseId: string): Promise<CourseDetailQuery
 
 const REP_QUERY_MODE = 'rep' as const
 
-function audienceLabel(tag: string | null | undefined): string | null {
-  if (!tag) return null
-  const map: Record<string, string> = {
-    new_hire: 'New hires',
-    experienced: 'Experienced reps',
-    existing: 'Existing reps',
-    manager: 'Managers',
-    all_reps: 'All reps',
-    mixed: 'Mixed audience',
-  }
-  return map[tag] ?? tag.replace(/_/g, ' ')
-}
-
 /** Sales rep library course detail — program path, progress, Start/Resume. */
 export function LibraryCourseDetailRepClient({ courseId }: { courseId: string }) {
   const queryClient = useQueryClient()
@@ -289,7 +277,7 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
   const totalLessons = useMemo(() => countLessons(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
   const isNewHire = data?.library_audience === 'new_hire'
-  const aud = audienceLabel(data?.library_audience)
+  const aud = libraryAudienceReviewLabel(data?.library_audience)
 
   const allOpen = sortedMods.length > 0 && sortedMods.every((m) => openIds.has(m.id))
 

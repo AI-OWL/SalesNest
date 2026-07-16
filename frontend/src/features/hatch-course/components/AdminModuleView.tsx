@@ -9,7 +9,6 @@ import {
   Loader2,
   ListTree,
   RefreshCw,
-  Sparkles,
   Type,
   X,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import {
   editorOverlaySurfaceClass,
   editorPrimaryBtnClass,
   editorSecondaryBtnClass,
+  moduleEditorCompletionCardWidth,
   moduleEditorDetailPanelClass,
   moduleEditorLessonCardWidth,
 } from './adminEditorStyles';
@@ -471,7 +471,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
+    <div className="module-editor-surface flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
       {addBlockPending && (
         <div
           className="fixed inset-0 z-[250] flex items-center justify-center bg-[color:var(--bg)]/90"
@@ -581,7 +581,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                 : '',
             )}
           >
-            <Sparkles className="size-3.5" aria-hidden />
             <span className="hidden sm:inline">Ask Hatch</span>
           </button>
 
@@ -695,7 +694,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-6">
                         <ModuleEditorStepHeader
                           blockType={activeBlock.block_type}
-                          title={stepDisplayTitle(activeBlock.content, activeBlock.block_type)}
                           stepIndex={activeIndex + 1}
                           totalSteps={sortedBlocks.length}
                         />
@@ -724,7 +722,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       >
                         <div
                           className={cn(
-                            moduleEditorLessonCardWidth,
+                            activeBlock.block_type === 'complete'
+                              ? moduleEditorCompletionCardWidth
+                              : moduleEditorLessonCardWidth,
                             'p-1 sm:p-2',
                           )}
                         >

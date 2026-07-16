@@ -64,6 +64,8 @@ export const moduleEditorStepTypeLabel =
 
 /** Shared edit + preview lesson card width. */
 export const moduleEditorLessonCardWidth = 'mx-auto w-full max-w-[480px]'
+export const moduleEditorCompletionCardWidth = 'mx-auto w-full max-w-[640px]'
+export const moduleEditorPreviewCardWidth = 'mx-auto w-full max-w-[640px]'
 
 /** Centered paper page on the canvas. */
 export const moduleEditorDetailPanelClass = cn(

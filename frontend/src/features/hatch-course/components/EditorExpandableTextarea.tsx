@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from 'react'
 import { Maximize2 } from 'lucide-react'
 import {
   Dialog,
@@ -34,8 +34,51 @@ export function EditorExpandableTextarea({
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const modalRef = useRef<HTMLTextAreaElement>(null)
+  const inlineRef = useRef<HTMLTextAreaElement>(null)
+  const [hasLongContent, setHasLongContent] = useState(false)
 
   const strValue = typeof value === 'string' ? value : String(value ?? '')
+
+  useLayoutEffect(() => {
+    const textarea = inlineRef.current
+    if (!textarea || !strValue.trim()) {
+      setHasLongContent(false)
+      return
+    }
+
+    const measure = () => {
+      const width = textarea.getBoundingClientRect().width
+      if (width <= 0) return
+
+      const mirror = textarea.cloneNode(false) as HTMLTextAreaElement
+      mirror.value = strValue
+      mirror.style.position = 'fixed'
+      mirror.style.left = '-9999px'
+      mirror.style.top = '0'
+      mirror.style.width = `${width}px`
+      mirror.style.height = '0'
+      mirror.style.minHeight = '0'
+      mirror.style.maxHeight = 'none'
+      mirror.style.visibility = 'hidden'
+      mirror.style.pointerEvents = 'none'
+      mirror.style.overflow = 'hidden'
+      document.body.appendChild(mirror)
+
+      const styles = window.getComputedStyle(mirror)
+      const lineHeight = Number.parseFloat(styles.lineHeight) || 24
+      const padding =
+        (Number.parseFloat(styles.paddingTop) || 0) +
+        (Number.parseFloat(styles.paddingBottom) || 0)
+      const contentHeight = Math.max(0, mirror.scrollHeight - padding)
+      setHasLongContent(contentHeight > lineHeight * 5 + 1)
+      mirror.remove()
+    }
+
+    measure()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    observer?.observe(textarea)
+    return () => observer?.disconnect()
+  }, [strValue])
 
   useEffect(() => {
     if (!open) return
@@ -55,12 +98,13 @@ export function EditorExpandableTextarea({
     setOpen(false)
   }
 
-  const showExpand = !disabled
+  const showExpand = !disabled && hasLongContent
 
   return (
     <>
       <div className="relative">
         <textarea
+          ref={inlineRef}
           {...rest}
           disabled={disabled}
           value={value}

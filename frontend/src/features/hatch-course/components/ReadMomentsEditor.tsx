@@ -79,7 +79,7 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
   }
 
   return (
-    <div data-editor-card-group className="space-y-6">
+    <div className="space-y-6">
       <ul className="space-y-4">
         {moments.map((moment, index) => (
           <li

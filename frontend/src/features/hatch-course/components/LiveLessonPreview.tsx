@@ -5,7 +5,9 @@ import { adaptBlock } from '@/features/hatch-course-rooms/adapter'
 import { BlockPreview } from './BlockPreview'
 import type { ContentBlock } from '@/store/hatchCourseStore'
 import { cn } from '@/lib/utils'
-import { moduleEditorLessonCardWidth } from './adminEditorStyles'
+import {
+  moduleEditorPreviewCardWidth,
+} from './adminEditorStyles'
 
 type LiveLessonPreviewProps = {
   block: ContentBlock
@@ -41,7 +43,7 @@ export function LiveLessonPreview({
       )}
       aria-label="Learner preview"
     >
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-6">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-6">
         <div>
           <p className="text-[13px] font-medium text-[color:var(--t1)]">Preview</p>
           <p className="text-[11px] text-[color:var(--t3)]">Updates as you type</p>
@@ -50,14 +52,14 @@ export function LiveLessonPreview({
       <div
         className={cn(
           'sn-v3-scrollbar h-0 min-h-0 flex-1 overflow-y-auto overflow-x-hidden',
-          'overscroll-y-auto px-5 py-5 sm:px-7 sm:py-6',
+          'overscroll-y-auto px-3 py-5 sm:px-4 sm:py-6',
           'touch-pan-y',
         )}
       >
         <div
           className={cn(
-            moduleEditorLessonCardWidth,
-            'overflow-hidden rounded-2xl bg-[color:var(--s2)] p-6 sm:p-8',
+            moduleEditorPreviewCardWidth,
+            'overflow-hidden rounded-2xl bg-[color:var(--s2)] p-5 sm:p-6',
             'border border-[color:var(--line)] shadow-[var(--shadow-card)] transition-[max-width] duration-200',
             '[&_button]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
           )}

@@ -327,14 +327,21 @@ export function LibraryCourseCurriculum({
         {editable && displayModules.some((module) => module.content_blocks.length === 0) ? (
           <Button
             type="button"
-            variant="outline"
-            size="sm"
             disabled={busy !== null}
             onClick={() => void generateEmptyModules()}
-            className="border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+            className="h-10 gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 text-[13px] font-semibold text-[color:var(--blue)] shadow-sm transition-colors hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
           >
-            {busy === 'generate' ? <Loader2 className="size-3.5 animate-spin" /> : <Wand2 className="size-3.5" />}
-            Generate missing lessons
+            {busy === 'generate' ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <Wand2 className="size-4" aria-hidden />
+            )}
+            {busy === 'generate' ? 'Generating lessons…' : 'Generate missing lessons'}
+            {busy !== 'generate' ? (
+              <span className="ml-0.5 rounded-md bg-[color:var(--s1)]/80 px-1.5 py-0.5 text-[11px] leading-none text-[color:var(--t2)]">
+                {displayModules.filter((module) => module.content_blocks.length === 0).length}
+              </span>
+            ) : null}
           </Button>
         ) : null}
       </div>
@@ -389,43 +396,54 @@ export function LibraryCourseCurriculum({
       ) : null}
 
       <Dialog open={dialog?.type === 'add' || dialog?.type === 'rename'} onOpenChange={(open) => !open && setDialog(null)}>
-        <DialogContent className="bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)]">
-          <DialogHeader>
-            <DialogTitle>{dialog?.type === 'rename' ? 'Rename module' : 'Add module'}</DialogTitle>
-            <DialogDescription className="text-[color:var(--t2)]">
+        <DialogContent
+          overlayClassName="bg-black/65 backdrop-blur-lg"
+          className="gap-5 rounded-2xl bg-[color:var(--s1)] p-6 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[460px]"
+        >
+          <DialogHeader className="gap-2 pr-8">
+            <DialogTitle className="text-[20px] font-semibold tracking-[-0.02em]">
+              {dialog?.type === 'rename' ? 'Rename module' : 'Add a new module'}
+            </DialogTitle>
+            <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
               {dialog?.type === 'rename' ? 'Update the title shown in the course structure.' : 'Create a new draft module at the end of this course.'}
             </DialogDescription>
           </DialogHeader>
-          <label className="space-y-2 text-[12px] font-medium text-[color:var(--t2)]">
+          <label className="space-y-2 text-[12px] font-semibold text-[color:var(--t2)]">
             Module title
             <input
               autoFocus
+              placeholder="e.g. Presenting Solutions"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') void (dialog?.type === 'rename' ? submitRename() : submitAdd())
               }}
-              className="mt-2 h-10 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[14px] text-[color:var(--t1)] outline-none focus:ring-2 focus:ring-[color:var(--blue)]"
+              className="mt-2 h-12 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[14px] font-normal text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] transition-colors focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bt)]"
             />
           </label>
           {dialog?.type === 'add' ? (
-            <label className="flex items-center gap-2 text-[12px] text-[color:var(--t2)]">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-[color:var(--s2)] px-4 py-3.5 text-[13px] text-[color:var(--t2)]">
               <input
                 type="checkbox"
                 checked={generateAfterCreate}
                 onChange={(event) => setGenerateAfterCreate(event.target.checked)}
-                className="accent-[color:var(--blue)]"
+                className="mt-0.5 size-4 shrink-0 accent-[color:var(--blue)]"
               />
-              Generate lessons after creation
+              <span>
+                <span className="block font-medium text-[color:var(--t1)]">Generate lessons</span>
+                <span className="mt-0.5 block text-[12px] leading-relaxed">
+                  Build the first lesson draft immediately after creating the module.
+                </span>
+              </span>
             </label>
           ) : null}
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setDialog(null)}>Cancel</Button>
+          <DialogFooter className="!mx-0 !mb-0 !border-0 !bg-transparent !p-0 pt-1">
+            <Button type="button" variant="ghost" className="h-10 rounded-lg px-4 text-[color:var(--t2)]" onClick={() => setDialog(null)}>Cancel</Button>
             <Button
               type="button"
               disabled={!title.trim() || busy !== null}
               onClick={() => void (dialog?.type === 'rename' ? submitRename() : submitAdd())}
-              className="bg-[color:var(--blue)] text-[color:var(--color-primary-text)]"
+              className="h-10 rounded-lg bg-[color:var(--blue)] px-5 font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
             >
               {busy ? <Loader2 className="size-4 animate-spin" /> : null}
               {dialog?.type === 'rename' ? 'Save name' : 'Add module'}

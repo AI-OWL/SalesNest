@@ -13,10 +13,7 @@ type EditorSaveRowProps = {
 
 export function EditorSaveRow({ saving, saved, onSave, label = 'Save lesson' }: EditorSaveRowProps) {
   return (
-    <div
-      data-editor-save-row
-      className="mt-8 flex flex-wrap items-center justify-between gap-3 py-3"
-    >
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-h-[28px]">
         {saved ? (
           <span

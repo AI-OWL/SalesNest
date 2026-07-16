@@ -27,24 +27,19 @@
   border-color: rgba(79, 142, 247, 0.2);
 }
 
-/* Calm document structure inside the module lesson editor. */
-.module-editor-content-sections > div > :not([data-editor-save-row]):not([data-editor-card-group]):not([data-editor-heading]) {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--s2);
-  padding: var(--s-4);
-}
-
 .module-editor-overlay-backdrop {
   background: color-mix(in srgb, var(--bg) 84%, transparent);
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
 }
 
-@media (min-width: 640px) {
-  .module-editor-content-sections > div > :not([data-editor-save-row]):not([data-editor-card-group]):not([data-editor-heading]) {
-    padding: var(--s-5);
-  }
+/* Keep secondary editor copy readable on both light and dark surfaces. */
+.module-editor-surface {
+  --t3: color-mix(in oklab, var(--t2) 82%, var(--t1) 18%);
+}
+
+.module-editor-surface .text-muted-foreground {
+  color: color-mix(in oklab, var(--t2) 82%, var(--t1) 18%);
 }
 
 /* ── Primary sidebar (PROMPT 1) ─────────────────────────────────────────── */

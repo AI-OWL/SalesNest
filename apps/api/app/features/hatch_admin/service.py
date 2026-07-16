@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db_session
+from app.features.hatch_learning.data import HatchLearningData
 from app.models.company_dna import CompanyDna
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_courses import HatchCourse
@@ -811,15 +812,19 @@ class HatchAdminService:
                         "course_title": course.title,
                     }
                 # Graduated (or other non-active): reopen in place — same as bulk admin enroll.
-                now = datetime.now(timezone.utc)
-                existing.status = "enrolled"
-                existing.course_version = str(course.version)
-                existing.updated_at = now
-                existing.graduated_at = None
-                db.flush()
+                HatchLearningData(db).reactivate_enrollment(
+                    existing, course_version=str(course.version)
+                )
                 return {
                     "success": True,
-                    "message": f"Re-opened enrollment in '{course.title}'",
+                    "message": (
+                        f"Re-opened enrollment in '{course.title}'"
+                        + (
+                            " (already complete — ready to graduate)"
+                            if existing.status == "completed"
+                            else ""
+                        )
+                    ),
                     "enrollment_id": str(existing.id),
                     "course_id": str(course.id),
                     "course_title": course.title,
@@ -961,17 +966,20 @@ class HatchAdminService:
                 graduated = [r for r in rows if r.status == "graduated"]
                 if graduated:
                     row = graduated[0]
-                    row.status = "enrolled"
-                    row.course_version = cv
-                    row.updated_at = now
-                    row.graduated_at = None
-                    db.flush()
+                    HatchLearningData(db).reactivate_enrollment(row, course_version=cv)
                     results.append(
                         {
                             "profile_id": str(profile.id),
                             "outcome": "reactivated",
                             "enrollment_id": str(row.id),
-                            "detail": "Re-opened a previous enrollment on this course",
+                            "detail": (
+                                "Re-opened a previous enrollment on this course"
+                                + (
+                                    " (already complete — ready to graduate)"
+                                    if row.status == "completed"
+                                    else ""
+                                )
+                            ),
                         }
                     )
                     try:

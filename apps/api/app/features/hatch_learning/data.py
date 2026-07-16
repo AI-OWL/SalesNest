@@ -169,6 +169,61 @@ class HatchLearningData:
             .first()
         )
 
+    def reactivate_enrollment(
+        self,
+        enrollment: HatchEnrollment,
+        *,
+        course_version: Optional[str] = None,
+    ) -> HatchEnrollment:
+        """Reopen a graduated/non-active enrollment without inserting a second row.
+
+        Clears ``graduated_at``. If the learner already finished required modules (or
+        ``completed_at`` is set), restores ``status=completed`` so ``graduate()`` can
+        succeed without forcing another ``complete_module``. Otherwise sets
+        ``status=enrolled`` and clears ``completed_at`` for a fresh attempt.
+        """
+        now = datetime.now(timezone.utc)
+        enrollment.graduated_at = None
+        enrollment.updated_at = now
+        if course_version is not None:
+            enrollment.course_version = course_version
+
+        modules = self.get_course_modules(enrollment.course_id)
+        required_ids = {str(m.id) for m in modules if m.is_required}
+        if required_ids:
+            completed_ids = {
+                str(p.module_id)
+                for p in self.get_all_module_progress(enrollment.id)
+                if (p.status or "").lower() == "completed"
+            }
+            modules_done = required_ids.issubset(completed_ids)
+        else:
+            modules_done = False
+
+        if enrollment.completed_at is not None or modules_done:
+            enrollment.status = "completed"
+            if enrollment.completed_at is None:
+                enrollment.completed_at = now
+        else:
+            enrollment.status = "enrolled"
+            enrollment.completed_at = None
+
+        self.db.flush()
+        return enrollment
+
+    def required_modules_completed(self, enrollment: HatchEnrollment) -> bool:
+        """True when every required module for the enrollment's course is completed."""
+        modules = self.get_course_modules(enrollment.course_id)
+        required_ids = {str(m.id) for m in modules if m.is_required}
+        if not required_ids:
+            return False
+        completed_ids = {
+            str(p.module_id)
+            for p in self.get_all_module_progress(enrollment.id)
+            if (p.status or "").lower() == "completed"
+        }
+        return required_ids.issubset(completed_ids)
+
     def ensure_enrollment_for_course(
         self,
         user_id: str,
@@ -194,21 +249,16 @@ class HatchLearningData:
         if not profile or profile.organization_id != organization_id:
             return None
 
-        now = datetime.now(timezone.utc)
         cv = str(course.version or "1")
 
         if existing:
-            # Match admin reactivate: reopen status + clear graduated_at; leave completed_at.
-            existing.status = "enrolled"
-            existing.course_version = cv
-            existing.updated_at = now
-            existing.graduated_at = None
-            self.db.flush()
+            self.reactivate_enrollment(existing, course_version=cv)
             logger.info(
-                "Reactivated enrollment %s for user %s on course %s (was non-active)",
+                "Reactivated enrollment %s for user %s on course %s (status=%s)",
                 existing.id,
                 user_id,
                 course_id,
+                existing.status,
             )
             return existing
 

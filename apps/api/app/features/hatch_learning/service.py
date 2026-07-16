@@ -148,6 +148,9 @@ class HatchLearningService:
 
             module_summaries = []
             completed_count = 0
+            enrollment_done = enrollment.status == "completed" or (
+                enrollment.status == "graduated" and enrollment.completed_at is not None
+            )
             for m in modules:
                 p = progress_map.get(str(m.id))
                 mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(
@@ -155,7 +158,11 @@ class HatchLearningService:
                 )
                 blocks_total = len(m.content_blocks) if m.content_blocks else 0
                 blocks_completed = len(p.content_blocks_completed) if p else 0
-                progress_status = p.status if p else "not_started"
+                progress_status = (
+                    "completed" if enrollment_done else (p.status if p else "not_started")
+                )
+                if progress_status == "completed" and blocks_total > 0:
+                    blocks_completed = blocks_total
                 if progress_status == "completed":
                     completed_count += 1
 
@@ -1186,6 +1193,9 @@ class HatchLearningService:
                 progress_status = (
                     "completed" if enrollment_done else (p.status if p else "not_started")
                 )
+                # Finished course/module: keep block counts consistent with status (UI 100%).
+                if progress_status == "completed" and blocks_total > 0:
+                    blocks_completed = blocks_total
                 if progress_status == "completed":
                     completed_count += 1
                 if p:
@@ -1280,6 +1290,8 @@ class HatchLearningService:
                     completed_count += 1
                 blocks_total = len(m.content_blocks) if m.content_blocks else 0
                 blocks_completed = len(p.content_blocks_completed) if p else 0
+                if progress_status == "completed" and blocks_total > 0:
+                    blocks_completed = blocks_total
                 slim_modules.append(
                     CourseMapModuleSummary(
                         id=m.id,
@@ -1315,12 +1327,24 @@ class HatchLearningService:
     def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:
         """Rule-based coaching prompt for the Hatch Overview (no LLM).
 
-        Uses the most relevant active enrollment when several exist (dashboard soft
-        surface). Action links include ``course_id`` so navigation stays scoped.
+        Uses the same published-course enrollment as the Hatch leaderboard so nudge
+        copy/links and cohort rankings never target different courses. Action links
+        include ``course_id`` so navigation stays scoped.
         """
-        from app.features.hatch_leaderboard.service import build_hatch_leaderboard
+        from app.features.hatch_leaderboard.service import (
+            build_hatch_leaderboard,
+            resolve_viewer_dashboard_enrollment,
+        )
 
-        overview = self.get_progress(user_id, allow_ambiguous_primary=True)
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            dash_enr = resolve_viewer_dashboard_enrollment(db, data, user_id)
+
+        if dash_enr:
+            overview = self.get_progress(user_id, enrollment_id=dash_enr.id)
+        else:
+            # No published enrollment — still nudge on primary active (no leaderboard).
+            overview = self.get_progress(user_id, allow_ambiguous_primary=True)
         if not overview:
             return None
 
@@ -1420,11 +1444,19 @@ class HatchLearningService:
             if not enrollment:
                 return None
 
+            # Reactivated graduated rows may already have finished modules / completed_at
+            # while status is still enrolled — sync before enforcing graduation gate.
             if enrollment.status != "completed":
-                return GraduateResponse(
-                    success=False,
-                    message="Course not yet completed. Complete all required modules first.",
-                )
+                if data.required_modules_completed(enrollment) or enrollment.completed_at:
+                    enrollment.status = "completed"
+                    if enrollment.completed_at is None:
+                        enrollment.completed_at = datetime.utcnow()
+                    db.flush()
+                else:
+                    return GraduateResponse(
+                        success=False,
+                        message="Course not yet completed. Complete all required modules first.",
+                    )
 
             now = datetime.utcnow()
             enrollment.status = "graduated"

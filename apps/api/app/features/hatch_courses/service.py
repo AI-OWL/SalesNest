@@ -19,7 +19,6 @@ from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
-from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_module_snapshots import HatchModuleSnapshot
@@ -431,7 +430,10 @@ class HatchCourseService:
                     progress["generate_curriculum"] = True
                     config.setup_checklist_progress = progress
 
-            # Auto-enroll users who need Hatch training
+            # Auto-enroll users who need Hatch training (insert or reactivate graduated).
+            from app.features.hatch_learning.data import HatchLearningData
+
+            learning = HatchLearningData(db)
             users_needing_hatch = (
                 db.query(Profile)
                 .filter(
@@ -443,40 +445,34 @@ class HatchCourseService:
 
             enrolled_count = 0
             for user in users_needing_hatch:
-                existing = (
-                    db.query(HatchEnrollment)
-                    .filter(
-                        HatchEnrollment.user_id == user.id,
-                        HatchEnrollment.course_id == course.id,
-                    )
-                    .first()
+                existing = learning.get_any_enrollment_for_course(str(user.id), course.id)
+                already_active = bool(
+                    existing and existing.status in ("enrolled", "in_progress", "completed")
                 )
-                if not existing:
-                    enrollment = HatchEnrollment(
-                        user_id=user.id,
-                        organization_id=course.organization_id,
-                        course_id=course.id,
-                        course_version=str(course.version),
-                        status="enrolled",
-                    )
-                    db.add(enrollment)
-                    enrolled_count += 1
-                    try:
-                        from hatch.notifications.rep_inbox import notify_rep_course_enrolled
+                enrollment = learning.ensure_enrollment_for_course(
+                    str(user.id),
+                    course.id,
+                    course.organization_id,
+                )
+                if not enrollment or already_active:
+                    continue
+                enrolled_count += 1
+                try:
+                    from hatch.notifications.rep_inbox import notify_rep_course_enrolled
 
-                        notify_rep_course_enrolled(
-                            db,
-                            rep_profile=user,
-                            course_id=str(course.id),
-                            course_name=course.title or "Course",
-                            action_url="/library",
-                        )
-                    except Exception:
-                        logger.exception(
-                            "Failed publish auto-enroll notification user=%s course=%s",
-                            user.id,
-                            course.id,
-                        )
+                    notify_rep_course_enrolled(
+                        db,
+                        rep_profile=user,
+                        course_id=str(course.id),
+                        course_name=course.title or "Course",
+                        action_url="/library",
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed publish auto-enroll notification user=%s course=%s",
+                        user.id,
+                        course.id,
+                    )
 
             for module in course.modules:
                 if getattr(module, "archetype", None) == "arena":

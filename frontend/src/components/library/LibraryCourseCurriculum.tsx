@@ -21,8 +21,10 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Circle,
   Copy,
   GripVertical,
   Loader2,
@@ -32,6 +34,7 @@ import {
   Trash2,
   Wand2,
 } from 'lucide-react'
+import { motion } from 'framer-motion'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,14 +53,20 @@ import { Button } from '@/components/ui/button'
 import {
   addHatchModule,
   generateHatchModuleContent,
+  pollHatchGenerationStatus,
   waitForHatchGeneration,
-  waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import { cn } from '@/lib/utils'
-import { useHatchCourseStore } from '@/store/hatchCourseStore'
+import {
+  pollUntilComplete,
+  useHatchCourseStore,
+  type CreationStep,
+} from '@/store/hatchCourseStore'
+import { HairlineField, hairlineTextarea } from '@/features/hatch-course/components/HairlineField'
+import { EditorField } from '@/features/hatch-course/components/EditorField'
 
 export type CurriculumModule = {
   id: string
@@ -87,6 +96,57 @@ type ModuleDialog =
   | { type: 'rename'; module: CurriculumModule }
   | { type: 'delete'; module: CurriculumModule }
   | null
+
+type AddModuleGenerateState = {
+  moduleId: string
+  moduleTitle: string
+  steps: CreationStep[]
+  currentStepIndex: number
+  /** Single coherent 0–100 for the progress UI (not course-wide API %). */
+  progressPercent: number
+  statusMessage: string
+  error: string | null
+  baselineReady: number
+  /** Wall-clock start of the long generate step — drives smooth progress. */
+  generateStartedAt: number | null
+}
+
+const ADD_MODULE_GEN_STEPS: CreationStep[] = [
+  { label: 'Save module on this course', status: 'pending' },
+  { label: 'Generate lessons from your description', status: 'pending' },
+  { label: 'Finish up', status: 'pending' },
+]
+
+/** Expected wall time for one-module generation — used only for smooth UI progress. */
+const MODULE_GEN_EXPECTED_MS = 70_000
+
+function withStepStatus(steps: CreationStep[], index: number, status: CreationStep['status']): CreationStep[] {
+  return steps.map((step, i) => (i === index ? { ...step, status } : step))
+}
+
+function advanceSteps(steps: CreationStep[], completedThrough: number): CreationStep[] {
+  return steps.map((step, i) => {
+    if (i < completedThrough) return { ...step, status: 'completed' as const }
+    if (i === completedThrough) return { ...step, status: 'in_progress' as const }
+    return { ...step, status: 'pending' as const }
+  })
+}
+
+/** Map phase → stable percent band so the bar never jumps backward or fights the API. */
+function phaseProgressPercent(
+  phase: 0 | 1 | 2,
+  generateStartedAt: number | null,
+  now = Date.now(),
+): number {
+  if (phase === 0) return 8
+  if (phase === 2) return 100
+  if (!generateStartedAt) return 18
+  const elapsed = Math.max(0, now - generateStartedAt)
+  const t = Math.min(1, elapsed / MODULE_GEN_EXPECTED_MS)
+  // Ease-out: climbs quickly early, then slows toward ~92% until real completion.
+  const eased = 1 - (1 - t) * (1 - t)
+  return Math.round(18 + eased * 74)
+}
 
 function moduleStatus(
   module: CurriculumModule,
@@ -149,10 +209,11 @@ export function LibraryCourseCurriculum({
   )
   const [dialog, setDialog] = useState<ModuleDialog>(null)
   const [title, setTitle] = useState('')
-  const [generateAfterCreate, setGenerateAfterCreate] = useState(false)
+  const [description, setDescription] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [expandedModuleId, setExpandedModuleId] = useState<string | null>(null)
+  const [generateState, setGenerateState] = useState<AddModuleGenerateState | null>(null)
 
   useEffect(() => {
     setDisplayModules([...modules].sort((a, b) => a.order_index - b.order_index))
@@ -164,10 +225,16 @@ export function LibraryCourseCurriculum({
   useEffect(() => {
     if (!dialog) {
       setTitle('')
-      setGenerateAfterCreate(false)
+      setDescription('')
       return
     }
-    setTitle(dialog.type === 'rename' ? dialog.module.title : '')
+    if (dialog.type === 'rename') {
+      setTitle(dialog.module.title)
+      setDescription('')
+      return
+    }
+    setTitle('')
+    setDescription('')
   }, [dialog])
 
   const sensors = useSensors(
@@ -186,6 +253,203 @@ export function LibraryCourseCurriculum({
     (moduleId: string) => router.push(libraryModuleEditorHref(moduleId, courseId)),
     [courseId, router],
   )
+
+  const ensureDraftStatus = useCallback(
+    async (moduleId: string) => {
+      await updateModule(courseId, moduleId, { status: 'draft' })
+    },
+    [courseId, updateModule],
+  )
+
+  // Smooth progress while the long generate step is in flight (API has no per-module %).
+  const generateTickAt = generateState?.generateStartedAt ?? null
+  const generateStep = generateState?.currentStepIndex ?? -1
+  const generateHasError = Boolean(generateState?.error)
+  useEffect(() => {
+    if (generateTickAt == null || generateHasError || generateStep !== 1) return
+    const id = window.setInterval(() => {
+      setGenerateState((prev) => {
+        if (!prev || prev.error || prev.generateStartedAt == null || prev.currentStepIndex !== 1) {
+          return prev
+        }
+        const next = phaseProgressPercent(1, prev.generateStartedAt)
+        if (next <= prev.progressPercent) return prev
+        return { ...prev, progressPercent: next }
+      })
+    }, 400)
+    return () => window.clearInterval(id)
+  }, [generateTickAt, generateStep, generateHasError])
+
+  const runGenerationForModule = useCallback(
+    async (moduleId: string, moduleTitle: string, baselineReady: number) => {
+      const startedAt = Date.now()
+      setGenerateState({
+        moduleId,
+        moduleTitle,
+        steps: advanceSteps(ADD_MODULE_GEN_STEPS, 1),
+        currentStepIndex: 1,
+        progressPercent: phaseProgressPercent(1, startedAt, startedAt),
+        statusMessage: 'Writing lessons from your description…',
+        error: null,
+        baselineReady,
+        generateStartedAt: startedAt,
+      })
+
+      const started = await generateHatchModuleContent(courseId, moduleId)
+      if (started.error) {
+        setGenerateState((prev) =>
+          prev
+            ? {
+                ...prev,
+                steps: withStepStatus(prev.steps, 1, 'pending'),
+                statusMessage: 'Generation could not start.',
+                error: started.error ?? 'Could not start generation.',
+                generateStartedAt: null,
+              }
+            : null,
+        )
+        return
+      }
+
+      const completed = await pollUntilComplete(
+        courseId,
+        () => {
+          // Progress is driven by elapsed time — ignore course-wide API percent.
+        },
+        undefined,
+        (status) =>
+          status.status === 'complete' || status.modules_ready > baselineReady,
+      )
+
+      await ensureDraftStatus(moduleId)
+
+      if (!completed) {
+        setGenerateState((prev) =>
+          prev
+            ? {
+                ...prev,
+                steps: withStepStatus(prev.steps, 1, 'pending'),
+                statusMessage: 'Still waiting on generation.',
+                error:
+                  'Generation is taking longer than expected. Your draft module is still here. Retry when you are ready.',
+                generateStartedAt: null,
+              }
+            : null,
+        )
+        onChanged()
+        return
+      }
+
+      setGenerateState((prev) =>
+        prev
+          ? {
+              ...prev,
+              steps: ADD_MODULE_GEN_STEPS.map((step) => ({ ...step, status: 'completed' as const })),
+              currentStepIndex: 2,
+              progressPercent: 100,
+              statusMessage: 'Lessons ready.',
+              error: null,
+              generateStartedAt: null,
+            }
+          : null,
+      )
+      setExpandedModuleId(moduleId)
+      onChanged()
+      await new Promise((r) => setTimeout(r, 450))
+      setGenerateState(null)
+    },
+    [courseId, ensureDraftStatus, onChanged],
+  )
+
+  const createModuleShell = useCallback(
+    async (nextTitle: string, nextDescription: string) => {
+      const { module, error } = await addHatchModule(courseId, {
+        title: nextTitle,
+        description: nextDescription,
+      })
+      if (!module || error) {
+        return { module: null as null, error: error ?? 'Could not add the module.' }
+      }
+      return { module, error: null as null }
+    },
+    [courseId],
+  )
+
+  const submitAddWithGenerate = async () => {
+    const nextTitle = title.trim()
+    const nextDescription = description.trim()
+    if (!nextTitle || !nextDescription) return
+
+    setBusy('add')
+    setMessage(null)
+    setDialog(null)
+
+    const baseline = await pollHatchGenerationStatus(courseId)
+    const baselineReady = baseline.error ? 0 : baseline.modulesReady
+
+    setGenerateState({
+      moduleId: '',
+      moduleTitle: nextTitle,
+      steps: advanceSteps(ADD_MODULE_GEN_STEPS, 0),
+      currentStepIndex: 0,
+      progressPercent: phaseProgressPercent(0, null),
+      statusMessage: 'Saving this module to the course…',
+      error: null,
+      baselineReady,
+      generateStartedAt: null,
+    })
+
+    const { module, error } = await createModuleShell(nextTitle, nextDescription)
+    if (!module || error) {
+      setGenerateState(null)
+      setMessage(error ?? 'Could not add the module.')
+      setBusy(null)
+      return
+    }
+
+    setGenerateState((prev) =>
+      prev
+        ? {
+            ...prev,
+            moduleId: module.id,
+            steps: advanceSteps(ADD_MODULE_GEN_STEPS, 1),
+            currentStepIndex: 1,
+            progressPercent: 18,
+            statusMessage: 'Writing lessons from your description…',
+          }
+        : null,
+    )
+    onChanged()
+    setBusy(null)
+    await runGenerationForModule(module.id, nextTitle, baselineReady)
+  }
+
+  const submitAddManual = async () => {
+    const nextTitle = title.trim()
+    const nextDescription = description.trim()
+    if (!nextTitle || !nextDescription) return
+
+    setBusy('add-manual')
+    setMessage(null)
+    const { module, error } = await createModuleShell(nextTitle, nextDescription)
+    if (!module || error) {
+      setMessage(error ?? 'Could not add the module.')
+      setBusy(null)
+      return
+    }
+    setDialog(null)
+    setBusy(null)
+    onChanged()
+  }
+
+  const retryGeneration = async () => {
+    if (!generateState?.moduleId) return
+    await runGenerationForModule(
+      generateState.moduleId,
+      generateState.moduleTitle,
+      generateState.baselineReady,
+    )
+  }
 
   const handleDragEnd = useCallback(
     async ({ active, over }: DragEndEvent) => {
@@ -214,26 +478,6 @@ export function LibraryCourseCurriculum({
     },
     [courseId, displayModules, editable, onChanged, reorderModules],
   )
-
-  const submitAdd = async () => {
-    const nextTitle = title.trim()
-    if (!nextTitle) return
-    setBusy('add')
-    const { module, error } = await addHatchModule(courseId, { title: nextTitle })
-    if (!module || error) {
-      setMessage(error ?? 'Could not add the module.')
-      setBusy(null)
-      return
-    }
-    setDialog(null)
-    onChanged()
-    if (generateAfterCreate) {
-      const started = await generateHatchModuleContent(courseId, module.id)
-      if (!started.error) await waitForModuleLessons(courseId, module.id)
-      onChanged()
-    }
-    setBusy(null)
-  }
 
   const submitRename = async () => {
     if (dialog?.type !== 'rename') return
@@ -395,81 +639,338 @@ export function LibraryCourseCurriculum({
         </button>
       ) : null}
 
-      <Dialog open={dialog?.type === 'add' || dialog?.type === 'rename'} onOpenChange={(open) => !open && setDialog(null)}>
+      <Dialog
+        open={dialog?.type === 'add' || dialog?.type === 'rename'}
+        onOpenChange={(open) => !open && !busy && setDialog(null)}
+      >
         <DialogContent
-          overlayClassName="bg-black/65 backdrop-blur-lg"
-          className="gap-5 rounded-2xl bg-[color:var(--s1)] p-6 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[460px]"
+          overlayClassName="bg-black/55 backdrop-blur-md"
+          className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[480px]"
         >
-          <DialogHeader className="gap-2 pr-8">
-            <DialogTitle className="text-[20px] font-semibold tracking-[-0.02em]">
-              {dialog?.type === 'rename' ? 'Rename module' : 'Add a new module'}
-            </DialogTitle>
-            <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              {dialog?.type === 'rename' ? 'Update the title shown in the course structure.' : 'Create a new draft module at the end of this course.'}
-            </DialogDescription>
-          </DialogHeader>
-          <label className="space-y-2 text-[12px] font-semibold text-[color:var(--t2)]">
-            Module title
-            <input
-              autoFocus
-              placeholder="e.g. Presenting Solutions"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') void (dialog?.type === 'rename' ? submitRename() : submitAdd())
-              }}
-              className="mt-2 h-12 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[14px] font-normal text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] transition-colors focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bt)]"
-            />
-          </label>
           {dialog?.type === 'add' ? (
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-[color:var(--s2)] px-4 py-3.5 text-[13px] text-[color:var(--t2)]">
-              <input
-                type="checkbox"
-                checked={generateAfterCreate}
-                onChange={(event) => setGenerateAfterCreate(event.target.checked)}
-                className="mt-0.5 size-4 shrink-0 accent-[color:var(--blue)]"
+            <div className="relative border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
+              <DialogHeader className="gap-1.5 space-y-0 pr-8 text-left">
+                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                  Add a module
+                </DialogTitle>
+                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  Name it, describe what reps should learn, and we&apos;ll draft the lessons on this course.
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+          ) : (
+            <DialogHeader className="gap-2 px-6 pb-0 pt-6 pr-12">
+              <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                Rename module
+              </DialogTitle>
+              <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                Update the title shown in the course structure.
+              </DialogDescription>
+            </DialogHeader>
+          )}
+
+          <div className="space-y-5 px-6 py-5">
+            {dialog?.type === 'rename' ? (
+              <HairlineField
+                label="Module title"
+                value={title}
+                onChange={setTitle}
+                placeholder="e.g. Presenting Solutions"
               />
-              <span>
-                <span className="block font-medium text-[color:var(--t1)]">Generate lessons</span>
-                <span className="mt-0.5 block text-[12px] leading-relaxed">
-                  Build the first lesson draft immediately after creating the module.
-                </span>
-              </span>
-            </label>
-          ) : null}
-          <DialogFooter className="!mx-0 !mb-0 !border-0 !bg-transparent !p-0 pt-1">
-            <Button type="button" variant="ghost" className="h-10 rounded-lg px-4 text-[color:var(--t2)]" onClick={() => setDialog(null)}>Cancel</Button>
-            <Button
-              type="button"
-              disabled={!title.trim() || busy !== null}
-              onClick={() => void (dialog?.type === 'rename' ? submitRename() : submitAdd())}
-              className="h-10 rounded-lg bg-[color:var(--blue)] px-5 font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
-            >
-              {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-              {dialog?.type === 'rename' ? 'Save name' : 'Add module'}
-            </Button>
+            ) : (
+              <>
+                <div className="space-y-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3.5 py-3">
+                  <HairlineField
+                    label="Module title"
+                    value={title}
+                    onChange={setTitle}
+                    placeholder="e.g. Presenting Solutions"
+                  />
+                </div>
+                <div className="space-y-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3.5 py-3">
+                  <EditorField label="Description" hint="What should this module teach reps?">
+                    <textarea
+                      className={cn(hairlineTextarea, 'min-h-[108px] text-[15px]')}
+                      rows={4}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      placeholder="e.g. Teach reps how to handle mid-funnel pricing pushback without discounting too early."
+                    />
+                  </EditorField>
+                  <p className="pt-1 text-[11px] tabular-nums text-[color:var(--t3)]">
+                    {description.trim().length > 0
+                      ? `${description.trim().length} characters`
+                      : 'A clear description produces better lessons'}
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+
+          <DialogFooter className="!m-0 !flex-col !items-stretch !gap-2 !rounded-none !border-t !border-[color:var(--line)] !bg-[color:var(--s2)]/40 !p-4 sm:!flex-col">
+            {dialog?.type === 'rename' ? (
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-10 rounded-xl px-4 text-[color:var(--t2)]"
+                  onClick={() => setDialog(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={!title.trim() || busy !== null}
+                  onClick={() => void submitRename()}
+                  className="h-10 rounded-xl bg-[color:var(--t1)] px-5 font-semibold text-[color:var(--s1)] hover:opacity-90"
+                >
+                  {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+                  Save name
+                </Button>
+              </div>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  disabled={!title.trim() || !description.trim() || busy !== null}
+                  onClick={() => void submitAddWithGenerate()}
+                  className="h-11 w-full rounded-xl bg-[color:var(--blue)] px-5 text-[14px] font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+                >
+                  {busy === 'add' ? <Loader2 className="size-4 animate-spin" /> : null}
+                  Create & generate lessons
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={!title.trim() || !description.trim() || busy !== null}
+                  onClick={() => void submitAddManual()}
+                  className="h-10 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                >
+                  {busy === 'add-manual' ? <Loader2 className="size-4 animate-spin" /> : null}
+                  Skip. I&apos;ll build this myself
+                </Button>
+                <button
+                  type="button"
+                  className="mx-auto pt-0.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-50"
+                  onClick={() => setDialog(null)}
+                  disabled={busy !== null}
+                >
+                  Cancel
+                </button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={dialog?.type === 'delete'} onOpenChange={(open) => !open && setDialog(null)}>
-        <DialogContent className="bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)]">
-          <DialogHeader>
-            <DialogTitle>Delete module?</DialogTitle>
-            <DialogDescription className="text-[color:var(--t2)]">
-              This permanently removes “{dialog?.type === 'delete' ? dialog.module.title : ''}” and all of its lessons.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setDialog(null)}>Cancel</Button>
-            <Button type="button" variant="destructive" disabled={busy !== null} onClick={() => void submitDelete()}>
-              {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+      <Dialog
+        open={generateState !== null}
+        onOpenChange={(open) => {
+          if (!open && generateState?.error) setGenerateState(null)
+        }}
+      >
+        <DialogContent
+          overlayClassName="bg-black/55 backdrop-blur-md"
+          className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[440px]"
+          showCloseButton={Boolean(generateState?.error)}
+          onPointerDownOutside={(event) => {
+            if (!generateState?.error) event.preventDefault()
+          }}
+          onEscapeKeyDown={(event) => {
+            if (!generateState?.error) event.preventDefault()
+          }}
+        >
+          {generateState ? (
+            <AddModuleProgressPanel
+              state={generateState}
+              onClose={() => {
+                setGenerateState(null)
+                onChanged()
+              }}
+              onRetry={() => void retryGeneration()}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={dialog?.type === 'delete'} onOpenChange={(open) => !open && busy === null && setDialog(null)}>
+        <DialogContent
+          overlayClassName="bg-black/55 backdrop-blur-md"
+          className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[420px]"
+        >
+          <div className="border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
+            <div className="flex items-start gap-3 pr-8">
+              <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color:var(--at)] text-[color:var(--a)] ring-1 ring-[color:var(--ab)]">
+                <Trash2 className="size-5" aria-hidden />
+              </span>
+              <DialogHeader className="gap-1.5 space-y-0 text-left">
+                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                  Delete this module?
+                </DialogTitle>
+                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  This can&apos;t be undone. Lessons and practice screens inside the module will be removed too.
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+          </div>
+
+          <div className="px-6 py-5">
+            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-4 py-3.5">
+              <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
+                Module
+              </p>
+              <p className="mt-1.5 text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
+                {dialog?.type === 'delete' ? dialog.module.title : ''}
+              </p>
+              {dialog?.type === 'delete' && dialog.module.content_blocks.length > 0 ? (
+                <p className="mt-1 text-[12px] text-[color:var(--t3)]">
+                  {dialog.module.content_blocks.length} lesson
+                  {dialog.module.content_blocks.length === 1 ? '' : 's'} will be deleted
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <DialogFooter className="!m-0 !gap-2 !rounded-none !border-t !border-[color:var(--line)] !bg-[color:var(--s2)]/40 !p-4 sm:!flex-row sm:!justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-10 rounded-xl px-4 text-[color:var(--t2)]"
+              disabled={busy !== null}
+              onClick={() => setDialog(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={busy !== null}
+              onClick={() => void submitDelete()}
+              className="h-10 gap-2 rounded-xl px-5 font-semibold"
+            >
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" aria-hidden />}
               Delete module
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </section>
+  )
+}
+
+function AddModuleProgressPanel({
+  state,
+  onClose,
+  onRetry,
+}: {
+  state: AddModuleGenerateState
+  onClose: () => void
+  onRetry: () => void
+}) {
+  const percent = Math.max(0, Math.min(100, state.progressPercent))
+  const hasError = Boolean(state.error)
+
+  return (
+    <div className="relative" role="status" aria-live="polite" aria-busy={!hasError && percent < 100}>
+      <div className="relative space-y-5 px-6 pb-5 pt-6">
+        <div className="pr-6">
+          <DialogTitle className="text-[18px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
+            {hasError ? 'Generation paused' : `Building “${state.moduleTitle}”`}
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            {hasError
+              ? 'Your draft module is saved. You can retry without re-entering the title or description.'
+              : 'Generating your module. This usually takes 30 to 90 seconds.'}
+          </DialogDescription>
+        </div>
+
+        <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 p-4">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <p className="text-[12px] font-medium text-[color:var(--t2)]">{state.statusMessage}</p>
+            <p className="text-[22px] font-semibold tabular-nums tracking-tight text-[color:var(--t1)]">
+              {percent}
+              <span className="ml-0.5 text-[13px] font-medium text-[color:var(--t3)]">%</span>
+            </p>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <motion.div
+              className={cn(
+                'h-full rounded-full',
+                hasError ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]',
+              )}
+              initial={false}
+              animate={{ width: `${percent}%` }}
+              transition={{ type: 'spring', stiffness: 90, damping: 24, mass: 0.9 }}
+            />
+          </div>
+          <p className="mt-2.5 text-[11px] leading-snug text-[color:var(--t3)]">
+            Keep this tab open. You will stay on this course when generation finishes.
+          </p>
+        </div>
+
+        <ul className="space-y-2">
+          {state.steps.map((step, index) => {
+            const isActive = step.status === 'in_progress'
+            const isDone = step.status === 'completed'
+            return (
+              <li
+                key={`add-mod-step-${index}`}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors',
+                  isDone && 'border-[color:var(--line2)] bg-[color:var(--s2)]',
+                  isActive && 'border-[color:var(--bb)] bg-[color:var(--bt)]/50 ring-1 ring-[color:var(--blue)]/15',
+                  step.status === 'pending' && 'border-[color:var(--line2)] bg-[color:var(--s2)]/40',
+                )}
+              >
+                <span className="shrink-0" aria-hidden>
+                  {isDone ? (
+                    <CheckCircle2 className="size-4 text-[color:var(--blue)]" />
+                  ) : isActive ? (
+                    <Loader2 className="size-4 animate-spin text-[color:var(--blue)]" />
+                  ) : (
+                    <Circle className="size-4 text-[color:var(--t3)]" strokeWidth={1.5} />
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    'text-[13px] font-medium leading-snug',
+                    isDone && 'text-[color:var(--t1)]',
+                    isActive && 'text-[color:var(--t1)]',
+                    step.status === 'pending' && 'text-[color:var(--t3)]',
+                  )}
+                >
+                  {step.label}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+
+      {hasError ? (
+        <div className="space-y-3 border-t border-[color:var(--line)] bg-[color:var(--s2)]/35 px-6 py-4">
+          <p className="text-[13px] leading-relaxed text-[color:var(--a)]">{state.error}</p>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-10 rounded-xl px-4 text-[color:var(--t2)]"
+              onClick={onClose}
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              disabled={!state.moduleId}
+              onClick={onRetry}
+              className="h-10 rounded-xl bg-[color:var(--blue)] px-5 font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+            >
+              Retry generation
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   )
 }
 

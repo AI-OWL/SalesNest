@@ -169,17 +169,23 @@ export interface CreationStep {
 const POLL_INTERVAL_MS = 3_000;
 const POLL_TIMEOUT_MS = 300_000; // 5 minutes
 
-interface GenerationStatus {
+export interface GenerationStatus {
   status: 'generating' | 'complete';
   modules_ready: number;
   total_modules: number;
   percent: number;
 }
 
-async function pollUntilComplete(
+/**
+ * Poll GET …/generate-content/status until complete or timeout (3s / 5 min).
+ * Optional `isDone` lets single-module callers finish when their target is ready
+ * without waiting for every sibling module on the course.
+ */
+export async function pollUntilComplete(
   courseId: string,
   onProgress: (ready: number, total: number, percent: number) => void,
   timeoutMs = POLL_TIMEOUT_MS,
+  isDone?: (status: GenerationStatus) => boolean,
 ): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -190,7 +196,7 @@ async function pollUntilComplete(
     if (res.error || !res.data) continue;
     const { status, modules_ready, total_modules, percent } = res.data;
     onProgress(modules_ready, total_modules, percent);
-    if (status === 'complete') return true;
+    if (isDone ? isDone(res.data) : status === 'complete') return true;
   }
   return false; // timed out
 }

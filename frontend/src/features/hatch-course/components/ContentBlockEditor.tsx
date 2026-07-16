@@ -17,6 +17,19 @@ import { EditorSaveRow } from './EditorSaveRow';
 import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 import { editorFieldLabel, editorInputClass, editorTextareaClass, editorNestedCardClass, editorDashedAddBtnClass } from './adminEditorStyles';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
+import {
+  ArenaCallForm,
+  ArenaIntroForm,
+  ArenaMentorForm,
+  ConversationMixForm,
+  IcebergDigForm,
+  PersonalityJukeboxForm,
+  PushOrPauseForm,
+  SituationBriefForm,
+  WireTapForm,
+  canUseCatalogStructuredForm,
+  isCatalogStructuredFormType,
+} from './catalogForms';
 
 const BLOCK_TYPE_LABELS: Record<string, string> = {
   intro: 'Introduction',
@@ -315,36 +328,56 @@ export function ContentBlockEditor({
     getString(blockContent as Record<string, unknown>, 'successMessage'),
   );
 
-  // activity_objection_autopsy
-  const [autopsyTranscriptText, setAutopsyTranscriptText] = useState(() => {
+  // activity_objection_autopsy (Call analysis)
+  type AutopsyLine = {
+    speaker: 'rep' | 'prospect';
+    text: string;
+    timestamp: string;
+  };
+  const [autopsyLines, setAutopsyLines] = useState<AutopsyLine[]>(() => {
     const transcript = getArray(blockContent as Record<string, unknown>, 'transcript');
-    const lines = transcript
+    const parsed = transcript
       .map((line) => {
-        if (typeof line === 'string') return line;
+        if (typeof line === 'string') {
+          const rep = line.match(/^Rep:\s*(.+)$/i);
+          if (rep) return { speaker: 'rep' as const, text: rep[1].trim(), timestamp: '' };
+          const prospect = line.match(/^Prospect:\s*(.+)$/i);
+          if (prospect) {
+            return { speaker: 'prospect' as const, text: prospect[1].trim(), timestamp: '' };
+          }
+          return { speaker: 'prospect' as const, text: line.trim(), timestamp: '' };
+        }
         if (line && typeof line === 'object') {
           const obj = line as Record<string, unknown>;
-          const speaker = getString(obj, 'speaker');
-          const text = getString(obj, 'text');
-          return speaker && text ? `${speaker.toUpperCase()}: ${text}` : text;
+          return {
+            speaker: getString(obj, 'speaker') === 'rep' ? ('rep' as const) : ('prospect' as const),
+            text: getString(obj, 'text'),
+            timestamp: getString(obj, 'timestamp'),
+          };
         }
-        return '';
+        return null;
       })
-      .filter(Boolean) as string[];
-    return lines.join('\n');
+      .filter((l): l is AutopsyLine => l != null && (l.text.trim().length > 0 || l.timestamp.trim().length > 0));
+    return parsed.length
+      ? parsed
+      : [{ speaker: 'prospect', text: '', timestamp: '' }];
   });
   const [autopsyKillerIndex, setAutopsyKillerIndex] = useState(() => {
     const v = (blockContent as Record<string, unknown>)['killerLineIndex'];
     return typeof v === 'number' ? v : 0;
   });
-  const [autopsyVerdict, setAutopsyVerdict] = useState(() => {
+  const [autopsyCaseLabel, setAutopsyCaseLabel] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'caseLabel'),
+  );
+  const [autopsyFinding, setAutopsyFinding] = useState(() => {
     const v = (blockContent as Record<string, unknown>)['verdict'];
+    if (v && typeof v === 'object') return getString(v as Record<string, unknown>, 'finding');
+    return '';
+  });
+  const [autopsyFix, setAutopsyFix] = useState(() => {
+    const v = (blockContent as Record<string, unknown>)['verdict'];
+    if (v && typeof v === 'object') return getString(v as Record<string, unknown>, 'fix');
     if (typeof v === 'string') return v;
-    if (v && typeof v === 'object') {
-      const obj = v as Record<string, unknown>;
-      const finding = getString(obj, 'finding');
-      const fix = getString(obj, 'fix');
-      return [finding, fix].filter(Boolean).join('\n\n');
-    }
     return '';
   });
 
@@ -421,6 +454,10 @@ export function ContentBlockEditor({
     return arr.length ? arr.join('\n') : '';
   });
 
+  const hasCatalogForm =
+    isCatalogStructuredFormType(blockType) &&
+    canUseCatalogStructuredForm(blockType, blockContent as Record<string, unknown>);
+
   const hasFormSupport = useMemo(
     () =>
       blockType === 'intro' ||
@@ -434,8 +471,9 @@ export function ContentBlockEditor({
       blockType === 'activity_objection_autopsy' ||
       blockType === 'activity_qualification_funnel' ||
       blockType === 'note_icp_verify' ||
-      blockType === 'note_personality_adapt',
-    [blockType]
+      blockType === 'note_personality_adapt' ||
+      hasCatalogForm,
+    [blockType, hasCatalogForm]
   );
 
   const buildDraftContent = useCallback((): Record<string, unknown> => {
@@ -543,16 +581,28 @@ export function ContentBlockEditor({
         successMessage: callKillSuccessMessage || undefined,
       };
     } else if (blockType === 'activity_objection_autopsy') {
-      const transcriptLines = autopsyTranscriptText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean);
-      content = {
+      const transcript = autopsyLines
+        .filter((l) => l.text.trim().length > 0)
+        .map((l) => ({
+          speaker: l.speaker,
+          text: l.text.trim(),
+          ...(l.timestamp.trim() ? { timestamp: l.timestamp.trim() } : {}),
+        }));
+      const next: Record<string, unknown> = {
         ...content,
-        transcript: transcriptLines,
-        killerLineIndex: autopsyKillerIndex,
-        verdict: autopsyVerdict || undefined,
+        transcript: transcript.length
+          ? transcript
+          : [{ speaker: 'prospect' as const, text: '' }],
+        killerLineIndex: clampInt(autopsyKillerIndex, 0, Math.max(0, transcript.length - 1)),
       };
+      if (autopsyCaseLabel.trim()) next.caseLabel = autopsyCaseLabel.trim();
+      if (autopsyFinding.trim() || autopsyFix.trim()) {
+        next.verdict = {
+          ...(autopsyFinding.trim() ? { finding: autopsyFinding.trim() } : {}),
+          ...(autopsyFix.trim() ? { fix: autopsyFix.trim() } : {}),
+        };
+      }
+      content = next;
     } else if (blockType === 'activity_qualification_funnel') {
       const prospects = qfProspects
         .filter(
@@ -601,9 +651,11 @@ export function ContentBlockEditor({
 
     return content;
   }, [
+    autopsyCaseLabel,
+    autopsyFinding,
+    autopsyFix,
     autopsyKillerIndex,
-    autopsyTranscriptText,
-    autopsyVerdict,
+    autopsyLines,
     blockContent,
     blockType,
     callKillSuccessMessage,
@@ -641,9 +693,11 @@ export function ContentBlockEditor({
   ]);
 
   useEffect(() => {
+    // Catalog structured forms own draft/dirty via onDraftChange — don't overwrite them.
+    if (hasCatalogForm) return;
     const next = buildDraftContent();
     onDraftChange?.(next);
-  }, [buildDraftContent, onDraftChange]);
+  }, [buildDraftContent, hasCatalogForm, onDraftChange]);
 
   const handleSaveForm = async () => {
     const content = buildDraftContent();
@@ -1131,46 +1185,148 @@ export function ContentBlockEditor({
             )}
 
             {blockType === 'activity_objection_autopsy' && (
-              <div className="space-y-3">
+              <div className="space-y-4">
+                <p className="text-xs leading-relaxed text-[color:var(--t3)]">
+                  Call analysis — learners read the transcript and tap the killer line where the rep went wrong.
+                </p>
+
                 <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Transcript (one utterance per line)
-                  </Label>
-                  <EditorExpandableTextarea
-                    modalTitle="Transcript"
-                    className={textareaClass}
-                    rows={6}
-                    value={autopsyTranscriptText}
-                    onChange={(e) => setAutopsyTranscriptText(e.target.value)}
-                    placeholder="REP: Opening line&#10;PROSPECT: Objection&#10;..."
+                  <Label className={fieldLabelClass}>Case label (optional)</Label>
+                  <input
+                    className={inputClass}
+                    value={autopsyCaseLabel}
+                    onChange={(e) => setAutopsyCaseLabel(e.target.value)}
+                    placeholder="Case #1: The Budget Blind Spot"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>
-                      Killer line index (0-based)
-                    </Label>
-                    <input
-                      type="number"
-                      className={inputClass}
-                      value={autopsyKillerIndex}
-                      onChange={(e) =>
-                        setAutopsyKillerIndex(Number.isNaN(Number(e.target.value)) ? 0 : Number(e.target.value))
-                      }
-                    />
+
+                <div className="space-y-2">
+                  <Label className={fieldLabelClass}>Transcript</Label>
+                  <div className="space-y-2">
+                    {autopsyLines.map((line, idx) => (
+                      <div
+                        key={idx}
+                        className={cn(editorNestedCardClass, 'space-y-2 p-3')}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-[color:var(--t3)]">
+                            Line {idx + 1}
+                            {idx === autopsyKillerIndex ? ' · killer' : ''}
+                          </span>
+                          <button
+                            type="button"
+                            className="text-xs text-[color:var(--t3)] hover:text-[color:var(--r)] transition-colors"
+                            onClick={() => {
+                              setAutopsyLines((prev) => prev.filter((_, i) => i !== idx));
+                              setAutopsyKillerIndex((k) => {
+                                if (idx < k) return Math.max(0, k - 1);
+                                if (idx === k) return Math.max(0, Math.min(k, autopsyLines.length - 2));
+                                return k;
+                              });
+                            }}
+                            disabled={autopsyLines.length <= 1}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <div className="space-y-1">
+                            <span className="text-[11px] text-[color:var(--t3)]">Speaker</span>
+                            <select
+                              className={cn(
+                                inputClass,
+                                'cursor-pointer appearance-none rounded-lg bg-[color:var(--s1)] px-3 py-2 ring-1 ring-inset ring-[color:var(--line2)]',
+                              )}
+                              value={line.speaker}
+                              onChange={(e) => {
+                                const speaker = e.target.value === 'rep' ? 'rep' : 'prospect';
+                                setAutopsyLines((prev) =>
+                                  prev.map((l, i) => (i === idx ? { ...l, speaker } : l)),
+                                );
+                              }}
+                            >
+                              <option value="prospect">prospect</option>
+                              <option value="rep">rep</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <span className="text-[11px] text-[color:var(--t3)]">Timestamp (optional)</span>
+                            <input
+                              className={inputClass}
+                              value={line.timestamp}
+                              onChange={(e) => {
+                                const timestamp = e.target.value;
+                                setAutopsyLines((prev) =>
+                                  prev.map((l, i) => (i === idx ? { ...l, timestamp } : l)),
+                                );
+                              }}
+                              placeholder="0:35"
+                            />
+                          </div>
+                          <label className="flex items-end gap-2 pb-2 text-[13px] text-[color:var(--t2)]">
+                            <input
+                              type="radio"
+                              name="autopsy-killer"
+                              className="accent-[color:var(--blue)]"
+                              checked={autopsyKillerIndex === idx}
+                              onChange={() => setAutopsyKillerIndex(idx)}
+                            />
+                            Killer line
+                          </label>
+                        </div>
+                        <EditorExpandableTextarea
+                          modalTitle={`Transcript line ${idx + 1}`}
+                          className={textareaClass}
+                          rows={2}
+                          value={line.text}
+                          onChange={(e) => {
+                            const text = e.target.value;
+                            setAutopsyLines((prev) =>
+                              prev.map((l, i) => (i === idx ? { ...l, text } : l)),
+                            );
+                          }}
+                          placeholder="What they say…"
+                        />
+                      </div>
+                    ))}
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Verdict / coaching</Label>
-                    <EditorExpandableTextarea
-                      modalTitle="Verdict / coaching"
-                      className={textareaClass}
-                      rows={3}
-                      value={autopsyVerdict}
-                      onChange={(e) => setAutopsyVerdict(e.target.value)}
-                      placeholder="What went wrong and how to fix it?"
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    className={cn(editorDashedAddBtnClass, 'mt-2')}
+                    onClick={() =>
+                      setAutopsyLines((prev) => [
+                        ...prev,
+                        { speaker: 'prospect', text: '', timestamp: '' },
+                      ])
+                    }
+                  >
+                    + Add transcript line
+                  </button>
                 </div>
+
+                <div className="space-y-1.5">
+                  <Label className={fieldLabelClass}>Verdict — finding</Label>
+                  <EditorExpandableTextarea
+                    modalTitle="Finding"
+                    className={textareaClass}
+                    rows={2}
+                    value={autopsyFinding}
+                    onChange={(e) => setAutopsyFinding(e.target.value)}
+                    placeholder="What went wrong on the killer line…"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className={fieldLabelClass}>Verdict — fix</Label>
+                  <EditorExpandableTextarea
+                    modalTitle="Fix"
+                    className={textareaClass}
+                    rows={2}
+                    value={autopsyFix}
+                    onChange={(e) => setAutopsyFix(e.target.value)}
+                    placeholder="What the rep should have done instead…"
+                  />
+                </div>
+
                 <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
@@ -1405,6 +1561,115 @@ export function ContentBlockEditor({
                 </div>
                 <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
+            )}
+
+            {blockType === 'activity_personality_jukebox' && hasCatalogForm && (
+              <PersonalityJukeboxForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_push_or_pause' && hasCatalogForm && (
+              <PushOrPauseForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_wire_tap' && hasCatalogForm && (
+              <WireTapForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'arena_intro' && hasCatalogForm && (
+              <ArenaIntroForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_iceberg_dig' && hasCatalogForm && (
+              <IcebergDigForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_conversation_mix' && hasCatalogForm && (
+              <ConversationMixForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {(blockType === 'situation_brief' || blockType === 'situation_brief_2') && hasCatalogForm && (
+              <SituationBriefForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+                variant={blockType}
+              />
+            )}
+
+            {blockType === 'arena_call' && hasCatalogForm && (
+              <ArenaCallForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'arena_mentor' && hasCatalogForm && (
+              <ArenaMentorForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
             )}
 
           </div>

@@ -15,8 +15,9 @@ variable "state_bucket_name" {
   default = "acme-salesnest-terraform-state-123456789012"
 }
 variable "instance_type" {
-  type    = string
-  default = "t3.micro"
+  type        = string
+  default     = "t3.small"
+  description = "Backend runs Playwright/Chromium in Docker; t3.micro (1 GiB) OOMs on reboot."
 }
 variable "container_image_tag" {
   type    = string

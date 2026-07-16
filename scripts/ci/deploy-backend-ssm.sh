@@ -15,15 +15,24 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 echo "Checking SSM agent for instance $INSTANCE_ID…"
-ping_status=$(aws ssm describe-instance-information \
+ssm_info=$(aws ssm describe-instance-information \
   --region "$REGION" \
   --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
-  --query 'InstanceInformationList[0].PingStatus' \
-  --output text 2>/dev/null || echo "Unknown")
+  --output json 2>/dev/null || echo '{}')
+ping_status=$(echo "$ssm_info" | jq -r '.InstanceInformationList[0].PingStatus // "Unknown"')
+agent_version=$(echo "$ssm_info" | jq -r '.InstanceInformationList[0].AgentVersion // "unknown"')
 if [ "$ping_status" != "Online" ]; then
-  echo "::error::Backend EC2 SSM agent is not Online (PingStatus=$ping_status). Is the instance running?"
+  ec2_state=$(aws ec2 describe-instances \
+    --region "$REGION" \
+    --instance-ids "$INSTANCE_ID" \
+    --query 'Reservations[0].Instances[0].State.Name' \
+    --output text 2>/dev/null || echo "unknown")
+  echo "::error::Backend EC2 SSM agent is not Online (PingStatus=$ping_status, AgentVersion=$agent_version, EC2 state=$ec2_state)."
+  echo "::error::Deploy uses SSM Run Command — the instance must show Ping status Online in EC2 → Connect → Session Manager."
+  echo "::error::Recovery: reboot the instance, or SSH and run scripts/ops/repair-ec2-ssm-agent.sh — see docs/AWS_BACKEND_SSM_RECOVERY.md"
   exit 1
 fi
+echo "SSM agent Online (version $agent_version)"
 
 script_b64=$(base64 -w0 "$ROOT/scripts/ci/ec2-deploy-backend.sh")
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
 import {
@@ -76,6 +77,12 @@ type LibraryCoursesSectionProps = {
   libraryCourseView?: LibraryCourseListView
 }
 
+function audienceScopeFromSearchParam(raw: string | null): LibraryAudienceScope {
+  if (!raw) return 'all'
+  const allowed = new Set(LIBRARY_AUDIENCE_FILTER_OPTIONS.map((o) => o.key))
+  return allowed.has(raw as LibraryAudienceScope) ? (raw as LibraryAudienceScope) : 'all'
+}
+
 function LibraryCoursesEmptyPanel({
   title,
   description,
@@ -120,6 +127,7 @@ export function LibraryCoursesSection({
   const isAdmin = role === 'admin'
   const queryClient = useQueryClient()
   const { toast, show: showToast } = useToast()
+  const searchParams = useSearchParams()
 
   // Warm team roster cache so "Assign course" opens with reps already loaded.
   useQuery({
@@ -132,8 +140,14 @@ export function LibraryCoursesSection({
   const [busy, setBusy] = useState(false)
   const [attachFor, setAttachFor] = useState<string | null>(null)
   const [statusScope, setStatusScope] = useState<'all' | 'draft' | 'published'>('all')
-  const [audienceScope, setAudienceScope] = useState<LibraryAudienceScope>('all')
+  const [audienceScope, setAudienceScope] = useState<LibraryAudienceScope>(() =>
+    audienceScopeFromSearchParam(searchParams.get('audience')),
+  )
   const [showEmptyShells, setShowEmptyShells] = useState(false)
+
+  useEffect(() => {
+    setAudienceScope(audienceScopeFromSearchParam(searchParams.get('audience')))
+  }, [searchParams])
   const [enrollCourse, setEnrollCourse] = useState<LibraryCourse | null>(null)
   const [courseToDelete, setCourseToDelete] = useState<LibraryCourse | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)

@@ -31,10 +31,10 @@ export type CohortCardModel = {
   accent: string;
 };
 
-/** Cohort cards deep-link: rep segments → create flow; drafts → Library filter. */
+/** Cohort cards deep-link into Library courses (drafts → drafts filter). */
 export function cohortModuleCreateHref(id: ProgramCohortId): string {
-  if (id === 'drafts') return '/library?status=drafts'
-  return `/library/create?cohort=${encodeURIComponent(id)}`
+  if (id === 'drafts') return '/library?tab=drafts&status=drafts'
+  return `/library?tab=courses&audience=${encodeURIComponent(id)}`
 }
 
 export type DraftModuleStats = {
@@ -361,8 +361,8 @@ export function ProgramCohortCards({
                 )}
                 aria-label={
                   c.id === 'drafts'
-                    ? 'Open Module filtered to draft and in-review modules'
-                    : `Start a training module tailored for ${c.title}`
+                    ? 'Open Library filtered to draft courses'
+                    : `Open Library courses for ${c.title}`
                 }
               >
                 <span>{c.id === 'drafts' ? 'Open drafts' : 'Start module'}</span>

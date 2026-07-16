@@ -1225,9 +1225,7 @@ class HatchLearningService:
                 )
 
             total_modules = len(modules)
-            progress_percent = (
-                (completed_count / total_modules * 100) if total_modules > 0 else 0
-            )
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
 
             course = enrollment.course
             return ProgressOverviewResponse(
@@ -1294,9 +1292,7 @@ class HatchLearningService:
                 )
 
             total_modules = len(modules)
-            progress_percent = (
-                (completed_count / total_modules * 100) if total_modules > 0 else 0
-            )
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
             course = enrollment.course
             return CourseMapProgressResponse(
                 enrollment_id=enrollment.id,

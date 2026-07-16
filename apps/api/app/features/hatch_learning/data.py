@@ -130,9 +130,7 @@ class HatchLearningData:
             .first()
         )
 
-    def get_enrollment_for_course(
-        self, user_id: str, course_id: UUID
-    ) -> Optional[HatchEnrollment]:
+    def get_enrollment_for_course(self, user_id: str, course_id: UUID) -> Optional[HatchEnrollment]:
         """Visible enrollment for this user on the course, including graduated.
 
         Prefer an active row when both somehow exist; otherwise return the
@@ -272,9 +270,7 @@ class HatchLearningData:
         if progress_rows is None:
             progress_rows = self.get_all_module_progress(enrollment.id)
         completed_ids = {
-            str(p.module_id)
-            for p in progress_rows
-            if (p.status or "").lower() == "completed"
+            str(p.module_id) for p in progress_rows if (p.status or "").lower() == "completed"
         }
         if required_ids.issubset(completed_ids):
             return enrollment

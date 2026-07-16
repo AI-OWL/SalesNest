@@ -1,13 +1,13 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter'
+import { supportsInteractiveAdminPreview } from '@/features/hatch-course-rooms/screenFlow/supportsInteractiveAdminPreview'
 import { BlockPreview } from './BlockPreview'
 import type { ContentBlock } from '@/store/hatchCourseStore'
 import { cn } from '@/lib/utils'
-import {
-  moduleEditorPreviewCardWidth,
-} from './adminEditorStyles'
+import { editorGhostBtnClass, moduleEditorPreviewCardWidth } from './adminEditorStyles'
 
 type LiveLessonPreviewProps = {
   block: ContentBlock
@@ -16,13 +16,15 @@ type LiveLessonPreviewProps = {
   className?: string
 }
 
-/** Clean live learner preview. */
+/** Clean live learner preview — interactive for multi-step activities. */
 export function LiveLessonPreview({
   block,
   draftContent,
   moduleId,
   className,
 }: LiveLessonPreviewProps) {
+  const [remountKey, setRemountKey] = useState(0)
+
   const adapted = useMemo(
     () =>
       adaptBlock({
@@ -35,6 +37,13 @@ export function LiveLessonPreview({
     [block.id, block.block_type, block.order_index, block.content, draftContent],
   )
 
+  const interactive = supportsInteractiveAdminPreview(adapted.type)
+
+  // New lesson / content identity → fresh preview instance
+  useEffect(() => {
+    setRemountKey(0)
+  }, [block.id, adapted.type])
+
   return (
     <aside
       className={cn(
@@ -46,8 +55,22 @@ export function LiveLessonPreview({
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-6">
         <div>
           <p className="text-[13px] font-medium text-[color:var(--t1)]">Preview</p>
-          <p className="text-[11px] text-[color:var(--t3)]">Updates as you type</p>
+          <p className="text-[11px] text-[color:var(--t3)]">
+            {interactive ? 'Click through like a learner · updates as you type' : 'Updates as you type'}
+          </p>
         </div>
+        {interactive ? (
+          <button
+            type="button"
+            className={cn(editorGhostBtnClass, 'shrink-0')}
+            onClick={() => setRemountKey((k) => k + 1)}
+            title="Restart preview"
+            aria-label="Restart preview"
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            Restart
+          </button>
+        ) : null}
       </div>
       <div
         className={cn(
@@ -61,10 +84,17 @@ export function LiveLessonPreview({
             moduleEditorPreviewCardWidth,
             'overflow-hidden rounded-2xl bg-[color:var(--s2)] p-5 sm:p-6',
             'border border-[color:var(--line)] shadow-[var(--shadow-card)] transition-[max-width] duration-200',
-            '[&_button]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
+            !interactive &&
+              '[&_button]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
           )}
         >
-          <BlockPreview block={adapted} moduleId={moduleId} preview />
+          <BlockPreview
+            key={`${block.id}-${adapted.type}-${remountKey}`}
+            block={adapted}
+            moduleId={moduleId}
+            preview={!interactive}
+            previewInteractive={interactive}
+          />
         </div>
       </div>
     </aside>

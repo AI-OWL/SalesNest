@@ -35,16 +35,20 @@ export interface ArenaMentorDebriefProps {
   onGoAgain: () => void;
   onNext: () => void;
   moduleId: string;
+  /** Admin interactive preview: local coach replies only — no mentor API. */
+  previewInteractive?: boolean;
 }
 
 export function ArenaMentor({
   screen,
   moduleId,
   onComplete,
+  previewInteractive = false,
 }: {
   screen: { payload: ArenaMentorDebriefProps["screen"]["payload"] };
   moduleId: string;
   onComplete: () => void;
+  previewInteractive?: boolean;
 }) {
   return (
     <ArenaMentorDebrief
@@ -52,6 +56,7 @@ export function ArenaMentor({
       moduleId={moduleId}
       onGoAgain={onComplete}
       onNext={onComplete}
+      previewInteractive={previewInteractive}
     />
   );
 }
@@ -62,6 +67,7 @@ export function ArenaMentorDebrief({
   onGoAgain,
   onNext,
   moduleId,
+  previewInteractive = false,
 }: ArenaMentorDebriefProps) {
   const p = screen?.payload ?? {};
   const stageTitle = p.stageTitle ?? "Stage";
@@ -127,6 +133,13 @@ export function ArenaMentorDebrief({
 
     setMentorTyping(true);
     try {
+      if (previewInteractive) {
+        const answer =
+          coachResponses[text] ||
+          "(Preview) Mentor chat is local-only here — no API call. Use a live learner session for real coaching replies.";
+        setChatMessages((prev) => [...prev, { role: "coach", text: answer }]);
+        return;
+      }
       const result = await arenaMentorChat(moduleId, text);
       if (result.error || !result.data) {
         setChatError(result.error ?? "Mentor is unavailable right now.");

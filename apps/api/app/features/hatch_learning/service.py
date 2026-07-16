@@ -1444,19 +1444,22 @@ class HatchLearningService:
             if not enrollment:
                 return None
 
-            # Reactivated graduated rows may already have finished modules / completed_at
-            # while status is still enrolled — sync before enforcing graduation gate.
-            if enrollment.status != "completed":
-                if data.required_modules_completed(enrollment) or enrollment.completed_at:
-                    enrollment.status = "completed"
-                    if enrollment.completed_at is None:
-                        enrollment.completed_at = datetime.utcnow()
+            # Always require current required-module progress — never trust stale completed_at.
+            if not data.required_modules_completed(enrollment):
+                if enrollment.status == "completed" or enrollment.completed_at is not None:
+                    enrollment.status = "enrolled"
+                    enrollment.completed_at = None
                     db.flush()
-                else:
-                    return GraduateResponse(
-                        success=False,
-                        message="Course not yet completed. Complete all required modules first.",
-                    )
+                return GraduateResponse(
+                    success=False,
+                    message="Course not yet completed. Complete all required modules first.",
+                )
+
+            if enrollment.status != "completed":
+                enrollment.status = "completed"
+                if enrollment.completed_at is None:
+                    enrollment.completed_at = datetime.utcnow()
+                db.flush()
 
             now = datetime.utcnow()
             enrollment.status = "graduated"

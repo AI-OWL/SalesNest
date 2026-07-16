@@ -4,10 +4,11 @@ Hatch Learning Data Access Layer
 
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Optional, Tuple, Union
 from uuid import UUID
 
 from sqlalchemy import case
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.hatch_call_attempts import HatchCallAttempt
@@ -177,10 +178,10 @@ class HatchLearningData:
     ) -> HatchEnrollment:
         """Reopen a graduated/non-active enrollment without inserting a second row.
 
-        Clears ``graduated_at``. If the learner already finished required modules (or
-        ``completed_at`` is set), restores ``status=completed`` so ``graduate()`` can
-        succeed without forcing another ``complete_module``. Otherwise sets
-        ``status=enrolled`` and clears ``completed_at`` for a fresh attempt.
+        Clears ``graduated_at``. Status is derived only from current required-module
+        progress (not a stale ``completed_at``): if every required module is completed,
+        restores ``status=completed``; otherwise ``status=enrolled`` and clears
+        ``completed_at`` so graduation cannot skip unfinished work.
         """
         now = datetime.now(timezone.utc)
         enrollment.graduated_at = None
@@ -188,19 +189,7 @@ class HatchLearningData:
         if course_version is not None:
             enrollment.course_version = course_version
 
-        modules = self.get_course_modules(enrollment.course_id)
-        required_ids = {str(m.id) for m in modules if m.is_required}
-        if required_ids:
-            completed_ids = {
-                str(p.module_id)
-                for p in self.get_all_module_progress(enrollment.id)
-                if (p.status or "").lower() == "completed"
-            }
-            modules_done = required_ids.issubset(completed_ids)
-        else:
-            modules_done = False
-
-        if enrollment.completed_at is not None or modules_done:
+        if self.required_modules_completed(enrollment):
             enrollment.status = "completed"
             if enrollment.completed_at is None:
                 enrollment.completed_at = now
@@ -223,6 +212,44 @@ class HatchLearningData:
             if (p.status or "").lower() == "completed"
         }
         return required_ids.issubset(completed_ids)
+
+    def try_create_enrollment(
+        self,
+        *,
+        user_id: Union[UUID, str],
+        organization_id: UUID,
+        course_id: UUID,
+        course_version: str,
+    ) -> Tuple[HatchEnrollment, bool]:
+        """Insert an enrollment row; on unique (user_id, course_id) race, return existing.
+
+        Uses a savepoint so a conflict does not poison the outer transaction.
+        Returns ``(enrollment, created)`` where ``created`` is False when the row
+        already existed (IntegrityError).
+        """
+        enrollment = HatchEnrollment(
+            user_id=user_id,
+            organization_id=organization_id,
+            course_id=course_id,
+            course_version=course_version,
+            status="enrolled",
+        )
+        try:
+            with self.db.begin_nested():
+                self.db.add(enrollment)
+                self.db.flush()
+            return enrollment, True
+        except IntegrityError:
+            existing = self.get_any_enrollment_for_course(user_id, course_id)
+            if existing is None:
+                raise
+            logger.info(
+                "Enrollment race for user %s course %s — reusing row %s",
+                user_id,
+                course_id,
+                existing.id,
+            )
+            return existing, False
 
     def ensure_enrollment_for_course(
         self,
@@ -262,15 +289,18 @@ class HatchLearningData:
             )
             return existing
 
-        enrollment = HatchEnrollment(
+        enrollment, created = self.try_create_enrollment(
             user_id=user_id,
             organization_id=organization_id,
             course_id=course_id,
             course_version=cv,
-            status="enrolled",
         )
-        self.db.add(enrollment)
-        self.db.flush()
+        if not created:
+            # Concurrent insert won; reuse / reactivate that row.
+            if enrollment.status not in _ACTIVE_ENROLLMENT_STATUSES:
+                self.reactivate_enrollment(enrollment, course_version=cv)
+            return enrollment
+
         logger.info(
             "Auto-enrolled user %s in course %s for org %s",
             user_id,

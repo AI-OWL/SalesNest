@@ -831,15 +831,46 @@ class HatchAdminService:
                 }
 
             # Create enrollment (does not alter other courses — multiple may be active)
-            enrollment = HatchEnrollment(
+            learning = HatchLearningData(db)
+            enrollment, created = learning.try_create_enrollment(
                 user_id=user_id,
                 organization_id=organization_id,
                 course_id=course.id,
                 course_version=str(course.version),
-                status="enrolled",
             )
-            db.add(enrollment)
-            db.flush()
+            if not created:
+                # Concurrent enroll won the insert; treat like the existing-row branch.
+                if enrollment.status in ("enrolled", "in_progress"):
+                    return {
+                        "success": True,
+                        "message": "Already enrolled in this course",
+                        "enrollment_id": str(enrollment.id),
+                        "course_id": str(course.id),
+                        "course_title": course.title,
+                    }
+                if enrollment.status == "completed":
+                    return {
+                        "success": True,
+                        "message": "Course already marked completed for this learner",
+                        "enrollment_id": str(enrollment.id),
+                        "course_id": str(course.id),
+                        "course_title": course.title,
+                    }
+                learning.reactivate_enrollment(enrollment, course_version=str(course.version))
+                return {
+                    "success": True,
+                    "message": (
+                        f"Re-opened enrollment in '{course.title}'"
+                        + (
+                            " (already complete — ready to graduate)"
+                            if enrollment.status == "completed"
+                            else ""
+                        )
+                    ),
+                    "enrollment_id": str(enrollment.id),
+                    "course_id": str(course.id),
+                    "course_title": course.title,
+                }
 
             return {
                 "success": True,
@@ -1000,15 +1031,69 @@ class HatchAdminService:
                         )
                     continue
 
-                enrollment = HatchEnrollment(
+                learning = HatchLearningData(db)
+                enrollment, created = learning.try_create_enrollment(
                     user_id=profile.id,
                     organization_id=organization_id,
                     course_id=course.id,
                     course_version=cv,
-                    status="enrolled",
                 )
-                db.add(enrollment)
-                db.flush()
+                if not created:
+                    # Concurrent enroll won; mirror the existing-row outcomes above.
+                    if enrollment.status in ("enrolled", "in_progress"):
+                        results.append(
+                            {
+                                "profile_id": str(profile.id),
+                                "outcome": "already_active",
+                                "enrollment_id": str(enrollment.id),
+                                "detail": "Already enrolled in this course",
+                            }
+                        )
+                        continue
+                    if enrollment.status == "completed":
+                        results.append(
+                            {
+                                "profile_id": str(profile.id),
+                                "outcome": "already_completed",
+                                "enrollment_id": str(enrollment.id),
+                                "detail": "Course already marked completed for this learner",
+                            }
+                        )
+                        continue
+                    learning.reactivate_enrollment(enrollment, course_version=cv)
+                    results.append(
+                        {
+                            "profile_id": str(profile.id),
+                            "outcome": "reactivated",
+                            "enrollment_id": str(enrollment.id),
+                            "detail": (
+                                "Re-opened a previous enrollment on this course"
+                                + (
+                                    " (already complete — ready to graduate)"
+                                    if enrollment.status == "completed"
+                                    else ""
+                                )
+                            ),
+                        }
+                    )
+                    try:
+                        from hatch.notifications.rep_inbox import notify_rep_course_enrolled
+
+                        notify_rep_course_enrolled(
+                            db,
+                            rep_profile=profile,
+                            course_id=str(course.id),
+                            course_name=course.title or "Course",
+                            action_url="/home/programs",
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Failed course reactivation notification profile=%s course=%s",
+                            profile.id,
+                            course.id,
+                        )
+                    continue
+
                 results.append(
                     {
                         "profile_id": str(profile.id),

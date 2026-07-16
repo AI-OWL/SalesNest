@@ -1428,15 +1428,9 @@ class HatchLearningService:
 
             # Always require current required-module progress — never trust stale completed_at.
             if not data.required_modules_completed(enrollment):
-                if (
-                    enrollment.status in ("completed", "graduated")
-                    or enrollment.completed_at is not None
-                    or enrollment.graduated_at is not None
-                ):
-                    enrollment.status = "enrolled"
-                    enrollment.completed_at = None
-                    enrollment.graduated_at = None
-                    db.flush()
+                # Clear stale pre-graduation completion only. Graduated rows stay
+                # graduated — reopening them requires admin assign / reactivate.
+                data.refresh_stale_completion(enrollment)
                 return GraduateResponse(
                     success=False,
                     message="Course not yet completed. Complete all required modules first.",

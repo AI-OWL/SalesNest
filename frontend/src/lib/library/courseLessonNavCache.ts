@@ -3,6 +3,7 @@ import type { CurriculumModule } from '@/components/library/LibraryCourseCurricu
 export type CachedLibraryCoursePayload = {
   id: string
   title: string
+  status?: string
   modules: CurriculumModule[]
 }
 

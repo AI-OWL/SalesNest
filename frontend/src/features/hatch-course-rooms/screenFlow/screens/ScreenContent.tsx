@@ -47,6 +47,11 @@ export interface ScreenContentProps {
   variant?: "learner" | "admin";
   /** Admin editor: render learner UI without interactive actions (certification, debrief, complete). */
   preview?: boolean;
+  /**
+   * Admin live preview: allow internal brief→live / round transitions, but do not
+   * persist progress or call real voice/mentor APIs.
+   */
+  previewInteractive?: boolean;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -65,6 +70,7 @@ export function ScreenContent({
   moduleId,
   variant = "learner",
   preview = false,
+  previewInteractive = false,
   moduleAssessmentSessionId,
   onModuleAssessmentCallFinished,
   onBack,
@@ -170,7 +176,14 @@ export function ScreenContent({
     case "arena_call":
       return <ArenaCall screen={screen} onComplete={onStepComplete} />;
     case "arena_mentor":
-      return <ArenaMentor screen={screen} onComplete={onStepComplete} moduleId={moduleId ?? ''} />;
+      return (
+        <ArenaMentor
+          screen={screen}
+          onComplete={onStepComplete}
+          moduleId={moduleId ?? ""}
+          previewInteractive={previewInteractive}
+        />
+      );
     case "module_assessment":
       return (
         <ModuleAssessment

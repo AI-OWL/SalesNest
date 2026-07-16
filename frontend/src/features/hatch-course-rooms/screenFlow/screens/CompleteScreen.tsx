@@ -149,12 +149,14 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
         style={{
           fontFamily: "var(--font-app)",
           fontWeight: 900,
-          fontSize: "2.8rem",
+          fontSize: "clamp(1.9rem, 3.5vw, 2.8rem)",
           letterSpacing: "0.02em",
           textTransform: "uppercase",
           marginBottom: 10,
           color: "hsl(var(--foreground))",
           lineHeight: 1,
+          width: "100%",
+          maxWidth: 640,
         }}
       >
         {title}

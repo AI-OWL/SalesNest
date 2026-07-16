@@ -145,7 +145,7 @@ export function QuickModuleModal({ open, onOpenChange, courseId, onSuccess }: Qu
           <DialogTitle>Quick module from document</DialogTitle>
           <DialogDescription>
             Paste a spec sheet, pricing update, competitor note, or upload a PDF. We only send extracted text to the
-            server — not the file. The new module stays draft until you mark it ready.
+            server — not the file. The new module stays draft until you publish it.
           </DialogDescription>
         </DialogHeader>
 

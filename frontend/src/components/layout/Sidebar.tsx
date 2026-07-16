@@ -206,7 +206,23 @@ export function Sidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
 
-  const effectiveCollapsed = isMobile ? false : collapsed;
+  const forceEditorRail = Boolean(
+    pathname && /^\/hatch\/admin\/course\/modules\/[^/]+\/?$/.test(pathname),
+  );
+  const forceExpandedCourseView = Boolean(
+    pathname &&
+      !forceEditorRail &&
+      (pathname.startsWith('/library/courses/') ||
+        pathname === '/library/courses' ||
+        pathname.startsWith('/hatch/admin/course')),
+  );
+  const effectiveCollapsed = isMobile
+    ? false
+    : forceEditorRail
+      ? true
+      : forceExpandedCourseView
+        ? false
+        : collapsed;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -411,7 +427,7 @@ export function Sidebar() {
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
 
-  const desktopWidth = effectiveCollapsed ? 52 : 240;
+  const desktopWidth = effectiveCollapsed ? 72 : 240;
 
   const asideStyle: CSSProperties = isMobile
     ? {
@@ -515,18 +531,20 @@ export function Sidebar() {
                 <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
               )}
             </Link>
-            <button
-              type="button"
-              className="sn-sidebar__collapse-btn md:flex hidden"
-              aria-label={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              onClick={() => setCollapsed((c) => !c)}
-            >
-              {effectiveCollapsed ? (
-                <ChevronRight strokeWidth={1.4} className="shrink-0" aria-hidden />
-              ) : (
-                <ChevronLeft strokeWidth={1.4} className="shrink-0" aria-hidden />
-              )}
-            </button>
+            {!forceEditorRail && !forceExpandedCourseView ? (
+              <button
+                type="button"
+                className="sn-sidebar__collapse-btn md:flex hidden"
+                aria-label={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                onClick={() => setCollapsed((c) => !c)}
+              >
+                {effectiveCollapsed ? (
+                  <ChevronRight strokeWidth={1.4} className="shrink-0" aria-hidden />
+                ) : (
+                  <ChevronLeft strokeWidth={1.4} className="shrink-0" aria-hidden />
+                )}
+              </button>
+            ) : null}
           </div>
         )}
 

@@ -1,32 +1,45 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
+  ListTree,
   RefreshCw,
-  Check,
+  Type,
   X,
 } from 'lucide-react';
-import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
-import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
-import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref';
+import {
+  libraryCourseDetailHref,
+  libraryModuleEditorHref,
+} from '@/lib/library/moduleEditorHref';
 import { pickEditorModule } from '@/lib/hatch/pickEditorModule';
-import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import {
+  normalizeHatchModuleStatus,
+  useHatchCourseStore,
+  type HatchModuleStatus,
+} from '@/store/hatchCourseStore';
 import { ContentBlockEditor } from './ContentBlockEditor';
+import { EditorStyleNotepad } from './EditorStyleNotepad';
+import { LiveLessonPreview } from './LiveLessonPreview';
 import { blockLabel } from './moduleStepLabels';
 import {
   editorOutlineBtnClass,
+  editorOverlayBackdropClass,
+  editorOverlaySurfaceClass,
   editorPrimaryBtnClass,
-  moduleEditorMetaLabel,
+  editorSecondaryBtnClass,
+  moduleEditorCompletionCardWidth,
   moduleEditorDetailPanelClass,
-  moduleEditorDetailPanelWidth,
+  moduleEditorLessonCardWidth,
 } from './adminEditorStyles';
 import { ModuleAiChat } from './ModuleAiChat';
-import { ModuleEditorStepsSidebar, AddStepMenu } from './ModuleEditorStepsSidebar';
+import { ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -49,21 +62,28 @@ function AISidePanel({
 }) {
   return (
     <aside
-      className="flex h-full min-h-0 w-[min(100%,380px)] shrink-0 flex-col border-l border-[color:var(--line)] bg-[color:var(--bg)]"
+      className={cn(
+        'flex h-full min-h-0 w-[min(420px,calc(100vw-24px))] shrink-0 flex-col',
+        editorOverlaySurfaceClass,
+        'rounded-none border-y-0 border-r-0',
+      )}
       aria-label="Hatch assistant"
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line)] px-4 py-3">
-        <p className="text-[13px] font-medium text-[color:var(--t1)]">Assistant</p>
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 bg-[color:var(--s2)] px-4">
+        <div>
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">Ask Hatch</p>
+          <p className="text-[11px] text-[color:var(--t3)]">Edit this module with AI</p>
+        </div>
         <button
           type="button"
           onClick={onClose}
-          className="flex size-7 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+          className="inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t3)] outline-none transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
           aria-label="Close assistant"
         >
           <X className="size-4" />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--s3)]">
         <ModuleAiChat courseId={courseId} moduleTitle={moduleTitle} embeddedInSidePanel />
       </div>
     </aside>
@@ -85,18 +105,25 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     fetchModule,
     updateModule,
     addContentBlock,
-    deleteContentBlock,
+    reorderBlocks,
     generateContent,
   } = useHatchCourseStore();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState('draft');
+  const [status, setStatus] = useState<HatchModuleStatus>('draft');
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [addPopoverOpen, setAddPopoverOpen] = useState(false);
+  const [lessonDirty, setLessonDirty] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  const [showSaved, setShowSaved] = useState(false);
+  /** Google Docs–style notepad — off until the user focuses the editor. */
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [draftContent, setDraftContent] = useState<Record<string, unknown> | null>(null);
+  const draftBaselineRef = useRef<string | null>(null);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
   const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<{ blockId: string; title: string } | null>(null);
+  const outlineTriggerRef = useRef<HTMLButtonElement>(null);
 
   const courseDetailHref = libraryCourseDetailHref(courseId, { moduleId });
 
@@ -105,11 +132,18 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     [course?.modules, currentModule, moduleId],
   );
 
+  const nextModule = useMemo(() => {
+    const modules = [...(course?.modules ?? [])].sort(
+      (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
+    );
+    const moduleIndex = modules.findIndex((module) => module.id === moduleId);
+    return moduleIndex >= 0 ? modules[moduleIndex + 1] ?? null : null;
+  }, [course?.modules, moduleId]);
+
   const debouncedTitle = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
   const hasSynced = useRef(false);
   const serverValues = useRef({ title: '', description: '' });
-  const titleRef = useRef<HTMLTextAreaElement>(null);
 
   const [moduleLoadPhase, setModuleLoadPhase] = useState<'loading' | 'ready' | 'missing'>('loading');
 
@@ -133,18 +167,11 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     };
   }, [moduleId, courseId, course?.id, fetchModule]);
 
-  useLayoutEffect(() => {
-    const el = titleRef.current;
-    if (!el) return;
-    el.style.height = '0px';
-    el.style.height = `${Math.min(el.scrollHeight, 80)}px`;
-  }, [title]);
-
   useEffect(() => {
     if (!editorModule) return;
     setTitle(editorModule.title);
     setDescription(editorModule.description ?? '');
-    setStatus(editorModule.status);
+    setStatus(normalizeHatchModuleStatus(editorModule.status));
     serverValues.current = {
       title: editorModule.title,
       description: editorModule.description ?? '',
@@ -163,8 +190,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     }).then((success) => {
       if (!success) return;
       serverValues.current = { title: debouncedTitle, description: debouncedDescription ?? '' };
-      setShowSaved(true);
-      setTimeout(() => setShowSaved(false), 2000);
     });
   }, [debouncedTitle, debouncedDescription, courseId, moduleId, updateModule]);
 
@@ -178,11 +203,125 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     [sortedBlocks, editingBlockId],
   );
 
+  const activeIndex = useMemo(
+    () => sortedBlocks.findIndex((b) => b.id === editingBlockId),
+    [sortedBlocks, editingBlockId],
+  );
+  const prevLesson = activeIndex > 0 ? sortedBlocks[activeIndex - 1]! : null;
+  const nextLesson =
+    activeIndex >= 0 && activeIndex < sortedBlocks.length - 1
+      ? sortedBlocks[activeIndex + 1]!
+      : null;
+
+  const confirmDiscardedChanges = useCallback(() => {
+    if (!lessonDirty) return true;
+    return window.confirm('You have unsaved lesson changes. Discard them and continue?');
+  }, [lessonDirty]);
+
+  const goToLesson = useCallback(
+    (blockId: string, closeOutline = false) => {
+      if (blockId === editingBlockId) {
+        if (closeOutline) setOutlineOpen(false);
+        return;
+      }
+      if (!confirmDiscardedChanges()) return;
+      setLessonDirty(false);
+      setEditingBlockId(blockId);
+      if (closeOutline) {
+        setAddPopoverOpen(false);
+        setOutlineOpen(false);
+        window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
+      }
+    },
+    [confirmDiscardedChanges, editingBlockId],
+  );
+
   const appliedInitialBlock = useRef(false);
 
   useEffect(() => {
     appliedInitialBlock.current = false;
   }, [moduleId, initialBlockId]);
+
+  useEffect(() => {
+    setDraftContent(null);
+    draftBaselineRef.current = null;
+    setLessonDirty(false);
+    setStyleOpen(false);
+  }, [editingBlockId]);
+
+  const handleDraftChange = useCallback((content: Record<string, unknown>) => {
+    setDraftContent(content);
+    const serialized = JSON.stringify(content);
+    if (draftBaselineRef.current === null) {
+      draftBaselineRef.current = serialized;
+      setLessonDirty(false);
+      return;
+    }
+    setLessonDirty(serialized !== draftBaselineRef.current);
+  }, []);
+
+  const handleSaved = useCallback((ok: boolean) => {
+    if (ok) {
+      draftBaselineRef.current = draftContent ? JSON.stringify(draftContent) : null;
+      setLessonDirty(false);
+    }
+    if (!ok) {
+      setSaveToast('Could not save. Try again.');
+      window.setTimeout(() => setSaveToast(null), 4000);
+    }
+  }, [draftContent]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && addPopoverOpen) {
+        e.preventDefault();
+        setAddPopoverOpen(false);
+        return;
+      }
+      if (e.key === 'Escape' && outlineOpen) {
+        e.preventDefault();
+        setOutlineOpen(false);
+        outlineTriggerRef.current?.focus();
+        return;
+      }
+      if (e.key === 'Escape' && aiOpen) {
+        e.preventDefault();
+        setAiOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [addPopoverOpen, aiOpen, outlineOpen]);
+
+  useEffect(() => {
+    if (!lessonDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const onDocumentClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!anchor || anchor.dataset.editorGuard === 'handled') return;
+      if (!window.confirm('You have unsaved lesson changes. Leave without saving?')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    const onPopState = () => {
+      if (!window.confirm('You have unsaved lesson changes. Leave without saving?')) {
+        window.history.forward();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('click', onDocumentClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('click', onDocumentClick, true);
+    };
+  }, [lessonDirty]);
 
   useEffect(() => {
     if (sortedBlocks.length === 0) {
@@ -204,14 +343,16 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }, [moduleId, sortedBlocks, editingBlockId, initialBlockId]);
 
   const handleStatusToggle = async () => {
-    const next = status === 'ready' ? 'draft' : 'ready';
+    const next: HatchModuleStatus = status === 'ready' ? 'draft' : 'ready';
     setStatus(next);
     await updateModule(courseId, moduleId, { status: next });
   };
 
   const handleAddBlock = useCallback(
     async (blockType: string, afterIndex: number) => {
+      if (!confirmDiscardedChanges()) return;
       const label = addStepTypeLabel(blockType);
+      const previousIds = new Set(sortedBlocks.map((block) => block.id));
       setAddBlockPending({ label });
       try {
         const ok = await addContentBlock(moduleId, {
@@ -221,45 +362,64 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         });
         if (ok) {
           const blocks = useHatchCourseStore.getState().currentModule?.content_blocks ?? [];
-          const newest = [...blocks].sort((a, b) => b.order_index - a.order_index)[0];
-          if (newest) setEditingBlockId(newest.id);
+          const added = blocks.find((block) => !previousIds.has(block.id));
+          if (added) {
+            const existing = [...blocks]
+              .filter((block) => block.id !== added.id)
+              .sort((a, b) => a.order_index - b.order_index);
+            const insertAt = Math.max(0, Math.min(afterIndex + 1, existing.length));
+            existing.splice(insertAt, 0, added);
+            await reorderBlocks(
+              moduleId,
+              existing.map((block, index) => ({ id: block.id, order_index: index })),
+            );
+            setLessonDirty(false);
+            setEditingBlockId(added.id);
+            setOutlineOpen(false);
+          }
         }
       } finally {
         setAddBlockPending(null);
       }
     },
-    [moduleId, addContentBlock],
+    [
+      addContentBlock,
+      confirmDiscardedChanges,
+      moduleId,
+      reorderBlocks,
+      sortedBlocks,
+    ],
   );
 
-  const requestDeleteBlock = useCallback(
-    (blockId: string) => {
-      const block = sortedBlocks.find((b) => b.id === blockId);
-      if (!block) return;
-      setDeleteConfirm({
-        blockId,
-        title: stepDisplayTitle(block.content, block.block_type),
-      });
+  const handleReorderBlocks = useCallback(
+    async (orderedIds: string[]) => {
+      const ok = await reorderBlocks(
+        moduleId,
+        orderedIds.map((id, order_index) => ({ id, order_index })),
+      );
+      if (!ok) {
+        setSaveToast('Could not reorder lessons. Try again.');
+        window.setTimeout(() => setSaveToast(null), 4000);
+      }
     },
-    [sortedBlocks],
-  );
-
-  const handleDeleteBlock = useCallback(
-    async (blockId: string) => {
-      await deleteContentBlock(moduleId, blockId);
-      if (editingBlockId === blockId) setEditingBlockId(null);
-      setDeleteConfirm(null);
-    },
-    [moduleId, deleteContentBlock, editingBlockId],
+    [moduleId, reorderBlocks],
   );
 
   const handleRegenerate = useCallback(() => {
+    if (!confirmDiscardedChanges()) return;
     void (async () => {
       const ok = await generateContent(courseId, moduleId);
       if (ok) {
         await fetchModule(moduleId, { force: true });
       }
     })();
-  }, [courseId, moduleId, generateContent, fetchModule]);
+  }, [
+    confirmDiscardedChanges,
+    courseId,
+    fetchModule,
+    generateContent,
+    moduleId,
+  ]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -311,7 +471,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="module-editor-surface flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
       {addBlockPending && (
         <div
           className="fixed inset-0 z-[250] flex items-center justify-center bg-[color:var(--bg)]/90"
@@ -320,9 +480,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           aria-live="polite"
           aria-labelledby="add-block-progress-title"
         >
-          <div className="mx-4 flex w-full max-w-sm flex-col items-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-8 text-center">
+          <div className="mx-4 flex w-full max-w-sm flex-col items-center rounded-2xl bg-[color:var(--s1)] p-8 text-center shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)]">
             <UniqueLoading variant="morph" size="md" />
-            <p id="add-block-progress-title" className="mt-4 text-[15px] font-medium text-[color:var(--t1)]">
+            <p id="add-block-progress-title" className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">
               Adding lesson…
             </p>
             <p className="mt-1 text-[13px] text-[color:var(--t2)]">{addBlockPending.label}</p>
@@ -330,191 +490,352 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         </div>
       )}
 
-      <header className="shrink-0 border-b border-[color:var(--line)]">
-        <div className={cn('mx-auto w-full px-6 py-2.5', WORKSPACE_CONTENT_MAX)}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-              <Link
-                href={courseDetailHref}
-                className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-              >
-                <ArrowLeft className="size-3.5" aria-hidden />
-                {course?.title?.trim() || 'Back'}
-              </Link>
-              <span className={cn(moduleEditorMetaLabel, 'hidden sm:inline')}>
-                {sortedBlocks.length} {sortedBlocks.length === 1 ? 'lesson' : 'lessons'}
-                <span className="mx-1.5 text-[color:var(--line2)]">·</span>
-                {status === 'ready' ? 'Ready' : 'Draft'}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {saving ? (
-                <span className={cn(moduleEditorMetaLabel, 'inline-flex items-center gap-1.5')}>
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
-                  Saving
-                </span>
-              ) : showSaved ? (
-                <span className="inline-flex items-center gap-1 text-[12px] text-[color:var(--g)]">
-                  <Check className="size-3.5" aria-hidden />
-                  Saved
-                </span>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={handleStatusToggle}
-                className={cn(
-                  editorOutlineBtnClass,
-                  status === 'ready' && 'border-[color:var(--gb)] text-[color:var(--g)]',
-                )}
-              >
-                {status === 'ready' ? 'Ready' : 'Mark ready'}
-              </button>
-              <button
-                type="button"
-                onClick={handleRegenerate}
-                disabled={generatingContent}
-                className={editorOutlineBtnClass}
-              >
-                <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
-                {generatingContent ? 'Regenerating…' : 'Regenerate'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setAiOpen((o) => !o)}
-                aria-label="Assistant"
-                aria-pressed={aiOpen}
-                className={cn(editorOutlineBtnClass, aiOpen && 'bg-[color:var(--s2)]')}
-              >
-                Assistant
-              </button>
-            </div>
+      <header className="flex min-h-[72px] shrink-0 items-center gap-4 bg-[color:var(--bg)] px-5">
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-[color:var(--t2)]">
+            <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
+            <Link
+              href={courseDetailHref}
+              data-editor-guard="handled"
+              onClick={(event) => {
+                if (!confirmDiscardedChanges()) event.preventDefault();
+              }}
+              className="truncate font-medium outline-none transition-colors hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+            >
+              {course?.title || 'Course'}
+            </Link>
+            <span aria-hidden>/</span>
+            <span className="truncate">{editorModule.title}</span>
           </div>
+        </div>
 
-          <textarea
-            ref={titleRef}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Module title"
-            rows={1}
-            className="mt-2 w-full resize-none bg-transparent text-[18px] font-semibold leading-snug text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-          />
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add a short description"
-            rows={1}
-            className="mt-0.5 w-full resize-none bg-transparent text-[13px] leading-snug text-[color:var(--t2)] outline-none placeholder:text-[color:var(--t3)]"
-          />
-          <p className={cn(moduleEditorMetaLabel, 'mt-1 sm:hidden')}>
-            {sortedBlocks.length} {sortedBlocks.length === 1 ? 'lesson' : 'lessons'}
-            <span className="mx-1.5 text-[color:var(--line2)]">·</span>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => void handleStatusToggle()}
+            title={status === 'ready' ? 'Mark module as draft' : 'Mark module as ready'}
+            className={cn(
+              'inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[12px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+              status === 'ready'
+                ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
+                : 'bg-[color:var(--at)] text-[color:var(--a)]',
+            )}
+          >
             {status === 'ready' ? 'Ready' : 'Draft'}
-          </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (
+                !window.confirm(
+                  'Regenerate this module from Company DNA? Existing lesson content may be replaced.',
+                )
+              ) {
+                return
+              }
+              handleRegenerate()
+            }}
+            disabled={generatingContent}
+            className={editorSecondaryBtnClass}
+          >
+            <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
+            <span className="hidden sm:inline">
+              {generatingContent ? 'Regenerating…' : 'Regenerate'}
+            </span>
+          </button>
+
+          <button
+            ref={outlineTriggerRef}
+            type="button"
+            onClick={() => {
+              setAddPopoverOpen(false);
+              setAiOpen(false);
+              setOutlineOpen((open) => !open);
+            }}
+            aria-expanded={outlineOpen}
+            aria-controls="module-editor-outline"
+            aria-label={`Lessons (${sortedBlocks.length})`}
+            className={cn(
+              editorSecondaryBtnClass,
+              'gap-2 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+              outlineOpen && 'bg-[color:var(--bt)] text-[color:var(--blue)]',
+            )}
+          >
+            <ListTree className="size-4" aria-hidden />
+            <span className="hidden sm:inline">Lessons ({sortedBlocks.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOutlineOpen(false);
+              setAddPopoverOpen(false);
+              setAiOpen((open) => !open);
+            }}
+            aria-pressed={aiOpen}
+            className={cn(
+              editorSecondaryBtnClass,
+              aiOpen
+                ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                : '',
+            )}
+          >
+            <span className="hidden sm:inline">Ask Hatch</span>
+          </button>
+
+          <Link
+            href={courseDetailHref}
+            data-editor-guard="handled"
+            onClick={(event) => {
+              if (!confirmDiscardedChanges()) event.preventDefault();
+            }}
+            className="inline-flex size-9 items-center justify-center rounded-lg text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+            aria-label="Close editor"
+            title="Close editor"
+          >
+            <X className="size-4" aria-hidden />
+          </Link>
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      {saveToast ? (
+        <p
+          className={cn(
+            'shrink-0 px-4 py-2.5 text-[13px] font-medium',
+            saveToast.toLowerCase().includes('could not')
+              ? 'bg-[color:var(--rt)] text-[color:var(--r)]'
+              : 'bg-[color:var(--gt)] text-[color:var(--g)]',
+          )}
+          role="status"
+        >
+          {saveToast}
+        </p>
+      ) : null}
+
+      {outlineOpen ? (
+        <div
+          id="module-editor-outline"
+          className="fixed inset-0 z-[120]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Lessons"
+        >
+          <button
+            type="button"
+            className={cn('absolute inset-0', editorOverlayBackdropClass)}
+            aria-label="Close lessons"
+            onClick={() => {
+              setAddPopoverOpen(false);
+              setOutlineOpen(false);
+              window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
+            }}
+          />
+          <div className="absolute inset-y-0 right-0 z-10 animate-in fade-in-0 slide-in-from-right-4 duration-200">
+            <ModuleEditorStepsSidebar
+              steps={sortedBlocks}
+              activeStepId={editingBlockId}
+              moduleTitle={editorModule.title}
+              disabled={saving}
+              className="rounded-none border-y-0 border-r-0"
+              addPopoverOpen={addPopoverOpen}
+              onAddPopoverOpenChange={(open) => {
+                setAiOpen(false);
+                setAddPopoverOpen(open);
+              }}
+              onAdd={(type) => void handleAddBlock(type, sortedBlocks.length - 1)}
+              onClose={() => {
+                setAddPopoverOpen(false);
+                setOutlineOpen(false);
+                window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
+              }}
+              onSelect={(blockId) => goToLesson(blockId, true)}
+              onReorder={(orderedIds) => void handleReorderBlocks(orderedIds)}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {sortedBlocks.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-              <p className="text-[15px] font-medium text-[color:var(--t1)]">No lessons yet</p>
-              <p className="mt-1 max-w-sm text-[14px] text-[color:var(--t2)]">
-                Generate content from your course DNA, or add lessons manually.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleRegenerate}
-                  disabled={generatingContent}
-                  className={editorPrimaryBtnClass}
-                >
-                  {generatingContent ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                  ) : null}
-                  {generatingContent ? 'Generating…' : 'Generate content'}
-                </button>
-                <AddStepMenu onAdd={(type) => handleAddBlock(type, -1)} />
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-16 text-center">
+              <div className={cn('w-full max-w-lg px-10 py-16', moduleEditorDetailPanelClass)}>
+                <p className="text-[26px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+                  No lessons yet
+                </p>
+                <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]">
+                  Generate content from your course DNA, or add a lesson and start writing.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRegenerate}
+                    disabled={generatingContent}
+                    className={editorPrimaryBtnClass}
+                  >
+                    {generatingContent ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    ) : null}
+                    {generatingContent ? 'Generating…' : 'Generate content'}
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
-            <div
-              className={cn(
-                'mx-auto flex min-h-0 w-full flex-1 gap-6 overflow-hidden px-6',
-                WORKSPACE_CONTENT_MAX,
-              )}
-            >
-              <ModuleEditorStepsSidebar
-                steps={sortedBlocks}
-                activeStepId={editingBlockId}
-                onSelect={setEditingBlockId}
-                onAdd={(type) => handleAddBlock(type, sortedBlocks.length - 1)}
-                onDeleteRequest={requestDeleteBlock}
-              />
-
-              <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                <main className="min-h-0 flex-1 overflow-y-auto p-6 sn-scrollbar-none">
+            <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+              <div className="flex min-h-0 w-full flex-1 overflow-hidden">
+                <section
+                  className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]"
+                  aria-label="Lesson editor"
+                >
                   {activeBlock ? (
-                    <div
-                      className={cn(
-                        'px-6 py-6 sm:px-8 sm:py-7',
-                        moduleEditorDetailPanelWidth,
-                        moduleEditorDetailPanelClass,
-                      )}
-                    >
-                      <ModuleEditorStepHeader
-                        blockType={activeBlock.block_type}
-                        title={stepDisplayTitle(activeBlock.content, activeBlock.block_type)}
-                        stepIndex={sortedBlocks.findIndex((b) => b.id === activeBlock.id) + 1}
-                        totalSteps={sortedBlocks.length}
-                        onDeleteRequest={() => requestDeleteBlock(activeBlock.id)}
-                      />
-                      <ContentBlockEditor
-                        key={`${activeBlock.id}:${activeBlock.updated_at}`}
-                        block={activeBlock}
-                        moduleId={moduleId}
-                        courseId={courseId}
-                      />
-                    </div>
+                    <>
+                      <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-6">
+                        <ModuleEditorStepHeader
+                          blockType={activeBlock.block_type}
+                          stepIndex={activeIndex + 1}
+                          totalSteps={sortedBlocks.length}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setStyleOpen((o) => !o)}
+                          aria-pressed={styleOpen}
+                          title="Format text"
+                          className={cn(
+                            'inline-flex size-8 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+                            styleOpen
+                              ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                              : 'text-[color:var(--t3)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+                          )}
+                        >
+                          <Type className="size-3.5" aria-hidden />
+                        </button>
+                      </div>
+                      <EditorStyleNotepad open={styleOpen} onClose={() => setStyleOpen(false)} />
+                      <div
+                        className={cn(
+                          'sn-v3-scrollbar h-0 min-h-0 flex-1 overflow-y-auto overflow-x-hidden',
+                          'overscroll-y-auto px-6 pb-12 pt-2 sm:px-8',
+                          'touch-pan-y',
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            activeBlock.block_type === 'complete'
+                              ? moduleEditorCompletionCardWidth
+                              : moduleEditorLessonCardWidth,
+                            'p-1 sm:p-2',
+                          )}
+                        >
+                          <ContentBlockEditor
+                            key={`${activeBlock.id}:${activeBlock.updated_at}`}
+                            block={activeBlock}
+                            moduleId={moduleId}
+                            courseId={courseId}
+                            onDraftChange={handleDraftChange}
+                            onDirtyChange={setLessonDirty}
+                            onEditorFocus={() => setStyleOpen(true)}
+                            onSaved={handleSaved}
+                          />
+                        </div>
+                      </div>
+                    </>
                   ) : (
-                    <div className="flex h-full min-h-[200px] items-center justify-center text-[14px] text-[color:var(--t3)]">
+                    <div className="flex flex-1 items-center justify-center text-[14px] text-[color:var(--t3)]">
                       Select a lesson to edit
                     </div>
                   )}
-                </main>
+                </section>
+
+                {activeBlock ? (
+                  <LiveLessonPreview
+                    block={activeBlock}
+                    draftContent={draftContent}
+                    moduleId={moduleId}
+                    className="flex-1"
+                  />
+                ) : (
+                  <div className="flex min-w-0 flex-1 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t2)]">
+                    Preview
+                  </div>
+                )}
               </div>
+
+              {(prevLesson || nextLesson || nextModule) && activeBlock ? (
+                <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--bg)] px-4 py-2.5">
+                  {prevLesson ? (
+                    <button
+                      type="button"
+                      onClick={() => goToLesson(prevLesson.id)}
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                    >
+                      <ChevronLeft className="size-4 shrink-0" aria-hidden />
+                      <span className="truncate">
+                        Previous · {stepDisplayTitle(prevLesson.content, prevLesson.block_type)}
+                      </span>
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="shrink-0 text-[12px] tabular-nums text-[color:var(--t3)]">
+                    {activeIndex + 1} / {sortedBlocks.length}
+                  </span>
+                  {nextLesson ? (
+                    <button
+                      type="button"
+                      onClick={() => goToLesson(nextLesson.id)}
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                    >
+                      <span className="truncate">
+                        Next · {stepDisplayTitle(nextLesson.content, nextLesson.block_type)}
+                      </span>
+                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                    </button>
+                  ) : nextModule ? (
+                    <Link
+                      href={libraryModuleEditorHref(nextModule.id, courseId)}
+                      data-editor-guard="handled"
+                      onClick={(event) => {
+                        if (!confirmDiscardedChanges()) event.preventDefault();
+                      }}
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90"
+                    >
+                      <span className="truncate">Next module · {nextModule.title}</span>
+                      <ChevronRight className="size-4 shrink-0" aria-hidden />
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                </footer>
+              ) : null}
             </div>
           )}
         </div>
 
-        {aiOpen && (
-          <AISidePanel
-            courseId={courseId}
-            moduleTitle={editorModule.title}
-            onClose={() => setAiOpen(false)}
-          />
-        )}
+        {aiOpen ? (
+          <div
+            className="fixed inset-0 z-[120]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ask Hatch"
+          >
+            <button
+              type="button"
+              className={cn('absolute inset-0', editorOverlayBackdropClass)}
+              aria-label="Close assistant"
+              onClick={() => setAiOpen(false)}
+            />
+            <div className="absolute inset-y-0 right-0 z-10 animate-in fade-in-0 slide-in-from-right-4 duration-200">
+              <AISidePanel
+                courseId={courseId}
+                moduleTitle={editorModule.title}
+                onClose={() => setAiOpen(false)}
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
-
-      <ConfirmModal
-        open={deleteConfirm !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeleteConfirm(null);
-        }}
-        title="Delete lesson?"
-        description={
-          deleteConfirm
-            ? `"${deleteConfirm.title}" will be removed from this module. This cannot be undone.`
-            : undefined
-        }
-        confirmLabel="Delete lesson"
-        cancelLabel="Cancel"
-        confirmVariant="destructive"
-        onConfirm={() => {
-          if (deleteConfirm) void handleDeleteBlock(deleteConfirm.blockId);
-        }}
-      />
     </div>
   );
 }

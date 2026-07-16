@@ -60,6 +60,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const { user } = useAuthStore();
   const role = useAuthRole();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
+  const isModuleEditor = Boolean(
+    pathname && /^\/hatch\/admin\/course\/modules\//.test(pathname),
+  );
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const queryClient = useQueryClient();
   const { initialize, initialized } = useGamificationStore();
@@ -186,7 +189,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         <RepHomeLearningResumeStrip variant="banner" />
         <CompanyDnaResumeStrip variant="banner" />
         {mainInner}
-        {enterpriseFrame && <HatchAdminFooter />}
+        {enterpriseFrame && !isModuleEditor ? (
+          <HatchAdminFooter />
+        ) : null}
       </main>
     </div>
   );

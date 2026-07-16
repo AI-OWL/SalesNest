@@ -13,12 +13,12 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from app.database import get_db_session
 from app.features.hatch_courses.course_title_key import course_title_match_key
+from app.features.hatch_courses.module_status import normalize_hatch_module_status
 from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
-from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_module_snapshots import HatchModuleSnapshot
@@ -328,6 +328,27 @@ class HatchCourseService:
             db.flush()
             return self._serialize_course(course)
 
+    def restore_course_to_draft(self, course_id: UUID, organization_id: UUID) -> dict:
+        """Restore an archived course as an editable draft."""
+        with get_db_session() as db:
+            course = (
+                db.query(HatchCourse)
+                .options(joinedload(HatchCourse.modules).joinedload(HatchModule.content_blocks))
+                .filter(HatchCourse.id == course_id)
+                .first()
+            )
+            if not course:
+                raise ValueError("Course not found")
+            if course.organization_id != organization_id:
+                raise PermissionError("Course does not belong to this organization")
+            if course.status != "archived":
+                raise ValueError("Only archived courses can be restored")
+
+            course.status = "draft"
+            course.published_at = None
+            db.flush()
+            return self._serialize_course(course)
+
     def delete_course(self, course_id: UUID, organization_id: UUID) -> None:
         """Delete a draft or archived course. Published courses cannot be deleted."""
         with get_db_session() as db:
@@ -372,12 +393,12 @@ class HatchCourseService:
             if course.status == "published":
                 raise ValueError("Course is already published")
 
-            # Validate all modules are ready
+            # Module readiness is editorial; the course status remains the release gate.
             for module in course.modules:
-                if module.status == "draft":
+                if normalize_hatch_module_status(module.status) != "ready":
                     raise ValueError(
                         f"Module '{module.title}' is still in draft. "
-                        "Mark all modules as ready before publishing."
+                        "Mark all modules ready before publishing the course."
                     )
 
             # Archive existing published courses
@@ -409,7 +430,10 @@ class HatchCourseService:
                     progress["generate_curriculum"] = True
                     config.setup_checklist_progress = progress
 
-            # Auto-enroll users who need Hatch training
+            # Auto-enroll users who need Hatch training (insert or reactivate graduated).
+            from app.features.hatch_learning.data import HatchLearningData
+
+            learning = HatchLearningData(db)
             users_needing_hatch = (
                 db.query(Profile)
                 .filter(
@@ -421,40 +445,34 @@ class HatchCourseService:
 
             enrolled_count = 0
             for user in users_needing_hatch:
-                existing = (
-                    db.query(HatchEnrollment)
-                    .filter(
-                        HatchEnrollment.user_id == user.id,
-                        HatchEnrollment.course_id == course.id,
-                    )
-                    .first()
+                existing = learning.get_any_enrollment_for_course(str(user.id), course.id)
+                already_active = bool(
+                    existing and existing.status in ("enrolled", "in_progress", "completed")
                 )
-                if not existing:
-                    enrollment = HatchEnrollment(
-                        user_id=user.id,
-                        organization_id=course.organization_id,
-                        course_id=course.id,
-                        course_version=str(course.version),
-                        status="enrolled",
-                    )
-                    db.add(enrollment)
-                    enrolled_count += 1
-                    try:
-                        from hatch.notifications.rep_inbox import notify_rep_course_enrolled
+                enrollment = learning.ensure_enrollment_for_course(
+                    str(user.id),
+                    course.id,
+                    course.organization_id,
+                )
+                if not enrollment or already_active:
+                    continue
+                enrolled_count += 1
+                try:
+                    from hatch.notifications.rep_inbox import notify_rep_course_enrolled
 
-                        notify_rep_course_enrolled(
-                            db,
-                            rep_profile=user,
-                            course_id=str(course.id),
-                            course_name=course.title or "Course",
-                            action_url="/library",
-                        )
-                    except Exception:
-                        logger.exception(
-                            "Failed publish auto-enroll notification user=%s course=%s",
-                            user.id,
-                            course.id,
-                        )
+                    notify_rep_course_enrolled(
+                        db,
+                        rep_profile=user,
+                        course_id=str(course.id),
+                        course_name=course.title or "Course",
+                        action_url="/library",
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed publish auto-enroll notification user=%s course=%s",
+                        user.id,
+                        course.id,
+                    )
 
             for module in course.modules:
                 if getattr(module, "archetype", None) == "arena":
@@ -750,7 +768,7 @@ class HatchCourseService:
                 ),
                 "milestone_call_config": module.milestone_call_config,
                 "assessment_quiz_config": module.assessment_quiz_config,
-                "status": module.status,
+                "status": normalize_hatch_module_status(module.status),
             }
             content_blocks_data = [
                 {
@@ -853,7 +871,7 @@ class HatchCourseService:
                     ),
                     "milestone_call_config": module.milestone_call_config,
                     "assessment_quiz_config": module.assessment_quiz_config,
-                    "status": module.status,
+                    "status": normalize_hatch_module_status(module.status),
                 },
                 content_blocks_data=[
                     {
@@ -895,7 +913,7 @@ class HatchCourseService:
             )
             module.milestone_call_config = module_data.get("milestone_call_config")
             module.assessment_quiz_config = module_data.get("assessment_quiz_config")
-            module.status = module_data.get("status", "draft")
+            module.status = normalize_hatch_module_status(module_data.get("status"))
 
             for block in list(module.content_blocks or []):
                 db.delete(block)
@@ -1209,7 +1227,7 @@ class HatchCourseService:
             "module_metadata": meta_dict,
             "dna_stale": dna_stale,
             "built_from_dna_at": built_from,
-            "status": module.status,
+            "status": normalize_hatch_module_status(module.status),
             "content_blocks": (
                 [
                     HatchCourseService._serialize_block(b)

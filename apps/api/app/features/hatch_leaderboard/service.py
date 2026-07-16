@@ -157,16 +157,20 @@ def _enrollment_activity_dates_from_progress(
     return dates
 
 
-def _resolve_viewer_leaderboard_enrollment(
+def resolve_viewer_dashboard_enrollment(
     db: Session, data: HatchLearningData, user_id: str
 ) -> Optional[HatchEnrollment]:
     """
-    Enrollment used for Hatch leaderboard cohort (org + published course).
-    Matches list UI: prefer active enrollment when its course is published, else latest published enrollment.
+    Shared enrollment for Hatch leaderboard + coaching nudge (org + published course).
+
+    Soft/dashboard surface: when the learner has multiple active courses, prefer the
+    most relevant *published* active enrollment (in_progress → enrolled → completed).
+    Falls back to the latest published enrollment (including graduated) so nudge links
+    and cohort rankings always refer to the same course.
     """
-    viewer_enr = data.get_active_enrollment(user_id)
-    if viewer_enr and viewer_enr.course and viewer_enr.course.status == "published":
-        return viewer_enr
+    for viewer_enr in data.list_active_enrollments(user_id):
+        if viewer_enr.course and viewer_enr.course.status == "published":
+            return viewer_enr
     return (
         db.query(HatchEnrollment)
         .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
@@ -181,6 +185,10 @@ def _resolve_viewer_leaderboard_enrollment(
     )
 
 
+# Back-compat alias for internal call sites.
+_resolve_viewer_leaderboard_enrollment = resolve_viewer_dashboard_enrollment
+
+
 def build_hatch_leaderboard(
     user_id: str,
 ) -> Optional[Tuple[List[HatchLeaderboardRowResponse], int]]:
@@ -189,7 +197,7 @@ def build_hatch_leaderboard(
     """
     with get_db_session() as db:
         data = HatchLearningData(db)
-        viewer_enr = _resolve_viewer_leaderboard_enrollment(db, data, user_id)
+        viewer_enr = resolve_viewer_dashboard_enrollment(db, data, user_id)
         if not viewer_enr:
             return None
         course = viewer_enr.course
@@ -387,9 +395,14 @@ def _reading_excerpt(content: Any, limit: int = 800) -> str:
 
 
 def build_flash_learning_context(user_id: str) -> Optional[str]:
+    """Curriculum digest for flash learning — most relevant active enrollment.
+
+    Soft surface: when multiple courses are active, uses the primary ranked
+    enrollment (same ordering as ``list_active_enrollments``).
+    """
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enr = data.get_active_enrollment(user_id)
+        enr = data.resolve_enrollment(user_id, allow_ambiguous_primary=True)
         if not enr:
             return None
         modules = data.get_course_modules(enr.course_id)

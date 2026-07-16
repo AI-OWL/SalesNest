@@ -128,6 +128,7 @@ export interface ProgressOverview {
   course_title: string;
   course_description?: string | null;
   status: string;
+  completed_at?: string | null;
   modules: ModuleSummary[];
   completed_modules: number;
   total_modules: number;
@@ -142,6 +143,8 @@ export interface CourseMapModuleSummary {
   title: string;
   order_index: number;
   progress_status: string;
+  blocks_completed?: number;
+  blocks_total?: number;
 }
 
 export interface CourseMapProgress {
@@ -149,6 +152,7 @@ export interface CourseMapProgress {
   course_id: string;
   course_title: string;
   status: string;
+  completed_at?: string | null;
   modules: CourseMapModuleSummary[];
   completed_modules: number;
   total_modules: number;
@@ -162,6 +166,7 @@ export function courseMapProgressToOverview(map: CourseMapProgress): ProgressOve
     course_title: map.course_title,
     course_description: null,
     status: map.status,
+    completed_at: map.completed_at ?? null,
     completed_modules: map.completed_modules,
     total_modules: map.total_modules,
     progress_percent: map.progress_percent,
@@ -176,8 +181,8 @@ export function courseMapProgressToOverview(map: CourseMapProgress): ProgressOve
       has_assessment_quiz: false,
       status: 'published',
       progress_status: m.progress_status,
-      blocks_completed: 0,
-      blocks_total: 0,
+      blocks_completed: Math.max(0, m.blocks_completed ?? 0),
+      blocks_total: Math.max(0, m.blocks_total ?? 0),
     })),
   };
 }
@@ -240,8 +245,22 @@ export interface RepHomeCoachingBriefResponse {
 
 // --- API Functions ---
 
-export async function getEnrollment() {
-  return api.get<Enrollment>('/api/hatch/learn/enrollment');
+function hatchEnrollmentQuery(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (options?.enrollmentId) params.set('enrollment_id', options.enrollmentId);
+  if (options?.courseId) params.set('course_id', options.courseId);
+  const q = params.toString();
+  return q ? `?${q}` : '';
+}
+
+export async function getEnrollment(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.get<Enrollment>(`/api/hatch/learn/enrollment${hatchEnrollmentQuery(options)}`);
 }
 
 export async function getModule(moduleId: string) {
@@ -368,6 +387,8 @@ export interface HatchEnrollmentListItem {
   course_title: string;
   status: string;
   updated_at: string;
+  /** Set by complete_module; absent when reassignment only marked status graduated. */
+  completed_at?: string | null;
   module_count?: number;
   modules?: HatchEnrollmentModuleOutlineItem[];
   first_module_id?: string | null;
@@ -435,8 +456,47 @@ export async function postRepHomeCoachingBrief(
   );
 }
 
-export async function graduate() {
-  return api.post<GraduateResult>('/api/hatch/learn/graduate');
+export async function graduate(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.post<GraduateResult>(
+    `/api/hatch/learn/graduate${hatchEnrollmentQuery(options)}`,
+  );
+}
+
+export interface CapstoneEligibilityResult {
+  eligible: boolean;
+  reason: string | null;
+  passing_score: number;
+  total_modules: number;
+  modules_completed_before_final: number;
+  last_module_title: string | null;
+  digest_preview: string | null;
+}
+
+export interface CapstoneVoiceSessionResult {
+  session_id: string;
+  passing_score: number;
+  message?: string;
+}
+
+export async function getCapstoneEligibility(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.get<CapstoneEligibilityResult>(
+    `/api/hatch/learn/capstone/eligibility${hatchEnrollmentQuery(options)}`,
+  );
+}
+
+export async function startCapstoneVoiceSession(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.post<CapstoneVoiceSessionResult>(
+    `/api/hatch/learn/capstone/voice-session${hatchEnrollmentQuery(options)}`,
+  );
 }
 
 export async function devResetProgress() {

@@ -586,9 +586,9 @@ async def enroll_profiles_in_hatch_course(
     """
     Enroll organization profiles in a specific Hatch course.
 
-    Enrollments are stored in `hatch_enrollments` keyed by (user_id, course_id). Other
-    in-flight enrollments on different courses are marked graduated so the learner has
-    one active Hatch program (same semantics as dev self-enroll).
+    Enrollments are stored in `hatch_enrollments` keyed by (user_id, course_id).
+    Assigning a course does not alter other enrollments — a learner may have multiple
+    courses enrolled or in progress at the same time.
     """
     try:
         cid = UUID(course_id)

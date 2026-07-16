@@ -84,8 +84,11 @@ function ModuleLearningInner() {
 
   useEffect(() => {
     if (preview.isLibraryPreview) return;
-    void fetchCourse();
-  }, [preview.isLibraryPreview, fetchCourse]);
+    void fetchCourse({
+      courseId: searchParams.get('course_id'),
+      enrollmentId: searchParams.get('enrollment_id'),
+    });
+  }, [preview.isLibraryPreview, fetchCourse, searchParams]);
 
   useEffect(() => {
     if (preview.isLibraryPreview) return;
@@ -120,23 +123,33 @@ function ModuleLearningInner() {
     const out = await completeModule(moduleId);
     if (!out.ok) return;
     setJustCompletedModuleId(moduleId);
+    const scopedCourseId =
+      searchParams.get('course_id') || enrollmentCourse?.id || preview.courseId || '';
+    const courseQ = scopedCourseId
+      ? `?course_id=${encodeURIComponent(scopedCourseId)}`
+      : '';
     const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
     if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
-      router.push(`/hatch/learn/modules/${resolvedNextModuleId}`);
+      router.push(
+        `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
+      );
     } else if (out.courseCompleted) {
-      router.push('/hatch/learn/complete');
+      router.push(`/hatch/learn/complete${courseQ}`);
     } else {
       router.push(courseHubHref);
     }
   }, [
     preview.isLibraryPreview,
     previewBackHref,
+    preview.courseId,
     moduleId,
     nextModuleId,
     completeModule,
     setJustCompletedModuleId,
     router,
     courseHubHref,
+    searchParams,
+    enrollmentCourse?.id,
   ]);
 
   const loading = preview.isLibraryPreview ? previewLoading : enrollmentModuleLoading;
@@ -187,17 +200,36 @@ function ModuleLearningInner() {
   }
 
   return (
-    <ModuleRoom
-      courseId={course.id}
-      module={currentModule}
-      onBack={handleBack}
-      onCompleteModule={handleCompleteModule}
-      onRefreshModule={
-        preview.isLibraryPreview ? loadLibraryPreview : () => fetchModule(moduleId)
-      }
-      initialBlockId={initialBlockId}
-      backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
-    />
+    <div className="flex min-h-0 flex-1 flex-col">
+      {preview.isLibraryPreview ? (
+        <div className="sticky top-0 z-20 border-b border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-2.5">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] font-medium text-[color:var(--blue)]">
+              Reviewing as learner — progress is not saved
+            </p>
+            {previewBackHref ? (
+              <Link
+                href={previewBackHref}
+                className="text-[13px] font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
+              >
+                Back to course
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      <ModuleRoom
+        courseId={course.id}
+        module={currentModule}
+        onBack={handleBack}
+        onCompleteModule={handleCompleteModule}
+        onRefreshModule={
+          preview.isLibraryPreview ? loadLibraryPreview : () => fetchModule(moduleId)
+        }
+        initialBlockId={initialBlockId}
+        backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
+      />
+    </div>
   );
 }
 

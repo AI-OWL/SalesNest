@@ -1574,7 +1574,9 @@ class ContentGenerator:
                 if isinstance(t, str) and t.strip():
                     block.title = _strip_null_bytes(t.strip())[:255]
 
-            module.status = "ready"
+            from app.features.hatch_courses.content_completion import module_has_complete_content
+
+            module.status = "ready" if module_has_complete_content(db, module) else "draft"
             db.flush()
             db.refresh(block)
             db.refresh(module)

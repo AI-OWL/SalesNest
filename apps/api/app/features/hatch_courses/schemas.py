@@ -157,7 +157,7 @@ class ModuleCreate(BaseModel):
     module_metadata: Optional[Dict[str, Any]] = None
     block_flow: Optional[List[str]] = None
     archetype: Optional[str] = None
-    status: Optional[Literal["draft", "ready", "published"]] = None
+    status: Optional[Literal["draft", "ready"]] = None
 
 
 class ModuleUpdate(BaseModel):
@@ -168,7 +168,7 @@ class ModuleUpdate(BaseModel):
     has_assessment_quiz: Optional[bool] = None
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
-    status: Optional[Literal["draft", "ready", "published"]] = None
+    status: Optional[Literal["draft", "ready"]] = None
     module_metadata: Optional[Dict[str, Any]] = None
     block_flow: Optional[List[str]] = None
     archetype: Optional[str] = None
@@ -186,7 +186,7 @@ class ModuleResponse(BaseModel):
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
     module_metadata: Optional[Dict[str, Any]] = None
-    status: str
+    status: Literal["draft", "ready"]
     content_blocks: List[ContentBlockResponse] = []
     created_at: str
     updated_at: str

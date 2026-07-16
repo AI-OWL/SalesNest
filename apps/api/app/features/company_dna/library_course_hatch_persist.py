@@ -35,6 +35,9 @@ def derive_library_audience_tag(audience: List[str]) -> Optional[str]:
     if not audience:
         return None
     blob = " ".join(str(x) for x in audience if str(x).strip()).lower()
+    normalized = normalize_library_audience_tag(blob)
+    if normalized:
+        return normalized
     if "new hire" in blob or "onboarding" in blob or "ramp" in blob:
         return "new_hire"
     if "existing" in blob:
@@ -46,6 +49,38 @@ def derive_library_audience_tag(audience: List[str]) -> Optional[str]:
     if "all rep" in blob:
         return "all_reps"
     return "mixed"
+
+
+_LIBRARY_AUDIENCE_ALIASES = {
+    "new_hire": "new_hire",
+    "newhire": "new_hire",
+    "new hire": "new_hire",
+    "brand_new_hire": "new_hire",
+    "experienced": "experienced",
+    "experienced_new_hire": "experienced",
+    "experienced new hire": "experienced",
+    "experienced reps": "experienced",
+    "existing": "existing",
+    "existing_employee": "existing",
+    "existing employee": "existing",
+    "existing reps": "existing",
+    "manager": "manager",
+    "managers": "manager",
+    "all_reps": "all_reps",
+    "all reps": "all_reps",
+    "mixed": "mixed",
+    "custom": "mixed",
+}
+
+
+def normalize_library_audience_tag(tag: Optional[str]) -> Optional[str]:
+    """Canonicalize wizard / legacy audience ids to filter tags."""
+    raw = (tag or "").strip().lower()
+    if not raw:
+        return None
+    return _LIBRARY_AUDIENCE_ALIASES.get(raw) or _LIBRARY_AUDIENCE_ALIASES.get(
+        raw.replace("-", "_")
+    )
 
 
 def title_from_wizard_brief(wizard_brief: str, *, fallback: str = "Generating course…") -> str:

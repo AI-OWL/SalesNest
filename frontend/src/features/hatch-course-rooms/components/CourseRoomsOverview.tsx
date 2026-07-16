@@ -8,8 +8,8 @@ import { CheckCircle2, ChevronRight, Mic, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
-import { authFetch } from '@/lib/api/authFetch';
 import { useHatchLearnTheme } from '@/app/(shell)/(workspace)/hatch/learn/HatchLearnThemeContext';
+import { getCapstoneEligibility } from '@/features/hatch-learning/api';
 import { getModuleProgress, isPipelineModuleComplete } from '../progressStorage';
 import { PipelineView } from './PipelineView';
 import type { Course } from '../types';
@@ -32,14 +32,6 @@ function getCourseProgressPercent(course: Course, courseId: string): number {
 
 const BANNER_AUTO_DISMISS_MS = 5000;
 
-interface CapstoneEligibility {
-  eligible: boolean;
-  reason: string | null;
-  passing_score: number;
-  total_modules: number;
-  modules_completed_before_final: number;
-}
-
 export function CourseRoomsOverview({
   course,
   onEnterModule,
@@ -58,9 +50,9 @@ export function CourseRoomsOverview({
   }, [router]);
 
   const { data: capstone } = useQuery({
-    queryKey: ['hatch-capstone-eligibility'],
+    queryKey: ['hatch-capstone-eligibility', course.id],
     queryFn: async () => {
-      const r = await authFetch<CapstoneEligibility>('/api/hatch/learn/capstone/eligibility');
+      const r = await getCapstoneEligibility({ courseId: course.id });
       if (r.error || !r.data) return null;
       return r.data;
     },
@@ -190,7 +182,11 @@ export function CourseRoomsOverview({
               </div>
               <button
                 type="button"
-                onClick={() => router.push('/hatch/learn/capstone')}
+                onClick={() =>
+                  router.push(
+                    `/hatch/learn/capstone?course_id=${encodeURIComponent(course.id)}`,
+                  )
+                }
                 className={cn(
                   'inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-all',
                   capstone.eligible

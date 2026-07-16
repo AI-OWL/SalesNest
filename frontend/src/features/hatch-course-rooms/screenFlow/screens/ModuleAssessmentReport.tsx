@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
@@ -208,10 +208,9 @@ function ModuleAssessmentReportInner({
       >
         <ReportAmbientBg />
         <div className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col px-4 py-6 sm:px-6 sm:py-8">
-          <div className="flex h-[min(78vh,760px)] min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 shadow-[0_24px_56px_-34px_rgba(0,0,0,0.7)] backdrop-blur-sm">
-            <div className="shrink-0 border-b border-[color:var(--line2)] px-4 py-4 sm:px-6">
+          <div className="flex h-[min(78vh,760px)] min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden">
+            <div className="shrink-0 px-4 py-4 sm:px-6">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[color:var(--blue)]">
-                <Sparkles className="h-3 w-3" aria-hidden />
                 Hatch mentor debrief
               </span>
               <h1 className="mt-3 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>
@@ -226,7 +225,7 @@ function ModuleAssessmentReportInner({
               </div>
             </div>
 
-            <div className="shrink-0 border-t border-[color:var(--line2)] px-4 py-4 sm:px-6">
+            <div className="shrink-0 px-4 py-4 sm:px-6">
               <p className="mb-3 text-center text-xs text-muted-foreground sm:text-left">
                 Learners receive AI-generated feedback after completing the voice assessment.
               </p>
@@ -382,7 +381,6 @@ function ModuleAssessmentReportInner({
         <div className="flex h-[min(78vh,760px)] min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 shadow-[0_24px_56px_-34px_rgba(0,0,0,0.7)] backdrop-blur-sm">
           <div className="shrink-0 border-b border-[color:var(--line2)] px-4 py-4 sm:px-6">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[color:var(--blue)]">
-              <Sparkles className="h-3 w-3" aria-hidden />
               Hatch mentor debrief
             </span>
             <h1 className="mt-3 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>

@@ -13,6 +13,7 @@ from app.features.hatch_courses.content_completion import (
     expected_block_count,
     module_has_complete_content,
 )
+from app.features.hatch_courses.module_status import normalize_hatch_module_status
 
 
 def test_expected_block_count_ignores_empty_strings():
@@ -51,6 +52,16 @@ def test_module_has_complete_content_passes_at_threshold():
     # 85% of 7 = 5.95 → threshold 6 (max(3, 5))
     db.query.return_value.filter.return_value.count.return_value = 6
     assert module_has_complete_content(db, module) is True
+
+
+@pytest.mark.parametrize("status", ["ready", "published", " READY "])
+def test_module_status_normalizes_completed_values_to_ready(status):
+    assert normalize_hatch_module_status(status) == "ready"
+
+
+@pytest.mark.parametrize("status", ["draft", "archived", "", None])
+def test_module_status_normalizes_other_values_to_draft(status):
+    assert normalize_hatch_module_status(status) == "draft"
 
 
 def test_get_block_flow_prefers_persisted_library_outline():

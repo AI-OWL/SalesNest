@@ -1,8 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
-import { Loader2, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { normalizeBlockContentForEditor } from '@/features/hatch-course-rooms/adapter';
@@ -19,6 +17,19 @@ import { EditorSaveRow } from './EditorSaveRow';
 import { EditorExpandableTextarea } from './EditorExpandableTextarea';
 import { editorFieldLabel, editorInputClass, editorTextareaClass, editorNestedCardClass, editorDashedAddBtnClass } from './adminEditorStyles';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
+import {
+  ArenaCallForm,
+  ArenaIntroForm,
+  ArenaMentorForm,
+  ConversationMixForm,
+  IcebergDigForm,
+  PersonalityJukeboxForm,
+  PushOrPauseForm,
+  SituationBriefForm,
+  WireTapForm,
+  canUseCatalogStructuredForm,
+  isCatalogStructuredFormType,
+} from './catalogForms';
 
 const BLOCK_TYPE_LABELS: Record<string, string> = {
   intro: 'Introduction',
@@ -54,9 +65,6 @@ const fieldLabelClass = editorFieldLabel;
 const inputClass = editorInputClass;
 
 const textareaClass = editorTextareaClass;
-
-const saveBtnClass =
-  'inline-flex h-8 items-center gap-1.5 rounded-[8px] px-4 text-[12px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40';
 
 function getString(obj: Record<string, unknown>, key: string, fallback = ''): string {
   const v = obj[key];
@@ -152,12 +160,24 @@ interface ContentBlockEditorProps {
   block: ContentBlock;
   moduleId: string;
   courseId: string;
+  /** Live draft for Overleaf-style preview pane. */
+  onDraftChange?: (content: Record<string, unknown>) => void;
+  /** Reports whether the local form differs from the persisted block content. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Fires when the user focuses an editable field (opens style notepad). */
+  onEditorFocus?: () => void;
+  /** Called after a save attempt finishes. */
+  onSaved?: (ok: boolean) => void;
 }
 
 export function ContentBlockEditor({
   block,
   moduleId,
-  courseId,
+  courseId: _courseId,
+  onDraftChange,
+  onDirtyChange,
+  onEditorFocus,
+  onSaved,
 }: ContentBlockEditorProps) {
   const { updateContentBlock, saving } = useHatchCourseStore();
   const [saved, setSaved] = useState(false);
@@ -308,36 +328,56 @@ export function ContentBlockEditor({
     getString(blockContent as Record<string, unknown>, 'successMessage'),
   );
 
-  // activity_objection_autopsy
-  const [autopsyTranscriptText, setAutopsyTranscriptText] = useState(() => {
+  // activity_objection_autopsy (Call analysis)
+  type AutopsyLine = {
+    speaker: 'rep' | 'prospect';
+    text: string;
+    timestamp: string;
+  };
+  const [autopsyLines, setAutopsyLines] = useState<AutopsyLine[]>(() => {
     const transcript = getArray(blockContent as Record<string, unknown>, 'transcript');
-    const lines = transcript
+    const parsed = transcript
       .map((line) => {
-        if (typeof line === 'string') return line;
+        if (typeof line === 'string') {
+          const rep = line.match(/^Rep:\s*(.+)$/i);
+          if (rep) return { speaker: 'rep' as const, text: rep[1].trim(), timestamp: '' };
+          const prospect = line.match(/^Prospect:\s*(.+)$/i);
+          if (prospect) {
+            return { speaker: 'prospect' as const, text: prospect[1].trim(), timestamp: '' };
+          }
+          return { speaker: 'prospect' as const, text: line.trim(), timestamp: '' };
+        }
         if (line && typeof line === 'object') {
           const obj = line as Record<string, unknown>;
-          const speaker = getString(obj, 'speaker');
-          const text = getString(obj, 'text');
-          return speaker && text ? `${speaker.toUpperCase()}: ${text}` : text;
+          return {
+            speaker: getString(obj, 'speaker') === 'rep' ? ('rep' as const) : ('prospect' as const),
+            text: getString(obj, 'text'),
+            timestamp: getString(obj, 'timestamp'),
+          };
         }
-        return '';
+        return null;
       })
-      .filter(Boolean) as string[];
-    return lines.join('\n');
+      .filter((l): l is AutopsyLine => l != null && (l.text.trim().length > 0 || l.timestamp.trim().length > 0));
+    return parsed.length
+      ? parsed
+      : [{ speaker: 'prospect', text: '', timestamp: '' }];
   });
   const [autopsyKillerIndex, setAutopsyKillerIndex] = useState(() => {
     const v = (blockContent as Record<string, unknown>)['killerLineIndex'];
     return typeof v === 'number' ? v : 0;
   });
-  const [autopsyVerdict, setAutopsyVerdict] = useState(() => {
+  const [autopsyCaseLabel, setAutopsyCaseLabel] = useState(() =>
+    getString(blockContent as Record<string, unknown>, 'caseLabel'),
+  );
+  const [autopsyFinding, setAutopsyFinding] = useState(() => {
     const v = (blockContent as Record<string, unknown>)['verdict'];
+    if (v && typeof v === 'object') return getString(v as Record<string, unknown>, 'finding');
+    return '';
+  });
+  const [autopsyFix, setAutopsyFix] = useState(() => {
+    const v = (blockContent as Record<string, unknown>)['verdict'];
+    if (v && typeof v === 'object') return getString(v as Record<string, unknown>, 'fix');
     if (typeof v === 'string') return v;
-    if (v && typeof v === 'object') {
-      const obj = v as Record<string, unknown>;
-      const finding = getString(obj, 'finding');
-      const fix = getString(obj, 'fix');
-      return [finding, fix].filter(Boolean).join('\n\n');
-    }
     return '';
   });
 
@@ -414,6 +454,10 @@ export function ContentBlockEditor({
     return arr.length ? arr.join('\n') : '';
   });
 
+  const hasCatalogForm =
+    isCatalogStructuredFormType(blockType) &&
+    canUseCatalogStructuredForm(blockType, blockContent as Record<string, unknown>);
+
   const hasFormSupport = useMemo(
     () =>
       blockType === 'intro' ||
@@ -427,12 +471,13 @@ export function ContentBlockEditor({
       blockType === 'activity_objection_autopsy' ||
       blockType === 'activity_qualification_funnel' ||
       blockType === 'note_icp_verify' ||
-      blockType === 'note_personality_adapt',
-    [blockType]
+      blockType === 'note_personality_adapt' ||
+      hasCatalogForm,
+    [blockType, hasCatalogForm]
   );
 
-  const handleSaveForm = async () => {
-    let content: Record<string, unknown> = blockContent as Record<string, unknown>;
+  const buildDraftContent = useCallback((): Record<string, unknown> => {
+    let content: Record<string, unknown> = { ...(blockContent as Record<string, unknown>) };
 
     if (blockType === 'intro') {
       content = {
@@ -536,16 +581,28 @@ export function ContentBlockEditor({
         successMessage: callKillSuccessMessage || undefined,
       };
     } else if (blockType === 'activity_objection_autopsy') {
-      const transcriptLines = autopsyTranscriptText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean);
-      content = {
+      const transcript = autopsyLines
+        .filter((l) => l.text.trim().length > 0)
+        .map((l) => ({
+          speaker: l.speaker,
+          text: l.text.trim(),
+          ...(l.timestamp.trim() ? { timestamp: l.timestamp.trim() } : {}),
+        }));
+      const next: Record<string, unknown> = {
         ...content,
-        transcript: transcriptLines,
-        killerLineIndex: autopsyKillerIndex,
-        verdict: autopsyVerdict || undefined,
+        transcript: transcript.length
+          ? transcript
+          : [{ speaker: 'prospect' as const, text: '' }],
+        killerLineIndex: clampInt(autopsyKillerIndex, 0, Math.max(0, transcript.length - 1)),
       };
+      if (autopsyCaseLabel.trim()) next.caseLabel = autopsyCaseLabel.trim();
+      if (autopsyFinding.trim() || autopsyFix.trim()) {
+        next.verdict = {
+          ...(autopsyFinding.trim() ? { finding: autopsyFinding.trim() } : {}),
+          ...(autopsyFix.trim() ? { fix: autopsyFix.trim() } : {}),
+        };
+      }
+      content = next;
     } else if (blockType === 'activity_qualification_funnel') {
       const prospects = qfProspects
         .filter(
@@ -592,84 +649,156 @@ export function ContentBlockEditor({
       };
     }
 
-    await updateContentBlock(moduleId, block.id, { content });
-    setSaved(true);
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-    savedTimerRef.current = setTimeout(() => setSaved(false), 2200);
+    return content;
+  }, [
+    autopsyCaseLabel,
+    autopsyFinding,
+    autopsyFix,
+    autopsyKillerIndex,
+    autopsyLines,
+    blockContent,
+    blockType,
+    callKillSuccessMessage,
+    decoderMapping,
+    decoderMeaningsText,
+    decoderSignalsText,
+    exampleCards,
+    icpFields,
+    icpPromptText,
+    introBody,
+    introBullets,
+    introTitle,
+    liHeadline,
+    liName,
+    liSections,
+    persAdaptPrompt,
+    persAdaptTypesText,
+    pitches,
+    qfInitialScore,
+    qfInstruction,
+    qfProspects,
+    quizCorrectIndex,
+    quizFeedbackRight,
+    quizFeedbackWrong,
+    quizOptions,
+    quizQuestion,
+    readBody,
+    readEyebrow,
+    readMoments,
+    readTitle,
+    soWhatFeaturePrompt,
+    soWhatPrompts,
+    usesCardsEditor,
+    usesMomentsEditor,
+  ]);
+
+  useEffect(() => {
+    // Catalog structured forms own draft/dirty via onDraftChange — don't overwrite them.
+    if (hasCatalogForm) return;
+    const next = buildDraftContent();
+    onDraftChange?.(next);
+  }, [buildDraftContent, hasCatalogForm, onDraftChange]);
+
+  const handleSaveForm = async () => {
+    const content = buildDraftContent();
+    const ok = await updateContentBlock(moduleId, block.id, { content });
+    if (ok) {
+      setSaved(true);
+      onDirtyChange?.(false);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSaved(false), 2800);
+    }
+    onSaved?.(ok);
   };
 
   const handleSaveJson = async (next: Record<string, unknown>) => {
-    await updateContentBlock(moduleId, block.id, { content: next });
-    setSaved(true);
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-    savedTimerRef.current = setTimeout(() => setSaved(false), 2200);
+    const ok = await updateContentBlock(moduleId, block.id, { content: next });
+    if (ok) {
+      setSaved(true);
+      onDirtyChange?.(false);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setSaved(false), 2800);
+    }
+    onSaved?.(ok);
   };
 
 
   return (
-    <div>
+    <div
+      onFocusCapture={() => onEditorFocus?.()}
+      className="min-h-0 w-full"
+    >
       {isLearnerPreviewOnlyBlock(blockType) ? (
         <AdminLearnerStepPreview block={block} moduleId={moduleId} />
       ) : hasFormSupport ? (
         <div>
             {blockType === 'intro' && (
-              <div className="space-y-8">
+              <div className="flex w-full min-h-0 flex-col gap-5">
+                <div className="w-full shrink-0 space-y-3 pb-2">
+                  <HairlineField
+                    label="Title"
+                    variant="docTitle"
+                    value={introTitle}
+                    onChange={setIntroTitle}
+                    placeholder="Untitled intro"
+                  />
+                </div>
                 <HairlineField
-                  label="Title"
-                  value={introTitle}
-                  onChange={setIntroTitle}
-                  placeholder="Module intro title"
-                />
-                <HairlineField
+                  className="w-full"
                   label="Body"
+                  variant="docBody"
                   value={introBody}
                   onChange={setIntroBody}
-                  placeholder="Welcome copy (2–3 sentences)"
+                  placeholder="Start writing the welcome copy…"
                   multiline
-                  rows={3}
+                  rows={5}
                 />
                 <BulletListEditor
+                  className="w-full"
                   label="What you'll do"
                   items={introBullets.length > 0 ? introBullets : ['']}
                   onChange={setIntroBullets}
-                  placeholder="Bullet text"
+                  placeholder="Add a bullet"
                 />
                 <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
             {isReadLikeBlockType(blockType) && (
-              <div className="space-y-6">
-                <HairlineField
-                  label="Title"
-                  value={readTitle}
-                  onChange={setReadTitle}
-                  placeholder="Lesson title"
-                />
+              <div className="flex min-h-0 flex-col gap-5">
+                <div className="shrink-0 space-y-3 pb-2">
+                  <HairlineField
+                    label="Title"
+                    variant="docTitle"
+                    value={readTitle}
+                    onChange={setReadTitle}
+                    placeholder="Untitled lesson"
+                  />
+                  {(usesMomentsEditor || readMoments.length > 0) &&
+                  (readEyebrow.trim() || usesMomentsEditor) ? (
+                    <HairlineField
+                      label="Section label"
+                      value={readEyebrow}
+                      onChange={setReadEyebrow}
+                      placeholder="Optional section label (e.g. Company DNA)"
+                    />
+                  ) : null}
+                </div>
 
                 {(usesMomentsEditor || readMoments.length > 0) ? (
-                  <>
-                    {readEyebrow.trim() || usesMomentsEditor ? (
-                      <HairlineField
-                        label="Section label"
-                        value={readEyebrow}
-                        onChange={setReadEyebrow}
-                        placeholder="Optional, e.g. Company DNA"
-                      />
-                    ) : null}
-                    <ReadMomentsEditor moments={readMoments} onChange={setReadMoments} />
-                  </>
+                  <ReadMomentsEditor moments={readMoments} onChange={setReadMoments} />
                 ) : (usesCardsEditor || exampleCards.length > 0) ? (
                   <ExampleCardsEditor cards={exampleCards} onChange={setExampleCards} />
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <HairlineField
                       label="Body"
+                      variant="docBody"
                       value={readBody}
                       onChange={setReadBody}
-                      placeholder="Main reading content"
+                      placeholder="Start writing…"
                       multiline
-                      rows={8}
+                      rows={12}
                     />
                     <button
                       type="button"
@@ -680,7 +809,7 @@ export function ContentBlockEditor({
                         ])
                       }
                     >
-                      Split into content blocks
+                      Split into shorter sections
                     </button>
                   </div>
                 )}
@@ -690,7 +819,7 @@ export function ContentBlockEditor({
             )}
 
             {blockType === 'quiz' && (
-              <div className="space-y-3">
+              <div className="space-y-5">
                 <div className="space-y-1.5">
                   <Label className={fieldLabelClass}>Question</Label>
                   <EditorExpandableTextarea
@@ -705,11 +834,11 @@ export function ContentBlockEditor({
                 <div className="space-y-2">
                   <Label className={fieldLabelClass}>Options</Label>
                   {quizOptions.map((opt, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
+                    <div key={idx} className="flex items-center gap-2 rounded-lg bg-[color:var(--s2)] px-3 py-2">
                       <input
                         type="radio"
                         name={`quiz-correct-${block.id}`}
-                        className="h-4 w-4 accent-primary"
+                        className="h-4 w-4 accent-[color:var(--blue)]"
                         checked={quizCorrectIndex === idx}
                         onChange={() => setQuizCorrectIndex(idx)}
                       />
@@ -725,7 +854,7 @@ export function ContentBlockEditor({
                       />
                     </div>
                   ))}
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[11px] text-[color:var(--t3)]">
                     Select the correct option using the radio button.
                   </p>
                 </div>
@@ -755,20 +884,7 @@ export function ContentBlockEditor({
                     placeholder="Feedback shown when learner is wrong"
                   />
                 </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -812,7 +928,7 @@ export function ContentBlockEditor({
                         const current = decoderMapping[signalIndex] ?? 0;
                         return (
                           <div key={signalIndex} className="flex items-start gap-2">
-                            <div className="flex-1 text-xs text-foreground/90 leading-snug pt-2">
+                            <div className="flex-1 text-xs text-[color:var(--t1)]/90 leading-snug pt-2">
                               {signalIndex + 1}. {signal}
                             </div>
                             <select
@@ -841,20 +957,7 @@ export function ContentBlockEditor({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -897,10 +1000,10 @@ export function ContentBlockEditor({
                             }}
                             placeholder="Section title (e.g. About, Experience)"
                           />
-                          <label className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
+                          <label className="flex items-center gap-2 text-xs text-[color:var(--t3)] whitespace-nowrap">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 accent-primary"
+                              className="h-4 w-4 accent-[color:var(--blue)]"
                               checked={sec.isSignal}
                               onChange={(e) => {
                                 const next = [...liSections];
@@ -912,7 +1015,7 @@ export function ContentBlockEditor({
                           </label>
                           <button
                             type="button"
-                            className="text-xs text-muted-foreground hover:text-destructive transition-colors"
+                            className="text-xs text-[color:var(--t3)] hover:text-[color:var(--r)] transition-colors"
                             onClick={() => setLiSections((prev) => prev.filter((_, i) => i !== idx))}
                             disabled={liSections.length <= 1}
                           >
@@ -943,20 +1046,7 @@ export function ContentBlockEditor({
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
             {blockType === 'activity_so_what' && (
@@ -992,13 +1082,7 @@ export function ContentBlockEditor({
                     />
                   ))}
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1013,13 +1097,13 @@ export function ContentBlockEditor({
                         className={cn(editorNestedCardClass, 'p-3 space-y-2')}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-[color:var(--t3)]">
                             Pitch {idx + 1}
                           </span>
-                          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <label className="flex items-center gap-2 text-xs text-[color:var(--t3)]">
                             <input
                               type="checkbox"
-                              className="h-4 w-4 accent-primary"
+                              className="h-4 w-4 accent-[color:var(--blue)]"
                               checked={pitch.isStrong}
                               onChange={(e) => {
                                 const next = [...pitches];
@@ -1077,13 +1161,7 @@ export function ContentBlockEditor({
                     + Add pitch
                   </button>
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1102,71 +1180,161 @@ export function ContentBlockEditor({
                     placeholder="What should the learner see when they succeed?"
                   />
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
             {blockType === 'activity_objection_autopsy' && (
-              <div className="space-y-3">
+              <div className="space-y-4">
+                <p className="text-xs leading-relaxed text-[color:var(--t3)]">
+                  Call analysis — learners read the transcript and tap the killer line where the rep went wrong.
+                </p>
+
                 <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>
-                    Transcript (one utterance per line)
-                  </Label>
-                  <EditorExpandableTextarea
-                    modalTitle="Transcript"
-                    className={textareaClass}
-                    rows={6}
-                    value={autopsyTranscriptText}
-                    onChange={(e) => setAutopsyTranscriptText(e.target.value)}
-                    placeholder="REP: Opening line&#10;PROSPECT: Objection&#10;..."
+                  <Label className={fieldLabelClass}>Case label (optional)</Label>
+                  <input
+                    className={inputClass}
+                    value={autopsyCaseLabel}
+                    onChange={(e) => setAutopsyCaseLabel(e.target.value)}
+                    placeholder="Case #1: The Budget Blind Spot"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>
-                      Killer line index (0-based)
-                    </Label>
-                    <input
-                      type="number"
-                      className={inputClass}
-                      value={autopsyKillerIndex}
-                      onChange={(e) =>
-                        setAutopsyKillerIndex(Number.isNaN(Number(e.target.value)) ? 0 : Number(e.target.value))
-                      }
-                    />
+
+                <div className="space-y-2">
+                  <Label className={fieldLabelClass}>Transcript</Label>
+                  <div className="space-y-2">
+                    {autopsyLines.map((line, idx) => (
+                      <div
+                        key={idx}
+                        className={cn(editorNestedCardClass, 'space-y-2 p-3')}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-[color:var(--t3)]">
+                            Line {idx + 1}
+                            {idx === autopsyKillerIndex ? ' · killer' : ''}
+                          </span>
+                          <button
+                            type="button"
+                            className="text-xs text-[color:var(--t3)] hover:text-[color:var(--r)] transition-colors"
+                            onClick={() => {
+                              setAutopsyLines((prev) => prev.filter((_, i) => i !== idx));
+                              setAutopsyKillerIndex((k) => {
+                                if (idx < k) return Math.max(0, k - 1);
+                                if (idx === k) return Math.max(0, Math.min(k, autopsyLines.length - 2));
+                                return k;
+                              });
+                            }}
+                            disabled={autopsyLines.length <= 1}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <div className="space-y-1">
+                            <span className="text-[11px] text-[color:var(--t3)]">Speaker</span>
+                            <select
+                              className={cn(
+                                inputClass,
+                                'cursor-pointer appearance-none rounded-lg bg-[color:var(--s1)] px-3 py-2 ring-1 ring-inset ring-[color:var(--line2)]',
+                              )}
+                              value={line.speaker}
+                              onChange={(e) => {
+                                const speaker = e.target.value === 'rep' ? 'rep' : 'prospect';
+                                setAutopsyLines((prev) =>
+                                  prev.map((l, i) => (i === idx ? { ...l, speaker } : l)),
+                                );
+                              }}
+                            >
+                              <option value="prospect">prospect</option>
+                              <option value="rep">rep</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <span className="text-[11px] text-[color:var(--t3)]">Timestamp (optional)</span>
+                            <input
+                              className={inputClass}
+                              value={line.timestamp}
+                              onChange={(e) => {
+                                const timestamp = e.target.value;
+                                setAutopsyLines((prev) =>
+                                  prev.map((l, i) => (i === idx ? { ...l, timestamp } : l)),
+                                );
+                              }}
+                              placeholder="0:35"
+                            />
+                          </div>
+                          <label className="flex items-end gap-2 pb-2 text-[13px] text-[color:var(--t2)]">
+                            <input
+                              type="radio"
+                              name="autopsy-killer"
+                              className="accent-[color:var(--blue)]"
+                              checked={autopsyKillerIndex === idx}
+                              onChange={() => setAutopsyKillerIndex(idx)}
+                            />
+                            Killer line
+                          </label>
+                        </div>
+                        <EditorExpandableTextarea
+                          modalTitle={`Transcript line ${idx + 1}`}
+                          className={textareaClass}
+                          rows={2}
+                          value={line.text}
+                          onChange={(e) => {
+                            const text = e.target.value;
+                            setAutopsyLines((prev) =>
+                              prev.map((l, i) => (i === idx ? { ...l, text } : l)),
+                            );
+                          }}
+                          placeholder="What they say…"
+                        />
+                      </div>
+                    ))}
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabelClass}>Verdict / coaching</Label>
-                    <EditorExpandableTextarea
-                      modalTitle="Verdict / coaching"
-                      className={textareaClass}
-                      rows={3}
-                      value={autopsyVerdict}
-                      onChange={(e) => setAutopsyVerdict(e.target.value)}
-                      placeholder="What went wrong and how to fix it?"
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    className={cn(editorDashedAddBtnClass, 'mt-2')}
+                    onClick={() =>
+                      setAutopsyLines((prev) => [
+                        ...prev,
+                        { speaker: 'prospect', text: '', timestamp: '' },
+                      ])
+                    }
+                  >
+                    + Add transcript line
+                  </button>
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+
+                <div className="space-y-1.5">
+                  <Label className={fieldLabelClass}>Verdict — finding</Label>
+                  <EditorExpandableTextarea
+                    modalTitle="Finding"
+                    className={textareaClass}
+                    rows={2}
+                    value={autopsyFinding}
+                    onChange={(e) => setAutopsyFinding(e.target.value)}
+                    placeholder="What went wrong on the killer line…"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className={fieldLabelClass}>Verdict — fix</Label>
+                  <EditorExpandableTextarea
+                    modalTitle="Fix"
+                    className={textareaClass}
+                    rows={2}
+                    value={autopsyFix}
+                    onChange={(e) => setAutopsyFix(e.target.value)}
+                    placeholder="What the rep should have done instead…"
+                  />
+                </div>
+
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
             {blockType === 'activity_qualification_funnel' && (
               <div className="space-y-4">
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Each profile is a <span className="font-medium text-foreground">person</span>: their need, how they
+                <p className="text-xs leading-relaxed text-[color:var(--t3)]">
+                  Each profile is a <span className="font-medium text-[color:var(--t1)]">person</span>: their need, how they
                   buy, and what is at stake for them. Learners qualify from human fit — not company size or tech stack
                   alone.
                 </p>
@@ -1200,12 +1368,12 @@ export function ContentBlockEditor({
                         className={cn(editorNestedCardClass, 'p-3 space-y-2')}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-muted-foreground">
+                          <span className="text-xs font-medium text-[color:var(--t3)]">
                             Prospect {idx + 1}
                           </span>
                           <button
                             type="button"
-                            className="text-xs text-muted-foreground hover:text-destructive transition-colors"
+                            className="text-xs text-[color:var(--t3)] hover:text-[color:var(--r)] transition-colors"
                             onClick={() => setQfProspects((prev) => prev.filter((_, i) => i !== idx))}
                             disabled={qfProspects.length <= 1}
                           >
@@ -1301,13 +1469,7 @@ export function ContentBlockEditor({
                     + Add prospect
                   </button>
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    'Save changes'
-                  )}
-                </Button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1360,27 +1522,14 @@ export function ContentBlockEditor({
                   {icpFields.length > 1 ? (
                     <button
                       type="button"
-                      className="ml-3 text-xs text-muted-foreground hover:text-foreground"
+                      className="ml-3 text-xs text-[color:var(--t3)] hover:text-[color:var(--t1)]"
                       onClick={() => setIcpFields(icpFields.slice(0, -1))}
                     >
                       Remove last
                     </button>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
 
@@ -1410,21 +1559,117 @@ export function ContentBlockEditor({
                     placeholder={'Driver\nExpressive\nAnalytical\nAmiable'}
                   />
                 </div>
-                <button
-                  type="button"
-                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
-                  onClick={handleSaveForm}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : saved ? (
-                    <><Check className="size-3.5" />Saved</>
-                  ) : (
-                    'Save changes'
-                  )}
-                </button>
+                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
+            )}
+
+            {blockType === 'activity_personality_jukebox' && hasCatalogForm && (
+              <PersonalityJukeboxForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_push_or_pause' && hasCatalogForm && (
+              <PushOrPauseForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_wire_tap' && hasCatalogForm && (
+              <WireTapForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'arena_intro' && hasCatalogForm && (
+              <ArenaIntroForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_iceberg_dig' && hasCatalogForm && (
+              <IcebergDigForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_conversation_mix' && hasCatalogForm && (
+              <ConversationMixForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {(blockType === 'situation_brief' || blockType === 'situation_brief_2') && hasCatalogForm && (
+              <SituationBriefForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+                variant={blockType}
+              />
+            )}
+
+            {blockType === 'arena_call' && hasCatalogForm && (
+              <ArenaCallForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'arena_mentor' && hasCatalogForm && (
+              <ArenaMentorForm
+                blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
             )}
 
           </div>
@@ -1434,6 +1679,8 @@ export function ContentBlockEditor({
           value={blockContent}
           saving={saving}
           saved={saved}
+          onDraftChange={onDraftChange}
+          onDirtyChange={onDirtyChange}
           onSave={handleSaveJson}
         />
       )}

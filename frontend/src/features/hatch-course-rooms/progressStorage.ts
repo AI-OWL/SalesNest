@@ -182,7 +182,71 @@ export function clearCourseProgress(courseId: string, moduleIds: string[]): void
     moduleIds.forEach((moduleId) => {
       localStorage.removeItem(storageKey(courseId, moduleId));
       localStorage.removeItem(callStatusKey(courseId, moduleId));
+      localStorage.removeItem(flowIndexKey(moduleId));
     });
+  } catch {
+    // ignore
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Module screen-flow index (which lesson/screen the learner is on — "4 / 10")
+// ---------------------------------------------------------------------------
+
+const FLOW_INDEX_KEY_PREFIX = 'hatch-module-flow-index-';
+const FLOW_TOTAL_KEY_PREFIX = 'hatch-module-flow-total-';
+
+function flowIndexKey(moduleId: string): string {
+  return `${FLOW_INDEX_KEY_PREFIX}${moduleId}`;
+}
+
+function flowTotalKey(moduleId: string): string {
+  return `${FLOW_TOTAL_KEY_PREFIX}${moduleId}`;
+}
+
+/** Current screen/lesson index for a module (0-based), from the learn experience. */
+export function getModuleFlowIndex(moduleId: string): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem(flowIndexKey(moduleId));
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Total screens/lessons last seen in the learn experience for this module. */
+export function getModuleFlowTotal(moduleId: string): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem(flowTotalKey(moduleId));
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function setModuleFlowIndex(moduleId: string, index: number, total?: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(flowIndexKey(moduleId), String(Math.max(0, Math.floor(index))));
+    if (typeof total === 'number' && Number.isFinite(total) && total > 0) {
+      localStorage.setItem(flowTotalKey(moduleId), String(Math.floor(total)));
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function clearModuleFlowIndex(moduleId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(flowIndexKey(moduleId));
+    localStorage.removeItem(flowTotalKey(moduleId));
   } catch {
     // ignore
   }

@@ -1,36 +1,28 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { ArrowLeft, Loader2, Mic, Sparkles, Target, BookOpen, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { authFetch } from '@/lib/api/authFetch';
+import {
+  getCapstoneEligibility,
+  startCapstoneVoiceSession,
+} from '@/features/hatch-learning/api';
 import { cn } from '@/lib/utils';
 import { HatchInlineQuerySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
-interface Eligibility {
-  eligible: boolean;
-  reason: string | null;
-  passing_score: number;
-  total_modules: number;
-  modules_completed_before_final: number;
-  last_module_title: string | null;
-  digest_preview: string | null;
-}
-
-interface VoiceSessionRes {
-  session_id: string;
-  passing_score: number;
-  message?: string;
-}
-
-export default function HatchCapstonePage() {
+function HatchCapstoneInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const courseId = searchParams.get('course_id');
+  const enrollmentId = searchParams.get('enrollment_id');
+  const scope = { courseId, enrollmentId };
 
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: ['hatch-capstone-eligibility'],
+    queryKey: ['hatch-capstone-eligibility', courseId, enrollmentId],
     queryFn: async () => {
-      const r = await authFetch<Eligibility>('/api/hatch/learn/capstone/eligibility');
+      const r = await getCapstoneEligibility(scope);
       if (r.error || !r.data) throw new Error(r.error || 'Failed to load');
       return r.data;
     },
@@ -38,9 +30,7 @@ export default function HatchCapstonePage() {
 
   const startCall = useMutation({
     mutationFn: async () => {
-      const r = await authFetch<VoiceSessionRes>('/api/hatch/learn/capstone/voice-session', {
-        method: 'POST',
-      });
+      const r = await startCapstoneVoiceSession(scope);
       if (r.error || !r.data?.session_id) throw new Error(r.error || 'Could not start session');
       return r.data;
     },
@@ -152,5 +142,13 @@ export default function HatchCapstonePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function HatchCapstonePage() {
+  return (
+    <Suspense fallback={<HatchInlineQuerySkeleton message="Loading certification…" />}>
+      <HatchCapstoneInner />
+    </Suspense>
   );
 }

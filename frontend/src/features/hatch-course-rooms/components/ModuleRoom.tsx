@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { GraduationCap } from "lucide-react";
 import { useHatchLearnTheme } from "@/app/(shell)/(workspace)/hatch/learn/HatchLearnThemeContext";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useHatchCourseRoomsStore } from "@/store/hatchCourseRoomsStore";
 import { setCallStatus } from "../progressStorage";
 import {
   getSkillsForModule,
@@ -51,11 +52,19 @@ export function ModuleRoom({
   backLabel,
 }: ModuleRoomProps) {
   const { setHideNav } = useHatchLearnTheme();
+  const completeBlock = useHatchCourseRoomsStore((s) => s.completeBlock);
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showPracticeGate, setShowPracticeGate] = useState(false);
   const [advancing, setAdvancing] = useState(false);
 
   const flow = useModuleFlow(module);
+
+  const handleBlockComplete = useCallback(
+    (blockId: string) => {
+      completeBlock(blockId);
+    },
+    [completeBlock],
+  );
 
   useEffect(() => {
     setHideNav(true);
@@ -186,6 +195,7 @@ export function ModuleRoom({
         flow={flow}
         onBack={onBack}
         onCompleteModule={afterLearningContentDone}
+        onBlockComplete={handleBlockComplete}
         initialBlockId={initialBlockId}
         backLabel={backLabel}
       />

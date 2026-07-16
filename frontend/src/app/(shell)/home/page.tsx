@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthRole } from '@/lib/auth/useAuthRole'
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard'
 import { ManagerHomeContent } from '@/features/home/ManagerHomeContent'
-import { RepRouteSkeleton } from '@/components/layout/rep-route-skeletons'
-import { RepLoadingBanner } from '@/components/layout/RepLoadingBanner'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 
 export default function Home() {
@@ -23,12 +22,10 @@ export default function Home() {
 
   if (role == null || role === 'admin') {
     return (
-      <div className="min-h-0 flex-1 bg-[color:var(--bg)] px-6 py-6 sm:px-10 sm:py-7" aria-busy="true" aria-label="Loading home">
-        <RepLoadingBanner context="home" label="Loading your workspace" />
-        <div className="mt-6">
-          <RepRouteSkeleton variant="home" />
-        </div>
-      </div>
+      <RouteMorphLoading
+        label={role === 'admin' ? 'Loading command center' : 'Loading your workspace'}
+        variant="embedded"
+      />
     )
   }
 

@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { LibraryCourse, TrainingModule, LearningTrack } from '@/types/module'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { LibraryTabs, type LibraryMainTab } from '@/components/library/LibraryTabs'
-import { TracksSection } from '@/components/library/TracksSection'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
 import { LibraryCoursesSection } from '@/components/library/LibraryCoursesSection'
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
@@ -26,7 +25,6 @@ type LibraryBodyProps = {
 
 function tabFromSearchParams(sp: { get: (key: string) => string | null }): LibraryMainTab {
   const tab = sp.get('tab')
-  if (tab === 'tracks') return 'tracks'
   if (tab === 'live') return 'live'
   if (tab === 'drafts' || sp.get('status') === 'drafts') return 'drafts'
   if (tab === 'archived') return 'archived'
@@ -34,12 +32,11 @@ function tabFromSearchParams(sp: { get: (key: string) => string | null }): Libra
   return 'courses'
 }
 
-export function LibraryBody({ initialModules, initialTracks, initialCourses }: LibraryBodyProps) {
+export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
-  const [tracks, setTracks] = useState<LearningTrack[]>(initialTracks)
   const cachedList = peekLibraryCoursesListCache()
   const [courses, setCourses] = useState<LibraryCourse[]>(
     () => cachedList?.courses ?? initialCourses,
@@ -80,11 +77,6 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   useEffect(() => {
     setActiveTab(tabFromSearchParams(searchParams))
   }, [searchParams])
-
-  const refreshTracks = useCallback(async () => {
-    const res = await fetch('/api/tracks')
-    if (res.ok) setTracks((await res.json()) as LearningTrack[])
-  }, [])
 
   const refreshModulesFromApi = useCallback(async () => {
     const res = await fetch('/api/modules', { credentials: 'include' })
@@ -191,11 +183,10 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
     const onModulesChanged = () => {
       void refreshModulesFromApi()
       void refreshCoursesFromApi({ skipEnsure: true })
-      void refreshTracks()
     }
     window.addEventListener('library-modules-changed', onModulesChanged)
     return () => window.removeEventListener('library-modules-changed', onModulesChanged)
-  }, [refreshModulesFromApi, refreshCoursesFromApi, refreshTracks])
+  }, [refreshModulesFromApi, refreshCoursesFromApi])
 
   const handleTabChange = useCallback(
     (t: LibraryMainTab) => {
@@ -279,7 +270,6 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
             publishedCourseCount={publishedCourseCount}
             draftCourseCount={draftCourseCount}
             archivedCourseCount={archivedCourseCount}
-            trackCount={tracks.length}
           />
 
           {resumeCoachVisible ? (
@@ -298,21 +288,16 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
             </div>
           ) : null}
 
-          <LibraryTabs counts={tabCounts} trackCount={tracks.length} activeTab={activeTab} onTabChange={handleTabChange} />
+          <LibraryTabs counts={tabCounts} activeTab={activeTab} onTabChange={handleTabChange} />
 
-          {activeTab === 'tracks' ? (
-            <TracksSection tracks={tracks} onEditTrack={(id) => router.push(`/library/tracks/${id}`)} />
-          ) : (
-            <LibraryCoursesSection
-              key={activeTab}
-              libraryCourseView={courseView}
-              initialCourses={courses}
-              coursesLoading={coursesLoading}
-              modules={modules}
-              tracks={tracks}
-              onCoursesChange={setCourses}
-            />
-          )}
+          <LibraryCoursesSection
+            key={activeTab}
+            libraryCourseView={courseView}
+            initialCourses={courses}
+            coursesLoading={coursesLoading}
+            modules={modules}
+            onCoursesChange={setCourses}
+          />
         </div>
       </div>
     </div>

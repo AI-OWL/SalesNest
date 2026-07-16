@@ -183,6 +183,8 @@ export function RepHomeCourseMapRow() {
   const courseId = learn?.course_id ?? activeEnrollment?.course.id ?? '';
 
   const courseProgress = useMemo(() => {
+    // Re-read localStorage-backed lesson progress after focus/visibility bumps.
+    void lessonProgressTick;
     if (!courseId) {
       return {
         pct: 0,

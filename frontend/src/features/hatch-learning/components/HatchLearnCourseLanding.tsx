@@ -292,17 +292,17 @@ export function HatchLearnCourseLanding({
     };
   }, []);
 
-  const lessonProgress = useMemo(
-    () =>
-      resolveLearnerLessonProgressDisplay({
-        courseId: progress.course_id,
-        outlineModules: [],
-        progressModules: modules,
-        enrollmentStatus: progress.status,
-        completedAt: progress.completed_at,
-      }),
-    [progress.course_id, progress.status, progress.completed_at, modules, lessonProgressTick],
-  );
+  const lessonProgress = useMemo(() => {
+    // Re-read localStorage-backed lesson progress after focus/visibility bumps.
+    void lessonProgressTick;
+    return resolveLearnerLessonProgressDisplay({
+      courseId: progress.course_id,
+      outlineModules: [],
+      progressModules: modules,
+      enrollmentStatus: progress.status,
+      completedAt: progress.completed_at,
+    });
+  }, [progress.course_id, progress.status, progress.completed_at, modules, lessonProgressTick]);
   const progressPct = lessonProgress.pct;
 
   return (

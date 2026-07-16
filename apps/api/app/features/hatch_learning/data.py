@@ -23,6 +23,7 @@ from app.models.profiles import Profile
 logger = logging.getLogger(__name__)
 
 _ACTIVE_ENROLLMENT_STATUSES = ("enrolled", "in_progress", "completed")
+_VISIBLE_ENROLLMENT_STATUSES = ("enrolled", "in_progress", "completed", "graduated")
 
 
 class AmbiguousEnrollmentError(ValueError):
@@ -84,23 +85,25 @@ class HatchLearningData:
     ) -> Optional[HatchEnrollment]:
         """Resolve enrollment for multi-course learners (id → course → unique active).
 
+        ``enrollment_id`` and ``course_id`` both include graduated rows so scoped
+        progress / capstone / graduate calls stay consistent. Unscoped resolution
+        still prefers active enrollments only.
+
         When neither id nor course is provided and the learner has more than one
         active enrollment, raises ``AmbiguousEnrollmentError`` unless
         ``allow_ambiguous_primary`` is True (soft/dashboard surfaces only).
         """
         if enrollment_id is not None:
             enrollment = self.get_enrollment_by_id(enrollment_id)
-            if enrollment and str(enrollment.user_id) == str(user_id):
-                if enrollment.status in (
-                    "enrolled",
-                    "in_progress",
-                    "completed",
-                    "graduated",
-                ):
-                    return enrollment
+            if (
+                enrollment
+                and str(enrollment.user_id) == str(user_id)
+                and enrollment.status in _VISIBLE_ENROLLMENT_STATUSES
+            ):
+                return enrollment
             return None
         if course_id is not None:
-            return self.get_active_enrollment_for_course(user_id, course_id)
+            return self.get_enrollment_for_course(user_id, course_id)
 
         actives = self.list_active_enrollments(user_id)
         if not actives:
@@ -114,7 +117,7 @@ class HatchLearningData:
     def get_active_enrollment_for_course(
         self, user_id: str, course_id: UUID
     ) -> Optional[HatchEnrollment]:
-        """Active enrollment for this user on the given course (handles multiple enrollments)."""
+        """Active (non-graduated) enrollment for this user on the given course."""
         return (
             self.db.query(HatchEnrollment)
             .filter(
@@ -124,6 +127,30 @@ class HatchLearningData:
             )
             .options(joinedload(HatchEnrollment.course))
             .order_by(HatchEnrollment.updated_at.desc())
+            .first()
+        )
+
+    def get_enrollment_for_course(
+        self, user_id: str, course_id: UUID
+    ) -> Optional[HatchEnrollment]:
+        """Visible enrollment for this user on the course, including graduated.
+
+        Prefer an active row when both somehow exist; otherwise return the
+        graduated (or other visible) row so ``course_id`` resolution matches
+        ``enrollment_id``.
+        """
+        active = self.get_active_enrollment_for_course(user_id, course_id)
+        if active:
+            return active
+        return (
+            self.db.query(HatchEnrollment)
+            .filter(
+                HatchEnrollment.user_id == user_id,
+                HatchEnrollment.course_id == course_id,
+                HatchEnrollment.status.in_(list(_VISIBLE_ENROLLMENT_STATUSES)),
+            )
+            .options(joinedload(HatchEnrollment.course))
+            .order_by(HatchEnrollment.updated_at.desc(), HatchEnrollment.created_at.desc())
             .first()
         )
 
@@ -145,7 +172,7 @@ class HatchLearningData:
             self.db.query(HatchEnrollment)
             .filter(
                 HatchEnrollment.user_id == user_id,
-                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed", "graduated"]),
+                HatchEnrollment.status.in_(list(_VISIBLE_ENROLLMENT_STATUSES)),
             )
             .options(joinedload(HatchEnrollment.course))
             .order_by(HatchEnrollment.updated_at.desc())
@@ -216,6 +243,47 @@ class HatchLearningData:
             if (p.status or "").lower() == "completed"
         }
         return required_ids.issubset(completed_ids)
+
+    def refresh_stale_completion(
+        self,
+        enrollment: HatchEnrollment,
+        *,
+        modules: Optional[list] = None,
+        progress_rows: Optional[list] = None,
+    ) -> HatchEnrollment:
+        """Downgrade ``completed`` when required modules are no longer all done.
+
+        Curriculum changes (new required modules) can leave ``status=completed`` /
+        ``completed_at`` stale. Progress endpoints must not trust those fields.
+        Graduated rows are left alone — reopening those requires admin assign.
+
+        Optional ``modules`` / ``progress_rows`` avoid extra queries when the
+        caller already loaded them (e.g. list enrollments).
+        """
+        if enrollment.status != "completed":
+            return enrollment
+
+        if modules is None:
+            modules = self.get_course_modules(enrollment.course_id)
+        required_ids = {str(m.id) for m in modules if m.is_required}
+        if not required_ids:
+            return enrollment
+
+        if progress_rows is None:
+            progress_rows = self.get_all_module_progress(enrollment.id)
+        completed_ids = {
+            str(p.module_id)
+            for p in progress_rows
+            if (p.status or "").lower() == "completed"
+        }
+        if required_ids.issubset(completed_ids):
+            return enrollment
+
+        enrollment.status = "enrolled"
+        enrollment.completed_at = None
+        enrollment.updated_at = datetime.now(timezone.utc)
+        self.db.flush()
+        return enrollment
 
     def try_create_enrollment(
         self,

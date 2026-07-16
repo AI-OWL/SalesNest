@@ -83,7 +83,10 @@ interface HatchCourseRoomsState {
   justCompletedModuleId: string | null;
 
   // Actions
-  fetchCourse: () => Promise<void>;
+  fetchCourse: (options?: {
+    courseId?: string | null;
+    enrollmentId?: string | null;
+  }) => Promise<void>;
   fetchModule: (moduleId: string) => Promise<void>;
   completeBlock: (blockId: string) => void;
   completeModule: (
@@ -108,13 +111,29 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
     initialized: false,
     justCompletedModuleId: null,
 
-    fetchCourse: async () => {
-      const { initialized, loading } = get();
-      if (initialized || loading) return;
+    fetchCourse: async (options) => {
+      const { initialized, loading, course, enrollmentId } = get();
+      const courseId = options?.courseId?.trim() || null;
+      const targetEnrollmentId = options?.enrollmentId?.trim() || null;
+      if (loading) return;
+      // Skip only when we already have the requested (or unscoped primary) enrollment.
+      const alreadyHaveCourse = Boolean(courseId) && course?.id === courseId;
+      const alreadyHaveEnrollment =
+        Boolean(targetEnrollmentId) && enrollmentId === targetEnrollmentId;
+      const unscopedPrimaryLoaded =
+        !courseId && !targetEnrollmentId && initialized && course != null;
+      if (alreadyHaveCourse || alreadyHaveEnrollment || unscopedPrimaryLoaded) {
+        return;
+      }
+      if (initialized && !courseId && !targetEnrollmentId) return;
       set({ loading: true, error: null });
       try {
+        const params = new URLSearchParams();
+        if (targetEnrollmentId) params.set('enrollment_id', targetEnrollmentId);
+        if (courseId) params.set('course_id', courseId);
+        const q = params.toString() ? `?${params.toString()}` : '';
         const result = await api.get<BackendEnrollment>(
-          '/api/hatch/learn/enrollment'
+          `/api/hatch/learn/enrollment${q}`,
         );
         if (result.error) {
           set({

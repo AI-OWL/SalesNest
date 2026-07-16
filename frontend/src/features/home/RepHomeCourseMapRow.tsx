@@ -397,9 +397,14 @@ export function RepHomeCourseMapRow() {
             allModules={sortedModules}
             showRoad
             compact
-            onOpenModule={(moduleId) =>
-              router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}`)
-            }
+            onOpenModule={(moduleId) => {
+              const q = courseId
+                ? `?course_id=${encodeURIComponent(courseId)}`
+                : '';
+              router.push(
+                `/hatch/learn/modules/${encodeURIComponent(moduleId)}${q}`,
+              );
+            }}
           />
         )}
       </div>

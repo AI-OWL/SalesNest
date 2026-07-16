@@ -31,7 +31,9 @@ function HatchLearnOverviewInner() {
   const searchParams = useSearchParams();
   const sectionFromUrl = searchParams.get('section')?.trim() || null;
   const { user } = useAuthStore();
-  const enrollmentId = getStoredRepHomeEnrollmentId(user?.id);
+  const enrollmentId =
+    searchParams.get('enrollment_id') || getStoredRepHomeEnrollmentId(user?.id);
+  const courseId = searchParams.get('course_id');
 
   const [progress, setProgress] = useState<ProgressOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,7 +46,9 @@ function HatchLearnOverviewInner() {
       setLoading(true);
       setError(null);
       const res = await getProgress(
-        enrollmentId ? { enrollmentId } : undefined,
+        enrollmentId || courseId
+          ? { enrollmentId: enrollmentId ?? undefined, courseId: courseId ?? undefined }
+          : undefined,
       );
       if (cancelled) return;
       if (res.status === 404 || (res.error && res.error.includes('No active enrollment'))) {
@@ -61,7 +65,7 @@ function HatchLearnOverviewInner() {
     return () => {
       cancelled = true;
     };
-  }, [enrollmentId]);
+  }, [enrollmentId, courseId]);
 
   const sortedModules = useMemo(
     () => [...(progress?.modules ?? [])].sort((a, b) => a.order_index - b.order_index),

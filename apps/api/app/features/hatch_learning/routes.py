@@ -29,7 +29,7 @@ from app.models.training_sessions import TrainingSession
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
-from .data import HatchLearningData
+from .data import AmbiguousEnrollmentError, HatchLearningData
 from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
 from .schemas import (
     ArenaCallCompleteRequest,
@@ -77,6 +77,22 @@ def _is_arena_module(module) -> bool:
         return True
     bf = getattr(module, "block_flow", None) or []
     return isinstance(bf, list) and len(bf) > 0 and bf[0] == "arena_intro"
+
+
+def _require_enrollment_for_module(data: HatchLearningData, user_id: str, module_id: UUID):
+    """Load module + the learner's enrollment for that module's course (multi-course safe)."""
+    module = data.get_module_by_id(module_id)
+    if not module:
+        raise HTTPException(status_code=404, detail="Module not found")
+    enrollment = data.get_active_enrollment_for_course(str(user_id), module.course_id)
+    if not enrollment:
+        raise HTTPException(status_code=404, detail="No active enrollment found")
+    return module, enrollment
+
+
+def _raise_if_ambiguous(exc: BaseException) -> None:
+    if isinstance(exc, AmbiguousEnrollmentError):
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 def _resolve_module_learning_access(
@@ -127,10 +143,26 @@ def _resolve_module_learning_access(
 
 
 @router.get("/enrollment", response_model=EnrollmentResponse)
-async def get_enrollment(user=Depends(get_current_user)):
-    """Get the current user's active Hatch enrollment with course overview."""
+async def get_enrollment(
+    user=Depends(get_current_user),
+    enrollment_id: Optional[UUID] = Query(
+        None,
+        description="Specific enrollment (required when the learner has multiple active courses).",
+    ),
+    course_id: Optional[UUID] = Query(
+        None,
+        description="Resolve enrollment by course when enrollment_id is omitted.",
+    ),
+):
+    """Get a Hatch enrollment with course overview (course-scoped when multi-enrolled)."""
     service = HatchLearningService()
-    result = service.get_enrollment(str(user.id))
+    try:
+        result = service.get_enrollment(
+            str(user.id), enrollment_id=enrollment_id, course_id=course_id
+        )
+    except AmbiguousEnrollmentError as e:
+        _raise_if_ambiguous(e)
+        raise
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
@@ -478,7 +510,7 @@ async def get_progress(
     user=Depends(get_current_user),
     enrollment_id: Optional[UUID] = Query(
         None,
-        description="Enrollment to load; omit to use the user's primary active enrollment.",
+        description="Enrollment to load. Required when the learner has multiple active courses.",
     ),
     course_id: Optional[UUID] = Query(
         None,
@@ -489,12 +521,16 @@ async def get_progress(
         description="Use `course_map` for a minimal module list (home course map).",
     ),
 ):
-    """Get overall learning progress for one enrollment (defaults to active)."""
+    """Get overall learning progress for one enrollment (scoped when multi-enrolled)."""
     service = HatchLearningService()
-    if (view or "").strip().lower() == "course_map":
-        result = service.get_progress_course_map(str(user.id), enrollment_id, course_id)
-    else:
-        result = service.get_progress(str(user.id), enrollment_id, course_id)
+    try:
+        if (view or "").strip().lower() == "course_map":
+            result = service.get_progress_course_map(str(user.id), enrollment_id, course_id)
+        else:
+            result = service.get_progress(str(user.id), enrollment_id, course_id)
+    except AmbiguousEnrollmentError as e:
+        _raise_if_ambiguous(e)
+        raise
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
@@ -777,10 +813,17 @@ Tone: direct, encouraging, specific — like a manager in a 1:1, not a generic A
 # --- Capstone (final voice exam; curriculum-informed customer roleplay) ---
 
 
-def _capstone_eligibility_payload(user_id: str) -> Optional[CapstoneEligibilityResponse]:
+def _capstone_eligibility_payload(
+    user_id: str,
+    *,
+    enrollment_id: Optional[UUID] = None,
+    course_id: Optional[UUID] = None,
+) -> Optional[CapstoneEligibilityResponse]:
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(user_id)
+        enrollment = data.resolve_enrollment(
+            user_id, enrollment_id=enrollment_id, course_id=course_id
+        )
         if not enrollment:
             return None
         modules = data.get_course_modules(enrollment.course_id)
@@ -845,8 +888,18 @@ def _capstone_eligibility_payload(user_id: str) -> Optional[CapstoneEligibilityR
 
 
 @router.get("/capstone/eligibility", response_model=CapstoneEligibilityResponse)
-async def capstone_eligibility(user=Depends(get_current_user)):
-    payload = _capstone_eligibility_payload(str(user.id))
+async def capstone_eligibility(
+    user=Depends(get_current_user),
+    enrollment_id: Optional[UUID] = Query(None),
+    course_id: Optional[UUID] = Query(None),
+):
+    try:
+        payload = _capstone_eligibility_payload(
+            str(user.id), enrollment_id=enrollment_id, course_id=course_id
+        )
+    except AmbiguousEnrollmentError as e:
+        _raise_if_ambiguous(e)
+        raise
     if not payload:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return payload
@@ -856,21 +909,31 @@ async def capstone_eligibility(user=Depends(get_current_user)):
 async def capstone_start_voice_session(
     user=Depends(get_current_user),
     token: str = Depends(get_token),
+    enrollment_id: Optional[UUID] = Query(None),
+    course_id: Optional[UUID] = Query(None),
 ):
-    check = _capstone_eligibility_payload(str(user.id))
-    if not check:
-        raise HTTPException(status_code=404, detail="No active enrollment found")
-    if not check.eligible:
-        raise HTTPException(
-            status_code=400, detail=check.reason or "Not eligible for certification call"
+    try:
+        check = _capstone_eligibility_payload(
+            str(user.id), enrollment_id=enrollment_id, course_id=course_id
         )
-
-    with get_db_session() as db:
-        data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
-        if not enrollment:
+        if not check:
             raise HTTPException(status_code=404, detail="No active enrollment found")
-        modules = data.get_course_modules(enrollment.course_id)
+        if not check.eligible:
+            raise HTTPException(
+                status_code=400, detail=check.reason or "Not eligible for certification call"
+            )
+
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            enrollment = data.resolve_enrollment(
+                str(user.id), enrollment_id=enrollment_id, course_id=course_id
+            )
+            if not enrollment:
+                raise HTTPException(status_code=404, detail="No active enrollment found")
+            modules = data.get_course_modules(enrollment.course_id)
+    except AmbiguousEnrollmentError as e:
+        _raise_if_ambiguous(e)
+        raise
 
     digest = build_curriculum_digest_from_modules(modules)
     meta = {
@@ -1183,10 +1246,18 @@ async def hatch_module_assessment_mentor_chat(
 
 
 @router.post("/graduate", response_model=GraduateResponse)
-async def graduate(user=Depends(get_current_user)):
-    """Graduate from the Hatch program."""
+async def graduate(
+    user=Depends(get_current_user),
+    enrollment_id: Optional[UUID] = Query(None),
+    course_id: Optional[UUID] = Query(None),
+):
+    """Graduate from a specific Hatch course enrollment (multi-course safe)."""
     service = HatchLearningService()
-    result = service.graduate(str(user.id))
+    try:
+        result = service.graduate(str(user.id), enrollment_id=enrollment_id, course_id=course_id)
+    except AmbiguousEnrollmentError as e:
+        _raise_if_ambiguous(e)
+        raise
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     if not result.success:
@@ -1207,13 +1278,8 @@ async def arena_start(module_id: UUID, user=Depends(get_current_user)):
     enrollment_id = None
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
-        if not enrollment:
-            raise HTTPException(status_code=404, detail="No active enrollment found")
+        module, enrollment = _require_enrollment_for_module(data, str(user.id), module_id)
         enrollment_id = enrollment.id
-        module = data.get_module_by_id(module_id)
-        if not module or module.course_id != enrollment.course_id:
-            raise HTTPException(status_code=404, detail="Module not found")
         if not _is_arena_module(module):
             raise HTTPException(status_code=400, detail="Module is not an arena module")
         progress = data.get_module_progress(enrollment.id, module_id)
@@ -1279,11 +1345,8 @@ async def arena_get_session(module_id: UUID, user=Depends(get_current_user)):
     """Get current arena session screens (situation_brief + call_setup)."""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
-        if not enrollment:
-            raise HTTPException(status_code=404, detail="No active enrollment found")
-        module = data.get_module_by_id(module_id)
-        if not module or not _is_arena_module(module):
+        module, enrollment = _require_enrollment_for_module(data, str(user.id), module_id)
+        if not _is_arena_module(module):
             raise HTTPException(status_code=404, detail="Module not found")
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
@@ -1325,9 +1388,7 @@ async def arena_call_complete(
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
-        if not enrollment:
-            raise HTTPException(status_code=404, detail="No active enrollment found")
+        _module, enrollment = _require_enrollment_for_module(data, str(user.id), module_id)
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena")
@@ -1368,7 +1429,7 @@ async def arena_call_complete(
 
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
+        _module, enrollment = _require_enrollment_for_module(data, str(user.id), module_id)
         progress = data.get_module_progress(enrollment.id, module_id)
         if progress:
             progress.arena_state = state.model_dump()
@@ -1395,9 +1456,7 @@ async def arena_mentor_complete(
     enrollment_id = None
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
-        if not enrollment:
-            raise HTTPException(status_code=404, detail="No active enrollment found")
+        _module, enrollment = _require_enrollment_for_module(data, str(user.id), module_id)
         enrollment_id = enrollment.id
         progress = data.get_module_progress(enrollment_id, module_id)
         if not progress or not progress.arena_state:
@@ -1456,9 +1515,7 @@ async def arena_mentor_chat(
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
-        if not enrollment:
-            raise HTTPException(status_code=404, detail="No active enrollment found")
+        _module, enrollment = _require_enrollment_for_module(data, str(user.id), module_id)
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena")
@@ -1483,9 +1540,7 @@ async def arena_progress(module_id: UUID, user=Depends(get_current_user)):
     """Get arena progress (stages, scores, current position)."""
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enrollment = data.get_active_enrollment(str(user.id))
-        if not enrollment:
-            raise HTTPException(status_code=404, detail="No active enrollment found")
+        _module, enrollment = _require_enrollment_for_module(data, str(user.id), module_id)
         progress = data.get_module_progress(enrollment.id, module_id)
         if not progress or not progress.arena_state:
             raise HTTPException(status_code=404, detail="No active arena. Call arena/start first.")

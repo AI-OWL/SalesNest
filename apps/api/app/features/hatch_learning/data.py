@@ -24,14 +24,25 @@ logger = logging.getLogger(__name__)
 _ACTIVE_ENROLLMENT_STATUSES = ("enrolled", "in_progress", "completed")
 
 
+class AmbiguousEnrollmentError(ValueError):
+    """Learner has multiple active enrollments but the caller omitted course scope."""
+
+    def __init__(self, count: int):
+        self.count = count
+        super().__init__(
+            "Multiple active course enrollments; pass enrollment_id or course_id "
+            f"(found {count})."
+        )
+
+
 class HatchLearningData:
     def __init__(self, db: Session):
         self.db = db
 
     # --- Enrollment ---
 
-    def get_active_enrollment(self, user_id: str) -> Optional[HatchEnrollment]:
-        """Get the user's active (non-graduated) enrollment."""
+    def list_active_enrollments(self, user_id: str) -> list[HatchEnrollment]:
+        """All non-graduated enrollments, most relevant first (in_progress → enrolled → completed)."""
         return (
             self.db.query(HatchEnrollment)
             .filter(
@@ -48,8 +59,56 @@ class HatchLearningData:
                 HatchEnrollment.updated_at.desc(),
                 HatchEnrollment.created_at.desc(),
             )
-            .first()
+            .all()
         )
+
+    def get_active_enrollment(self, user_id: str) -> Optional[HatchEnrollment]:
+        """Legacy primary enrollment (most relevant active row).
+
+        Do not use for course-scoped features (progress, capstone, graduate, arena).
+        Prefer ``resolve_enrollment`` with ``course_id`` / ``enrollment_id``. Soft
+        surfaces (leaderboard cohort, optional nudges) may use this when a single
+        representative enrollment is acceptable.
+        """
+        rows = self.list_active_enrollments(user_id)
+        return rows[0] if rows else None
+
+    def resolve_enrollment(
+        self,
+        user_id: str,
+        *,
+        enrollment_id: Optional[UUID] = None,
+        course_id: Optional[UUID] = None,
+        allow_ambiguous_primary: bool = False,
+    ) -> Optional[HatchEnrollment]:
+        """Resolve enrollment for multi-course learners (id → course → unique active).
+
+        When neither id nor course is provided and the learner has more than one
+        active enrollment, raises ``AmbiguousEnrollmentError`` unless
+        ``allow_ambiguous_primary`` is True (soft/dashboard surfaces only).
+        """
+        if enrollment_id is not None:
+            enrollment = self.get_enrollment_by_id(enrollment_id)
+            if enrollment and str(enrollment.user_id) == str(user_id):
+                if enrollment.status in (
+                    "enrolled",
+                    "in_progress",
+                    "completed",
+                    "graduated",
+                ):
+                    return enrollment
+            return None
+        if course_id is not None:
+            return self.get_active_enrollment_for_course(user_id, course_id)
+
+        actives = self.list_active_enrollments(user_id)
+        if not actives:
+            return None
+        if len(actives) == 1:
+            return actives[0]
+        if allow_ambiguous_primary:
+            return actives[0]
+        raise AmbiguousEnrollmentError(len(actives))
 
     def get_active_enrollment_for_course(
         self, user_id: str, course_id: UUID

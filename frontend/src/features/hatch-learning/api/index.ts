@@ -245,8 +245,22 @@ export interface RepHomeCoachingBriefResponse {
 
 // --- API Functions ---
 
-export async function getEnrollment() {
-  return api.get<Enrollment>('/api/hatch/learn/enrollment');
+function hatchEnrollmentQuery(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (options?.enrollmentId) params.set('enrollment_id', options.enrollmentId);
+  if (options?.courseId) params.set('course_id', options.courseId);
+  const q = params.toString();
+  return q ? `?${q}` : '';
+}
+
+export async function getEnrollment(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.get<Enrollment>(`/api/hatch/learn/enrollment${hatchEnrollmentQuery(options)}`);
 }
 
 export async function getModule(moduleId: string) {
@@ -442,8 +456,47 @@ export async function postRepHomeCoachingBrief(
   );
 }
 
-export async function graduate() {
-  return api.post<GraduateResult>('/api/hatch/learn/graduate');
+export async function graduate(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.post<GraduateResult>(
+    `/api/hatch/learn/graduate${hatchEnrollmentQuery(options)}`,
+  );
+}
+
+export interface CapstoneEligibilityResult {
+  eligible: boolean;
+  reason: string | null;
+  passing_score: number;
+  total_modules: number;
+  modules_completed_before_final: number;
+  last_module_title: string | null;
+  digest_preview: string | null;
+}
+
+export interface CapstoneVoiceSessionResult {
+  session_id: string;
+  passing_score: number;
+  message?: string;
+}
+
+export async function getCapstoneEligibility(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.get<CapstoneEligibilityResult>(
+    `/api/hatch/learn/capstone/eligibility${hatchEnrollmentQuery(options)}`,
+  );
+}
+
+export async function startCapstoneVoiceSession(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  return api.post<CapstoneVoiceSessionResult>(
+    `/api/hatch/learn/capstone/voice-session${hatchEnrollmentQuery(options)}`,
+  );
 }
 
 export async function devResetProgress() {

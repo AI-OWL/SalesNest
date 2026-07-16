@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { HatchLearnTrainingSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { CourseRoomsOverview } from '@/features/hatch-course-rooms';
 
 /** Assigned course modules — only what your org admin published and enrolled you in. */
-export default function HatchLearnTrainingPage() {
+function HatchLearnTrainingInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const courseId = searchParams.get('course_id');
+  const enrollmentId = searchParams.get('enrollment_id');
   const {
     course,
     loading,
@@ -21,11 +24,14 @@ export default function HatchLearnTrainingPage() {
   } = useHatchCourseRoomsStore();
 
   useEffect(() => {
-    fetchCourse();
-  }, [fetchCourse]);
+    void fetchCourse({ courseId, enrollmentId });
+  }, [fetchCourse, courseId, enrollmentId]);
 
   const handleEnterModule = (moduleId: string) => {
-    router.push(`/hatch/learn/modules/${moduleId}`);
+    const q = course?.id
+      ? `?course_id=${encodeURIComponent(course.id)}`
+      : '';
+    router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}${q}`);
   };
 
   if (loading || !initialized) {
@@ -67,5 +73,19 @@ export default function HatchLearnTrainingPage() {
       justCompletedModuleId={justCompletedModuleId}
       onClearJustCompleted={() => setJustCompletedModuleId(null)}
     />
+  );
+}
+
+export default function HatchLearnTrainingPage() {
+  return (
+    <Suspense
+      fallback={
+        <HatchLearnDashboardShell innerClassName="py-6">
+          <HatchLearnTrainingSkeleton />
+        </HatchLearnDashboardShell>
+      }
+    >
+      <HatchLearnTrainingInner />
+    </Suspense>
   );
 }

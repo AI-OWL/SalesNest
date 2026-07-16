@@ -84,8 +84,11 @@ function ModuleLearningInner() {
 
   useEffect(() => {
     if (preview.isLibraryPreview) return;
-    void fetchCourse();
-  }, [preview.isLibraryPreview, fetchCourse]);
+    void fetchCourse({
+      courseId: searchParams.get('course_id'),
+      enrollmentId: searchParams.get('enrollment_id'),
+    });
+  }, [preview.isLibraryPreview, fetchCourse, searchParams]);
 
   useEffect(() => {
     if (preview.isLibraryPreview) return;
@@ -120,23 +123,33 @@ function ModuleLearningInner() {
     const out = await completeModule(moduleId);
     if (!out.ok) return;
     setJustCompletedModuleId(moduleId);
+    const scopedCourseId =
+      searchParams.get('course_id') || enrollmentCourse?.id || preview.courseId || '';
+    const courseQ = scopedCourseId
+      ? `?course_id=${encodeURIComponent(scopedCourseId)}`
+      : '';
     const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
     if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
-      router.push(`/hatch/learn/modules/${resolvedNextModuleId}`);
+      router.push(
+        `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
+      );
     } else if (out.courseCompleted) {
-      router.push('/hatch/learn/complete');
+      router.push(`/hatch/learn/complete${courseQ}`);
     } else {
       router.push(courseHubHref);
     }
   }, [
     preview.isLibraryPreview,
     previewBackHref,
+    preview.courseId,
     moduleId,
     nextModuleId,
     completeModule,
     setJustCompletedModuleId,
     router,
     courseHubHref,
+    searchParams,
+    enrollmentCourse?.id,
   ]);
 
   const loading = preview.isLibraryPreview ? previewLoading : enrollmentModuleLoading;

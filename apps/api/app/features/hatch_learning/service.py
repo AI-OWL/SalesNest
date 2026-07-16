@@ -119,10 +119,19 @@ class HatchLearningService:
 
     # --- Enrollment ---
 
-    def get_enrollment(self, user_id: str) -> Optional[EnrollmentResponse]:
+    def get_enrollment(
+        self,
+        user_id: str,
+        enrollment_id: Optional[UUID] = None,
+        course_id: Optional[UUID] = None,
+    ) -> Optional[EnrollmentResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
+            enrollment = data.resolve_enrollment(
+                user_id,
+                enrollment_id=enrollment_id,
+                course_id=course_id,
+            )
             if not enrollment:
                 return None
 
@@ -1142,28 +1151,19 @@ class HatchLearningService:
         user_id: str,
         enrollment_id: Optional[UUID] = None,
         course_id: Optional[UUID] = None,
+        *,
+        allow_ambiguous_primary: bool = False,
     ) -> Optional[ProgressOverviewResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            if enrollment_id is not None:
-                enrollment = data.get_enrollment_by_id(enrollment_id)
-                if not enrollment or str(enrollment.user_id) != str(user_id):
-                    return None
-                if enrollment.status not in (
-                    "enrolled",
-                    "in_progress",
-                    "completed",
-                    "graduated",
-                ):
-                    return None
-            elif course_id is not None:
-                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
-                if not enrollment:
-                    return None
-            else:
-                enrollment = data.get_active_enrollment(user_id)
-                if not enrollment:
-                    return None
+            enrollment = data.resolve_enrollment(
+                user_id,
+                enrollment_id=enrollment_id,
+                course_id=course_id,
+                allow_ambiguous_primary=allow_ambiguous_primary,
+            )
+            if not enrollment:
+                return None
 
             modules = data.get_course_modules(enrollment.course_id)
             all_progress = data.get_all_module_progress(enrollment.id)
@@ -1254,18 +1254,13 @@ class HatchLearningService:
 
         with get_db_session() as db:
             data = HatchLearningData(db)
-            if enrollment_id is not None:
-                enrollment = data.get_enrollment_by_id(enrollment_id)
-                if not enrollment or str(enrollment.user_id) != str(user_id):
-                    return None
-            elif course_id is not None:
-                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
-                if not enrollment:
-                    return None
-            else:
-                enrollment = data.get_active_enrollment(user_id)
-                if not enrollment:
-                    return None
+            enrollment = data.resolve_enrollment(
+                user_id,
+                enrollment_id=enrollment_id,
+                course_id=course_id,
+            )
+            if not enrollment:
+                return None
 
             modules = data.get_course_modules(enrollment.course_id)
             all_progress = data.get_all_module_progress(enrollment.id)
@@ -1318,17 +1313,25 @@ class HatchLearningService:
             )
 
     def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:
-        """Rule-based coaching prompt for the Hatch Overview (no LLM)."""
+        """Rule-based coaching prompt for the Hatch Overview (no LLM).
+
+        Uses the most relevant active enrollment when several exist (dashboard soft
+        surface). Action links include ``course_id`` so navigation stays scoped.
+        """
         from app.features.hatch_leaderboard.service import build_hatch_leaderboard
 
-        overview = self.get_progress(user_id)
+        overview = self.get_progress(user_id, allow_ambiguous_primary=True)
         if not overview:
             return None
 
+        course_q = f"?course_id={overview.course_id}"
         first_mod = overview.modules[0] if overview.modules else None
         first_href = (
-            f"/hatch/learn/modules/{first_mod.id}" if first_mod else "/hatch/learn/training"
+            f"/hatch/learn/modules/{first_mod.id}{course_q}"
+            if first_mod
+            else f"/hatch/learn/training{course_q}"
         )
+        training_href = f"/hatch/learn/training{course_q}"
 
         total_mods = max(1, overview.total_modules or 1)
         completed = overview.completed_modules
@@ -1337,7 +1340,7 @@ class HatchLearningService:
             return CoachingNudgeResponse(
                 message="You've finished the course — head to the Arena to sharpen your skills",
                 action_label="Go to My training",
-                action_href="/hatch/learn/training",
+                action_href=training_href,
             )
 
         if completed == 0:
@@ -1352,7 +1355,7 @@ class HatchLearningService:
             return CoachingNudgeResponse(
                 message="Keep going — every module you finish adds Hatch XP.",
                 action_label="My training",
-                action_href="/hatch/learn/training",
+                action_href=training_href,
             )
 
         rows, _ = lb
@@ -1361,7 +1364,7 @@ class HatchLearningService:
             return CoachingNudgeResponse(
                 message="Keep going — every module you finish adds Hatch XP.",
                 action_label="My training",
-                action_href="/hatch/learn/training",
+                action_href=training_href,
             )
 
         others = [r for r in rows if r.user_id != str(user_id)]
@@ -1371,16 +1374,16 @@ class HatchLearningService:
             return CoachingNudgeResponse(
                 message="Your teammates are ahead — complete one module today to close the gap",
                 action_label="My training",
-                action_href="/hatch/learn/training",
+                action_href=training_href,
             )
 
         if me.quiz_avg_score > 0 and me.quiz_avg_score < 70:
             weakest_title = "your weakest quiz module"
-            weak_href = "/hatch/learn/training"
+            weak_href = training_href
             for m in overview.modules:
                 if m.assessment_quiz_score is not None and m.assessment_quiz_score < 70:
                     weakest_title = m.title
-                    weak_href = f"/hatch/learn/modules/{m.id}"
+                    weak_href = f"/hatch/learn/modules/{m.id}{course_q}"
                     break
             return CoachingNudgeResponse(
                 message=f"Your quiz average is below 70% — revisit {weakest_title} before moving on",
@@ -1392,21 +1395,28 @@ class HatchLearningService:
             return CoachingNudgeResponse(
                 message="You haven't practiced in a while — even 10 minutes today keeps your streak alive",
                 action_label="Continue learning",
-                action_href="/hatch/learn/training",
+                action_href=training_href,
             )
 
         return CoachingNudgeResponse(
             message="Nice momentum — finish the next module to stack more Hatch XP.",
             action_label="Continue",
-            action_href="/hatch/learn/training",
+            action_href=training_href,
         )
 
     # --- Graduation ---
 
-    def graduate(self, user_id: str) -> Optional[GraduateResponse]:
+    def graduate(
+        self,
+        user_id: str,
+        enrollment_id: Optional[UUID] = None,
+        course_id: Optional[UUID] = None,
+    ) -> Optional[GraduateResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
+            enrollment = data.resolve_enrollment(
+                user_id, enrollment_id=enrollment_id, course_id=course_id
+            )
             if not enrollment:
                 return None
 
@@ -1420,8 +1430,14 @@ class HatchLearningService:
             enrollment.status = "graduated"
             enrollment.graduated_at = now
 
-            # Flip hatch_required to False on profile
-            data.set_hatch_required(user_id, False)
+            # Only clear hatch_required when the learner has no other active courses.
+            remaining = [
+                e
+                for e in data.list_user_enrollments(user_id)
+                if e.id != enrollment.id and e.status in ("enrolled", "in_progress", "completed")
+            ]
+            if not remaining:
+                data.set_hatch_required(user_id, False)
 
             db.flush()
 

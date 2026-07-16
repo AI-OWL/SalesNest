@@ -783,19 +783,43 @@ class HatchAdminService:
             if not course:
                 return None
 
-            # Check if already enrolled in this course
+            # Unique (user_id, course_id): reuse / reactivate — never insert a second row.
             existing = (
                 db.query(HatchEnrollment)
                 .filter(
                     HatchEnrollment.user_id == user_id,
                     HatchEnrollment.course_id == course.id,
                 )
+                .order_by(HatchEnrollment.updated_at.desc())
                 .first()
             )
             if existing:
+                if existing.status in ("enrolled", "in_progress"):
+                    return {
+                        "success": True,
+                        "message": "Already enrolled in this course",
+                        "enrollment_id": str(existing.id),
+                        "course_id": str(course.id),
+                        "course_title": course.title,
+                    }
+                if existing.status == "completed":
+                    return {
+                        "success": True,
+                        "message": "Course already marked completed for this learner",
+                        "enrollment_id": str(existing.id),
+                        "course_id": str(course.id),
+                        "course_title": course.title,
+                    }
+                # Graduated (or other non-active): reopen in place — same as bulk admin enroll.
+                now = datetime.now(timezone.utc)
+                existing.status = "enrolled"
+                existing.course_version = str(course.version)
+                existing.updated_at = now
+                existing.graduated_at = None
+                db.flush()
                 return {
                     "success": True,
-                    "message": "Already enrolled in this course",
+                    "message": f"Re-opened enrollment in '{course.title}'",
                     "enrollment_id": str(existing.id),
                     "course_id": str(course.id),
                     "course_title": course.title,

@@ -162,11 +162,15 @@ def _resolve_viewer_leaderboard_enrollment(
 ) -> Optional[HatchEnrollment]:
     """
     Enrollment used for Hatch leaderboard cohort (org + published course).
-    Matches list UI: prefer active enrollment when its course is published, else latest published enrollment.
+
+    Soft/dashboard surface: when the learner has multiple active courses, prefer the
+    most relevant published active enrollment (in_progress → enrolled → completed).
+    This intentionally picks one cohort course — callers that need a specific course
+    should pass course scope at the route layer when that is added.
     """
-    viewer_enr = data.get_active_enrollment(user_id)
-    if viewer_enr and viewer_enr.course and viewer_enr.course.status == "published":
-        return viewer_enr
+    for viewer_enr in data.list_active_enrollments(user_id):
+        if viewer_enr.course and viewer_enr.course.status == "published":
+            return viewer_enr
     return (
         db.query(HatchEnrollment)
         .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
@@ -387,9 +391,14 @@ def _reading_excerpt(content: Any, limit: int = 800) -> str:
 
 
 def build_flash_learning_context(user_id: str) -> Optional[str]:
+    """Curriculum digest for flash learning — most relevant active enrollment.
+
+    Soft surface: when multiple courses are active, uses the primary ranked
+    enrollment (same ordering as ``list_active_enrollments``).
+    """
     with get_db_session() as db:
         data = HatchLearningData(db)
-        enr = data.get_active_enrollment(user_id)
+        enr = data.resolve_enrollment(user_id, allow_ambiguous_primary=True)
         if not enr:
             return None
         modules = data.get_course_modules(enr.course_id)

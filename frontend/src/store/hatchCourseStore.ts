@@ -30,9 +30,29 @@ export type ContentBlockType =
   | 'icp_profile_highlight' | 'signal_match' | 'phrase_picker'
   | 'reflection' | 'debrief' | 'module_intro' | 'concept'
   | 'checkpoint' | 'good_bad' | 'roleplay'
+  | 'complete'
+  | 'module_assessment' | 'module_assessment_report'
+  | 'arena_intro' | 'arena_mentor' | 'situation_brief' | 'situation_brief_2'
+  | 'activity_so_what' | 'activity_pitch_judge' | 'activity_signal_decoder'
+  | 'activity_call_kill' | 'activity_objection_autopsy'
+  | 'activity_qualification_funnel' | 'activity_linkedin_autopsy'
   | 'activity_personality_jukebox' | 'activity_iceberg_dig'
   | 'activity_push_or_pause' | 'activity_wire_tap' | 'activity_conversation_mix'
-  | 'read_personality_types' | 'note_icp_verify' | 'note_personality_adapt';
+  | 'read_personality_types' | 'note_icp_verify' | 'note_personality_adapt'
+  | 'read_company_who_we_are' | 'read_company_examples' | 'read_company_mission_values'
+  | 'read_role_understanding' | 'read_role_examples' | 'read_role_business_impact'
+  | 'read_role_performance' | 'read_role_kpi_examples'
+  | 'read_icp_prospect' | 'read_icp_examples' | 'read_icp_pain' | 'read_icp_emotions'
+  | 'read_icp_pain_examples' | 'read_icp_motivations' | 'read_icp_motivation_examples'
+  | 'read_icp_communication'
+  | 'read_icp_personality_conscientious' | 'read_icp_personality_dominant'
+  | 'read_icp_personality_influencer' | 'read_icp_personality_skeptical'
+  | 'read_icp_personality_steady'
+  | 'read_pitch_structure' | 'read_pitch_examples' | 'read_pitch_practice_intro'
+  | 'read_pitch_delivery' | 'read_pitch_delivery_examples' | 'read_pitch_delivery_practice'
+  | 'read_pitch_customer_focus' | 'read_pitch_customer_examples'
+  | 'read_pitch_engagement_practice'
+  | (string & {})
 
 export interface CourseSummary {
   id: string

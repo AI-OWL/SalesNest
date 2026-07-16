@@ -37,7 +37,6 @@ export function SalesRepLibraryCoursesPanel({ initialCourses }: SalesRepLibraryC
       initialCourses={courses}
       coursesLoading={loading}
       modules={[]}
-      tracks={[]}
       onCoursesChange={setCourses}
       libraryCourseView="published"
     />

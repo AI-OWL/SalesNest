@@ -475,9 +475,7 @@ async def restore_course(
 ):
     service = HatchCourseService()
     try:
-        return service.restore_course_to_draft(
-            _require_uuid(course_id, "course_id"), auth.org_id
-        )
+        return service.restore_course_to_draft(_require_uuid(course_id, "course_id"), auth.org_id)
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e)) from e
     except ValueError as e:

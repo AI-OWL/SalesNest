@@ -2,7 +2,6 @@
 
 from typing import Literal
 
-
 HatchModuleStatus = Literal["draft", "ready"]
 
 

@@ -201,11 +201,15 @@ class HatchLearningData:
         return enrollment
 
     def required_modules_completed(self, enrollment: HatchEnrollment) -> bool:
-        """True when every required module for the enrollment's course is completed."""
+        """True when every required module for the enrollment's course is completed.
+
+        Courses with no required modules are treated as complete (vacuous truth),
+        matching module-completion checks that use ``required_ids.issubset(...)``.
+        """
         modules = self.get_course_modules(enrollment.course_id)
         required_ids = {str(m.id) for m in modules if m.is_required}
         if not required_ids:
-            return False
+            return True
         completed_ids = {
             str(p.module_id)
             for p in self.get_all_module_progress(enrollment.id)
@@ -256,13 +260,19 @@ class HatchLearningData:
         user_id: str,
         course_id: UUID,
         organization_id: UUID,
+        *,
+        reactivate: bool = False,
     ) -> Optional[HatchEnrollment]:
         """
         Ensure the user has an enrollment for the course (org members only).
 
-        Never inserts a second row for the same (user_id, course_id). If a graduated
-        (or other non-active) row exists, reactivate it in place — same pattern as
-        ``enroll_profiles_in_hatch_course`` for the target course.
+        Never inserts a second row for the same (user_id, course_id).
+
+        By default, graduated / other non-active rows are left untouched (returns
+        ``None``) so module load / voice-assessment access cannot re-enroll a
+        learner without an admin assign. Pass ``reactivate=True`` only from
+        intentional reopen paths (e.g. publishing a course for ``hatch_required``
+        users); admin enroll uses ``reactivate_enrollment`` directly.
         """
         existing = self.get_any_enrollment_for_course(user_id, course_id)
         if existing and existing.status in _ACTIVE_ENROLLMENT_STATUSES:
@@ -279,6 +289,8 @@ class HatchLearningData:
         cv = str(course.version or "1")
 
         if existing:
+            if not reactivate:
+                return None
             self.reactivate_enrollment(existing, course_version=cv)
             logger.info(
                 "Reactivated enrollment %s for user %s on course %s (status=%s)",
@@ -296,9 +308,13 @@ class HatchLearningData:
             course_version=cv,
         )
         if not created:
-            # Concurrent insert won; reuse / reactivate that row.
-            if enrollment.status not in _ACTIVE_ENROLLMENT_STATUSES:
-                self.reactivate_enrollment(enrollment, course_version=cv)
+            # Concurrent insert won; reuse active row. Do not reopen graduated
+            # unless the caller explicitly opted into reactivation.
+            if enrollment.status in _ACTIVE_ENROLLMENT_STATUSES:
+                return enrollment
+            if not reactivate:
+                return None
+            self.reactivate_enrollment(enrollment, course_version=cv)
             return enrollment
 
         logger.info(

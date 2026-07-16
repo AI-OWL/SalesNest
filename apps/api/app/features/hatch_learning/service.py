@@ -277,6 +277,12 @@ class HatchLearningService:
     def _enrollment_for_module(
         self, data: HatchLearningData, user_id: str, module: HatchModule
     ) -> Optional[HatchEnrollment]:
+        """Resolve enrollment for module detail / start.
+
+        Auto-enrolls only when the learner has no enrollment row at all.
+        Graduated enrollments are not reopened by opening a module — that
+        requires an admin assign (or another explicit reactivate path).
+        """
         enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
         if enrollment:
             return enrollment

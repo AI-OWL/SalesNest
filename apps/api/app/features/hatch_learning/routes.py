@@ -109,7 +109,9 @@ def _resolve_module_learning_access(
 
     1. Existing active enrollment → allowed.
     2. Admin previewing a course in their own org → allowed (no enrollment needed).
-    3. Rep who belongs to the course org but is not yet enrolled → auto-enroll, then allowed.
+    3. Rep in the course org with no enrollment row → auto-enroll, then allowed.
+       Graduated (or other non-active) rows are not reopened here — that requires
+       an admin assign / explicit reactivate path.
     4. Otherwise → 403 with an actionable message.
 
     Returns the enrollment when one exists/was created (``None`` for admin org preview).
@@ -125,7 +127,7 @@ def _resolve_module_learning_access(
     if same_org and auth.is_admin:
         return None
 
-    # Rep in the course org but not yet enrolled — auto-enroll (same as module detail load).
+    # First-time org member only — never reopen graduated via module access.
     if same_org:
         created = data.ensure_enrollment_for_course(
             str(auth.user_id), module.course_id, auth.org_id

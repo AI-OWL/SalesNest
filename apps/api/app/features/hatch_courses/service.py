@@ -453,6 +453,7 @@ class HatchCourseService:
                     str(user.id),
                     course.id,
                     course.organization_id,
+                    reactivate=True,
                 )
                 if not enrollment or already_active:
                     continue

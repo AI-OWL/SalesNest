@@ -27,6 +27,14 @@ const NotificationPopupHost = dynamic(
   { ssr: false },
 )
 
+const CookieConsentHost = dynamic(
+  () =>
+    import('@/components/legal/CookieConsentHost').then((m) => ({
+      default: m.CookieConsentHost,
+    })),
+  { ssr: false },
+)
+
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -65,6 +73,7 @@ export function Providers({ children }: { children: ReactNode }) {
         {children}
         <AuthLoginSplashHost />
         <NotificationPopupHost />
+        <CookieConsentHost />
         <CommandPalette />
       </ThemeProvider>
     </QueryClientProvider>

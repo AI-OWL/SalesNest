@@ -15,6 +15,7 @@ import {
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { RepProgramsPageSkeleton } from '@/components/layout/rep-route-skeletons';
+import { RepLoadingBanner } from '@/components/layout/RepLoadingBanner';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { RepHomeCoursesPathGrid } from '@/features/home/RepHomeCoursesPathGrid';
 import { LibraryModulePagination } from '@/components/library/LibraryModulePagination';
@@ -22,7 +23,8 @@ import { REP_HOME_PROGRAMS_PAGE_SIZE } from '@/features/home/repHomeProgramsCons
 import { dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
 import { REP_HOME_STALE_MS, repHomeEnrolledCoursesQueryKey, setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
-import { REP_HOME_GC_MS, repHomeLibraryCatalogQueryKey } from '@/features/home/repHomeQueryKeys';
+import { REP_HOME_GC_MS, REP_HOME_ENROLLMENTS_STALE_MS, repHomeLibraryCatalogQueryKey } from '@/features/home/repHomeQueryKeys';
+import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 import {
   fetchRepHomeEnrolledCourses,
   filterRepHomeCourses,
@@ -55,6 +57,7 @@ type ProgramFilter = 'all' | 'new' | 'completed' | 'left';
 export function RepHomeProgramsPage() {
   const router = useRouter();
   const { user, initialized: authInitialized } = useAuthStore();
+  useRepHomeEnrollmentsSync();
   const [courseFilter, setCourseFilter] = useState<ProgramFilter>('all');
   const [page, setPage] = useState(1);
 
@@ -62,18 +65,18 @@ export function RepHomeProgramsPage() {
     queryKey: repHomeEnrolledCoursesQueryKey(user?.id),
     queryFn: fetchRepHomeEnrolledCourses,
     enabled: Boolean(user?.id && authInitialized),
-    staleTime: REP_HOME_STALE_MS,
+    staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: 1,
   });
 
   const libraryCatalogQuery = useQuery({
     queryKey: repHomeLibraryCatalogQueryKey(user?.id),
     queryFn: fetchHatchCoursesForLibrary,
-    enabled: Boolean(user?.id && authInitialized && (coursesQuery.data?.length ?? 0) > 0),
+    enabled: Boolean(user?.id && authInitialized),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
     refetchOnMount: false,
@@ -189,7 +192,10 @@ export function RepHomeProgramsPage() {
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         {pending ? (
-          <RepProgramsPageSkeleton />
+          <div className="space-y-6">
+            <RepLoadingBanner context="programs" label="Loading your courses" />
+            <RepProgramsPageSkeleton />
+          </div>
         ) : (
           <>
         <RepPageHeader

@@ -53,30 +53,101 @@ resource "aws_iam_instance_profile" "ec2" {
   role        = aws_iam_role.ec2.name
 }
 
-# User data: install Docker, login ECR, pull and run container
 locals {
   user_data = <<-EOT
 #!/bin/bash
 set -e
-yum update -y
-yum install -y docker
+exec > >(tee /var/log/salesnest-user-data.log | logger -t salesnest-user-data -s 2>/dev/console) 2>&1
+
+echo "[user-data] start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# Time sync — clock skew breaks SSM credential signatures.
+yum install -y chrony amazon-ssm-agent docker
+systemctl enable chronyd amazon-ssm-agent docker
+systemctl start chronyd
+chronyc waitsync 30 0.1 0 0 2 || true
+
 systemctl enable docker
 systemctl start docker
+
+# SSM agent must read IAM creds via IMDSv2 (required on this instance).
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  TOKEN=$(curl -sf -X PUT "http://169.254.169.254/latest/api/token" \
+    -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" || true)
+  if [ -n "$TOKEN" ]; then
+  ROLE=$(curl -sf -H "X-aws-ec2-metadata-token: $TOKEN" \
+    http://169.254.169.254/latest/meta-data/iam/security-credentials/ | head -1 || true)
+    if [ -n "$ROLE" ]; then
+      echo "[user-data] IMDS IAM role: $ROLE"
+      break
+    fi
+  fi
+  echo "[user-data] waiting for instance profile (attempt $attempt)…"
+  sleep 3
+done
+
+systemctl restart amazon-ssm-agent
+sleep 2
+systemctl is-active amazon-ssm-agent || true
+
+# Run on every boot: stop auto-restarted containers before they OOM the host (t3.micro).
+cat >/etc/systemd/system/salesnest-boot-guard.service <<'UNIT'
+[Unit]
+Description=SalesNest stop Docker workloads on boot until SSM deploy
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash -c 'sleep 2; for id in $(docker ps -aq 2>/dev/null); do docker update --restart=no "$id" 2>/dev/null || true; docker stop -t 8 "$id" 2>/dev/null || true; done; docker system prune -f 2>/dev/null || true; { echo "=== $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="; free -m; df -h /; } >> /var/log/salesnest-boot-guard.log 2>&1'
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl enable salesnest-boot-guard.service
+
+# Watchdog: recover from SSM agent credential hibernation after auto-updates.
+mkdir -p /opt/salesnest/bin
+cat >/opt/salesnest/bin/ssm-watchdog.sh <<'WATCHDOG'
+#!/bin/bash
+set -euo pipefail
+TOKEN=$(curl -sf -X PUT "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" 2>/dev/null || true)
+if [ -z "$TOKEN" ]; then
+  exit 0
+fi
+ROLE=$(curl -sf -H "X-aws-ec2-metadata-token: $TOKEN" \
+  http://169.254.169.254/latest/meta-data/iam/security-credentials/ 2>/dev/null | head -1 || true)
+if [ -z "$ROLE" ]; then
+  systemctl restart amazon-ssm-agent || true
+  exit 0
+fi
+if ! systemctl is-active --quiet amazon-ssm-agent; then
+  systemctl restart amazon-ssm-agent || true
+fi
+WATCHDOG
+chmod +x /opt/salesnest/bin/ssm-watchdog.sh
+echo "*/10 * * * * root /opt/salesnest/bin/ssm-watchdog.sh" >/etc/cron.d/salesnest-ssm-watchdog
+chmod 644 /etc/cron.d/salesnest-ssm-watchdog
 
 # ECR login
 aws ecr get-login-password --region ${local.region} | docker login --username AWS --password-stdin ${local.account_id}.dkr.ecr.${local.region}.amazonaws.com
 
 ${var.user_data_extra}
 
-# Pull and run (idempotent: stop/rm if exists)
+# Pull and run (idempotent: stop/rm if exists). Do not fail cloud-init if image is huge.
 IMAGE="${local.image_uri}"
 CONTAINER_NAME="${local.container_name}"
 PORT=${var.container_port}
 
+docker system prune -f 2>/dev/null || true
 docker pull "$IMAGE" || true
 docker stop $CONTAINER_NAME 2>/dev/null || true
 docker rm $CONTAINER_NAME 2>/dev/null || true
-docker run -d --name $CONTAINER_NAME --restart unless-stopped ${local.port_publish} ${local.container_extra} "$IMAGE"
+docker run -d --name $CONTAINER_NAME --restart unless-stopped ${local.port_publish} ${local.container_extra} "$IMAGE" || echo "[user-data] container start deferred — use SSM deploy"
+
+echo "[user-data] done $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 EOT
 }
 
@@ -104,6 +175,8 @@ resource "aws_instance" "main" {
   key_name                    = var.key_name
   associate_public_ip_address = var.associate_public_ip
   user_data                   = local.user_data
+  # Keep existing instance when bootstrap script changes (resize / disk grow stay in-place).
+  user_data_replace_on_change = false
 
   metadata_options {
     http_endpoint          = "enabled"
@@ -120,5 +193,11 @@ resource "aws_instance" "main" {
 
   tags = {
     Name = local.instance_name
+  }
+
+  # Avoid accidental replace when Amazon publishes a newer AL2 AMI, or when
+  # associate_public_ip_address drifts (only settable at launch).
+  lifecycle {
+    ignore_changes = [ami, associate_public_ip_address]
   }
 }

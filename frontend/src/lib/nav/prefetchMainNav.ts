@@ -24,14 +24,26 @@ export function prefetchLibraryNav(): void {
   })()
 }
 
-/** Warm workspace command center payload. */
+/** Warm workspace command center payload (after auth is ready). */
 export function prefetchWorkspaceNav(): void {
-  const state = useHatchAdminStore.getState()
-  if (!state.enhancedDashboard && !state.dashboard) {
-    void state.fetchEnhancedDashboard().catch(() => {
-      /* HatchDashboardContent handles errors */
-    })
-  }
+  void (async () => {
+    await useAuthStore.getState().awaitInitialized();
+    const token = await getAuthToken();
+    if (!token) return;
+    const state = useHatchAdminStore.getState();
+    if (state.enhancedDashboard || state.dashboard) return;
+    if (!state.dashboard) {
+      await state.fetchDashboard().catch(() => {
+        /* HatchDashboardContent handles errors */
+      });
+    }
+    const afterBasic = useHatchAdminStore.getState();
+    if (!afterBasic.enhancedDashboard) {
+      await afterBasic.fetchEnhancedDashboard().catch(() => {
+        /* HatchDashboardContent handles errors */
+      });
+    }
+  })();
 }
 
 export function prefetchAnalyticsNav(queryClient: QueryClient): void {

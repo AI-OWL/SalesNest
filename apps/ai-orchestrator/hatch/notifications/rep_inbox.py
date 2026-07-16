@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set
 
 from app.features.client_compat import notification_feed as nf
+from app.lib.human_copy import humanize_display_text
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ def _notification_body(text: Optional[str]) -> Optional[str]:
     """Normalize optional inbox body copy for the notifications detail modal."""
     if text is None:
         return None
-    cleaned = str(text).strip()
+    cleaned = humanize_display_text(str(text).strip())
     if not cleaned:
         return None
     return cleaned[:1200]
@@ -105,9 +106,9 @@ def notify_rep_module_completed(
     if not rep_profile:
         return False
 
-    title = f"You completed {module_title}"
+    title = humanize_display_text(f"Nice! You finished {module_title}") or f"You finished {module_title}"
     if next_module_title:
-        body = f"{next_module_title} is now available."
+        body = humanize_display_text(f"{next_module_title} is unlocked. Keep the momentum going.")
         action_url = (
             f"/hatch/learn/modules/{next_module_id}"
             if next_module_id
@@ -161,23 +162,27 @@ def notify_rep_certification_result(
 
     now = datetime.now(timezone.utc)
     nid = f"certification_result_{session_id}"
-    title = (
+    title = humanize_display_text(
+        f"Certification passed: {module_title}"
+        if passed
+        else f"Not quite yet on {module_title}"
+    ) or (
         f"Certification passed: {module_title}"
         if passed
         else f"Certification not passed: {module_title}"
     )
     if passed:
         body = (
-            f"You scored {score}% (passing score: {passing_score}%). "
-            "Review your debrief in the module, then complete it to unlock what comes next."
+            f"You scored {score}% (need {passing_score}% to pass). "
+            "Peek at your debrief, then finish the module to unlock what comes next."
         )
         if next_module_title:
             body += f" Next up: {next_module_title}."
         action_label = "Continue module"
     else:
         body = (
-            f"You scored {score}% (passing score: {passing_score}%). "
-            "You can retry the certification call from this module when you're ready."
+            f"You scored {score}% (need {passing_score}% to pass). "
+            "No shame in a retry. Jump back in when you are ready."
         )
         if attempt_number > 0:
             body += f" Attempt {attempt_number}."
@@ -229,15 +234,19 @@ def notify_rep_manager_feedback(
 
     session_label = _session_type_label(channel)
     if client_name and str(client_name).strip():
-        title = f"New feedback on your {session_label} with {str(client_name).strip()}"
+        title = humanize_display_text(
+            f"Your manager left notes on your {session_label} with {str(client_name).strip()}"
+        ) or f"New feedback on your {session_label} with {str(client_name).strip()}"
     else:
-        title = f"New feedback on your {session_label}"
+        title = humanize_display_text(f"Your manager left notes on your {session_label}") or (
+            f"New feedback on your {session_label}"
+        )
 
     preview = notes_clean[:160]
     if len(notes_clean) > 160:
         preview += "…"
     manager_txt = (manager_name or "Your manager").strip()
-    body = f"{manager_txt} left coaching notes: {preview}"
+    body = f"{manager_txt} says: {preview}"
 
     now = datetime.now(timezone.utc)
     nid = f"manager_feedback_{session_id}"
@@ -285,10 +294,11 @@ def notify_rep_call_score_ready(
         return False
 
     rounded = int(score)
-    title = f"Your {session_type_label} call scored {rounded}. Review coaching."
-    body = (
-        "Your results page includes pacing, tone, and objection handling feedback. "
-        "Open it for the full coaching breakdown."
+    title = humanize_display_text(f"Your {session_type_label} scored {rounded}. Debrief is ready.") or (
+        f"Your {session_type_label} call scored {rounded}. Review coaching."
+    )
+    body = _notification_body(
+        "Hatch broke down what worked and what to try next. Tap in while it is fresh."
     )
     now = datetime.now(timezone.utc)
     nid = f"call_score_ready_{session_id}"
@@ -330,9 +340,11 @@ def notify_rep_invite_received(
         {
             "id": nid,
             "type": "invite_received",
-            "title": f"You've been invited to {org_name}.",
+            "title": humanize_display_text(f"You are invited to join {org_name}.") or (
+                f"You've been invited to {org_name}."
+            ),
             "body": _notification_body(
-                f"Role offered: {role_txt}. Accept the invite in Settings to join and start onboarding."
+                f"They want you as {role_txt}. Accept in Settings and you are in."
             ),
             "created_at": now.isoformat(),
             "action_url": "/settings?tab=team",
@@ -368,7 +380,7 @@ def notify_rep_research_ready(
             "type": "research",
             "title": headline[:200],
             "body": _notification_body(
-                "Lead enrichment finished. Open Leads to review firmographics and talking points."
+                "Lead research is done. Open Leads for the good stuff: firmographics and talking points."
             ),
             "created_at": now.isoformat(),
             "action_url": "/leads",
@@ -400,9 +412,11 @@ def notify_rep_persona_ready(
         {
             "id": nid,
             "type": "persona_ready",
-            "title": f"Prospect research ready for {label}",
+            "title": humanize_display_text(f"Your practice buyer for {label} is ready") or (
+                f"Prospect research ready for {label}"
+            ),
             "body": _notification_body(
-                "Your practice persona is ready. Use it in your next training session."
+                "Persona built. Start a training session and put them to the test."
             ),
             "created_at": now.isoformat(),
             "action_url": "/training",
@@ -526,11 +540,11 @@ def notify_rep_streak_at_risk(
         {
             "id": nid,
             "type": "streak_risk",
-            "title": (
-                f"{hours} hours left to keep your {streak_count} day streak."
-            )[:200],
+            "title": humanize_display_text(
+                f"{hours} hours left to save your {streak_count} day streak"
+            ) or (f"{hours} hours left to keep your {streak_count} day streak.")[:200],
             "body": _notification_body(
-                "Complete a scored practice or course activity before midnight UTC to keep your streak alive."
+                "Do one scored practice or course activity before midnight UTC. Future you will thank present you."
             ),
             "created_at": now.isoformat(),
             "action_url": "/training",
@@ -558,8 +572,10 @@ def notify_rep_streak_milestone(
         {
             "id": nid,
             "type": "streak_milestone",
-            "title": f"{milestone_days} day streak. Nice work.",
-            "body": _notification_body("Keep showing up daily to build on this milestone."),
+            "title": humanize_display_text(f"{milestone_days} day streak. You are on a roll.") or (
+                f"{milestone_days} day streak. Nice work."
+            ),
+            "body": _notification_body("Show up again tomorrow and keep the streak alive."),
             "created_at": now.isoformat(),
             "action_url": "/training",
             "action_label": "Keep going",
@@ -603,11 +619,11 @@ def notify_rep_call_insight_pending(
         {
             "id": nid,
             "type": "call_insight_pending",
-            "title": (
-                f"{objection_count} {plural} flagged in {when}. Review."
-            )[:200],
+            "title": humanize_display_text(
+                f"{objection_count} pushback moment{'s' if objection_count != 1 else ''} in {when}"
+            ) or (f"{objection_count} {plural} flagged in {when}. Review.")[:200],
             "body": _notification_body(
-                "Review transcript corrections and release insights to your manager."
+                "Skim the transcript fixes, then share insights with your manager when you are happy with them."
             ),
             "created_at": now.isoformat(),
             "action_url": f"/home/call-insights/{session_id}",
@@ -679,8 +695,10 @@ def notify_rep_strong_call(
         {
             "id": nid,
             "type": "perfect_call",
-            "title": f"Excellent call. {session_type_label} scored {rounded}.",
-            "body": _notification_body("Strong execution. Review your debrief for what worked."),
+            "title": humanize_display_text(f"Crushed it. {session_type_label} hit {rounded}.") or (
+                f"Excellent call. {session_type_label} scored {rounded}."
+            ),
+            "body": _notification_body("That was a strong run. Peek at the debrief to steal the playbook."),
             "created_at": now.isoformat(),
             "action_url": f"/training/{session_id}/results",
             "action_label": "View debrief",
@@ -708,9 +726,9 @@ def notify_rep_xp_milestone(
         {
             "id": nid,
             "type": "xp_milestone",
-            "title": f"You reached {milestone_xp} XP.",
+            "title": humanize_display_text(f"You hit {milestone_xp} XP.") or f"You reached {milestone_xp} XP.",
             "body": _notification_body(
-                f"Total XP: {int(total_xp)}. Keep practicing to climb the team board."
+                f"You are at {int(total_xp)} XP total. One more practice round keeps you climbing."
             ),
             "created_at": now.isoformat(),
             "action_url": "/hatch/learn/leaderboard",

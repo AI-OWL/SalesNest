@@ -207,7 +207,26 @@ class EnrollmentListItemResponse(BaseModel):
     updated_at: datetime
     module_count: int = 0
     modules: list[EnrollmentModuleOutlineItem] = Field(default_factory=list)
+    first_module_id: Optional[UUID] = None
     completed_modules: int = 0
+    progress_percent: float = 0.0
+
+
+class CourseMapModuleSummary(BaseModel):
+    id: UUID
+    title: str
+    order_index: int
+    progress_status: str = "not_started"
+
+
+class CourseMapProgressResponse(BaseModel):
+    enrollment_id: UUID
+    course_id: UUID
+    course_title: str
+    status: str
+    modules: list[CourseMapModuleSummary] = Field(default_factory=list)
+    completed_modules: int = 0
+    total_modules: int = 0
     progress_percent: float = 0.0
 
 

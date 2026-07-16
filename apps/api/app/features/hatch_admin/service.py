@@ -286,7 +286,16 @@ class HatchAdminService:
                 .filter(HatchCourse.is_active == True)
                 .first()
             )
-            has_course = course is not None and len(course.modules) > 0
+            has_course = (
+                course is not None
+                and (
+                    db.query(func.count(HatchModule.id))
+                    .filter(HatchModule.course_id == course.id)
+                    .scalar()
+                    or 0
+                )
+                > 0
+            )
 
             # Check if any team invitations have been sent (pending or accepted)
             invitation_count = (
@@ -968,7 +977,7 @@ class HatchAdminService:
                             rep_profile=profile,
                             course_id=str(course.id),
                             course_name=course.title or "Course",
-                            action_url="/library",
+                            action_url="/home/programs",
                         )
                     except Exception:
                         logger.exception(
@@ -1003,7 +1012,7 @@ class HatchAdminService:
                         rep_profile=profile,
                         course_id=str(course.id),
                         course_name=course.title or "Course",
-                        action_url="/library",
+                        action_url="/home/programs",
                     )
                 except Exception:
                     logger.exception(

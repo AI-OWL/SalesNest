@@ -1188,7 +1188,7 @@ class PlaygroundService:
     async def get_or_generate_scenarios(
         self, org_id: Optional[UUID], user_id: Optional[UUID]
     ) -> PlaygroundScenariosListResponse:
-        """Get scenarios; bootstrap AI-generated cards for the user's hub when none match."""
+        """Return scenario cards quickly; never block on AI generation (use POST /scenarios/generate)."""
         hub_id = "real-estate"
         profile: Optional[Profile] = None
         if user_id:
@@ -1233,19 +1233,12 @@ class PlaygroundService:
         logger.info("[PLAYGROUND] scenario tags sample: %s", [s.tags for s in scenarios[:5]])
         has_hub_match = any(scenario_belongs_hub(s.tags or [], hub_id) for s in scenarios)
         logger.info("[PLAYGROUND] has_hub_match: %s for hub_id: %s", has_hub_match, hub_id)
-
         if not has_hub_match:
-            try:
-                await self.generate_scenarios(org_id, hub_id=hub_id, user_id=user_id)
-                logger.info("[PLAYGROUND] generate_scenarios completed")
-                scenarios = _load_active()
-                logger.info("[PLAYGROUND] _load_active after generation count: %s", len(scenarios))
-                logger.info(
-                    "[PLAYGROUND] tags after generation: %s",
-                    [s.tags for s in scenarios[:5]],
-                )
-            except Exception as e:
-                logger.exception("Hub bootstrap scenario generation failed: %s", e)
+            logger.info(
+                "[PLAYGROUND] no hub-matching AI cards for org %s hub %s; returning catalog fallback",
+                org_id,
+                hub_id,
+            )
 
         ai_scenarios = []
         for s in scenarios:

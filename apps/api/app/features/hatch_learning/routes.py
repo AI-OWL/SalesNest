@@ -458,16 +458,22 @@ async def complete_module(
 
 
 @router.get("/enrollments", response_model=list[EnrollmentListItemResponse])
-async def list_hatch_enrollments(user=Depends(get_current_user)):
+async def list_hatch_enrollments(
+    user=Depends(get_current_user),
+    view: Optional[str] = Query(
+        "summary",
+        description="`summary` omits module outlines (home/programs). Use `outline` for full module list.",
+    ),
+):
     """All active course enrollments for the current user (for course switcher)."""
     service = HatchLearningService()
-    return service.list_enrollments(str(user.id))
+    return service.list_enrollments(str(user.id), view=view or "summary")
 
 
 # --- Progress ---
 
 
-@router.get("/progress", response_model=ProgressOverviewResponse)
+@router.get("/progress")
 async def get_progress(
     user=Depends(get_current_user),
     enrollment_id: Optional[UUID] = Query(
@@ -478,10 +484,17 @@ async def get_progress(
         None,
         description="Resolve enrollment by course (library / multi-course home).",
     ),
+    view: Optional[str] = Query(
+        None,
+        description="Use `course_map` for a minimal module list (home course map).",
+    ),
 ):
     """Get overall learning progress for one enrollment (defaults to active)."""
     service = HatchLearningService()
-    result = service.get_progress(str(user.id), enrollment_id, course_id)
+    if (view or "").strip().lower() == "course_map":
+        result = service.get_progress_course_map(str(user.id), enrollment_id, course_id)
+    else:
+        result = service.get_progress(str(user.id), enrollment_id, course_id)
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result

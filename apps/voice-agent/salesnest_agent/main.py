@@ -16,7 +16,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import time
 from typing import Any
 
@@ -24,6 +23,7 @@ from dotenv import load_dotenv
 from livekit import rtc
 from livekit.agents import AgentServer, JobContext, cli, room_io
 
+from salesnest_agent.agent_name import resolved_agent_name
 from salesnest_agent.api_client import complete_session
 from salesnest_agent.assistant import SalesNestProspectAgent
 from salesnest_agent.config_loader import load_agent_config
@@ -55,15 +55,21 @@ def _wire_pickup_handler(room: rtc.Room, agent: SalesNestProspectAgent) -> None:
     room.on("data_received", _on_data)
 
 
-@server.rtc_session(agent_name=os.getenv("LIVEKIT_AGENT_NAME") or "salesnest-voice")
+_AGENT_NAME = resolved_agent_name()
+logger.info("voice_worker_agent_name=%s", _AGENT_NAME)
+
+
+@server.rtc_session(agent_name=_AGENT_NAME)
 async def entrypoint(ctx: JobContext) -> None:
-    ctx.log_context_fields = {"room": ctx.room.name}
+    ctx.log_context_fields = {"room": ctx.room.name, "agent_name": _AGENT_NAME}
     is_console = is_console_room(ctx.room.name)
     session_id = None if is_console else session_id_from_room(ctx.room.name)
 
     if not is_console and not session_id:
         logger.error("room_missing_session_id room=%s", ctx.room.name)
         return
+
+    await ctx.connect()
 
     try:
         config = await load_agent_config(ctx, session_id)

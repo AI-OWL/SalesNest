@@ -12,6 +12,7 @@ export type RepHomeEnrolledCourse = {
   updatedAt: string
   /** From enrollments API — used when library merge would zero out module_ids. */
   moduleCount: number
+  firstModuleId: string | null
   completedModules: number
   progressPercent: number
 }
@@ -38,11 +39,20 @@ function normalizeEnrollmentModuleOutline(
 
 function courseFromEnrollment(e: HatchEnrollmentListItem): LibraryCourse {
   const outline = normalizeEnrollmentModuleOutline(e.modules)
+  const firstModuleId =
+    typeof e.first_module_id === 'string' && e.first_module_id.trim()
+      ? e.first_module_id.trim()
+      : null
   const moduleCount = Math.max(
     typeof e.module_count === 'number' && Number.isFinite(e.module_count) ? e.module_count : 0,
     outline.length,
   )
-  const moduleIds = outline.length > 0 ? outline.map((m) => m.id) : []
+  const moduleIds =
+    outline.length > 0
+      ? outline.map((m) => m.id)
+      : firstModuleId
+        ? [firstModuleId]
+        : []
   return {
     id: e.course_id,
     title: e.course_title || 'Training program',
@@ -125,11 +135,18 @@ export type RepHomeProgramCardLearnAction = {
 }
 
 /** First module on the enrollment path — used for card Start / Continue / Review. */
-export function resolveRepHomeProgramFirstModuleId(course: LibraryCourse): string | null {
+export function resolveRepHomeProgramFirstModuleId(
+  course: LibraryCourse,
+  firstModuleId?: string | null,
+): string | null {
   const fromOutline = course.hatch_module_outline?.[0]?.id
   if (fromOutline) return fromOutline
   const fromIds = course.module_ids?.[0]
-  return fromIds ? String(fromIds) : null
+  if (fromIds) return String(fromIds)
+  if (typeof firstModuleId === 'string' && firstModuleId.trim()) {
+    return firstModuleId.trim()
+  }
+  return null
 }
 
 /** Primary learn CTA copy and availability from enrollment + path lock state. */
@@ -138,7 +155,7 @@ export function resolveRepHomeProgramCardLearnAction(
   pathStatus: RepHomeProgramCardPathStatus,
 ): RepHomeProgramCardLearnAction {
   const status = item.enrollmentStatus.trim().toLowerCase()
-  const moduleId = resolveRepHomeProgramFirstModuleId(item.course)
+  const moduleId = resolveRepHomeProgramFirstModuleId(item.course, item.firstModuleId)
   const completed = isEnrollmentCompleted(status) || pathStatus === 'completed'
 
   if (pathStatus === 'locked') {
@@ -209,6 +226,10 @@ export async function fetchRepHomeEnrolledCourses(): Promise<RepHomeEnrolledCour
       enrollmentStatus: e.status,
       updatedAt: e.updated_at,
       moduleCount,
+      firstModuleId:
+        typeof e.first_module_id === 'string' && e.first_module_id.trim()
+          ? e.first_module_id.trim()
+          : null,
       completedModules,
       progressPercent,
     }

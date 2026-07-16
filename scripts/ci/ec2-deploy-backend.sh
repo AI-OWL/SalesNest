@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Runs on the backend EC2 host via SSM. Expects deploy env vars to be exported first.
+set -euo pipefail
+
+: "${REGION:?REGION is required}"
+: "${IMAGE:?IMAGE is required}"
+
+CONTAINER_NAME="${CONTAINER_NAME:-backend}"
+PORT="${PORT:-8000}"
+RUNTIME_ENV="/opt/salesnest/backend.runtime.env"
+
+echo "[deploy] start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+mkdir -p /opt/salesnest
+umask 077
+cat >"$RUNTIME_ENV" <<EOF
+FRONTEND_URL=${FRONTEND_URL:-}
+DB_MODE=${DB_MODE:-}
+SUPABASE_URL=${SUPABASE_URL:-}
+SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
+SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET:-}
+DIRECT_URL=${DIRECT_URL:-}
+OPENAI_API_KEY=${OPENAI_API_KEY:-}
+GEMINI_API_KEY=${GEMINI_API_KEY:-}
+PERPLEXITY_API_KEY=${PERPLEXITY_API_KEY:-}
+SERPER_API_KEY=${SERPER_API_KEY:-}
+ZENSERP_API_KEY=${ZENSERP_API_KEY:-}
+BRAVE_API_KEY=${BRAVE_API_KEY:-}
+CREDENTIALS_ENCRYPTION_KEY=${CREDENTIALS_ENCRYPTION_KEY:-}
+HUBSPOT_CLIENT_ID=${HUBSPOT_CLIENT_ID:-}
+HUBSPOT_CLIENT_SECRET=${HUBSPOT_CLIENT_SECRET:-}
+SALESFORCE_CLIENT_ID=${SALESFORCE_CLIENT_ID:-}
+SALESFORCE_CLIENT_SECRET=${SALESFORCE_CLIENT_SECRET:-}
+CACHE_MODE=${CACHE_MODE:-}
+RESEARCH_CACHE_TTL_HOURS=${RESEARCH_CACHE_TTL_HOURS:-}
+RESEND_API_KEY=${RESEND_API_KEY:-}
+EMAIL_FROM=${EMAIL_FROM:-}
+LIVEKIT_URL=${LIVEKIT_URL:-}
+LIVEKIT_API_KEY=${LIVEKIT_API_KEY:-}
+LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-}
+LIVEKIT_AGENT_NAME=${LIVEKIT_AGENT_NAME:-}
+VOICE_AGENT_INTERNAL_SECRET=${VOICE_AGENT_INTERNAL_SECRET:-}
+DEEPGRAM_API_KEY=${DEEPGRAM_API_KEY:-}
+EOF
+chmod 600 "$RUNTIME_ENV"
+
+echo "[deploy] ecr login"
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$(echo "$IMAGE" | cut -d/ -f1)"
+
+echo "[deploy] pull $IMAGE (service stays up until pull completes)"
+docker pull "$IMAGE"
+
+echo "[deploy] stop old container (disable auto-restart first)"
+docker update --restart=no "$CONTAINER_NAME" 2>/dev/null || true
+for id in $(docker ps -aq 2>/dev/null); do
+  docker update --restart=no "$id" 2>/dev/null || true
+done
+docker stop -t 10 "$CONTAINER_NAME" 2>/dev/null || true
+docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+
+echo "[deploy] prune dangling images (keep disk headroom)"
+docker image prune -f >/dev/null 2>&1 || true
+
+echo "[deploy] start container"
+env_files=(--env-file "$RUNTIME_ENV")
+if [ -f /opt/salesnest/backend.env ]; then
+  env_files=(--env-file /opt/salesnest/backend.env "${env_files[@]}")
+fi
+
+docker run -d --name "$CONTAINER_NAME" --restart unless-stopped -p "$PORT:$PORT" \
+  "${env_files[@]}" \
+  "$IMAGE"
+
+echo "[deploy] done"
+docker ps --filter "name=$CONTAINER_NAME"

@@ -6,14 +6,14 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
-import { getProgress } from '@/features/hatch-learning/api';
 import {
   REP_HOME_STALE_MS,
-  parseLearnProgress,
+  fetchRepHomeLearnProgress,
   resolveRepHomeProgressEnrollmentId,
 } from '@/features/home/repHomeQueries';
 import {
   REP_HOME_GC_MS,
+  REP_HOME_ENROLLMENTS_STALE_MS,
   repHomeEnrolledCoursesQueryKey,
   repHomeProgressQueryKey,
 } from '@/features/home/repHomeQueryKeys';
@@ -62,11 +62,11 @@ export function RepHomeLearningResumeStrip({
     queryKey: repHomeEnrolledCoursesQueryKey(user?.id),
     queryFn: fetchRepHomeEnrolledCourses,
     enabled: Boolean(stripEnabled && user?.id && authInitialized),
-    staleTime: REP_HOME_STALE_MS,
+    staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   const enrollmentIds = useMemo(() => {
@@ -87,11 +87,9 @@ export function RepHomeLearningResumeStrip({
 
   const progressQuery = useQuery({
     queryKey: repHomeProgressQueryKey(user?.id, progressEnrollmentId),
-    queryFn: async () =>
-      parseLearnProgress(
-        await getProgress(
-          progressEnrollmentId ? { enrollmentId: progressEnrollmentId } : undefined,
-        ),
+    queryFn: () =>
+      fetchRepHomeLearnProgress(
+        progressEnrollmentId ? { enrollmentId: progressEnrollmentId } : undefined,
       ),
     enabled: Boolean(stripEnabled && user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,

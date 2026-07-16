@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { useDemoBooking } from '@/components/landing/DemoBookingProvider'
 
 export interface HeroSectionProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: React.ReactNode
@@ -16,6 +17,8 @@ export interface HeroSectionProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   ctaButtonText: string
   /** Where the primary CTA navigates (defaults to request demo). */
   ctaHref?: string
+  /** Open the calendar booking modal instead of navigating. */
+  openBookingModal?: boolean
   socialProofText?: string
   proofPoints?: string[]
   avatars?: {
@@ -37,6 +40,7 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
       infoBadgeText,
       ctaButtonText,
       ctaHref = '/lp/request-demo',
+      openBookingModal = false,
       socialProofText,
       proofPoints = [],
       avatars = [],
@@ -45,6 +49,7 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
     },
     ref,
   ) => {
+    const { openDemoBooking } = useDemoBooking()
     const [textIndex, setTextIndex] = React.useState(0)
     const [displayText, setDisplayText] = React.useState('')
     const [isDeleting, setIsDeleting] = React.useState(false)
@@ -133,13 +138,24 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
             </div>
           ) : null}
 
-          <Button
-            size="lg"
-            asChild
-            className="rounded-xl bg-[color:var(--brand)] px-9 py-5 text-base font-semibold text-white shadow-[0_10px_28px_rgba(79,142,247,0.22)] transition-transform hover:bg-[color:var(--brand-hover)] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
-          >
-            <Link href={ctaHref}>{ctaButtonText}</Link>
-          </Button>
+          {openBookingModal ? (
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => openDemoBooking()}
+              className="rounded-xl bg-[color:var(--brand)] px-9 py-5 text-base font-semibold text-white shadow-[0_10px_28px_rgba(79,142,247,0.22)] transition-transform hover:bg-[color:var(--brand-hover)] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
+            >
+              {ctaButtonText}
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              asChild
+              className="rounded-xl bg-[color:var(--brand)] px-9 py-5 text-base font-semibold text-white shadow-[0_10px_28px_rgba(79,142,247,0.22)] transition-transform hover:bg-[color:var(--brand-hover)] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
+            >
+              <Link href={ctaHref}>{ctaButtonText}</Link>
+            </Button>
+          )}
 
           {socialProofVariant === 'logos' ? (
             <div className="mt-4 flex w-full max-w-2xl flex-col items-center gap-4">

@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
+  AlertTriangle,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
@@ -44,6 +46,22 @@ import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import UniqueLoading from '@/components/ui/morph-loading';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+
+type ConfirmDialogState = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+};
 
 const MODULE_EDITOR_OUTLINE_BTN = editorOutlineBtnClass;
 
@@ -97,6 +115,7 @@ interface AdminModuleViewProps {
 }
 
 export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminModuleViewProps) {
+  const router = useRouter();
   const {
     course,
     currentModule,
@@ -123,7 +142,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const draftBaselineRef = useRef<string | null>(null);
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const outlineTriggerRef = useRef<HTMLButtonElement>(null);
+  const lessonDirtyRef = useRef(false);
 
   const courseDetailHref = libraryCourseDetailHref(courseId, { moduleId });
 
@@ -213,10 +234,58 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       ? sortedBlocks[activeIndex + 1]!
       : null;
 
-  const confirmDiscardedChanges = useCallback(() => {
-    if (!lessonDirty) return true;
-    return window.confirm('You have unsaved lesson changes. Discard them and continue?');
+  useEffect(() => {
+    lessonDirtyRef.current = lessonDirty;
   }, [lessonDirty]);
+
+  const openConfirm = useCallback((dialog: ConfirmDialogState) => {
+    setConfirmDialog(dialog);
+  }, []);
+
+  const closeConfirm = useCallback(() => {
+    setConfirmDialog(null);
+  }, []);
+
+  /** If the lesson is clean, run immediately; otherwise ask to discard via in-app modal. */
+  const runAfterDiscardConfirm = useCallback(
+    (onContinue: () => void, options?: { description?: string; confirmLabel?: string }) => {
+      if (!lessonDirtyRef.current) {
+        onContinue();
+        return;
+      }
+      openConfirm({
+        title: 'Unsaved changes',
+        description:
+          options?.description ??
+          'You have unsaved lesson changes. Discard them and continue?',
+        confirmLabel: options?.confirmLabel ?? 'Discard',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          onContinue();
+        },
+      });
+    },
+    [openConfirm],
+  );
+
+  const guardLinkNavigation = useCallback(
+    (event: ReactMouseEvent<HTMLAnchorElement>, href: string) => {
+      if (!lessonDirtyRef.current) return;
+      event.preventDefault();
+      openConfirm({
+        title: 'Unsaved changes',
+        description: 'You have unsaved lesson changes. Leave without saving?',
+        confirmLabel: 'Leave',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          router.push(href);
+        },
+      });
+    },
+    [openConfirm, router],
+  );
 
   const goToLesson = useCallback(
     (blockId: string, closeOutline = false) => {
@@ -224,16 +293,16 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         if (closeOutline) setOutlineOpen(false);
         return;
       }
-      if (!confirmDiscardedChanges()) return;
-      setLessonDirty(false);
-      setEditingBlockId(blockId);
-      if (closeOutline) {
-        setAddPopoverOpen(false);
-        setOutlineOpen(false);
-        window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
-      }
+      runAfterDiscardConfirm(() => {
+        setEditingBlockId(blockId);
+        if (closeOutline) {
+          setAddPopoverOpen(false);
+          setOutlineOpen(false);
+          window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
+        }
+      });
     },
-    [confirmDiscardedChanges, editingBlockId],
+    [editingBlockId, runAfterDiscardConfirm],
   );
 
   const appliedInitialBlock = useRef(false);
@@ -303,15 +372,35 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
       if (!anchor || anchor.dataset.editorGuard === 'handled') return;
-      if (!window.confirm('You have unsaved lesson changes. Leave without saving?')) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
+      if (!lessonDirtyRef.current) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const href = anchor.getAttribute('href');
+      if (!href) return;
+      openConfirm({
+        title: 'Unsaved changes',
+        description: 'You have unsaved lesson changes. Leave without saving?',
+        confirmLabel: 'Leave',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          router.push(href);
+        },
+      });
     };
     const onPopState = () => {
-      if (!window.confirm('You have unsaved lesson changes. Leave without saving?')) {
-        window.history.forward();
-      }
+      if (!lessonDirtyRef.current) return;
+      window.history.forward();
+      openConfirm({
+        title: 'Unsaved changes',
+        description: 'You have unsaved lesson changes. Leave without saving?',
+        confirmLabel: 'Leave',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          window.setTimeout(() => window.history.back(), 0);
+        },
+      });
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     window.addEventListener('popstate', onPopState);
@@ -321,7 +410,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       window.removeEventListener('popstate', onPopState);
       document.removeEventListener('click', onDocumentClick, true);
     };
-  }, [lessonDirty]);
+  }, [lessonDirty, openConfirm, router]);
 
   useEffect(() => {
     if (sortedBlocks.length === 0) {
@@ -350,45 +439,43 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
   const handleAddBlock = useCallback(
     async (blockType: string, afterIndex: number) => {
-      if (!confirmDiscardedChanges()) return;
-      const label = addStepTypeLabel(blockType);
-      const previousIds = new Set(sortedBlocks.map((block) => block.id));
-      setAddBlockPending({ label });
-      try {
-        const ok = await addContentBlock(moduleId, {
-          block_type: blockType,
-          order_index: afterIndex + 1,
-          content: {},
-        });
-        if (ok) {
-          const blocks = useHatchCourseStore.getState().currentModule?.content_blocks ?? [];
-          const added = blocks.find((block) => !previousIds.has(block.id));
-          if (added) {
-            const existing = [...blocks]
-              .filter((block) => block.id !== added.id)
-              .sort((a, b) => a.order_index - b.order_index);
-            const insertAt = Math.max(0, Math.min(afterIndex + 1, existing.length));
-            existing.splice(insertAt, 0, added);
-            await reorderBlocks(
-              moduleId,
-              existing.map((block, index) => ({ id: block.id, order_index: index })),
-            );
-            setLessonDirty(false);
-            setEditingBlockId(added.id);
-            setOutlineOpen(false);
+      const runAdd = async () => {
+        const label = addStepTypeLabel(blockType);
+        const previousIds = new Set(sortedBlocks.map((block) => block.id));
+        setAddBlockPending({ label });
+        try {
+          const ok = await addContentBlock(moduleId, {
+            block_type: blockType,
+            order_index: afterIndex + 1,
+            content: {},
+          });
+          if (ok) {
+            const blocks = useHatchCourseStore.getState().currentModule?.content_blocks ?? [];
+            const added = blocks.find((block) => !previousIds.has(block.id));
+            if (added) {
+              const existing = [...blocks]
+                .filter((block) => block.id !== added.id)
+                .sort((a, b) => a.order_index - b.order_index);
+              const insertAt = Math.max(0, Math.min(afterIndex + 1, existing.length));
+              existing.splice(insertAt, 0, added);
+              await reorderBlocks(
+                moduleId,
+                existing.map((block, index) => ({ id: block.id, order_index: index })),
+              );
+              setLessonDirty(false);
+              setEditingBlockId(added.id);
+              setOutlineOpen(false);
+            }
           }
+        } finally {
+          setAddBlockPending(null);
         }
-      } finally {
-        setAddBlockPending(null);
-      }
+      };
+      runAfterDiscardConfirm(() => {
+        void runAdd();
+      });
     },
-    [
-      addContentBlock,
-      confirmDiscardedChanges,
-      moduleId,
-      reorderBlocks,
-      sortedBlocks,
-    ],
+    [addContentBlock, moduleId, reorderBlocks, runAfterDiscardConfirm, sortedBlocks],
   );
 
   const handleReorderBlocks = useCallback(
@@ -406,20 +493,27 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   );
 
   const handleRegenerate = useCallback(() => {
-    if (!confirmDiscardedChanges()) return;
-    void (async () => {
-      const ok = await generateContent(courseId, moduleId);
-      if (ok) {
-        await fetchModule(moduleId, { force: true });
-      }
-    })();
-  }, [
-    confirmDiscardedChanges,
-    courseId,
-    fetchModule,
-    generateContent,
-    moduleId,
-  ]);
+    const runRegenerate = () => {
+      void (async () => {
+        const ok = await generateContent(courseId, moduleId);
+        if (ok) {
+          await fetchModule(moduleId, { force: true });
+        }
+      })();
+    };
+    openConfirm({
+      title: 'Regenerate module?',
+      description: lessonDirtyRef.current
+        ? 'You have unsaved lesson changes. Regenerating from Company DNA may replace existing lesson content and discard those edits.'
+        : 'Regenerate this module from Company DNA? Existing lesson content may be replaced.',
+      confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
+      onConfirm: () => {
+        setLessonDirty(false);
+        setConfirmDialog(null);
+        runRegenerate();
+      },
+    });
+  }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -497,9 +591,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             <Link
               href={courseDetailHref}
               data-editor-guard="handled"
-              onClick={(event) => {
-                if (!confirmDiscardedChanges()) event.preventDefault();
-              }}
+              onClick={(event) => guardLinkNavigation(event, courseDetailHref)}
               className="truncate font-medium outline-none transition-colors hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
             >
               {course?.title || 'Course'}
@@ -526,16 +618,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
           <button
             type="button"
-            onClick={() => {
-              if (
-                !window.confirm(
-                  'Regenerate this module from Company DNA? Existing lesson content may be replaced.',
-                )
-              ) {
-                return
-              }
-              handleRegenerate()
-            }}
+            onClick={() => handleRegenerate()}
             disabled={generatingContent}
             className={editorSecondaryBtnClass}
           >
@@ -587,9 +670,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           <Link
             href={courseDetailHref}
             data-editor-guard="handled"
-            onClick={(event) => {
-              if (!confirmDiscardedChanges()) event.preventDefault();
-            }}
+            onClick={(event) => guardLinkNavigation(event, courseDetailHref)}
             className="inline-flex size-9 items-center justify-center rounded-lg text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
             aria-label="Close editor"
             title="Close editor"
@@ -796,9 +877,12 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     <Link
                       href={libraryModuleEditorHref(nextModule.id, courseId)}
                       data-editor-guard="handled"
-                      onClick={(event) => {
-                        if (!confirmDiscardedChanges()) event.preventDefault();
-                      }}
+                      onClick={(event) =>
+                        guardLinkNavigation(
+                          event,
+                          libraryModuleEditorHref(nextModule.id, courseId),
+                        )
+                      }
                       className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90"
                     >
                       <span className="truncate">Next module · {nextModule.title}</span>
@@ -836,6 +920,46 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           </div>
         ) : null}
       </div>
+
+      <Dialog open={confirmDialog !== null} onOpenChange={(open) => !open && closeConfirm()}>
+        <DialogContent
+          overlayClassName="bg-black/55 backdrop-blur-md"
+          className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[420px]"
+        >
+          <div className="border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
+            <div className="flex items-start gap-3 pr-8">
+              <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color:var(--at)] text-[color:var(--a)] ring-1 ring-[color:var(--ab)]">
+                <AlertTriangle className="size-5" aria-hidden />
+              </span>
+              <DialogHeader className="gap-1.5 space-y-0 text-left">
+                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                  {confirmDialog?.title}
+                </DialogTitle>
+                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {confirmDialog?.description}
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+          </div>
+          <DialogFooter className="!m-0 !gap-2 !rounded-none !border-t !border-[color:var(--line)] !bg-[color:var(--s2)]/40 !p-4 sm:!flex-row sm:!justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-10 rounded-xl px-4 text-[color:var(--t2)]"
+              onClick={closeConfirm}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="h-10 rounded-xl bg-[color:var(--blue)] px-5 font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+              onClick={() => confirmDialog?.onConfirm()}
+            >
+              {confirmDialog?.confirmLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

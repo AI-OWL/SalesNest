@@ -94,9 +94,9 @@ export function RepHomeLearningResumeStrip({
     enabled: Boolean(stripEnabled && user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     placeholderData: (prev) => prev,
   });
 

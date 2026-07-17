@@ -17,10 +17,13 @@ export interface LessonShellProps {
   showBackButton?: boolean;
   /** When true, footer (ActionBar) is hidden — e.g. for intro screens. */
   hideFooter?: boolean;
-  /** When true, show success state on footer (green bar + celebration). */
-  successFlash?: boolean;
-  /** When true, show fail state on footer (red bar + Wrong). */
-  failFlash?: boolean;
+  /**
+   * When true with footer visible, skip the large scroll clearance pad so
+   * full-bleed call UIs can dock controls just above the ActionBar.
+   */
+  flushMainPad?: boolean;
+  /** When false, footer keeps Back but hides Continue (e.g. mic permission). */
+  showContinue?: boolean;
   /** When true, top bar shows only Back + title (no step count, no progress bar). */
   minimalHeader?: boolean;
   /** Optional right-side content for the top bar (e.g. theme toggle). */
@@ -49,8 +52,8 @@ export function LessonShell({
   continueLabel = "Continue",
   showBackButton = false,
   hideFooter = false,
-  successFlash = false,
-  failFlash = false,
+  flushMainPad = false,
+  showContinue = true,
   minimalHeader = false,
   topBarRightAction,
   children,
@@ -87,7 +90,8 @@ export function LessonShell({
           embedded
             ? "min-h-[min(520px,calc(100dvh-14rem))] flex-1 overflow-y-auto overflow-x-hidden sn-v3-scrollbar"
             : "min-h-0 flex-1 overflow-y-auto overflow-x-hidden",
-          !hideFooter && "hatch-lesson-main"
+          !hideFooter && !flushMainPad && "hatch-lesson-main",
+          !hideFooter && flushMainPad && "hatch-lesson-main-flush",
         )}
       >
         {children}
@@ -99,8 +103,7 @@ export function LessonShell({
           continueDisabled={continueDisabled}
           continueLabel={continueLabel}
           showBack={showBackButton}
-          successFlash={successFlash}
-          failFlash={failFlash}
+          showContinue={showContinue}
         />
       )}
     </div>

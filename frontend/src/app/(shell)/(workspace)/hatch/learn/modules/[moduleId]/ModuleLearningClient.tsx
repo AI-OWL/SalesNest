@@ -6,6 +6,13 @@ import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { useAuthStore } from '@/store/authStore';
 import { ModuleRoom } from '@/features/hatch-course-rooms';
 import { HatchLearnModuleRoomSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+import { getEnrollment } from '@/features/hatch-learning/api';
+
+const MODULE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isLearnerModuleId(id: string | null | undefined): id is string {
+  return Boolean(id && MODULE_ID_RE.test(id.trim()));
+}
 
 function ModuleLearningInner() {
   const params = useParams();
@@ -63,25 +70,46 @@ function ModuleLearningInner() {
 
   const handleCompleteModule = useCallback(async () => {
     setCompleteError(null);
+    const courseQ = course?.id
+      ? `?course_id=${encodeURIComponent(course.id)}`
+      : '';
+
     const out = await completeModule(moduleId);
+    let resolvedNextModuleId =
+      (out.ok ? out.nextModuleId : null) ?? nextModuleId;
+
+    if (!resolvedNextModuleId) {
+      const enr = await getEnrollment({
+        courseId: course?.id || searchParams.get('course_id'),
+        enrollmentId: searchParams.get('enrollment_id'),
+      });
+      const mods = [...(enr.data?.modules ?? [])].sort(
+        (a, b) => a.order_index - b.order_index,
+      );
+      const i = mods.findIndex((m) => m.id === moduleId);
+      resolvedNextModuleId = i >= 0 ? (mods[i + 1]?.id ?? null) : null;
+    }
+
+    if (out.ok) {
+      setJustCompletedModuleId(moduleId);
+    }
+
+    if (
+      isLearnerModuleId(resolvedNextModuleId) &&
+      resolvedNextModuleId !== moduleId
+    ) {
+      router.push(
+        `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
+      );
+      return;
+    }
+
     if (!out.ok) {
       setCompleteError(out.error);
       return;
     }
-    setJustCompletedModuleId(moduleId);
-    const courseQ = course?.id
-      ? `?course_id=${encodeURIComponent(course.id)}`
-      : '';
-    const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
-    if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
-      router.push(
-        `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
-      );
-    } else if (out.courseCompleted) {
-      router.push(`/hatch/learn/complete${courseQ}`);
-    } else {
-      router.push(courseHubHref);
-    }
+
+    router.push(courseHubHref);
   }, [
     moduleId,
     nextModuleId,
@@ -90,6 +118,7 @@ function ModuleLearningInner() {
     router,
     courseHubHref,
     course?.id,
+    searchParams,
   ]);
 
   if (moduleLoading) {
@@ -141,6 +170,10 @@ function ModuleLearningInner() {
         onCompleteModule={handleCompleteModule}
         onRefreshModule={() => fetchModule(moduleId)}
         initialBlockId={initialBlockId}
+        hasNextModule={
+          Boolean(nextModuleId) ||
+          (course?.modules?.length ?? 0) <= 1
+        }
       />
     </div>
   );

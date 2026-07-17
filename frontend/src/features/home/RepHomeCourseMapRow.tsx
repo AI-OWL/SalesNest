@@ -135,7 +135,8 @@ export function RepHomeCourseMapRow() {
     enabled: Boolean(user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: true,
+    // Progress changes when leaving a module room; always revalidate on return.
+    refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     placeholderData: (prev) => prev,

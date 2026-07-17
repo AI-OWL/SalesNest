@@ -2,20 +2,9 @@
 import { motion } from "framer-motion";
 import { Lightbulb, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { KeyTakeawayBlock } from "../../types"; /** Renders text with optional **bold** segments */
-function withBold(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((p, i) =>
-    p.startsWith("**") && p.endsWith("**") ? (
-      <strong key={i} className="font-bold text-foreground">
-        {" "}
-        {p.slice(2, -2)}{" "}
-      </strong>
-    ) : (
-      <span key={i}>{p}</span>
-    ),
-  );
-}
+import type { KeyTakeawayBlock } from "../../types";
+import { renderInlineMarkup, renderStyledBlock } from "../../screenFlow/renderInlineMarkup";
+
 interface KeyTakeawayCardProps {
   block: KeyTakeawayBlock;
   isCompleted: boolean;
@@ -65,7 +54,7 @@ export function KeyTakeawayCard({
         >
           {" "}
           {/* First word(s) white, rest coral — mirrors module intro style */}{" "}
-          <span className="text-foreground">{headline}</span>{" "}
+          <span className="text-foreground">{renderInlineMarkup(headline)}</span>{" "}
         </motion.h2>{" "}
         {/* ── FIRST POINT — teal lightbulb card ── */}{" "}
         <motion.div
@@ -83,10 +72,10 @@ export function KeyTakeawayCard({
             {" "}
             <Lightbulb className="w-4.5 h-4.5" strokeWidth={1.5} />{" "}
           </span>{" "}
-          <p className="text-[14.5px] leading-[1.8] text-foreground pt-0.5">
+          <div className="text-[14.5px] leading-[1.8] text-foreground pt-0.5">
             {" "}
-            {withBold(firstPoint ?? "")}{" "}
-          </p>{" "}
+            {renderStyledBlock(firstPoint ?? "")}{" "}
+          </div>{" "}
         </motion.div>{" "}
         {/* ── REST POINTS — styled bullet list ── */}{" "}
         {restPoints.length > 0 && (
@@ -108,10 +97,10 @@ export function KeyTakeawayCard({
                 {" "}
                 {/* Teal bullet dot */}{" "}
                 <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-accent/70 group-hover:bg-accent transition-colors mt-[9px]" />{" "}
-                <p className="flex-1 text-[13.5px] leading-[1.75] text-foreground group-hover:text-foreground transition-colors duration-200">
+                <div className="flex-1 text-[13.5px] leading-[1.75] text-foreground group-hover:text-foreground transition-colors duration-200">
                   {" "}
-                  {withBold(point)}{" "}
-                </p>{" "}
+                  {renderInlineMarkup(point)}{" "}
+                </div>{" "}
                 {/* Index */}{" "}
                 <span className="flex-shrink-0 text-[10px] font-bold tabular-nums text-foreground group-hover:text-accent/35 transition-colors duration-200 pt-0.5">
                   {" "}

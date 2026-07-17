@@ -237,7 +237,7 @@ export function SalesModuleCardsGrid({
                     {String(mod.order_index).padStart(2, '0')}
                   </span>
                   {isCompleted ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s1)]/80 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] backdrop-blur-sm">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[hsl(var(--success)/0.14)] px-2 py-0.5 text-[10px] font-semibold text-[hsl(var(--success))] backdrop-blur-sm ring-1 ring-[hsl(var(--success)/0.35)]">
                       <CheckCircle2 className="h-3 w-3" strokeWidth={2.5} aria-hidden />
                       Done
                     </span>

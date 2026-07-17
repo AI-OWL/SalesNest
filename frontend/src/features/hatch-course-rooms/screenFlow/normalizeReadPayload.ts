@@ -42,17 +42,23 @@ function isBadLabel(label: string): boolean {
   return /\b(bad|weak|ineffective|avoid|poor)\b/.test(l);
 }
 
+/** Collapse excess blank lines; keep ## / bullets / numbers for renderStyledBlock. */
+function stripBlockMarkdownMarkers(text: string): string {
+  return text.replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/** Labels only — strip inline marks so section titles stay clean. */
 function stripMarkdownSyntax(text: string): string {
-  return text
+  return stripBlockMarkdownMarkers(text)
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[•*-]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/__([^_]+)__/g, '$1')
     .replace(/_([^_]+)_/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^\s*[-*+]\s+/gm, '')
-    .replace(/^\s*\d+\.\s+/gm, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+    .replace(/<\/?u>/gi, '')
+    .trim()
 }
 
 function objectValuesToSections(obj: JsonRecord): JsonRecord[] {
@@ -252,7 +258,8 @@ function normalizeMarkdown(raw: JsonRecord): StandardReadMoment[] {
 
   const parts = md.split(/(?=^#{1,2}\s)/m).map((p) => p.trim()).filter(Boolean);
   if (parts.length <= 1) {
-    const text = stripMarkdownSyntax(md);
+    // Keep **bold** / _italic_ / <u> for StandardReadLesson inline rendering.
+    const text = stripBlockMarkdownMarkers(md);
     return text ? [{ kind: 'point', text }] : [];
   }
 
@@ -261,7 +268,7 @@ function normalizeMarkdown(raw: JsonRecord): StandardReadMoment[] {
     const lines = part.split('\n');
     const headerMatch = lines[0]?.match(/^#{1,2}\s+(.*)/);
     const label = headerMatch ? stripMarkdownSyntax(headerMatch[1]) : undefined;
-    const bodyText = stripMarkdownSyntax(
+    const bodyText = stripBlockMarkdownMarkers(
       (headerMatch ? lines.slice(1) : lines).join('\n').trim(),
     );
     if (bodyText) {
@@ -701,7 +708,7 @@ function normalizeBlocks(raw: JsonRecord): StandardReadMoment[] {
         moments.push({
           kind: 'point',
           label: str(row.ruleLabel) || 'Bottom line',
-          text: content.replace(/<[^>]+>/g, ''),
+          text: content.replace(/<(?!\/?u\b)[^>]+>/gi, ''),
         });
       }
     }

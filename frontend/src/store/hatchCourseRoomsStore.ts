@@ -19,6 +19,7 @@ import {
   setBlockCompleted,
 } from '@/features/hatch-course-rooms/progressStorage';
 import type { Course, Module } from '@/features/hatch-course-rooms/types';
+import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollmentInvalidation';
 
 // ---------------------------------------------------------------------------
 // Backend response types (just what we need for the API calls)
@@ -271,6 +272,8 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           };
         }
         set({ justCompletedModuleId: moduleId });
+        // Course map caches progress for several minutes; force a refresh on home.
+        dispatchHatchEnrollmentsChanged();
         return {
           ok: true as const,
           nextModuleId: result.data.next_module_id ?? null,

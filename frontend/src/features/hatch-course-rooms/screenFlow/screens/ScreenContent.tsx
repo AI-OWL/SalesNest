@@ -23,6 +23,7 @@ import { ArenaCall } from "./ArenaCall";
 import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
 import { ModuleAssessment } from "./ModuleAssessment";
+import type { ModuleAssessmentUiPhase } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
 import { renderActivityScreen } from "../renderActivityScreen";
 import { isReadScreenType } from "../standardReadTypes";
@@ -58,6 +59,8 @@ export interface ScreenContentProps {
   /** In-module assessment → report handoff (admin / embedded learner shell). */
   moduleAssessmentSessionId?: string | null;
   onModuleAssessmentCallFinished?: (sessionId: string) => void;
+  onRegisterAssessmentStartCall?: (start: (() => void) | null) => void;
+  onAssessmentUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
 }
 
 export function ScreenContent({
@@ -73,6 +76,8 @@ export function ScreenContent({
   previewInteractive = false,
   moduleAssessmentSessionId,
   onModuleAssessmentCallFinished,
+  onRegisterAssessmentStartCall,
+  onAssessmentUiPhaseChange,
   onBack,
   backLabel,
 }: ScreenContentProps) {
@@ -191,6 +196,8 @@ export function ScreenContent({
           moduleId={moduleId}
           preview={preview}
           onAssessmentCallFinished={onModuleAssessmentCallFinished}
+          onRegisterStartCall={onRegisterAssessmentStartCall}
+          onUiPhaseChange={onAssessmentUiPhaseChange}
           onComplete={() => {
             onContinue?.();
           }}

@@ -14,6 +14,13 @@ import {
   libraryLearnerPreviewBackHref,
   parseLibraryLearnerPreviewSearchParams,
 } from '@/lib/hatch/libraryLearnerPreview';
+import { getEnrollment } from '@/features/hatch-learning/api';
+
+const MODULE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isLearnerModuleId(id: string | null | undefined): id is string {
+  return Boolean(id && MODULE_ID_RE.test(id.trim()));
+}
 
 function ModuleLearningInner() {
   const params = useParams();
@@ -120,24 +127,48 @@ function ModuleLearningInner() {
       return;
     }
 
-    const out = await completeModule(moduleId);
-    if (!out.ok) return;
-    setJustCompletedModuleId(moduleId);
     const scopedCourseId =
       searchParams.get('course_id') || enrollmentCourse?.id || preview.courseId || '';
     const courseQ = scopedCourseId
       ? `?course_id=${encodeURIComponent(scopedCourseId)}`
       : '';
-    const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
-    if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
+
+    const out = await completeModule(moduleId);
+    let resolvedNextModuleId =
+      (out.ok ? out.nextModuleId : null) ?? nextModuleId;
+
+    // Course list in the store can be incomplete — resolve next from enrollment.
+    if (!resolvedNextModuleId) {
+      const enr = await getEnrollment({
+        courseId: scopedCourseId || undefined,
+        enrollmentId: searchParams.get('enrollment_id'),
+      });
+      const mods = [...(enr.data?.modules ?? [])].sort(
+        (a, b) => a.order_index - b.order_index,
+      );
+      const i = mods.findIndex((m) => m.id === moduleId);
+      resolvedNextModuleId = i >= 0 ? (mods[i + 1]?.id ?? null) : null;
+    }
+
+    if (out.ok) {
+      setJustCompletedModuleId(moduleId);
+    }
+
+    if (
+      isLearnerModuleId(resolvedNextModuleId) &&
+      resolvedNextModuleId !== moduleId
+    ) {
       router.push(
         `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
       );
-    } else if (out.courseCompleted) {
-      router.push(`/hatch/learn/complete${courseQ}`);
-    } else {
-      router.push(courseHubHref);
+      return;
     }
+
+    if (!out.ok) {
+      return;
+    }
+
+    router.push(courseHubHref);
   }, [
     preview.isLibraryPreview,
     previewBackHref,
@@ -228,6 +259,10 @@ function ModuleLearningInner() {
         }
         initialBlockId={initialBlockId}
         backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
+        hasNextModule={
+          Boolean(nextModuleId) ||
+          (course?.modules?.length ?? 0) <= 1
+        }
       />
     </div>
   );

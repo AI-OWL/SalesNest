@@ -1,0 +1,159 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+
+/**
+ * Renders inline markers inserted by EditorStyleNotepad:
+ * - `**bold**`
+ * - `_italic_`
+ * - `<u>underline</u>`
+ *
+ * Nested marks are supported (e.g. `**_bold italic_**`).
+ * Escapes all other text so HTML outside `<u>` is never interpreted.
+ */
+export function renderInlineMarkup(text: string): ReactNode {
+  if (!text) return null
+
+  // Longest / most specific first so `**` wins over stray `*`, and `<u>` is captured whole.
+  const pattern = /(\*\*[\s\S]+?\*\*|_[^_\n]+_|<u>[\s\S]*?<\/u>)/g
+  const nodes: ReactNode[] = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  let key = 0
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index))
+    }
+
+    const token = match[0]
+    if (token.startsWith('**') && token.endsWith('**') && token.length >= 4) {
+      nodes.push(
+        <strong key={`b-${key++}`} className="font-semibold text-[color:var(--t1)]">
+          {renderInlineMarkup(token.slice(2, -2))}
+        </strong>,
+      )
+    } else if (token.startsWith('<u>') && token.endsWith('</u>')) {
+      nodes.push(
+        <u key={`u-${key++}`} className="underline underline-offset-2">
+          {renderInlineMarkup(token.slice(3, -4))}
+        </u>,
+      )
+    } else if (token.startsWith('_') && token.endsWith('_') && token.length >= 3) {
+      nodes.push(
+        <em key={`i-${key++}`} className="italic">
+          {renderInlineMarkup(token.slice(1, -1))}
+        </em>,
+      )
+    } else {
+      nodes.push(token)
+    }
+
+    lastIndex = match.index + token.length
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex))
+  }
+
+  return nodes.length === 1 ? nodes[0] : nodes
+}
+
+type StyledLine =
+  | { kind: 'heading'; text: string }
+  | { kind: 'bullet'; text: string }
+  | { kind: 'number'; text: string; n: string }
+  | { kind: 'empty' }
+  | { kind: 'text'; text: string }
+
+function classifyLine(line: string): StyledLine {
+  const heading = line.match(/^#{1,2}\s+(.*)$/)
+  if (heading) return { kind: 'heading', text: heading[1] }
+
+  const bullet = line.match(/^[•*-]\s+(.*)$/)
+  if (bullet) return { kind: 'bullet', text: bullet[1] }
+
+  const numbered = line.match(/^(\d+)\.\s+(.*)$/)
+  if (numbered) return { kind: 'number', text: numbered[2], n: numbered[1] }
+
+  if (!line.trim()) return { kind: 'empty' }
+  return { kind: 'text', text: line }
+}
+
+/**
+ * Block + inline rendering for notepad markers: H2 (`## `), bullets, numbers,
+ * plus bold / italic / underline inside each line.
+ */
+export function renderStyledBlock(
+  text: string,
+  opts?: { className?: string; style?: CSSProperties },
+): ReactNode {
+  if (!text) return null
+
+  const lines = text.split('\n')
+  const nodes: ReactNode[] = []
+  let paraBuf: string[] = []
+  let key = 0
+
+  const flushPara = () => {
+    if (!paraBuf.length) return
+    const para = paraBuf.join('\n').trim()
+    paraBuf = []
+    if (!para) return
+    nodes.push(
+      <p
+        key={`p-${key++}`}
+        className={cn('text-[15px] leading-[1.75] text-[color:var(--t1)]', opts?.className)}
+        style={opts?.style}
+      >
+        {renderInlineMarkup(para)}
+      </p>,
+    )
+  }
+
+  for (const line of lines) {
+    const classified = classifyLine(line)
+
+    if (classified.kind === 'heading') {
+      flushPara()
+      nodes.push(
+        <h2
+          key={`h-${key++}`}
+          className="text-xl font-bold tracking-tight text-[color:var(--t1)] md:text-2xl"
+          style={opts?.style}
+        >
+          {renderInlineMarkup(classified.text)}
+        </h2>,
+      )
+      continue
+    }
+
+    if (classified.kind === 'bullet' || classified.kind === 'number') {
+      flushPara()
+      nodes.push(
+        <p
+          key={`l-${key++}`}
+          className={cn('text-[15px] leading-[1.75] text-[color:var(--t1)]', opts?.className)}
+          style={opts?.style}
+        >
+          <span className="mr-2 inline-block min-w-[1.25rem] text-[color:var(--t2)]" aria-hidden>
+            {classified.kind === 'bullet' ? '•' : `${classified.n}.`}
+          </span>
+          {renderInlineMarkup(classified.text)}
+        </p>,
+      )
+      continue
+    }
+
+    if (classified.kind === 'empty') {
+      flushPara()
+      continue
+    }
+
+    paraBuf.push(classified.text)
+  }
+
+  flushPara()
+  if (nodes.length === 0) return null
+  if (nodes.length === 1) return nodes[0]
+  return <div className="space-y-3">{nodes}</div>
+}

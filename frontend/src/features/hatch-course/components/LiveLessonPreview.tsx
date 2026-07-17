@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter'
 import { supportsInteractiveAdminPreview } from '@/features/hatch-course-rooms/screenFlow/supportsInteractiveAdminPreview'
@@ -14,6 +14,7 @@ type LiveLessonPreviewProps = {
   draftContent: Record<string, unknown> | null
   moduleId: string
   className?: string
+  style?: CSSProperties
 }
 
 /** Clean live learner preview — interactive for multi-step activities. */
@@ -22,6 +23,7 @@ export function LiveLessonPreview({
   draftContent,
   moduleId,
   className,
+  style,
 }: LiveLessonPreviewProps) {
   const [remountKey, setRemountKey] = useState(0)
 
@@ -47,9 +49,10 @@ export function LiveLessonPreview({
   return (
     <aside
       className={cn(
-        'flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]',
+        'flex h-full min-h-0 min-w-0 flex-col bg-[color:var(--bg)]',
         className,
       )}
+      style={style}
       aria-label="Learner preview"
     >
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-6">

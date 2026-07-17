@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback, useRef, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -8,6 +16,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  GripVertical,
   Loader2,
   ListTree,
   RefreshCw,
@@ -64,6 +73,28 @@ type ConfirmDialogState = {
 };
 
 const MODULE_EDITOR_OUTLINE_BTN = editorOutlineBtnClass;
+
+/** Editor ↔ preview split (horizontal drag). Persisted per browser. */
+const EDITOR_SPLIT_STORAGE_KEY = 'hatch-module-editor-split-pct';
+const EDITOR_SPLIT_DEFAULT = 50;
+const EDITOR_SPLIT_MIN = 28;
+const EDITOR_SPLIT_MAX = 72;
+
+function clampEditorSplitPct(value: number): number {
+  return Math.min(EDITOR_SPLIT_MAX, Math.max(EDITOR_SPLIT_MIN, value));
+}
+
+function readStoredEditorSplitPct(): number {
+  if (typeof window === 'undefined') return EDITOR_SPLIT_DEFAULT;
+  try {
+    const raw = window.localStorage.getItem(EDITOR_SPLIT_STORAGE_KEY);
+    if (!raw) return EDITOR_SPLIT_DEFAULT;
+    const n = Number(raw);
+    return Number.isFinite(n) ? clampEditorSplitPct(n) : EDITOR_SPLIT_DEFAULT;
+  } catch {
+    return EDITOR_SPLIT_DEFAULT;
+  }
+}
 
 function addStepTypeLabel(blockType: string): string {
   return MODULE_EDITOR_ADD_STEP_TYPES.find((t) => t.type === blockType)?.label ?? blockLabel(blockType);
@@ -138,8 +169,13 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [aiOpen, setAiOpen] = useState(false);
   /** Google Docs–style notepad — off until the user focuses the editor. */
   const [styleOpen, setStyleOpen] = useState(false);
+  const [editorSplitPct, setEditorSplitPct] = useState(EDITOR_SPLIT_DEFAULT);
   const [draftContent, setDraftContent] = useState<Record<string, unknown> | null>(null);
   const draftBaselineRef = useRef<string | null>(null);
+  const splitRowRef = useRef<HTMLDivElement>(null);
+  const draggingSplitRef = useRef(false);
+  const editorSplitPctRef = useRef(editorSplitPct);
+  editorSplitPctRef.current = editorSplitPct;
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
@@ -237,6 +273,55 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   useEffect(() => {
     lessonDirtyRef.current = lessonDirty;
   }, [lessonDirty]);
+
+  useEffect(() => {
+    setEditorSplitPct(readStoredEditorSplitPct());
+  }, []);
+
+  const persistEditorSplitPct = useCallback((pct: number) => {
+    try {
+      window.localStorage.setItem(EDITOR_SPLIT_STORAGE_KEY, String(Math.round(pct)));
+    } catch {
+      /* ignore quota / private mode */
+    }
+  }, []);
+
+  const onSplitPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    draggingSplitRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, []);
+
+  const onSplitPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggingSplitRef.current || !splitRowRef.current) return;
+    const rect = splitRowRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const next = clampEditorSplitPct(((event.clientX - rect.left) / rect.width) * 100);
+    setEditorSplitPct(next);
+  }, []);
+
+  const onSplitPointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!draggingSplitRef.current) return;
+      draggingSplitRef.current = false;
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        /* already released */
+      }
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      persistEditorSplitPct(editorSplitPctRef.current);
+    },
+    [persistEditorSplitPct],
+  );
+
+  const resetEditorSplit = useCallback(() => {
+    setEditorSplitPct(EDITOR_SPLIT_DEFAULT);
+    persistEditorSplitPct(EDITOR_SPLIT_DEFAULT);
+  }, [persistEditorSplitPct]);
 
   const openConfirm = useCallback((dialog: ConfirmDialogState) => {
     setConfirmDialog(dialog);
@@ -765,9 +850,13 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             </div>
           ) : (
             <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-              <div className="flex min-h-0 w-full flex-1 overflow-hidden">
+              <div
+                ref={splitRowRef}
+                className="flex min-h-0 w-full flex-1 overflow-hidden"
+              >
                 <section
-                  className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]"
+                  className="flex h-full min-h-0 min-w-0 flex-col bg-[color:var(--bg)]"
+                  style={{ width: `${editorSplitPct}%`, flex: '0 0 auto' }}
                   aria-label="Lesson editor"
                 >
                   {activeBlock ? (
@@ -829,15 +918,71 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   )}
                 </section>
 
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize editor and preview"
+                  aria-valuemin={EDITOR_SPLIT_MIN}
+                  aria-valuemax={EDITOR_SPLIT_MAX}
+                  aria-valuenow={Math.round(editorSplitPct)}
+                  title="Drag to resize · double-click to reset"
+                  tabIndex={0}
+                  onPointerDown={onSplitPointerDown}
+                  onPointerMove={onSplitPointerMove}
+                  onPointerUp={onSplitPointerUp}
+                  onPointerCancel={onSplitPointerUp}
+                  onDoubleClick={resetEditorSplit}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowLeft') {
+                      event.preventDefault();
+                      const next = clampEditorSplitPct(editorSplitPctRef.current - 2);
+                      setEditorSplitPct(next);
+                      persistEditorSplitPct(next);
+                    } else if (event.key === 'ArrowRight') {
+                      event.preventDefault();
+                      const next = clampEditorSplitPct(editorSplitPctRef.current + 2);
+                      setEditorSplitPct(next);
+                      persistEditorSplitPct(next);
+                    } else if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      resetEditorSplit();
+                    }
+                  }}
+                  className={cn(
+                    'group relative z-[2] flex w-2 shrink-0 cursor-col-resize items-center justify-center',
+                    'bg-[color:var(--bg)] outline-none',
+                    'before:absolute before:inset-y-0 before:-left-1 before:-right-1 before:content-[""]',
+                    'hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--bg))]',
+                    'focus-visible:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--bg))]',
+                    'active:bg-[color:color-mix(in_oklab,var(--blue)_20%,var(--bg))]',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'pointer-events-none absolute inset-y-3 w-px rounded-full bg-[color:var(--line2)]',
+                      'transition-colors group-hover:bg-[color:var(--blue)] group-focus-visible:bg-[color:var(--blue)] group-active:bg-[color:var(--blue)]',
+                    )}
+                    aria-hidden
+                  />
+                  <GripVertical
+                    className="relative size-3.5 text-[color:var(--t3)] opacity-50 transition-opacity group-hover:opacity-100 group-hover:text-[color:var(--blue)] group-focus-visible:opacity-100"
+                    aria-hidden
+                  />
+                </div>
+
                 {activeBlock ? (
                   <LiveLessonPreview
                     block={activeBlock}
                     draftContent={draftContent}
                     moduleId={moduleId}
-                    className="flex-1"
+                    className="min-w-0"
+                    style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
                   />
                 ) : (
-                  <div className="flex min-w-0 flex-1 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t2)]">
+                  <div
+                    className="flex min-w-0 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t2)]"
+                    style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
+                  >
                     Preview
                   </div>
                 )}

@@ -167,8 +167,8 @@ type ChatChromeProps = {
   quickQuestions: string[];
   footerDisabled?: boolean;
   readOnly?: boolean;
-  inputRef?: RefObject<HTMLInputElement | null>;
-  chatScrollRef?: RefObject<HTMLDivElement | null>;
+  inputRef?: RefObject<HTMLInputElement>;
+  chatScrollRef?: RefObject<HTMLDivElement>;
 };
 
 function ChatChrome({

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { useDemoBooking } from '@/components/landing/DemoBookingProvider'
+import { BookDemoButton } from '@/components/landing/BookDemoButton'
 
 export interface HeroSectionProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: React.ReactNode
@@ -49,7 +49,6 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
     },
     ref,
   ) => {
-    const { openDemoBooking } = useDemoBooking()
     const [textIndex, setTextIndex] = React.useState(0)
     const [displayText, setDisplayText] = React.useState('')
     const [isDeleting, setIsDeleting] = React.useState(false)
@@ -139,14 +138,11 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
           ) : null}
 
           {openBookingModal ? (
-            <Button
-              type="button"
-              size="lg"
-              onClick={() => openDemoBooking()}
+            <BookDemoButton
               className="rounded-xl bg-[color:var(--brand)] px-9 py-5 text-base font-semibold text-white shadow-[0_10px_28px_rgba(79,142,247,0.22)] transition-transform hover:bg-[color:var(--brand-hover)] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
             >
               {ctaButtonText}
-            </Button>
+            </BookDemoButton>
           ) : (
             <Button
               size="lg"

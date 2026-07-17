@@ -20,8 +20,9 @@ export interface LessonShellProps {
   /**
    * When true with footer visible, skip the large scroll clearance pad so
    * full-bleed call UIs can dock controls just above the ActionBar.
+   * Pass `"none"` when the screen manages its own clearance (e.g. mentor chat composer).
    */
-  flushMainPad?: boolean;
+  flushMainPad?: boolean | "none";
   /** When false, footer keeps Back but hides Continue (e.g. mic permission). */
   showContinue?: boolean;
   /** When true, top bar shows only Back + title (no step count, no progress bar). */
@@ -86,12 +87,14 @@ export function LessonShell({
       />
       <main
         className={cn(
-          "hatch-course-screen-flow flex min-h-0 flex-col bg-[color:var(--s1)]",
+          "hatch-course-screen-flow flex min-h-0 flex-col",
+          flushMainPad ? "bg-[color:var(--bg)]" : "bg-[color:var(--s1)]",
           embedded
             ? "min-h-[min(520px,calc(100dvh-14rem))] flex-1 overflow-y-auto overflow-x-hidden sn-v3-scrollbar"
             : "min-h-0 flex-1 overflow-y-auto overflow-x-hidden",
           !hideFooter && !flushMainPad && "hatch-lesson-main",
-          !hideFooter && flushMainPad && "hatch-lesson-main-flush",
+          !hideFooter && flushMainPad === true && "hatch-lesson-main-flush",
+          !hideFooter && flushMainPad === "none" && "hatch-lesson-main-flush-none",
         )}
       >
         {children}

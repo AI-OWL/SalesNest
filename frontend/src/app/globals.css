@@ -102,6 +102,12 @@
     padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
 
+  /** Mentor debrief: composer is fixed above ActionBar — no shell bottom pad. */
+  .hatch-lesson-main-flush-none {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
   /* Cal.com demo embed: always dark, independent of page theme */
   .demo-cal-embed cal-inline,
   .demo-cal-embed iframe.cal-embed {

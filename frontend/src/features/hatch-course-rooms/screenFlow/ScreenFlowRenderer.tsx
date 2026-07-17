@@ -166,11 +166,13 @@ export function ScreenFlowRenderer({
     screen?.type === "situation_brief" ||
     screen?.type === "situation_brief_2";
   const hideFooter = uiTestMode ? false : hideFooterForScreen;
-  /** Call UI docks controls just above the ActionBar — drop the large scroll pad. */
-  const flushMainPad =
-    !uiTestMode &&
-    isModuleAssessmentScreen &&
-    (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
+  /** Call UI docks above ActionBar; mentor debrief owns its composer clearance. */
+  const flushMainPad: boolean | "none" =
+    isModuleAssessmentReportScreen
+      ? "none"
+      : !uiTestMode &&
+          isModuleAssessmentScreen &&
+          (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
   /** Mic allow / live call: keep Back, hide Continue. */
   const showContinue =
     uiTestMode ||

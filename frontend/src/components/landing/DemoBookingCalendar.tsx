@@ -18,8 +18,26 @@ export function useDemoBookingAvailable(): boolean {
   return isDemoBookingConfigured()
 }
 
-export function DemoBookingCalendar({ className }: { className?: string }) {
+/** Lightweight fallback for `/lp/request-demo` Suspense boundaries. */
+export function DemoBookingCalendarSkeleton() {
+  return (
+    <div
+      className="h-[min(82dvh,860px)] min-h-[560px] w-full animate-pulse rounded-2xl bg-[#141414]"
+      aria-hidden
+    />
+  )
+}
+
+export function DemoBookingCalendar({
+  className,
+  showEventDetails: _showEventDetails = true,
+}: {
+  className?: string
+  /** Accepted for `/lp/request-demo` callers; event details follow CAL_CONFIG. */
+  showEventDetails?: boolean
+}) {
   const calLink = getCalLink()
+  void _showEventDetails
 
   useEffect(() => {
     let cancelled = false

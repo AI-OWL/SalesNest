@@ -152,12 +152,12 @@ export function SalesModuleCardsGrid({
           </defs>
           <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t3) 45%, transparent)" strokeWidth="42" strokeLinecap="round" strokeLinejoin="round" opacity="0.12" filter="url(#roadBlur)" />
           <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t3) 50%, var(--s3))" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" opacity="0.4" />
-          <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--blue) 55%, var(--s3))" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${activePathPct} 100`} pathLength={100} opacity="0.55" />
+          <path d={roadPathStr} fill="none" stroke="var(--map-road-stroke, color-mix(in oklab, var(--blue) 55%, var(--s3)))" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${activePathPct} 100`} pathLength={100} opacity="var(--map-road-opacity, 0.55)" />
           <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t1) 20%, transparent)" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" opacity="0.15" />
           <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t1) 55%, transparent)" strokeWidth="2.5" strokeDasharray="16 10" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
 
           <circle cx={startX} cy={startY} r="28" fill="none" stroke="color-mix(in oklab, var(--blue) 60%, transparent)" strokeWidth="8" opacity="0.3" />
-          <circle cx={startX} cy={startY} r="20" fill="color-mix(in oklab, var(--blue) 22%, var(--s2))" stroke="color-mix(in oklab, var(--blue) 75%, transparent)" strokeWidth="2" />
+          <circle cx={startX} cy={startY} r="20" fill="var(--map-start-fill, color-mix(in oklab, var(--blue) 22%, var(--s2)))" stroke="var(--map-start-stroke, color-mix(in oklab, var(--blue) 75%, transparent))" strokeWidth="2" />
           <text x={startX} y={startY + 5} textAnchor="middle" fontSize="14" fontWeight="800" fill="color-mix(in oklab, var(--blue) 95%, white)" fontFamily="monospace">S</text>
           <text x={startX} y={startY + 32} textAnchor="middle" fontSize="10" fontWeight="700" fill="color-mix(in oklab, var(--blue) 80%, white)" fontFamily="monospace" letterSpacing="0.1em">START</text>
 

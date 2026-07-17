@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { DemoBookingProvider } from '@/components/landing/DemoBookingProvider'
+import { FloatingBookDemoBar } from '@/components/landing/FloatingBookDemoBar'
 import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
 import { Features } from '@/components/sections/Features'
@@ -35,10 +36,11 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
       <ScrollProgress />
 
       <LandingNav />
+      <FloatingBookDemoBar />
 
       <div className="cosmos-viewport-scroller">
         <main className="cosmos-main">
-          {/* ── SECTION 1: Hero + onboarding preview ── */}
+          {/* ── SECTION 1: Hero + product preview ── */}
           {/* No CosmosFlowBoundary here — hero owns its full viewport */}
           <HeroSection3D subtitle={heroSubtitle} />
 

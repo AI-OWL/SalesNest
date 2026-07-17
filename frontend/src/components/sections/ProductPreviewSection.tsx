@@ -36,9 +36,9 @@ export function ProductPreviewSection({
         className,
       )}
     >
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14 xl:gap-16">
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-12 xl:gap-14">
         {/* Left — copy */}
-        <div className="flex max-w-xl flex-col items-start text-left">
+        <div className="flex max-w-xl flex-col items-start text-left lg:max-w-none">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-[color:var(--border)] bg-[color:var(--bg2)] py-1.5 pl-1.5 pr-3.5">
             <div className="flex -space-x-2">
               {AVATARS.map((avatar) => (
@@ -77,11 +77,11 @@ export function ProductPreviewSection({
           </p>
         </div>
 
-        {/* Right — image placeholder + hover CTA */}
-        <div className="group relative w-full">
+        {/* Right — product screenshot + hover CTA */}
+        <div className="group relative w-full min-w-0 lg:-mr-2 xl:-mr-4">
           <div
             className={cn(
-              'relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[color:var(--border)]',
+              'relative aspect-[3016/1654] w-full overflow-hidden rounded-2xl border border-[color:var(--border)]',
               'bg-[color:var(--bg2)] shadow-[0_24px_70px_color-mix(in_oklab,var(--text)_12%,transparent)]',
             )}
           >
@@ -90,8 +90,9 @@ export function ProductPreviewSection({
                 src={imageSrc}
                 alt={imageAlt}
                 fill
-                className="object-cover object-top"
-                sizes="(max-width: 1024px) 100vw, 560px"
+                priority
+                className="object-contain object-center"
+                sizes="(max-width: 1024px) 100vw, 720px"
               />
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">

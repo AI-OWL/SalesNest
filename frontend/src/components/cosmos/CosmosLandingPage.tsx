@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react'
 import { DemoBookingProvider } from '@/components/landing/DemoBookingProvider'
-import { FloatingBookDemoBar } from '@/components/landing/FloatingBookDemoBar'
 import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
 import { Features } from '@/components/sections/Features'
@@ -36,7 +35,6 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
       <ScrollProgress />
 
       <LandingNav />
-      <FloatingBookDemoBar />
 
       <div className="cosmos-viewport-scroller">
         <main className="cosmos-main">
@@ -68,7 +66,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Ship" chromeWeight="full" snap={false}>
+          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Ship" gridAccent chromeWeight="full" snap={false}>
             <CtaBlock />
           </CosmosFlowBoundary>
         </main>

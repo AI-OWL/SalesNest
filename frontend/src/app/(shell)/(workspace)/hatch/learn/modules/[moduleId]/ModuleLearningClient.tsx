@@ -75,8 +75,19 @@ function ModuleLearningInner() {
       : '';
 
     const out = await completeModule(moduleId);
-    let resolvedNextModuleId =
-      (out.ok ? out.nextModuleId : null) ?? nextModuleId;
+    if (!out.ok) {
+      setCompleteError(out.error);
+      return;
+    }
+
+    setJustCompletedModuleId(moduleId);
+
+    if (out.courseCompleted) {
+      router.push(`/hatch/learn/complete${courseQ}`);
+      return;
+    }
+
+    let resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
 
     if (!resolvedNextModuleId) {
       const enr = await getEnrollment({
@@ -90,10 +101,6 @@ function ModuleLearningInner() {
       resolvedNextModuleId = i >= 0 ? (mods[i + 1]?.id ?? null) : null;
     }
 
-    if (out.ok) {
-      setJustCompletedModuleId(moduleId);
-    }
-
     if (
       isLearnerModuleId(resolvedNextModuleId) &&
       resolvedNextModuleId !== moduleId
@@ -101,11 +108,6 @@ function ModuleLearningInner() {
       router.push(
         `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
       );
-      return;
-    }
-
-    if (!out.ok) {
-      setCompleteError(out.error);
       return;
     }
 

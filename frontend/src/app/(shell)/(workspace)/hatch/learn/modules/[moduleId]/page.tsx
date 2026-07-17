@@ -53,6 +53,7 @@ function ModuleLearningInner() {
   const [previewModule, setPreviewModule] = useState<Module | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   const courseHubHref =
     role === 'salesrep' ? '/home#rep-course-map' : '/hatch/learn/training';
@@ -127,6 +128,8 @@ function ModuleLearningInner() {
       return;
     }
 
+    setCompleteError(null);
+
     const scopedCourseId =
       searchParams.get('course_id') || enrollmentCourse?.id || preview.courseId || '';
     const courseQ = scopedCourseId
@@ -134,8 +137,20 @@ function ModuleLearningInner() {
       : '';
 
     const out = await completeModule(moduleId);
-    let resolvedNextModuleId =
-      (out.ok ? out.nextModuleId : null) ?? nextModuleId;
+    if (!out.ok) {
+      setCompleteError(out.error);
+      return;
+    }
+
+    setJustCompletedModuleId(moduleId);
+
+    // Course finished — celebrate / graduate; do not invent a next module from stale lists.
+    if (out.courseCompleted) {
+      router.push(`/hatch/learn/complete${courseQ}`);
+      return;
+    }
+
+    let resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
 
     // Course list in the store can be incomplete — resolve next from enrollment.
     if (!resolvedNextModuleId) {
@@ -150,10 +165,6 @@ function ModuleLearningInner() {
       resolvedNextModuleId = i >= 0 ? (mods[i + 1]?.id ?? null) : null;
     }
 
-    if (out.ok) {
-      setJustCompletedModuleId(moduleId);
-    }
-
     if (
       isLearnerModuleId(resolvedNextModuleId) &&
       resolvedNextModuleId !== moduleId
@@ -161,10 +172,6 @@ function ModuleLearningInner() {
       router.push(
         `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
       );
-      return;
-    }
-
-    if (!out.ok) {
       return;
     }
 
@@ -246,6 +253,20 @@ function ModuleLearningInner() {
                 Back to course
               </Link>
             ) : null}
+          </div>
+        </div>
+      ) : null}
+      {completeError ? (
+        <div className="mx-auto w-full max-w-2xl px-4 pt-3">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-center text-sm text-foreground">
+            {completeError}{' '}
+            <button
+              type="button"
+              className="font-medium text-primary underline"
+              onClick={() => setCompleteError(null)}
+            >
+              Dismiss
+            </button>
           </div>
         </div>
       ) : null}

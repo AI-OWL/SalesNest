@@ -25,6 +25,8 @@ export interface ModuleAssessmentVoiceSessionProps {
   onAbort: () => void;
   /** Mic gate / live call — parent hides footer Continue while mic prompt is up. */
   onMicPermissionChange?: (state: "pending" | "denied" | "granted") => void;
+  /** Register Leave/Back abort (hangUp + onAbort) with the lesson shell footer. */
+  onRegisterAbort?: (abort: (() => void) | null) => void;
 }
 
 export function ModuleAssessmentVoiceSession({
@@ -32,6 +34,7 @@ export function ModuleAssessmentVoiceSession({
   onSessionFinished,
   onAbort,
   onMicPermissionChange,
+  onRegisterAbort,
 }: ModuleAssessmentVoiceSessionProps) {
   const { getToken } = useAuthStore();
   const [isMuted, setIsMuted] = useState(false);
@@ -69,11 +72,19 @@ export function ModuleAssessmentVoiceSession({
     },
   });
 
+  const hangUpRef = useRef(hangUp);
+  hangUpRef.current = hangUp;
+
   useEffect(() => {
     reset();
     sessionEndedRef.current = false;
     setIsEnding(false);
     return () => {
+      // Unclean unmount (e.g. flow navigation) must end the server session, not only disconnect.
+      if (!sessionEndedRef.current) {
+        hangUpRef.current();
+        sessionEndedRef.current = true;
+      }
       reset();
     };
   }, [sessionId, reset]);
@@ -121,10 +132,18 @@ export function ModuleAssessmentVoiceSession({
   }, [hangUp, onSessionFinished]);
 
   const handleExit = useCallback(() => {
+    if (sessionEndedRef.current) return;
+    sessionEndedRef.current = true;
     hangUp();
     reset();
     onAbort();
   }, [hangUp, reset, onAbort]);
+
+  useEffect(() => {
+    if (!onRegisterAbort) return;
+    onRegisterAbort(handleExit);
+    return () => onRegisterAbort(null);
+  }, [onRegisterAbort, handleExit]);
 
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => !prev);
@@ -210,6 +229,8 @@ export function ModuleAssessmentVoiceSession({
       isEnding={isEnding}
       onToggleMute={toggleMute}
       onEndCall={handleEndSession}
+      onExit={handleExit}
+      exitLabel="Leave"
     />
   );
 }

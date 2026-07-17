@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { authFetch } from "@/lib/api/authFetch";
 import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
-import { useVoiceSessionStore } from "@/store/voiceSessionStore";
 import type { ModuleAssessmentScreen } from "../screenFlowTypes";
 import { ModuleAssessmentVoiceSession } from "./ModuleAssessmentVoiceSession";
 
@@ -60,6 +59,11 @@ export interface ModuleAssessmentProps {
   preview?: boolean;
   /** Register start-call so footer Continue matches the in-screen Start assessment button. */
   onRegisterStartCall?: (start: (() => void) | null) => void;
+  /**
+   * Register leave/abort while mic gate or live call is up so footer Back
+   * can hangUp + return to briefing instead of only changing the flow index.
+   */
+  onRegisterAbort?: (abort: (() => void) | null) => void;
   /** Brief / mic / live / done — parent hides Continue during mic allow. */
   onUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
 }
@@ -71,6 +75,7 @@ function ModuleAssessmentInner({
   onAssessmentCallFinished,
   preview = false,
   onRegisterStartCall,
+  onRegisterAbort,
   onUiPhaseChange,
 }: ModuleAssessmentProps) {
   const router = useRouter();
@@ -161,6 +166,15 @@ function ModuleAssessmentInner({
     return () => onRegisterStartCall(null);
   }, [onRegisterStartCall]);
 
+  const handleVoiceAbort = useCallback(() => {
+    // Hang-up is owned by ModuleAssessmentVoiceSession.handleExit (registered abort).
+    // This only restores the briefing UI after a clean leave.
+    voiceSessionIdRef.current = null;
+    setVoiceSessionId(null);
+    setMicPermission("pending");
+    setVoicePhase("brief");
+  }, []);
+
   useEffect(() => {
     if (!onUiPhaseChange) return;
     if (assessmentDone) {
@@ -192,14 +206,6 @@ function ModuleAssessmentInner({
     }
   }, [pathname, router, onComplete, onAssessmentCallFinished, voiceSessionId]);
 
-  const handleVoiceAbort = useCallback(() => {
-    useVoiceSessionStore.getState().reset();
-    voiceSessionIdRef.current = null;
-    setVoiceSessionId(null);
-    setMicPermission("pending");
-    setVoicePhase("brief");
-  }, []);
-
   const handleMicPermissionChange = useCallback(
     (state: "pending" | "denied" | "granted") => {
       setMicPermission(state);
@@ -230,6 +236,7 @@ function ModuleAssessmentInner({
           onSessionFinished={handleVoiceSessionFinished}
           onAbort={handleVoiceAbort}
           onMicPermissionChange={handleMicPermissionChange}
+          onRegisterAbort={onRegisterAbort}
         />
       </div>
     );

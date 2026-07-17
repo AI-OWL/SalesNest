@@ -4,7 +4,7 @@
  * Shared Meet-style voice call chrome — full-stage layout (not a small card).
  * Uses app theme tokens so it matches Hatch. Training Hub can reuse this surface.
  *
- * Sits inside the lesson shell; footer Back handles leave.
+ * Sits inside the lesson shell; pass onExit for Leave (assessment + Training Hub).
  * Mute/End + You PiP dock just above the lesson footer.
  */
 
@@ -53,7 +53,7 @@ export type MeetStyleCallSurfaceProps = {
   isEnding?: boolean;
   onToggleMute: () => void;
   onEndCall: () => void;
-  /** Optional leave control (Training Hub overlay). Assessment uses lesson footer Back. */
+  /** Leave without finishing the scored handoff (hang up + abort). */
   onExit?: () => void;
   exitLabel?: string;
   className?: string;

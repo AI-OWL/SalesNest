@@ -60,6 +60,7 @@ export interface ScreenContentProps {
   moduleAssessmentSessionId?: string | null;
   onModuleAssessmentCallFinished?: (sessionId: string) => void;
   onRegisterAssessmentStartCall?: (start: (() => void) | null) => void;
+  onRegisterAssessmentAbort?: (abort: (() => void) | null) => void;
   onAssessmentUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
 }
 
@@ -77,6 +78,7 @@ export function ScreenContent({
   moduleAssessmentSessionId,
   onModuleAssessmentCallFinished,
   onRegisterAssessmentStartCall,
+  onRegisterAssessmentAbort,
   onAssessmentUiPhaseChange,
   onBack,
   backLabel,
@@ -197,6 +199,7 @@ export function ScreenContent({
           preview={preview}
           onAssessmentCallFinished={onModuleAssessmentCallFinished}
           onRegisterStartCall={onRegisterAssessmentStartCall}
+          onRegisterAbort={onRegisterAssessmentAbort}
           onUiPhaseChange={onAssessmentUiPhaseChange}
           onComplete={() => {
             onContinue?.();

@@ -85,9 +85,14 @@ export function ScreenFlowRenderer({
   const [assessmentUiPhase, setAssessmentUiPhase] =
     useState<ModuleAssessmentUiPhase>("brief");
   const assessmentStartCallRef = useRef<(() => void) | null>(null);
+  const assessmentAbortRef = useRef<(() => void) | null>(null);
 
   const registerAssessmentStartCall = useCallback((start: (() => void) | null) => {
     assessmentStartCallRef.current = start;
+  }, []);
+
+  const registerAssessmentAbort = useCallback((abort: (() => void) | null) => {
+    assessmentAbortRef.current = abort;
   }, []);
 
   const total = screens.length;
@@ -173,11 +178,14 @@ export function ScreenFlowRenderer({
       : !uiTestMode &&
           isModuleAssessmentScreen &&
           (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
-  /** Mic allow / live call: keep Back, hide Continue. */
+  /** Mic allow / live call: keep Back (wired to hangUp abort), hide Continue. */
+  const assessmentLive =
+    isModuleAssessmentScreen &&
+    (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
   const showContinue =
     uiTestMode ||
     !isModuleAssessmentScreen ||
-    (assessmentUiPhase !== "mic" && assessmentUiPhase !== "session");
+    !assessmentLive;
   const continueLabel = uiTestMode
     ? "Skip"
     : isCompleteScreen
@@ -192,6 +200,7 @@ export function ScreenFlowRenderer({
     if (!isModuleAssessmentScreen) {
       setAssessmentUiPhase("brief");
       assessmentStartCallRef.current = null;
+      assessmentAbortRef.current = null;
     }
   }, [isModuleAssessmentScreen, currentIndex]);
 
@@ -276,12 +285,19 @@ export function ScreenFlowRenderer({
   ]);
 
   const handleStepBack = useCallback(() => {
+    // Live assessment: hang up + return to briefing — do not change flow index
+    // (that unmounts the voice surface with disconnect-only and orphans the session).
+    if (
+      screens[currentIndex]?.type === "module_assessment" &&
+      (assessmentUiPhase === "mic" || assessmentUiPhase === "session")
+    ) {
+      assessmentAbortRef.current?.();
+      return;
+    }
     if (currentIndex <= 0) return;
-    // Keep assessment session id when stepping back from the report so Continue
-    // on a finished briefing can return to the debrief without a new voice call.
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex]);
+  }, [currentIndex, screens, assessmentUiPhase]);
 
   const screenTitle = getScreenTitle(screen);
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
@@ -326,10 +342,12 @@ export function ScreenFlowRenderer({
       screenTitle={screenTitle}
       onBack={onBack}
       onContinue={handleContinue}
-      onStepBack={currentIndex > 0 ? handleStepBack : undefined}
+      onStepBack={
+        assessmentLive || currentIndex > 0 ? handleStepBack : undefined
+      }
       continueDisabled={!canContinue}
       continueLabel={continueLabel}
-      showBackButton={currentIndex > 0}
+      showBackButton={assessmentLive || currentIndex > 0}
       hideFooter={hideFooter}
       flushMainPad={flushMainPad}
       showContinue={showContinue}
@@ -390,6 +408,7 @@ export function ScreenFlowRenderer({
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
+                onRegisterAssessmentAbort={registerAssessmentAbort}
                 onAssessmentUiPhaseChange={setAssessmentUiPhase}
               />
             )}

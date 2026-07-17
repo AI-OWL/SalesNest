@@ -911,6 +911,7 @@ class HatchLearningService:
             db.query(TrainingSession)
             .options(joinedload(TrainingSession.scores))
             .filter(TrainingSession.user_id == user_id)
+            .filter(TrainingSession.status == "completed")
             .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
             .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
             .all()
@@ -927,7 +928,7 @@ class HatchLearningService:
         return False
 
     def _module_assessment_attempted(self, db, user_id: str, module_id: UUID) -> bool:
-        """True when the learner finished the in-module voice assessment flow (any session)."""
+        """True when the learner finished the in-module voice assessment (completed session)."""
         from sqlalchemy import text
 
         from app.models.training_sessions import TrainingSession
@@ -936,6 +937,7 @@ class HatchLearningService:
         return (
             db.query(TrainingSession.id)
             .filter(TrainingSession.user_id == user_id)
+            .filter(TrainingSession.status == "completed")
             .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
             .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
             .first()

@@ -172,10 +172,7 @@ function ModuleLearningInner() {
         onCompleteModule={handleCompleteModule}
         onRefreshModule={() => fetchModule(moduleId)}
         initialBlockId={initialBlockId}
-        hasNextModule={
-          Boolean(nextModuleId) ||
-          (course?.modules?.length ?? 0) <= 1
-        }
+        hasNextModule={Boolean(nextModuleId)}
       />
     </div>
   );

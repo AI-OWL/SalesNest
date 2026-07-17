@@ -182,7 +182,9 @@ export function ScreenFlowRenderer({
     ? "Skip"
     : isCompleteScreen
       ? moduleCompleteLabel
-      : isModuleAssessmentScreen && assessmentUiPhase === "brief"
+      : isModuleAssessmentScreen &&
+          assessmentUiPhase === "brief" &&
+          !screenAlreadyCompleted
         ? "Start assessment"
         : "Continue";
 
@@ -221,17 +223,21 @@ export function ScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
-    // Assessment briefing: footer must start the call — never skip ahead to the report
-    // without a session (that shows "No assessment session found").
+    // Assessment briefing: start the call — unless this block was already completed
+    // (back/revisit), in which case advance like any other finished lesson.
     if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
-      if (assessmentUiPhase === "brief") {
+      const assessmentId = screens[currentIndex]?.id?.trim();
+      const assessmentAlreadyDone = Boolean(
+        assessmentId && completedSet.has(assessmentId),
+      );
+      if (assessmentUiPhase === "brief" && !assessmentAlreadyDone) {
         assessmentStartCallRef.current?.();
         return;
       }
       if (assessmentUiPhase === "mic" || assessmentUiPhase === "session") {
         return;
       }
-      // "complete" → advance to report / next screen below
+      // Already completed brief, or "complete" → advance to report / next screen below
     }
 
     const leaving = screens[currentIndex];
@@ -266,16 +272,16 @@ export function ScreenFlowRenderer({
     flow.moduleId,
     uiTestMode,
     assessmentUiPhase,
+    completedSet,
   ]);
 
   const handleStepBack = useCallback(() => {
     if (currentIndex <= 0) return;
-    if (screens[currentIndex]?.type === "module_assessment_report") {
-      setModuleAssessmentSessionId(null);
-    }
+    // Keep assessment session id when stepping back from the report so Continue
+    // on a finished briefing can return to the debrief without a new voice call.
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex, screens]);
+  }, [currentIndex]);
 
   const screenTitle = getScreenTitle(screen);
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";

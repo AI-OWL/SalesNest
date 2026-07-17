@@ -280,10 +280,7 @@ function ModuleLearningInner() {
         }
         initialBlockId={initialBlockId}
         backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
-        hasNextModule={
-          Boolean(nextModuleId) ||
-          (course?.modules?.length ?? 0) <= 1
-        }
+        hasNextModule={Boolean(nextModuleId)}
       />
     </div>
   );

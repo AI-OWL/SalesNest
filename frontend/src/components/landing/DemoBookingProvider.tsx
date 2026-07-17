@@ -32,10 +32,8 @@ export function useDemoBooking(): DemoBookingContextValue {
 export function DemoBookingProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const configured = isDemoBookingConfigured()
-  console.log('[DEMO-DEBUG] Provider render, open =', open)
 
   const openDemoBooking = useCallback(() => {
-    console.log('[DEMO-DEBUG] Provider: openDemoBooking() called → open=true')
     setOpen(true)
   }, [])
 

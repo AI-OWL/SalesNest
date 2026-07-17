@@ -11,12 +11,9 @@ export const CAL_CONFIG = {
 }
 
 export function getCalLink(): string | null {
-  console.log('[DEMO-DEBUG] getCalLink() =', process.env.NEXT_PUBLIC_CAL_LINK)
   return process.env.NEXT_PUBLIC_CAL_LINK?.trim() || null
 }
 
 export function isDemoBookingConfigured(): boolean {
-  const result = Boolean(getCalLink())
-  console.log('[DEMO-DEBUG] isDemoBookingConfigured() =', result)
-  return result
+  return Boolean(getCalLink())
 }

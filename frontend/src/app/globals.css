@@ -101,10 +101,22 @@
     padding-top: 0;
     padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
+
+  /* Cal.com demo embed: always dark, independent of page theme */
+  .demo-cal-embed cal-inline,
+  .demo-cal-embed iframe.cal-embed {
+    background: transparent !important;
+    color-scheme: dark;
+  }
 }
 
+/* Follow site theme (next-themes `.dark`), not only OS — keeps embeds like Cal.com
+   from painting an opaque black/white iframe canvas when schemes mismatch. */
 html {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: no-preference) {

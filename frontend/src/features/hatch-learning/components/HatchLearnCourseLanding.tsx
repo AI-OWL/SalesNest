@@ -12,13 +12,15 @@ import {
 } from '@/features/home/SalesRepHomeDashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  allLessonsComplete,
   firstActiveModuleId,
-  getLessonAccess,
+  getLearnerOutlineLessonAccess,
   isModuleUnlocked,
-  isVoiceTrainingUnlocked,
   sortBlocks,
 } from '@/features/hatch-learning/sequentialAccess';
+import {
+  getCompletedBlocks,
+  getModuleFlowIndex,
+} from '@/features/hatch-course-rooms/progressStorage';
 import { cn } from '@/lib/utils';
 import type { ContentBlockType, ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api';
 import { getModule } from '@/features/hatch-learning/api';
@@ -470,7 +472,31 @@ export function HatchLearnCourseLanding({
             const inProgress = mod.progress_status === 'in_progress';
             const sectionUnlocked = isModuleUnlocked(mod, modules);
             const sortedBlocks = sortBlocks(blocks);
-            const voiceUnlocked = isVoiceTrainingUnlocked(sortedBlocks);
+            // Re-read local lesson progress when the window regains focus.
+            void lessonProgressTick;
+            const localCompleted = new Set(getCompletedBlocks(progress.course_id, mod.id));
+            for (const b of sortedBlocks) {
+              if (b.is_completed) localCompleted.add(b.id);
+            }
+            const flowIndex = getModuleFlowIndex(mod.id);
+            const lessonAccessFor = (lessonId: string, lessonIndex: number) =>
+              getLearnerOutlineLessonAccess({
+                lessonId,
+                lessonIndex,
+                lessons: sortedBlocks,
+                completedBlockIds: localCompleted,
+                flowIndex,
+                apiBlocksCompleted: mod.blocks_completed ?? 0,
+                moduleProgressStatus: mod.progress_status,
+                moduleUnlocked: sectionUnlocked,
+              });
+            const voiceUnlocked =
+              done ||
+              (sortedBlocks.length > 0 &&
+                sortedBlocks.every(
+                  (b, i) => lessonAccessFor(b.id, i) === 'completed',
+                ));
+            const sectionCtaLabel = done ? 'Review' : inProgress ? 'Continue' : 'Start';
 
             const artMeta = moduleArtMeta(mod);
             const artStatus = moduleVisualStatus(mod, modules);
@@ -541,7 +567,7 @@ export function HatchLearnCourseLanding({
                     )}
                     onClick={() => sectionUnlocked && onOpenModule(mod.id)}
                   >
-                    {sectionUnlocked ? 'Start' : 'Locked'}
+                    {sectionUnlocked ? sectionCtaLabel : 'Locked'}
                     {sectionUnlocked ? (
                       <ChevronRight className="size-4" aria-hidden />
                     ) : (
@@ -572,11 +598,10 @@ export function HatchLearnCourseLanding({
                         <ul className="divide-y divide-[color:var(--line2)]">
                           {sortedBlocks.map((b, lessonIdx) => {
                             const lessonNum = lessonIdx + 1;
-                            const access = sectionUnlocked
-                              ? getLessonAccess(b, sortedBlocks)
-                              : 'locked';
+                            const access = lessonAccessFor(b.id, lessonIdx);
                             const locked = access === 'locked';
                             const current = access === 'current';
+                            const lessonDone = access === 'completed';
                             const { headline, detail, typeLabel } = lessonLabels(
                               b.title,
                               b.block_type,
@@ -604,10 +629,10 @@ export function HatchLearnCourseLanding({
                                       sectionUnlocked &&
                                       'hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,transparent)]',
                                     locked && 'cursor-not-allowed opacity-55',
-                                    b.is_completed &&
+                                    lessonDone &&
                                       'bg-[color:color-mix(in_oklab,var(--s3)_25%,transparent)]',
                                     current &&
-                                      !b.is_completed &&
+                                      !lessonDone &&
                                       'bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_25%,var(--line))]',
                                   )}
                                 >
@@ -615,7 +640,7 @@ export function HatchLearnCourseLanding({
                                     className={cn(
                                       'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
                                       'bg-[color:var(--s3)] text-[11px] font-semibold tabular-nums',
-                                      b.is_completed
+                                      lessonDone
                                         ? 'text-emerald-500/90'
                                         : 'text-[color:color-mix(in_oklab,var(--t2)_80%,var(--t3))]',
                                     )}
@@ -659,7 +684,7 @@ export function HatchLearnCourseLanding({
                                   </span>
 
                                   <span className="mt-1 shrink-0">
-                                    {b.is_completed ? (
+                                    {lessonDone ? (
                                       <Check className="size-4 text-emerald-500/75" aria-hidden />
                                     ) : locked ? (
                                       <Lock className={cn('size-4', TXT.subtle)} aria-hidden />

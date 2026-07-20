@@ -1,11 +1,22 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import Link from 'next/link';
 import {
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  AlertTriangle,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  GripVertical,
   Loader2,
   ListTree,
   RefreshCw,
@@ -44,8 +55,46 @@ import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import UniqueLoading from '@/components/ui/morph-loading';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+
+type ConfirmDialogState = {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+};
 
 const MODULE_EDITOR_OUTLINE_BTN = editorOutlineBtnClass;
+
+/** Editor ↔ preview split (horizontal drag). Persisted per browser. */
+const EDITOR_SPLIT_STORAGE_KEY = 'hatch-module-editor-split-pct';
+const EDITOR_SPLIT_DEFAULT = 50;
+const EDITOR_SPLIT_MIN = 28;
+const EDITOR_SPLIT_MAX = 72;
+
+function clampEditorSplitPct(value: number): number {
+  return Math.min(EDITOR_SPLIT_MAX, Math.max(EDITOR_SPLIT_MIN, value));
+}
+
+function readStoredEditorSplitPct(): number {
+  if (typeof window === 'undefined') return EDITOR_SPLIT_DEFAULT;
+  try {
+    const raw = window.localStorage.getItem(EDITOR_SPLIT_STORAGE_KEY);
+    if (!raw) return EDITOR_SPLIT_DEFAULT;
+    const n = Number(raw);
+    return Number.isFinite(n) ? clampEditorSplitPct(n) : EDITOR_SPLIT_DEFAULT;
+  } catch {
+    return EDITOR_SPLIT_DEFAULT;
+  }
+}
 
 function addStepTypeLabel(blockType: string): string {
   return MODULE_EDITOR_ADD_STEP_TYPES.find((t) => t.type === blockType)?.label ?? blockLabel(blockType);
@@ -97,6 +146,7 @@ interface AdminModuleViewProps {
 }
 
 export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminModuleViewProps) {
+  const router = useRouter();
   const {
     course,
     currentModule,
@@ -119,11 +169,18 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [aiOpen, setAiOpen] = useState(false);
   /** Google Docs–style notepad — off until the user focuses the editor. */
   const [styleOpen, setStyleOpen] = useState(false);
+  const [editorSplitPct, setEditorSplitPct] = useState(EDITOR_SPLIT_DEFAULT);
   const [draftContent, setDraftContent] = useState<Record<string, unknown> | null>(null);
   const draftBaselineRef = useRef<string | null>(null);
+  const splitRowRef = useRef<HTMLDivElement>(null);
+  const draggingSplitRef = useRef(false);
+  const editorSplitPctRef = useRef(editorSplitPct);
+  editorSplitPctRef.current = editorSplitPct;
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const outlineTriggerRef = useRef<HTMLButtonElement>(null);
+  const lessonDirtyRef = useRef(false);
 
   const courseDetailHref = libraryCourseDetailHref(courseId, { moduleId });
 
@@ -213,10 +270,107 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       ? sortedBlocks[activeIndex + 1]!
       : null;
 
-  const confirmDiscardedChanges = useCallback(() => {
-    if (!lessonDirty) return true;
-    return window.confirm('You have unsaved lesson changes. Discard them and continue?');
+  useEffect(() => {
+    lessonDirtyRef.current = lessonDirty;
   }, [lessonDirty]);
+
+  useEffect(() => {
+    setEditorSplitPct(readStoredEditorSplitPct());
+  }, []);
+
+  const persistEditorSplitPct = useCallback((pct: number) => {
+    try {
+      window.localStorage.setItem(EDITOR_SPLIT_STORAGE_KEY, String(Math.round(pct)));
+    } catch {
+      /* ignore quota / private mode */
+    }
+  }, []);
+
+  const onSplitPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    draggingSplitRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, []);
+
+  const onSplitPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggingSplitRef.current || !splitRowRef.current) return;
+    const rect = splitRowRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const next = clampEditorSplitPct(((event.clientX - rect.left) / rect.width) * 100);
+    setEditorSplitPct(next);
+  }, []);
+
+  const onSplitPointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!draggingSplitRef.current) return;
+      draggingSplitRef.current = false;
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        /* already released */
+      }
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      persistEditorSplitPct(editorSplitPctRef.current);
+    },
+    [persistEditorSplitPct],
+  );
+
+  const resetEditorSplit = useCallback(() => {
+    setEditorSplitPct(EDITOR_SPLIT_DEFAULT);
+    persistEditorSplitPct(EDITOR_SPLIT_DEFAULT);
+  }, [persistEditorSplitPct]);
+
+  const openConfirm = useCallback((dialog: ConfirmDialogState) => {
+    setConfirmDialog(dialog);
+  }, []);
+
+  const closeConfirm = useCallback(() => {
+    setConfirmDialog(null);
+  }, []);
+
+  /** If the lesson is clean, run immediately; otherwise ask to discard via in-app modal. */
+  const runAfterDiscardConfirm = useCallback(
+    (onContinue: () => void, options?: { description?: string; confirmLabel?: string }) => {
+      if (!lessonDirtyRef.current) {
+        onContinue();
+        return;
+      }
+      openConfirm({
+        title: 'Unsaved changes',
+        description:
+          options?.description ??
+          'You have unsaved lesson changes. Discard them and continue?',
+        confirmLabel: options?.confirmLabel ?? 'Discard',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          onContinue();
+        },
+      });
+    },
+    [openConfirm],
+  );
+
+  const guardLinkNavigation = useCallback(
+    (event: ReactMouseEvent<HTMLAnchorElement>, href: string) => {
+      if (!lessonDirtyRef.current) return;
+      event.preventDefault();
+      openConfirm({
+        title: 'Unsaved changes',
+        description: 'You have unsaved lesson changes. Leave without saving?',
+        confirmLabel: 'Leave',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          router.push(href);
+        },
+      });
+    },
+    [openConfirm, router],
+  );
 
   const goToLesson = useCallback(
     (blockId: string, closeOutline = false) => {
@@ -224,16 +378,16 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         if (closeOutline) setOutlineOpen(false);
         return;
       }
-      if (!confirmDiscardedChanges()) return;
-      setLessonDirty(false);
-      setEditingBlockId(blockId);
-      if (closeOutline) {
-        setAddPopoverOpen(false);
-        setOutlineOpen(false);
-        window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
-      }
+      runAfterDiscardConfirm(() => {
+        setEditingBlockId(blockId);
+        if (closeOutline) {
+          setAddPopoverOpen(false);
+          setOutlineOpen(false);
+          window.setTimeout(() => outlineTriggerRef.current?.focus(), 0);
+        }
+      });
     },
-    [confirmDiscardedChanges, editingBlockId],
+    [editingBlockId, runAfterDiscardConfirm],
   );
 
   const appliedInitialBlock = useRef(false);
@@ -303,15 +457,35 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
       if (!anchor || anchor.dataset.editorGuard === 'handled') return;
-      if (!window.confirm('You have unsaved lesson changes. Leave without saving?')) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
+      if (!lessonDirtyRef.current) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const href = anchor.getAttribute('href');
+      if (!href) return;
+      openConfirm({
+        title: 'Unsaved changes',
+        description: 'You have unsaved lesson changes. Leave without saving?',
+        confirmLabel: 'Leave',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          router.push(href);
+        },
+      });
     };
     const onPopState = () => {
-      if (!window.confirm('You have unsaved lesson changes. Leave without saving?')) {
-        window.history.forward();
-      }
+      if (!lessonDirtyRef.current) return;
+      window.history.forward();
+      openConfirm({
+        title: 'Unsaved changes',
+        description: 'You have unsaved lesson changes. Leave without saving?',
+        confirmLabel: 'Leave',
+        onConfirm: () => {
+          setLessonDirty(false);
+          setConfirmDialog(null);
+          window.setTimeout(() => window.history.back(), 0);
+        },
+      });
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     window.addEventListener('popstate', onPopState);
@@ -321,7 +495,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       window.removeEventListener('popstate', onPopState);
       document.removeEventListener('click', onDocumentClick, true);
     };
-  }, [lessonDirty]);
+  }, [lessonDirty, openConfirm, router]);
 
   useEffect(() => {
     if (sortedBlocks.length === 0) {
@@ -350,45 +524,43 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
   const handleAddBlock = useCallback(
     async (blockType: string, afterIndex: number) => {
-      if (!confirmDiscardedChanges()) return;
-      const label = addStepTypeLabel(blockType);
-      const previousIds = new Set(sortedBlocks.map((block) => block.id));
-      setAddBlockPending({ label });
-      try {
-        const ok = await addContentBlock(moduleId, {
-          block_type: blockType,
-          order_index: afterIndex + 1,
-          content: {},
-        });
-        if (ok) {
-          const blocks = useHatchCourseStore.getState().currentModule?.content_blocks ?? [];
-          const added = blocks.find((block) => !previousIds.has(block.id));
-          if (added) {
-            const existing = [...blocks]
-              .filter((block) => block.id !== added.id)
-              .sort((a, b) => a.order_index - b.order_index);
-            const insertAt = Math.max(0, Math.min(afterIndex + 1, existing.length));
-            existing.splice(insertAt, 0, added);
-            await reorderBlocks(
-              moduleId,
-              existing.map((block, index) => ({ id: block.id, order_index: index })),
-            );
-            setLessonDirty(false);
-            setEditingBlockId(added.id);
-            setOutlineOpen(false);
+      const runAdd = async () => {
+        const label = addStepTypeLabel(blockType);
+        const previousIds = new Set(sortedBlocks.map((block) => block.id));
+        setAddBlockPending({ label });
+        try {
+          const ok = await addContentBlock(moduleId, {
+            block_type: blockType,
+            order_index: afterIndex + 1,
+            content: {},
+          });
+          if (ok) {
+            const blocks = useHatchCourseStore.getState().currentModule?.content_blocks ?? [];
+            const added = blocks.find((block) => !previousIds.has(block.id));
+            if (added) {
+              const existing = [...blocks]
+                .filter((block) => block.id !== added.id)
+                .sort((a, b) => a.order_index - b.order_index);
+              const insertAt = Math.max(0, Math.min(afterIndex + 1, existing.length));
+              existing.splice(insertAt, 0, added);
+              await reorderBlocks(
+                moduleId,
+                existing.map((block, index) => ({ id: block.id, order_index: index })),
+              );
+              setLessonDirty(false);
+              setEditingBlockId(added.id);
+              setOutlineOpen(false);
+            }
           }
+        } finally {
+          setAddBlockPending(null);
         }
-      } finally {
-        setAddBlockPending(null);
-      }
+      };
+      runAfterDiscardConfirm(() => {
+        void runAdd();
+      });
     },
-    [
-      addContentBlock,
-      confirmDiscardedChanges,
-      moduleId,
-      reorderBlocks,
-      sortedBlocks,
-    ],
+    [addContentBlock, moduleId, reorderBlocks, runAfterDiscardConfirm, sortedBlocks],
   );
 
   const handleReorderBlocks = useCallback(
@@ -406,20 +578,27 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   );
 
   const handleRegenerate = useCallback(() => {
-    if (!confirmDiscardedChanges()) return;
-    void (async () => {
-      const ok = await generateContent(courseId, moduleId);
-      if (ok) {
-        await fetchModule(moduleId, { force: true });
-      }
-    })();
-  }, [
-    confirmDiscardedChanges,
-    courseId,
-    fetchModule,
-    generateContent,
-    moduleId,
-  ]);
+    const runRegenerate = () => {
+      void (async () => {
+        const ok = await generateContent(courseId, moduleId);
+        if (ok) {
+          await fetchModule(moduleId, { force: true });
+        }
+      })();
+    };
+    openConfirm({
+      title: 'Regenerate module?',
+      description: lessonDirtyRef.current
+        ? 'You have unsaved lesson changes. Regenerating from Company DNA may replace existing lesson content and discard those edits.'
+        : 'Regenerate this module from Company DNA? Existing lesson content may be replaced.',
+      confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
+      onConfirm: () => {
+        setLessonDirty(false);
+        setConfirmDialog(null);
+        runRegenerate();
+      },
+    });
+  }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -497,9 +676,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             <Link
               href={courseDetailHref}
               data-editor-guard="handled"
-              onClick={(event) => {
-                if (!confirmDiscardedChanges()) event.preventDefault();
-              }}
+              onClick={(event) => guardLinkNavigation(event, courseDetailHref)}
               className="truncate font-medium outline-none transition-colors hover:text-[color:var(--t1)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
             >
               {course?.title || 'Course'}
@@ -526,16 +703,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
           <button
             type="button"
-            onClick={() => {
-              if (
-                !window.confirm(
-                  'Regenerate this module from Company DNA? Existing lesson content may be replaced.',
-                )
-              ) {
-                return
-              }
-              handleRegenerate()
-            }}
+            onClick={() => handleRegenerate()}
             disabled={generatingContent}
             className={editorSecondaryBtnClass}
           >
@@ -587,9 +755,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           <Link
             href={courseDetailHref}
             data-editor-guard="handled"
-            onClick={(event) => {
-              if (!confirmDiscardedChanges()) event.preventDefault();
-            }}
+            onClick={(event) => guardLinkNavigation(event, courseDetailHref)}
             className="inline-flex size-9 items-center justify-center rounded-lg text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
             aria-label="Close editor"
             title="Close editor"
@@ -684,9 +850,13 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             </div>
           ) : (
             <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-              <div className="flex min-h-0 w-full flex-1 overflow-hidden">
+              <div
+                ref={splitRowRef}
+                className="flex min-h-0 w-full flex-1 overflow-hidden"
+              >
                 <section
-                  className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]"
+                  className="flex h-full min-h-0 min-w-0 flex-col bg-[color:var(--bg)]"
+                  style={{ width: `${editorSplitPct}%`, flex: '0 0 auto' }}
                   aria-label="Lesson editor"
                 >
                   {activeBlock ? (
@@ -748,15 +918,71 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   )}
                 </section>
 
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize editor and preview"
+                  aria-valuemin={EDITOR_SPLIT_MIN}
+                  aria-valuemax={EDITOR_SPLIT_MAX}
+                  aria-valuenow={Math.round(editorSplitPct)}
+                  title="Drag to resize · double-click to reset"
+                  tabIndex={0}
+                  onPointerDown={onSplitPointerDown}
+                  onPointerMove={onSplitPointerMove}
+                  onPointerUp={onSplitPointerUp}
+                  onPointerCancel={onSplitPointerUp}
+                  onDoubleClick={resetEditorSplit}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowLeft') {
+                      event.preventDefault();
+                      const next = clampEditorSplitPct(editorSplitPctRef.current - 2);
+                      setEditorSplitPct(next);
+                      persistEditorSplitPct(next);
+                    } else if (event.key === 'ArrowRight') {
+                      event.preventDefault();
+                      const next = clampEditorSplitPct(editorSplitPctRef.current + 2);
+                      setEditorSplitPct(next);
+                      persistEditorSplitPct(next);
+                    } else if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      resetEditorSplit();
+                    }
+                  }}
+                  className={cn(
+                    'group relative z-[2] flex w-2 shrink-0 cursor-col-resize items-center justify-center',
+                    'bg-[color:var(--bg)] outline-none',
+                    'before:absolute before:inset-y-0 before:-left-1 before:-right-1 before:content-[""]',
+                    'hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--bg))]',
+                    'focus-visible:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--bg))]',
+                    'active:bg-[color:color-mix(in_oklab,var(--blue)_20%,var(--bg))]',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'pointer-events-none absolute inset-y-3 w-px rounded-full bg-[color:var(--line2)]',
+                      'transition-colors group-hover:bg-[color:var(--blue)] group-focus-visible:bg-[color:var(--blue)] group-active:bg-[color:var(--blue)]',
+                    )}
+                    aria-hidden
+                  />
+                  <GripVertical
+                    className="relative size-3.5 text-[color:var(--t3)] opacity-50 transition-opacity group-hover:opacity-100 group-hover:text-[color:var(--blue)] group-focus-visible:opacity-100"
+                    aria-hidden
+                  />
+                </div>
+
                 {activeBlock ? (
                   <LiveLessonPreview
                     block={activeBlock}
                     draftContent={draftContent}
                     moduleId={moduleId}
-                    className="flex-1"
+                    className="min-w-0"
+                    style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
                   />
                 ) : (
-                  <div className="flex min-w-0 flex-1 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t2)]">
+                  <div
+                    className="flex min-w-0 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t2)]"
+                    style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
+                  >
                     Preview
                   </div>
                 )}
@@ -796,9 +1022,12 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     <Link
                       href={libraryModuleEditorHref(nextModule.id, courseId)}
                       data-editor-guard="handled"
-                      onClick={(event) => {
-                        if (!confirmDiscardedChanges()) event.preventDefault();
-                      }}
+                      onClick={(event) =>
+                        guardLinkNavigation(
+                          event,
+                          libraryModuleEditorHref(nextModule.id, courseId),
+                        )
+                      }
                       className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90"
                     >
                       <span className="truncate">Next module · {nextModule.title}</span>
@@ -836,6 +1065,46 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           </div>
         ) : null}
       </div>
+
+      <Dialog open={confirmDialog !== null} onOpenChange={(open) => !open && closeConfirm()}>
+        <DialogContent
+          overlayClassName="bg-black/55 backdrop-blur-md"
+          className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[420px]"
+        >
+          <div className="border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
+            <div className="flex items-start gap-3 pr-8">
+              <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-[color:var(--at)] text-[color:var(--a)] ring-1 ring-[color:var(--ab)]">
+                <AlertTriangle className="size-5" aria-hidden />
+              </span>
+              <DialogHeader className="gap-1.5 space-y-0 text-left">
+                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                  {confirmDialog?.title}
+                </DialogTitle>
+                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {confirmDialog?.description}
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+          </div>
+          <DialogFooter className="!m-0 !gap-2 !rounded-none !border-t !border-[color:var(--line)] !bg-[color:var(--s2)]/40 !p-4 sm:!flex-row sm:!justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-10 rounded-xl px-4 text-[color:var(--t2)]"
+              onClick={closeConfirm}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="h-10 rounded-xl bg-[color:var(--blue)] px-5 font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+              onClick={() => confirmDialog?.onConfirm()}
+            >
+              {confirmDialog?.confirmLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

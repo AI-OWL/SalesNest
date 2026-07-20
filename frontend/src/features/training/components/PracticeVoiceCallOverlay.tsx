@@ -7,14 +7,9 @@ import { useLiveKitVoiceCall } from '@/features/voice/useLiveKitVoiceCall';
 import { setLiveKitMicrophoneEnabled } from '@/features/voice/livekit/liveKitVoiceTransport';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Mic, MicOff, PhoneOff, X } from 'lucide-react';
-import {
-  PracticePersonaCard,
-  PracticeCenteredLoader,
-  resolvePracticeCallStatus,
-} from '@/features/training/components/PracticePersonaCard';
+import { MeetStyleCallSurface } from '@/features/voice/components/MeetStyleCallSurface';
+import { PracticeCenteredLoader } from '@/features/training/components/PracticePersonaCard';
 import { MicPermissionPrompt } from '@/features/training/components/MicPermissionPrompt';
-import { cn } from '@/lib/utils';
 
 export type PracticeVoiceCallOverlayProps = {
   open: boolean;
@@ -74,8 +69,9 @@ export function PracticeVoiceCallOverlay({
     isAISpeaking,
     userSpeechActive,
     personaName,
-    frustrationLevel,
     frustrationCallLost,
+    sessionCallDirection,
+    sessionTrainingCase,
     hangUp,
     reset,
   } = useLiveKitVoiceCall({
@@ -133,12 +129,6 @@ export function PracticeVoiceCallOverlay({
     navigateToResults();
   }, [isEnding, hangUp, navigateToResults]);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   if (!open || !mounted) return null;
 
   const showMicDialog = micPermission === 'pending' || micPermission === 'denied';
@@ -148,96 +138,34 @@ export function PracticeVoiceCallOverlay({
     micPermission === 'granted' && !connectionError && isConnected && isWsReady;
 
   const overlay = (
-    <div className="fixed inset-0 z-[200] flex flex-col bg-[color:var(--bg)]">
+    <div className="fixed inset-0 z-[200] flex flex-col bg-[color:var(--s1)]">
       {showActiveCall ? (
         <div className="relative flex h-full w-full flex-col">
           {isEnding ? (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[color:var(--bg)]">
+            <div className="absolute inset-0 z-40 flex items-center justify-center bg-[color:var(--s1)]">
               <PracticeCenteredLoader label="Wrapping up your call…" />
             </div>
           ) : null}
 
-          <header className="relative z-[1] flex shrink-0 items-center justify-between border-b border-white/[0.05] px-6 py-4 sm:px-10">
-            <button
-              type="button"
-              onClick={handleDismiss}
-              disabled={isEnding}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:bg-white/[0.04] hover:text-[color:var(--t1)] disabled:opacity-50"
-            >
-              <X className="h-4 w-4" aria-hidden />
-              Close
-            </button>
-
-            <div className="flex flex-col items-center">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
-                Live practice call
-              </span>
-              <div className="mt-0.5 flex items-center gap-1.5 text-[13px] tabular-nums">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden />
-                <span className="font-semibold text-[color:var(--t1)]">{formatTime(sessionTime)}</span>
-              </div>
-            </div>
-
-            <div className="w-[68px]" aria-hidden />
-          </header>
-
-          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-32 pt-4">
-            <PracticePersonaCard
-              variant="live"
-              minimal
-              name={personaName ?? 'Prospect'}
-              status={resolvePracticeCallStatus({
-                userSpeechActive,
-                isAIThinking,
-                isAISpeaking,
-                isLocalPlaybackActive: isAISpeaking,
-              })}
-              frustrationLevel={frustrationLevel}
-              active={isAISpeaking}
-              thinking={isAIThinking && !isAISpeaking}
-            />
-
-            {frustrationCallLost ? (
-              <p className="mt-8 max-w-sm text-center text-[13px] text-red-300/90" role="alert">
-                The prospect ended the call. Preparing your analysis…
-              </p>
-            ) : null}
-          </div>
-
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-5 pb-10 pt-6">
-            <button
-              type="button"
-              onClick={() => setIsMuted((prev) => !prev)}
-              disabled={!isConnected || isEnding}
-              className={cn(
-                'flex h-[3.75rem] w-[3.75rem] items-center justify-center rounded-full transition-all',
-                isMuted
-                  ? 'bg-amber-500/12 text-amber-200 ring-1 ring-amber-500/30'
-                  : 'bg-[color:var(--s2)] text-[color:var(--t1)] ring-1 ring-[color:var(--line2)] hover:bg-[color:var(--s3)]',
-                (!isConnected || isEnding) && 'cursor-not-allowed opacity-40',
-              )}
-              aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
-            >
-              {isMuted ? <MicOff className="h-6 w-6" aria-hidden /> : <Mic className="h-6 w-6" aria-hidden />}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleEndSession}
-              disabled={isEnding}
-              className={cn(
-                'flex h-[3.75rem] w-[3.75rem] items-center justify-center rounded-full bg-red-600 text-white shadow-[0_8px_28px_-6px_rgba(220,38,38,0.55)] transition-all hover:bg-red-500 active:scale-[0.98]',
-                isEnding && 'cursor-wait opacity-90',
-              )}
-              aria-label="End call"
-            >
-              {isEnding ? (
-                <Loader2 className="h-6 w-6 animate-spin text-white" aria-hidden />
-              ) : (
-                <PhoneOff className="h-6 w-6" aria-hidden />
-              )}
-            </button>
-          </div>
+          <MeetStyleCallSurface
+            className="h-full min-h-0"
+            personaName={personaName ?? 'Prospect'}
+            sessionTime={sessionTime}
+            sessionCallDirection={sessionCallDirection}
+            sessionTrainingCase={sessionTrainingCase}
+            meetingLabel="Practice call"
+            frustrationCallLost={frustrationCallLost}
+            userSpeechActive={userSpeechActive}
+            isAIThinking={isAIThinking}
+            isAISpeaking={isAISpeaking}
+            isMuted={isMuted}
+            isConnected={isConnected}
+            isEnding={isEnding}
+            onToggleMute={() => setIsMuted((prev) => !prev)}
+            onEndCall={handleEndSession}
+            onExit={handleDismiss}
+            exitLabel="Close"
+          />
         </div>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">

@@ -1,7 +1,17 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, ClipboardCheck, Layers3, Plus, Search, Sparkles } from 'lucide-react'
+import {
+  BookOpen,
+  ClipboardCheck,
+  Flag,
+  Headphones,
+  MessageSquareText,
+  Phone,
+  Plus,
+  Search,
+  Target,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { MODULE_EDITOR_ADD_STEP_GROUPS, type AddStepGroup } from './moduleEditorStepTypes'
@@ -20,10 +30,23 @@ function groupLabel(label: string): string {
   return label
 }
 
-function ItemIcon({ group }: { group: string }) {
-  if (group === 'Quiz' || group === 'Checkpoints') return <ClipboardCheck className="size-4" aria-hidden />
-  if (group === 'Activities' || group === 'Simulations') return <Sparkles className="size-4" aria-hidden />
-  if (group === 'Completion') return <Layers3 className="size-4" aria-hidden />
+function ItemIcon({ group, blockType }: { group: string; blockType: string }) {
+  const type = blockType.toLowerCase()
+
+  if (group === 'Quiz' || group === 'Checkpoints' || type.includes('quiz') || type.includes('assessment')) {
+    return <ClipboardCheck className="size-4" aria-hidden />
+  }
+  if (group === 'Completion' || type === 'complete') {
+    return <Flag className="size-4" aria-hidden />
+  }
+  if (group === 'Simulations' || type.startsWith('arena_') || type.startsWith('situation_')) {
+    if (type.includes('call')) return <Phone className="size-4" aria-hidden />
+    if (type.includes('mentor')) return <MessageSquareText className="size-4" aria-hidden />
+    return <Headphones className="size-4" aria-hidden />
+  }
+  if (group === 'Activities' || type.startsWith('activity_')) {
+    return <Target className="size-4" aria-hidden />
+  }
   return <BookOpen className="size-4" aria-hidden />
 }
 
@@ -104,7 +127,7 @@ export function AddLessonPopover({
                   className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left text-[13px] text-[color:var(--t1)] outline-none transition-colors hover:bg-[color:var(--s4)] focus-visible:bg-[color:var(--s4)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--blue)]"
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s2)] text-[color:var(--blue)]">
-                    <ItemIcon group={group.label} />
+                    <ItemIcon group={group.label} blockType={item.type} />
                   </span>
                   <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
                 </button>

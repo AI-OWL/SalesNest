@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import type { IntroScreen } from "../screenFlowTypes";
 import { normalizeIntroPayload } from "../normalizeIntroPayload";
 import { cn } from "@/lib/utils";
+import { renderStyledBlock } from "../renderInlineMarkup";
 
 export interface IntroCardProps {
   screen: IntroScreen;
@@ -374,7 +375,7 @@ export function IntroCard({
         </motion.div>
 
         {(introBody || subtitle) && (
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.12 }}
@@ -385,8 +386,11 @@ export function IntroCard({
               color: textSecondary,
             }}
           >
-            {introBody || subtitle}
-          </motion.p>
+            {renderStyledBlock(introBody || subtitle || "", {
+              className: "text-[0.88rem] leading-[1.65]",
+              style: { color: textSecondary },
+            })}
+          </motion.div>
         )}
 
         {/* Objectives  ·  .bi-objectives */}
@@ -580,12 +584,10 @@ function AdminIntroPreview({
             >
               {missionTitle ?? "About this module"}
             </h2>
-            <p
-              className="text-[15px] leading-[1.75] text-[color:var(--muted-foreground)] whitespace-pre-wrap"
-              style={{ fontFamily: fontApp }}
-            >
-              {introBody}
-            </p>
+            {renderStyledBlock(introBody, {
+              className: "text-[15px] leading-[1.75] text-[color:var(--muted-foreground)]",
+              style: { fontFamily: fontApp },
+            })}
           </section>
         ) : missionTitle && !introBody ? (
           <h2

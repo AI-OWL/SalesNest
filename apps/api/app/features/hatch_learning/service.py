@@ -911,6 +911,7 @@ class HatchLearningService:
             db.query(TrainingSession)
             .options(joinedload(TrainingSession.scores))
             .filter(TrainingSession.user_id == user_id)
+            .filter(TrainingSession.status == "completed")
             .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
             .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
             .all()
@@ -942,13 +943,9 @@ class HatchLearningService:
 
             meta = getattr(module, "module_metadata", None) or {}
             if isinstance(meta, dict):
-                eomp = meta.get("end_of_module_practice") or {}
+                # Temporarily skip end-of-module practice gate (UI modal disabled).
                 company_dna = meta.get("company_dna_module") is True
-                if isinstance(eomp, dict) and eomp.get("enabled"):
-                    mp = getattr(progress, "module_practice", None) or {}
-                    if not isinstance(mp, dict) or not mp.get("passed"):
-                        raise ValueError("module_practice_required")
-                elif company_dna and not self._module_assessment_passed(db, user_id, module_id):
+                if company_dna and not self._module_assessment_passed(db, user_id, module_id):
                     raise ValueError("module_assessment_required")
 
             # Mark module as completed

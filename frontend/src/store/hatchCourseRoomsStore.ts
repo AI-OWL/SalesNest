@@ -19,6 +19,7 @@ import {
   setBlockCompleted,
 } from '@/features/hatch-course-rooms/progressStorage';
 import type { Course, Module } from '@/features/hatch-course-rooms/types';
+import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollmentInvalidation';
 
 // ---------------------------------------------------------------------------
 // Backend response types (just what we need for the API calls)
@@ -200,11 +201,15 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           hydrateFromBackend(course.id, moduleId, completedIds);
         }
 
-        // Update the course's module entry with the full blocks data
+        // Update the course's module entry with the full blocks data.
+        // Do not invent a one-module course when enrollment hasn't loaded yet —
+        // that makes the footer claim "Finish course" while completion can still
+        // resolve a next module from enrollment.
         if (course) {
-          const updatedModules = course.modules.map((m) =>
-            m.id === moduleId ? adapted : m
-          );
+          const inList = course.modules.some((m) => m.id === moduleId);
+          const updatedModules = inList
+            ? course.modules.map((m) => (m.id === moduleId ? adapted : m))
+            : [...course.modules, adapted];
           set({
             course: { ...course, modules: updatedModules },
             currentModule: adapted,
@@ -214,12 +219,6 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           set({
             currentModule: adapted,
             moduleLoading: false,
-            course: {
-              id: '',
-              title: adapted.title,
-              description: adapted.description ?? '',
-              modules: [adapted],
-            },
           });
         }
       } catch {
@@ -271,6 +270,8 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           };
         }
         set({ justCompletedModuleId: moduleId });
+        // Course map caches progress for several minutes; force a refresh on home.
+        dispatchHatchEnrollmentsChanged();
         return {
           ok: true as const,
           nextModuleId: result.data.next_module_id ?? null,

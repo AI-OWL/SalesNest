@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowLeft, BookOpen, ClipboardCheck, GripVertical, Phone, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, GripVertical, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { StepTypePill } from './StepTypePill'
 import { stepDisplayTitle } from './moduleEditorStepTypes'
@@ -224,9 +224,6 @@ function SortableStepRow({
         <span className="w-5 shrink-0 text-[11px] tabular-nums text-[color:var(--t3)]">
           {index + 1}
         </span>
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--s2)] text-[color:var(--blue)]">
-          <LessonTypeIcon blockType={step.block_type} />
-        </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-[color:var(--t1)]">
             {title}
@@ -236,16 +233,4 @@ function SortableStepRow({
       </button>
     </li>
   )
-}
-
-function LessonTypeIcon({ blockType }: { blockType: string }) {
-  const type = blockType.toLowerCase()
-  if (type.includes('quiz') || type.includes('assessment')) {
-    return <ClipboardCheck className="size-3.5" aria-hidden />
-  }
-  if (type.startsWith('activity_')) return <Sparkles className="size-3.5" aria-hidden />
-  if (type.includes('call') || type.startsWith('arena_')) {
-    return <Phone className="size-3.5" aria-hidden />
-  }
-  return <BookOpen className="size-3.5" aria-hidden />
 }

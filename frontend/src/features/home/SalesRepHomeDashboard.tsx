@@ -128,38 +128,41 @@ export function resolveModuleArtMeta(
 export function moduleArtBgStyle(_status: ExtendedStatus): CSSProperties {
   return {
     background:
-      'linear-gradient(180deg, color-mix(in oklab, var(--s3) 50%, var(--s2)) 0%, var(--s2) 100%)',
+      'var(--map-art-bg, linear-gradient(180deg, color-mix(in oklab, var(--s3) 50%, var(--s2)) 0%, var(--s2) 100%))',
   };
 }
 
 function artColors(status: ExtendedStatus) {
+  /* `--map-mix-base` / `--map-bright-mix` are set in light mode on #rep-course-map only */
+  const mix = 'var(--map-mix-base, transparent)';
+  const brightMix = 'var(--map-bright-mix, white)';
   if (status === 'active') {
     return {
       primary: 'var(--blue)',
-      primaryDim: 'color-mix(in oklab, var(--blue) 55%, transparent)',
-      faint: 'color-mix(in oklab, var(--blue) 22%, transparent)',
-      fill: 'color-mix(in oklab, var(--blue) 25%, transparent)',
-      mid: 'color-mix(in oklab, var(--blue) 40%, transparent)',
-      bright: 'color-mix(in oklab, var(--blue) 90%, white)',
+      primaryDim: `color-mix(in oklab, var(--blue) 55%, ${mix})`,
+      faint: `color-mix(in oklab, var(--blue) 22%, ${mix})`,
+      fill: `color-mix(in oklab, var(--blue) 25%, ${mix})`,
+      mid: `color-mix(in oklab, var(--blue) 40%, ${mix})`,
+      bright: `color-mix(in oklab, var(--blue) 90%, ${brightMix})`,
     };
   }
   if (status === 'completed') {
     return {
-      primary: 'var(--g)',
-      primaryDim: 'color-mix(in oklab, var(--g) 55%, transparent)',
-      faint: 'color-mix(in oklab, var(--g) 22%, transparent)',
-      fill: 'color-mix(in oklab, var(--g) 25%, transparent)',
-      mid: 'color-mix(in oklab, var(--g) 40%, transparent)',
-      bright: 'color-mix(in oklab, var(--g) 90%, white)',
+      primary: 'var(--map-g-primary, var(--g))',
+      primaryDim: `var(--map-g-dim, color-mix(in oklab, var(--g) 55%, ${mix}))`,
+      faint: `var(--map-g-faint, color-mix(in oklab, var(--g) 22%, ${mix}))`,
+      fill: `var(--map-g-fill, color-mix(in oklab, var(--g) 25%, ${mix}))`,
+      mid: `var(--map-g-mid, color-mix(in oklab, var(--g) 40%, ${mix}))`,
+      bright: `var(--map-g-bright, color-mix(in oklab, var(--g) 90%, ${brightMix}))`,
     };
   }
   return {
     primary: 'color-mix(in oklab, var(--t2) 80%, var(--t3))',
-    primaryDim: 'color-mix(in oklab, var(--t2) 35%, transparent)',
-    faint: 'color-mix(in oklab, var(--t3) 30%, transparent)',
-    fill: 'color-mix(in oklab, var(--t3) 25%, transparent)',
-    mid: 'color-mix(in oklab, var(--t3) 45%, transparent)',
-    bright: 'color-mix(in oklab, var(--t2) 95%, white)',
+    primaryDim: `color-mix(in oklab, var(--t2) 35%, ${mix})`,
+    faint: `color-mix(in oklab, var(--t3) 30%, ${mix})`,
+    fill: `color-mix(in oklab, var(--t3) 25%, ${mix})`,
+    mid: `color-mix(in oklab, var(--t3) 45%, ${mix})`,
+    bright: `color-mix(in oklab, var(--t2) 95%, ${brightMix})`,
   };
 }
 

@@ -168,3 +168,31 @@ html.dark {
   --dna-url-chip-bg-hover: rgba(12, 90, 85, 0.42);
   --dna-url-chip-border-accent: rgba(255, 255, 255, 0.38);
 }
+
+/* Rep course map — light-only blue/green (dark keeps html.dark tokens above) */
+html:not(.dark) #rep-course-map {
+  --blue: #2563eb;
+  --blue-h: #1d4ed8;
+  --blue-p: #1e40af;
+  --bt: rgba(37, 99, 235, 0.12);
+  --bb: rgba(37, 99, 235, 0.36);
+  --g: #047857;
+  --gt: rgba(4, 120, 87, 0.12);
+  --gb: rgba(4, 120, 87, 0.34);
+  --success: 160 84% 28%;
+  /* Mix art fills against surface so blue/green stay vivid on light cards */
+  --map-mix-base: var(--s4);
+  --map-bright-mix: #f8fafc;
+  /* Completed SVG — mint bases so green stays clear on grey cards */
+  --map-g-primary: #059669;
+  --map-g-dim: color-mix(in oklab, #059669 75%, #d1fae5);
+  --map-g-faint: color-mix(in oklab, #10b981 42%, #ecfdf5);
+  --map-g-fill: color-mix(in oklab, #10b981 48%, #ecfdf5);
+  --map-g-mid: color-mix(in oklab, #059669 62%, #a7f3d0);
+  --map-g-bright: color-mix(in oklab, #34d399 92%, #ecfdf5);
+  --map-art-bg: linear-gradient(180deg, #eef1f5 0%, #e8ecf1 55%, #e4e9ef 100%);
+  --map-road-stroke: color-mix(in oklab, var(--blue) 78%, var(--s3));
+  --map-road-opacity: 0.78;
+  --map-start-fill: color-mix(in oklab, var(--blue) 18%, var(--s1));
+  --map-start-stroke: color-mix(in oklab, var(--blue) 85%, transparent);
+}

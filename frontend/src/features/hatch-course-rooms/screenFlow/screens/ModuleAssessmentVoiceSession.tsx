@@ -1,22 +1,21 @@
-"use client";
+'use client';
 
 /**
  * In-module voice surface for Hatch module_assessment — LiveKit WebRTC (same stack as Training Hub).
+ * Live call chrome: MeetStyleCallSurface (shared with Training Hub).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useLiveKitVoiceCall } from "@/features/voice/useLiveKitVoiceCall";
 import { setLiveKitMicrophoneEnabled } from "@/features/voice/livekit/liveKitVoiceTransport";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Mic, MicOff, Phone } from "lucide-react";
-import { MicPermissionPrompt, MicPermissionShell, VoiceSessionConnecting } from "@/features/training/components/MicPermissionPrompt";
 import {
-  PracticePersonaCard,
-  resolvePracticeCallStatus,
-} from "@/features/training/components/PracticePersonaCard";
-import { cn } from "@/lib/utils";
+  MicPermissionPrompt,
+  MicPermissionShell,
+  VoiceSessionConnecting,
+} from "@/features/training/components/MicPermissionPrompt";
+import { MeetStyleCallSurface } from "@/features/voice/components/MeetStyleCallSurface";
 
 export interface ModuleAssessmentVoiceSessionProps {
   sessionId: string;
@@ -24,19 +23,30 @@ export interface ModuleAssessmentVoiceSessionProps {
   onSessionFinished: () => void;
   /** User leaves before/during call without finishing — cleanup only. */
   onAbort: () => void;
+  /** Mic gate / live call — parent hides footer Continue while mic prompt is up. */
+  onMicPermissionChange?: (state: "pending" | "denied" | "granted") => void;
+  /** Register Leave/Back abort (hangUp + onAbort) with the lesson shell footer. */
+  onRegisterAbort?: (abort: (() => void) | null) => void;
 }
 
 export function ModuleAssessmentVoiceSession({
   sessionId,
   onSessionFinished,
   onAbort,
+  onMicPermissionChange,
+  onRegisterAbort,
 }: ModuleAssessmentVoiceSessionProps) {
   const { getToken } = useAuthStore();
   const [isMuted, setIsMuted] = useState(false);
   const [micPermission, setMicPermission] = useState<"pending" | "granted" | "denied">("pending");
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
+  const [isEnding, setIsEnding] = useState(false);
   const sessionEndedRef = useRef(false);
+
+  useEffect(() => {
+    onMicPermissionChange?.(micPermission);
+  }, [micPermission, onMicPermissionChange]);
 
   const {
     isConnected,
@@ -47,7 +57,6 @@ export function ModuleAssessmentVoiceSession({
     isAISpeaking,
     userSpeechActive,
     personaName,
-    frustrationLevel,
     frustrationCallLost,
     sessionCallDirection,
     sessionTrainingCase,
@@ -66,7 +75,10 @@ export function ModuleAssessmentVoiceSession({
   useEffect(() => {
     reset();
     sessionEndedRef.current = false;
+    setIsEnding(false);
     return () => {
+      // Local disconnect only — hangUp on unmount ends the server session and
+      // breaks Strict Mode remounts / reconnect while parent still holds sessionId.
       reset();
     };
   }, [sessionId, reset]);
@@ -108,31 +120,34 @@ export function ModuleAssessmentVoiceSession({
   const handleEndSession = useCallback(() => {
     if (sessionEndedRef.current) return;
     sessionEndedRef.current = true;
+    setIsEnding(true);
     hangUp();
     onSessionFinished();
   }, [hangUp, onSessionFinished]);
 
   const handleExit = useCallback(() => {
+    if (sessionEndedRef.current) return;
+    sessionEndedRef.current = true;
     hangUp();
     reset();
     onAbort();
   }, [hangUp, reset, onAbort]);
 
+  useEffect(() => {
+    if (!onRegisterAbort) return;
+    onRegisterAbort(handleExit);
+    return () => onRegisterAbort(null);
+  }, [onRegisterAbort, handleExit]);
+
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => !prev);
   }, []);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  };
-
   if (!token) {
     return (
       <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-background px-4">
-        <div className="mb-6 h-20 w-20 animate-spin rounded-full border-4 border-[color:var(--blue)]/30 border-t-[color:var(--blue)]" />
-        <h2 className="mb-2 text-xl font-bold text-foreground">Signing in…</h2>
+        <div className="mb-6 h-16 w-16 animate-spin rounded-full border-4 border-[color:var(--blue)]/25 border-t-[color:var(--blue)]" />
+        <h2 className="mb-2 text-lg font-semibold text-foreground">Signing in…</h2>
         <p className="text-sm text-muted-foreground">Preparing your assessment call</p>
       </div>
     );
@@ -177,7 +192,7 @@ export function ModuleAssessmentVoiceSession({
 
   if (connectionError) {
     return (
-      <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-[color:var(--s2)] px-4">
+      <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-background px-4">
         <div className="w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-6 text-center">
           <h1 className="text-[17px] font-semibold text-foreground">Connection failed</h1>
           <p className="mt-1.5 text-[13px] text-muted-foreground">{connectionError}</p>
@@ -193,93 +208,23 @@ export function ModuleAssessmentVoiceSession({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--s2)] font-sans antialiased not-italic">
-      <header className="flex items-center justify-between gap-2 border-b border-[color:var(--line2)] bg-[color:var(--s1)] p-3 sm:p-4">
-        <Button variant="ghost" size="sm" onClick={handleExit} className="gap-2 shrink-0">
-          <ArrowLeft className="h-4 w-4" />
-          Exit
-        </Button>
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          {sessionCallDirection && (
-            <Badge
-              variant="secondary"
-              className="border border-[color:var(--line2)] bg-[color:var(--s2)] text-[10px] font-medium capitalize text-[color:var(--t1)] sm:text-xs"
-            >
-              {sessionCallDirection === "inbound" ? "Inbound" : "Outbound"} · practice
-            </Badge>
-          )}
-          {sessionTrainingCase && (
-            <Badge
-              variant="outline"
-              className="hidden border-[color:var(--line2)] bg-[color:var(--s2)] text-[10px] text-[color:var(--t2)] sm:inline-flex sm:text-xs"
-            >
-              {sessionTrainingCase === "worst_case"
-                ? "Worst case"
-                : sessionTrainingCase === "best_case"
-                  ? "Best case"
-                  : "Typical drill"}
-            </Badge>
-          )}
-          <Badge
-            variant="outline"
-            className="border-[color:var(--line2)] bg-[color:var(--s2)] font-mono text-xs tabular-nums text-[color:var(--t2)]"
-          >
-            {formatTime(sessionTime)}
-          </Badge>
-          <Badge variant={isConnected ? "destructive" : "secondary"} className="gap-1.5 text-xs">
-            {isConnected && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}
-            {isConnected ? "Live" : "Ready"}
-          </Badge>
-        </div>
-        <Button variant="destructive" size="sm" onClick={handleEndSession} className="shrink-0 gap-2">
-          <Phone className="h-4 w-4" />
-          <span className="hidden sm:inline">End call</span>
-        </Button>
-      </header>
-
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-24 pt-4 sm:pb-28">
-        <div className="flex w-full max-w-[360px] flex-col items-center gap-4">
-          <PracticePersonaCard
-            variant="live"
-            name={personaName ?? "Prospect"}
-            status={resolvePracticeCallStatus({
-              userSpeechActive,
-              isAIThinking,
-              isAISpeaking,
-              isLocalPlaybackActive: isAISpeaking,
-            })}
-            frustrationLevel={frustrationLevel}
-            active={isAISpeaking}
-            thinking={isAIThinking && !isAISpeaking}
-          />
-
-          {frustrationCallLost ? (
-            <div
-              className="flex w-full items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 animate-in fade-in duration-300"
-              role="alert"
-            >
-              <p className="m-0 text-[13px] leading-snug text-muted-foreground">
-                The prospect ended the call. Your report will include what triggered it.
-              </p>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex justify-center gap-4 border-t border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
-        <Button
-          variant={isMuted ? "destructive" : "default"}
-          size="icon-lg"
-          onClick={toggleMute}
-          className={cn(
-            "rounded-full shadow-elevated",
-            !isMuted && "bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]",
-          )}
-          aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
-        >
-          {isMuted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
-        </Button>
-      </div>
-    </div>
+    <MeetStyleCallSurface
+      personaName={personaName ?? "Prospect"}
+      sessionTime={sessionTime}
+      sessionCallDirection={sessionCallDirection}
+      sessionTrainingCase={sessionTrainingCase}
+      meetingLabel="Module assessment"
+      frustrationCallLost={frustrationCallLost}
+      userSpeechActive={userSpeechActive}
+      isAIThinking={isAIThinking}
+      isAISpeaking={isAISpeaking}
+      isMuted={isMuted}
+      isConnected={isConnected}
+      isEnding={isEnding}
+      onToggleMute={toggleMute}
+      onEndCall={handleEndSession}
+      onExit={handleExit}
+      exitLabel="Leave"
+    />
   );
 }

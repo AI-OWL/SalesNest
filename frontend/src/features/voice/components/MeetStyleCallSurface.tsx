@@ -88,7 +88,7 @@ export function MeetStyleCallSurface({
       });
 
   const prospectSpeaking = isAISpeaking;
-  const youSpeaking = Boolean(userSpeechActive && !isMuted && !prospectSpeaking);
+  const youSpeaking = Boolean(userSpeechActive && !isMuted);
   const displayName = personaName || 'Prospect';
 
   const trainingCaseLabel =

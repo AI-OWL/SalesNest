@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "./components/LessonShell";
@@ -9,6 +10,7 @@ import { ScreenContent } from "./screens/ScreenContent";
 import { ArenaIntro } from "./screens/ArenaIntro";
 import type { ModuleAssessmentUiPhase } from "./screens/ModuleAssessment";
 import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
+import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
 import {
   clearModuleFlowIndex,
   getModuleFlowIndex,
@@ -71,6 +73,7 @@ export function ScreenFlowRenderer({
   completedBlockIds,
   moduleCompleteLabel = "Next module",
 }: ScreenFlowRendererProps) {
+  const router = useRouter();
   const screens = flow.screens;
   const completedSet = useMemo(
     () => new Set((completedBlockIds ?? []).map((id) => id.trim()).filter(Boolean)),
@@ -263,13 +266,15 @@ export function ScreenFlowRenderer({
     }
 
     const leavingReport = leaving?.type === "module_assessment_report";
+    if (leavingReport) {
+      setModuleAssessmentSessionId(null);
+      clearAssessmentQueryParams(router);
+    }
     if (currentIndex >= total - 1) {
-      if (leavingReport) setModuleAssessmentSessionId(null);
       clearModuleFlowIndex(flow.moduleId);
       onCompleteModule();
       return;
     }
-    if (leavingReport) setModuleAssessmentSessionId(null);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
   }, [
@@ -282,6 +287,7 @@ export function ScreenFlowRenderer({
     uiTestMode,
     assessmentUiPhase,
     completedSet,
+    router,
   ]);
 
   const handleStepBack = useCallback(() => {

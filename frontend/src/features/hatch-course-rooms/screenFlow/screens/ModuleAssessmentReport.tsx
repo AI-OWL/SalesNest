@@ -11,6 +11,7 @@ import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ModuleAssessmentReportScreen } from "../screenFlowTypes";
+import { hrefWithoutAssessmentQuery } from "../clearAssessmentQueryParams";
 
 const fontApp = "var(--font-app)";
 
@@ -366,10 +367,10 @@ function ModuleAssessmentReportInner({
   };
 
   const finish = useCallback(() => {
-    const base = pathname.split("?")[0] || pathname;
-    router.replace(base);
+    const stripped = hrefWithoutAssessmentQuery(pathname, searchParams);
+    if (stripped) router.replace(stripped);
     onComplete();
-  }, [router, pathname, onComplete]);
+  }, [router, pathname, searchParams, onComplete]);
 
   const loadOpener = useCallback(async () => {
     if (!sessionId || !moduleId) return;

@@ -117,23 +117,22 @@ function ModuleLearningInner() {
     router.push(courseHubHref);
   }, [router, previewBackHref, courseHubHref]);
 
-  // Store list can be a one-module stub (fetchModule before enrollment). Treat
-  // missing next as unknown — not "last module" — so the CTA matches completion
-  // which may still resolve a next module via the complete API / enrollment.
-  const nextModuleId = useMemo(() => {
+  // Enrollment-backed course list is authoritative once loaded (we no longer invent
+  // a one-module stub). Unknown position → prefer Next; otherwise follow the list.
+  const moduleIndex = useMemo(() => {
     const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
     const modules = course?.modules;
-    if (!modules?.length) return null;
-    const i = modules.findIndex((m) => m.id === moduleId);
-    if (i < 0) return null;
-    return modules[i + 1]?.id ?? null;
+    if (!modules?.length) return -1;
+    return modules.findIndex((m) => m.id === moduleId);
   }, [preview.isLibraryPreview, previewCourse, enrollmentCourse, moduleId]);
 
-  const hasNextModule = useMemo(() => {
+  const nextModuleId = useMemo(() => {
     const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
-    const storeListLooksComplete = (course?.modules?.length ?? 0) > 1;
-    return Boolean(nextModuleId) || !storeListLooksComplete;
-  }, [preview.isLibraryPreview, previewCourse, enrollmentCourse, nextModuleId]);
+    if (moduleIndex < 0 || !course?.modules) return null;
+    return course.modules[moduleIndex + 1]?.id ?? null;
+  }, [preview.isLibraryPreview, previewCourse, enrollmentCourse, moduleIndex]);
+
+  const hasNextModule = moduleIndex < 0 ? true : Boolean(nextModuleId);
 
   const handleCompleteModule = useCallback(async () => {
     if (preview.isLibraryPreview && previewBackHref) {

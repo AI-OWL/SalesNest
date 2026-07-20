@@ -11,11 +11,16 @@ export const CAL_CONFIG = {
   hideEventTypeDetails: false,
 }
 
-/** Normalize a full Cal.com URL or raw path into the embed `calLink` form. */
+/**
+ * Normalize a full Cal.com URL or raw path into the embed `calLink` form.
+ * Returns null for non-Cal.com hosts so a legacy/incorrect URL (e.g. Calendly)
+ * is never mistaken for a valid Cal embed path.
+ */
 export function normalizeCalLink(raw: string): string | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
 
+  // Path-style input (no protocol) — treat as a Cal link path.
   if (!/^https?:\/\//i.test(trimmed)) {
     return trimmed.replace(/^\/+/, '') || null
   }
@@ -34,11 +39,13 @@ export function normalizeCalLink(raw: string): string | null {
       if (subdomain && subdomain !== 'app' && subdomain !== 'www') {
         return path ? `${subdomain}/${path}` : subdomain
       }
+      return path || null
     }
 
-    return path || null
+    // Not a Cal.com host (e.g. Calendly) — not embeddable as a Cal link.
+    return null
   } catch {
-    return trimmed.replace(/^\/+/, '') || null
+    return null
   }
 }
 

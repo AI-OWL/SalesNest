@@ -72,19 +72,13 @@ export function ModuleAssessmentVoiceSession({
     },
   });
 
-  const hangUpRef = useRef(hangUp);
-  hangUpRef.current = hangUp;
-
   useEffect(() => {
     reset();
     sessionEndedRef.current = false;
     setIsEnding(false);
     return () => {
-      // Unclean unmount (e.g. flow navigation) must end the server session, not only disconnect.
-      if (!sessionEndedRef.current) {
-        hangUpRef.current();
-        sessionEndedRef.current = true;
-      }
+      // Local disconnect only — hangUp on unmount ends the server session and
+      // breaks Strict Mode remounts / reconnect while parent still holds sessionId.
       reset();
     };
   }, [sessionId, reset]);

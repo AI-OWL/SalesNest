@@ -32,7 +32,14 @@ export function BookDemoButton({
     })()
   }, [calLink])
 
-  if (!calLink) return null
+  // Fallback: if Cal isn't configured, link to the request-demo page instead of rendering nothing.
+  if (!calLink) {
+    return (
+      <a href="/lp/request-demo" className={cn(className)}>
+        {children}
+      </a>
+    )
+  }
 
   return (
     <button

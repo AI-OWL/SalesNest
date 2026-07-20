@@ -927,23 +927,6 @@ class HatchLearningService:
                 continue
         return False
 
-    def _module_assessment_attempted(self, db, user_id: str, module_id: UUID) -> bool:
-        """True when the learner finished the in-module voice assessment (completed session)."""
-        from sqlalchemy import text
-
-        from app.models.training_sessions import TrainingSession
-
-        mid = str(module_id)
-        return (
-            db.query(TrainingSession.id)
-            .filter(TrainingSession.user_id == user_id)
-            .filter(TrainingSession.status == "completed")
-            .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
-            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
-            .first()
-            is not None
-        )
-
     def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -962,10 +945,7 @@ class HatchLearningService:
             if isinstance(meta, dict):
                 # Temporarily skip end-of-module practice gate (UI modal disabled).
                 company_dna = meta.get("company_dna_module") is True
-                if company_dna and not (
-                    self._module_assessment_passed(db, user_id, module_id)
-                    or self._module_assessment_attempted(db, user_id, module_id)
-                ):
+                if company_dna and not self._module_assessment_passed(db, user_id, module_id):
                     raise ValueError("module_assessment_required")
 
             # Mark module as completed

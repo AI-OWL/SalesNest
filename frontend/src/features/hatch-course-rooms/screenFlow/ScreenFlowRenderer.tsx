@@ -236,20 +236,23 @@ export function ScreenFlowRenderer({
 
   const handleContinue = useCallback(() => {
     // Assessment briefing: start the call — unless this block was already completed
-    // (back/revisit), in which case advance like any other finished lesson.
+    // (back/revisit), or the call just finished (phase "complete" / URL done).
     if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
       const assessmentId = screens[currentIndex]?.id?.trim();
       const assessmentAlreadyDone = Boolean(
         assessmentId && completedSet.has(assessmentId),
       );
-      if (assessmentUiPhase === "brief" && !assessmentAlreadyDone) {
-        assessmentStartCallRef.current?.();
-        return;
-      }
       if (assessmentUiPhase === "mic" || assessmentUiPhase === "session") {
         return;
       }
-      // Already completed brief, or "complete" → advance to report / next screen below
+      if (
+        assessmentUiPhase === "brief" &&
+        !assessmentAlreadyDone
+      ) {
+        assessmentStartCallRef.current?.();
+        return;
+      }
+      // "complete", already done, or unknown → advance to report / next screen below
     }
 
     const leaving = screens[currentIndex];

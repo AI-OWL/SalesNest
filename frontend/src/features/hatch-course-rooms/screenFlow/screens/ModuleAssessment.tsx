@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2, Mic } from "lucide-react";
 import { motion } from "framer-motion";
@@ -9,6 +9,7 @@ import { authFetch } from "@/lib/api/authFetch";
 import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
 import type { ModuleAssessmentScreen } from "../screenFlowTypes";
+import { clearAssessmentQueryParams } from "../clearAssessmentQueryParams";
 import { ModuleAssessmentVoiceSession } from "./ModuleAssessmentVoiceSession";
 
 const fontApp = "var(--font-app)";
@@ -85,12 +86,32 @@ function ModuleAssessmentInner({
   const sessionIdFromUrl = searchParams.get("session_id")?.trim() || "";
   const autoAdvancedRef = useRef(false);
 
+  // Paint with "complete" before any Continue/auto-advance effect can treat this as a fresh brief.
+  useLayoutEffect(() => {
+    if (!onUiPhaseChange) return;
+    if (assessmentDone) onUiPhaseChange("complete");
+  }, [assessmentDone, onUiPhaseChange]);
+
   useEffect(() => {
     if (preview) return;
     if (!assessmentDone || !sessionIdFromUrl || autoAdvancedRef.current) return;
     autoAdvancedRef.current = true;
-    onComplete();
-  }, [preview, assessmentDone, sessionIdFromUrl, onComplete]);
+    // Advance to the report with the session id — never via footer Continue (that
+    // would still see phase "brief" and restart the call).
+    if (onAssessmentCallFinished) {
+      onAssessmentCallFinished(sessionIdFromUrl);
+      clearAssessmentQueryParams(router);
+    } else {
+      onComplete();
+    }
+  }, [
+    preview,
+    assessmentDone,
+    sessionIdFromUrl,
+    onAssessmentCallFinished,
+    onComplete,
+    router,
+  ]);
 
   const moduleId = useMemo(
     () =>
@@ -159,12 +180,16 @@ function ModuleAssessmentInner({
 
   useEffect(() => {
     if (!onRegisterStartCall) return;
+    if (assessmentDone) {
+      onRegisterStartCall(null);
+      return;
+    }
     const start = () => {
       void startCallRef.current();
     };
     onRegisterStartCall(start);
     return () => onRegisterStartCall(null);
-  }, [onRegisterStartCall]);
+  }, [onRegisterStartCall, assessmentDone]);
 
   const handleVoiceAbort = useCallback(() => {
     // Hang-up is owned by ModuleAssessmentVoiceSession.handleExit (registered abort).

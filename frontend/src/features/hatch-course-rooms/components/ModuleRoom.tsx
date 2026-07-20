@@ -55,8 +55,9 @@ export function ModuleRoom({
     }
     const modules = course?.modules ?? [];
     const idx = modules.findIndex((m) => m.id === module.id);
-    // Unknown / incomplete course list → prefer Next module; single-module / last → Finish.
-    if (idx < 0) return "Next module";
+    // Unknown / incomplete course list (incl. one-module stub) → prefer Next module.
+    // Finish only when this module is last in a multi-module store list.
+    if (idx < 0 || modules.length <= 1) return "Next module";
     return idx < modules.length - 1 ? "Next module" : "Finish course";
   }, [hasNextModuleProp, course?.modules, module.id]);
 

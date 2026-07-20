@@ -201,11 +201,15 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           hydrateFromBackend(course.id, moduleId, completedIds);
         }
 
-        // Update the course's module entry with the full blocks data
+        // Update the course's module entry with the full blocks data.
+        // Do not invent a one-module course when enrollment hasn't loaded yet —
+        // that makes the footer claim "Finish course" while completion can still
+        // resolve a next module from enrollment.
         if (course) {
-          const updatedModules = course.modules.map((m) =>
-            m.id === moduleId ? adapted : m
-          );
+          const inList = course.modules.some((m) => m.id === moduleId);
+          const updatedModules = inList
+            ? course.modules.map((m) => (m.id === moduleId ? adapted : m))
+            : [...course.modules, adapted];
           set({
             course: { ...course, modules: updatedModules },
             currentModule: adapted,
@@ -215,12 +219,6 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           set({
             currentModule: adapted,
             moduleLoading: false,
-            course: {
-              id: '',
-              title: adapted.title,
-              description: adapted.description ?? '',
-              modules: [adapted],
-            },
           });
         }
       } catch {

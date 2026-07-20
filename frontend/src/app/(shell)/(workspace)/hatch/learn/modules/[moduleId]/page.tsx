@@ -41,6 +41,8 @@ function ModuleLearningInner() {
     course: enrollmentCourse,
     currentModule: enrollmentModule,
     moduleLoading: enrollmentModuleLoading,
+    loading: enrollmentCourseLoading,
+    initialized: enrollmentInitialized,
     error: enrollmentError,
     fetchCourse,
     fetchModule,
@@ -115,12 +117,23 @@ function ModuleLearningInner() {
     router.push(courseHubHref);
   }, [router, previewBackHref, courseHubHref]);
 
+  // Store list can be a one-module stub (fetchModule before enrollment). Treat
+  // missing next as unknown — not "last module" — so the CTA matches completion
+  // which may still resolve a next module via the complete API / enrollment.
   const nextModuleId = useMemo(() => {
     const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
-    if (!course?.modules) return null;
-    const i = course.modules.findIndex((m) => m.id === moduleId);
-    return course.modules[i + 1]?.id ?? null;
+    const modules = course?.modules;
+    if (!modules?.length) return null;
+    const i = modules.findIndex((m) => m.id === moduleId);
+    if (i < 0) return null;
+    return modules[i + 1]?.id ?? null;
   }, [preview.isLibraryPreview, previewCourse, enrollmentCourse, moduleId]);
+
+  const hasNextModule = useMemo(() => {
+    const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
+    const storeListLooksComplete = (course?.modules?.length ?? 0) > 1;
+    return Boolean(nextModuleId) || !storeListLooksComplete;
+  }, [preview.isLibraryPreview, previewCourse, enrollmentCourse, nextModuleId]);
 
   const handleCompleteModule = useCallback(async () => {
     if (preview.isLibraryPreview && previewBackHref) {
@@ -190,7 +203,9 @@ function ModuleLearningInner() {
     enrollmentCourse?.id,
   ]);
 
-  const loading = preview.isLibraryPreview ? previewLoading : enrollmentModuleLoading;
+  const loading = preview.isLibraryPreview
+    ? previewLoading
+    : enrollmentModuleLoading || enrollmentCourseLoading || !enrollmentInitialized;
   const error = preview.isLibraryPreview ? previewError : enrollmentError;
   const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
   const currentModule = preview.isLibraryPreview ? previewModule : enrollmentModule;
@@ -280,7 +295,7 @@ function ModuleLearningInner() {
         }
         initialBlockId={initialBlockId}
         backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
-        hasNextModule={Boolean(nextModuleId)}
+        hasNextModule={hasNextModule}
       />
     </div>
   );

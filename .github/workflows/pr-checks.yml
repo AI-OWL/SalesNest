@@ -62,6 +62,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
           NEXT_PUBLIC_SITE_URL: https://app.example.com
           NEXT_PUBLIC_APP_URL: https://app.example.com
+          NEXT_PUBLIC_CAL_LINK: info-salesnest/demo
 
   # ---- Backend ----
   backend-lint:
@@ -143,7 +144,8 @@ jobs:
             --build-arg NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder \
             --build-arg NEXT_PUBLIC_SITE_URL=https://app.example.com \
-            --build-arg NEXT_PUBLIC_APP_URL=https://app.example.com
+            --build-arg NEXT_PUBLIC_APP_URL=https://app.example.com \
+            --build-arg NEXT_PUBLIC_CAL_LINK=info-salesnest/demo
 
   docker-voice-agent:
     name: Docker Voice Agent
@@ -305,6 +307,7 @@ jobs:
           FRONTEND_PUBLIC_URL: ${{ vars.FRONTEND_PUBLIC_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_CAL_LINK: ${{ vars.NEXT_PUBLIC_CAL_LINK || secrets.NEXT_PUBLIC_CAL_LINK }}
         run: |
           WS_URL=$(echo "$API_PUBLIC_URL" | sed 's|^https://|wss://|;s|^http://|ws://|')
           SITE_URL="${FRONTEND_PUBLIC_URL:-${API_PUBLIC_URL:-http://localhost:3000}}"
@@ -315,7 +318,8 @@ jobs:
             --build-arg NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
             --build-arg NEXT_PUBLIC_SITE_URL="$SITE_URL" \
-            --build-arg NEXT_PUBLIC_APP_URL="$SITE_URL"
+            --build-arg NEXT_PUBLIC_APP_URL="$SITE_URL" \
+            --build-arg NEXT_PUBLIC_CAL_LINK="$NEXT_PUBLIC_CAL_LINK"
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:latest
           echo "image=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG" >> $GITHUB_OUTPUT

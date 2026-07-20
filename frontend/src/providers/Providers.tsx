@@ -12,6 +12,13 @@ import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
 import { AuthLoginSplashHost } from '@/components/ui/auth-login-splash'
 import { QueryFetchTopLoader } from '@/components/layout/QueryFetchTopLoader'
 import { resetLoginSplash } from '@/store/loginSplashStore'
+import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync'
+
+/** Keep rep-home progress/enrollment caches in sync when modules complete off-home. */
+function RepHomeQuerySync() {
+  useRepHomeEnrollmentsSync()
+  return null
+}
 
 /** Lazy-load so the root layout client chunk stays small (avoids dev ChunkLoadError timeouts on huge bundles). */
 const CommandPalette = dynamic(
@@ -70,6 +77,7 @@ export function Providers({ children }: { children: ReactNode }) {
         disableTransitionOnChange
       >
         <AppearanceRootSync />
+        <RepHomeQuerySync />
         {children}
         <AuthLoginSplashHost />
         <NotificationPopupHost />

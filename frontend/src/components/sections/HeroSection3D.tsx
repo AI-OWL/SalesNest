@@ -1,34 +1,41 @@
 'use client'
 
-import { HeroSection } from '@/components/ui/hero-4'
+import { useEffect, useState } from 'react'
+import { useTheme } from 'next-themes'
+import { ProductPreviewSection } from '@/components/sections/ProductPreviewSection'
 import { StatsTicker } from '@/components/sections/StatsTicker'
+import flowStyles from '@/components/cosmos/CosmosFlowBoundary.module.css'
 
 type HeroSection3DProps = {
   subtitle: string
 }
 
 export function HeroSection3D({ subtitle }: HeroSection3DProps) {
+  const { resolvedTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const isLightShell = mounted && resolvedTheme === 'light'
+
   return (
     <div className="bg-[color:var(--cosmos-base)]">
       <div
-        className="cosmos-landing-snap-section sn-cosmos-hero-inner relative flex min-h-dvh flex-col snap-start overflow-hidden"
+        className={[
+          'cosmos-landing-snap-section sn-cosmos-hero-inner relative flex min-h-dvh flex-col snap-start overflow-hidden',
+          flowStyles.wrap,
+          flowStyles.gridAccent,
+          isLightShell ? flowStyles.gridAccentLight : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         data-landing-snap
       >
-        <HeroSection
-          className="relative flex-1 min-h-0 pt-16 pb-8 md:pt-20 md:pb-10 lg:pt-24 lg:pb-12"
-          title={
-            <>
-              Train reps before they touch real leads.
-            </>
-          }
+        <ProductPreviewSection
+          className="relative z-[1] flex-1 min-h-0 pt-16 pb-8 md:pt-20 md:pb-10 lg:pt-24 lg:pb-12"
+          imageSrc="/landing/preview-2.png"
           subtitle={subtitle}
-          infoBadgeText={null}
-          ctaButtonText="Book a demo"
-          openBookingModal
-          proofPoints={['Reps practice first', 'Managers coach what matters', 'Leaders see readiness']}
         />
 
-        <div className="w-full border-t border-[color:var(--border)] bg-[color:var(--bg2)]">
+        <div className="relative z-[1] w-full border-t border-[color:var(--border)] bg-[color:var(--bg2)]">
           <StatsTicker />
         </div>
       </div>

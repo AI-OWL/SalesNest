@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "./components/LessonShell";
 import { isReadScreenType } from "./standardReadTypes";
 import { ScreenContent } from "./screens/ScreenContent";
 import { ArenaIntro } from "./screens/ArenaIntro";
-import { ModuleAssessment } from "./screens/ModuleAssessment";
-import { ModuleAssessmentReport } from "./screens/ModuleAssessmentReport";
-import type { ModuleAssessmentReportScreen, ModuleFlowConfig, Screen } from "./screenFlowTypes";
+import type { ModuleAssessmentUiPhase } from "./screens/ModuleAssessment";
+import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import {
   clearModuleFlowIndex,
   getModuleFlowIndex,
@@ -40,6 +39,13 @@ export interface ScreenFlowRendererProps {
   backLabel?: string;
   /** When true, footer Continue is always enabled so blocks can be skimmed for UI review. */
   uiTestMode?: boolean;
+  /**
+   * Block IDs already completed (API + local). Lets reps revisit finished lessons
+   * without redoing the step before Continue unlocks.
+   */
+  completedBlockIds?: string[];
+  /** Footer CTA on the module complete celebration screen (e.g. "Next module"). */
+  moduleCompleteLabel?: string;
 }
 
 function UiTestSkipButton({ onClick }: { onClick: () => void }) {
@@ -62,16 +68,32 @@ export function ScreenFlowRenderer({
   initialBlockId = null,
   backLabel,
   uiTestMode = false,
+  completedBlockIds,
+  moduleCompleteLabel = "Next module",
 }: ScreenFlowRendererProps) {
   const screens = flow.screens;
+  const completedSet = useMemo(
+    () => new Set((completedBlockIds ?? []).map((id) => id.trim()).filter(Boolean)),
+    [completedBlockIds],
+  );
   const [currentIndex, setCurrentIndex] = useState(() =>
     resolveInitialFlowIndex(flow.moduleId, screens, initialBlockId),
   );
   const [stepComplete, setStepComplete] = useState(false);
-  const [successFlash, setSuccessFlash] = useState(false);
-  const [failFlash, setFailFlash] = useState(false);
   /** Passed to module_assessment_report when call ends in-module (no URL query). */
   const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
+  const [assessmentUiPhase, setAssessmentUiPhase] =
+    useState<ModuleAssessmentUiPhase>("brief");
+  const assessmentStartCallRef = useRef<(() => void) | null>(null);
+  const assessmentAbortRef = useRef<(() => void) | null>(null);
+
+  const registerAssessmentStartCall = useCallback((start: (() => void) | null) => {
+    assessmentStartCallRef.current = start;
+  }, []);
+
+  const registerAssessmentAbort = useCallback((abort: (() => void) | null) => {
+    assessmentAbortRef.current = abort;
+  }, []);
 
   const total = screens.length;
   useEffect(() => {
@@ -104,6 +126,18 @@ export function ScreenFlowRenderer({
   }, [flow.moduleId]);
 
   const screen = screens[currentIndex];
+  const screenAlreadyCompleted = Boolean(
+    screen?.id?.trim() && completedSet.has(screen.id.trim()),
+  );
+
+  // Revisit / step-back onto a finished lesson: unlock Continue without redoing the activity.
+  useEffect(() => {
+    const id = screens[currentIndex]?.id?.trim();
+    if (id && completedSet.has(id)) {
+      setStepComplete(true);
+    }
+  }, [currentIndex, screens, completedSet]);
+
   const isReadScreen = screen ? isReadScreenType(screen.type) : false;
   const isCompleteScreen = screen?.type === "complete";
   const isIntroScreen = screen?.type === "intro";
@@ -119,10 +153,15 @@ export function ScreenFlowRenderer({
   const canContinueWithoutStep =
     screen?.type === "arena_intro" ||
     screen?.type === "arena_call" ||
-    screen?.type === "arena_mentor";
+    screen?.type === "arena_mentor" ||
+    isModuleAssessmentReportScreen ||
+    // Briefing: Continue starts the call (same as Start assessment).
+    (isModuleAssessmentScreen &&
+      (assessmentUiPhase === "brief" || assessmentUiPhase === "complete"));
   const canContinue =
     uiTestMode ||
     stepComplete ||
+    screenAlreadyCompleted ||
     isCompleteScreen ||
     isIntroScreen ||
     canContinueWithoutStep;
@@ -132,53 +171,58 @@ export function ScreenFlowRenderer({
     screen?.type === "situation_brief" ||
     screen?.type === "situation_brief_2";
   const hideFooter = uiTestMode ? false : hideFooterForScreen;
-  const continueLabel = uiTestMode ? "Skip" : "Continue";
+  /** Call UI docks above ActionBar; mentor debrief owns its composer clearance. */
+  const flushMainPad: boolean | "none" =
+    isModuleAssessmentReportScreen
+      ? "none"
+      : !uiTestMode &&
+          isModuleAssessmentScreen &&
+          (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
+  /** Mic allow / live call: keep Back (wired to hangUp abort), hide Continue. */
+  const assessmentLive =
+    isModuleAssessmentScreen &&
+    (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
+  const showContinue =
+    uiTestMode ||
+    !isModuleAssessmentScreen ||
+    !assessmentLive;
+  const continueLabel = uiTestMode
+    ? "Skip"
+    : isCompleteScreen
+      ? moduleCompleteLabel
+      : isModuleAssessmentScreen &&
+          assessmentUiPhase === "brief" &&
+          !screenAlreadyCompleted
+        ? "Start assessment"
+        : "Continue";
+
+  useEffect(() => {
+    if (!isModuleAssessmentScreen) {
+      setAssessmentUiPhase("brief");
+      assessmentStartCallRef.current = null;
+      assessmentAbortRef.current = null;
+    }
+  }, [isModuleAssessmentScreen, currentIndex]);
 
   const handleStepComplete = useCallback(
     (passed?: boolean) => {
+      void passed;
       setStepComplete(true);
-      // When step completes with an explicit fail (e.g. Qualification Funnel round fail), show red bar only
-      if (passed === false) {
-        setFailFlash(true);
-        setSuccessFlash(false);
-        return;
-      }
-      // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
-      if (
-        !isReadScreenType(screen?.type ?? "") &&
-        screen?.type !== "note_icp_verify" &&
-        screen?.type !== "note_personality_adapt" &&
-        screen?.type !== "intro" &&
-        screen?.type !== "arena_intro" &&
-        screen?.type !== "situation_brief" &&
-        screen?.type !== "situation_brief_2" &&
-        screen?.type !== "arena_call" &&
-        screen?.type !== "arena_mentor" &&
-        screen?.type !== "module_assessment" &&
-        screen?.type !== "module_assessment_report"
-      ) {
-        setSuccessFlash(true);
-        setFailFlash(false);
-      }
     },
-    [screen?.type],
+    [],
   );
 
   const handleWrong = useCallback(() => {
-    setFailFlash(true);
-    setSuccessFlash(false);
+    // Answer feedback stays in-screen; footer stays normal.
   }, []);
 
   const handleCorrect = useCallback(() => {
-    setSuccessFlash(true);
-    setFailFlash(false);
+    // Answer feedback stays in-screen; footer stays normal.
   }, []);
 
   const handleAssessmentCallFinished = useCallback(
     (sessionId: string) => {
       setModuleAssessmentSessionId(sessionId.trim());
-      setSuccessFlash(false);
-      setFailFlash(false);
       const leavingId = screens[currentIndex]?.id?.trim();
       if (leavingId && onBlockComplete) onBlockComplete(leavingId);
       setCurrentIndex((i) => i + 1);
@@ -188,13 +232,36 @@ export function ScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
-    setSuccessFlash(false);
-    setFailFlash(false);
+    // Assessment briefing: start the call — unless this block was already completed
+    // (back/revisit), in which case advance like any other finished lesson.
+    if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
+      const assessmentId = screens[currentIndex]?.id?.trim();
+      const assessmentAlreadyDone = Boolean(
+        assessmentId && completedSet.has(assessmentId),
+      );
+      if (assessmentUiPhase === "brief" && !assessmentAlreadyDone) {
+        assessmentStartCallRef.current?.();
+        return;
+      }
+      if (assessmentUiPhase === "mic" || assessmentUiPhase === "session") {
+        return;
+      }
+      // Already completed brief, or "complete" → advance to report / next screen below
+    }
+
     const leaving = screens[currentIndex];
     const leavingId = leaving?.id?.trim();
     if (leavingId && onBlockComplete) {
       onBlockComplete(leavingId);
     }
+
+    // Celebration screen → finish module and go to next module (or course hub).
+    if (leaving?.type === "complete") {
+      clearModuleFlowIndex(flow.moduleId);
+      onCompleteModule();
+      return;
+    }
+
     const leavingReport = leaving?.type === "module_assessment_report";
     if (currentIndex >= total - 1) {
       if (leavingReport) setModuleAssessmentSessionId(null);
@@ -205,32 +272,32 @@ export function ScreenFlowRenderer({
     if (leavingReport) setModuleAssessmentSessionId(null);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
-  }, [currentIndex, total, onCompleteModule, onBlockComplete, screens, flow.moduleId]);
-
-  // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
-  // When stepComplete is true, keep green footer until the user clicks Continue.
-  useEffect(() => {
-    if (!successFlash) return;
-    if (stepComplete) return;
-    const t = setTimeout(() => setSuccessFlash(false), 2500);
-    return () => clearTimeout(t);
-  }, [successFlash, stepComplete]);
-
-  useEffect(() => {
-    if (!failFlash) return;
-    if (stepComplete) return;
-    const t = setTimeout(() => setFailFlash(false), 2500);
-    return () => clearTimeout(t);
-  }, [failFlash, stepComplete]);
+  }, [
+    currentIndex,
+    total,
+    onCompleteModule,
+    onBlockComplete,
+    screens,
+    flow.moduleId,
+    uiTestMode,
+    assessmentUiPhase,
+    completedSet,
+  ]);
 
   const handleStepBack = useCallback(() => {
-    if (currentIndex <= 0) return;
-    if (screens[currentIndex]?.type === "module_assessment_report") {
-      setModuleAssessmentSessionId(null);
+    // Live assessment: hang up + return to briefing — do not change flow index
+    // (that unmounts the voice surface with disconnect-only and orphans the session).
+    if (
+      screens[currentIndex]?.type === "module_assessment" &&
+      (assessmentUiPhase === "mic" || assessmentUiPhase === "session")
+    ) {
+      assessmentAbortRef.current?.();
+      return;
     }
+    if (currentIndex <= 0) return;
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex, screens]);
+  }, [currentIndex, screens, assessmentUiPhase]);
 
   const screenTitle = getScreenTitle(screen);
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
@@ -268,57 +335,6 @@ export function ScreenFlowRenderer({
     );
   }
 
-  // Module voice assessment: full-screen immersive briefing + call launch (no lesson chrome)
-  if (isModuleAssessmentScreen && screen && screen.type === "module_assessment") {
-    return (
-      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
-        <button
-          type="button"
-          onClick={onBack}
-          className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
-          aria-label="Back"
-        >
-          <ChevronLeft className="h-5 w-5" />
-          Back
-        </button>
-        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
-        <div className="flex min-h-0 flex-1 flex-col pt-12">
-          <ModuleAssessment
-            screen={screen}
-            onComplete={handleContinue}
-            moduleId={flow.moduleId}
-            onAssessmentCallFinished={handleAssessmentCallFinished}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (isModuleAssessmentReportScreen && screen && screen.type === "module_assessment_report") {
-    return (
-      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
-        <button
-          type="button"
-          onClick={onBack}
-          className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
-          aria-label="Back"
-        >
-          <ChevronLeft className="h-5 w-5" />
-          Back
-        </button>
-        {uiTestMode ? <UiTestSkipButton onClick={handleContinue} /> : null}
-        <div className="flex min-h-0 flex-1 flex-col pt-12">
-          <ModuleAssessmentReport
-            screen={screen as ModuleAssessmentReportScreen}
-            moduleId={flow.moduleId}
-            onComplete={handleContinue}
-            sessionIdFromFlow={moduleAssessmentSessionId}
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <LessonShell
       currentIndex={currentIndex}
@@ -326,13 +342,15 @@ export function ScreenFlowRenderer({
       screenTitle={screenTitle}
       onBack={onBack}
       onContinue={handleContinue}
-      onStepBack={currentIndex > 0 ? handleStepBack : undefined}
+      onStepBack={
+        assessmentLive || currentIndex > 0 ? handleStepBack : undefined
+      }
       continueDisabled={!canContinue}
       continueLabel={continueLabel}
-      showBackButton={currentIndex > 0}
+      showBackButton={assessmentLive || currentIndex > 0}
       hideFooter={hideFooter}
-      successFlash={uiTestMode ? false : successFlash}
-      failFlash={uiTestMode ? false : failFlash}
+      flushMainPad={flushMainPad}
+      showContinue={showContinue}
       minimalHeader={minimalHeader}
       backLabel={backLabel}
     >
@@ -348,7 +366,9 @@ export function ScreenFlowRenderer({
               ? "w-full flex flex-col"
               : isIntroScreen
                 ? "w-full min-h-0 flex flex-col flex-1"
-                : screen?.type === "arena_mentor"
+                : screen?.type === "arena_mentor" ||
+                    isModuleAssessmentScreen ||
+                    isModuleAssessmentReportScreen
                   ? "w-full min-h-0 flex flex-col flex-1"
                   : "w-full min-h-0 flex flex-col flex-1"
           }
@@ -357,7 +377,9 @@ export function ScreenFlowRenderer({
             className={
               isReadScreen
                 ? "w-full flex flex-col min-w-0"
-                : screen?.type === "arena_mentor"
+                : screen?.type === "arena_mentor" ||
+                    isModuleAssessmentScreen ||
+                    isModuleAssessmentReportScreen
                   ? "w-full flex-1 flex flex-col min-h-0"
                   : isIntroScreen
                     ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
@@ -375,12 +397,19 @@ export function ScreenFlowRenderer({
                 onEnterBuilding={isIntroScreen ? handleContinue : undefined}
                 onContinue={
                   isCompleteScreen ||
+                  isModuleAssessmentScreen ||
+                  isModuleAssessmentReportScreen ||
                   screen?.type === "situation_brief" ||
                   screen?.type === "situation_brief_2"
                     ? handleContinue
                     : undefined
                 }
                 moduleId={flow.moduleId}
+                moduleAssessmentSessionId={moduleAssessmentSessionId}
+                onModuleAssessmentCallFinished={handleAssessmentCallFinished}
+                onRegisterAssessmentStartCall={registerAssessmentStartCall}
+                onRegisterAssessmentAbort={registerAssessmentAbort}
+                onAssessmentUiPhaseChange={setAssessmentUiPhase}
               />
             )}
           </div>

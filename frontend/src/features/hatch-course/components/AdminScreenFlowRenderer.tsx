@@ -39,8 +39,6 @@ export function AdminScreenFlowRenderer({
 }: AdminScreenFlowRendererProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [stepComplete, setStepComplete] = useState(false);
-  const [successFlash, setSuccessFlash] = useState(false);
-  const [failFlash, setFailFlash] = useState(false);
   const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
 
   const screens = flow.screens;
@@ -67,48 +65,21 @@ export function AdminScreenFlowRenderer({
     canContinueWithoutStep ||
     (isReadScreen && currentIndex > 0);
 
-  const handleStepComplete = useCallback((passed?: boolean) => {
+  const handleStepComplete = useCallback((_passed?: boolean) => {
     setStepComplete(true);
-    if (passed === false) {
-      setFailFlash(true);
-      setSuccessFlash(false);
-      return;
-    }
-    if (
-      screen?.type !== "read" &&
-      screen?.type !== "read_personality_types" &&
-      screen?.type !== "note_icp_verify" &&
-      screen?.type !== "note_personality_adapt" &&
-      screen?.type !== "intro" &&
-      screen?.type !== "arena_intro" &&
-      screen?.type !== "situation_brief" &&
-      screen?.type !== "situation_brief_2" &&
-      screen?.type !== "arena_call" &&
-      screen?.type !== "arena_mentor" &&
-      screen?.type !== "module_assessment" &&
-      screen?.type !== "module_assessment_report"
-    ) {
-      setSuccessFlash(true);
-      setFailFlash(false);
-    }
-  }, [screen?.type]);
+  }, []);
 
   const handleWrong = useCallback(() => {
-    setFailFlash(true);
-    setSuccessFlash(false);
+    // Answer feedback stays in-screen; footer stays normal.
   }, []);
 
   const handleAssessmentCallFinished = useCallback((sessionId: string) => {
     setModuleAssessmentSessionId(sessionId.trim());
-    setSuccessFlash(false);
-    setFailFlash(false);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
   }, []);
 
   const handleContinue = useCallback(() => {
-    setSuccessFlash(false);
-    setFailFlash(false);
     const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
     if (currentIndex >= total - 1) {
       if (leavingReport) setModuleAssessmentSessionId(null);
@@ -119,19 +90,6 @@ export function AdminScreenFlowRenderer({
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
   }, [currentIndex, total, onCompleteModule, screens]);
-
-  // Clear flashes after a short delay
-  useEffect(() => {
-    if (!successFlash) return;
-    const t = setTimeout(() => setSuccessFlash(false), 2500);
-    return () => clearTimeout(t);
-  }, [successFlash]);
-
-  useEffect(() => {
-    if (!failFlash) return;
-    const t = setTimeout(() => setFailFlash(false), 2500);
-    return () => clearTimeout(t);
-  }, [failFlash]);
 
   const handleStepBack = useCallback(() => {
     if (currentIndex <= 0) return;
@@ -190,8 +148,6 @@ export function AdminScreenFlowRenderer({
         screen?.type === "module_assessment" ||
         screen?.type === "module_assessment_report"
       }
-      successFlash={successFlash}
-      failFlash={failFlash}
       minimalHeader={minimalHeader}
       topBarRightAction={topBarRightCluster ?? undefined}
       embedded={embedded}

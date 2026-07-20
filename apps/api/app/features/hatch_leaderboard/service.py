@@ -14,6 +14,7 @@ from app.config import settings
 from app.database import get_db_session
 from app.features.hatch_learning.data import HatchLearningData
 from app.features.team.org_rep_roster import list_invited_accepted_rep_ids
+from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_progress import HatchModuleProgress

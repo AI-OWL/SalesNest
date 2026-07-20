@@ -8,11 +8,13 @@ import { Button } from "@/components/ui/button";
 import { authFetch } from "@/lib/api/authFetch";
 import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
-import { useVoiceSessionStore } from "@/store/voiceSessionStore";
 import type { ModuleAssessmentScreen } from "../screenFlowTypes";
 import { ModuleAssessmentVoiceSession } from "./ModuleAssessmentVoiceSession";
 
 const fontApp = "var(--font-app)";
+
+/** Shell chrome phases for footer Continue / mic gate. */
+export type ModuleAssessmentUiPhase = "brief" | "mic" | "session" | "complete";
 
 function AmbientBg() {
   return (
@@ -55,6 +57,15 @@ export interface ModuleAssessmentProps {
   onAssessmentCallFinished?: (sessionId: string) => void;
   /** Admin editor: show brief UI without starting a voice session. */
   preview?: boolean;
+  /** Register start-call so footer Continue matches the in-screen Start assessment button. */
+  onRegisterStartCall?: (start: (() => void) | null) => void;
+  /**
+   * Register leave/abort while mic gate or live call is up so footer Back
+   * can hangUp + return to briefing instead of only changing the flow index.
+   */
+  onRegisterAbort?: (abort: (() => void) | null) => void;
+  /** Brief / mic / live / done — parent hides Continue during mic allow. */
+  onUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
 }
 
 function ModuleAssessmentInner({
@@ -63,6 +74,9 @@ function ModuleAssessmentInner({
   moduleId: moduleIdProp,
   onAssessmentCallFinished,
   preview = false,
+  onRegisterStartCall,
+  onRegisterAbort,
+  onUiPhaseChange,
 }: ModuleAssessmentProps) {
   const router = useRouter();
   const pathname = usePathname() || "";
@@ -105,13 +119,19 @@ function ModuleAssessmentInner({
   const [voicePhase, setVoicePhase] = useState<"brief" | "voice">("brief");
   const [voiceSessionId, setVoiceSessionId] = useState<string | null>(null);
   const voiceSessionIdRef = useRef<string | null>(null);
+  const [micPermission, setMicPermission] = useState<"pending" | "denied" | "granted">("pending");
+  const postingRef = useRef(false);
+  const voicePhaseRef = useRef<"brief" | "voice">("brief");
+  voicePhaseRef.current = voicePhase;
 
-  const startCall = async () => {
+  const startCall = useCallback(async () => {
     if (preview) return;
     if (!moduleId) {
       setError("Could not resolve module from the URL.");
       return;
     }
+    if (postingRef.current || voicePhaseRef.current === "voice") return;
+    postingRef.current = true;
     setError(null);
     setPosting(true);
     try {
@@ -124,13 +144,49 @@ function ModuleAssessmentInner({
       }
       voiceSessionIdRef.current = r.data.session_id;
       setVoiceSessionId(r.data.session_id);
+      setMicPermission("pending");
       setVoicePhase("voice");
     } catch (e) {
       setError((e as Error).message || "Something went wrong");
     } finally {
+      postingRef.current = false;
       setPosting(false);
     }
-  };
+  }, [preview, moduleId]);
+
+  const startCallRef = useRef(startCall);
+  startCallRef.current = startCall;
+
+  useEffect(() => {
+    if (!onRegisterStartCall) return;
+    const start = () => {
+      void startCallRef.current();
+    };
+    onRegisterStartCall(start);
+    return () => onRegisterStartCall(null);
+  }, [onRegisterStartCall]);
+
+  const handleVoiceAbort = useCallback(() => {
+    // Hang-up is owned by ModuleAssessmentVoiceSession.handleExit (registered abort).
+    // This only restores the briefing UI after a clean leave.
+    voiceSessionIdRef.current = null;
+    setVoiceSessionId(null);
+    setMicPermission("pending");
+    setVoicePhase("brief");
+  }, []);
+
+  useEffect(() => {
+    if (!onUiPhaseChange) return;
+    if (assessmentDone) {
+      onUiPhaseChange("complete");
+      return;
+    }
+    if (voicePhase === "voice") {
+      onUiPhaseChange(micPermission === "granted" ? "session" : "mic");
+      return;
+    }
+    onUiPhaseChange("brief");
+  }, [onUiPhaseChange, assessmentDone, voicePhase, micPermission]);
 
   const handleVoiceSessionFinished = useCallback(() => {
     const sid = (voiceSessionIdRef.current ?? voiceSessionId ?? "").trim();
@@ -150,12 +206,12 @@ function ModuleAssessmentInner({
     }
   }, [pathname, router, onComplete, onAssessmentCallFinished, voiceSessionId]);
 
-  const handleVoiceAbort = useCallback(() => {
-    useVoiceSessionStore.getState().reset();
-    voiceSessionIdRef.current = null;
-    setVoiceSessionId(null);
-    setVoicePhase("brief");
-  }, []);
+  const handleMicPermissionChange = useCallback(
+    (state: "pending" | "denied" | "granted") => {
+      setMicPermission(state);
+    },
+    [],
+  );
 
   if (assessmentDone && sessionIdFromUrl) {
     return (
@@ -174,11 +230,13 @@ function ModuleAssessmentInner({
 
   if (voicePhase === "voice" && voiceSessionId && !assessmentDone) {
     return (
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background" style={{ fontFamily: fontApp }}>
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden" style={{ fontFamily: fontApp }}>
         <ModuleAssessmentVoiceSession
           sessionId={voiceSessionId}
           onSessionFinished={handleVoiceSessionFinished}
           onAbort={handleVoiceAbort}
+          onMicPermissionChange={handleMicPermissionChange}
+          onRegisterAbort={onRegisterAbort}
         />
       </div>
     );
@@ -201,13 +259,6 @@ function ModuleAssessmentInner({
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
             Your scored report will appear in History like other training calls.
           </p>
-          <Button
-            size="lg"
-            className="mt-10 rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(45,212,191,0.55)] hover:bg-[var(--sn-red-hover)]"
-            onClick={() => onComplete()}
-          >
-            Continue →
-          </Button>
         </div>
       </motion.div>
     );

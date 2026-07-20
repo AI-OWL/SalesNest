@@ -92,10 +92,37 @@
     padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
+
+  /**
+   * Call / mic surfaces dock controls just above the fixed ActionBar.
+   * Only enough clearance for the footer — no large empty scroll pad.
+   */
+  .hatch-lesson-main-flush {
+    padding-top: 0;
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /** Mentor debrief: composer is fixed above ActionBar — no shell bottom pad. */
+  .hatch-lesson-main-flush-none {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  /* Cal.com demo embed: always dark, independent of page theme */
+  .demo-cal-embed cal-inline,
+  .demo-cal-embed iframe.cal-embed {
+    background: transparent !important;
+    color-scheme: dark;
+  }
 }
 
+/* Follow site theme (next-themes `.dark`), not only OS — keeps embeds like Cal.com
+   from painting an opaque black/white iframe canvas when schemes mismatch. */
 html {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -1,105 +1,57 @@
 /**
- * Calendar booking for marketing "Book a demo".
- * Set `NEXT_PUBLIC_DEMO_BOOKING_URL` — e.g. `https://cal.com/your-team/30min`
+ * Cal.com booking config for marketing "Book a demo".
+ * Prefer NEXT_PUBLIC_CAL_LINK (path-style), e.g. "info-salesnest/demo".
+ * Falls back to NEXT_PUBLIC_DEMO_BOOKING_URL (full URL or path) for existing deployments.
  */
 
-export type DemoBookingProvider = 'calcom' | 'calendly' | 'unknown'
+export const CAL_NAMESPACE = 'demo' as const
 
-export type ParsedDemoBooking = {
-  provider: DemoBookingProvider
-  /** Cal.com path after hostname, e.g. `team/30min` */
-  calLink?: string
-  calOrigin?: string
-  /** Full iframe URL for Calendly or generic embeds */
-  iframeUrl?: string
+export const CAL_CONFIG = {
+  layout: 'month_view' as const,
+  hideEventTypeDetails: false,
 }
 
-export type DemoBookingEmbedConfig = {
-  theme: 'dark' | 'light'
-  layout: 'month_view' | 'week_view' | 'column_view'
-  brandColor: string
-}
+/** Normalize a full Cal.com URL or raw path into the embed `calLink` form. */
+export function normalizeCalLink(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
 
-export const DEMO_BOOKING_EMBED_CONFIG: DemoBookingEmbedConfig = {
-  theme: 'dark',
-  layout: 'month_view',
-  brandColor: '#4f8ef7',
-}
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return trimmed.replace(/^\/+/, '') || null
+  }
 
-export function getDemoBookingUrl(): string | null {
-  const raw = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL?.trim()
-  if (!raw) return null
   try {
-    return new URL(raw).toString()
+    const url = new URL(trimmed)
+    const host = url.hostname.replace(/^www\./i, '').toLowerCase()
+    const path = url.pathname.replace(/^\/+|\/+$/g, '')
+
+    if (host === 'cal.com' || host === 'app.cal.com') {
+      return path || null
+    }
+
+    if (host.endsWith('.cal.com')) {
+      const subdomain = host.slice(0, -'.cal.com'.length)
+      if (subdomain && subdomain !== 'app' && subdomain !== 'www') {
+        return path ? `${subdomain}/${path}` : subdomain
+      }
+    }
+
+    return path || null
   } catch {
-    return null
+    return trimmed.replace(/^\/+/, '') || null
   }
 }
 
-export function parseDemoBooking(): ParsedDemoBooking | null {
-  const raw = getDemoBookingUrl()
-  if (!raw) return null
+export function getCalLink(): string | null {
+  const primary = process.env.NEXT_PUBLIC_CAL_LINK?.trim()
+  if (primary) return normalizeCalLink(primary)
 
-  try {
-    const url = new URL(raw)
-    const host = url.hostname.toLowerCase()
+  const legacy = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL?.trim()
+  if (legacy) return normalizeCalLink(legacy)
 
-    if (host === 'cal.com' || host.endsWith('.cal.com')) {
-      const calLink = url.pathname.replace(/^\/+|\/+$/g, '')
-      if (!calLink) return null
-      return {
-        provider: 'calcom',
-        calLink,
-        calOrigin: url.origin,
-      }
-    }
-
-    if (host.includes('calendly.com')) {
-      if (!url.searchParams.has('embed')) url.searchParams.set('embed', 'true')
-      if (!url.searchParams.has('hide_gdpr_banner')) {
-        url.searchParams.set('hide_gdpr_banner', '1')
-      }
-      if (!url.searchParams.has('background_color')) {
-        url.searchParams.set('background_color', '0a0a0a')
-      }
-      if (!url.searchParams.has('text_color')) {
-        url.searchParams.set('text_color', 'ffffff')
-      }
-      if (!url.searchParams.has('primary_color')) {
-        url.searchParams.set('primary_color', '4f8ef7')
-      }
-      return {
-        provider: 'calendly',
-        iframeUrl: url.toString(),
-      }
-    }
-
-    if (!url.searchParams.has('embed')) url.searchParams.set('embed', 'true')
-    return {
-      provider: 'unknown',
-      iframeUrl: url.toString(),
-    }
-  } catch {
-    return null
-  }
+  return null
 }
 
 export function isDemoBookingConfigured(): boolean {
-  return Boolean(parseDemoBooking())
-}
-
-/** @deprecated Use parseDemoBooking() */
-export function getDemoBookingEmbedUrl(): string | null {
-  const parsed = parseDemoBooking()
-  if (!parsed) return null
-  if (parsed.iframeUrl) return parsed.iframeUrl
-  if (parsed.provider === 'calcom' && parsed.calLink) {
-    const origin = parsed.calOrigin ?? 'https://cal.com'
-    const url = new URL(`${origin}/${parsed.calLink}`)
-    url.searchParams.set('embed', 'true')
-    url.searchParams.set('theme', DEMO_BOOKING_EMBED_CONFIG.theme)
-    url.searchParams.set('layout', DEMO_BOOKING_EMBED_CONFIG.layout)
-    return url.toString()
-  }
-  return null
+  return Boolean(getCalLink())
 }

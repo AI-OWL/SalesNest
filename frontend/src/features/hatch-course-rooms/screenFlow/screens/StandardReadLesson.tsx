@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { StandardReadMoment, StandardReadPayload } from "../standardReadTypes";
+import { renderInlineMarkup, renderStyledBlock } from "../renderInlineMarkup";
 
 const fontApp = "var(--font-app)";
 
@@ -92,7 +93,7 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
         )}
         style={{ fontFamily: fontApp }}
       >
-        {title}
+        {renderInlineMarkup(title.replace(/^#{1,2}\s+/, ''))}
       </h1>
 
       <motion.div
@@ -109,7 +110,6 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
 
 function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
   const label = moment.label?.trim();
-  const paragraphs = moment.text.split(/\n\n+/).filter(Boolean);
 
   return (
     <div className="space-y-2">
@@ -118,26 +118,16 @@ function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
           className="text-sm font-semibold text-[color:var(--blue)]"
           style={{ fontFamily: fontApp }}
         >
-          {label}
+          {renderInlineMarkup(label)}
         </p>
       ) : null}
-      <div className="space-y-3">
-        {paragraphs.map((para) => (
-          <p
-            key={para.slice(0, 48)}
-            className="text-[15px] leading-[1.75] text-[color:var(--t1)]"
-            style={{ fontFamily: fontApp }}
-          >
-            {para}
-          </p>
-        ))}
-      </div>
+      {renderStyledBlock(moment.text, { style: { fontFamily: fontApp } })}
       {moment.caption ? (
         <p
           className="text-[13px] leading-relaxed text-[color:var(--t2)]"
           style={{ fontFamily: fontApp }}
         >
-          {moment.caption}
+          {renderInlineMarkup(moment.caption)}
         </p>
       ) : null}
     </div>
@@ -186,18 +176,16 @@ function HighlightMomentCard({
       >
         {heading}
       </h3>
-      <p
-        className="text-[15px] leading-[1.65] text-[color:var(--t1)] sm:text-base"
-        style={{ fontFamily: fontApp }}
-      >
-        {moment.text}
-      </p>
+      {renderStyledBlock(moment.text, {
+        className: 'text-[15px] leading-[1.65] sm:text-base',
+        style: { fontFamily: fontApp },
+      })}
       {moment.caption ? (
         <p
           className="mt-3 text-[13px] leading-relaxed text-[color:var(--muted-foreground)]"
           style={{ fontFamily: fontApp }}
         >
-          {moment.caption}
+          {renderInlineMarkup(moment.caption)}
         </p>
       ) : null}
     </article>

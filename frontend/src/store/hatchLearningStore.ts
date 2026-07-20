@@ -30,6 +30,7 @@ import {
   getProgress,
   graduate as graduateApi,
 } from '@/features/hatch-learning/api';
+import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollmentInvalidation';
 
 interface HatchLearningState {
   // Data
@@ -335,6 +336,7 @@ export const useHatchLearningStore = create<HatchLearningState>((set, get) => ({
         return null;
       }
       set({ submitting: false });
+      dispatchHatchEnrollmentsChanged();
       return result.data;
     } catch {
       set({ error: 'Failed to complete module', submitting: false });

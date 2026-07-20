@@ -1124,6 +1124,7 @@ async def hatch_module_assessment_status(
             db.query(TrainingSession)
             .options(joinedload(TrainingSession.scores))
             .filter(TrainingSession.user_id == user_uuid)
+            .filter(TrainingSession.status == "completed")
             .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
             .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
             .order_by(TrainingSession.started_at.desc())

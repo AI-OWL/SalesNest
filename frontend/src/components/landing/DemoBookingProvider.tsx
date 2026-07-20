@@ -9,7 +9,6 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { DemoBookingModal } from '@/components/landing/DemoBookingModal'
 import { isDemoBookingConfigured } from '@/config/demo-booking'
 
 type DemoBookingContextValue = {
@@ -68,7 +67,6 @@ export function DemoBookingProvider({ children }: { children: ReactNode }) {
   return (
     <DemoBookingContext.Provider value={value}>
       {children}
-      <DemoBookingModal open={open} onClose={closeDemoBooking} />
     </DemoBookingContext.Provider>
   )
 }

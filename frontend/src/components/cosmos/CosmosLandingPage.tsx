@@ -38,7 +38,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
       <div className="cosmos-viewport-scroller">
         <main className="cosmos-main">
-          {/* ── SECTION 1: Hero + onboarding preview ── */}
+          {/* ── SECTION 1: Hero + product preview ── */}
           {/* No CosmosFlowBoundary here — hero owns its full viewport */}
           <HeroSection3D subtitle={heroSubtitle} />
 
@@ -66,7 +66,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Ship" chromeWeight="full" snap={false}>
+          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Ship" gridAccent chromeWeight="full" snap={false}>
             <CtaBlock />
           </CosmosFlowBoundary>
         </main>

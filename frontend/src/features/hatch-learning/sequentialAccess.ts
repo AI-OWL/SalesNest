@@ -85,10 +85,12 @@ export function getLearnerOutlineLessonAccess(opts: {
     })
   }
 
+  // Explicit completion wins so reps can reopen finished lessons after flow index resets.
+  if (opts.completedBlockIds.has(opts.lessonId)) return 'completed'
+
   // Flow index mirrors workspace "N / total": prior screens are done, this one is current.
   if (opts.lessonIndex < flowIdx) return 'completed'
   if (opts.lessonIndex === flowIdx) return 'current'
-  if (opts.completedBlockIds.has(opts.lessonId)) return 'completed'
   return 'locked'
 }
 

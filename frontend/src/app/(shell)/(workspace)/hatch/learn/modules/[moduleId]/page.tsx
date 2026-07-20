@@ -14,6 +14,13 @@ import {
   libraryLearnerPreviewBackHref,
   parseLibraryLearnerPreviewSearchParams,
 } from '@/lib/hatch/libraryLearnerPreview';
+import { getEnrollment } from '@/features/hatch-learning/api';
+
+const MODULE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isLearnerModuleId(id: string | null | undefined): id is string {
+  return Boolean(id && MODULE_ID_RE.test(id.trim()));
+}
 
 function ModuleLearningInner() {
   const params = useParams();
@@ -46,6 +53,7 @@ function ModuleLearningInner() {
   const [previewModule, setPreviewModule] = useState<Module | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   const courseHubHref =
     role === 'salesrep' ? '/home#rep-course-map' : '/hatch/learn/training';
@@ -120,24 +128,54 @@ function ModuleLearningInner() {
       return;
     }
 
-    const out = await completeModule(moduleId);
-    if (!out.ok) return;
-    setJustCompletedModuleId(moduleId);
+    setCompleteError(null);
+
     const scopedCourseId =
       searchParams.get('course_id') || enrollmentCourse?.id || preview.courseId || '';
     const courseQ = scopedCourseId
       ? `?course_id=${encodeURIComponent(scopedCourseId)}`
       : '';
-    const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
-    if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
+
+    const out = await completeModule(moduleId);
+    if (!out.ok) {
+      setCompleteError(out.error);
+      return;
+    }
+
+    setJustCompletedModuleId(moduleId);
+
+    // Course finished — celebrate / graduate; do not invent a next module from stale lists.
+    if (out.courseCompleted) {
+      router.push(`/hatch/learn/complete${courseQ}`);
+      return;
+    }
+
+    let resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
+
+    // Course list in the store can be incomplete — resolve next from enrollment.
+    if (!resolvedNextModuleId) {
+      const enr = await getEnrollment({
+        courseId: scopedCourseId || undefined,
+        enrollmentId: searchParams.get('enrollment_id'),
+      });
+      const mods = [...(enr.data?.modules ?? [])].sort(
+        (a, b) => a.order_index - b.order_index,
+      );
+      const i = mods.findIndex((m) => m.id === moduleId);
+      resolvedNextModuleId = i >= 0 ? (mods[i + 1]?.id ?? null) : null;
+    }
+
+    if (
+      isLearnerModuleId(resolvedNextModuleId) &&
+      resolvedNextModuleId !== moduleId
+    ) {
       router.push(
         `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
       );
-    } else if (out.courseCompleted) {
-      router.push(`/hatch/learn/complete${courseQ}`);
-    } else {
-      router.push(courseHubHref);
+      return;
     }
+
+    router.push(courseHubHref);
   }, [
     preview.isLibraryPreview,
     previewBackHref,
@@ -218,6 +256,20 @@ function ModuleLearningInner() {
           </div>
         </div>
       ) : null}
+      {completeError ? (
+        <div className="mx-auto w-full max-w-2xl px-4 pt-3">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-center text-sm text-foreground">
+            {completeError}{' '}
+            <button
+              type="button"
+              className="font-medium text-primary underline"
+              onClick={() => setCompleteError(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
       <ModuleRoom
         courseId={course.id}
         module={currentModule}
@@ -228,6 +280,7 @@ function ModuleLearningInner() {
         }
         initialBlockId={initialBlockId}
         backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
+        hasNextModule={Boolean(nextModuleId)}
       />
     </div>
   );

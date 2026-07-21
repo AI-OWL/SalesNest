@@ -910,6 +910,27 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       ? moduleTitle || scenarioTitle || 'Module assessment'
       : lead?.company_name || 'Company';
 
+  /** Send reps back to Training Hub (and the same scenario when we have an id). */
+  const practiceAgainHref = useMemo(() => {
+    const scenarioId =
+      typeof sessionMeta?.scenario_id === 'string' ? sessionMeta.scenario_id.trim() : '';
+    const params = new URLSearchParams();
+    if (scenarioId) params.set('scenario', scenarioId);
+    const dir = typeof sessionMeta?.call_direction === 'string' ? sessionMeta.call_direction.trim() : '';
+    if (dir === 'inbound' || dir === 'outbound') params.set('call_direction', dir);
+    const trainingCase =
+      typeof sessionMeta?.training_case === 'string' ? sessionMeta.training_case.trim() : '';
+    if (
+      trainingCase === 'typical' ||
+      trainingCase === 'worst_case' ||
+      trainingCase === 'best_case'
+    ) {
+      params.set('training_case', trainingCase);
+    }
+    const q = params.toString();
+    return `/training${q ? `?${q}` : ''}#training-hub-practice`;
+  }, [sessionMeta]);
+
   const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
     const raw = scoreData?.metrics?.user_turn_coaching;
     if (!Array.isArray(raw)) return [];
@@ -1116,11 +1137,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             userTurns={userTurns}
             aiTurns={aiTurns}
             onPracticeWithBot={() => {
-              if (isScenarioPractice) {
-                router.push('/training#training-hub-practice');
-              } else {
-                router.push('/training/preparation?mode=ai-practice');
-              }
+              router.push(practiceAgainHref);
             }}
           />
         )}
@@ -1175,13 +1192,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               )}
               <Button
                 type="button"
-                onClick={() => {
-                  if (isScenarioPractice) {
-                    router.push('/training#training-hub-practice');
-                  } else {
-                    router.push('/training/preparation?mode=ai-practice');
-                  }
-                }}
+                onClick={() => router.push(practiceAgainHref)}
                 className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
                 {PRACTICE_AGAIN_WITH_HATCH}

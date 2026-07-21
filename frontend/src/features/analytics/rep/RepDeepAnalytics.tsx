@@ -303,8 +303,8 @@ export function ConsistencyHeatmapCard({
         title="Rep streak map"
         subtitle={
           rangeLabel
-            ? `Practice days in ${rangeLabel.toLowerCase()}. Darker blue means more sessions.`
-            : 'Practice days in your selected range. Darker blue means more sessions.'
+            ? `Days you practiced in ${rangeLabel.toLowerCase()}. Darker blue means a busier day.`
+            : 'Days you practiced in your selected range. Darker blue means a busier day.'
         }
         iconClass="bg-emerald-500/12 text-emerald-400"
       />
@@ -323,7 +323,7 @@ export function ConsistencyHeatmapCard({
               </span>
               {' · '}
               {hovered.count === 0
-                ? 'No reps (rest day?)'
+                ? 'No sessions'
                 : `${hovered.count} session${hovered.count === 1 ? '' : 's'}`}
             </p>
           ) : (

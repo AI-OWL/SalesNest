@@ -1215,7 +1215,9 @@ async def analytics_consistency_heatmap(
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
     uid = str(current_user.id)
-    cache_key = f"consistency-heatmap:v2:{uid}:{_range_cache_suffix(window)}"
+    # v3: also count completed sessions that never got completed_at stamped
+    # (fall back to started_at / created_at) so hatch completions show up.
+    cache_key = f"consistency-heatmap:v3:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:
         return cached
@@ -1223,21 +1225,27 @@ async def analytics_consistency_heatmap(
     until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
-            db.query(TrainingSession.completed_at)
+            db.query(
+                TrainingSession.completed_at,
+                TrainingSession.started_at,
+                TrainingSession.created_at,
+                TrainingSession.status,
+            )
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                TrainingSession.status.in_(("completed", "abandoned")),
             )
             .all()
         )
 
     counts_map: Dict[str, int] = defaultdict(int)
-    for (completed_at,) in rows:
-        if completed_at is None:
+    for completed_at, started_at, created_at, _status in rows:
+        event_at = completed_at or started_at or created_at
+        if event_at is None:
             continue
-        counts_map[completed_at.date().isoformat()] += 1
+        if event_at < window.start_dt or event_at >= until:
+            continue
+        counts_map[event_at.date().isoformat()] += 1
 
     cells: List[int] = []
     dates: List[str] = []

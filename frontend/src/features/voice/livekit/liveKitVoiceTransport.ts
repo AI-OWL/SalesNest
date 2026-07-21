@@ -96,8 +96,6 @@ export async function connectLiveKitVoice(
       const el = track.attach();
       el.id = `livekit-agent-audio-${participant.identity}`;
       document.body.appendChild(el);
-      callbacks.onAgentSpeaking?.(true);
-      track.on('ended', () => callbacks.onAgentSpeaking?.(false));
     }
   });
 
@@ -108,9 +106,14 @@ export async function connectLiveKitVoice(
     }
   });
 
+  // Meet-style active speaker: highlight whoever is actually talking.
+  // Do not treat remote TrackSubscribed as "agent speaking" — the agent
+  // keeps an audio track published for the whole call.
   room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
     const localSpeaking = speakers.some((s) => s.isLocal);
+    const agentSpeaking = speakers.some((s) => !s.isLocal);
     callbacks.onUserSpeaking?.(localSpeaking);
+    callbacks.onAgentSpeaking?.(agentSpeaking);
   });
 
   room.on(RoomEvent.DataReceived, (data) => {

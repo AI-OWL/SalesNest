@@ -27,6 +27,7 @@ import {
   TRAINING_FOCUS_PILL_IDLE,
 } from '@/features/training/trainingHubUi';
 import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import {
   TRAINING_HUB_CATEGORIES,
@@ -91,7 +92,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [focusId, setFocusId] = useState<string>('');
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
-  const [showGeneratingScenariosBanner, setShowGeneratingScenariosBanner] = useState(false);
   const [showRegeneratingBanner, setShowRegeneratingBanner] = useState(false);
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
@@ -114,12 +114,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     retry: 1,
     refetchOnWindowFocus: false,
   });
-
-  useEffect(() => {
-    if (!isPending) { setShowGeneratingScenariosBanner(false); return; }
-    const t = window.setTimeout(() => setShowGeneratingScenariosBanner(true), SLOW_SCENARIO_FETCH_MS);
-    return () => window.clearTimeout(t);
-  }, [isPending]);
 
   const scenarios = useMemo(() => data?.scenarios ?? [], [data?.scenarios]);
   const hasCompanyDna = data?.has_company_dna ?? false;
@@ -275,13 +269,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     }
   }, [getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
-  const showSlowScenarioBanner =
-    (showGeneratingScenariosBanner && isPending) ||
-    (showRegeneratingBanner && regenerate.isPending);
-  const slowScenarioBannerText =
-    regenerate.isPending && showRegeneratingBanner
-      ? 'Regenerating your Hatch scenario set…'
-      : 'Loading scenarios…';
+  const showRegeneratingNotice = showRegeneratingBanner && regenerate.isPending;
 
   const focusPills = useMemo(
     () => [{ id: '', label: 'All topics' }, ...category.subcategories.map((s) => ({ id: s.id, label: s.label }))],
@@ -371,41 +359,36 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           ) : null}
         </div>
 
+        {isPending ? (
+          <RouteMorphLoading label="Loading scenarios" variant="embedded" />
+        ) : (
+          <>
         <div>
           <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
             Focus area
           </p>
-          {isPending ? (
-            <div className="flex flex-wrap gap-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-9 w-28 animate-pulse rounded-full bg-[color:var(--s3)]/70" />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {focusPills.map((pill) => {
-                const isActive = (pill.id || '') === effectiveFocusId;
-                return (
-                  <button
-                    key={pill.id || 'all'}
-                    type="button"
-                    onClick={() => setFocusId(pill.id)}
-                    aria-pressed={isActive}
-                    className={cn(
-                      'rounded-full px-4 py-2 text-[12px] font-medium transition-colors',
-                      isActive ? TRAINING_FOCUS_PILL_ACTIVE : TRAINING_FOCUS_PILL_IDLE,
-                    )}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {focusPills.map((pill) => {
+              const isActive = (pill.id || '') === effectiveFocusId;
+              return (
+                <button
+                  key={pill.id || 'all'}
+                  type="button"
+                  onClick={() => setFocusId(pill.id)}
+                  aria-pressed={isActive}
+                  className={cn(
+                    'rounded-full px-4 py-2 text-[12px] font-medium transition-colors',
+                    isActive ? TRAINING_FOCUS_PILL_ACTIVE : TRAINING_FOCUS_PILL_IDLE,
+                  )}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Slow-load notice */}
-        {showSlowScenarioBanner ? (
+        {showRegeneratingNotice ? (
           <div
             className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3"
             role="status"
@@ -413,11 +396,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           >
             <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
             <div>
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">{slowScenarioBannerText}</p>
+              <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                Regenerating your Hatch scenario set…
+              </p>
               <p className="text-[12px] text-[color:var(--t2)]">
-                {regenerate.isPending && showRegeneratingBanner
-                  ? 'Hang tight — the list will refresh when the new set is ready.'
-                  : 'Fetching your practice catalog. This should only take a moment.'}
+                Hang tight — the list will refresh when the new set is ready.
               </p>
             </div>
           </div>
@@ -439,9 +422,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         ) : null}
 
         <div>
-          {isPending ? (
-            <ScenarioGrid scenarios={[]} loading onSelect={openScenarioPreview} variant="soft" />
-          ) : filteredScenarios.length === 0 ? (
+          {filteredScenarios.length === 0 ? (
             <div className="py-14 text-center">
               <p className="text-[13px] font-medium text-[color:var(--t1)]">
                 {scenarios.length === 0 ? 'No scenarios in your workspace yet' : 'No scenarios for this focus yet'}
@@ -527,6 +508,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </>
           )}
         </div>
+          </>
+        )}
       </section>
 
       <section className={HUB_SECTION_CLASS}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { fetchHatchAdminProgress } from '@/features/hatch-admin/api';
 import { api } from '@/lib/api/authFetch';
 
@@ -63,13 +63,18 @@ export function useTeamRepMetrics(enabled: boolean) {
   const [metrics, setMetrics] = useState<Record<string, RepRowMetrics>>({});
   const [loading, setLoading] = useState(enabled);
   const [enrolledInHatch, setEnrolledInHatch] = useState(0);
+  const hasLoadedRef = useRef(false);
 
   const load = useCallback(async () => {
     if (!enabled) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    // Only show the full-page loading gate on the first fetch — refetches must not
+    // remount the roster (that caused the Team page to "tweak" / flicker).
+    if (!hasLoadedRef.current) {
+      setLoading(true);
+    }
     const [progressRes, lbRes] = await Promise.all([
       fetchHatchAdminProgress(),
       api.get<LeaderboardRow[]>('/api/gamification/leaderboard/team?range=month'),
@@ -78,6 +83,7 @@ export function useTeamRepMetrics(enabled: boolean) {
     setEnrolledInHatch(progressRes.data?.total_enrolled ?? progressRes.data?.reps?.length ?? 0);
     const lbRows = Array.isArray(lbRes.data) ? lbRes.data : [];
     setMetrics(buildMetricsMap(progressRes.data?.reps ?? [], lbRows));
+    hasLoadedRef.current = true;
     setLoading(false);
   }, [enabled]);
 

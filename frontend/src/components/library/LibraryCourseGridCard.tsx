@@ -383,7 +383,9 @@ export function LibraryCourseGridCard({
           <>
             {audLabel && !isNewHire ? <span className={pillClass}>{audLabel}</span> : null}
             <span className={status.className}>{status.label}</span>
-            {c.status === 'published' ? <span className={pillClass}>Assignable</span> : null}
+            {c.status === 'published' || c.status === 'draft' ? (
+              <span className={pillClass}>{c.status === 'draft' ? 'Draft · assignable' : 'Assignable'}</span>
+            ) : null}
           </>
         )
       }
@@ -426,7 +428,7 @@ export function LibraryCourseGridCard({
             )}
             {restoring ? 'Restoring…' : 'Restore to draft'}
           </button>
-        ) : isRep || !onRequestAssign || c.status !== 'published' ? undefined : (
+        ) : isRep || !onRequestAssign || c.status === 'archived' ? undefined : (
         <button
           type="button"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] hover:underline"

@@ -86,6 +86,15 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     [router, isAdmin],
   );
 
+  const tabParam = searchParams.get('tab');
+  const repParam = searchParams.get('rep');
+
+  useEffect(() => {
+    const fromUrl = parseTeamManagerTab(tabParam);
+    setManagerTab((prev) => (prev === fromUrl ? prev : fromUrl));
+    setRankingsFocusUserId((prev) => (prev === repParam ? prev : repParam));
+  }, [tabParam, repParam]);
+
   useEffect(() => {
     if (managerTab === 'connections' && !isAdmin) {
       switchManagerTab('team');

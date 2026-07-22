@@ -213,6 +213,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   const [members, setMembers]         = useState<TeamMember[]>([])
   const [loading, setLoading]         = useState(true)
+  const [rosterReady, setRosterReady] = useState(false)
   const [profileRep, setProfileRep]   = useState<SkillRadarRepSeries | null>(null)
   const [assignTarget, setAssignTarget] = useState<{ rep: SkillRadarRepSeries; initialCourseId?: string } | null>(null)
   const [libraryCourseOptions, setLibraryCourseOptions] = useState<{ id: string; title: string }[]>([])
@@ -222,30 +223,38 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   const [saving, setSaving] = useState(false)
   const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null)
 
-  const { invitations, loading: invitesLoading, fetchInvitations, revokeInvitation } = useInvitationsStore()
+  const { invitations, fetchInvitations, revokeInvitation } = useInvitationsStore()
 
   const metricsEnabled = !USE_MOCK_TEAM_TAB
-  const { metrics: repMetrics, loading: metricsLoading, enrolledInHatch, refetch: refetchRepMetrics } =
+  const { metrics: repMetrics, enrolledInHatch, refetch: refetchRepMetrics } =
     useTeamRepMetrics(metricsEnabled)
 
   const loadMembers = useCallback(async () => {
     if (USE_MOCK_TEAM_TAB) {
       setLoading(false)
+      setRosterReady(true)
       return
     }
-    setLoading(true)
+    // Soft refresh when roster is already painted — avoid skeleton flash.
+    if (!rosterReady) {
+      setLoading(true)
+    }
     const { data, error } = await getTeamMembers()
     if (error) showToast(error, 'error')
     setMembers(data?.members ?? [])
+    setRosterReady(true)
     setLoading(false)
-  }, [showToast])
+  }, [showToast, rosterReady])
 
-  const pageLoading = USE_MOCK_TEAM_TAB ? loading : loading || invitesLoading || metricsLoading
+  // Members roster only — metrics/invites refresh in the background without remounting.
+  const pageLoading = !rosterReady && loading
 
   useEffect(() => {
     void loadMembers()
-    if (!USE_MOCK_TEAM_TAB) void fetchInvitations(true)
-  }, [loadMembers, fetchInvitations])
+    if (!USE_MOCK_TEAM_TAB) void fetchInvitations(false)
+    // Mount-only: do not re-run when loadMembers identity changes after rosterReady flips.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount bootstrap
+  }, [fetchInvitations])
 
   const pendingInvites = useMemo(
     () => invitations.filter((i) => i.status === 'pending'),
@@ -267,7 +276,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   const openAssignForMember = useCallback((member: TeamMember, initialCourseId?: string) => {
     if (libraryCourseOptions.length === 0) {
-      showToast('Publish a Hatch course in the Library before assigning.', 'error')
+      showToast('Create a Hatch course in the Library before assigning.', 'error')
       return
     }
     setAssignTarget({ rep: memberToSkillRep(member), initialCourseId })
@@ -633,7 +642,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           const member = members.find((m) => m.id === rep.user_id)
           if (member) openAssignForMember(member, courseId)
           else if (libraryCourseOptions.length === 0) {
-            showToast('Publish a Hatch course in the Library before assigning.', 'error')
+            showToast('Create a Hatch course in the Library before assigning.', 'error')
           } else {
             setAssignTarget({ rep, initialCourseId: courseId })
           }

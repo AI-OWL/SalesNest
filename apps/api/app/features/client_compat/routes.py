@@ -1209,35 +1209,58 @@ async def analytics_total_training_time(
     return {"total_minutes": max(total_minutes, 0)}
 
 
+def _utc_calendar_date(value: datetime) -> date:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).date()
+
+
 @router.get("/analytics/consistency-heatmap")
 async def analytics_consistency_heatmap(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
+    """
+    Practice-day heatmap aligned with sidebar streak_current:
+    trained days = scored training XP days ∪ Hatch course progress days,
+    with session volume used for color intensity when available.
+    """
     uid = str(current_user.id)
-    cache_key = f"consistency-heatmap:v2:{uid}:{_range_cache_suffix(window)}"
+    # v4: same trained-day definition as gamification streak (not sessions-only).
+    cache_key = f"consistency-heatmap:v4:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:
         return cached
 
+    from app.features.gamification.engine import trained_dates_for_user
+
     until = _window_until_exclusive(window)
     with get_db_session() as db:
+        trained_dates = trained_dates_for_user(db, uid)
         rows = (
-            db.query(TrainingSession.completed_at)
+            db.query(
+                TrainingSession.completed_at,
+                TrainingSession.started_at,
+                TrainingSession.created_at,
+                TrainingSession.status,
+            )
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                TrainingSession.status.in_(("completed", "abandoned")),
             )
             .all()
         )
 
-    counts_map: Dict[str, int] = defaultdict(int)
-    for (completed_at,) in rows:
-        if completed_at is None:
+    session_counts: Dict[str, int] = defaultdict(int)
+    for completed_at, started_at, created_at, _status in rows:
+        event_at = completed_at or started_at or created_at
+        if event_at is None:
             continue
-        counts_map[completed_at.date().isoformat()] += 1
+        if event_at.tzinfo is None:
+            event_at = event_at.replace(tzinfo=timezone.utc)
+        if event_at < window.start_dt or event_at >= until:
+            continue
+        session_counts[_utc_calendar_date(event_at).isoformat()] += 1
 
     cells: List[int] = []
     dates: List[str] = []
@@ -1245,7 +1268,11 @@ async def analytics_consistency_heatmap(
     while cur <= window.end:
         day_key = cur.isoformat()
         dates.append(day_key)
-        cells.append(min(counts_map.get(day_key, 0), 4))
+        sessions = session_counts.get(day_key, 0)
+        # A trained day with no completed session still lights the map (course progress).
+        if sessions <= 0 and cur in trained_dates:
+            sessions = 1
+        cells.append(min(sessions, 4))
         cur += timedelta(days=1)
 
     return _analytics_cache_set(cache_key, {"dates": dates, "counts": cells})

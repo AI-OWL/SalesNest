@@ -7,6 +7,7 @@ with Company DNA data for realistic practice scenarios.
 
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
@@ -272,6 +273,8 @@ class HatchCallIntegration:
             session = db.query(TrainingSession).filter(TrainingSession.id == session_id).first()
             if session:
                 session.status = "completed"
+                if session.completed_at is None:
+                    session.completed_at = datetime.now(timezone.utc)
                 if duration_seconds:
                     session.duration_seconds = duration_seconds
                 db.flush()

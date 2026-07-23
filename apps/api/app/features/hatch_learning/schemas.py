@@ -431,3 +431,25 @@ class ModuleAssessmentStatusResponse(BaseModel):
     completed: bool
     best_score: Optional[int] = None
     session_id: Optional[str] = None
+
+
+class SoWhatGradeRequest(BaseModel):
+    """Feature check or ladder step — graded against Company DNA."""
+
+    feature: str = Field(..., min_length=2, max_length=400)
+    phase: str = Field(
+        "ladder",
+        description='"feature" validates the starting feature; "ladder" grades a so-what answer',
+    )
+    level: int = Field(0, ge=0, le=2, description="0=SURFACE, 1=DEEPER, 2=CORE (ladder only)")
+    prompt: str = Field("", max_length=500)
+    answer: str = Field("", max_length=1200)
+    previous_answers: list[str] = Field(default_factory=list)
+
+
+class SoWhatGradeResponse(BaseModel):
+    passed: bool
+    score: int
+    feedback: str
+    tip: str = ""
+    dna_alignment: str = ""

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { authFetch } from "@/lib/api/authFetch";
 import type { SoWhatScreen } from "../screenFlowTypes";
 
 const fontApp = "var(--font-app)";
@@ -40,19 +41,88 @@ const LADDER_LEVELS = [
   { id: "core", pill: "CORE", placeholder: "The ultimate reason they'd pay for this..." },
 ] as const;
 
-/** No AI scoring — only block obvious junk so learners type a real phrase. */
+type GradeResult = {
+  passed: boolean;
+  score: number;
+  feedback: string;
+  tip?: string;
+  dna_alignment?: string;
+};
+
+const FEATURE_COACH_HINT =
+  "Write a real product feature from your company, something buyers would recognize from how you sell.";
+const ANSWER_COACH_HINT =
+  "Write this in terms of your company: what your buyers gain, avoid, or pay for.";
+
+/** Map API/transport errors to coaching copy (never show raw “Not Found”). */
+function friendlyGradeError(raw: string | null | undefined, kind: "feature" | "ladder"): string {
+  const t = (raw || "").trim();
+  if (!t) return kind === "feature" ? FEATURE_COACH_HINT : ANSWER_COACH_HINT;
+  if (/not\s*found|status\s*404|failed with status|internal server|unauthorized|forbidden|network/i.test(t)) {
+    return kind === "feature" ? FEATURE_COACH_HINT : ANSWER_COACH_HINT;
+  }
+  return t;
+}
+
+function stripDashPunctuation(s: string): string {
+  return s
+    .replace(/\s*[—–]\s*/g, ". ")
+    .replace(/\s+-\s+/g, ". ")
+    .replace(/\.\s*\./g, ".")
+    .trim();
+}
+
+/** Format fail coaching without stiff “Tip:” essay tone. */
+function formatCoachHint(feedback: string, tip?: string, fallback?: string): string {
+  const fb = stripDashPunctuation((feedback || "").trim() || fallback || ANSWER_COACH_HINT);
+  const tp = stripDashPunctuation((tip || "").trim().replace(/^tip:\s*/i, ""));
+  if (!tp) return fb;
+  return `${fb}\n\nTry this: ${tp}`;
+}
+
+/** Catch keyboard mash / nonsense tokens before an API call. */
+function looksLikeGibberish(raw: string): boolean {
+  const t = raw.trim().toLowerCase();
+  if (!t) return true;
+  const words = t.match(/[a-z0-9']+/g) ?? [];
+  if (!words.length) return true;
+  const junk = new Set(["asdf", "qwerty", "test", "lol", "ok", "abc", "blah", "foo", "bar", "xxx", "zzz", "idk"]);
+  if (words.every((w) => junk.has(w) || w.length <= 2)) return true;
+
+  let suspicious = 0;
+  for (const w of words) {
+    if (w.length < 4) continue;
+    const vowels = (w.match(/[aeiou]/g) ?? []).length;
+    const vRatio = vowels / w.length;
+    if (vRatio < 0.22) suspicious += 1;
+    if (/[bcdfghjklmnpqrstvwxyz]{4,}/.test(w)) suspicious += 1;
+    if (/(.)\1{3,}/.test(w)) suspicious += 1;
+    if (/(xq|qx|zx|xz|qj|jq|vx|jx|kx|zq|wz|vb)/.test(w) && vRatio < 0.35) suspicious += 1;
+  }
+  const longWords = words.filter((w) => w.length >= 5);
+  if (longWords.length && suspicious >= Math.max(1, longWords.length)) return true;
+  if (longWords.length >= 2 && suspicious >= 2) return true;
+  return false;
+}
+
+/** Block obvious junk before we spend an LLM call. */
 function validateDrillAnswer(raw: string): string | null {
   const t = raw.trim();
-  if (t.length < 12) return "A bit more detail — aim for at least one full sentence.";
+  if (t.length < 12) return "A bit more detail. Aim for at least one full sentence.";
   const words = t.split(/\s+/).filter(Boolean);
   if (words.length < 3) return "Use at least three words so your answer is concrete.";
+  if (looksLikeGibberish(t)) {
+    return "That doesn’t look like a real answer. Try describing the buyer outcome.";
+  }
   const compact = t.replace(/\s/g, "");
-  if (compact.length >= 8 && /^(.)\1+$/.test(compact)) return "That doesn’t look like a real answer — try describing the buyer outcome.";
+  if (compact.length >= 8 && /^(.)\1+$/.test(compact)) {
+    return "That doesn’t look like a real answer. Try describing the buyer outcome.";
+  }
   const letters = (t.match(/[a-z]/gi) ?? []).length;
   if (letters / t.length < 0.45) return "Use mostly words (not symbols or numbers only).";
   const w0 = (words[0] ?? "").toLowerCase();
   if (words.length <= 3 && /^(asdf|qwerty|test|lol|ok|yes|no|idk|abc|blah)$/i.test(w0)) {
-    return "Share a serious answer in your own words — there’s no right or wrong grade.";
+    return "Share a serious answer tied to what your buyers care about.";
   }
   return null;
 }
@@ -64,8 +134,11 @@ function validateFeatureLine(raw: string): string | null {
   const words = t.split(/\s+/).filter(Boolean);
   if (words.length < 2) return "Use at least two words (e.g. “live call coaching”).";
   if (t.length < 8) return "Add a little more so it’s clearly a real feature.";
+  if (looksLikeGibberish(t)) {
+    return "That looks like random characters. Name a real product feature.";
+  }
   const letters = (t.match(/[a-z]/gi) ?? []).length;
-  if (letters / t.length < 0.5) return "Use letters — not just symbols or numbers.";
+  if (letters / t.length < 0.5) return "Use letters, not just symbols or numbers.";
   const w0 = words[0]!.toLowerCase();
   if (/^(asdf|qwerty|test|lol|ok|abc|blah|foo|bar)$/i.test(w0) && words.length < 3) {
     return "Name something you actually sell.";
@@ -74,6 +147,7 @@ function validateFeatureLine(raw: string): string | null {
 }
 
 export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: SoWhatMachineProps) {
+  void showActivityPill;
   const { featurePrompt, soWhatPrompts } = screen.payload;
   const prompts = (soWhatPrompts as [string, string, string]) ?? [
     "So what does that mean for the buyer?",
@@ -89,29 +163,60 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
   const [showTypingForStep, setShowTypingForStep] = useState<number | null>(null);
   const [featureHint, setFeatureHint] = useState<string | null>(null);
   const [replyHint, setReplyHint] = useState<string | null>(null);
+  const [grading, setGrading] = useState(false);
+  const [coachNotes, setCoachNotes] = useState<string[]>([]);
 
   const featureErr = feature.trim().length >= 2 ? validateFeatureLine(feature) : null;
-  const canStart = feature.trim().length >= 2 && !featureErr;
+  const canStart = feature.trim().length >= 2 && !featureErr && !grading;
   const replyErr = reply.trim().length >= 1 ? validateDrillAnswer(reply) : null;
-  const canReply = Boolean(reply.trim()) && !replyErr;
+  const canReply = Boolean(reply.trim()) && !replyErr && !grading;
   const submitted = phase === "so_what";
   const done = answers.length === 3;
 
-  function handleStart() {
+  async function handleStart() {
     const fe = validateFeatureLine(feature);
     if (fe) {
       setFeatureHint(fe);
       return;
     }
-    setFeatureHint(null);
     if (!canStart) return;
-    setPhase("so_what");
-    setStep(0);
-    setAnswers([]);
-    setReply("");
+    setFeatureHint(null);
+    setGrading(true);
+    try {
+      const res = await authFetch<GradeResult>("/api/hatch/learn/activities/so-what/grade", {
+        method: "POST",
+        body: JSON.stringify({
+          phase: "feature",
+          feature: feature.trim(),
+          level: 0,
+          prompt: "",
+          answer: "",
+          previous_answers: [],
+        }),
+      });
+
+      if (res.error || !res.data) {
+        setFeatureHint(friendlyGradeError(res.error, "feature"));
+        return;
+      }
+
+      const grade = res.data;
+      if (!grade.passed) {
+        setFeatureHint(formatCoachHint(grade.feedback, grade.tip, FEATURE_COACH_HINT));
+        return;
+      }
+
+      setPhase("so_what");
+      setStep(0);
+      setAnswers([]);
+      setCoachNotes([]);
+      setReply("");
+    } finally {
+      setGrading(false);
+    }
   }
 
-  function handleReply() {
+  async function handleReply() {
     const err = validateDrillAnswer(reply);
     if (err) {
       setReplyHint(err);
@@ -119,18 +224,54 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
     }
     setReplyHint(null);
     if (!canReply) return;
-    const next = [...answers, reply.trim()];
-    setAnswers(next);
-    setReply("");
-    if (next.length === 3) {
-      onComplete();
-    } else {
-      setStep((s) => s + 1);
+
+    const answerText = reply.trim();
+    setGrading(true);
+    try {
+      const res = await authFetch<GradeResult>("/api/hatch/learn/activities/so-what/grade", {
+        method: "POST",
+        body: JSON.stringify({
+          phase: "ladder",
+          feature: feature.trim(),
+          level: step,
+          prompt: prompts[step] ?? "",
+          answer: answerText,
+          previous_answers: answers,
+        }),
+      });
+
+      if (res.error || !res.data) {
+        setReplyHint(friendlyGradeError(res.error, "ladder"));
+        return;
+      }
+
+      const grade = res.data;
+
+      if (!grade.passed) {
+        setReplyHint(formatCoachHint(grade.feedback, grade.tip, ANSWER_COACH_HINT));
+        return;
+      }
+
+      const note = grade.feedback?.trim() || "Nice. That lands.";
+      const nextAnswers = [...answers, answerText];
+      const nextNotes = [...coachNotes, note];
+      setAnswers(nextAnswers);
+      setCoachNotes(nextNotes);
+      setReply("");
+      setReplyHint(null);
+
+      if (nextAnswers.length === 3) {
+        onComplete();
+      } else {
+        setStep((s) => s + 1);
+      }
+    } finally {
+      setGrading(false);
     }
   }
 
-  function onKey(e: React.KeyboardEvent, fn: () => void) {
-    if (e.key === "Enter") fn();
+  function onKey(e: React.KeyboardEvent, fn: () => void | Promise<void>) {
+    if (e.key === "Enter" && !grading) void fn();
   }
 
   // Brief "person is typing" animation when assistant is about to ask
@@ -158,7 +299,6 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
       }}
     >
       <div style={{ flex: 1, overflowY: "auto", padding: "24px 20px 100px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-        {/* Top: Activity card — title, description, progress bar (global ACTIVITY pill removed for cleaner UI) */}
         <div style={{
           width: "100%",
           maxWidth: 560,
@@ -175,10 +315,10 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
             </h2>
           </div>
           <p style={{ fontFamily: fontApp, fontSize: "0.9rem", color: "hsl(var(--muted-foreground))", lineHeight: 1.55, marginBottom: 16 }}>
-            {featurePrompt ?? "Type one feature of your product. Your coach will push you 3 levels deeper — by the end you'll have the real reason someone buys."}
+            {featurePrompt ?? "Type one feature of your product. Your coach will push you 3 levels deeper. By the end you'll have the real reason someone buys."}
           </p>
           <p style={{ fontFamily: fontApp, fontSize: "0.78rem", color: "hsl(var(--muted-foreground) / 0.9)", lineHeight: 1.5, marginTop: -8, marginBottom: 16 }}>
-            There’s no graded right answer — just real sentences so you actually think it through.
+            Your feature and each answer are checked against Company DNA: ICP, pains, and value props. Gibberish and generic talk won’t pass.
           </p>
           <div style={{
             height: 4,
@@ -200,7 +340,6 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
           </div>
         </div>
 
-        {/* Feature input or chat */}
         {!submitted && (
           <div style={{ width: "100%", maxWidth: 560 }}>
             <div style={{ display: "flex", gap: 10, alignItems: "stretch" }}>
@@ -227,7 +366,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                 }}
               />
               <motion.button
-                onClick={handleStart}
+                onClick={() => void handleStart()}
                 disabled={!canStart}
                 whileHover={canStart ? { scale: 1.02 } : {}}
                 whileTap={canStart ? { scale: 0.98 } : {}}
@@ -244,16 +383,32 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                   outline: "none",
                 }}
               >
-                →
+                {grading && !submitted ? "…" : "→"}
               </motion.button>
             </div>
             {featureHint && (
-              <p style={{ marginTop: 10, fontFamily: fontApp, fontSize: "0.8rem", color: "hsl(var(--warning))" }}>{featureHint}</p>
+              <div
+                style={{
+                  marginTop: 10,
+                  borderRadius: 10,
+                  border: "1px solid hsl(var(--warning) / 0.35)",
+                  background: "hsl(var(--warning) / 0.1)",
+                  padding: "10px 12px",
+                }}
+              >
+                <p style={{ margin: 0, fontFamily: fontApp, fontSize: "0.8rem", lineHeight: 1.5, color: "hsl(var(--foreground))", whiteSpace: "pre-wrap" }}>
+                  {featureHint}
+                </p>
+              </div>
             )}
+            {grading && !submitted ? (
+              <p style={{ marginTop: 10, fontFamily: fontApp, fontSize: "0.75rem", color: "hsl(var(--muted-foreground))" }}>
+                Checking against Company DNA…
+              </p>
+            ) : null}
           </div>
         )}
 
-        {/* Chat: coach bubbles + user bubbles */}
         <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", gap: 20, marginTop: 24 }}>
           <AnimatePresence>
             {phase === "so_what" && (
@@ -267,13 +422,18 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                   const show = i <= step || answers[i] != null;
                   const answered = answers[i] != null;
                   const isCurrent = i === step && !done;
-                  const isTyping = showTypingForStep === i;
+                  const isTyping = showTypingForStep === i || (isCurrent && grading);
                   if (!show) return null;
                   return (
                     <div key={i} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                       <ChatRow align="left" wide>
-                        {isTyping ? (
-                          <SoWhatCoachBubble level={i + 1} pill={LADDER_LEVELS[i].pill} typing />
+                        {isTyping && !answered ? (
+                          <SoWhatCoachBubble
+                            level={i + 1}
+                            pill={LADDER_LEVELS[i].pill}
+                            typing
+                            typingLabel={grading ? "Checking against Company DNA…" : undefined}
+                          />
                         ) : (
                           <div style={{ width: "100%" }}>
                             <SoWhatCoachBubble
@@ -296,11 +456,12 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                                       autoFocus
                                       type="text"
                                       value={reply}
+                                      disabled={grading}
                                       onChange={(e) => {
                                         setReply(e.target.value);
                                         setReplyHint(null);
                                       }}
-                                      onKeyDown={(e) => onKey(e, handleReply)}
+                                      onKeyDown={(e) => onKey(e, () => void handleReply())}
                                       placeholder={LADDER_LEVELS[i].placeholder}
                                       style={{
                                         flex: 1,
@@ -313,10 +474,11 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                                         fontSize: "0.88rem",
                                         outline: "none",
                                         color: "hsl(var(--foreground))",
+                                        opacity: grading ? 0.7 : 1,
                                       }}
                                     />
                                     <motion.button
-                                      onClick={handleReply}
+                                      onClick={() => void handleReply()}
                                       disabled={!canReply}
                                       whileHover={canReply ? { scale: 1.02 } : {}}
                                       whileTap={canReply ? { scale: 0.98 } : {}}
@@ -333,31 +495,54 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                                         outline: "none",
                                       }}
                                     >
-                                      →
+                                      {grading ? "…" : "→"}
                                     </motion.button>
                                   </div>
                                 ) : null
                               }
                             />
                             {isCurrent && !answered && replyHint && (
-                              <p
+                              <div
                                 style={{
-                                  marginTop: 8,
-                                  fontFamily: fontApp,
-                                  fontSize: "0.78rem",
-                                  color: "hsl(var(--warning))",
+                                  marginTop: 10,
+                                  borderRadius: 10,
+                                  border: "1px solid hsl(var(--warning) / 0.35)",
+                                  background: "hsl(var(--warning) / 0.1)",
+                                  padding: "10px 12px",
                                 }}
                               >
-                                {replyHint}
-                              </p>
+                                <p
+                                  style={{
+                                    margin: 0,
+                                    fontFamily: fontApp,
+                                    fontSize: "0.8rem",
+                                    lineHeight: 1.5,
+                                    color: "hsl(var(--foreground))",
+                                    whiteSpace: "pre-wrap",
+                                  }}
+                                >
+                                  {replyHint}
+                                </p>
+                              </div>
                             )}
                           </div>
                         )}
                       </ChatRow>
                       {answered && (
-                        <ChatRow align="right">
-                          <ChatBubble type="user" text={answers[i]} />
-                        </ChatRow>
+                        <>
+                          <ChatRow align="right">
+                            <ChatBubble type="user" text={answers[i]} />
+                          </ChatRow>
+                          {coachNotes[i] ? (
+                            <ChatRow align="left" wide>
+                              <SoWhatCoachBubble
+                                level={i + 1}
+                                pill="DNA CHECK"
+                                text={coachNotes[i]}
+                              />
+                            </ChatRow>
+                          ) : null}
+                        </>
                       )}
                     </div>
                   );
@@ -381,7 +566,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                       >
                         <span style={{ fontSize: "1.2rem", color: "hsl(var(--success))" }}>✓</span>
                         <span style={{ fontFamily: fontApp, fontWeight: 700, fontSize: "0.95rem", color: "hsl(var(--success))" }}>
-                          Value prop found — complete!
+                          Value prop found. DNA aligned!
                         </span>
                       </motion.div>
                     </ChatRow>
@@ -389,7 +574,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                       <SoWhatCoachBubble
                         level={3}
                         pill="CORE"
-                        text="That's it. This is what your buyer actually cares about. Lead with this on every call."
+                        text="That's it. This is what your buyer actually cares about, grounded in your company DNA. Lead with this on every call."
                         final
                       />
                     </ChatRow>
@@ -434,6 +619,7 @@ function SoWhatCoachBubble({
   text = "",
   replySlot,
   typing = false,
+  typingLabel,
   final = false,
 }: {
   level: number;
@@ -441,6 +627,7 @@ function SoWhatCoachBubble({
   text?: string;
   replySlot?: React.ReactNode;
   typing?: boolean;
+  typingLabel?: string;
   final?: boolean;
 }) {
   const accentColor = final ? "hsl(var(--success))" : "var(--blue)";
@@ -543,7 +730,21 @@ function SoWhatCoachBubble({
       </div>
 
       {typing ? (
-        <TypingDots />
+        <div>
+          <TypingDots />
+          {typingLabel ? (
+            <p
+              style={{
+                margin: "4px 0 0",
+                fontFamily: fontApp,
+                fontSize: "0.75rem",
+                color: "hsl(var(--muted-foreground))",
+              }}
+            >
+              {typingLabel}
+            </p>
+          ) : null}
+        </div>
       ) : (
         <p
           style={{
@@ -567,6 +768,7 @@ function SoWhatCoachBubble({
 
 /** Learner reply bubble. */
 function ChatBubble({ type, text = "" }: { type: "user"; text?: string }) {
+  void type;
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}

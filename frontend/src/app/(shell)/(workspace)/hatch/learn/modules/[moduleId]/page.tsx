@@ -15,6 +15,8 @@ import {
   parseLibraryLearnerPreviewSearchParams,
 } from '@/lib/hatch/libraryLearnerPreview';
 import { getEnrollment } from '@/features/hatch-learning/api';
+import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref';
+import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 
 const MODULE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -59,6 +61,18 @@ function ModuleLearningInner() {
 
   const courseHubHref =
     role === 'salesrep' ? '/home#rep-course-map' : '/hatch/learn/training';
+
+  const scopedCourseId =
+    searchParams.get('course_id')?.trim() ||
+    enrollmentCourse?.id?.trim() ||
+    preview.courseId?.trim() ||
+    '';
+
+  /** Prefer view-course detail over the generic hatch learn hub. */
+  const viewCourseHref = useMemo(() => {
+    if (scopedCourseId) return libraryCourseDetailHref(scopedCourseId);
+    return role === 'salesrep' ? REP_HOME_PROGRAMS_PATH : '/hatch/learn';
+  }, [scopedCourseId, role]);
 
   const previewBackHref = useMemo(() => {
     if (!preview.isLibraryPreview || !preview.courseId) return null;
@@ -142,8 +156,6 @@ function ModuleLearningInner() {
 
     setCompleteError(null);
 
-    const scopedCourseId =
-      searchParams.get('course_id') || enrollmentCourse?.id || preview.courseId || '';
     const courseQ = scopedCourseId
       ? `?course_id=${encodeURIComponent(scopedCourseId)}`
       : '';
@@ -191,7 +203,7 @@ function ModuleLearningInner() {
   }, [
     preview.isLibraryPreview,
     previewBackHref,
-    preview.courseId,
+    scopedCourseId,
     moduleId,
     nextModuleId,
     completeModule,
@@ -199,7 +211,6 @@ function ModuleLearningInner() {
     router,
     courseHubHref,
     searchParams,
-    enrollmentCourse?.id,
   ]);
 
   const loading = preview.isLibraryPreview
@@ -215,6 +226,12 @@ function ModuleLearningInner() {
 
   if (error) {
     const locked = !preview.isLibraryPreview && error.toLowerCase().includes('previous section');
+    const errorRecoveryHref =
+      preview.isLibraryPreview && previewBackHref
+        ? previewBackHref
+        : preview.isLibraryPreview
+          ? '/library?tab=courses'
+          : viewCourseHref;
     return (
       <div className="mx-auto max-w-lg space-y-4 rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center">
         <p className="text-destructive">{error}</p>
@@ -229,7 +246,7 @@ function ModuleLearningInner() {
           <button
             type="button"
             className="text-sm font-medium text-primary underline"
-            onClick={() => router.push(preview.isLibraryPreview ? '/library?tab=courses' : '/hatch/learn')}
+            onClick={() => router.push(errorRecoveryHref)}
           >
             {locked ? 'Back to course overview' : 'Try again'}
           </button>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -177,14 +177,26 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
     [progressModules],
   )
   const startModule = useMemo(() => pickRepStartModule(progressModules), [progressModules])
+  /** Required when the learner has multiple active enrollments. */
+  const learnScopeQuery = useMemo(() => {
+    const params = new URLSearchParams()
+    if (courseId) params.set('course_id', courseId)
+    const enrollmentId = progress?.enrollment_id?.trim()
+    if (enrollmentId) params.set('enrollment_id', enrollmentId)
+    const q = params.toString()
+    return q ? `?${q}` : ''
+  }, [courseId, progress?.enrollment_id])
+  const moduleLearnHref = useCallback(
+    (moduleId: string) =>
+      `/hatch/learn/modules/${encodeURIComponent(moduleId)}${learnScopeQuery}`,
+    [learnScopeQuery],
+  )
   const startHref = useMemo(() => {
     if (sortedMods.length === 0) return null
-    if (startModule) {
-      return `/hatch/learn/modules/${encodeURIComponent(startModule.id)}`
-    }
+    if (startModule) return moduleLearnHref(startModule.id)
     const first = sortedMods[0]
-    return first ? `/hatch/learn/modules/${encodeURIComponent(first.id)}` : null
-  }, [sortedMods, startModule])
+    return first ? moduleLearnHref(first.id) : null
+  }, [sortedMods, startModule, moduleLearnHref])
   const startLabel = repStartButtonLabel(progress, startModule)
 
   const totalLessons = useMemo(() => countLessons(sortedMods), [sortedMods])
@@ -196,7 +208,7 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
   const openLearnModule = (moduleId: string) => {
     const prog = progressInOrder.find((m) => m.id === moduleId)
     if (prog && !isModuleUnlocked(prog, progressInOrder)) return
-    router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}`)
+    router.push(moduleLearnHref(moduleId))
   }
 
   if (loading) {
@@ -312,7 +324,7 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
             progressModules={progressModules}
             onChanged={() => undefined}
             onOpenModule={openLearnModule}
-            lessonHref={(moduleId) => `/hatch/learn/modules/${encodeURIComponent(moduleId)}`}
+            lessonHref={moduleLearnHref}
           />
         </div>
       </div>

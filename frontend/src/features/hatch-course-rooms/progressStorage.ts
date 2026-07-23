@@ -183,6 +183,8 @@ export function clearCourseProgress(courseId: string, moduleIds: string[]): void
       localStorage.removeItem(storageKey(courseId, moduleId));
       localStorage.removeItem(callStatusKey(courseId, moduleId));
       localStorage.removeItem(flowIndexKey(moduleId));
+      localStorage.removeItem(flowTotalKey(moduleId));
+      localStorage.removeItem(assessmentSessionKey(moduleId));
     });
   } catch {
     // ignore
@@ -247,6 +249,47 @@ export function clearModuleFlowIndex(moduleId: string): void {
   try {
     localStorage.removeItem(flowIndexKey(moduleId));
     localStorage.removeItem(flowTotalKey(moduleId));
+  } catch {
+    // ignore
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Module assessment voice session id (mentor debrief needs this after remount)
+// ---------------------------------------------------------------------------
+
+const ASSESSMENT_SESSION_KEY_PREFIX = 'hatch-module-assessment-session-';
+
+function assessmentSessionKey(moduleId: string): string {
+  return `${ASSESSMENT_SESSION_KEY_PREFIX}${moduleId}`;
+}
+
+/** Last in-module assessment training session id for mentor debrief. */
+export function getModuleAssessmentSessionId(moduleId: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(assessmentSessionKey(moduleId))?.trim() || '';
+    return raw || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setModuleAssessmentSessionId(moduleId: string, sessionId: string): void {
+  if (typeof window === 'undefined') return;
+  const sid = sessionId.trim();
+  if (!sid) return;
+  try {
+    localStorage.setItem(assessmentSessionKey(moduleId), sid);
+  } catch {
+    // ignore
+  }
+}
+
+export function clearModuleAssessmentSessionId(moduleId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(assessmentSessionKey(moduleId));
   } catch {
     // ignore
   }

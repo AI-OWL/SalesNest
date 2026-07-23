@@ -10,6 +10,7 @@ import { moduleAssessmentMentorChat } from "@/features/hatch-learning/api";
 import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getModuleAssessmentSessionId } from "../../progressStorage";
 import type { ModuleAssessmentReportScreen } from "../screenFlowTypes";
 import { hrefWithoutAssessmentQuery } from "../clearAssessmentQueryParams";
 
@@ -330,18 +331,6 @@ function ModuleAssessmentReportInner({
   const router = useRouter();
   const pathname = usePathname() || "";
   const searchParams = useSearchParams();
-  const fromFlow =
-    typeof sessionIdFromFlow === "string" && sessionIdFromFlow.trim().length > 0
-      ? sessionIdFromFlow.trim()
-      : "";
-  const sessionId = fromFlow || searchParams.get("session_id")?.trim() || "";
-
-  const moduleTitle = screen.payload.moduleTitle?.trim() || "Module";
-  const passingScore =
-    typeof screen.payload.passingScore === "number" && !Number.isNaN(screen.payload.passingScore)
-      ? screen.payload.passingScore
-      : undefined;
-
   const moduleId = useMemo(
     () =>
       resolveHatchModuleId({
@@ -351,6 +340,30 @@ function ModuleAssessmentReportInner({
       }),
     [moduleIdProp, pathname, searchParams],
   );
+
+  const fromFlow =
+    typeof sessionIdFromFlow === "string" && sessionIdFromFlow.trim().length > 0
+      ? sessionIdFromFlow.trim()
+      : "";
+  const fromUrl = searchParams.get("session_id")?.trim() || "";
+  const [fromStorage, setFromStorage] = useState("");
+  const [storageChecked, setStorageChecked] = useState(false);
+  useEffect(() => {
+    if (!moduleId) {
+      setFromStorage("");
+      setStorageChecked(true);
+      return;
+    }
+    setFromStorage(getModuleAssessmentSessionId(moduleId)?.trim() || "");
+    setStorageChecked(true);
+  }, [moduleId, sessionIdFromFlow]);
+  const sessionId = fromFlow || fromUrl || fromStorage;
+
+  const moduleTitle = screen.payload.moduleTitle?.trim() || "Module";
+  const passingScore =
+    typeof screen.payload.passingScore === "number" && !Number.isNaN(screen.payload.passingScore)
+      ? screen.payload.passingScore
+      : undefined;
 
   const [phase, setPhase] = useState<"loading_open" | "ready" | "error">("loading_open");
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
@@ -459,6 +472,18 @@ function ModuleAssessmentReportInner({
         readOnly
         chatError={null}
       />
+    );
+  }
+
+  if (!sessionId && !storageChecked) {
+    return (
+      <div
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[color:var(--bg)]"
+        style={{ fontFamily: fontApp }}
+      >
+        <Loader2 className="size-7 animate-spin text-[color:var(--blue)]" />
+        <p className="text-sm text-[color:var(--t2)]">Preparing your debrief…</p>
+      </div>
     );
   }
 

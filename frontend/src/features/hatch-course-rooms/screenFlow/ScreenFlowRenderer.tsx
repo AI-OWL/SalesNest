@@ -12,8 +12,11 @@ import type { ModuleAssessmentUiPhase } from "./screens/ModuleAssessment";
 import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
 import {
+  clearModuleAssessmentSessionId,
   clearModuleFlowIndex,
+  getModuleAssessmentSessionId,
   getModuleFlowIndex,
+  setModuleAssessmentSessionId as persistModuleAssessmentSessionId,
   setModuleFlowIndex,
 } from "../progressStorage";
 
@@ -84,11 +87,18 @@ export function ScreenFlowRenderer({
   );
   const [stepComplete, setStepComplete] = useState(false);
   /** Passed to module_assessment_report when call ends in-module (no URL query). */
-  const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
+  const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(() =>
+    getModuleAssessmentSessionId(flow.moduleId),
+  );
   const [assessmentUiPhase, setAssessmentUiPhase] =
     useState<ModuleAssessmentUiPhase>("brief");
   const assessmentStartCallRef = useRef<(() => void) | null>(null);
   const assessmentAbortRef = useRef<(() => void) | null>(null);
+
+  // Remount / module switch: restore session id so mentor debrief is not empty.
+  useEffect(() => {
+    setModuleAssessmentSessionId(getModuleAssessmentSessionId(flow.moduleId));
+  }, [flow.moduleId]);
 
   const registerAssessmentStartCall = useCallback((start: (() => void) | null) => {
     assessmentStartCallRef.current = start;
@@ -225,13 +235,17 @@ export function ScreenFlowRenderer({
 
   const handleAssessmentCallFinished = useCallback(
     (sessionId: string) => {
-      setModuleAssessmentSessionId(sessionId.trim());
+      const sid = sessionId.trim();
+      if (sid) {
+        persistModuleAssessmentSessionId(flow.moduleId, sid);
+        setModuleAssessmentSessionId(sid);
+      }
       const leavingId = screens[currentIndex]?.id?.trim();
       if (leavingId && onBlockComplete) onBlockComplete(leavingId);
       setCurrentIndex((i) => i + 1);
       setStepComplete(false);
     },
-    [screens, currentIndex, onBlockComplete],
+    [screens, currentIndex, onBlockComplete, flow.moduleId],
   );
 
   const handleContinue = useCallback(() => {
@@ -252,6 +266,18 @@ export function ScreenFlowRenderer({
         assessmentStartCallRef.current?.();
         return;
       }
+      // Revisit / complete without in-memory id: hydrate from localStorage before report.
+      const liveSid = moduleAssessmentSessionId?.trim() || "";
+      const persistedSid = getModuleAssessmentSessionId(flow.moduleId)?.trim() || "";
+      const sid = liveSid || persistedSid;
+      if (sid) {
+        if (!liveSid) setModuleAssessmentSessionId(sid);
+      } else {
+        // No session to debrief — start (or re-start) the assessment call instead of
+        // advancing into an empty "No assessment session found" report.
+        assessmentStartCallRef.current?.();
+        return;
+      }
       // "complete", already done, or unknown → advance to report / next screen below
     }
 
@@ -264,6 +290,7 @@ export function ScreenFlowRenderer({
     // Celebration screen → finish module and go to next module (or course hub).
     if (leaving?.type === "complete") {
       clearModuleFlowIndex(flow.moduleId);
+      clearModuleAssessmentSessionId(flow.moduleId);
       onCompleteModule();
       return;
     }
@@ -271,6 +298,7 @@ export function ScreenFlowRenderer({
     const leavingReport = leaving?.type === "module_assessment_report";
     if (leavingReport) {
       setModuleAssessmentSessionId(null);
+      clearModuleAssessmentSessionId(flow.moduleId);
       clearAssessmentQueryParams(router);
     }
     if (currentIndex >= total - 1) {
@@ -290,6 +318,7 @@ export function ScreenFlowRenderer({
     uiTestMode,
     assessmentUiPhase,
     completedSet,
+    moduleAssessmentSessionId,
     router,
   ]);
 

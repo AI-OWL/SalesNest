@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { setModuleAssessmentSessionId as persistModuleAssessmentSessionId } from "@/features/hatch-course-rooms/progressStorage";
 import { LessonShell } from "@/features/hatch-course-rooms/screenFlow";
 import { ScreenContent } from "@/features/hatch-course-rooms/screenFlow/screens/ScreenContent";
 import type { ModuleFlowConfig, Screen } from "@/features/hatch-course-rooms/screenFlow/screenFlowTypes";
@@ -73,11 +74,18 @@ export function AdminScreenFlowRenderer({
     // Answer feedback stays in-screen; footer stays normal.
   }, []);
 
-  const handleAssessmentCallFinished = useCallback((sessionId: string) => {
-    setModuleAssessmentSessionId(sessionId.trim());
-    setCurrentIndex((i) => i + 1);
-    setStepComplete(false);
-  }, []);
+  const handleAssessmentCallFinished = useCallback(
+    (sessionId: string) => {
+      const sid = sessionId.trim();
+      if (sid && flow.moduleId) {
+        persistModuleAssessmentSessionId(flow.moduleId, sid);
+      }
+      setModuleAssessmentSessionId(sid || null);
+      setCurrentIndex((i) => i + 1);
+      setStepComplete(false);
+    },
+    [flow.moduleId],
+  );
 
   const handleContinue = useCallback(() => {
     const leavingReport = screens[currentIndex]?.type === "module_assessment_report";

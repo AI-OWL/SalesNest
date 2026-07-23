@@ -119,9 +119,10 @@ export function SalesNestInboxNotificationRow({
         className={cn(
           'group relative w-full cursor-pointer px-4 py-4 text-left outline-none transition-colors duration-200 sm:px-5 sm:py-4.5',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--blue)_42%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
+          // Gmail-style: unread = visible grey row + bold type; read = quieter
           isRead
-            ? 'bg-[color:var(--s3)] hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3)_90%)]'
-            : 'bg-[color:color-mix(in_oklab,var(--s2)_75%,var(--s3)_25%)] hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3)_86%)]',
+            ? 'bg-transparent hover:bg-[color:var(--s3)]/50'
+            : 'bg-[color:var(--s3)] hover:bg-[color:color-mix(in_oklab,var(--s3)_88%,var(--t3)_12%)]',
         )}
       >
         <div className="flex items-center gap-3.5">
@@ -129,11 +130,16 @@ export function SalesNestInboxNotificationRow({
             <AvatarFallback
               className={cn(
                 'rounded-[12px] ring-1 ring-[color:var(--line2)]',
-                isSecurity ? 'bg-[color:var(--rt)]/25 text-[color:var(--r)]' : 'bg-[color:var(--s2)] text-[color:var(--t2)]',
+                isSecurity
+                  ? 'bg-[color:var(--rt)]/25 text-[color:var(--r)]'
+                  : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
               )}
             >
               <Icon
-                className={cn('size-[1.125rem] sm:size-5', isSecurity ? 'text-[color:var(--r)]' : 'text-[color:var(--t2)]')}
+                className={cn(
+                  'size-[1.125rem] sm:size-5',
+                  isSecurity ? 'text-[color:var(--r)]' : 'text-[color:var(--t2)]',
+                )}
                 aria-hidden
               />
             </AvatarFallback>
@@ -143,31 +149,40 @@ export function SalesNestInboxNotificationRow({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                  <span
+                    className={cn(
+                      'text-[11px] uppercase tracking-[0.06em]',
+                      !isRead
+                        ? 'font-semibold text-[color:var(--t2)]'
+                        : 'font-medium text-[color:var(--t3)]',
+                    )}
+                  >
                     {formatTypeLabel(notification.type)}
                   </span>
-                  {!isRead ? (
-                    <span
-                      className="size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]/80"
-                      title="Unread"
-                      aria-label="Unread"
-                    />
-                  ) : null}
                 </div>
                 <p
                   className={cn(
-                    'mt-0.5 text-[17px] leading-snug tracking-[-0.02em] text-[color:var(--t1)]',
-                    !isRead ? 'font-semibold' : 'font-medium',
+                    'mt-0.5 text-[17px] leading-snug tracking-[-0.02em]',
+                    !isRead
+                      ? 'font-bold text-[color:var(--t1)]'
+                      : 'font-normal text-[color:var(--t2)]',
                   )}
                 >
                   {humanizeNotificationText(notification.title)}
                 </p>
               </div>
               <div className="hidden shrink-0 text-right md:block">
-                <p className="text-[13px] font-medium tabular-nums text-[color:color-mix(in_oklab,var(--t1)_88%,var(--t2)_12%)]">
+                <p
+                  className={cn(
+                    'text-[13px] tabular-nums',
+                    !isRead
+                      ? 'font-semibold text-[color:var(--blue)]'
+                      : 'font-normal text-[color:var(--t3)]',
+                  )}
+                >
                   {relativeTimeLabel}
                 </p>
-                <p className="mt-0.5 text-[12px] tabular-nums text-[color:color-mix(in_oklab,var(--t1)_70%,var(--t2)_30%)]">
+                <p className="mt-0.5 text-[12px] tabular-nums text-[color:var(--t3)]">
                   {absoluteTimeLabel}
                 </p>
               </div>
@@ -187,12 +202,24 @@ export function SalesNestInboxNotificationRow({
             </div>
 
             {notification.body ? (
-              <p className="line-clamp-2 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-sm">
+              <p
+                className={cn(
+                  'line-clamp-2 text-[13px] leading-relaxed sm:text-sm',
+                  !isRead
+                    ? 'font-medium text-[color:var(--t1)]'
+                    : 'font-normal text-[color:var(--t3)]',
+                )}
+              >
                 {humanizeNotificationText(notification.body)}
               </p>
             ) : null}
 
-            <div className="flex items-center gap-1.5 text-[12px] tabular-nums text-[color:color-mix(in_oklab,var(--t1)_78%,var(--t2)_22%)] md:hidden">
+            <div
+              className={cn(
+                'flex items-center gap-1.5 text-[12px] tabular-nums md:hidden',
+                !isRead ? 'font-semibold text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
+              )}
+            >
               <span>{absoluteTimeLabel}</span>
               <span className="text-[color:var(--line2)]" aria-hidden>
                 ·

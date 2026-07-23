@@ -184,7 +184,9 @@ def _heuristic_grade(
     elif dna_snippet.strip():
         reasons.append("Tie it to your company's real ICP, pains, or value props.")
 
-    if level >= 2 and not any(x in text for x in ("without", "if they", "can't", "cannot", "able to", "now they")):
+    if level >= 2 and not any(
+        x in text for x in ("without", "if they", "can't", "cannot", "able to", "now they")
+    ):
         score -= 5
         reasons.append("Go deeper. What becomes possible (or painful) without it?")
 
@@ -195,7 +197,15 @@ def _heuristic_grade(
         if passed
         else (reasons[0] if reasons else _FRIENDLY_FAIL_BY_LEVEL[max(0, min(2, level))])
     )
-    tip = "" if passed else (reasons[1] if len(reasons) > 1 else "Rewrite with a specific buyer win from your company.")
+    tip = (
+        ""
+        if passed
+        else (
+            reasons[1]
+            if len(reasons) > 1
+            else "Rewrite with a specific buyer win from your company."
+        )
+    )
     return {
         "passed": passed,
         "score": score,
@@ -229,7 +239,11 @@ def _soften_coach_copy(
         tp = "Say what they gain, avoid, or can do because of this."
     elif len(tp) > 110:
         cut = tp[:107].rsplit(" ", 1)[0].rstrip(",;:")
-        tp = (cut + "…") if len(cut) >= 24 else "Say what they gain, avoid, or can do because of this."
+        tp = (
+            (cut + "…")
+            if len(cut) >= 24
+            else "Say what they gain, avoid, or can do because of this."
+        )
     return fb, tp
 
 
@@ -257,6 +271,7 @@ def _normalize_result(
         level=level,
         default_fail_feedback=default_fail_feedback,
     )
+
     # No dashes used as punctuation in learner-facing copy.
     def _no_dash_punct(s: str) -> str:
         s = s.replace(" — ", ". ").replace(" – ", ". ").replace(" - ", ". ")
@@ -387,7 +402,9 @@ async def grade_so_what_answer(
         try:
             dna_context = build_company_context(organization_id)[:6000]
         except Exception:
-            logger.exception("so_what_grade: failed to build company context org=%s", organization_id)
+            logger.exception(
+                "so_what_grade: failed to build company context org=%s", organization_id
+            )
 
     if looks_like_gibberish(answer):
         return {

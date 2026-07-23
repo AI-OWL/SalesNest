@@ -447,7 +447,11 @@ def _heatmap_30_days(db, user_id: str, now: datetime) -> List[dict]:
         cell["sessions"] += 1
         cell["minutes"] += max(0, int(round((r.duration_seconds or 0) / 60)))
     heatmap: List[dict] = []
-    today = now.astimezone(timezone.utc).date() if now.tzinfo else now.replace(tzinfo=timezone.utc).date()
+    today = (
+        now.astimezone(timezone.utc).date()
+        if now.tzinfo
+        else now.replace(tzinfo=timezone.utc).date()
+    )
     for i in range(29, -1, -1):
         d = today - timedelta(days=i)
         ds = d.isoformat()

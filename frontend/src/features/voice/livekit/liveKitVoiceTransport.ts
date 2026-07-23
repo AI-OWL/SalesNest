@@ -70,8 +70,11 @@ export async function connectLiveKitVoice(
     agentJoinTimer = setTimeout(() => {
       if (!agentJoined) {
         log.error('livekit_agent_join_timeout', { room: payload.room_name });
+        // Tear down immediately so the error UI cannot sit on top of a live
+        // room where the agent joins late and keeps talking.
+        void disconnectLiveKitVoice();
         callbacks.onError?.(
-          'Voice agent did not join the call. Restart apps/voice-agent (make dev) and try again.',
+          'Voice agent did not join the call. Check that the voice worker is running and VOICE_AGENT_INTERNAL_SECRET matches on API + voice-agent.',
         );
       }
     }, AGENT_JOIN_TIMEOUT_MS);

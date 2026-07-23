@@ -41,7 +41,7 @@ export function useNotificationsUnreadCountQuery(enabled = true) {
   return query;
 }
 
-/** Numeric unread count (sidebar badges removed — kept for cache sync). */
+/** Numeric unread count for bell badges and inbox sync. */
 export function useUnreadNotificationCount(enabled = true) {
   const { data } = useNotificationsUnreadCountQuery(enabled);
   return data ?? 0;

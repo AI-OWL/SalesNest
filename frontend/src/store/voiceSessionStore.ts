@@ -147,7 +147,24 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
               userSpeechActive: false,
             });
           },
-          onError: (message) => set({ connectionError: message, isConnecting: false }),
+          onError: (message) =>
+            set({
+              connectionError: message,
+              isConnecting: false,
+              isConnected: false,
+              isRinging: false,
+              isWsReady: false,
+              isAISpeaking: false,
+              isAIThinking: false,
+              userSpeechActive: false,
+            }),
+          onAgentJoined: () =>
+            set({
+              connectionError: null,
+              isWsReady: true,
+              isConnecting: false,
+              isConnected: !get().isRinging,
+            }),
           onAgentSpeaking: (speaking) => set({ isAISpeaking: speaking, isAIThinking: false }),
           onUserSpeaking: (active) => set({ userSpeechActive: active }),
           onTranscript: (role, content) => {
@@ -161,9 +178,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         });
       } catch (err) {
         log.error('livekit_connect_failed', { ...withError(err), sessionId });
+        void disconnectLiveKitVoice();
         set({
           connectionError: err instanceof Error ? err.message : 'Failed to connect',
           isConnecting: false,
+          isConnected: false,
+          isWsReady: false,
         });
       }
     })();

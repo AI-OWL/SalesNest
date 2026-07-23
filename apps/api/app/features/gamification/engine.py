@@ -88,14 +88,18 @@ def _course_practice_dates_for_user(db, user_id: str) -> Set[date]:
     return out
 
 
-def _trained_dates_for_user(db, user_id: str) -> Set[date]:
+def trained_dates_for_user(db, user_id: str) -> Set[date]:
     """
     Union of voice/call training dates + course-learning touch dates.
-    This powers a single "trained day" streak across learning and sessions.
+    Single source of truth for "trained day" streaks (sidebar + analytics).
     """
     return _training_practice_dates_for_user(db, user_id) | _course_practice_dates_for_user(
         db, user_id
     )
+
+
+# Back-compat alias for internal callers.
+_trained_dates_for_user = trained_dates_for_user
 
 
 def xp_required_for_level(level: int) -> int:

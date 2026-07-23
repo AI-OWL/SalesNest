@@ -303,8 +303,8 @@ export function ConsistencyHeatmapCard({
         title="Rep streak map"
         subtitle={
           rangeLabel
-            ? `Practice days in ${rangeLabel.toLowerCase()}. Darker blue means more sessions.`
-            : 'Practice days in your selected range. Darker blue means more sessions.'
+            ? `Days you practiced in ${rangeLabel.toLowerCase()}. Darker blue means a busier day.`
+            : 'Days you practiced in your selected range. Darker blue means a busier day.'
         }
         iconClass="bg-emerald-500/12 text-emerald-400"
       />
@@ -323,7 +323,7 @@ export function ConsistencyHeatmapCard({
               </span>
               {' · '}
               {hovered.count === 0
-                ? 'No reps (rest day?)'
+                ? 'No sessions'
                 : `${hovered.count} session${hovered.count === 1 ? '' : 's'}`}
             </p>
           ) : (
@@ -391,12 +391,15 @@ export function ModuleBreakdownCard({
     );
   }
 
-  const withScores = (modules ?? []).filter(
-    (m) =>
+  // Backend returns completed modules with an overall score even when quiz/activity/voice
+  // breakdown columns are still null — include those so the board isn't empty.
+  const withScores = (modules ?? []).filter((m) => {
+    const hasBreakdown =
       m.breakdown.quiz_score != null ||
       m.breakdown.activity_score != null ||
-      m.breakdown.voice_score != null,
-  );
+      m.breakdown.voice_score != null;
+    return hasBreakdown || (typeof m.score === 'number' && m.score > 0);
+  });
 
   return (
     <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
@@ -408,36 +411,47 @@ export function ModuleBreakdownCard({
       />
       {withScores.length > 0 ? (
         <div className="space-y-3">
-          {withScores.slice(0, 6).map((mod) => (
-            <div
-              key={mod.label}
-              className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="min-w-0 truncate text-[13px] font-semibold text-[color:var(--t1)]">{mod.label}</p>
-                <span className={cn('shrink-0 text-[13px] font-bold tabular-nums', scoreTextTone(mod.score))}>
-                  {mod.score}
-                </span>
+          {withScores.slice(0, 6).map((mod) => {
+            const hasBreakdown =
+              mod.breakdown.quiz_score != null ||
+              mod.breakdown.activity_score != null ||
+              mod.breakdown.voice_score != null;
+            return (
+              <div
+                key={mod.label}
+                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-[13px] font-semibold text-[color:var(--t1)]">{mod.label}</p>
+                  <span className={cn('shrink-0 text-[13px] font-bold tabular-nums', scoreTextTone(mod.score))}>
+                    {mod.score}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {mod.breakdown.quiz_score != null ? (
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                      Quiz {mod.breakdown.quiz_score}
+                    </span>
+                  ) : null}
+                  {mod.breakdown.activity_score != null ? (
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                      Activity {mod.breakdown.activity_score}
+                    </span>
+                  ) : null}
+                  {mod.breakdown.voice_score != null ? (
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                      Voice {mod.breakdown.voice_score}
+                    </span>
+                  ) : null}
+                  {!hasBreakdown ? (
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                      Completed
+                    </span>
+                  ) : null}
+                </div>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {mod.breakdown.quiz_score != null ? (
-                  <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
-                    Quiz {mod.breakdown.quiz_score}
-                  </span>
-                ) : null}
-                {mod.breakdown.activity_score != null ? (
-                  <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
-                    Activity {mod.breakdown.activity_score}
-                  </span>
-                ) : null}
-                {mod.breakdown.voice_score != null ? (
-                  <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
-                    Voice {mod.breakdown.voice_score}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          ))}
+            );
+          })}
           <Link
             href={REP_HOME_PROGRAMS_PATH}
             className="inline-flex items-center gap-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"

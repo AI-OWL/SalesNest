@@ -1,17 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  Suspense,
+} from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { TrainingResultsRouteLoading } from '@/features/training/components/TrainingResultsRouteLoading';
 import { PracticePersonaCard } from '@/features/training/components/PracticePersonaCard';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
+  ArrowRight,
+  Check,
   RotateCw,
   Download,
   Sparkles,
   Brain,
   Target,
+  ThumbsUp,
   TrendingUp,
   Compass,
   MessageCircle,
@@ -273,6 +285,9 @@ function AISessionDebriefSection({
     userTurns,
     aiTurns,
   );
+  const landedItems = humanizeDisplayList(scoreData.strengths);
+  const levelUpItems = humanizeDisplayList(scoreData.improvements);
+  const feedbackRowCount = Math.max(landedItems.length, levelUpItems.length, 1);
 
   return (
     <section className="space-y-8">
@@ -338,24 +353,37 @@ function AISessionDebriefSection({
         />
       </dl>
 
-      <div className="overflow-hidden rounded-2xl bg-[color:var(--s2)]/45">
-        <div className="grid md:grid-cols-2">
-          <div className="px-5 py-5 sm:px-6 sm:py-6 md:border-r md:border-white/[0.06]">
-            <div className="flex items-center gap-3 border-b border-white/[0.06] pb-4">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
-                <Sparkles className="h-4 w-4" aria-hidden />
+      <div className="space-y-4">
+        {/* Mobile: stacked sections */}
+        <div className="space-y-6 md:hidden">
+          <div>
+            <div className="flex items-start gap-3">
+              <span
+                className={cn(
+                  'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                  REP_KPI_ICON_SHELL.emerald,
+                )}
+              >
+                <ThumbsUp className="size-[18px]" aria-hidden />
               </span>
-              <div>
-                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">What landed</h3>
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                  What landed
+                </h3>
                 <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Stuff you did well on this call</p>
               </div>
             </div>
-            {scoreData.strengths.length ? (
-              <ul className="mt-4 divide-y divide-white/[0.06]">
-                {humanizeDisplayList(scoreData.strengths).map((s, i) => (
-                  <li key={i} className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden />
-                    <span className="text-[14px] leading-relaxed text-[color:var(--t2)]">{s}</span>
+            {landedItems.length ? (
+              <ul className="mt-4 space-y-2.5">
+                {landedItems.map((s, i) => (
+                  <li
+                    key={i}
+                    className="flex gap-3 rounded-xl bg-emerald-500/[0.08] px-3.5 py-3 ring-1 ring-inset ring-emerald-500/20"
+                  >
+                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                      <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+                    </span>
+                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">{s}</span>
                   </li>
                 ))}
               </ul>
@@ -365,23 +393,34 @@ function AISessionDebriefSection({
               </p>
             )}
           </div>
-
-          <div className="border-t border-white/[0.06] px-5 py-5 sm:px-6 sm:py-6 md:border-t-0">
-            <div className="flex items-center gap-3 border-b border-white/[0.06] pb-4">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-300">
-                <TrendingUp className="h-4 w-4" aria-hidden />
+          <div>
+            <div className="flex items-start gap-3">
+              <span
+                className={cn(
+                  'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                  REP_KPI_ICON_SHELL.amber,
+                )}
+              >
+                <TrendingUp className="size-[18px]" aria-hidden />
               </span>
-              <div>
-                <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Level up next</h3>
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                  Level up next
+                </h3>
                 <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Easy wins for your next rep</p>
               </div>
             </div>
-            {scoreData.improvements.length ? (
-              <ul className="mt-4 divide-y divide-white/[0.06]">
-                {humanizeDisplayList(scoreData.improvements).map((s, i) => (
-                  <li key={i} className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden />
-                    <span className="text-[14px] leading-relaxed text-[color:var(--t2)]">{s}</span>
+            {levelUpItems.length ? (
+              <ul className="mt-4 space-y-2.5">
+                {levelUpItems.map((s, i) => (
+                  <li
+                    key={i}
+                    className="flex gap-3 rounded-xl bg-amber-500/[0.08] px-3.5 py-3 ring-1 ring-inset ring-amber-500/20"
+                  >
+                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                      <Target className="size-3.5" aria-hidden />
+                    </span>
+                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">{s}</span>
                   </li>
                 ))}
               </ul>
@@ -393,37 +432,147 @@ function AISessionDebriefSection({
           </div>
         </div>
 
-        {scoreData.next_steps.length > 0 && onPracticeWithBot ? (
-          <div className="border-t border-white/[0.06] px-5 py-5 sm:px-6 sm:py-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        {/* Desktop: paired rows so each left/right chip shares the same height */}
+        <div className="hidden md:grid md:grid-cols-2 md:items-stretch md:gap-x-8 md:gap-y-2.5">
+          <div className="col-start-1 row-start-1 mb-1.5 flex items-start gap-3">
+            <span
+              className={cn(
+                'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                REP_KPI_ICON_SHELL.emerald,
+              )}
+            >
+              <ThumbsUp className="size-[18px]" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                What landed
+              </h3>
+              <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Stuff you did well on this call</p>
+            </div>
+          </div>
+          <div className="col-start-2 row-start-1 mb-1.5 flex items-start gap-3">
+            <span
+              className={cn(
+                'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                REP_KPI_ICON_SHELL.amber,
+              )}
+            >
+              <TrendingUp className="size-[18px]" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                Level up next
+              </h3>
+              <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Easy wins for your next rep</p>
+            </div>
+          </div>
+
+          {Array.from({ length: feedbackRowCount }).map((_, i) => (
+            <Fragment key={i}>
+              <div
+                className="col-start-1 flex h-full min-h-0"
+                style={{ gridRow: i + 2 }}
+              >
+                {landedItems[i] ? (
+                  <div className="flex h-full w-full gap-3 rounded-xl bg-emerald-500/[0.08] px-3.5 py-3 ring-1 ring-inset ring-emerald-500/20">
+                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                      <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
+                    </span>
+                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                      {landedItems[i]}
+                    </span>
+                  </div>
+                ) : i === 0 && landedItems.length === 0 ? (
+                  <p className="text-[13px] leading-relaxed text-[color:var(--t3)]">
+                    Hatch is still thinking. Run another practice and we will call out what clicked.
+                  </p>
+                ) : null}
+              </div>
+              <div
+                className="col-start-2 flex h-full min-h-0"
+                style={{ gridRow: i + 2 }}
+              >
+                {levelUpItems[i] ? (
+                  <div className="flex h-full w-full gap-3 rounded-xl bg-amber-500/[0.08] px-3.5 py-3 ring-1 ring-inset ring-amber-500/20">
+                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                      <Target className="size-3.5" aria-hidden />
+                    </span>
+                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                      {levelUpItems[i]}
+                    </span>
+                  </div>
+                ) : i === 0 && levelUpItems.length === 0 ? (
+                  <p className="text-[13px] leading-relaxed text-[color:var(--t3)]">
+                    Nothing flagged yet. Nice problem to have.
+                  </p>
+                ) : null}
+              </div>
+            </Fragment>
+          ))}
+        </div>
+
+        {scoreData.next_steps.length > 0 ? (
+          <div className="relative overflow-hidden rounded-2xl px-1 py-1 sm:px-2">
+            <div
+              className="pointer-events-none absolute inset-0 rounded-2xl bg-[color:var(--blue)]/[0.06] dark:bg-[color:var(--blue)]/[0.08]"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-[color:var(--blue)]/[0.10] blur-3xl dark:bg-[color:var(--blue)]/[0.14]"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute -bottom-24 -left-12 size-48 rounded-full bg-[color:var(--blue)]/[0.07] blur-3xl dark:bg-[color:var(--blue)]/[0.10]"
+              aria-hidden
+            />
+            <div className="relative flex flex-col gap-5 px-4 py-5 sm:px-5 sm:py-6 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-3 border-b border-white/[0.06] pb-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
-                    <Compass className="h-4 w-4" aria-hidden />
+                <div className="flex items-start gap-3">
+                  <span
+                    className={cn(
+                      'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                      REP_KPI_ICON_SHELL.sky,
+                    )}
+                  >
+                    <Compass className="size-[18px]" aria-hidden />
                   </span>
-                  <div>
-                    <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Try this next</h3>
-                    <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Three small moves for your next call</p>
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                      Try this next
+                    </h3>
+                    <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+                      Three small moves for your next call
+                    </p>
                   </div>
                 </div>
-                <ol className="mt-4 space-y-3">
-                  {humanizeDisplayList(scoreData.next_steps).slice(0, 3).map((s, i) => (
-                    <li key={i} className="flex gap-3 text-[14px] leading-relaxed text-[color:var(--t2)]">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-semibold tabular-nums text-[color:var(--t1)]">
-                        {i + 1}
-                      </span>
-                      <span className="pt-0.5">{s}</span>
-                    </li>
-                  ))}
+                <ol className="mt-5 space-y-2.5">
+                  {humanizeDisplayList(scoreData.next_steps)
+                    .slice(0, 3)
+                    .map((s, i) => (
+                      <li
+                        key={i}
+                        className="flex gap-3 rounded-xl bg-[color:var(--bg)]/55 px-3.5 py-3 backdrop-blur-sm dark:bg-[color:var(--bg)]/35"
+                      >
+                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]/15 text-[11px] font-bold tabular-nums text-[color:var(--blue)]">
+                          {i + 1}
+                        </span>
+                        <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">{s}</span>
+                      </li>
+                    ))}
                 </ol>
               </div>
-              <Button
-                type="button"
-                onClick={onPracticeWithBot}
-                className="shrink-0 rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
-              >
-                {PRACTICE_AGAIN_WITH_HATCH}
-              </Button>
+              {onPracticeWithBot ? (
+                <div className="flex shrink-0 flex-col justify-end lg:min-w-[11.5rem] lg:self-stretch lg:pt-12">
+                  <Button
+                    type="button"
+                    onClick={onPracticeWithBot}
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] lg:mt-auto"
+                  >
+                    {PRACTICE_AGAIN_WITH_HATCH}
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -727,30 +876,60 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const sessionMeta = session?.metadata as Record<string, unknown> | undefined;
-  const isScenarioPractice = session?.metadata?.mode === 'scenario_practice';
+  const isScenarioPractice = sessionMeta?.mode === 'scenario_practice';
+  const isPlayground = sessionMeta?.mode === 'playground';
   const isHatchModuleAssessment =
     urlMode === 'hatch_module_assessment' || sessionMeta?.mode === 'hatch_module_assessment';
   const scenarioTitle =
-    typeof session?.metadata?.scenario_title === 'string'
-      ? session.metadata.scenario_title
+    typeof sessionMeta?.scenario_title === 'string' && sessionMeta.scenario_title.trim()
+      ? sessionMeta.scenario_title.trim()
       : undefined;
   const hatchProspectName =
     typeof sessionMeta?.prospect_name === 'string' ? sessionMeta.prospect_name.trim() : '';
+  const personaName = persona?.name?.trim() || '';
+  const leadDisplayName = lead
+    ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name || ''
+    : '';
+  const moduleTitle =
+    typeof sessionMeta?.module_title === 'string' && sessionMeta.module_title.trim()
+      ? sessionMeta.module_title.trim()
+      : undefined;
 
-  const customerName = isScenarioPractice
-    ? persona?.name || 'Prospect'
+  // Training Hub / playground / catalog: lead with the buyer/persona name; scenario sits under it.
+  const isCatalogPractice = isPlayground || isScenarioPractice || (!lead && Boolean(scenarioTitle));
+
+  const customerName = isCatalogPractice
+    ? personaName || hatchProspectName || scenarioTitle || 'Hatch Practice Session'
     : isHatchModuleAssessment && hatchProspectName
       ? hatchProspectName
-      : lead
-        ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name
-        : 'Customer';
-  const companyName = isScenarioPractice
-    ? scenarioTitle || 'Scenario practice'
+      : leadDisplayName || personaName || scenarioTitle || 'Customer';
+
+  const companyName = isCatalogPractice
+    ? scenarioTitle || 'Hatch Practice'
     : isHatchModuleAssessment
-      ? (typeof sessionMeta?.module_title === 'string' && sessionMeta.module_title.trim()) ||
-        scenarioTitle ||
-        'Module assessment'
+      ? moduleTitle || scenarioTitle || 'Module assessment'
       : lead?.company_name || 'Company';
+
+  /** Send reps back to Training Hub (and the same scenario when we have an id). */
+  const practiceAgainHref = useMemo(() => {
+    const scenarioId =
+      typeof sessionMeta?.scenario_id === 'string' ? sessionMeta.scenario_id.trim() : '';
+    const params = new URLSearchParams();
+    if (scenarioId) params.set('scenario', scenarioId);
+    const dir = typeof sessionMeta?.call_direction === 'string' ? sessionMeta.call_direction.trim() : '';
+    if (dir === 'inbound' || dir === 'outbound') params.set('call_direction', dir);
+    const trainingCase =
+      typeof sessionMeta?.training_case === 'string' ? sessionMeta.training_case.trim() : '';
+    if (
+      trainingCase === 'typical' ||
+      trainingCase === 'worst_case' ||
+      trainingCase === 'best_case'
+    ) {
+      params.set('training_case', trainingCase);
+    }
+    const q = params.toString();
+    return `/training${q ? `?${q}` : ''}#training-hub-practice`;
+  }, [sessionMeta]);
 
   const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
     const raw = scoreData?.metrics?.user_turn_coaching;
@@ -912,9 +1091,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         <PracticePersonaCard
           variant="summary"
           name={customerName}
-          subtitle={companyName !== 'Company' ? companyName : undefined}
+          subtitle={companyName !== 'Company' && companyName !== customerName ? companyName : undefined}
           meta={personaMeta || undefined}
-          scenarioTitle={scenarioTitle}
         />
 
         {/* ── Generating banner ── */}
@@ -959,11 +1137,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             userTurns={userTurns}
             aiTurns={aiTurns}
             onPracticeWithBot={() => {
-              if (isScenarioPractice) {
-                router.push('/training#training-hub-practice');
-              } else {
-                router.push('/training/preparation?mode=ai-practice');
-              }
+              router.push(practiceAgainHref);
             }}
           />
         )}
@@ -1018,13 +1192,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               )}
               <Button
                 type="button"
-                onClick={() => {
-                  if (isScenarioPractice) {
-                    router.push('/training#training-hub-practice');
-                  } else {
-                    router.push('/training/preparation?mode=ai-practice');
-                  }
-                }}
+                onClick={() => router.push(practiceAgainHref)}
                 className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
                 {PRACTICE_AGAIN_WITH_HATCH}

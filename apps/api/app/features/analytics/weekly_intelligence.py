@@ -354,17 +354,22 @@ def _compute_time_patterns(summaries: List[SessionSummary]) -> TimePatternInsigh
     )
 
 
-def _compute_streak_days(heatmap: List[dict]) -> int:
-    """Consecutive days with practice, counting back from today (heatmap ends with today)."""
-    streak = 0
-    for day in reversed(heatmap):
-        mins = int(day.get("minutes") or 0)
-        sess = int(day.get("sessions") or 0)
-        if mins > 0 or sess > 0:
-            streak += 1
-        else:
-            break
-    return streak
+def _compute_streak_days(heatmap: List[dict], today: Optional[date] = None) -> int:
+    """
+    Same Snapchat-style streak as sidebar gamification:
+    alive if last practice was today or yesterday; then count consecutive days back.
+    """
+    from app.features.gamification.engine import voice_practice_streak_from_dates
+
+    practice_dates = {
+        date.fromisoformat(str(day["date"]))
+        for day in heatmap
+        if (int(day.get("minutes") or 0) > 0 or int(day.get("sessions") or 0) > 0)
+        and day.get("date")
+    }
+    return voice_practice_streak_from_dates(
+        practice_dates, today or datetime.now(timezone.utc).date()
+    )
 
 
 def _fetch_sessions_range(
@@ -410,8 +415,15 @@ def _xp_by_session(db, user_id: str, start: datetime, end: datetime) -> Dict[str
 
 
 def _heatmap_30_days(db, user_id: str, now: datetime) -> List[dict]:
+    """
+    30-day practice map using the same trained-day definition as sidebar streaks
+    (training XP days ∪ Hatch course progress), with session volume for intensity.
+    """
+    from app.features.gamification.engine import trained_dates_for_user
+
     uid = UUID(user_id) if isinstance(user_id, str) else user_id
     start = now - timedelta(days=29)
+    trained_dates = trained_dates_for_user(db, str(uid))
     rows = (
         db.query(TrainingSession)
         .filter(
@@ -435,10 +447,18 @@ def _heatmap_30_days(db, user_id: str, now: datetime) -> List[dict]:
         cell["sessions"] += 1
         cell["minutes"] += max(0, int(round((r.duration_seconds or 0) / 60)))
     heatmap: List[dict] = []
+    today = (
+        now.astimezone(timezone.utc).date()
+        if now.tzinfo
+        else now.replace(tzinfo=timezone.utc).date()
+    )
     for i in range(29, -1, -1):
-        d = now.date() - timedelta(days=i)
+        d = today - timedelta(days=i)
         ds = d.isoformat()
-        cell = by_d.get(ds, {"minutes": 0, "sessions": 0})
+        cell = by_d.get(ds, {"minutes": 0, "sessions": 0}).copy()
+        # Course-progress trained days with no completed session still count.
+        if cell["sessions"] <= 0 and d in trained_dates:
+            cell["sessions"] = 1
         heatmap.append({"date": ds, "minutes": cell["minutes"], "sessions": cell["sessions"]})
     return heatmap
 
@@ -544,7 +564,7 @@ class WeeklyIntelligenceService:
             {s.day_of_week for s in summaries},
             key=lambda d: dow_order.index(d) if d in dow_order else 99,
         )
-        streak_days = _compute_streak_days(heatmap)
+        streak_days = _compute_streak_days(heatmap, today=now.date())
         xp_sum = sum(xp_map.values())
         if xp_sum == 0:
             xp_sum = sum(s.xp_earned for s in summaries)

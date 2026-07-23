@@ -69,7 +69,7 @@ function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' 
   if (readiness.badgeTone === 'building') {
     return {
       label: readiness.badgeLabel,
-      icon: Sparkles,
+      icon: null,
       text: 'text-[color:var(--blue)]',
       bg: 'bg-[color:var(--bt)]',
       border: 'border-[color:var(--bb)]',
@@ -163,7 +163,7 @@ export function CompanyDnaWalletCard({
                 tone.text,
               )}
             >
-              <ToneIcon className="size-3.5" aria-hidden />
+              {ToneIcon ? <ToneIcon className="size-3.5" aria-hidden /> : null}
               {tone.label}
             </span>
           </div>

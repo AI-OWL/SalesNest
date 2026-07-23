@@ -64,6 +64,8 @@ from .schemas import (
     QuizResultResponse,
     RepHomeCoachingRequest,
     RepHomeCoachingResponse,
+    SoWhatGradeRequest,
+    SoWhatGradeResponse,
 )
 from .service import HatchLearningService
 
@@ -291,6 +293,39 @@ async def complete_block(block_id: UUID, user=Depends(get_current_user)):
     if not result:
         raise HTTPException(status_code=404, detail="Block not found or no enrollment")
     return result
+
+
+# --- So What drill (Company DNA grading) ---
+
+
+@router.post("/activities/so-what/grade", response_model=SoWhatGradeResponse)
+async def grade_so_what_activity(
+    payload: SoWhatGradeRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Validate the starting feature (phase=feature) or grade a ladder answer
+    (phase=ladder) against Company DNA. Rejects gibberish / off-DNA answers.
+    """
+    from app.features.hatch_learning.so_what_grade import grade_so_what_answer
+
+    phase = (payload.phase or "ladder").strip().lower()
+    if phase not in {"feature", "ladder"}:
+        raise HTTPException(status_code=400, detail="phase must be 'feature' or 'ladder'")
+    if phase == "ladder" and not (payload.answer or "").strip():
+        raise HTTPException(status_code=400, detail="answer is required for ladder grading")
+
+    org_id = auth.org_id
+    result = await grade_so_what_answer(
+        organization_id=UUID(str(org_id)) if org_id else None,
+        feature=payload.feature,
+        level=payload.level,
+        prompt=payload.prompt,
+        answer=payload.answer,
+        previous_answers=payload.previous_answers,
+        phase=phase,
+    )
+    return SoWhatGradeResponse(**result)
 
 
 # --- Inline Quiz ---

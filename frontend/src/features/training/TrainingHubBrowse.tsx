@@ -60,6 +60,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const router = useRouter();
   const queryClient = useQueryClient();
   const appliedCoachPreset = useRef(false);
+  const openedReplayScenario = useRef<string | null>(null);
   const { user, getToken } = useAuthStore();
   const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
   const setIndustryContext = useIndustryContextStore((s) => s.setContext);
@@ -203,6 +204,48 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
   }, []);
+
+  // Practice-again from results: open the same Training Hub scenario.
+  useEffect(() => {
+    if (typeof window === 'undefined' || scenarios.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const scenarioId = params.get('scenario')?.trim() ?? '';
+    if (!scenarioId) return;
+    if (openedReplayScenario.current === scenarioId) return;
+
+    const match = scenarios.find((s) => s.id === scenarioId);
+    if (!match) return;
+
+    openedReplayScenario.current = scenarioId;
+
+    const dir = params.get('call_direction');
+    if (dir === 'inbound' || dir === 'outbound') {
+      setCallPracticeDirection(dir);
+    }
+    const trainingCase = params.get('training_case');
+    if (
+      trainingCase === 'typical' ||
+      trainingCase === 'worst_case' ||
+      trainingCase === 'best_case'
+    ) {
+      setTrainingPracticeCase(trainingCase);
+    }
+
+    setPreviewScenario(match);
+
+    // Keep hub URL clean after opening the preview.
+    params.delete('scenario');
+    params.delete('call_direction');
+    params.delete('training_case');
+    const q = params.toString();
+    router.replace(q ? `/training?${q}#training-hub-practice` : '/training#training-hub-practice', {
+      scroll: false,
+    });
+
+    requestAnimationFrame(() => {
+      document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [scenarios, router]);
 
   const beginPracticeCall = useCallback(async (sessionId: string) => {
     const token = await getToken();

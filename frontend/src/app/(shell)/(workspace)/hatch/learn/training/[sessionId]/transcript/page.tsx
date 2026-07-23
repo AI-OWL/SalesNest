@@ -111,31 +111,29 @@ export default function HatchLearnTranscriptPage() {
   return (
     <HatchLearnDashboardShell innerClassName="pb-10 pt-7">
       <div className="sn-dashboard-readable w-full">
-        <div className="mb-6 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 md:p-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-start gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => router.push('/hatch/learn/history')}
-                className="h-10 w-10 shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s1)]"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--blue)]">Replay</p>
-                <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[color:var(--t1)] md:text-3xl">Conversation Transcript</h1>
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-xs text-[color:var(--t2)]">
-                  <Clock3 className="h-3.5 w-3.5 text-[color:var(--blue)]" />
-                  Session Duration: {formatTime(transcript.duration_seconds)}
-                </div>
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => router.push('/hatch/learn/history')}
+              className="h-10 w-10 shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s1)]"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--blue)]">Replay</p>
+              <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[color:var(--t1)] md:text-3xl">Conversation Transcript</h1>
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-xs text-[color:var(--t2)]">
+                <Clock3 className="h-3.5 w-3.5 text-[color:var(--blue)]" />
+                Session Duration: {formatTime(transcript.duration_seconds)}
               </div>
             </div>
-            <Button onClick={handleDownload} className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white">
-              <Download className="mr-2 h-4 w-4" />
-              Download Transcript
-            </Button>
           </div>
+          <Button onClick={handleDownload} className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white">
+            <Download className="mr-2 h-4 w-4" />
+            Download Transcript
+          </Button>
         </div>
 
         <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 md:p-6">

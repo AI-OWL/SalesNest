@@ -9,6 +9,7 @@ import { authFetch } from "@/lib/api/authFetch";
 import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
 import type { ModuleAssessmentScreen } from "../screenFlowTypes";
+import { setModuleAssessmentSessionId } from "../../progressStorage";
 import { clearAssessmentQueryParams } from "../clearAssessmentQueryParams";
 import { ModuleAssessmentVoiceSession } from "./ModuleAssessmentVoiceSession";
 
@@ -163,8 +164,11 @@ function ModuleAssessmentInner({
       if (r.error || !r.data?.session_id) {
         throw new Error(r.error || "Could not start session");
       }
-      voiceSessionIdRef.current = r.data.session_id;
-      setVoiceSessionId(r.data.session_id);
+      const sid = r.data.session_id.trim();
+      voiceSessionIdRef.current = sid;
+      setVoiceSessionId(sid);
+      // Persist immediately so mentor debrief survives remount / Continue after the call.
+      if (moduleId && sid) setModuleAssessmentSessionId(moduleId, sid);
       setMicPermission("pending");
       setVoicePhase("voice");
     } catch (e) {

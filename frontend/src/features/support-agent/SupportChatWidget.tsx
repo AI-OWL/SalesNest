@@ -1,0 +1,167 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { FloatingAiAssistant } from '@/components/ui/glowing-ai-chat-assistant'
+import { useAuthStore } from '@/store/authStore'
+import {
+  postSupportChat,
+  type SupportChatResponse,
+  type SupportPriority,
+} from '@/features/support-agent/api'
+
+type Bubble = {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  ticket?: SupportChatResponse['ticket']
+}
+
+const NESTOR_WELCOME =
+  "Ready to close more deals? I'm Nestor, your SalesNest Support Specialist. I can help you streamline your team's workflow in a flash — from voice practice to assigning training modules.\n\nWhat are we tackling first?"
+
+const PRIORITIES: SupportPriority[] = ['P0', 'P1', 'P2', 'P3']
+
+export function SupportChatWidget() {
+  const user = useAuthStore((s) => s.user)
+  const [open, setOpen] = useState(false)
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [conversationId, setConversationId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<Bubble[]>([
+    { id: 'welcome', role: 'assistant', content: NESTOR_WELCOME },
+  ])
+  const [createTicket, setCreateTicket] = useState(false)
+  const [priority, setPriority] = useState<SupportPriority>('P2')
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  const resetConversation = useCallback(() => {
+    setConversationId(null)
+    setError(null)
+    setCreateTicket(false)
+    setInput('')
+    setMessages([{ id: 'welcome', role: 'assistant', content: NESTOR_WELCOME }])
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, open, busy])
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus()
+  }, [open])
+
+  if (!user) return null
+
+  const send = async () => {
+    const text = input.trim()
+    if (!text || busy) return
+    setInput('')
+    setError(null)
+    setBusy(true)
+    setMessages((m) => [...m, { id: `u-${Date.now()}`, role: 'user', content: text }])
+
+    const { data, error: err } = await postSupportChat({
+      message: text,
+      conversation_id: conversationId,
+      create_ticket: createTicket,
+      priority: createTicket ? priority : undefined,
+      ticket_summary: createTicket ? text.slice(0, 180) : undefined,
+    })
+    setBusy(false)
+    setCreateTicket(false)
+
+    if (err || !data) {
+      setError(err || 'Could not reach Nestor')
+      setMessages((m) => [
+        ...m,
+        {
+          id: `e-${Date.now()}`,
+          role: 'assistant',
+          content:
+            "I couldn't complete that just now. Try again in a moment, or open a ticket and our team will pick it up.",
+        },
+      ])
+      return
+    }
+
+    setConversationId(data.conversation_id)
+    setMessages((m) => [
+      ...m,
+      {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        content: data.reply,
+        ticket: data.ticket,
+      },
+    ])
+  }
+
+  return (
+    <FloatingAiAssistant
+      open={open}
+      onOpenChange={setOpen}
+      onCloseReset={resetConversation}
+      input={input}
+      onInputChange={setInput}
+      onSend={() => void send()}
+      busy={busy}
+      error={error}
+      messagesEndRef={bottomRef}
+      inputRef={inputRef}
+      messages={messages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        meta: m.ticket ? (
+          <div className="border-t border-current/15 pt-2 text-[11px] opacity-90">
+            Ticket {m.ticket.priority}
+            {m.ticket.jira_key ? ` · ${m.ticket.jira_key}` : ''}
+            {m.ticket.jira_url ? (
+              <>
+                {' · '}
+                <a
+                  href={m.ticket.jira_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  Jira
+                </a>
+              </>
+            ) : null}
+          </div>
+        ) : undefined,
+      }))}
+      footerControls={
+        <div className="flex items-center justify-between gap-2">
+          <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[color:var(--t2)]">
+            <input
+              type="checkbox"
+              checked={createTicket}
+              onChange={(e) => setCreateTicket(e.target.checked)}
+              className="size-3.5 cursor-pointer rounded border-[color:var(--line2)] accent-[color:var(--blue)]"
+            />
+            Create ticket
+          </label>
+          {createTicket ? (
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as SupportPriority)}
+              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t1)]"
+              aria-label="Ticket priority"
+            >
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
+      }
+    />
+  )
+}

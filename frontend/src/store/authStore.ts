@@ -859,15 +859,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         initialized: true,
       });
 
+      // One profile fetch — do not serialize a second force-fetch on the hot login path.
       await get().fetchProfile({ force: true });
-
-      const signedInId = data.user?.id;
-      const loadedProfileId = profileIdFromRow(get().profile);
-      if (signedInId && loadedProfileId && loadedProfileId !== signedInId) {
-        log.warn('sign_in_profile_user_mismatch', { signedInId, loadedProfileId });
-        clearStaleAuthIdentity(set);
-        await get().fetchProfile({ force: true });
-      }
 
       return { error: null };
     } catch (error: any) {

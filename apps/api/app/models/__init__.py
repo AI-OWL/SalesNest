@@ -52,6 +52,7 @@ from .session_transcripts import SessionTranscript
 from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
 from .social_snapshot import SocialProfileSnapshot
 from .subscriptions import Subscription
+from .support_agent import SupportConversation, SupportMessage, SupportTicket
 from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink
 from .training_sessions import TrainingSession
@@ -134,4 +135,7 @@ __all__ = [
     "RepFlag",
     "RepPersonalSetup",
     "Subscription",
+    "SupportConversation",
+    "SupportMessage",
+    "SupportTicket",
 ]

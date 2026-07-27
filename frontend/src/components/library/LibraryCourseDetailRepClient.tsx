@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -21,6 +21,7 @@ import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants'
 import { pickResumeModule } from '@/features/home/repHomeResumeUtils'
 import { isModuleUnlocked } from '@/features/hatch-learning/sequentialAccess'
+import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref'
 import {
   countLessons,
   deriveCourseIncludes,
@@ -177,39 +178,33 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
     [progressModules],
   )
   const startModule = useMemo(() => pickRepStartModule(progressModules), [progressModules])
-  /** Required when the learner has multiple active enrollments. */
-  const learnScopeQuery = useMemo(() => {
-    const params = new URLSearchParams()
-    if (courseId) params.set('course_id', courseId)
-    const enrollmentId = progress?.enrollment_id?.trim()
-    if (enrollmentId) params.set('enrollment_id', enrollmentId)
-    const q = params.toString()
-    return q ? `?${q}` : ''
-  }, [courseId, progress?.enrollment_id])
-  const moduleLearnHref = useCallback(
-    (moduleId: string) =>
-      `/hatch/learn/modules/${encodeURIComponent(moduleId)}${learnScopeQuery}`,
-    [learnScopeQuery],
-  )
   const startHref = useMemo(() => {
     if (sortedMods.length === 0) return null
-    if (startModule) return moduleLearnHref(startModule.id)
-    const first = sortedMods[0]
-    return first ? moduleLearnHref(first.id) : null
-  }, [sortedMods, startModule, moduleLearnHref])
-  const startLabel = repStartButtonLabel(progress, startModule)
+    const target = startModule ?? sortedMods[0]
+    if (!target) return null
+    return hatchLearnModuleHref(target.id, {
+      courseId: data?.id ?? courseId,
+      enrollmentId: progress?.enrollment_id ?? null,
+    })
+  }, [sortedMods, startModule, data?.id, courseId, progress?.enrollment_id])
 
+  const openLearnModule = (moduleId: string) => {
+    const prog = progressInOrder.find((m) => m.id === moduleId)
+    if (prog && !isModuleUnlocked(prog, progressInOrder)) return
+    router.push(
+      hatchLearnModuleHref(moduleId, {
+        courseId: data?.id ?? courseId,
+        enrollmentId: progress?.enrollment_id ?? null,
+      }),
+    )
+  }
+
+  const startLabel = repStartButtonLabel(progress, startModule)
   const totalLessons = useMemo(() => countLessons(sortedMods), [sortedMods])
   const duration = useMemo(() => resolveCourseDuration(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
   const isNewHire = data?.library_audience === 'new_hire'
   const aud = libraryAudienceReviewLabel(data?.library_audience)
-
-  const openLearnModule = (moduleId: string) => {
-    const prog = progressInOrder.find((m) => m.id === moduleId)
-    if (prog && !isModuleUnlocked(prog, progressInOrder)) return
-    router.push(moduleLearnHref(moduleId))
-  }
 
   if (loading) {
     return (
@@ -324,7 +319,12 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
             progressModules={progressModules}
             onChanged={() => undefined}
             onOpenModule={openLearnModule}
-            lessonHref={moduleLearnHref}
+            lessonHref={(moduleId) =>
+              hatchLearnModuleHref(moduleId, {
+                courseId: data?.id ?? courseId,
+                enrollmentId: progress?.enrollment_id ?? null,
+              })
+            }
           />
         </div>
       </div>

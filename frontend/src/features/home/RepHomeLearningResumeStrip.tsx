@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
+import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync';
 import {
   REP_HOME_STALE_MS,
   fetchRepHomeLearnProgress,
@@ -25,7 +26,7 @@ import {
 } from '@/features/home/repHomeResumeUtils';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync';
+import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 
 export type RepHomeLearningResumeStripProps = {
   className?: string;
@@ -139,7 +140,10 @@ export function RepHomeLearningResumeStrip({
   const hasModules = Boolean(learn && sorted.length > 0);
   if (!hasModules || !resumeMod) return null;
 
-  const continueHref = `/hatch/learn/modules/${resumeMod.id}`;
+  const continueHref = hatchLearnModuleHref(resumeMod.id, {
+    courseId: learn?.course_id ?? null,
+    enrollmentId: learn?.enrollment_id ?? progressEnrollmentId ?? null,
+  });
 
   if (variant === 'sidebar' && collapsed) {
     return (

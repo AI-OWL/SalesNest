@@ -368,6 +368,28 @@ class HatchLearningService:
             if not enrollment:
                 return None
 
+            # Sequential unlock: required prior modules must be completed (server-side).
+            # Matches frontend isModuleUnlocked so deep links cannot skip ahead.
+            course_modules = sorted(
+                data.get_course_modules(enrollment.course_id),
+                key=lambda m: (m.order_index or 0, str(m.id)),
+            )
+            try:
+                idx = next(i for i, m in enumerate(course_modules) if str(m.id) == str(module_id))
+            except StopIteration:
+                idx = -1
+            if idx > 0:
+                all_progress = {
+                    str(p.module_id): p for p in data.get_all_module_progress(enrollment.id)
+                }
+                for prev in course_modules[:idx]:
+                    if not getattr(prev, "is_required", True):
+                        continue
+                    prev_prog = all_progress.get(str(prev.id))
+                    prev_status = getattr(prev_prog, "status", None) if prev_prog else None
+                    if prev_status != "completed":
+                        raise ValueError("previous_module_required")
+
             # Update enrollment status to in_progress if first module start
             if enrollment.status == "enrolled":
                 enrollment.status = "in_progress"
@@ -482,9 +504,6 @@ class HatchLearningService:
                 if bid_str not in [str(b) for b in completed]:
                     completed.append(bid_str)
                     progress.content_blocks_completed = completed
-
-            if final_score is not None:
-                self._record_activity_score(progress, float(final_score), source="inline_call")
 
             db.flush()
 
@@ -898,12 +917,17 @@ class HatchLearningService:
                 passed=bool(passed), attempts=attempts, last_score=float(score)
             )
 
-    def _module_assessment_passed(
-        self, db, user_id: str, module_id: UUID, passing: int = 65
-    ) -> bool:
+    def _module_assessment_best_score(self, db, user_id: str, module_id: UUID) -> Optional[int]:
+        """
+        Best overall score for a completed hatch_module_assessment call.
+
+        Scores are often written to session_report_cards (feedback pipeline) while
+        session_scores stays empty — check both so unlock isn't blocked.
+        """
         from sqlalchemy import text
         from sqlalchemy.orm import joinedload
 
+        from app.models.session_report_cards import SessionReportCard
         from app.models.training_sessions import TrainingSession
 
         mid = str(module_id)
@@ -916,16 +940,60 @@ class HatchLearningService:
             .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
             .all()
         )
+        if not sessions:
+            return None
+
+        best: Optional[int] = None
+        session_ids = [s.id for s in sessions]
         for s in sessions:
             row_score = getattr(s.scores, "overall_score", None) if s.scores else None
             if row_score is None:
                 continue
             try:
-                if int(round(float(row_score))) >= passing:
-                    return True
+                val = int(round(float(row_score)))
             except (TypeError, ValueError):
                 continue
-        return False
+            if best is None or val > best:
+                best = val
+
+        cards = (
+            db.query(SessionReportCard.overall_score)
+            .filter(SessionReportCard.session_id.in_(session_ids))
+            .all()
+        )
+        for (card_score,) in cards:
+            if card_score is None:
+                continue
+            try:
+                val = int(round(float(card_score)))
+            except (TypeError, ValueError):
+                continue
+            if best is None or val > best:
+                best = val
+        return best
+
+    def _module_assessment_attempted(self, db, user_id: str, module_id: UUID) -> bool:
+        """True when the learner finished at least one module voice assessment call."""
+        from sqlalchemy import text
+
+        from app.models.training_sessions import TrainingSession
+
+        mid = str(module_id)
+        row = (
+            db.query(TrainingSession.id)
+            .filter(TrainingSession.user_id == user_id)
+            .filter(TrainingSession.status == "completed")
+            .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
+            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
+            .first()
+        )
+        return row is not None
+
+    def _module_assessment_passed(
+        self, db, user_id: str, module_id: UUID, passing: int = 65
+    ) -> bool:
+        best = self._module_assessment_best_score(db, user_id, module_id)
+        return best is not None and best >= passing
 
     def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
         with get_db_session() as db:
@@ -945,8 +1013,15 @@ class HatchLearningService:
             if isinstance(meta, dict):
                 # Temporarily skip end-of-module practice gate (UI modal disabled).
                 company_dna = meta.get("company_dna_module") is True
-                if company_dna and not self._module_assessment_passed(db, user_id, module_id):
-                    raise ValueError("module_assessment_required")
+                if company_dna:
+                    # Unlock next module once the voice assessment call finished.
+                    # Prefer a passing score when available (session_scores OR report cards);
+                    # do not hard-block learners when scoring rows are missing/late —
+                    # that was leaving module 1 stuck at in_progress forever.
+                    passed = self._module_assessment_passed(db, user_id, module_id)
+                    attempted = self._module_assessment_attempted(db, user_id, module_id)
+                    if not passed and not attempted:
+                        raise ValueError("module_assessment_required")
 
             # Mark module as completed
             progress.status = "completed"

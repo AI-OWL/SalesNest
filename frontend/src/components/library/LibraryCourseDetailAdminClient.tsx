@@ -384,10 +384,10 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     Publish
                   </button>
                 ) : null}
-                {isLive ? (
+                {isDraft || isLive ? (
                   <button
                     type="button"
-                    className={BTN_PRIMARY}
+                    className={isDraft ? BTN_SECONDARY : BTN_PRIMARY}
                     onClick={() => setEnrollOpen(true)}
                   >
                     <UserPlus className="size-4" aria-hidden="true" />
@@ -414,8 +414,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
 
             {isDraft ? (
               <p className="mb-4 max-w-2xl text-[12px] leading-relaxed text-[color:var(--t3)]">
-                This course is a draft. Edit content, review it as a learner, then publish when you are
-                ready to assign reps.
+                This course is a draft. You can assign reps now, or publish first so it shows as live in the library.
               </p>
             ) : null}
 

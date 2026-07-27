@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Users, Activity, CheckCircle2, GraduationCap } from 'lucide-react';
@@ -25,7 +25,7 @@ type TeamProgressSnapshot = {
 
 function buildTeamKpis(snapshot: TeamProgressSnapshot) {
   const inProgress = snapshot.reps.filter((rep) => {
-    const status = rep.enrollment_status.trim().toLowerCase();
+    const status = (rep.enrollment_status || '').trim().toLowerCase();
     return status === 'enrolled' || status === 'in_progress';
   }).length;
 
@@ -42,22 +42,31 @@ export default function TeamProgressPage() {
   const [snapshot, setSnapshot] = useState<TeamProgressSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
 
-  const loadProgress = useCallback(async () => {
-    const res = await fetchHatchAdminProgress();
-    if (res.error || !res.data) {
-      setError(res.error || 'Could not load team progress');
-      setLoading(false);
-      return;
+  const loadProgress = useCallback(async (opts?: { silent?: boolean }) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    if (!opts?.silent) {
+      setLoading(true);
     }
-    setError(null);
-    setSnapshot({
-      reps: res.data.reps ?? [],
-      total_enrolled: res.data.total_enrolled ?? res.data.reps?.length ?? 0,
-      total_completed: res.data.total_completed ?? 0,
-      total_graduated: res.data.total_graduated ?? 0,
-    });
-    setLoading(false);
+    try {
+      const res = await fetchHatchAdminProgress();
+      if (res.error || !res.data) {
+        setError(res.error || 'Could not load team progress');
+        return;
+      }
+      setError(null);
+      setSnapshot({
+        reps: res.data.reps ?? [],
+        total_enrolled: res.data.total_enrolled ?? res.data.reps?.length ?? 0,
+        total_completed: res.data.total_completed ?? 0,
+        total_graduated: res.data.total_graduated ?? 0,
+      });
+    } finally {
+      setLoading(false);
+      inFlightRef.current = false;
+    }
   }, []);
 
   useEffect(() => {
@@ -65,7 +74,7 @@ export default function TeamProgressPage() {
   }, [loadProgress]);
 
   useEffect(() => {
-    const onChanged = () => void loadProgress();
+    const onChanged = () => void loadProgress({ silent: true });
     window.addEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onChanged);
     return () => window.removeEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onChanged);
   }, [loadProgress]);
@@ -106,11 +115,11 @@ export default function TeamProgressPage() {
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">Assigning training</p>
           <p className="mt-1 text-[12px] font-medium leading-relaxed text-[color:var(--t2)]">
-            Assign published Hatch courses from{' '}
+            Assign Hatch courses from{' '}
             <Link href="/library" className="font-semibold text-[color:var(--blue)] underline-offset-4 hover:underline">
               The Lab
             </Link>
-            . Assigned learners see programs on their home page and you can track progress here.
+            {' '}(draft or published). Assigned learners see programs on their home page and you can track progress here.
           </p>
         </div>
 
@@ -198,7 +207,7 @@ export default function TeamProgressPage() {
               <Users className="mx-auto mb-3 h-9 w-9 text-[color:var(--t3)]" aria-hidden />
               <p className="text-[13px] font-semibold text-[color:var(--t1)]">No team members enrolled yet</p>
               <p className="mx-auto mt-1.5 max-w-sm text-[12px] leading-relaxed text-[color:var(--t2)]">
-                Invite team members, publish a course in The Lab, and assign it to see progress here.
+                Invite team members, open a course in The Lab, and assign it to see progress here.
               </p>
             </div>
           )}

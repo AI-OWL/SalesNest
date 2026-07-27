@@ -14,7 +14,11 @@ import type { LiveKitTokenPayload } from '@/features/voice/livekit/fetchLiveKitT
 
 const log = createLogger('voice.livekit');
 
-const AGENT_JOIN_TIMEOUT_MS = 20_000;
+/** Must exceed worker cold-start + API config fetch (with retries). */
+const AGENT_JOIN_TIMEOUT_MS = 45_000;
+
+export const AGENT_JOIN_TIMEOUT_MESSAGE =
+  'Voice agent did not join the call. The voice worker may be busy or offline — wait a moment and try again. If this keeps happening, check that the voice worker is running and VOICE_AGENT_INTERNAL_SECRET matches on API + voice-agent.';
 
 export type LiveKitVoiceCallbacks = {
   onConnected?: (payload: LiveKitTokenPayload) => void;
@@ -45,6 +49,13 @@ export async function connectLiveKitVoice(
   activeRoom = room;
   let agentJoined = false;
   let agentJoinTimer: ReturnType<typeof setTimeout> | null = null;
+  let resolveAgentJoined: (() => void) | null = null;
+  let rejectAgentJoined: ((err: Error) => void) | null = null;
+
+  const agentJoinedPromise = new Promise<void>((resolve, reject) => {
+    resolveAgentJoined = resolve;
+    rejectAgentJoined = reject;
+  });
 
   const markAgentJoined = () => {
     if (agentJoined) return;
@@ -53,6 +64,7 @@ export async function connectLiveKitVoice(
       clearTimeout(agentJoinTimer);
       agentJoinTimer = null;
     }
+    resolveAgentJoined?.();
     callbacks.onAgentJoined?.();
   };
 
@@ -70,9 +82,12 @@ export async function connectLiveKitVoice(
     agentJoinTimer = setTimeout(() => {
       if (!agentJoined) {
         log.error('livekit_agent_join_timeout', { room: payload.room_name });
-        callbacks.onError?.(
-          'Voice agent did not join the call. Restart apps/voice-agent (make dev) and try again.',
-        );
+        // Tear down immediately so the error UI cannot sit on top of a live
+        // room where the agent joins late and keeps talking.
+        void disconnectLiveKitVoice();
+        const err = new Error(AGENT_JOIN_TIMEOUT_MESSAGE);
+        rejectAgentJoined?.(err);
+        callbacks.onError?.(AGENT_JOIN_TIMEOUT_MESSAGE);
       }
     }, AGENT_JOIN_TIMEOUT_MS);
   });
@@ -132,10 +147,18 @@ export async function connectLiveKitVoice(
   try {
     await room.connect(payload.livekit_url, payload.token);
     await room.localParticipant.setMicrophoneEnabled(true);
+    await agentJoinedPromise;
   } catch (err) {
     log.error('livekit_connect_failed', withError(err));
-    callbacks.onError?.(err instanceof Error ? err.message : 'LiveKit connection failed');
-    throw err;
+    if (agentJoinTimer) clearTimeout(agentJoinTimer);
+    const message =
+      err instanceof Error ? err.message : 'LiveKit connection failed';
+    // Timeout path already called onError + disconnect.
+    if (message !== AGENT_JOIN_TIMEOUT_MESSAGE) {
+      callbacks.onError?.(message);
+      void disconnectLiveKitVoice();
+    }
+    throw err instanceof Error ? err : new Error(message);
   }
 
   return room;

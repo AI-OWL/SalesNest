@@ -116,55 +116,100 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     });
 
     void (async () => {
-      try {
-        const deferGreeting = get().isRinging;
-        const payload = await fetchLiveKitToken(sessionId, { deferGreeting });
-        await connectLiveKitVoice(payload, {
-          onConnected: (p) => {
-            const d = p.call_direction;
-            const sessionCallDirection =
-              d === 'inbound' || d === 'outbound' ? d : null;
-            const tc = p.training_case;
-            const sessionTrainingCase =
-              tc === 'worst_case' || tc === 'typical' || tc === 'best_case' ? tc : null;
-            set({
-              personaName: p.persona_name ?? null,
-              sessionCallDirection,
-              sessionTrainingCase,
-              isWsReady: true,
-              isConnecting: false,
-              isConnected: !get().isRinging,
-            });
-          },
-          onDisconnected: () => {
-            set({
-              isConnected: false,
-              isConnecting: false,
-              isRinging: false,
-              isWsReady: false,
-              isAIThinking: false,
-              isAISpeaking: false,
-              userSpeechActive: false,
-            });
-          },
-          onError: (message) => set({ connectionError: message, isConnecting: false }),
-          onAgentSpeaking: (speaking) => set({ isAISpeaking: speaking, isAIThinking: false }),
-          onUserSpeaking: (active) => set({ userSpeechActive: active }),
-          onTranscript: (role, content) => {
-            get().addTranscriptEntry({
-              role,
-              content,
-              timestamp: new Date().toISOString(),
-            });
-            if (role === 'user') set({ isAIThinking: true });
-          },
-        });
-      } catch (err) {
-        log.error('livekit_connect_failed', { ...withError(err), sessionId });
-        set({
-          connectionError: err instanceof Error ? err.message : 'Failed to connect',
-          isConnecting: false,
-        });
+      const maxAttempts = 2;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const deferGreeting = get().isRinging;
+          const payload = await fetchLiveKitToken(sessionId, { deferGreeting });
+          await connectLiveKitVoice(payload, {
+            onConnected: (p) => {
+              const d = p.call_direction;
+              const sessionCallDirection =
+                d === 'inbound' || d === 'outbound' ? d : null;
+              const tc = p.training_case;
+              const sessionTrainingCase =
+                tc === 'worst_case' || tc === 'typical' || tc === 'best_case' ? tc : null;
+              // Stay in "connecting" until the voice worker joins the room.
+              set({
+                personaName: p.persona_name ?? null,
+                sessionCallDirection,
+                sessionTrainingCase,
+                isWsReady: true,
+                isConnecting: true,
+              });
+            },
+            onDisconnected: () => {
+              // Ignore disconnect from a failed join attempt we are about to retry.
+              if (get().isConnecting && get().sessionId === sessionId) return;
+              set({
+                isConnected: false,
+                isConnecting: false,
+                isRinging: false,
+                isWsReady: false,
+                isAIThinking: false,
+                isAISpeaking: false,
+                userSpeechActive: false,
+              });
+            },
+            onError: (message) => {
+              // Retryable agent-join failures are handled by the loop below.
+              if (attempt < maxAttempts && /did not join/i.test(message)) {
+                log.warn('livekit_agent_join_retry', { sessionId, attempt });
+                return;
+              }
+              set({
+                connectionError: message,
+                isConnecting: false,
+                isConnected: false,
+                isRinging: false,
+                isWsReady: false,
+                isAISpeaking: false,
+                isAIThinking: false,
+                userSpeechActive: false,
+              });
+            },
+            onAgentJoined: () =>
+              set({
+                connectionError: null,
+                isWsReady: true,
+                isConnecting: false,
+                isConnected: !get().isRinging,
+              }),
+            onAgentSpeaking: (speaking) => set({ isAISpeaking: speaking, isAIThinking: false }),
+            onUserSpeaking: (active) => set({ userSpeechActive: active }),
+            onTranscript: (role, content) => {
+              get().addTranscriptEntry({
+                role,
+                content,
+                timestamp: new Date().toISOString(),
+              });
+              if (role === 'user') set({ isAIThinking: true });
+            },
+          });
+          return;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Failed to connect';
+          const canRetry = attempt < maxAttempts && /did not join/i.test(message);
+          log.error('livekit_connect_failed', {
+            ...withError(err),
+            sessionId,
+            attempt,
+            canRetry,
+          });
+          await disconnectLiveKitVoice();
+          if (canRetry) {
+            set({ isConnecting: true, connectionError: null, isWsReady: false });
+            await new Promise((r) => setTimeout(r, 800));
+            continue;
+          }
+          set({
+            connectionError: message,
+            isConnecting: false,
+            isConnected: false,
+            isWsReady: false,
+          });
+          return;
+        }
       }
     })();
   },

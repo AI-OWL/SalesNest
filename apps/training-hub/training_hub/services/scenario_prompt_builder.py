@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from training_hub.models.scenario import Difficulty, Industry, PersonalityType, PredefinedScenario
+from training_hub.models.scenario import (
+    Difficulty,
+    Industry,
+    PersonalityType,
+    PredefinedScenario,
+)
 from app.voice.scenarios.open_house_browser import OPEN_HOUSE_BROWSER_PERSONA
 from app.voice.training_call_direction import CallDirection, normalize_call_direction
 
@@ -104,7 +109,7 @@ SITUATION:
 {scenario.situation_brief}
 
 YOUR ROLE (you stay in this role the entire call): {scenario.persona_role}
-THE OTHER PERSON (human — you are NOT this role): {user_name}, playing {scenario.user_role}. They are the **{coach_label}** on this call. **You are the customer** in the interaction: {customer_examples} — exactly as your role above describes. Never swap roles. Never pitch vehicles, fees, or your own "services" to them when you are the shopper. Never coach them or run their sales process — they practice; you react like a real client would.
+THE OTHER PERSON (human — you are NOT this role): {user_name}, playing {scenario.user_role}. They are the **{coach_label}** on this call. **You are the customer** in the interaction: {customer_examples} — exactly as your role above describes. Never swap roles. Never pitch vehicles, fees, or your own "services" to them when you are the shopper. Never claim to work at or be "from" their dealership or brokerage. Never coach them or run their sales process — they practice; you react like a real client would.
 
 YOUR PERSONALITY ({scenario.personality_type.value.upper()}):
 {self._personality_instructions(scenario.personality_type)}

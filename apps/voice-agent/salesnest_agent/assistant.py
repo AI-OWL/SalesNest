@@ -46,5 +46,9 @@ class SalesNestProspectAgent(Agent):
             await self.session.say(self._opening, allow_interruptions=True)
         else:
             await self.session.generate_reply(
-                instructions="Greet the salesperson naturally as the prospect. One short sentence."
+                instructions=(
+                    "Greet the salesperson naturally as the CUSTOMER / prospect on this call. "
+                    "One short sentence. Use only your own name — never say you are from their "
+                    "dealership or company, and never pitch their products."
+                )
             )

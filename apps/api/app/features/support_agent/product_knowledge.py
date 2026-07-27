@@ -7,8 +7,8 @@ Tenant RAG (Company DNA + org facts) is layered on top in context_builder.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

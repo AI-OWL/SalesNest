@@ -213,9 +213,7 @@ async def handle_chat(
             ),
         )
 
-    chunks = build_context(
-        db, org_id=org_id, user_id=user_id, role=role, query=message
-    )
+    chunks = build_context(db, org_id=org_id, user_id=user_id, role=role, query=message)
     context_block = format_context_for_prompt(chunks)
     history = _history_for_prompt(db, convo.id, org_id)
 
@@ -266,7 +264,11 @@ async def handle_chat(
             "Create a support ticket",
         ]
     else:
-        suggested = ["Where are my courses?", "How do I start a voice call?", "Create a support ticket"]
+        suggested = [
+            "Where are my courses?",
+            "How do I start a voice call?",
+            "Create a support ticket",
+        ]
 
     citations = [
         CitationOut(source=c.source, title=c.title)

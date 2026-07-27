@@ -150,10 +150,11 @@ export function LandingNav() {
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       onMouseLeave={() => setActiveMenu(null)}
       className={cn(
-        'fixed left-0 right-0 top-0 z-[100] h-16 border-b transition-[background,backdrop-filter,border-color] duration-300',
+        'fixed left-0 right-0 top-0 z-[100] h-16 border-b transition-[background,backdrop-filter,border-color,box-shadow] duration-300',
+        // Always opaque enough that hero content never bleeds through the links.
         scrolled
-          ? 'border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_80%,transparent)] backdrop-blur-md'
-          : 'border-transparent bg-transparent',
+          ? 'border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_92%,transparent)] shadow-[0_8px_24px_color-mix(in_oklab,var(--text)_6%,transparent)] backdrop-blur-xl'
+          : 'border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_88%,transparent)] backdrop-blur-xl',
       )}
     >
       <nav className="relative mx-auto flex h-full w-full max-w-[min(100%,160rem)] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">

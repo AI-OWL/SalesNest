@@ -89,7 +89,7 @@ interface HatchCourseRoomsState {
     enrollmentId?: string | null;
   }) => Promise<void>;
   fetchModule: (moduleId: string) => Promise<void>;
-  completeBlock: (blockId: string) => void;
+  completeBlock: (blockId: string) => Promise<boolean>;
   completeModule: (
     moduleId: string
   ) => Promise<
@@ -226,13 +226,14 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
       }
     },
 
-    completeBlock: (blockId: string) => {
+    completeBlock: async (blockId: string) => {
       const { course, currentModule } = get();
-      if (!course || !currentModule) return;
+      if (!course || !currentModule) return false;
 
+      const prevCompleted = [...(currentModule.blocksCompleted ?? [])];
       setBlockCompleted(course.id, currentModule.id, blockId, true);
 
-      const completed = new Set(currentModule.blocksCompleted ?? []);
+      const completed = new Set(prevCompleted);
       completed.add(blockId);
       const blocksCompleted = [...completed];
 
@@ -241,17 +242,32 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           ...currentModule,
           blocksCompleted,
         },
-        course: course
-          ? {
-              ...course,
-              modules: course.modules.map((m) =>
-                m.id === currentModule.id ? { ...m, blocksCompleted } : m,
-              ),
-            }
-          : null,
+        course: {
+          ...course,
+          modules: course.modules.map((m) =>
+            m.id === currentModule.id ? { ...m, blocksCompleted } : m,
+          ),
+        },
       });
 
-      void api.post(`/api/hatch/learn/blocks/${blockId}/complete`);
+      const result = await api.post(`/api/hatch/learn/blocks/${blockId}/complete`);
+      if (result.error) {
+        setBlockCompleted(course.id, currentModule.id, blockId, false);
+        const { course: c2, currentModule: m2 } = get();
+        if (c2 && m2 && m2.id === currentModule.id) {
+          set({
+            currentModule: { ...m2, blocksCompleted: prevCompleted },
+            course: {
+              ...c2,
+              modules: c2.modules.map((m) =>
+                m.id === currentModule.id ? { ...m, blocksCompleted: prevCompleted } : m,
+              ),
+            },
+          });
+        }
+        return false;
+      }
+      return true;
     },
 
     completeModule: async (moduleId: string) => {
@@ -269,7 +285,24 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
             status: result.status,
           };
         }
-        set({ justCompletedModuleId: moduleId });
+        const { course, currentModule } = get();
+        if (course) {
+          set({
+            justCompletedModuleId: moduleId,
+            course: {
+              ...course,
+              modules: course.modules.map((m) =>
+                m.id === moduleId ? { ...m, progressStatus: 'completed' as const } : m,
+              ),
+            },
+            currentModule:
+              currentModule?.id === moduleId
+                ? { ...currentModule, progressStatus: 'completed' as const }
+                : currentModule,
+          });
+        } else {
+          set({ justCompletedModuleId: moduleId });
+        }
         // Course map caches progress for several minutes; force a refresh on home.
         dispatchHatchEnrollmentsChanged();
         return {

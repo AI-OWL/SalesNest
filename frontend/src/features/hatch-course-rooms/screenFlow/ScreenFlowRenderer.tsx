@@ -12,7 +12,6 @@ import type { ModuleAssessmentUiPhase } from "./screens/ModuleAssessment";
 import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
 import {
-  clearModuleAssessmentSessionId,
   clearModuleFlowIndex,
   getModuleAssessmentSessionId,
   getModuleFlowIndex,
@@ -290,15 +289,14 @@ export function ScreenFlowRenderer({
     // Celebration screen → finish module and go to next module (or course hub).
     if (leaving?.type === "complete") {
       clearModuleFlowIndex(flow.moduleId);
-      clearModuleAssessmentSessionId(flow.moduleId);
+      // Keep assessment session id until complete succeeds (parent clears on success path).
       onCompleteModule();
       return;
     }
 
     const leavingReport = leaving?.type === "module_assessment_report";
     if (leavingReport) {
-      setModuleAssessmentSessionId(null);
-      clearModuleAssessmentSessionId(flow.moduleId);
+      // Keep session id for complete_module / debrief retry; only clear URL noise.
       clearAssessmentQueryParams(router);
     }
     if (currentIndex >= total - 1) {

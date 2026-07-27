@@ -295,9 +295,7 @@ app.include_router(
     tags=["Internal Provisioning"],
 )
 app.include_router(settings_routes.router, prefix="/api", tags=["Settings"])
-app.include_router(
-    support_agent_routes.router, prefix="/api/support", tags=["Support Agent"]
-)
+app.include_router(support_agent_routes.router, prefix="/api/support", tags=["Support Agent"])
 app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",

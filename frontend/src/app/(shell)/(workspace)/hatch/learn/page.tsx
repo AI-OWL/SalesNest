@@ -14,6 +14,7 @@ import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { HATCH_LEARN_DASHBOARD_INNER } from '@/lib/hatchLearnDashboardChrome';
 import { HatchLearnCourseLanding } from '@/features/hatch-learning/components';
+import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 
 const DASH_BLUE_TEXT = 'var(--sn-dash-text-brand)';
 const DASH_BLUE_SUBTLE = 'var(--sn-dash-brand-subtle)';
@@ -81,11 +82,16 @@ function HatchLearnOverviewInner() {
       return;
     }
     setAccessMessage(null);
-    const q = new URLSearchParams();
-    if (opts?.blockId) q.set('block', opts.blockId);
-    if (opts?.focus) q.set('focus', opts.focus);
-    const qs = q.toString();
-    router.push(`/hatch/learn/modules/${moduleId}${qs ? `?${qs}` : ''}`);
+    const href = hatchLearnModuleHref(moduleId, {
+      courseId: progress?.course_id ?? courseId,
+      enrollmentId: progress?.enrollment_id ?? enrollmentId,
+      blockId: opts?.blockId,
+    });
+    const withFocus =
+      opts?.focus
+        ? `${href}${href.includes('?') ? '&' : '?'}focus=${encodeURIComponent(opts.focus)}`
+        : href;
+    router.push(withFocus);
   };
 
   if (loading) {

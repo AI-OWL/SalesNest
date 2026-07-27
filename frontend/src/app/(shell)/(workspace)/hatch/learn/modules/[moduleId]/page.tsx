@@ -15,6 +15,8 @@ import {
   parseLibraryLearnerPreviewSearchParams,
 } from '@/lib/hatch/libraryLearnerPreview';
 import { getEnrollment } from '@/features/hatch-learning/api';
+import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
+import { clearModuleAssessmentSessionId } from '@/features/hatch-course-rooms/progressStorage';
 
 const MODULE_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -155,6 +157,7 @@ function ModuleLearningInner() {
     }
 
     setJustCompletedModuleId(moduleId);
+    clearModuleAssessmentSessionId(moduleId);
 
     // Course finished — celebrate / graduate; do not invent a next module from stale lists.
     if (out.courseCompleted) {
@@ -182,7 +185,10 @@ function ModuleLearningInner() {
       resolvedNextModuleId !== moduleId
     ) {
       router.push(
-        `/hatch/learn/modules/${encodeURIComponent(resolvedNextModuleId)}${courseQ}`,
+        hatchLearnModuleHref(resolvedNextModuleId, {
+          courseId: scopedCourseId || null,
+          enrollmentId: searchParams.get('enrollment_id'),
+        }),
       );
       return;
     }

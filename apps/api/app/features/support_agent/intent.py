@@ -32,7 +32,9 @@ def detect_intent(message: str, *, force_ticket: bool = False) -> Intent:
 
 def suggest_priority(message: str) -> str:
     m = message.lower()
-    if any(w in m for w in ("down", "outage", "cannot login", "can't login", "data leak", "security")):
+    if any(
+        w in m for w in ("down", "outage", "cannot login", "can't login", "data leak", "security")
+    ):
         return "P0"
     if any(w in m for w in ("voice", "call failed", "cannot assign", "can't assign", "broken")):
         return "P1"

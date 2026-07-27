@@ -133,9 +133,7 @@ def _own_progress(db: Session, org_id: UUID, user_id: UUID) -> ContextChunk:
             or 0
         )
         total_modules = (
-            db.query(func.count(HatchModule.id))
-            .filter(HatchModule.course_id == course.id)
-            .scalar()
+            db.query(func.count(HatchModule.id)).filter(HatchModule.course_id == course.id).scalar()
             or 0
         )
         pct = int(round((completed / total_modules) * 100)) if total_modules else 0
@@ -159,16 +157,10 @@ def _org_team_summary(db: Session, org_id: UUID) -> ContextChunk:
     )
     by_role = {str(r or "unknown"): int(c) for r, c in members}
     admin_n = sum(c for r, c in by_role.items() if r.lower() in ("admin", "owner", "manager"))
-    rep_n = sum(
-        c
-        for r, c in by_role.items()
-        if r.lower() in ("salesrep", "rep", "sales_rep")
-    )
+    rep_n = sum(c for r, c in by_role.items() if r.lower() in ("salesrep", "rep", "sales_rep"))
     other_n = sum(by_role.values()) - admin_n - rep_n
     courses = (
-        db.query(func.count(HatchCourse.id))
-        .filter(HatchCourse.organization_id == org_id)
-        .scalar()
+        db.query(func.count(HatchCourse.id)).filter(HatchCourse.organization_id == org_id).scalar()
         or 0
     )
     enrollments = (
@@ -307,9 +299,7 @@ def _org_courses(db: Session, org_id: UUID) -> ContextChunk:
     if not rows:
         text = "No Hatch courses in this organization yet."
     else:
-        text = "Org courses:\n" + "\n".join(
-            f"- {title} [{status}]" for _, title, status in rows
-        )
+        text = "Org courses:\n" + "\n".join(f"- {title} [{status}]" for _, title, status in rows)
     return ContextChunk(source="tenant", title="Org courses", text=text)
 
 
@@ -324,10 +314,7 @@ def _org_billing(db: Session, org_id: UUID, user_id: UUID) -> ContextChunk:
     projected = int(paywall.get("team_member_count") or 0)
 
     member_count = (
-        db.query(func.count(Profile.id))
-        .filter(Profile.organization_id == org_id)
-        .scalar()
-        or 0
+        db.query(func.count(Profile.id)).filter(Profile.organization_id == org_id).scalar() or 0
     )
     pending_count = (
         db.query(func.count(TeamInvitation.id))
@@ -405,8 +392,9 @@ def _org_billing(db: Session, org_id: UUID, user_id: UUID) -> ContextChunk:
         lines.append(
             "Seat limit reached or exceeded — upgrade plan or revoke invites to add more people."
         )
-    return ContextChunk(source="tenant", title="Billing / plan / seats (admin)", text="\n".join(lines))
-
+    return ContextChunk(
+        source="tenant", title="Billing / plan / seats (admin)", text="\n".join(lines)
+    )
 
 
 def _integrations_status(db: Session, org_id: UUID) -> ContextChunk:

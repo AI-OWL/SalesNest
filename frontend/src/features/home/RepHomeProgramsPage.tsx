@@ -21,7 +21,7 @@ import { LibraryModulePagination } from '@/components/library/LibraryModulePagin
 import { REP_HOME_PROGRAMS_PAGE_SIZE } from '@/features/home/repHomeProgramsConstants';
 import { dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
-import { REP_HOME_STALE_MS, repHomeEnrolledCoursesQueryKey, setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
+import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 import { REP_HOME_GC_MS, REP_HOME_ENROLLMENTS_STALE_MS, repHomeLibraryCatalogQueryKey } from '@/features/home/repHomeQueryKeys';
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 import {
@@ -176,7 +176,9 @@ export function RepHomeProgramsPage() {
 
   const learnCourse = (enrollmentId: string, courseId: string, moduleId: string) => {
     selectEnrollment(enrollmentId);
-    router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}`);
+    router.push(
+      hatchLearnModuleHref(moduleId, { courseId, enrollmentId }),
+    );
   };
 
   const pending = coursesQuery.isLoading && !coursesQuery.isFetched;

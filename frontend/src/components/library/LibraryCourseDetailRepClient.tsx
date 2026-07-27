@@ -21,6 +21,7 @@ import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants'
 import { pickResumeModule } from '@/features/home/repHomeResumeUtils'
 import { isModuleUnlocked } from '@/features/hatch-learning/sequentialAccess'
+import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref'
 import {
   countLessons,
   deriveCourseIncludes,
@@ -179,25 +180,31 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
   const startModule = useMemo(() => pickRepStartModule(progressModules), [progressModules])
   const startHref = useMemo(() => {
     if (sortedMods.length === 0) return null
-    if (startModule) {
-      return `/hatch/learn/modules/${encodeURIComponent(startModule.id)}`
-    }
-    const first = sortedMods[0]
-    return first ? `/hatch/learn/modules/${encodeURIComponent(first.id)}` : null
-  }, [sortedMods, startModule])
-  const startLabel = repStartButtonLabel(progress, startModule)
+    const target = startModule ?? sortedMods[0]
+    if (!target) return null
+    return hatchLearnModuleHref(target.id, {
+      courseId: data?.id ?? courseId,
+      enrollmentId: progress?.enrollment_id ?? null,
+    })
+  }, [sortedMods, startModule, data?.id, courseId, progress?.enrollment_id])
 
+  const openLearnModule = (moduleId: string) => {
+    const prog = progressInOrder.find((m) => m.id === moduleId)
+    if (prog && !isModuleUnlocked(prog, progressInOrder)) return
+    router.push(
+      hatchLearnModuleHref(moduleId, {
+        courseId: data?.id ?? courseId,
+        enrollmentId: progress?.enrollment_id ?? null,
+      }),
+    )
+  }
+
+  const startLabel = repStartButtonLabel(progress, startModule)
   const totalLessons = useMemo(() => countLessons(sortedMods), [sortedMods])
   const duration = useMemo(() => resolveCourseDuration(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
   const isNewHire = data?.library_audience === 'new_hire'
   const aud = libraryAudienceReviewLabel(data?.library_audience)
-
-  const openLearnModule = (moduleId: string) => {
-    const prog = progressInOrder.find((m) => m.id === moduleId)
-    if (prog && !isModuleUnlocked(prog, progressInOrder)) return
-    router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}`)
-  }
 
   if (loading) {
     return (
@@ -312,7 +319,12 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
             progressModules={progressModules}
             onChanged={() => undefined}
             onOpenModule={openLearnModule}
-            lessonHref={(moduleId) => `/hatch/learn/modules/${encodeURIComponent(moduleId)}`}
+            lessonHref={(moduleId) =>
+              hatchLearnModuleHref(moduleId, {
+                courseId: data?.id ?? courseId,
+                enrollmentId: progress?.enrollment_id ?? null,
+              })
+            }
           />
         </div>
       </div>

@@ -276,7 +276,15 @@ async def get_module(module_id: UUID, user=Depends(get_current_user)):
 async def start_module(module_id: UUID, user=Depends(get_current_user)):
     """Start a module, creating progress record if needed."""
     service = HatchLearningService()
-    result = service.start_module(str(user.id), module_id)
+    try:
+        result = service.start_module(str(user.id), module_id)
+    except ValueError as e:
+        if str(e) == "previous_module_required":
+            raise HTTPException(
+                status_code=403,
+                detail="Complete the previous section before starting this module.",
+            ) from e
+        raise
     if not result:
         raise HTTPException(status_code=404, detail="Module not found or no enrollment")
     return result
@@ -518,7 +526,10 @@ async def complete_module(
         if str(e) == "module_assessment_required":
             raise HTTPException(
                 status_code=400,
-                detail="Pass the live voice certification before completing this module.",
+                detail=(
+                    "Finish the live voice assessment for this module first, "
+                    "then continue — that unlocks the next module."
+                ),
             ) from e
         raise
     if not result:
@@ -1165,33 +1176,45 @@ async def hatch_module_assessment_status(
             .order_by(TrainingSession.started_at.desc())
             .all()
         )
+        if not sessions:
+            return ModuleAssessmentStatusResponse(
+                completed=False,
+                best_score=None,
+                session_id=None,
+            )
 
-    if not sessions:
+        service = HatchLearningService()
+        best_score = service._module_assessment_best_score(db, str(user_uuid), module_id)
+
+        from app.models.session_report_cards import SessionReportCard
+
+        best_session_id: Optional[str] = None
+        if best_score is not None:
+            for s in sessions:
+                row_score = getattr(s.scores, "overall_score", None) if s.scores else None
+                card = (
+                    db.query(SessionReportCard.overall_score)
+                    .filter(SessionReportCard.session_id == s.id)
+                    .first()
+                )
+                card_score = card[0] if card else None
+                for cand in (row_score, card_score):
+                    if cand is None:
+                        continue
+                    try:
+                        if int(round(float(cand))) == best_score:
+                            best_session_id = str(s.id)
+                            break
+                    except (TypeError, ValueError):
+                        continue
+                if best_session_id:
+                    break
+
         return ModuleAssessmentStatusResponse(
-            completed=False,
-            best_score=None,
-            session_id=None,
+            completed=True,
+            best_score=best_score,
+            session_id=(best_session_id or str(sessions[0].id)),
         )
-
-    best_score: Optional[int] = None
-    best_session_id: Optional[str] = None
-    for s in sessions:
-        row_score = getattr(s.scores, "overall_score", None) if s.scores else None
-        if row_score is None:
-            continue
-        try:
-            val = int(round(float(row_score)))
-        except (TypeError, ValueError):
-            continue
-        if best_score is None or val > best_score:
-            best_score = val
-            best_session_id = str(s.id)
-
-    return ModuleAssessmentStatusResponse(
-        completed=True,
-        best_score=best_score,
-        session_id=(best_session_id or str(sessions[0].id)),
-    )
 
 
 @router.post(

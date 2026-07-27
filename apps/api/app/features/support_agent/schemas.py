@@ -7,7 +7,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-
 Priority = Literal["P0", "P1", "P2", "P3"]
 
 

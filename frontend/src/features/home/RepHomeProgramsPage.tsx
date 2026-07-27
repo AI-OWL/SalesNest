@@ -29,6 +29,7 @@ import {
   repHomeEnrolledCoursesQueryKey,
   repHomeLibraryCatalogQueryKey,
 } from '@/features/home/repHomeQueryKeys';
+import { setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 import {
   fetchRepHomeEnrolledCourses,

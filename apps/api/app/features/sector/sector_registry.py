@@ -119,7 +119,8 @@ SECTOR_REGISTRY: dict[str, SectorProfile] = {
             "competitive_buyer_conquest",
         ],
         voice_bot_persona_hints=(
-            "You are a realistic car buyer or prospect at an automobile dealership or on a phone call. "
+            "You are a realistic car buyer or prospect calling or visiting an automobile dealership. "
+            "You are NOT a salesperson, BDC rep, or employee of that dealership. "
             "You are aware of online pricing tools (CarGurus, Edmunds, TrueCar). "
             "You have likely done some research before this interaction. "
             "You are cautious about dealership tactics (pressure, bait-and-switch, hidden fees). "
@@ -137,7 +138,11 @@ SECTOR_REGISTRY: dict[str, SectorProfile] = {
             "I want to think about it",
             "I'm also talking to another agent",
         ],
-        key_value_propositions=["Local expertise", "Negotiation", "Transaction management"],
+        key_value_propositions=[
+            "Local expertise",
+            "Negotiation",
+            "Transaction management",
+        ],
         industry_terminology=["MLS", "contingency", "earnest money", "closing costs"],
         typical_deal_lengths="2–8 weeks",
         pain_points=["Low inventory", "Rate sensitivity"],
@@ -153,7 +158,11 @@ SECTOR_REGISTRY: dict[str, SectorProfile] = {
         label="B2B SaaS",
         description="Software sold to businesses",
         typical_buyer_roles=["VP Ops", "CFO", "IT Director"],
-        common_objections=["Budget", "Security review", "We're good with the incumbent"],
+        common_objections=[
+            "Budget",
+            "Security review",
+            "We're good with the incumbent",
+        ],
         key_value_propositions=["ROI", "Time to value", "Integrations"],
         industry_terminology=["ACV", "seat", "SOC2", "pilot", "procurement"],
         typical_deal_lengths="2–12 weeks",
@@ -208,15 +217,37 @@ SECTOR_REGISTRY: dict[str, SectorProfile] = {
 
 
 def get_sector_context_injection(industry_id: str, company_dna: dict | None = None) -> str:
-    """Short block appended to voice persona backstory for industry-aware behavior."""
+    """Short block appended to voice persona backstory for industry-aware behavior.
+
+    Company DNA describes the **trainee's** employer (e.g. dealership) — never the
+    AI's identity. Mis-framing this caused the bot to claim to be from that company.
+    """
     profile = SECTOR_REGISTRY.get(industry_id) or SECTOR_REGISTRY["automobile"]
-    dna_bits = []
+    company_name = ""
+    dna_bits: list[str] = []
     if company_dna:
-        for k in ("company_name", "icp_description", "sales_methodology"):
+        raw_name = company_dna.get("company_name")
+        if raw_name:
+            company_name = str(raw_name).strip()
+        for k in ("icp_description", "sales_methodology"):
             v = company_dna.get(k)
             if v:
                 dna_bits.append(f"- {k.replace('_', ' ')}: {v}"[:500])
-    dna_section = "\n".join(dna_bits) if dna_bits else "(no company DNA on file)"
+
+    if company_name:
+        dna_section = (
+            f"**THEIR company (the sales rep's employer — NOT yours):** {company_name}\n"
+            "You are a customer/prospect interacting with that company. "
+            'Never say you work there, never say you are "from" that company, '
+            "and never pitch their inventory or services as if you are on staff.\n"
+            + ("\n".join(dna_bits) if dna_bits else "")
+        ).strip()
+    elif dna_bits:
+        dna_section = "**About the sales rep's company (NOT your employer):**\n" + "\n".join(
+            dna_bits
+        )
+    else:
+        dna_section = "(no company DNA on file — stay a generic realistic prospect)"
 
     terms = ", ".join(profile.industry_terminology[:12])
     objs = "; ".join(profile.common_objections[:6])
@@ -230,6 +261,6 @@ def get_sector_context_injection(industry_id: str, company_dna: dict | None = No
 
 **Objections to consider:** {objs}
 
-**Company hints:**
+**Company context (for realism only — you remain the customer):**
 {dna_section}
 """

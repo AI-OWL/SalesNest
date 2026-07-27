@@ -22,7 +22,13 @@ import { REP_HOME_PROGRAMS_PAGE_SIZE } from '@/features/home/repHomeProgramsCons
 import { dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
 import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
-import { REP_HOME_GC_MS, REP_HOME_ENROLLMENTS_STALE_MS, repHomeLibraryCatalogQueryKey } from '@/features/home/repHomeQueryKeys';
+import {
+  REP_HOME_GC_MS,
+  REP_HOME_ENROLLMENTS_STALE_MS,
+  REP_HOME_STALE_MS,
+  repHomeEnrolledCoursesQueryKey,
+  repHomeLibraryCatalogQueryKey,
+} from '@/features/home/repHomeQueryKeys';
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 import {
   fetchRepHomeEnrolledCourses,
@@ -32,6 +38,7 @@ import {
   mergeEnrolledCoursesWithLibrary,
   resolveRepHomeProgramModuleCount,
 } from '@/features/home/repHomeEnrolledCourses';
+import { setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
 import { useAuthStore } from '@/store/authStore';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';

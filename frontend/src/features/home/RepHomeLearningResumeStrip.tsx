@@ -26,6 +26,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
+import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync';
 
 export type RepHomeLearningResumeStripProps = {
   className?: string;

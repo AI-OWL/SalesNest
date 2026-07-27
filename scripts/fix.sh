@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
-# Auto-fix lint/format issues before commit or push.
+# Auto-fix lint/format issues, then verify what CI cares about.
 #
 # Usage:
-#   npm run fix              # auto-fix backend + frontend
-#   npm run prepush          # auto-fix, then run full verify (recommended before push)
-#   ./scripts/fix.sh --verify
+#   npm run fix              # format + eslint fix + frontend build + backend checks
+#   npm run fix -- --quick   # format + eslint only (no build/tests)
+#   npm run fix -- --full    # also docker images + terraform (slow)
+#   npm run prepush          # same as npm run fix (recommended before push)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-VERIFY=0
+QUICK=0
+FULL=0
 for arg in "$@"; do
   case "$arg" in
-    --verify) VERIFY=1 ;;
+    --quick) QUICK=1 ;;
+    --full) FULL=1 ;;
+    --verify)
+      # backwards compatible: verify is now the default
+      ;;
     -h|--help)
-      echo "Usage: $0 [--verify]"
-      echo "  default: auto-fix backend (black, isort) + frontend (eslint --fix)"
-      echo "  --verify: run ./scripts/verify.sh after fixing"
+      echo "Usage: $0 [--quick] [--full]"
+      echo "  default: auto-fix, then frontend build + backend format/tests"
+      echo "  --quick: auto-fix only (black, isort, eslint --fix)"
+      echo "  --full:  also docker image builds + terraform validate"
       exit 0
       ;;
     *)
@@ -58,8 +65,14 @@ step "Frontend lint auto-fix (eslint --fix)"
 echo ""
 echo "✓ Auto-fix complete."
 
-if [ "$VERIFY" -eq 1 ]; then
-  echo ""
-  echo "Running verify…"
-  exec "$ROOT/scripts/verify.sh"
+if [ "$QUICK" -eq 1 ]; then
+  echo "Skipping verify (--quick). Run without --quick before pushing."
+  exit 0
 fi
+
+echo ""
+echo "Running verify (catches CI frontend-build / docker-frontend failures)…"
+if [ "$FULL" -eq 1 ]; then
+  exec "$ROOT/scripts/verify.sh" --full
+fi
+exec "$ROOT/scripts/verify.sh"

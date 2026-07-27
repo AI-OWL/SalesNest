@@ -31,8 +31,38 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
     enrolledProgressReps,
   } = useHatchCommandCenterData();
 
+  const nameFromAuth = user ? greetingFirstNameFromAuth(user, profile) : 'there';
+
+  // Paint greeting immediately — never hold the whole workspace on a blank morph spinner.
   if (loading && !enhancedDashboard && !dashboard) {
-    return <HatchAdminPageSkeleton label="Loading dashboard" />;
+    const hour = new Date().getHours();
+    const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    return (
+      <HatchLeadLibraryPageChrome
+        className="flex min-h-0 flex-1 flex-col"
+        contentClassName={variant === 'enterprise' ? undefined : 'space-y-4 pb-10'}
+        flat={variant === 'enterprise'}
+      >
+        <div className="space-y-6 px-1 pt-2" aria-busy aria-label="Loading dashboard">
+          <div>
+            <p className="text-[13px] text-[color:var(--t3)]">{hello}</p>
+            <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[color:var(--t1)]">
+              {nameFromAuth !== 'there' ? nameFromAuth : 'there'}
+            </h1>
+            <p className="mt-1 text-[13px] text-[color:var(--t3)]">Loading your workspace…</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-[88px] rounded-xl sn-skeleton" />
+            ))}
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="h-[220px] rounded-xl sn-skeleton" />
+            <div className="h-[220px] rounded-xl sn-skeleton" />
+          </div>
+        </div>
+      </HatchLeadLibraryPageChrome>
+    );
   }
 
   if (error && !enhancedDashboard && !dashboard) {
@@ -76,7 +106,6 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
   if (!effectiveDashboard) return null;
 
   const { checklist, organization_name, setup_completed } = effectiveDashboard;
-  const nameFromAuth = user ? greetingFirstNameFromAuth(user, profile) : 'there';
   const displayFirstName =
     nameFromAuth !== 'there' ? nameFromAuth : organization_name?.trim().split(/\s+/)[0] || 'there';
   const checklistItems = [...checklist.items].sort((a, b) => a.order - b.order);

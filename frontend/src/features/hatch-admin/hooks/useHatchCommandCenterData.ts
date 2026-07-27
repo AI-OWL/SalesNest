@@ -70,12 +70,7 @@ export function useHatchCommandCenterData() {
     let cancelled = false;
 
     void (async () => {
-      const current = useHatchAdminStore.getState();
-      if (!current.dashboard) {
-        await current.fetchDashboard();
-      }
-      if (cancelled) return;
-
+      // Single payload — enhanced includes checklist; avoid sequential basic→enhanced waterfall.
       const mid = useHatchAdminStore.getState();
       if (!mid.enhancedDashboard) {
         await mid.fetchEnhancedDashboard();
@@ -128,9 +123,7 @@ export function useHatchCommandCenterData() {
     error: authReady && !dashboard && !enhancedDashboard ? error : null,
     fetchEnhancedDashboard: async () => {
       loadStartedRef.current = false;
-      const state = useHatchAdminStore.getState();
-      if (!state.dashboard) await state.fetchDashboard();
-      await state.fetchEnhancedDashboard();
+      await useHatchAdminStore.getState().fetchEnhancedDashboard();
     },
     industryLine,
     dateRange,

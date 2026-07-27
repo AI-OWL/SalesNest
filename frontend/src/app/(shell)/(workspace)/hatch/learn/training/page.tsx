@@ -6,6 +6,7 @@ import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboard
 import { HatchLearnTrainingSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { CourseRoomsOverview } from '@/features/hatch-course-rooms';
+import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 
 /** Assigned course modules — only what your org admin published and enrolled you in. */
 function HatchLearnTrainingInner() {
@@ -28,10 +29,12 @@ function HatchLearnTrainingInner() {
   }, [fetchCourse, courseId, enrollmentId]);
 
   const handleEnterModule = (moduleId: string) => {
-    const q = course?.id
-      ? `?course_id=${encodeURIComponent(course.id)}`
-      : '';
-    router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}${q}`);
+    router.push(
+      hatchLearnModuleHref(moduleId, {
+        courseId: course?.id ?? courseId,
+        enrollmentId: enrollmentId ?? null,
+      }),
+    );
   };
 
   if (loading || !initialized) {

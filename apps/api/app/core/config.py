@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     # Supabase session pooler (pooler:5432) is capped (~15 per project), so a single
     # process with 5+10=15 can exhaust the pool. Defaults stay conservative; use
     # transaction mode (port 6543) in DIRECT_URL to raise the limit for busy APIs.
-    DB_POOL_SIZE: int = 2
-    DB_MAX_OVERFLOW: int = 2
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 5
 
     # Supabase (used when DB_MODE=supabase)
     SUPABASE_URL: Optional[str] = None
@@ -173,6 +173,15 @@ class Settings(BaseSettings):
     POST_CALL_NOTIFY_EMAIL: str = "info@salesnest.org"
     # Team onboarding document submission alerts for internal ops
     ONBOARDING_OPS_NOTIFY_EMAIL: str = "info@salesnest.org"
+
+    # --- In-app Support Agent (tenant-safe chatbot → Jira + Slack) ---
+    SUPPORT_AGENT_ENABLED: bool = True
+    SUPPORT_SLACK_WEBHOOK_URL: str = ""
+    JIRA_BASE_URL: str = ""  # e.g. https://your-domain.atlassian.net
+    JIRA_EMAIL: str = ""
+    JIRA_API_TOKEN: str = ""
+    JIRA_PROJECT_KEY: str = ""
+    JIRA_ISSUE_TYPE: str = "Task"
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

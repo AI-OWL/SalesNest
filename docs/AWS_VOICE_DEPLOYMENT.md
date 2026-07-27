@@ -154,9 +154,15 @@ docker logs backend --tail 50 | grep -i livekit
 
 **If token mint fails (503):** API missing `LIVEKIT_*` — check GitHub secrets and backend container env.
 
-**If call connects but no agent:** check `voice-agent` logs and LiveKit Cloud → Agents → worker online.
+**If call connects but no agent / intermittent “Connection failed” for some users:**
+1. Confirm `salesnest-voice-agent` is online in LiveKit Cloud → Agents.
+2. Check worker logs for `load_threshold` / `agent_config_http_error` / secret 401.
+3. Concurrent calls used to be refused when CPU load ≥ 0.7; worker now defaults to `VOICE_AGENT_LOAD_THRESHOLD=0.95` (set `inf` to never refuse on load).
+4. Frontend waits 45s and retries join once; if it still fails, the worker is likely down or `SALESNEST_API_URL` / `VOICE_AGENT_INTERNAL_SECRET` is wrong.
 
 **If agent can’t load scenario:** `VOICE_AGENT_INTERNAL_SECRET` mismatch between API and worker.
+
+**If the bot speaks as the dealership:** Company DNA is injected as the *rep’s* company. Redeploy API after prompt/sector framing fixes; confirm role lock in agent-config system prompt.
 
 ---
 

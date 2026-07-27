@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
+import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync';
 import {
   REP_HOME_STALE_MS,
   fetchRepHomeLearnProgress,
@@ -26,7 +27,6 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
-import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync';
 
 export type RepHomeLearningResumeStripProps = {
   className?: string;

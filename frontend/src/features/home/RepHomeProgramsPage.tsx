@@ -29,6 +29,7 @@ import {
   repHomeEnrolledCoursesQueryKey,
   repHomeLibraryCatalogQueryKey,
 } from '@/features/home/repHomeQueryKeys';
+import { setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
 import {
   fetchRepHomeEnrolledCourses,
@@ -38,7 +39,6 @@ import {
   mergeEnrolledCoursesWithLibrary,
   resolveRepHomeProgramModuleCount,
 } from '@/features/home/repHomeEnrolledCourses';
-import { setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
 import { useAuthStore } from '@/store/authStore';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';

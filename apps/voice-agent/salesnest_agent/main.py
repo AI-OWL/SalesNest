@@ -16,8 +16,9 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
+import os
 import time
-from typing import Any
 
 from dotenv import load_dotenv
 from livekit import rtc
@@ -37,7 +38,36 @@ from salesnest_agent.room_utils import is_console_room, session_id_from_room
 load_dotenv()
 
 logger = logging.getLogger("salesnest-voice")
-server = AgentServer()
+
+
+def _load_threshold() -> float:
+    """
+    LiveKit refuses new jobs when worker load >= threshold (prod default 0.7).
+    A single STT/LLM/TTS call often spikes a small EC2 above 70%, so concurrent
+    trainees get "Voice agent did not join". Prefer near-capacity acceptance on
+    this dedicated host unless overridden.
+    """
+    raw = (os.getenv("VOICE_AGENT_LOAD_THRESHOLD") or "0.95").strip().lower()
+    if raw in ("inf", "infinity", "none"):
+        return math.inf
+    try:
+        return max(0.1, min(1.0, float(raw)))
+    except ValueError:
+        return 0.95
+
+
+def _init_process_timeout() -> float:
+    raw = (os.getenv("VOICE_AGENT_INIT_TIMEOUT_SEC") or "30").strip()
+    try:
+        return max(10.0, float(raw))
+    except ValueError:
+        return 30.0
+
+
+server = AgentServer(
+    load_threshold=_load_threshold(),
+    initialize_process_timeout=_init_process_timeout(),
+)
 
 
 def _wire_pickup_handler(room: rtc.Room, agent: SalesNestProspectAgent) -> None:
@@ -56,7 +86,12 @@ def _wire_pickup_handler(room: rtc.Room, agent: SalesNestProspectAgent) -> None:
 
 
 _AGENT_NAME = resolved_agent_name()
-logger.info("voice_worker_agent_name=%s", _AGENT_NAME)
+logger.info(
+    "voice_worker_agent_name=%s load_threshold=%s init_timeout=%.1f",
+    _AGENT_NAME,
+    _load_threshold(),
+    _init_process_timeout(),
+)
 
 
 @server.rtc_session(agent_name=_AGENT_NAME)
@@ -69,6 +104,8 @@ async def entrypoint(ctx: JobContext) -> None:
         logger.error("room_missing_session_id room=%s", ctx.room.name)
         return
 
+    # Join the room first so the frontend can clear its agent-join wait,
+    # then load config (with retries) before starting audio.
     await ctx.connect()
 
     try:

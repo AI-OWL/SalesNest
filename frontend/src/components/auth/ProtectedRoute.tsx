@@ -160,7 +160,7 @@ export function ProtectedRoute({
 
   useEffect(() => {
     if (authState !== "authenticated" || waitingForProfile || checkingOnboarding) return;
-    const id = window.setTimeout(() => hideLoginSplash(), 500);
+    const id = window.setTimeout(() => hideLoginSplash(), 120);
     return () => window.clearTimeout(id);
   }, [authState, waitingForProfile, checkingOnboarding, hideLoginSplash]);
 

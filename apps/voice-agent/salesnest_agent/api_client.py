@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from typing import Any
@@ -13,6 +14,11 @@ logger = logging.getLogger("salesnest-voice")
 API_URL = (os.getenv("SALESNEST_API_URL") or "http://localhost:8000").rstrip("/")
 AGENT_SECRET = (os.getenv("VOICE_AGENT_INTERNAL_SECRET") or "").strip()
 
+# Keep well under the frontend agent-join wait (45s) so a slow API can still recover.
+_CONFIG_ATTEMPTS = 3
+_CONFIG_TIMEOUT_SEC = 12.0
+_CONFIG_RETRY_BACKOFF_SEC = (0.4, 1.0)
+
 
 def _headers() -> dict[str, str]:
     h: dict[str, str] = {"Accept": "application/json"}
@@ -21,22 +27,48 @@ def _headers() -> dict[str, str]:
     return h
 
 
-async def fetch_agent_config(session_id: str, *, defer_greeting: bool = False) -> dict[str, Any]:
+async def fetch_agent_config(
+    session_id: str, *, defer_greeting: bool = False
+) -> dict[str, Any]:
     query = "?defer_greeting=true" if defer_greeting else ""
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        r = await client.get(
-            f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/agent-config{query}",
-            headers=_headers(),
-        )
-        if r.is_error:
-            logger.error(
-                "agent_config_http_error status=%s body=%s session_id=%s",
-                r.status_code,
-                r.text[:500],
+    url = f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/agent-config{query}"
+    last_exc: Exception | None = None
+
+    for attempt in range(1, _CONFIG_ATTEMPTS + 1):
+        try:
+            async with httpx.AsyncClient(timeout=_CONFIG_TIMEOUT_SEC) as client:
+                r = await client.get(url, headers=_headers())
+                if r.is_error:
+                    logger.error(
+                        "agent_config_http_error status=%s body=%s session_id=%s attempt=%s",
+                        r.status_code,
+                        r.text[:500],
+                        session_id,
+                        attempt,
+                    )
+                # Auth / not-found will not recover on retry
+                if r.status_code in (401, 403, 404):
+                    r.raise_for_status()
+                r.raise_for_status()
+                return r.json()
+        except Exception as exc:
+            last_exc = exc
+            if attempt >= _CONFIG_ATTEMPTS:
+                break
+            delay = _CONFIG_RETRY_BACKOFF_SEC[
+                min(attempt - 1, len(_CONFIG_RETRY_BACKOFF_SEC) - 1)
+            ]
+            logger.warning(
+                "agent_config_retry session_id=%s attempt=%s delay=%.1f err=%s",
                 session_id,
+                attempt,
+                delay,
+                exc,
             )
-        r.raise_for_status()
-        return r.json()
+            await asyncio.sleep(delay)
+
+    assert last_exc is not None
+    raise last_exc
 
 
 async def complete_session(

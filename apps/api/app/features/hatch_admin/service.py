@@ -317,13 +317,16 @@ class HatchAdminService:
                 "invite_new_hires": has_invites,
             }
 
-            config.setup_checklist_progress = progress
-            # Wizard completion: training + course (DNA / CRM / invites are out-of-band).
-            config.setup_completed = bool(
+            # Avoid a write+flush on every dashboard poll when nothing changed.
+            prev = config.setup_checklist_progress or {}
+            setup_completed = bool(
                 progress.get("training_config", False)
                 and progress.get("generate_curriculum", False)
             )
-            db.flush()
+            if prev != progress or bool(config.setup_completed) != setup_completed:
+                config.setup_checklist_progress = progress
+                config.setup_completed = setup_completed
+                db.flush()
 
             return progress
 

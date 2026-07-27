@@ -97,11 +97,13 @@ export function ModuleRoom({
   const advanceAfterComplete = useCallback(async () => {
     if (advancing) return;
     setAdvancing(true);
-    setCallStatus(courseId, module.id, "success");
     try {
       if (onCompleteModule) {
         await onCompleteModule(module.id);
+        // Only mark local success after the server accepts completion.
+        setCallStatus(courseId, module.id, "success");
       } else {
+        setCallStatus(courseId, module.id, "success");
         onBack();
       }
     } finally {
@@ -110,7 +112,6 @@ export function ModuleRoom({
   }, [advancing, courseId, module.id, onBack, onCompleteModule]);
 
   const afterLearningContentDone = () => {
-    setCallStatus(courseId, module.id, "success");
     if (needsPractice) {
       setShowPracticeGate(true);
     } else {

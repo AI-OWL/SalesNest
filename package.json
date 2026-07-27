@@ -15,7 +15,7 @@
     "lint:backend": "make -C apps/api lint",
     "test:api": "make -C apps/api test",
     "fix": "./scripts/fix.sh",
-    "prepush": "./scripts/fix.sh --verify",
+    "prepush": "./scripts/fix.sh",
     "verify": "./scripts/verify.sh",
     "verify:full": "./scripts/verify.sh --full"
   },

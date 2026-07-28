@@ -33,6 +33,8 @@ class RepProgressSummary(BaseModel):
     email: Optional[str] = None
     enrollment_status: str
     enrolled_at: datetime
+    # Read-only provenance for Team / monitoring when status is graduated
+    graduated_at: Optional[datetime] = None
     completed_modules: int = 0
     total_modules: int = 0
     progress_percent: float = 0.0

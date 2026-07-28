@@ -5,6 +5,7 @@ import {
   Activity,
   BookOpen,
   CalendarClock,
+  ChevronRight,
   ClipboardCheck,
   Layers,
   Mic,
@@ -652,7 +653,7 @@ function completionMarkerLine(pct: number, status: ModuleHealthStatus) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <div
-        className="relative h-px min-w-0 flex-1 max-w-[140px] rounded-full bg-[color:var(--line)]"
+        className="relative h-px min-w-[2.5rem] flex-1 rounded-full bg-[color:var(--line)]"
         title={`${Math.round(p)}% team signal`}
         aria-hidden
       >
@@ -661,7 +662,7 @@ function completionMarkerLine(pct: number, status: ModuleHealthStatus) {
           style={{ left: `clamp(0px, calc(${p}% - 4px), calc(100% - 8px))`, backgroundColor: dot }}
         />
       </div>
-      <span className="shrink-0 text-right font-mono text-xs font-semibold tabular-nums text-[color:var(--t1)] sm:text-sm">
+      <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[color:var(--t1)] sm:text-sm">
         {Math.round(p)}%
       </span>
     </div>
@@ -672,21 +673,21 @@ function statusBadge(status: ModuleHealthStatus) {
   switch (status) {
     case 'on_track':
       return (
-        <div className="flex items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 sm:px-3">
-          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">On track</span>
-        </div>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+          On track
+        </span>
       );
     case 'at_risk':
       return (
-        <div className="flex items-center justify-center rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 sm:px-3">
-          <span className="text-xs font-medium text-amber-700 dark:text-amber-300">At risk</span>
-        </div>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+          At risk
+        </span>
       );
     case 'behind':
       return (
-        <div className="flex items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 sm:px-3">
-          <span className="text-xs font-medium text-rose-700 dark:text-rose-300">Behind</span>
-        </div>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+          Behind
+        </span>
       );
     default:
       return null;
@@ -753,11 +754,11 @@ export function ModulePerformanceTable({
       <div className="min-w-0 space-y-1.5">
         <div className="hidden grid-cols-12 gap-x-2 gap-y-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)] sm:grid">
           <div className="col-span-1">#</div>
-          <div className="col-span-4">Module</div>
-          <div className="col-span-3">Enrollments</div>
+          <div className="col-span-3">Module</div>
+          <div className="col-span-2">Enrollments</div>
           <div className="col-span-2">Target</div>
-          <div className="col-span-1">Score</div>
-          <div className="col-span-1 text-right">Health</div>
+          <div className="col-span-2">Score</div>
+          <div className="col-span-2 text-right">Health</div>
         </div>
 
         <motion.div
@@ -772,7 +773,7 @@ export function ModulePerformanceTable({
               variants={rowVariants}
               role="button"
               tabIndex={0}
-              aria-label={`${m.moduleTitle}. Click for module summary.`}
+              aria-label={`${m.moduleTitle}. Open module summary.`}
               className={cn(
                 'group relative cursor-pointer rounded-lg border border-[color:var(--line)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
                 bare
@@ -787,19 +788,19 @@ export function ModulePerformanceTable({
                 }
               }}
             >
-              <div className="relative overflow-hidden rounded-[inherit] p-3 sm:px-3 sm:py-2.5">
+              <div className="relative rounded-[inherit] p-3 sm:px-3 sm:py-2.5">
                 <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-1">
                   <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
                     <span className="text-xl font-bold tabular-nums text-[color:var(--t3)] sm:text-2xl">{m.number}</span>
                     <span className="text-[10px] uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
                   </div>
-                  <div className="flex min-w-0 items-center gap-2 sm:col-span-4">
+                  <div className="flex min-w-0 items-center gap-2 sm:col-span-3">
                     {formatIcon(m.format)}
                     <span className="truncate text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
                       {m.moduleTitle}
                     </span>
                   </div>
-                  <div className="flex min-w-0 items-start gap-2 sm:col-span-3">
+                  <div className="flex min-w-0 items-start gap-2 sm:col-span-2">
                     <div
                       className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]"
                       aria-hidden
@@ -811,23 +812,16 @@ export function ModulePerformanceTable({
                       <p className="truncate text-[11px] text-[color:var(--t3)]">{m.cohortLabel}</p>
                     </div>
                   </div>
-                  <div className="text-xs text-[color:var(--t2)] sm:col-span-2">{m.targetDate}</div>
-                  <div className="sm:col-span-1">{completionMarkerLine(m.completionPct, m.status)}</div>
-                  <div className="flex justify-end sm:col-span-1">{statusBadge(m.status)}</div>
-                </div>
-                <div
-                  className={cn(
-                    'pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-2 pt-8 opacity-0 transition-opacity duration-200 ease-out',
-                    bare
-                      ? 'bg-gradient-to-t from-[color:var(--s2)] via-[color:var(--s2)]/85 to-transparent'
-                      : 'bg-gradient-to-t from-[color:var(--s3)] via-[color:var(--s3)]/85 to-transparent',
-                    'group-hover:opacity-100 group-focus-visible:opacity-100',
-                  )}
-                  aria-hidden
-                >
-                  <span className="text-[10px] font-medium tracking-wide text-[color:var(--t2)]">
-                    Click for module summary
-                  </span>
+                  <div className="truncate text-xs text-[color:var(--t2)] sm:col-span-2">{m.targetDate}</div>
+                  <div className="min-w-0 sm:col-span-2">{completionMarkerLine(m.completionPct, m.status)}</div>
+                  <div className="flex min-w-0 items-center justify-end gap-1.5 sm:col-span-2">
+                    {statusBadge(m.status)}
+                    <ChevronRight
+                      className="size-4 shrink-0 text-[color:var(--t3)] opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                  </div>
                 </div>
               </div>
             </motion.div>

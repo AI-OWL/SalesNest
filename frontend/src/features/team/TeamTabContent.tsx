@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Clock, Loader2, Trash2, UserPlus, Users, Shield } from 'lucide-react'
+import { AlertTriangle, Clock, Loader2, Search, Trash2, UserPlus, Users, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
@@ -38,13 +38,39 @@ import {
   useTeamTablePagination,
 } from '@/features/team/TeamTablePanel'
 import {
-  formatLastActive,
-  repNeedsCoaching,
+  formatAttentionDetailLine,
+  formatGraduatedAt,
+  formatLastPracticed,
+  getRepAttentionFlags,
+  resolveTrainingProgressDisplay,
   useTeamRepMetrics,
 } from '@/features/team/useTeamRepMetrics'
+import {
+  getRepStatus,
+  managerActionForStatus,
+  REP_STATUS_LABELS,
+  type RepStatus,
+} from '@/features/team/getRepStatus'
+import {
+  collectProgramFilterOptions,
+  filterAndSortReps,
+  REP_TABLE_SORT_OPTIONS,
+  type RepTableSort,
+  type RepTableStatusFilter,
+} from '@/features/team/teamRepTableControls'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 const TEAM_LEADERS_PAGE_SIZE = 3
 const TEAM_REPS_PAGE_SIZE = 8
+
+/** Roster subset driven by summary KPI cards / attention CTA. Default = all members. */
+type RosterFilter = 'all' | 'reps' | 'pending' | 'leaders' | 'attention'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -68,6 +94,53 @@ function formatJoined(iso?: string): string {
   catch { return '—' }
 }
 
+function pluralizeCount(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
+/** Supporting line under "Total members" — role breakdown of unique people. */
+function formatMemberRoleBreakdown(members: TeamMember[]): string {
+  // count: roles among unique members (not seats / enrollments)
+  let repCount = 0
+  let managerCount = 0
+  let adminCount = 0
+  let ownerCount = 0
+  let otherCount = 0
+
+  for (const member of members) {
+    const role = member.role.toLowerCase()
+    if (isRepRole(member.role)) repCount += 1
+    else if (role === 'manager') managerCount += 1
+    else if (role === 'admin') adminCount += 1
+    else if (role === 'owner') ownerCount += 1
+    else otherCount += 1
+  }
+
+  const parts: string[] = []
+  if (repCount > 0) parts.push(pluralizeCount(repCount, 'rep', 'reps'))
+  if (managerCount > 0) parts.push(pluralizeCount(managerCount, 'manager', 'managers'))
+  if (adminCount > 0) parts.push(pluralizeCount(adminCount, 'admin', 'admins'))
+  if (ownerCount > 0) parts.push(pluralizeCount(ownerCount, 'owner', 'owners'))
+  if (otherCount > 0) parts.push(pluralizeCount(otherCount, 'other member', 'other members'))
+
+  if (parts.length === 0) return 'No members yet'
+  if (parts.length === 1) return `Includes ${parts[0]}`
+  if (parts.length === 2) return `Includes ${parts[0]} and ${parts[1]}`
+  return `Includes ${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`
+}
+
+function pendingInvitationsSupportCopy(count: number): string {
+  if (count === 0) return 'No invitations awaiting acceptance'
+  if (count === 1) return '1 invitation awaiting acceptance'
+  return `${count} invitations awaiting acceptance`
+}
+
+function hatchEnrollmentSupportCopy(count: number): string {
+  // count: enrollments (member→program), not unique members
+  if (count === 1) return '1 active Hatch training enrollment.'
+  return `${count} active Hatch training enrollments.`
+}
+
 function avatarColors(_name: string): { bg: string; text: string } {
   return { bg: 'color-mix(in oklab, var(--blue) 15%, var(--s3))', text: 'var(--blue)' }
 }
@@ -78,45 +151,121 @@ function scoreBgClass(v: number): string {
   return 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]'
 }
 
-function RepAttentionBadge() {
-  return (
-    <span className="inline-flex shrink-0 items-center rounded-md border border-amber-600/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
-      Needs attention
-    </span>
-  )
+const AVERAGE_SCORE_TOOLTIP =
+  'Average of scored Hatch assessments and practice calls (0–100). Reflects assessed performance, not roster size or enrollment count.'
+
+/** Certified with no Team-visible score/sessions — show graduation provenance instead of blanks. */
+function hasCertifiedWithoutScoredActivity(
+  status: RepStatus,
+  averageScore: number | null,
+  sessionCount: number | null,
+): boolean {
+  return status === 'certified' && averageScore == null && (sessionCount == null || sessionCount <= 0)
 }
 
-function RepSkillScore({ score }: { score: number | null }) {
+function formatCertifiedProvenance(graduatedAt: string | null): string {
+  const dateLabel = formatGraduatedAt(graduatedAt)
+  return dateLabel ? `Certified · graduated ${dateLabel}` : 'Certified · graduation date unavailable'
+}
+
+function RepAverageScore({
+  score,
+  certifiedWithoutActivity,
+  graduatedAt,
+}: {
+  score: number | null
+  certifiedWithoutActivity?: boolean
+  graduatedAt?: string | null
+}) {
+  if (certifiedWithoutActivity) {
+    return (
+      <span
+        className="text-[12px] font-medium leading-snug text-[color:var(--t2)]"
+        title="Enrollment is graduated; no scored assessments or practice sessions are attached on this Team view."
+      >
+        {formatCertifiedProvenance(graduatedAt ?? null)}
+      </span>
+    )
+  }
   if (score === null) {
-    return <span className="text-[12px] text-[color:var(--t3)]">—</span>
+    return (
+      <span
+        className="text-[12px] text-[color:var(--t3)]"
+        title="No scored practice or assessments yet."
+      >
+        No score yet
+      </span>
+    )
   }
   return (
     <span
       className={cn(
-        'inline-flex size-9 items-center justify-center rounded-full border text-[13px] font-bold tabular-nums',
+        'inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-[12px] font-bold tabular-nums',
         scoreBgClass(score),
       )}
+      title={AVERAGE_SCORE_TOOLTIP}
     >
-      {score}
+      {score}/100
     </span>
   )
 }
 
 function RepActivityCell({
   sessionCount,
-  lastActiveLabel,
+  lastActiveAt,
+  certifiedWithoutActivity,
 }: {
   sessionCount: number | null
-  lastActiveLabel: string
+  lastActiveAt: string | null
+  certifiedWithoutActivity?: boolean
 }) {
-  const hasSessions = sessionCount != null && sessionCount > 0
+  if (certifiedWithoutActivity) {
+    return (
+      <span className="text-[12px] font-medium text-[color:var(--t3)]">
+        No scored activity on record
+      </span>
+    )
+  }
+
+  const sessions = sessionCount ?? 0
+  const lastPracticed = formatLastPracticed(lastActiveAt)
+
+  if (sessions <= 0) {
+    return (
+      <span className="text-[12px] font-medium text-[color:var(--t3)]">No practice yet</span>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-[12px] font-medium tabular-nums text-[color:var(--t1)]">
-        {hasSessions ? `${sessionCount} session${sessionCount !== 1 ? 's' : ''}` : 'No sessions'}
+        {sessions} practice session{sessions !== 1 ? 's' : ''}
       </span>
-      <span className="text-[11px] text-[color:var(--t3)]">{lastActiveLabel}</span>
+      {lastPracticed ? (
+        <span className="text-[11px] text-[color:var(--t3)]">{lastPracticed}</span>
+      ) : null}
     </div>
+  )
+}
+
+function RepTrainingProgressCell({
+  label,
+  disagreesWithCertified,
+}: {
+  label: string
+  disagreesWithCertified: boolean
+}) {
+  return (
+    <span
+      className="text-[12px] font-semibold tabular-nums text-[color:var(--t1)]"
+      title={
+        disagreesWithCertified
+          ? 'Graduated status, but module completion is not 100% on record'
+          : undefined
+      }
+    >
+      {label}
+    </span>
   )
 }
 
@@ -145,21 +294,24 @@ function PendingInvitationsPanel({
   revokingInviteId,
   onRevoke,
   maxRows = 5,
+  forceShow = false,
 }: {
   invites: PendingInviteRow[]
   isAdmin: boolean
   revokingInviteId: string | null
   onRevoke: (inviteId: string, email: string) => void
   maxRows?: number
+  /** When filtering to pending, show the panel even if empty. */
+  forceShow?: boolean
 }) {
-  if (invites.length === 0) return null
+  if (invites.length === 0 && !forceShow) return null
 
   return (
-    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
+    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')} id="team-pending-invitations">
       <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
         <div>
           <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Pending invitations</h3>
-          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Waiting to accept — reps appear here after they join</p>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Waiting to accept — members appear here after they join</p>
         </div>
         {invites.length > maxRows && (
           <Link href="/team/invite" className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline">
@@ -167,34 +319,38 @@ function PendingInvitationsPanel({
           </Link>
         )}
       </div>
-      <ul className="divide-y divide-[color:var(--line2)]">
-        {invites.slice(0, maxRows).map((inv) => (
-          <li key={inv.id} className="flex items-center gap-3 px-5 py-3">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]">
-              <Clock className="size-3 text-[color:var(--t3)]" />
-            </div>
-            <span className="flex-1 truncate text-[12px] text-[color:var(--t2)]">{inv.email}</span>
-            <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
-              {roleLabel(inv.role || 'rep')}
-            </span>
-            {isAdmin ? (
-              <button
-                type="button"
-                disabled={revokingInviteId === inv.id}
-                onClick={() => onRevoke(inv.id, inv.email)}
-                className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] px-2 py-1 text-[10px] font-semibold text-[#ff6b6b] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
-              >
-                {revokingInviteId === inv.id ? (
-                  <Loader2 className="size-3 animate-spin" aria-hidden />
-                ) : (
-                  <Trash2 className="size-3" aria-hidden />
-                )}
-                Revoke
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      {invites.length === 0 ? (
+        <p className="px-5 py-6 text-[13px] text-[color:var(--t3)]">No invitations awaiting acceptance.</p>
+      ) : (
+        <ul className="divide-y divide-[color:var(--line2)]">
+          {invites.slice(0, maxRows).map((inv) => (
+            <li key={inv.id} className="flex items-center gap-3 px-5 py-3">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]">
+                <Clock className="size-3 text-[color:var(--t3)]" />
+              </div>
+              <span className="flex-1 truncate text-[12px] text-[color:var(--t2)]">{inv.email}</span>
+              <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
+                {roleLabel(inv.role || 'rep')}
+              </span>
+              {isAdmin ? (
+                <button
+                  type="button"
+                  disabled={revokingInviteId === inv.id}
+                  onClick={() => onRevoke(inv.id, inv.email)}
+                  className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] px-2 py-1 text-[10px] font-semibold text-[#ff6b6b] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
+                >
+                  {revokingInviteId === inv.id ? (
+                    <Loader2 className="size-3 animate-spin" aria-hidden />
+                  ) : (
+                    <Trash2 className="size-3" aria-hidden />
+                  )}
+                  Revoke
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -222,11 +378,19 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   const [pendingRole, setPendingRole] = useState<'rep' | 'admin'>('rep')
   const [saving, setSaving] = useState(false)
   const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null)
+  // Default/reset: show full roster (unique members, all roles)
+  const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all')
+  const rosterSectionRef = useRef<HTMLDivElement | null>(null)
+  // Sales-rep table controls — client-side (roster is not server-paginated)
+  const [repSearch, setRepSearch] = useState('')
+  const [repStatusFilter, setRepStatusFilter] = useState<RepTableStatusFilter>('all')
+  const [repProgramFilter, setRepProgramFilter] = useState('all')
+  const [repSort, setRepSort] = useState<RepTableSort>('default')
 
   const { invitations, fetchInvitations, revokeInvitation } = useInvitationsStore()
 
   const metricsEnabled = !USE_MOCK_TEAM_TAB
-  const { metrics: repMetrics, enrolledInHatch, refetch: refetchRepMetrics } =
+  const { metrics: repMetrics, hatchEnrollmentCount, refetch: refetchRepMetrics } =
     useTeamRepMetrics(metricsEnabled)
 
   const loadMembers = useCallback(async () => {
@@ -241,6 +405,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
     }
     const { data, error } = await getTeamMembers()
     if (error) showToast(error, 'error')
+    // count: unique members from workspace roster API (people, not enrollments/seats)
     setMembers(data?.members ?? [])
     setRosterReady(true)
     setLoading(false)
@@ -256,6 +421,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount bootstrap
   }, [fetchInvitations])
 
+  // count: pending invitation records (not unique members)
   const pendingInvites = useMemo(
     () => invitations.filter((i) => i.status === 'pending'),
     [invitations],
@@ -293,6 +459,15 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   const openRoleDialog = useCallback((member: TeamMember) => {
     setRoleTarget(member)
     setPendingRole(memberRoleMatches(member.role, 'admin') ? 'admin' : 'rep')
+  }, [])
+
+  /**
+   * Opens the in-page rep profile surface (RepProfileDrawer).
+   * FLAG: there is no dedicated individual profile *route* on Team today —
+   * name, row, and "View profile" all share this same drawer callback.
+   */
+  const openMemberProfile = useCallback((member: TeamMember) => {
+    setProfileRep(memberToSkillRep(member))
   }, [])
 
   const handleRoleSave = useCallback(async () => {
@@ -349,18 +524,129 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
     [actorRole, openRoleDialog],
   )
 
+  const applyRosterFilter = useCallback((next: RosterFilter, options?: { force?: boolean }) => {
+    setRosterFilter((prev) => {
+      if (!options?.force && next !== 'all' && prev === next) return 'all'
+      return next
+    })
+    // Scroll roster into view after filter change (cards sit above the tables)
+    requestAnimationFrame(() => {
+      rosterSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }, [])
+
   // ── Derived lists ─────────────────────────────────────────────────────────
 
+  // count: unique members with sales-rep role (role classification, not enrollments)
+  // FLAG: Profile.role is a single string from the API — a member cannot be both
+  // admin and salesrep in roster data; multi-role display needs a backend change.
   const reps = useMemo(() => members.filter((m) => isRepRole(m.role)), [members])
+  // count: unique members with team-management roles (manager/admin/owner)
   const leaders = useMemo(() => members.filter((m) => !isRepRole(m.role)), [members])
-  const needsAttentionCount = useMemo(
-    () => reps.filter((m) => repNeedsCoaching(m.id, repMetrics, flaggedRepIds)).length,
-    [reps, repMetrics, flaggedRepIds],
-  )
+
+  // Attention breakdown from getRepStatus (shared with table badges). Zero sessions alone ≠ attention.
+  const attentionBreakdown = useMemo(() => {
+    let lowSkillCount = 0
+    let inactiveCount = 0
+    const attentionReps: TeamMember[] = []
+    for (const m of reps) {
+      const flags = getRepAttentionFlags(m.id, repMetrics, flaggedRepIds, m.joined_at)
+      if (flags.lowSkill) lowSkillCount += 1
+      if (flags.inactive14d) inactiveCount += 1
+      if (flags.needsAttention && (flags.lowSkill || flags.inactive14d)) {
+        attentionReps.push(m)
+      }
+    }
+    return { lowSkillCount, inactiveCount, attentionReps }
+  }, [reps, repMetrics, flaggedRepIds])
+
+  // count: unique reps needing attention (people), not enrollments
+  const needsAttentionCount = attentionBreakdown.attentionReps.length
+
+  // count: unique teammates excluding self — empty-state gate (people)
   const hasTeam = members.filter((m) => !m.is_current_user).length > 0
 
+  const showLeadersTable = rosterFilter === 'all' || rosterFilter === 'leaders'
+  const showRepsTable =
+    rosterFilter === 'all' || rosterFilter === 'reps' || rosterFilter === 'attention'
+  const showPendingPanel = rosterFilter === 'all' || rosterFilter === 'pending'
+  const pendingFilterActive = rosterFilter === 'pending'
+
+  // When filtering to attention, show only affected reps (people), not the full roster
+  const attentionOrAllReps =
+    rosterFilter === 'attention' ? attentionBreakdown.attentionReps : reps
+
+  const programFilterOptions = useMemo(
+    () => collectProgramFilterOptions(repMetrics, libraryCourseOptions),
+    [repMetrics, libraryCourseOptions],
+  )
+
+  const displayedReps = useMemo(
+    () =>
+      filterAndSortReps({
+        reps: attentionOrAllReps,
+        metrics: repMetrics,
+        search: repSearch,
+        statusFilter: repStatusFilter,
+        programFilter: repProgramFilter,
+        sort: repSort,
+      }),
+    [
+      attentionOrAllReps,
+      repMetrics,
+      repSearch,
+      repStatusFilter,
+      repProgramFilter,
+      repSort,
+    ],
+  )
+
+  const repsTableResetKey = `${rosterFilter}|${repSearch}|${repStatusFilter}|${repProgramFilter}|${repSort}`
+
   const leadersPagination = useTeamTablePagination(leaders, TEAM_LEADERS_PAGE_SIZE)
-  const repsPagination = useTeamTablePagination(reps, TEAM_REPS_PAGE_SIZE)
+  const repsPagination = useTeamTablePagination(
+    displayedReps,
+    TEAM_REPS_PAGE_SIZE,
+    repsTableResetKey,
+  )
+
+  const profileMember = useMemo(
+    () => (profileUserId ? members.find((m) => m.id === profileUserId) ?? null : null),
+    [members, profileUserId],
+  )
+  const profileMetrics = profileUserId ? repMetrics[profileUserId] : undefined
+  const profileStatus = profileMember
+    ? getRepStatus({
+        sessionCount: profileMetrics?.sessionCount ?? null,
+        averageScore: profileMetrics?.averageScore ?? profileMetrics?.skillScore ?? null,
+        lastActiveAt: profileMetrics?.lastActiveAt ?? null,
+        enrolledAt: profileMetrics?.enrolledAt ?? null,
+        joinedAt: profileMember.joined_at,
+        enrollmentStatus: profileMetrics?.enrollmentStatus ?? null,
+      }).status
+    : undefined
+  const profileTraining = profileStatus
+    ? (() => {
+        const progress = resolveTrainingProgressDisplay({
+          status: profileStatus,
+          progressPercent: profileMetrics?.progressPercent ?? null,
+          completedModules: profileMetrics?.completedModules ?? null,
+          totalModules: profileMetrics?.totalModules ?? null,
+        })
+        const courseTitle = profileMetrics?.courseId
+          ? libraryCourseOptions.find((c) => c.id === profileMetrics.courseId)?.title ?? null
+          : null
+        return {
+          percent: progress.percent,
+          label: progress.label,
+          completedModules: profileMetrics?.completedModules ?? null,
+          totalModules: profileMetrics?.totalModules ?? null,
+          courseTitle,
+          enrollmentStatus: profileMetrics?.enrollmentStatus ?? null,
+          graduatedAt: profileMetrics?.graduatedAt ?? null,
+        }
+      })()
+    : null
 
   // ── Early returns ─────────────────────────────────────────────────────────
 
@@ -383,7 +669,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           title={pendingOnly ? 'Waiting for teammates to join' : 'No teammates yet'}
           description={
             pendingOnly
-              ? `You have ${pendingInvites.length} pending invite${pendingInvites.length !== 1 ? 's' : ''}. Reps will show up here once they accept their invite.`
+              ? `You have ${pendingInvites.length} pending invite${pendingInvites.length !== 1 ? 's' : ''}. Members will show up here once they accept their invite.`
               : "Invite reps and managers to join your workspace. When they accept, you'll see their practice activity, leaderboard standings, and coaching insights here."
           }
           action={
@@ -424,219 +710,488 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         </div>
       )}
 
-      {/* KPIs */}
+      {/* KPIs — clickable roster filters; values use the definitions above */}
       <section aria-label="Team overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <WorkspaceKpiStatisticCard title="Total members" valueDisplay={String(members.length)} deltaDisplay="—" tone="neutral"
-          comparisonLead="on the roster" priorDisplay="Including you" headerIcon={Users}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky} />
-        <WorkspaceKpiStatisticCard title="Sales reps" valueDisplay={String(reps.length)} deltaDisplay="—" tone="neutral"
-          comparisonLead="practice seats" priorDisplay="Rep role" headerIcon={UserPlus}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet} />
-        <WorkspaceKpiStatisticCard title="Pending invites" valueDisplay={String(pendingInvites.length)} deltaDisplay="—" tone="neutral"
-          comparisonLead="awaiting accept" priorDisplay="Email invites" headerIcon={Clock}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange} />
-        <WorkspaceKpiStatisticCard title="Managers & admins"
-          valueDisplay={String(leaders.length)} deltaDisplay="—" tone="neutral"
-          comparisonLead="leadership seats" priorDisplay="Can manage team" headerIcon={Shield}
-          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky} />
+        <WorkspaceKpiStatisticCard
+          title="Total members"
+          // count: unique members (people in the workspace)
+          valueDisplay={String(members.length)}
+          priorDisplay={formatMemberRoleBreakdown(members)}
+          headerIcon={Users}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+          selected={rosterFilter === 'all'}
+          onClick={() => applyRosterFilter('all')}
+          ariaLabel="Show all members"
+        />
+        <WorkspaceKpiStatisticCard
+          title="Sales reps"
+          // count: unique members with sales-rep role
+          valueDisplay={String(reps.length)}
+          priorDisplay="Members assigned the sales rep role"
+          headerIcon={UserPlus}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+          selected={rosterFilter === 'reps'}
+          onClick={() => applyRosterFilter('reps')}
+          ariaLabel="Filter roster to sales reps"
+        />
+        <WorkspaceKpiStatisticCard
+          title="Pending invitations"
+          // count: pending invitation records (not members)
+          valueDisplay={String(pendingInvites.length)}
+          priorDisplay={pendingInvitationsSupportCopy(pendingInvites.length)}
+          headerIcon={Clock}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
+          selected={rosterFilter === 'pending'}
+          onClick={() => applyRosterFilter('pending')}
+          ariaLabel="Filter to pending invitations"
+        />
+        <WorkspaceKpiStatisticCard
+          title="Managers and admins"
+          // count: unique members with team-management roles
+          valueDisplay={String(leaders.length)}
+          priorDisplay="Members with team-management access"
+          headerIcon={Shield}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+          selected={rosterFilter === 'leaders'}
+          onClick={() => applyRosterFilter('leaders')}
+          ariaLabel="Filter roster to managers and admins"
+        />
       </section>
 
-      {enrolledInHatch > 0 ? (
+      {/* count: enrollments from /api/hatch/admin/progress — not unique people */}
+      {hatchEnrollmentCount > 0 ? (
         <p className="text-[12px] text-[color:var(--t3)]">
-          {enrolledInHatch} rep{enrolledInHatch !== 1 ? 's' : ''} enrolled in Hatch training programs.
+          {hatchEnrollmentSupportCopy(hatchEnrollmentCount)}
         </p>
       ) : null}
 
-      {/* Attention banner — only show when there are reps needing coaching */}
-      {needsAttentionCount > 0 && (
+      {rosterFilter !== 'all' ? (
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-[color:var(--t2)]">
+          <span>
+            Showing{' '}
+            <span className="font-semibold text-[color:var(--t1)]">
+              {rosterFilter === 'reps'
+                ? 'sales reps'
+                : rosterFilter === 'leaders'
+                  ? 'managers and admins'
+                  : rosterFilter === 'attention'
+                    ? 'reps that need attention'
+                    : 'pending invitations'}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => applyRosterFilter('all')}
+            className="rounded-md border border-[color:var(--line2)] px-2 py-1 text-[11px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
+          >
+            Show all members
+          </button>
+        </div>
+      ) : null}
+
+      {/* Attention banner — specific low-skill vs inactivity breakdown; no "schedule coaching" */}
+      {needsAttentionCount > 0 && showRepsTable ? (
         <div className="flex items-start gap-3 rounded-[12px] border border-amber-600/25 bg-amber-500/[0.08] px-4 py-3.5 text-[13px] dark:border-amber-500/25 dark:bg-amber-500/[0.06]">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span className="leading-relaxed text-[color:var(--t2)]">
-            <span className="font-semibold text-amber-700 dark:text-amber-400">{needsAttentionCount} rep{needsAttentionCount !== 1 ? 's' : ''} need{needsAttentionCount === 1 ? 's' : ''} attention</span>
-            {' — '}low skill scores or inactive for 14+ days. Open their profile to assign a course or schedule coaching.
-          </span>
+          <div className="min-w-0 leading-relaxed text-[color:var(--t2)]">
+            <p className="font-semibold text-amber-700 dark:text-amber-400">
+              {needsAttentionCount} rep{needsAttentionCount !== 1 ? 's' : ''} need
+              {needsAttentionCount === 1 ? 's' : ''} attention
+            </p>
+            <p className="mt-1">
+              {formatAttentionDetailLine(
+                attentionBreakdown.lowSkillCount,
+                attentionBreakdown.inactiveCount,
+              )}{' '}
+              <button
+                type="button"
+                onClick={() => applyRosterFilter('attention', { force: true })}
+                className="font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
+              >
+                Review reps
+              </button>
+            </p>
+          </div>
         </div>
-      )}
+      ) : null}
 
-      {/* Pending invites */}
-      <PendingInvitationsPanel
-        invites={pendingInvites}
-        isAdmin={isAdmin}
-        revokingInviteId={revokingInviteId}
-        onRevoke={(inviteId, email) => void handleRevokeInvite(inviteId, email)}
-      />
+      <div ref={rosterSectionRef} className="space-y-6">
+        {/* Pending invites — invitation records, not members */}
+        {showPendingPanel ? (
+          <PendingInvitationsPanel
+            invites={pendingInvites}
+            isAdmin={isAdmin}
+            revokingInviteId={revokingInviteId}
+            onRevoke={(inviteId, email) => void handleRevokeInvite(inviteId, email)}
+            forceShow={pendingFilterActive}
+            maxRows={pendingFilterActive ? 20 : 5}
+          />
+        ) : null}
 
-      {/* Managers & admins — compact fixed-height table */}
-      {leaders.length > 0 ? (
-        <TeamTablePanel
-          title="Managers & admins"
-          description="Workspace owners, admins, and managers who can manage the team."
-          icon={Shield}
-          count={leaders.length}
-          pageSize={TEAM_LEADERS_PAGE_SIZE}
-          currentPage={leadersPagination.page}
-          totalPages={leadersPagination.totalPages}
-          totalItems={leaders.length}
-          onPageChange={leadersPagination.setPage}
-          minWidth="720px"
-          compact
-          thead={
-            <TeamTableHeadRow>
-              <TeamTableHeadCell className="w-[38%] text-left">Member</TeamTableHeadCell>
-              <TeamTableHeadCell className="w-[14%] text-left">Role</TeamTableHeadCell>
-              <TeamTableHeadCell className="w-[18%] text-left">Joined</TeamTableHeadCell>
-              <TeamTableHeadCell className="w-[30%] text-right">Actions</TeamTableHeadCell>
-            </TeamTableHeadRow>
-          }
-        >
-          {leadersPagination.slice.map((member) => {
-            const colors = avatarColors(member.full_name)
-            return (
-              <tr
-                key={member.id}
-                className={teamTableDataRowClass({ emphasis: member.is_current_user })}
-              >
-                <TeamTableCell compact>
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-[color:var(--line2)]"
-                      style={{ background: colors.bg, color: colors.text }}
-                    >
-                      {memberInitials(member.full_name)}
-                    </div>
-                    <div className="min-w-0">
+        {/* Managers & admins — unique members with management roles */}
+        {showLeadersTable && leaders.length > 0 ? (
+          <TeamTablePanel
+            title="Managers & admins"
+            description="Members with permission to manage the workspace or team."
+            icon={Shield}
+            // count: unique members (leaders)
+            count={leaders.length}
+            pageSize={TEAM_LEADERS_PAGE_SIZE}
+            currentPage={leadersPagination.page}
+            totalPages={leadersPagination.totalPages}
+            totalItems={leaders.length}
+            onPageChange={leadersPagination.setPage}
+            minWidth="720px"
+            compact
+            fitContent
+            thead={
+              <TeamTableHeadRow>
+                <TeamTableHeadCell className="w-[38%] text-left">Member</TeamTableHeadCell>
+                <TeamTableHeadCell className="w-[14%] text-left">Role</TeamTableHeadCell>
+                <TeamTableHeadCell className="w-[18%] text-left">Joined</TeamTableHeadCell>
+                <TeamTableHeadCell className="w-[30%] text-right">Actions</TeamTableHeadCell>
+              </TeamTableHeadRow>
+            }
+          >
+            {leadersPagination.slice.map((member) => {
+              const colors = avatarColors(member.full_name)
+              return (
+                <tr
+                  key={member.id}
+                  className={teamTableDataRowClass({ emphasis: member.is_current_user })}
+                >
+                  <TeamTableCell compact>
+                    <div className="flex items-center gap-2.5">
                       <div
-                        className={cn(
-                          'truncate text-[13px] font-semibold leading-tight',
-                          member.is_current_user ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]',
-                        )}
+                        className="flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-[color:var(--line2)]"
+                        style={{ background: colors.bg, color: colors.text }}
                       >
-                        {member.full_name}
-                        {member.is_current_user ? (
-                          <span className="ml-1.5 text-[9px] font-bold uppercase opacity-60">You</span>
-                        ) : null}
+                        {memberInitials(member.full_name)}
                       </div>
-                      <div className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</div>
-                    </div>
-                  </div>
-                </TeamTableCell>
-                <TeamTableCell compact>
-                  <RoleBadge role={member.role} />
-                </TeamTableCell>
-                <TeamTableCell compact className="text-[11px] text-[color:var(--t3)]">
-                  {formatJoined(member.joined_at)}
-                </TeamTableCell>
-                <TeamTableCell compact className="text-right">
-                  <TeamMemberRowActions
-                    member={member}
-                    actorRole={actorRole}
-                    {...memberCrudProps(member)}
-                  />
-                </TeamTableCell>
-              </tr>
-            )
-          })}
-        </TeamTablePanel>
-      ) : null}
-
-      {/* Sales reps */}
-      {reps.length > 0 ? (
-        <TeamTablePanel
-          title="Sales reps"
-          description="Skill scores, practice activity, and coaching tools for each rep on your team."
-          icon={Users}
-          count={reps.length}
-          pageSize={TEAM_REPS_PAGE_SIZE}
-          currentPage={repsPagination.page}
-          totalPages={repsPagination.totalPages}
-          totalItems={reps.length}
-          onPageChange={repsPagination.setPage}
-          minWidth="720px"
-          thead={
-            <TeamTableHeadRow>
-              <TeamTableHeadCell className="w-[38%] text-left">Rep</TeamTableHeadCell>
-              <TeamTableHeadCell className="w-[12%] text-left">Skill</TeamTableHeadCell>
-              <TeamTableHeadCell className="hidden w-[22%] text-left md:table-cell">Activity</TeamTableHeadCell>
-              <TeamTableHeadCell className="w-[28%] text-right">
-                <span className="sr-only">Actions</span>
-              </TeamTableHeadCell>
-            </TeamTableHeadRow>
-          }
-        >
-          {repsPagination.slice.map((member) => {
-            const colors = avatarColors(member.full_name)
-            const rowMetrics = repMetrics[member.id]
-            const needsCoach = repNeedsCoaching(member.id, repMetrics, flaggedRepIds)
-            const skillScore = rowMetrics?.skillScore ?? null
-            const sessionCount = rowMetrics?.sessionCount ?? null
-            const lastActiveLabel = formatLastActive(rowMetrics?.lastActiveAt)
-
-            return (
-              <tr
-                key={member.id}
-                className={teamTableDataRowClass({ attention: needsCoach })}
-              >
-                <TeamTableCell>
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={cn(
-                        'flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1',
-                        needsCoach
-                          ? 'ring-amber-500/30'
-                          : 'ring-[color:var(--line2)]',
-                      )}
-                      style={{ background: colors.bg, color: colors.text }}
-                    >
-                      {memberInitials(member.full_name)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                      <div className="min-w-0">
+                        <div
+                          className={cn(
+                            'truncate text-[13px] font-semibold leading-tight',
+                            member.is_current_user ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]',
+                          )}
+                        >
                           {member.full_name}
-                        </span>
-                        {needsCoach ? <RepAttentionBadge /> : null}
+                          {member.is_current_user ? (
+                            <span className="ml-1.5 text-[9px] font-bold uppercase opacity-60">You</span>
+                          ) : null}
+                        </div>
+                        <div className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</div>
                       </div>
-                      <p className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</p>
-                      <p className="mt-0.5 text-[11px] text-[color:var(--t3)] md:hidden">
-                        {sessionCount != null && sessionCount > 0
-                          ? `${sessionCount} session${sessionCount !== 1 ? 's' : ''} · `
-                          : 'No sessions · '}
-                        {lastActiveLabel}
-                      </p>
                     </div>
-                  </div>
-                </TeamTableCell>
-                <TeamTableCell>
-                  <RepSkillScore score={skillScore} />
-                </TeamTableCell>
-                <TeamTableCell className="hidden md:table-cell">
-                  <RepActivityCell sessionCount={sessionCount} lastActiveLabel={lastActiveLabel} />
-                </TeamTableCell>
-                <TeamTableCell className="text-right">
-                  <TeamMemberRowActions
-                    member={member}
-                    actorRole={actorRole}
-                    isFlagged={flaggedRepIds.has(member.id)}
-                    needsCoaching={needsCoach}
-                    onViewProfile={() => setProfileRep(memberToSkillRep(member))}
-                    onViewRankings={onViewRankings ? () => onViewRankings(member.id) : undefined}
-                    onAssignTraining={() => openAssignForMember(member)}
-                    {...memberCrudProps(member)}
+                  </TeamTableCell>
+                  <TeamTableCell compact>
+                    {/* Single Profile.role from API — cannot show "Admin · Sales rep" without backend multi-role support */}
+                    <RoleBadge role={member.role} />
+                  </TeamTableCell>
+                  <TeamTableCell compact className="text-[11px] text-[color:var(--t3)]">
+                    {formatJoined(member.joined_at)}
+                  </TeamTableCell>
+                  <TeamTableCell compact className="text-right">
+                    <TeamMemberRowActions
+                      member={member}
+                      actorRole={actorRole}
+                      viewLabel="View member"
+                      onViewProfile={() => openMemberProfile(member)}
+                      {...memberCrudProps(member)}
+                    />
+                  </TeamTableCell>
+                </tr>
+              )
+            })}
+          </TeamTablePanel>
+        ) : null}
+
+        {showLeadersTable && leaders.length === 0 && rosterFilter === 'leaders' ? (
+          <p className="text-[13px] text-[color:var(--t3)]">No managers or admins on this team yet.</p>
+        ) : null}
+
+        {/* Sales reps — unique members with sales-rep role */}
+        {showRepsTable && attentionOrAllReps.length > 0 ? (
+          <TeamTablePanel
+            title={rosterFilter === 'attention' ? 'Reps that need attention' : 'Sales reps'}
+            description={
+              rosterFilter === 'attention'
+                ? 'Reps with low average scores or 14+ days of inactivity.'
+                : "Review each rep's training progress, practice activity, and coaching needs."
+            }
+            icon={Users}
+            // count: unique members after search/filter (people)
+            count={displayedReps.length}
+            pageSize={TEAM_REPS_PAGE_SIZE}
+            currentPage={repsPagination.page}
+            totalPages={repsPagination.totalPages}
+            totalItems={displayedReps.length}
+            onPageChange={repsPagination.setPage}
+            minWidth="860px"
+            fitContent
+            headerExtra={
+              <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+                <div className="relative w-full sm:w-56">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
+                  <input
+                    type="search"
+                    value={repSearch}
+                    onChange={(e) => setRepSearch(e.target.value)}
+                    placeholder="Search name or email…"
+                    className="h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] pl-8 pr-2.5 text-[12px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
+                    aria-label="Search sales reps by name or email"
                   />
+                </div>
+                <Select
+                  value={repStatusFilter}
+                  onValueChange={(v) => setRepStatusFilter(v as RepTableStatusFilter)}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    className="h-8 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
+                    aria-label="Filter by status"
+                  >
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+                    <SelectItem value="all">All statuses</SelectItem>
+                    {(Object.keys(REP_STATUS_LABELS) as RepStatus[]).map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {REP_STATUS_LABELS[s]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={repProgramFilter} onValueChange={setRepProgramFilter}>
+                  <SelectTrigger
+                    size="sm"
+                    className="h-8 min-w-[10rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
+                    aria-label="Filter by program"
+                  >
+                    <SelectValue placeholder="Program" />
+                  </SelectTrigger>
+                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+                    <SelectItem value="all">All programs</SelectItem>
+                    <SelectItem value="none">No program assigned</SelectItem>
+                    {programFilterOptions.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={repSort}
+                  onValueChange={(v) => setRepSort(v as RepTableSort)}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    className="h-8 min-w-[10.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
+                    aria-label="Sort sales reps"
+                  >
+                    <SelectValue placeholder="Sort" />
+                  </SelectTrigger>
+                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+                    {REP_TABLE_SORT_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {/*
+                  FLAG — Most improvement sort: roster metrics have no trend delta
+                  (drawer loads trend per-rep via skill-analytics only).
+                  FLAG — manager/team filter: TeamMember has no manager_id / reports_to;
+                  Hatch cohorts are courses (same as program), not managers.
+                  FLAG — location filter: team members API does not expose location.
+                */}
+              </div>
+            }
+            thead={
+              <TeamTableHeadRow>
+                <TeamTableHeadCell className="w-[24%] text-left">Rep</TeamTableHeadCell>
+                <TeamTableHeadCell className="w-[16%] text-left">Status</TeamTableHeadCell>
+                <TeamTableHeadCell className="w-[14%] text-left">Training progress</TeamTableHeadCell>
+                <TeamTableHeadCell className="w-[12%] text-left" title={AVERAGE_SCORE_TOOLTIP}>
+                  Average score
+                </TeamTableHeadCell>
+                <TeamTableHeadCell className="hidden w-[14%] text-left md:table-cell">
+                  Practice activity
+                </TeamTableHeadCell>
+                <TeamTableHeadCell className="w-[20%] text-right">
+                  <span className="sr-only">Actions</span>
+                </TeamTableHeadCell>
+              </TeamTableHeadRow>
+            }
+          >
+            {displayedReps.length === 0 ? (
+              <tr>
+                <TeamTableCell colSpan={6} className="py-8 text-center text-[13px] text-[color:var(--t3)]">
+                  No reps match the current search or filters.
                 </TeamTableCell>
               </tr>
-            )
-          })}
-        </TeamTablePanel>
-      ) : null}
+            ) : (
+              repsPagination.slice.map((member) => {
+              const colors = avatarColors(member.full_name)
+              const rowMetrics = repMetrics[member.id]
+              const statusResult = getRepStatus({
+                sessionCount: rowMetrics?.sessionCount ?? null,
+                averageScore: rowMetrics?.averageScore ?? rowMetrics?.skillScore ?? null,
+                lastActiveAt: rowMetrics?.lastActiveAt ?? null,
+                enrolledAt: rowMetrics?.enrolledAt ?? null,
+                joinedAt: member.joined_at,
+                enrollmentStatus: rowMetrics?.enrollmentStatus ?? null,
+              })
+              const attention = getRepAttentionFlags(
+                member.id,
+                repMetrics,
+                flaggedRepIds,
+                member.joined_at,
+              )
+              const needsCoach = attention.needsAttention
+              const averageScore = rowMetrics?.averageScore ?? rowMetrics?.skillScore ?? null
+              const sessionCount = rowMetrics?.sessionCount ?? null
+              const lastActiveAt = rowMetrics?.lastActiveAt ?? null
+              const graduatedAt = rowMetrics?.graduatedAt ?? null
+              const lastPracticed = formatLastPracticed(lastActiveAt)
+              const certifiedWithoutActivity = hasCertifiedWithoutScoredActivity(
+                statusResult.status,
+                averageScore,
+                sessionCount,
+              )
+              const trainingProgress = resolveTrainingProgressDisplay({
+                status: statusResult.status,
+                progressPercent: rowMetrics?.progressPercent ?? null,
+                completedModules: rowMetrics?.completedModules ?? null,
+                totalModules: rowMetrics?.totalModules ?? null,
+              })
 
-      {/* Modals & drawers */}
+              return (
+                <tr
+                  key={member.id}
+                  className={cn(
+                    teamTableDataRowClass(),
+                    'cursor-pointer',
+                  )}
+                  // Same profile surface as name click and "View profile"
+                  onClick={() => openMemberProfile(member)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      openMemberProfile(member)
+                    }
+                  }}
+                  tabIndex={0}
+                  role="link"
+                  aria-label={`Open profile for ${member.full_name}`}
+                >
+                  <TeamTableCell>
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1 ring-[color:var(--line2)]"
+                        style={{ background: colors.bg, color: colors.text }}
+                      >
+                        {memberInitials(member.full_name)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          className="truncate text-left text-[13px] font-semibold text-[color:var(--t1)] hover:text-[color:var(--blue)] hover:underline"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            openMemberProfile(member)
+                          }}
+                        >
+                          {member.full_name}
+                        </button>
+                        <p className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</p>
+                        {certifiedWithoutActivity ? (
+                          <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                            No scored activity on record
+                          </p>
+                        ) : (
+                          <div className="mt-0.5 space-y-0.5 text-[11px] text-[color:var(--t3)] md:hidden">
+                            <p>{REP_STATUS_LABELS[statusResult.status]}</p>
+                            <p>Training {trainingProgress.label}</p>
+                            {sessionCount != null && sessionCount > 0 ? (
+                              <>
+                                <p>
+                                  {sessionCount} practice session{sessionCount !== 1 ? 's' : ''}
+                                </p>
+                                {lastPracticed ? <p>{lastPracticed}</p> : null}
+                              </>
+                            ) : (
+                              <p>No practice yet</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </TeamTableCell>
+                  <TeamTableCell>
+                    <span className="text-[12px] font-medium text-[color:var(--t1)]">
+                      {REP_STATUS_LABELS[statusResult.status]}
+                    </span>
+                  </TeamTableCell>
+                  <TeamTableCell>
+                    <RepTrainingProgressCell
+                      label={trainingProgress.label}
+                      disagreesWithCertified={trainingProgress.disagreesWithCertified}
+                    />
+                  </TeamTableCell>
+                  <TeamTableCell>
+                    <RepAverageScore
+                      score={averageScore}
+                      certifiedWithoutActivity={certifiedWithoutActivity}
+                      graduatedAt={graduatedAt}
+                    />
+                  </TeamTableCell>
+                  <TeamTableCell className="hidden md:table-cell">
+                    <RepActivityCell
+                      sessionCount={sessionCount}
+                      lastActiveAt={lastActiveAt}
+                      certifiedWithoutActivity={certifiedWithoutActivity}
+                    />
+                  </TeamTableCell>
+                  <TeamTableCell className="text-right">
+                    <TeamMemberRowActions
+                      member={member}
+                      actorRole={actorRole}
+                      isFlagged={flaggedRepIds.has(member.id)}
+                      needsCoaching={needsCoach}
+                      onViewProfile={() => openMemberProfile(member)}
+                      onViewRankings={onViewRankings ? () => onViewRankings(member.id) : undefined}
+                      onAssignTraining={() => openAssignForMember(member)}
+                      {...memberCrudProps(member)}
+                    />
+                  </TeamTableCell>
+                </tr>
+              )
+            })
+            )}
+          </TeamTablePanel>
+        ) : null}
+
+        {showRepsTable && attentionOrAllReps.length === 0 && (rosterFilter === 'reps' || rosterFilter === 'attention') ? (
+          <p className="text-[13px] text-[color:var(--t3)]">
+            {rosterFilter === 'attention'
+              ? 'No reps currently need attention.'
+              : 'No sales reps on this team yet.'}
+          </p>
+        ) : null}
+      </div>
+
+      {/* Modals & drawers — shared profile surface (no dedicated /team/[id] route) */}
       <RepProfileDrawer
         rep={profileRep}
         sessions={sessions}
         deltas={deltas}
         trend={trend}
         courseRecs={courseRecs}
+        status={profileStatus}
+        managerAction={profileStatus ? managerActionForStatus(profileStatus) : undefined}
+        trainingProgress={profileTraining}
         onClose={() => setProfileRep(null)}
         onAssignCourse={(rep, courseId) => {
           const member = members.find((m) => m.id === rep.user_id)

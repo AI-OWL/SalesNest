@@ -130,7 +130,17 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
 
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
   const mainInner = (
-    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
+    <div
+      className={cn(
+        'flex min-h-0 w-full min-w-0 flex-1 flex-col',
+        // Enterprise shell: HatchAdminFooter sits below this as a flex sibling (viewport-docked,
+        // not position:fixed). Content must scroll here (or in a nested scrollport) so rows/
+        // pagination are never clipped under the disclaimer at 768–900px heights.
+        enterpriseFrame && 'overflow-x-hidden overflow-y-auto',
+      )}
+    >
+      {children}
+    </div>
   );
 
   return (

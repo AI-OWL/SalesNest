@@ -217,7 +217,7 @@ export function WorkspaceDashboard({
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-7 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]">
+      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-12 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]">
         <WorkspacePageHeader
           roleLabel={programRoleEyebrow(role)}
           greeting={greeting}

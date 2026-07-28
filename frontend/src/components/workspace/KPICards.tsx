@@ -7,9 +7,9 @@ import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite, WorkspaceKpiSnapshot } from '@/features/hatch-admin/types/commandCenterTypes';
 import {
-  analyticsRangeComparisonLead,
   analyticsRangeMetricsCaption,
   analyticsRangePeriodLabel,
+  effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 
@@ -38,6 +38,13 @@ type CardDef = {
   headerIconShellClassName: string;
 };
 
+/**
+ * Sessions KPI label note:
+ * Backend `_compute_workspace_kpis` sums module-progress activity
+ * (`_count_practice_sessions_in_window`) plus voice `TrainingSession` rows
+ * (`_count_voice_sessions_in_window`). That mix is not purely "AI roleplays" or
+ * "training attempts", so we use "Practice sessions" as the closest umbrella.
+ */
 const CARDS: CardDef[] = [
   {
     label: 'Enrolled reps',
@@ -50,7 +57,7 @@ const CARDS: CardDef[] = [
     headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.sky,
   },
   {
-    label: 'Avg completion',
+    label: 'Average completion',
     valueKey: 'avg_completion',
     deltaKey: 'completion',
     unit: '%',
@@ -60,7 +67,7 @@ const CARDS: CardDef[] = [
     headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.violet,
   },
   {
-    label: 'Sessions',
+    label: 'Practice sessions',
     valueKey: 'sessions',
     deltaKey: 'sessions',
     unit: null,
@@ -81,39 +88,37 @@ const CARDS: CardDef[] = [
   },
 ];
 
-const KPI_NO_DATA = 'No data yet';
+const KPI_NO_PRIOR_PERIOD = 'No prior-period data';
 
-function formatDelta(
+/** "the previous day" / "the previous 30 days" — matches dashboard comparison copy. */
+function analyticsRangePreviousPeriodPhrase(range: AnalyticsDateRange): string {
+  const days = effectiveRangeDays(range);
+  if (days === 1) return 'the previous day';
+  return `the previous ${days} days`;
+}
+
+/**
+ * One sentence pattern for every metric card comparison line, e.g.
+ * "Up 55 from the previous 30 days." / "Down 12% from the previous 30 days."
+ */
+function formatKpiComparisonSentence(
   n: number | null | undefined,
   asPercent: boolean,
-): { text: string; tone: 'up' | 'down' | 'neutral' } {
-  if (n == null || Number.isNaN(n)) return { text: KPI_NO_DATA, tone: 'neutral' };
-  if (n === 0) return { text: KPI_NO_DATA, tone: 'neutral' };
+  previousPeriod: string,
+): string {
+  if (n == null || Number.isNaN(n) || n === 0) {
+    return KPI_NO_PRIOR_PERIOD;
+  }
   const up = n > 0;
   const abs = Math.abs(n);
   const body = Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
   const pct = asPercent ? '%' : '';
-  const sign = up ? '+' : '\u2212';
-  return { text: `${sign}${body}${pct}`, tone: up ? 'up' : 'down' };
+  return `${up ? 'Up' : 'Down'} ${body}${pct} from ${previousPeriod}.`;
 }
 
 function formatKpiValueDisplay(value: number, unit: string | null): string {
   if (unit === '%') return `${value}${unit}`;
   return value.toLocaleString();
-}
-
-function formatKpiPriorDisplay(
-  value: number,
-  rawDelta: number | null,
-  unit: string | null,
-  deltaAsPercent: boolean,
-  valueKey: CardDef['valueKey'],
-): string {
-  if (rawDelta == null || Number.isNaN(rawDelta)) return KPI_NO_DATA;
-  const prior = value - rawDelta;
-  if (valueKey === 'avg_completion') return `${Math.round(Math.max(0, Math.min(100, prior)))}%`;
-  if (deltaAsPercent || unit === '%') return `${Math.round(Math.max(0, prior))}%`;
-  return Math.round(Math.max(0, prior)).toLocaleString();
 }
 
 export type KPICardsProps = {
@@ -208,12 +213,12 @@ function cardTitle(base: string, range: AnalyticsDateRange, rangeScoped: boolean
 export type KpiMetricsStripProps = {
   dateRange: AnalyticsDateRange;
   kpi: KPIData;
-  /** When true, the Sessions card title includes the selected range label. */
+  /** When true, the Practice sessions card title includes the selected range label. */
   rangeScoped?: boolean;
 };
 
 export function KpiMetricsStrip({ dateRange, kpi, rangeScoped = true }: KpiMetricsStripProps) {
-  const comparisonLead = analyticsRangeComparisonLead(dateRange);
+  const previousPeriod = analyticsRangePreviousPeriodPhrase(dateRange);
   const metricsCaption = analyticsRangeMetricsCaption(dateRange);
 
   return (
@@ -224,17 +229,15 @@ export function KpiMetricsStrip({ dateRange, kpi, rangeScoped = true }: KpiMetri
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         {CARDS.map((card, index) => {
           const raw = kpi.deltas[card.deltaKey];
-          const { text, tone } = formatDelta(raw, card.deltaAsPercent);
+          const comparisonText = formatKpiComparisonSentence(raw, card.deltaAsPercent, previousPeriod);
           const value = kpi[card.valueKey];
           return (
             <WorkspaceKpiStatisticCard
               key={card.label}
               title={cardTitle(card.label, dateRange, rangeScoped && card.rangeScopedTitle)}
               valueDisplay={formatKpiValueDisplay(value, card.unit)}
-              deltaDisplay={text}
-              tone={tone}
-              comparisonLead={comparisonLead}
-              priorDisplay={formatKpiPriorDisplay(value, raw, card.unit, card.deltaAsPercent, card.valueKey)}
+              comparisonLead=""
+              priorDisplay={comparisonText}
               motionDelayMs={index * 55}
               headerIcon={card.headerIcon}
               headerIconShellClassName={card.headerIconShellClassName}

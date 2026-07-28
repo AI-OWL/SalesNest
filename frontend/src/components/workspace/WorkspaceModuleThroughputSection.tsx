@@ -52,6 +52,9 @@ export function WorkspaceModuleThroughputSection({
           <p className="mt-2 max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
             {workspaceCopy.modulePerformance.sub}
           </p>
+          <p className="mt-1 max-w-[min(100%,64ch)] text-[11px] leading-relaxed text-[color:var(--t3)]">
+            {workspaceCopy.modulePerformance.hint}
+          </p>
         </div>
         <Link
           href="/library"

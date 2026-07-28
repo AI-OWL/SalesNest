@@ -35,12 +35,20 @@ export function HatchModuleThroughputCard({ rows }: Props) {
                   <div
                     className={cn(
                       'h-full rounded-full transition-all',
-                      row.passRate >= 70 ? 'bg-nestGreen' : row.passRate >= 40 ? 'bg-nestAccent' : 'bg-zinc-600',
+                      row.passRate == null
+                        ? 'bg-zinc-600'
+                        : row.passRate >= 70
+                          ? 'bg-nestGreen'
+                          : row.passRate >= 40
+                            ? 'bg-nestAccent'
+                            : 'bg-zinc-600',
                     )}
-                    style={{ width: `${Math.min(100, row.passRate)}%` }}
+                    style={{ width: `${row.passRate == null ? 0 : Math.min(100, row.passRate)}%` }}
                   />
                 </div>
-                <span className="w-8 shrink-0 text-right text-[10px] font-bold text-zinc-300">{row.passRate}%</span>
+                <span className="w-8 shrink-0 text-right text-[10px] font-bold text-zinc-300">
+                  {row.passRate != null ? `${row.passRate}%` : '—'}
+                </span>
               </div>
             </li>
           ))}

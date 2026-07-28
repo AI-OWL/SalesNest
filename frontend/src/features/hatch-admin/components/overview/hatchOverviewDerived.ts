@@ -1,5 +1,10 @@
 import type { TeamStats } from '@/features/hatch-admin/api';
 import type { ModuleThroughputRow } from './hatchOverviewTypes';
+import {
+  getModulePerformanceStatus,
+  MODULE_PASS_SCORE_THRESHOLD,
+  modulePassRatePct,
+} from '@/features/team/getModulePerformanceStatus';
 
 type HeatCell = {
   module_id: string;
@@ -12,6 +17,16 @@ type HeatCell = {
   workspace_health_status?: 'on_track' | 'at_risk' | 'behind' | null;
 };
 
+/**
+ * Aggregate heatmap cells into module performance rows.
+ *
+ * FLAG — unattempted vs attempted-and-failed:
+ * Backend heatmap emits `passed` | `in_progress` | `not_started` only.
+ * `completed` progress always maps to `passed` — there is no native `failed` status.
+ * We treat a completed attempt with score &lt; {@link MODULE_PASS_SCORE_THRESHOLD} as
+ * failed-for-pass-rate (counts in completed denominator, not in passed numerator).
+ * In-progress is attempted-but-incomplete and is excluded from pass-rate denominator.
+ */
 export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): ModuleThroughputRow[] {
   if (!heatmap?.length) return [];
 
@@ -20,15 +35,17 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
     {
       title: string;
       format?: ModuleThroughputRow['format'];
-      healthStatus?: ModuleThroughputRow['healthStatus'];
+      orderIndex: number;
       passed: number;
-      failed: number;
+      completed: number;
+      inProgress: number;
       notStarted: number;
       scoreSum: number;
       scoreN: number;
     }
   >();
 
+  let seenOrder = 0;
   for (const cell of heatmap) {
     const id = String(cell.module_id || '');
     if (!id) continue;
@@ -36,44 +53,79 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
     const cur = byModule.get(id) ?? {
       title,
       format: cell.format,
+      orderIndex: seenOrder++,
       passed: 0,
-      failed: 0,
+      completed: 0,
+      inProgress: 0,
       notStarted: 0,
       scoreSum: 0,
       scoreN: 0,
     };
     cur.title = title;
     if (cell.format && !cur.format) cur.format = cell.format;
-    if (cell.workspace_health_status && !cur.healthStatus) {
-      cur.healthStatus = cell.workspace_health_status;
-    }
+
     const st = String(cell.status || '').toLowerCase();
-    if (st === 'passed') cur.passed += 1;
-    else if (st === 'failed') cur.failed += 1;
-    else cur.notStarted += 1;
-    if (typeof cell.score === 'number' && Number.isFinite(cell.score)) {
-      cur.scoreSum += cell.score;
-      cur.scoreN += 1;
+    const score =
+      typeof cell.score === 'number' && Number.isFinite(cell.score) ? cell.score : null;
+
+    if (st === 'passed') {
+      // Backend: completed module → always "passed". Score decides pass-rate numerator.
+      cur.completed += 1;
+      if (score != null) {
+        cur.scoreSum += score;
+        cur.scoreN += 1;
+        if (score >= MODULE_PASS_SCORE_THRESHOLD) cur.passed += 1;
+      }
+      // Completed without a measured score — counts as completed, not as passed.
+    } else if (st === 'in_progress' || st === 'failed') {
+      // `failed` reserved if the API ever emits it; today it does not.
+      // In-progress = attempted but incomplete — excluded from pass-rate denominator.
+      cur.inProgress += 1;
+    } else {
+      cur.notStarted += 1;
     }
+
     byModule.set(id, cur);
   }
 
   const rows: ModuleThroughputRow[] = [...byModule.entries()].map(([moduleId, v]) => {
-    const denom = v.passed + v.failed + v.notStarted;
-    const passRate = denom > 0 ? Math.round((v.passed / denom) * 100) : 0;
+    const assigned = v.completed + v.inProgress + v.notStarted;
     const avgScore = v.scoreN > 0 ? Math.round(v.scoreSum / v.scoreN) : null;
+    // Pass rate: passed ÷ completed valid attempts — never ÷ assigned (excludes unattempted)
+    const passRate = modulePassRatePct(v.passed, v.completed);
+
+    const status = getModulePerformanceStatus({
+      assignedCount: assigned,
+      completedCount: v.completed,
+      passedCount: v.passed,
+      inProgressCount: v.inProgress,
+      avgScore,
+    });
+
     return {
       moduleId,
       title: v.title,
       passRate,
       avgScore,
-      repCount: denom,
+      assignedCount: assigned,
+      completedCount: v.completed,
+      passedCount: v.passed,
+      inProgressCount: v.inProgress,
+      notStartedCount: v.notStarted,
+      /** @deprecated use assignedCount — kept for older overview cards */
+      repCount: assigned,
       format: v.format,
-      healthStatus: v.healthStatus,
+      status,
+      orderIndex: v.orderIndex,
+      /**
+       * Requirement label: heatmap has no due date / sessions-required field.
+       * "Rolling" was a hardcoded mask — surface "Ongoing" until real due/requirement data exists.
+       */
+      requirementLabel: 'Ongoing',
     };
   });
 
-  rows.sort((a, b) => b.passRate - a.passRate || b.repCount - a.repCount);
+  rows.sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
   return rows.slice(0, 10);
 }
 

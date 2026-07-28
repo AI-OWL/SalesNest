@@ -12,8 +12,6 @@ import {
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { useAuthStore } from '@/store/authStore';
 import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
-import type { DraftModuleStats } from '@/components/ui/program-cohort-cards';
-import type { TrainingModule } from '@/types/module';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
 import { QuickActions } from '@/components/workspace/QuickActions';
@@ -37,7 +35,6 @@ import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttenti
 import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
-import { analyticsRangeLegacyKey } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
   if (role === 'admin') return 'Admin';
@@ -116,21 +113,6 @@ export function WorkspaceDashboard({
   });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const rangeKey = analyticsRangeLegacyKey(dateRange);
-
-  const { data: bundle } = useQuery({
-    queryKey: ['workspace-api-bundle', rangeKey],
-    enabled: !compactToLog,
-    queryFn: async () => {
-      const get = async <T,>(path: string): Promise<T | null> => {
-        const r = await fetch(path, { credentials: 'include' });
-        if (!r.ok) return null;
-        return (await r.json()) as T;
-      };
-      const modules = await get<TrainingModule[]>(`/api/modules`);
-      return { modules };
-    },
-  });
 
   const skillSix = useMemo(() => {
     const reps = cc.skill_radar_reps ?? [];
@@ -149,24 +131,6 @@ export function WorkspaceDashboard({
     ).dimensions;
     return { team: mapEightToSix(team8), top: mapEightToSix(top8) };
   }, [cc.skill_radar_reps]);
-
-  const draftStats = useMemo((): DraftModuleStats => {
-    const list = bundle?.modules;
-    if (!list?.length) return { count: 0, avgCompletionPct: 0, inReviewCount: 0 };
-    const inReviewCount = list.filter((m) => m.status === 'in_review').length;
-    const drafts = list.filter((m) => m.status === 'draft' || m.status === 'in_review');
-    const count = drafts.length;
-    if (!count) return { count: 0, avgCompletionPct: 0, inReviewCount };
-    let sum = 0;
-    let n = 0;
-    for (const m of drafts) {
-      const reps = m.assigned_reps;
-      if (!reps.length) continue;
-      sum += reps.reduce((a, r) => a + r.completion_pct, 0) / reps.length;
-      n += 1;
-    }
-    return { count, avgCompletionPct: n ? Math.round(sum / n) : 0, inReviewCount };
-  }, [bundle?.modules]);
 
   const leaderboardRows = useMemo((): LeaderboardRep[] => {
     const sorted = [...(cc.rep_details ?? [])]
@@ -208,9 +172,8 @@ export function WorkspaceDashboard({
       buildOrgNewHireCourseTitle(dashboard.organization_name || 'client');
     if (courseTitle) parts.push(courseTitle);
     const modules = dashboard.course_summary?.module_count ?? 0;
-    const target = dashboard.new_hire_module_target ?? 13;
-    if (modules > 0 || courseTitle) {
-      parts.push(`${modules > 0 ? modules : target}/${target} training modules`);
+    if (modules > 0) {
+      parts.push(`${modules} training modules published`);
     }
     return parts.length ? parts.join(' · ') : null;
   }, [dashboard, companyDna, profile]);
@@ -299,7 +262,7 @@ export function WorkspaceDashboard({
           <WorkspaceCourseDesignCards
             dashboard={dashboard}
             cc={cc}
-            draftStats={draftStats}
+            enrolledProgressReps={enrolledProgressReps}
             emptyActionPhase={repProgressActionPhase}
           />
         </div>

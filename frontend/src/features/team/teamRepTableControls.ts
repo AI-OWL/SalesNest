@@ -6,6 +6,8 @@
 import type { TeamMember } from '@/features/settings/api'
 import type { RepStatus } from '@/features/team/getRepStatus'
 import { getRepStatus } from '@/features/team/getRepStatus'
+import type { TeamTrainingProgressStage } from '@/features/team/teamTrainingProgress'
+import { teamTrainingProgressStageFromRepStatus } from '@/features/team/teamTrainingProgress'
 import type { RepRowMetrics } from '@/features/team/useTeamRepMetrics'
 
 export type RepTableStatusFilter = 'all' | RepStatus
@@ -50,17 +52,36 @@ export function resolveMemberRepStatus(
   }).status
 }
 
+export function resolveMemberTrainingProgressStage(
+  member: TeamMember,
+  metrics: Record<string, RepRowMetrics>,
+): TeamTrainingProgressStage {
+  const m = metrics[member.id]
+  const input = {
+    sessionCount: m?.sessionCount ?? null,
+    averageScore: m?.averageScore ?? m?.skillScore ?? null,
+  }
+  return teamTrainingProgressStageFromRepStatus(resolveMemberRepStatus(member, metrics), input)
+}
+
 export function filterAndSortReps(input: {
   reps: TeamMember[]
   metrics: Record<string, RepRowMetrics>
   search: string
   statusFilter: RepTableStatusFilter
+  /** Dashboard deep-link: filters to a 4-stage progress bucket (overrides statusFilter when set). */
+  progressFilter?: TeamTrainingProgressStage | 'all'
   programFilter: string // 'all' | 'none' | courseId
   sort: RepTableSort
 }): TeamMember[] {
   let next = input.reps.filter((m) => matchesRepSearch(m, input.search))
 
-  if (input.statusFilter !== 'all') {
+  const progress = input.progressFilter ?? 'all'
+  if (progress !== 'all') {
+    next = next.filter(
+      (m) => resolveMemberTrainingProgressStage(m, input.metrics) === progress,
+    )
+  } else if (input.statusFilter !== 'all') {
     next = next.filter(
       (m) => resolveMemberRepStatus(m, input.metrics) === input.statusFilter,
     )

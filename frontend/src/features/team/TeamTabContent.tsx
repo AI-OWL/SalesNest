@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, Clock, Loader2, Search, Trash2, UserPlus, Users, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -58,6 +59,11 @@ import {
   type RepTableSort,
   type RepTableStatusFilter,
 } from '@/features/team/teamRepTableControls'
+import {
+  parseTeamTrainingProgressStage,
+  TEAM_TRAINING_PROGRESS_LABELS,
+  type TeamTrainingProgressStage,
+} from '@/features/team/teamTrainingProgress'
 import {
   Select,
   SelectContent,
@@ -363,6 +369,8 @@ function PendingInvitationsPanel({
 type TeamTabContentProps = { onViewRankings?: (userId: string) => void }
 
 export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const { role: actorRole } = useAuthStore()
   const { toast, show: showToast }   = useToast()
   const { flaggedRepIds, flagRep }   = useRepFlags()
@@ -384,8 +392,29 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   // Sales-rep table controls — client-side (roster is not server-paginated)
   const [repSearch, setRepSearch] = useState('')
   const [repStatusFilter, setRepStatusFilter] = useState<RepTableStatusFilter>('all')
+  const [repProgressFilter, setRepProgressFilter] = useState<TeamTrainingProgressStage | 'all'>(() =>
+    parseTeamTrainingProgressStage(searchParams.get('progress')) ?? 'all',
+  )
   const [repProgramFilter, setRepProgramFilter] = useState('all')
   const [repSort, setRepSort] = useState<RepTableSort>('default')
+
+  const progressParam = searchParams.get('progress')
+  useEffect(() => {
+    const fromUrl = parseTeamTrainingProgressStage(progressParam) ?? 'all'
+    setRepProgressFilter((prev) => (prev === fromUrl ? prev : fromUrl))
+  }, [progressParam])
+
+  const writeProgressToUrl = useCallback(
+    (next: TeamTrainingProgressStage | 'all') => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.set('tab', 'team')
+      if (next === 'all') params.delete('progress')
+      else params.set('progress', next)
+      const qs = params.toString()
+      router.replace(qs ? `/team?${qs}` : '/team?tab=team', { scroll: false })
+    },
+    [router, searchParams],
+  )
 
   const { invitations, fetchInvitations, revokeInvitation } = useInvitationsStore()
 
@@ -588,6 +617,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         metrics: repMetrics,
         search: repSearch,
         statusFilter: repStatusFilter,
+        progressFilter: repProgressFilter,
         programFilter: repProgramFilter,
         sort: repSort,
       }),
@@ -596,12 +626,13 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       repMetrics,
       repSearch,
       repStatusFilter,
+      repProgressFilter,
       repProgramFilter,
       repSort,
     ],
   )
 
-  const repsTableResetKey = `${rosterFilter}|${repSearch}|${repStatusFilter}|${repProgramFilter}|${repSort}`
+  const repsTableResetKey = `${rosterFilter}|${repSearch}|${repStatusFilter}|${repProgressFilter}|${repProgramFilter}|${repSort}`
 
   const leadersPagination = useTeamTablePagination(leaders, TEAM_LEADERS_PAGE_SIZE)
   const repsPagination = useTeamTablePagination(
@@ -944,7 +975,13 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
                 </div>
                 <Select
                   value={repStatusFilter}
-                  onValueChange={(v) => setRepStatusFilter(v as RepTableStatusFilter)}
+                  onValueChange={(v) => {
+                    setRepStatusFilter(v as RepTableStatusFilter)
+                    if (repProgressFilter !== 'all') {
+                      setRepProgressFilter('all')
+                      writeProgressToUrl('all')
+                    }
+                  }}
                 >
                   <SelectTrigger
                     size="sm"
@@ -962,6 +999,20 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
                     ))}
                   </SelectContent>
                 </Select>
+                {repProgressFilter !== 'all' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRepProgressFilter('all')
+                      writeProgressToUrl('all')
+                    }}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-2.5 text-[12px] font-medium text-[color:var(--blue)]"
+                    aria-label={`Clear progress filter ${TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}`}
+                  >
+                    Progress: {TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}
+                    <span aria-hidden>×</span>
+                  </button>
+                ) : null}
                 <Select value={repProgramFilter} onValueChange={setRepProgramFilter}>
                   <SelectTrigger
                     size="sm"

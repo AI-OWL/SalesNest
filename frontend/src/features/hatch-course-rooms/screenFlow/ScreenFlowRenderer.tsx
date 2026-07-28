@@ -11,6 +11,7 @@ import { ArenaIntro } from "./screens/ArenaIntro";
 import type { ModuleAssessmentUiPhase } from "./screens/ModuleAssessment";
 import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
+import { isInteractiveReadPilotModule } from "./interactiveReadPilot";
 import {
   clearModuleFlowIndex,
   getModuleAssessmentSessionId,
@@ -441,6 +442,7 @@ export function ScreenFlowRenderer({
                     : undefined
                 }
                 moduleId={flow.moduleId}
+                interactiveReadEnabled={isInteractiveReadPilotModule(flow.moduleOrderIndex)}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}

@@ -50,9 +50,15 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
 
 export function useModuleFlow(module: Module): ModuleFlowConfig {
   const mockFlow = getFlowForModule(module.id);
-  if (mockFlow) return mockFlow;
+  if (mockFlow) {
+    return {
+      ...mockFlow,
+      moduleOrderIndex: module.orderIndex ?? mockFlow.moduleOrderIndex,
+    };
+  }
   return {
     moduleId: module.id,
+    moduleOrderIndex: module.orderIndex,
     screens: ensureModuleAssessmentReportInFlow(module.blocks, module.title),
   };
 }

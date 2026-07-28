@@ -29,6 +29,7 @@ import { renderActivityScreen } from "../renderActivityScreen";
 import { isReadScreenType } from "../standardReadTypes";
 import { normalizeReadPayload } from "../normalizeReadPayload";
 import { StandardReadLesson } from "./StandardReadLesson";
+import { StaticReadLesson } from "./StaticReadLesson";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -44,6 +45,11 @@ export interface ScreenContentProps {
   onContinue?: () => void;
   /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
   moduleId?: string;
+  /**
+   * When true, read blocks use the interactive orchestrator (pilot modules only).
+   * When false/undefined, legacy static scroll-to-complete StandardReadLesson.
+   */
+  interactiveReadEnabled?: boolean;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
   /** Admin editor: render learner UI without interactive actions (certification, debrief, complete). */
@@ -72,6 +78,7 @@ export function ScreenContent({
   onEnterBuilding,
   onContinue,
   moduleId,
+  interactiveReadEnabled = false,
   variant = "learner",
   preview = false,
   previewInteractive = false,
@@ -84,11 +91,31 @@ export function ScreenContent({
   backLabel,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
+    const rawContent =
+      screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
+        ? (screen.payload as Record<string, unknown>)
+        : {};
+    const payload = normalizeReadPayload(screen.type, rawContent);
+    if (!interactiveReadEnabled) {
+      return (
+        <StaticReadLesson
+          key={screen.id}
+          payload={payload}
+          onComplete={onStepComplete}
+          variant={variant}
+        />
+      );
+    }
     return (
       <StandardReadLesson
-        payload={normalizeReadPayload(screen.type, screen.payload ?? {})}
+        key={screen.id}
+        payload={payload}
         onComplete={onStepComplete}
         variant={variant}
+        blockType={screen.type}
+        rawContent={rawContent}
+        moduleId={moduleId}
+        blockId={screen.id}
       />
     );
   }

@@ -778,4 +778,6 @@ export type Screen =
 export interface ModuleFlowConfig {
   moduleId: string;
   screens: Screen[];
+  /** hatch_modules.order_index — used to scope interactive read pilot. */
+  moduleOrderIndex?: number;
 }

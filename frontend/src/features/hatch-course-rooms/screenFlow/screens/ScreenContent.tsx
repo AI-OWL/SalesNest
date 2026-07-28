@@ -30,6 +30,7 @@ import { isReadScreenType } from "../standardReadTypes";
 import { normalizeReadPayload } from "../normalizeReadPayload";
 import { StandardReadLesson } from "./StandardReadLesson";
 import { StaticReadLesson } from "./StaticReadLesson";
+import { TutorReadShell } from "../tutorShell/TutorReadShell";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -46,8 +47,22 @@ export interface ScreenContentProps {
   /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
   moduleId?: string;
   /**
+   * When true, Objection Handling tutor-read shell (salesnest_new_hire pilot).
+   * Takes precedence over StaticReadLesson / interactive pilot for read blocks.
+   */
+  tutorReadShellEnabled?: boolean;
+  /** DB block title fallback for tutor shell / normalize. */
+  blockTitle?: string | null;
+  /** Tutor shell registers Continue/Back to paginate sections inside a block. */
+  onRegisterTutorNav?: (
+    handlers: {
+      onContinue: () => 'consumed' | 'done';
+      onBack: () => 'consumed' | 'done';
+    } | null,
+  ) => void;
+  /**
    * When true, read blocks use the interactive orchestrator (pilot modules only).
-   * When false/undefined, legacy static scroll-to-complete StandardReadLesson.
+   * When false/undefined, StaticReadLesson (scroll-to-complete).
    */
   interactiveReadEnabled?: boolean;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
@@ -78,7 +93,9 @@ export function ScreenContent({
   onEnterBuilding,
   onContinue,
   moduleId,
+  tutorReadShellEnabled = false,
   interactiveReadEnabled = false,
+  onRegisterTutorNav,
   variant = "learner",
   preview = false,
   previewInteractive = false,
@@ -95,6 +112,28 @@ export function ScreenContent({
       screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
         ? (screen.payload as Record<string, unknown>)
         : {};
+    if (tutorReadShellEnabled) {
+      const blockTitle =
+        typeof rawContent.__blockTitle === "string"
+          ? rawContent.__blockTitle
+          : null;
+      return (
+        <TutorReadShell
+          key={screen.id}
+          payload={normalizeReadPayload(screen.type, rawContent, {
+            blockTitle,
+          })}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+          blockId={screen.id}
+          blockType={screen.type}
+          rawContent={rawContent}
+          blockTitle={blockTitle}
+          onRegisterTutorNav={onRegisterTutorNav}
+        />
+      );
+    }
     const payload = normalizeReadPayload(screen.type, rawContent);
     if (!interactiveReadEnabled) {
       return (
@@ -103,6 +142,8 @@ export function ScreenContent({
           payload={payload}
           onComplete={onStepComplete}
           variant={variant}
+          moduleId={moduleId}
+          blockId={screen.id}
         />
       );
     }

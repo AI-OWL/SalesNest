@@ -31,6 +31,8 @@ from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 from .data import AmbiguousEnrollmentError, HatchLearningData
 from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
+from .read_block_flatten import flatten_read_block_content, is_read_block_type
+from .read_block_tutor import run_read_block_tutor_turn
 from .schemas import (
     ArenaCallCompleteRequest,
     ArenaCallCompleteResponse,
@@ -62,6 +64,8 @@ from .schemas import (
     ModulePracticeCompleteResponse,
     ProgressOverviewResponse,
     QuizResultResponse,
+    ReadBlockTutorChatRequest,
+    ReadBlockTutorChatResponse,
     RepHomeCoachingRequest,
     RepHomeCoachingResponse,
     SoWhatGradeRequest,
@@ -1301,6 +1305,59 @@ async def hatch_module_assessment_mentor_chat(
         question=payload.question,
     )
     return ArenaMentorChatResponse(answer=answer)
+
+
+@router.post(
+    "/modules/{module_id}/read-block/tutor-chat",
+    response_model=ReadBlockTutorChatResponse,
+)
+async def hatch_read_block_tutor_chat(
+    module_id: UUID,
+    payload: ReadBlockTutorChatRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """In-lesson Tutor Q&A grounded in one read block (not post-call Mentor)."""
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    if not api_key:
+        raise HTTPException(status_code=503, detail="AI tutor is not configured")
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        _resolve_module_learning_access(data, auth, module, course)
+
+        block = data.get_content_block_by_id(payload.block_id)
+        if not block:
+            raise HTTPException(status_code=404, detail="Content block not found")
+        if block.module_id != module_id:
+            raise HTTPException(status_code=400, detail="Block does not belong to this module")
+        if not is_read_block_type(block.block_type):
+            raise HTTPException(status_code=400, detail="Block is not a read lesson")
+
+        block_title, block_text = flatten_read_block_content(
+            block_type=str(block.block_type or ""),
+            block_title=block.title,
+            content=block.content,
+        )
+        profile = data.get_profile(str(auth.user_id))
+        org_id = profile.organization_id if profile else None
+        module_title_str = str(module.title or "").strip() or "Module"
+
+    company_context = build_company_context(org_id) if org_id else ""
+    answer = await run_read_block_tutor_turn(
+        api_key=api_key,
+        company_context=company_context,
+        module_title=module_title_str,
+        block_title=block_title,
+        block_text=block_text,
+        question=payload.question,
+    )
+    return ReadBlockTutorChatResponse(answer=answer)
 
 
 # --- Graduation ---

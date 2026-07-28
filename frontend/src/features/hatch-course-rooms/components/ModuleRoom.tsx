@@ -47,7 +47,10 @@ export function ModuleRoom({
   const [showPracticeGate, setShowPracticeGate] = useState(false);
   const [advancing, setAdvancing] = useState(false);
 
-  const flow = useModuleFlow(module);
+  const flow = useModuleFlow(module, {
+    courseTitle: course?.title,
+    courseId,
+  });
 
   const moduleCompleteLabel = useMemo(() => {
     if (typeof hasNextModuleProp === "boolean") {

@@ -48,17 +48,24 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
   return out;
 }
 
-export function useModuleFlow(module: Module): ModuleFlowConfig {
+export function useModuleFlow(
+  module: Module,
+  options?: { courseTitle?: string | null; courseId?: string | null },
+): ModuleFlowConfig {
   const mockFlow = getFlowForModule(module.id);
   if (mockFlow) {
     return {
       ...mockFlow,
       moduleOrderIndex: module.orderIndex ?? mockFlow.moduleOrderIndex,
+      courseTitle: options?.courseTitle ?? mockFlow.courseTitle,
+      courseId: options?.courseId ?? mockFlow.courseId,
     };
   }
   return {
     moduleId: module.id,
     moduleOrderIndex: module.orderIndex,
+    courseTitle: options?.courseTitle ?? undefined,
+    courseId: options?.courseId ?? undefined,
     screens: ensureModuleAssessmentReportInFlow(module.blocks, module.title),
   };
 }

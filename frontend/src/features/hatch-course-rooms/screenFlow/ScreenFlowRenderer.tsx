@@ -12,6 +12,7 @@ import type { ModuleAssessmentUiPhase } from "./screens/ModuleAssessment";
 import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
 import { isInteractiveReadPilotModule } from "./interactiveReadPilot";
+import { isTutorReadShellModule } from "./tutorShell/tutorReadShellPilot";
 import {
   clearModuleFlowIndex,
   getModuleAssessmentSessionId,
@@ -94,6 +95,10 @@ export function ScreenFlowRenderer({
     useState<ModuleAssessmentUiPhase>("brief");
   const assessmentStartCallRef = useRef<(() => void) | null>(null);
   const assessmentAbortRef = useRef<(() => void) | null>(null);
+  const tutorNavRef = useRef<{
+    onContinue: () => "consumed" | "done";
+    onBack: () => "consumed" | "done";
+  } | null>(null);
 
   // Remount / module switch: restore session id so mentor debrief is not empty.
   useEffect(() => {
@@ -107,6 +112,18 @@ export function ScreenFlowRenderer({
   const registerAssessmentAbort = useCallback((abort: (() => void) | null) => {
     assessmentAbortRef.current = abort;
   }, []);
+
+  const registerTutorNav = useCallback(
+    (
+      handlers: {
+        onContinue: () => "consumed" | "done";
+        onBack: () => "consumed" | "done";
+      } | null,
+    ) => {
+      tutorNavRef.current = handlers;
+    },
+    [],
+  );
 
   const total = screens.length;
   useEffect(() => {
@@ -168,6 +185,13 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor" ||
     isModuleAssessmentReportScreen ||
+    // Tutor-read shell paginates via Continue; unlock immediately.
+    (isReadScreen &&
+      isTutorReadShellModule({
+        orderIndex: flow.moduleOrderIndex,
+        courseTitle: flow.courseTitle,
+        courseId: flow.courseId,
+      })) ||
     // Briefing: Continue starts the call (same as Start assessment).
     (isModuleAssessmentScreen &&
       (assessmentUiPhase === "brief" || assessmentUiPhase === "complete"));
@@ -249,6 +273,11 @@ export function ScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
+    // Tutor-read shell: paginate sections inside the current block first.
+    if (tutorNavRef.current?.onContinue() === "consumed") {
+      return;
+    }
+
     // Assessment briefing: start the call — unless this block was already completed
     // (back/revisit), or the call just finished (phase "complete" / URL done).
     if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
@@ -322,6 +351,10 @@ export function ScreenFlowRenderer({
   ]);
 
   const handleStepBack = useCallback(() => {
+    // Tutor-read shell: step back through sections before leaving the block.
+    if (tutorNavRef.current?.onBack() === "consumed") {
+      return;
+    }
     // Live assessment: hang up + return to briefing — do not change flow index
     // (that unmounts the voice surface with disconnect-only and orphans the session).
     if (
@@ -442,7 +475,13 @@ export function ScreenFlowRenderer({
                     : undefined
                 }
                 moduleId={flow.moduleId}
+                tutorReadShellEnabled={isTutorReadShellModule({
+                  orderIndex: flow.moduleOrderIndex,
+                  courseTitle: flow.courseTitle,
+                  courseId: flow.courseId,
+                })}
                 interactiveReadEnabled={isInteractiveReadPilotModule(flow.moduleOrderIndex)}
+                onRegisterTutorNav={registerTutorNav}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}

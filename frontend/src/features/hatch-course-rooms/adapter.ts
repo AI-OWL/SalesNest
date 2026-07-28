@@ -290,6 +290,29 @@ export function adaptBlock(backendBlock: BackendContentBlock): Block {
   }
   const payload = contentToPayload(rawType, screenType, content);
 
+  // Prefer content titles → topic → DB block title; avoid bare "Read".
+  if (
+    screenType.startsWith('read') ||
+    rawType === 'reading' ||
+    rawType === 'concept' ||
+    rawType.startsWith('read_')
+  ) {
+    const read = normalizeReadPayload(rawType, content, {
+      blockTitle: backendBlock.title,
+    });
+    return {
+      id: backendBlock.id,
+      type: screenType,
+      payload: {
+        ...content,
+        title: read.title,
+        moments: read.moments,
+        ...(read.eyebrow ? { eyebrow: read.eyebrow } : {}),
+        __blockTitle: backendBlock.title ?? undefined,
+      },
+    } as Block;
+  }
+
   return {
     id: backendBlock.id,
     type: screenType,

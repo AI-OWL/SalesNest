@@ -4,6 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { StandardReadMoment } from '../standardReadTypes';
 import type { InteractionBaseProps } from './types';
+import {
+  extractLeverPhrase,
+  extractRepSpeech,
+  prepareSpotTheShiftQuote,
+} from '../tutorShell/repLever';
 
 const fontApp = 'var(--font-app)';
 
@@ -17,8 +22,9 @@ type SpanPiece =
   | { kind: 'target'; text: string; id: string };
 
 /**
- * TODO(pass-2): replace bold-marker heuristic with authored gold spans in content JSON.
- * Pass 1: prefer markdown bold spans; else first meaningful clause (before dash / . / ,).
+ * Prefer authored **bold** spans. Else isolate the rep's lever phrase —
+ * never fall back to "first clause before a comma" (that lands on buyer/setup).
+ * Returns no targets when confidence is low (caller shows Got-it ack).
  */
 function extractTargetSpans(text: string): { pieces: SpanPiece[]; targetIds: string[] } {
   const boldPattern = /\*\*([\s\S]+?)\*\*/g;
@@ -43,26 +49,24 @@ function extractTargetSpans(text: string): { pieces: SpanPiece[]; targetIds: str
     return { pieces, targetIds };
   }
 
-  // Fallback: first meaningful clause (no authored bold spans).
-  // Short opener + em/en dash ("Fair — compared to…") → use the phrase after the dash.
   const cleaned = text.replace(/\*\*/g, '').trim();
-  const afterDash = cleaned.match(/^.{1,24}?\s+[—–-]\s+(.+)$/);
-  const clauseMatch = cleaned.match(/^(.{12,}?)(?:\s+[—–-]\s+|[.!?](?:\s|$)|,\s+)/);
-  const targetText = (
-    afterDash?.[1]?.replace(/[.?!]+$/, '').trim() ||
-    clauseMatch?.[1] ||
-    cleaned.slice(0, Math.min(48, cleaned.length))
-  ).trim();
-  if (!targetText) {
+  // Prefer full prepare (rep speech + lever); else lever within already-isolated speech.
+  const prep = prepareSpotTheShiftQuote(cleaned);
+  const speech = prep?.display ?? extractRepSpeech(cleaned) ?? cleaned;
+  const lever = prep?.lever ?? extractLeverPhrase(speech);
+
+  if (!lever || !speech.includes(lever)) {
     return { pieces: [{ kind: 'plain', text: cleaned }], targetIds: [] };
   }
-  const idx = cleaned.indexOf(targetText);
+
+  const display = speech === cleaned ? cleaned : speech;
+  const idx = display.indexOf(lever);
   const id = 'span-0';
   const out: SpanPiece[] = [];
-  if (idx > 0) out.push({ kind: 'plain', text: cleaned.slice(0, idx) });
-  out.push({ kind: 'target', text: targetText, id });
-  if (idx + targetText.length < cleaned.length) {
-    out.push({ kind: 'plain', text: cleaned.slice(idx + targetText.length) });
+  if (idx > 0) out.push({ kind: 'plain', text: display.slice(0, idx) });
+  out.push({ kind: 'target', text: lever, id });
+  if (idx + lever.length < display.length) {
+    out.push({ kind: 'plain', text: display.slice(idx + lever.length) });
   }
   return { pieces: out, targetIds: [id] };
 }
@@ -147,10 +151,14 @@ export function AnnotateExample({
         <p className="mb-3 text-sm font-semibold text-[color:var(--blue)]">
           {quote.label || 'Say this'}
         </p>
-        <p className="text-[15px] leading-relaxed text-[color:var(--t1)]">
+        <p className="text-[15px] leading-relaxed">
           {pieces.map((piece, i) => {
             if (piece.kind === 'plain') {
-              return <span key={`p-${i}`}>{piece.text}</span>;
+              return (
+                <span key={`p-${i}`} className="text-[color:var(--t2)]">
+                  {piece.text}
+                </span>
+              );
             }
             const isSel = selected === piece.id;
             return (
@@ -159,10 +167,16 @@ export function AnnotateExample({
                 type="button"
                 onClick={() => pick(piece.id, piece.text)}
                 className={cn(
-                  'mx-0.5 rounded px-1 underline decoration-dotted underline-offset-2',
-                  'hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)]',
-                  isSel && status === 'correct' && 'bg-[color:color-mix(in_oklab,var(--blue)_18%,transparent)]',
-                  isSel && status === 'wrong' && 'bg-[color:color-mix(in_oklab,var(--a)_18%,transparent)]',
+                  'mx-0.5 inline rounded-md px-1.5 py-0.5 align-baseline font-medium text-[color:var(--t1)]',
+                  'bg-[color:var(--bt)] ring-1 ring-inset ring-[color:var(--bb)]',
+                  'transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,transparent)] hover:ring-[color:var(--blue)]',
+                  'active:bg-[color:color-mix(in_oklab,var(--blue)_24%,transparent)]',
+                  isSel &&
+                    status === 'correct' &&
+                    'bg-[color:color-mix(in_oklab,var(--blue)_22%,transparent)] ring-[color:var(--blue)]',
+                  isSel &&
+                    status === 'wrong' &&
+                    'bg-[color:var(--at)] ring-[color:var(--ab)]',
                 )}
               >
                 {piece.text}

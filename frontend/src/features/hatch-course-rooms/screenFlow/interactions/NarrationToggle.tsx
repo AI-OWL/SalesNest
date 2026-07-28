@@ -2,8 +2,7 @@
 
 /**
  * In-lesson chrome for narration / SFX preferences.
- * Playback (speechSynthesis) intentionally not wired in this pass —
- * confirm toggle + store first.
+ * TutorReadShell plays block text via speechSynthesis when Narration is On.
  */
 
 import { cn } from '@/lib/utils';

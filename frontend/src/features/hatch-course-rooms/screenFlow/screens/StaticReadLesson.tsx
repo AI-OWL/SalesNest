@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { StandardReadMoment, StandardReadPayload } from "../standardReadTypes";
 import { renderInlineMarkup, renderStyledBlock } from "../renderInlineMarkup";
+import { TutorChat } from "./TutorChat";
 
 const fontApp = "var(--font-app)";
 
@@ -13,6 +14,11 @@ export interface StaticReadLessonProps {
   onComplete: () => void;
   /** Reserved for admin preview parity with legacy lesson components. */
   variant?: "learner" | "admin";
+  /**
+   * Module + block ids for the in-lesson Tutor (`TutorChat` / `readBlockTutorChat`).
+   */
+  moduleId?: string;
+  blockId?: string;
 }
 
 type MomentGroup =
@@ -233,6 +239,8 @@ export function StaticReadLesson({
   payload,
   onComplete,
   variant = "learner",
+  moduleId,
+  blockId,
 }: StaticReadLessonProps) {
   const { title, eyebrow, moments } = payload;
   const bottomSentinelRef = useRef<HTMLDivElement>(null);
@@ -315,6 +323,8 @@ export function StaticReadLesson({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
+      data-tutor-module-id={moduleId || undefined}
+      data-tutor-block-id={blockId || undefined}
       className={cn(
         "flex w-full shrink-0 flex-col items-center px-6 pt-8",
         variant === "learner" ? "pb-28" : "pb-6",
@@ -363,6 +373,10 @@ export function StaticReadLesson({
 
         <div ref={bottomSentinelRef} className="h-px w-full" aria-hidden />
       </div>
+
+      {variant === "learner" && moduleId && blockId ? (
+        <TutorChat moduleId={moduleId} blockId={blockId} />
+      ) : null}
     </motion.div>
   );
 }

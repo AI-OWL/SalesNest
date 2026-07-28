@@ -608,3 +608,19 @@ export async function moduleAssessmentMentorChat(
     { session_id: sessionId, question },
   );
 }
+
+/** In-lesson Tutor Q&A for a read block (distinct from post-call Mentor). */
+export interface ReadBlockTutorChatResponse {
+  answer: string;
+}
+
+export async function readBlockTutorChat(
+  moduleId: string,
+  blockId: string,
+  question: string,
+) {
+  return api.post<ReadBlockTutorChatResponse>(
+    `/api/hatch/learn/modules/${moduleId}/read-block/tutor-chat`,
+    { block_id: blockId, question },
+  );
+}

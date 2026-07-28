@@ -2,8 +2,9 @@
  * Hatch learner UI preferences (narration / SFX).
  * Persisted to localStorage; decoupled from hatchCourseRoomsStore.
  *
- * Narration playback (speechSynthesis) is intentionally not wired yet —
- * toggle + store only for this pass.
+ * Narration default ON (Brilliant-style). Persist version 1 migrates the
+ * original v0 default (Off) so stale localStorage does not keep Narration Off.
+ * TutorReadShell wires playback via window.speechSynthesis when enabled.
  */
 
 import { create } from 'zustand';
@@ -21,7 +22,7 @@ export interface HatchLearnerPreferencesState {
 export const useHatchLearnerPreferencesStore = create<HatchLearnerPreferencesState>()(
   persist(
     (set) => ({
-      narrationEnabled: false,
+      narrationEnabled: true,
       soundEffectsEnabled: false,
       setNarrationEnabled: (enabled) => set({ narrationEnabled: enabled }),
       setSoundEffectsEnabled: (enabled) => set({ soundEffectsEnabled: enabled }),
@@ -32,6 +33,25 @@ export const useHatchLearnerPreferencesStore = create<HatchLearnerPreferencesSta
     }),
     {
       name: 'hatch-learner-preferences',
+      /**
+       * v0 shipped narrationEnabled: false before product default flipped to On.
+       * One-time migrate so persisted Off from that default does not stick forever.
+       * Learners who want Off can toggle again after this bump.
+       */
+      version: 1,
+      migrate: (persisted, version) => {
+        const prev = (persisted ?? {}) as Partial<HatchLearnerPreferencesState>;
+        if (version < 1) {
+          return {
+            narrationEnabled: true,
+            soundEffectsEnabled: prev.soundEffectsEnabled ?? false,
+          };
+        }
+        return {
+          narrationEnabled: prev.narrationEnabled ?? true,
+          soundEffectsEnabled: prev.soundEffectsEnabled ?? false,
+        };
+      },
       partialize: (s) => ({
         narrationEnabled: s.narrationEnabled,
         soundEffectsEnabled: s.soundEffectsEnabled,

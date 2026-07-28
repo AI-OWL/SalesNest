@@ -393,6 +393,19 @@ class ModuleAssessmentMentorChatRequest(BaseModel):
     question: str = Field(default="", max_length=4000)
 
 
+class ReadBlockTutorChatRequest(BaseModel):
+    """Single-turn in-lesson Tutor question for a Hatch read block."""
+
+    block_id: UUID
+    question: str = Field(..., min_length=1, max_length=4000)
+
+
+class ReadBlockTutorChatResponse(BaseModel):
+    """Single-turn Tutor answer grounded in the read block."""
+
+    answer: str
+
+
 class ArenaProgressResponse(BaseModel):
     stages: list[dict]
     total_sessions: int

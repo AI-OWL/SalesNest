@@ -778,6 +778,10 @@ export type Screen =
 export interface ModuleFlowConfig {
   moduleId: string;
   screens: Screen[];
-  /** hatch_modules.order_index — used to scope interactive read pilot. */
+  /** hatch_modules.order_index — used to scope interactive read / tutor shell pilots. */
   moduleOrderIndex?: number;
+  /** Parent course title (e.g. salesnest_new_hire) — tutor-shell pilot gate. */
+  courseTitle?: string;
+  /** Parent course id — preferred tutor-shell pilot gate (stable vs title). */
+  courseId?: string;
 }

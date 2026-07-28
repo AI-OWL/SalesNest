@@ -290,12 +290,16 @@ function finalize(payload: StandardReadPayload): StandardReadPayload {
   return { title, eyebrow: payload.eyebrow, moments };
 }
 
-function baseMeta(raw: JsonRecord): Pick<StandardReadPayload, 'title' | 'eyebrow'> {
+function baseMeta(raw: JsonRecord, blockTitle?: string): Pick<StandardReadPayload, 'title' | 'eyebrow'> {
   return {
     title:
       str(raw.title) ||
       str(raw.screen_title) ||
       str(raw.screenTitle) ||
+      str(raw.lesson_title) ||
+      str(raw.topic) ||
+      str(raw.__blockTitle) ||
+      str(blockTitle) ||
       'Read',
     eyebrow: str(raw.eyebrow) || str(raw.lessonLabel) || str(raw.label) || undefined,
   };
@@ -906,7 +910,11 @@ function detectAndNormalize(blockType: string, raw: JsonRecord): StandardReadMom
 }
 
 /** Coerce screen payload or API content into StandardReadPayload. */
-export function normalizeReadPayload(blockType: string, rawContent: unknown): StandardReadPayload {
+export function normalizeReadPayload(
+  blockType: string,
+  rawContent: unknown,
+  options?: { blockTitle?: string | null },
+): StandardReadPayload {
   let raw = asRecord(rawContent);
   const nested = asRecord(raw.payload);
   if (Object.keys(nested).length > 0) {
@@ -914,7 +922,7 @@ export function normalizeReadPayload(blockType: string, rawContent: unknown): St
   }
 
   raw = unwrapReadPayload(raw);
-  const meta = baseMeta(raw);
+  const meta = baseMeta(raw, options?.blockTitle ?? undefined);
   const moments = detectAndNormalize(blockType, raw);
 
   return finalize({ ...meta, moments });

@@ -750,7 +750,8 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           priorDisplay={formatMemberRoleBreakdown(members)}
           headerIcon={Users}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-          selected={rosterFilter === 'all'}
+          // 'all' is the default roster — never treat it as an active selection highlight
+          selected={false}
           onClick={() => applyRosterFilter('all')}
           ariaLabel="Show all members"
         />

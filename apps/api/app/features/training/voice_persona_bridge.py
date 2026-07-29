@@ -36,6 +36,23 @@ log = structlog.get_logger(__name__)
 SCENARIO_PRACTICE_TAG = "[scenario_practice:no_bundle]"
 
 
+def coerce_training_session_metadata(ts: Any) -> Dict[str, Any]:
+    """
+    Read JSONB session metadata from either:
+    - TrainingSessionResponse / SimpleNamespace: `.metadata` dict
+    - ORM TrainingSession: `.session_metadata` (Python attr; DB column is `metadata`)
+
+    Never use ORM `.metadata` — that is SQLAlchemy's MetaData registry, not the JSONB column.
+    """
+    raw = getattr(ts, "metadata", None)
+    if isinstance(raw, dict):
+        return dict(raw)
+    raw = getattr(ts, "session_metadata", None)
+    if isinstance(raw, dict):
+        return dict(raw)
+    return {}
+
+
 def _apply_prospect_identity_from_session_metadata(
     persona_voice: Dict[str, Any],
     session_metadata: Dict[str, Any],
@@ -433,9 +450,7 @@ async def resolve_voice_bundle_for_training_session(
 
     Shared by the LiveKit session bridge (service auth) and prepare_human_agent_session (JWT).
     """
-    session_metadata: Dict[str, Any] = {}
-    if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
-        session_metadata = dict(ts.metadata)
+    session_metadata: Dict[str, Any] = coerce_training_session_metadata(ts)
 
     persona: Optional[PersonaResponse] = persona_from_predefined_metadata(session_metadata)
     pe = PersonaEngine()

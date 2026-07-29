@@ -102,12 +102,19 @@ async def _prepare_from_session_row(
         if not ts:
             return {"ok": False, "error": "Training session not found"}
         # Copy scalars while the ORM session is open — expire_on_commit would detach `ts`.
+        # Use session_metadata (ORM attr); never ts.metadata (SQLAlchemy MetaData registry).
+        meta = (
+            dict(ts.session_metadata)
+            if isinstance(getattr(ts, "session_metadata", None), dict)
+            else {}
+        )
         session_row = SimpleNamespace(
             id=ts.id,
             user_id=ts.user_id,
             persona_id=ts.persona_id,
             lead_id=ts.lead_id,
-            metadata=dict(ts.metadata) if isinstance(ts.metadata, dict) else {},
+            metadata=meta,
+            session_metadata=meta,
         )
 
     return await resolve_voice_bundle_for_training_session(

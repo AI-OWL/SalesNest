@@ -5,8 +5,8 @@ import {
   Activity,
   BookOpen,
   CalendarClock,
+  ChevronRight,
   ClipboardCheck,
-  Layers,
   Mic,
   Pause,
   Play,
@@ -32,39 +32,69 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   fetchModuleAnalytics,
   patchModuleHealth,
   type ModuleAnalyticsPayload,
 } from '@/features/hatch-admin/api';
+import {
+  getModulePerformanceStatus,
+  MODULE_PERFORMANCE_SORT_OPTIONS,
+  MODULE_PERFORMANCE_STATUS_LABELS,
+  modulePassRatePct,
+  sortModulePerformanceRows,
+  type ModulePerformanceSort,
+  type ModulePerformanceStatus,
+} from '@/features/team/getModulePerformanceStatus';
 import { cn } from '@/lib/utils';
 
 export type ModuleFormat = 'live_sim' | 'async' | 'quiz' | 'milestone';
 
-export type ModuleHealthStatus = 'on_track' | 'at_risk' | 'behind';
+/** Manager override values accepted by the analytics health PATCH API. */
+export type ModuleHealthOverride = 'on_track' | 'at_risk' | 'behind';
+
+/** @deprecated Prefer ModuleHealthOverride — kept for API callers. */
+export type ModuleHealthStatus = ModuleHealthOverride;
 
 export type ModulePerformanceRow = {
   id: string;
   number: string;
   moduleTitle: string;
   format: ModuleFormat;
-  /** Program / path label */
+  /** Program / path label (tertiary under participation). */
   track: string;
-  /** Enrollments, pass mix, cohort context */
-  cohortLabel: string;
-  /** Short stable id for admins */
+  assignedCount: number;
+  completedCount: number;
+  passedCount: number;
+  inProgressCount: number;
+  /** Primary participation line, e.g. "12 reps assigned". */
+  participationPrimary: string;
+  /** Secondary line, e.g. "4 completed · 3 passed". */
+  participationSecondary: string;
   moduleCode: string;
-  /** Review window or milestone copy */
-  targetDate: string;
-  /** 0–100 team completion / mastery signal */
-  completionPct: number;
-  status: ModuleHealthStatus;
+  /**
+   * Due / requirement copy.
+   * FLAG: heatmap has no due date — builders use "Ongoing" (replacing hardcoded "Rolling").
+   */
+  requirementLabel: string;
+  /** Avg score among completed attempts with scores; null → show "—". */
+  avgScore: number | null;
+  /** Passed ÷ completed attempts; null when no completed attempts → show "—". */
+  passRate: number | null;
+  status: ModulePerformanceStatus;
 };
 
 export type ModulePerformanceTableProps = {
   title?: string;
   subtitle?: string;
   modules?: ModulePerformanceRow[];
-  onStatusChange?: (moduleId: string, newStatus: ModuleHealthStatus) => void;
+  onStatusChange?: (moduleId: string, newStatus: ModuleHealthOverride) => void;
   className?: string;
   /**
    * Omits the outer card shell and title strip — use when the parent section renders
@@ -82,10 +112,16 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     moduleTitle: 'Discovery & qualification',
     format: 'live_sim',
     track: 'Enterprise AE ramp',
-    cohortLabel: '18 reps · 72% pass',
+    assignedCount: 18,
+    completedCount: 14,
+    passedCount: 13,
+    inProgressCount: 2,
+    participationPrimary: '18 reps assigned',
+    participationSecondary: '14 completed · 13 passed',
     moduleCode: 'MOD-DIS-01',
-    targetDate: 'Sprint review · May 12',
-    completionPct: 81,
+    requirementLabel: 'Ongoing',
+    avgScore: 81,
+    passRate: 93,
     status: 'on_track',
   },
   {
@@ -94,11 +130,17 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     moduleTitle: 'Objection handling lab',
     format: 'async',
     track: 'Enterprise AE ramp',
-    cohortLabel: '18 reps · 61% pass',
+    assignedCount: 18,
+    completedCount: 0,
+    passedCount: 0,
+    inProgressCount: 0,
+    participationPrimary: '18 reps assigned',
+    participationSecondary: '0 completed · 0 passed',
     moduleCode: 'MOD-OBJ-04',
-    targetDate: 'Rolling',
-    completionPct: 64,
-    status: 'at_risk',
+    requirementLabel: 'Ongoing',
+    avgScore: null,
+    passRate: null,
+    status: 'not_started',
   },
   {
     id: 'demo-3',
@@ -106,11 +148,17 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     moduleTitle: 'Executive briefing sim',
     format: 'live_sim',
     track: 'Strategic accounts',
-    cohortLabel: '9 reps · 88% pass',
+    assignedCount: 9,
+    completedCount: 9,
+    passedCount: 8,
+    inProgressCount: 0,
+    participationPrimary: '9 reps assigned',
+    participationSecondary: '9 completed · 8 passed',
     moduleCode: 'MOD-EXE-02',
-    targetDate: 'Cert window · Jun 3',
-    completionPct: 92,
-    status: 'on_track',
+    requirementLabel: 'Ongoing',
+    avgScore: 88,
+    passRate: 89,
+    status: 'completed',
   },
   {
     id: 'demo-4',
@@ -118,11 +166,17 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     moduleTitle: 'Pricing & packaging quiz',
     format: 'quiz',
     track: 'Enterprise AE ramp',
-    cohortLabel: '18 reps · 44% pass',
+    assignedCount: 18,
+    completedCount: 10,
+    passedCount: 4,
+    inProgressCount: 3,
+    participationPrimary: '18 reps assigned',
+    participationSecondary: '10 completed · 4 passed',
     moduleCode: 'MOD-PRC-09',
-    targetDate: 'Due · Apr 28',
-    completionPct: 48,
-    status: 'behind',
+    requirementLabel: 'Ongoing',
+    avgScore: 48,
+    passRate: 40,
+    status: 'needs_coaching',
   },
   {
     id: 'demo-5',
@@ -130,47 +184,49 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     moduleTitle: 'Negotiation milestone',
     format: 'milestone',
     track: 'Enterprise AE ramp',
-    cohortLabel: '12 reps · 55% pass',
+    assignedCount: 12,
+    completedCount: 5,
+    passedCount: 3,
+    inProgressCount: 4,
+    participationPrimary: '12 reps assigned',
+    participationSecondary: '5 completed · 3 passed',
     moduleCode: 'MOD-NEG-03',
-    targetDate: 'Checkpoint · May 30',
-    completionPct: 55,
-    status: 'at_risk',
+    requirementLabel: 'Ongoing',
+    avgScore: 62,
+    passRate: 60,
+    status: 'in_progress',
   },
 ];
 
 function formatIcon(fmt: ModuleFormat) {
   const shell =
-    'flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]';
+    'flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]';
   switch (fmt) {
     case 'live_sim':
       return (
         <div className={shell} aria-hidden>
-          <Mic className="size-4" strokeWidth={2} />
+          <Mic className="size-3.5" strokeWidth={2} />
         </div>
       );
     case 'async':
       return (
         <div className={shell} aria-hidden>
-          <BookOpen className="size-4" strokeWidth={2} />
+          <BookOpen className="size-3.5" strokeWidth={2} />
         </div>
       );
     case 'quiz':
       return (
         <div className={shell} aria-hidden>
-          <ClipboardCheck className="size-4" strokeWidth={2} />
+          <ClipboardCheck className="size-3.5" strokeWidth={2} />
         </div>
       );
     case 'milestone':
       return (
         <div className={shell} aria-hidden>
-          <FlagMilestone />
+          <Sparkles className="size-3.5" strokeWidth={2} />
         </div>
       );
   }
-}
-
-function FlagMilestone() {
-  return <Sparkles className="size-4" strokeWidth={2} />;
 }
 
 const FORMAT_LABELS: Record<ModuleFormat, string> = {
@@ -180,17 +236,8 @@ const FORMAT_LABELS: Record<ModuleFormat, string> = {
   milestone: 'Milestone gate',
 };
 
-function parseCohortMeta(label: string): { reps: number | null; passPct: number | null } {
-  let reps: number | null = null;
-  let passPct: number | null = null;
-  const repM = label.match(/(\d+)\s*rep/i);
-  if (repM) reps = Number.parseInt(repM[1]!, 10);
-  const passM = label.match(/(\d+)\s*%/);
-  if (passM) passPct = Number.parseInt(passM[1]!, 10);
-  return { reps, passPct };
-}
-
-function scoreBandLabel(pct: number): string {
+function scoreBandLabel(pct: number | null): string {
+  if (pct == null) return 'No score yet';
   if (pct >= 80) return 'Strong';
   if (pct >= 60) return 'Solid';
   if (pct >= 45) return 'Developing';
@@ -198,9 +245,12 @@ function scoreBandLabel(pct: number): string {
 }
 
 /** Normalized 3-slice mix for cohort pulse (pass vs completion vs headroom). */
-function cohortDonutSegments(completionPct: number, passPct: number | null): DonutChartSegment[] {
+function cohortDonutSegments(
+  completedPct: number,
+  passPct: number | null,
+): DonutChartSegment[] {
   let p = Math.min(100, Math.max(0, passPct ?? 0));
-  let c = Math.min(100, Math.max(0, Math.round(completionPct)));
+  let c = Math.min(100, Math.max(0, Math.round(completedPct)));
   if (p + c > 99) {
     const scale = 99 / (p + c);
     p *= scale;
@@ -217,7 +267,7 @@ function cohortDonutSegments(completionPct: number, passPct: number | null): Don
 type ModuleDetailBodyProps = {
   module: ModulePerformanceRow;
   rangeDays: number;
-  onStatusChange: (moduleId: string, status: ModuleHealthStatus) => void;
+  onStatusChange: (moduleId: string, status: ModuleHealthOverride) => void;
 };
 
 const PANEL = 'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]';
@@ -240,17 +290,51 @@ function activityLabel(category: string): string {
   return 'System';
 }
 
+/**
+ * Map module analytics payload → table row.
+ *
+ * Pass rate must match the table: {@link modulePassRatePct}(passed, completed).
+ * API `pass_rate` still divides by all assigned (includes unattempted) — ignore it.
+ * API `passed_count` means completed completions (no score-based fail split). Prefer the
+ * table row’s score-based passed/completed counts so modal and table stay in sync.
+ */
 function analyticsToRow(detail: ModuleAnalyticsPayload, fallback: ModulePerformanceRow): ModulePerformanceRow {
+  const assigned = detail.rep_count;
+  const inProgress = detail.in_progress_count;
+
+  // Table aggregation already applied MODULE_PASS_SCORE_THRESHOLD to heatmap cells.
+  const completed = fallback.completedCount;
+  const passed = fallback.passedCount;
+  const avgScore = fallback.avgScore;
+  const passRate = modulePassRatePct(passed, completed);
+
+  const requirementLabel =
+    detail.target_date && detail.target_date !== 'Rolling' ? detail.target_date : 'Ongoing';
+
+  const status = getModulePerformanceStatus({
+    assignedCount: assigned,
+    completedCount: completed,
+    passedCount: passed,
+    inProgressCount: inProgress,
+    avgScore,
+  });
+
   return {
     ...fallback,
     moduleTitle: detail.module_title,
     format: detail.format,
     track: detail.course_title,
-    cohortLabel: `${detail.rep_count} rep${detail.rep_count === 1 ? '' : 's'} · ${detail.pass_rate}% passed`,
+    assignedCount: assigned,
+    completedCount: completed,
+    passedCount: passed,
+    inProgressCount: inProgress,
+    participationPrimary: `${assigned} rep${assigned === 1 ? '' : 's'} assigned`,
+    participationSecondary: `${completed} completed · ${passed} passed`,
     moduleCode: detail.module_code,
-    targetDate: detail.target_date,
-    completionPct: detail.completion_pct,
-    status: detail.health_status,
+    requirementLabel,
+    avgScore,
+    passRate,
+    status,
     number: String(detail.order_index + 1).padStart(2, '0'),
   };
 }
@@ -275,6 +359,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activityQuery, setActivityQuery] = useState('');
   const [healthSaving, setHealthSaving] = useState(false);
+  const [healthOverride, setHealthOverride] = useState<ModuleHealthOverride | null>(null);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -285,6 +370,9 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
       setDetail(null);
     } else {
       setDetail(res.data);
+      if (res.data.health_status_source === 'manual') {
+        setHealthOverride(res.data.health_status);
+      }
     }
     setLoading(false);
   }, [m.id, rangeDays]);
@@ -298,12 +386,16 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
     [detail, m],
   );
 
-  const passPct = detail?.pass_rate ?? parseCohortMeta(view.cohortLabel).passPct;
-  const reps = detail?.rep_count ?? parseCohortMeta(view.cohortLabel).reps;
-  const band = scoreBandLabel(view.completionPct);
+  const passPct = view.passRate;
+  const reps = view.assignedCount;
+  const completedPct =
+    view.assignedCount > 0
+      ? Math.round((view.completedCount / view.assignedCount) * 100)
+      : 0;
+  const band = scoreBandLabel(view.avgScore);
   const cohortSegments = useMemo(
-    () => cohortDonutSegments(view.completionPct, passPct),
-    [view.completionPct, passPct],
+    () => cohortDonutSegments(completedPct, passPct),
+    [completedPct, passPct],
   );
 
   const trendPts = useMemo(() => {
@@ -330,19 +422,21 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
 
   const coachingBullets = detail?.coaching_focus ?? [];
 
-  const persistHealth = async (status: ModuleHealthStatus) => {
+  const persistHealth = async (status: ModuleHealthOverride) => {
     onStatusChange(m.id, status);
     setHealthSaving(true);
     const res = await patchModuleHealth(m.id, status);
-    if (!res.error && detail) {
-      setDetail({ ...detail, health_status: status, health_status_source: 'manual' });
+    if (!res.error) {
+      setHealthOverride(status);
+      if (detail) {
+        setDetail({ ...detail, health_status: status, health_status_source: 'manual' });
+      }
     }
     setHealthSaving(false);
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Header */}
       <div className="relative shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color:color-mix(in_oklab,var(--blue)_55%,transparent)] to-transparent"
@@ -357,7 +451,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
               <div className="flex flex-wrap items-center gap-2">
                 <span className={SECTION_LABEL}>Module {view.number}</span>
                 {statusBadge(view.status)}
-                {detail?.health_status_source === 'manual' ? (
+                {detail?.health_status_source === 'manual' || healthOverride ? (
                   <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
                     Manager set
                   </span>
@@ -369,13 +463,15 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
               <DialogDescription className="mt-1.5 text-left text-[12px] leading-relaxed text-[color:var(--t2)]">
                 <span className="font-medium text-[color:var(--t1)]">{view.track}</span>
                 <span className="mx-1.5 text-[color:var(--t3)]">·</span>
-                {view.cohortLabel}
+                {view.participationPrimary}
+                <span className="mx-1.5 text-[color:var(--t3)]">·</span>
+                {view.participationSecondary}
               </DialogDescription>
             </div>
           </div>
 
           <div role="toolbar" aria-label="Module health actions" className="flex flex-wrap gap-1.5">
-            {view.status !== 'on_track' ? (
+            {healthOverride !== 'on_track' ? (
               <Button
                 type="button"
                 size="sm"
@@ -388,7 +484,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 On track
               </Button>
             ) : null}
-            {view.status !== 'at_risk' ? (
+            {healthOverride !== 'at_risk' ? (
               <Button
                 type="button"
                 size="sm"
@@ -401,7 +497,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 At risk
               </Button>
             ) : null}
-            {view.status !== 'behind' ? (
+            {healthOverride !== 'behind' ? (
               <Button
                 type="button"
                 size="sm"
@@ -429,7 +525,6 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
         </DialogHeader>
       </div>
 
-      {/* Body */}
       <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6 sm:py-6">
         {loading && !detail ? (
           <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 text-[color:var(--t2)]">
@@ -445,13 +540,16 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
           </div>
         ) : (
         <div className="space-y-5">
-          {/* KPI strip */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             {[
               { label: 'Module ID', value: view.moduleCode, mono: true },
               { label: 'Format', value: FORMAT_LABELS[view.format] },
-              { label: 'Target', value: view.targetDate, icon: CalendarClock },
-              { label: 'Completion', value: `${Math.round(view.completionPct)}%`, accent: true },
+              { label: 'Requirement', value: view.requirementLabel, icon: CalendarClock },
+              {
+                label: 'Average score',
+                value: view.avgScore != null ? `${Math.round(view.avgScore)}%` : '—',
+                accent: true,
+              },
             ].map((item) => (
               <div key={item.label} className={cn(PANEL, 'px-3 py-3 sm:px-3.5 sm:py-3.5')}>
                 <p className={SECTION_LABEL}>{item.label}</p>
@@ -469,7 +567,6 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
             ))}
           </div>
 
-          {/* Enrollments + readiness */}
           <div className={cn(PANEL, 'p-4 sm:p-5')}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
@@ -493,7 +590,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                   centerContent={
                     <div className="flex flex-col items-center text-center">
                       <span className="text-2xl font-bold tabular-nums leading-none text-[color:var(--t1)]">
-                        {reps ?? '—'}
+                        {reps || '—'}
                       </span>
                       <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-[color:var(--t2)]">
                         reps
@@ -505,15 +602,10 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
               <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
                 {[
                   { label: 'Pass rate', value: passPct != null ? `${passPct}%` : '—' },
-                  { label: 'Completed', value: `${Math.round(view.completionPct)}%` },
+                  { label: 'Completed', value: `${view.completedCount}` },
                   {
-                    label: 'Health',
-                    value:
-                      view.status === 'on_track'
-                        ? 'On track'
-                        : view.status === 'at_risk'
-                          ? 'At risk'
-                          : 'Behind',
+                    label: 'Status',
+                    value: MODULE_PERFORMANCE_STATUS_LABELS[view.status],
                   },
                 ].map((stat) => (
                   <div
@@ -528,18 +620,8 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 ))}
               </div>
             </div>
-            <div className="mt-4 border-t border-[color:var(--line)] pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[12px] text-[color:var(--t2)]">Team readiness signal</p>
-                <span className="text-lg font-bold tabular-nums text-[color:var(--t1)]">
-                  {Math.round(view.completionPct)}%
-                </span>
-              </div>
-              <div className="mt-2">{completionMarkerLine(view.completionPct, view.status)}</div>
-            </div>
           </div>
 
-          {/* Trend + coaching */}
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={cn(PANEL, 'p-4 sm:p-5')}>
               <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
@@ -586,7 +668,6 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
             </div>
           </div>
 
-          {/* Activity */}
           <div className={cn(PANEL, 'overflow-hidden')}>
             <div className="flex flex-col gap-2 border-b border-[color:var(--line)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
@@ -645,61 +726,69 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
   );
 }
 
-function completionMarkerLine(pct: number, status: ModuleHealthStatus) {
-  const p = Math.min(100, Math.max(0, pct));
-  const dot =
-    status === 'on_track' ? 'rgb(16 185 129)' : status === 'at_risk' ? 'rgb(245 158 11)' : 'rgb(244 63 94)';
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <div
-        className="relative h-px min-w-0 flex-1 max-w-[140px] rounded-full bg-[color:var(--line)]"
-        title={`${Math.round(p)}% team signal`}
-        aria-hidden
-      >
-        <div
-          className="absolute top-1/2 size-2 -translate-y-1/2 rounded-full border-2 border-[color:var(--s3)] shadow-sm"
-          style={{ left: `clamp(0px, calc(${p}% - 4px), calc(100% - 8px))`, backgroundColor: dot }}
-        />
-      </div>
-      <span className="shrink-0 text-right font-mono text-xs font-semibold tabular-nums text-[color:var(--t1)] sm:text-sm">
-        {Math.round(p)}%
+function avgScoreDisplay(score: number | null) {
+  if (score == null) {
+    return (
+      <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]" title="No valid attempts yet">
+        —
       </span>
-    </div>
+    );
+  }
+  return (
+    <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)] sm:text-sm">
+      {Math.round(Math.min(100, Math.max(0, score)))}%
+    </span>
   );
 }
 
-function statusBadge(status: ModuleHealthStatus) {
+function passRateDisplay(rate: number | null) {
+  if (rate == null) {
+    return <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]">—</span>;
+  }
+  return <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)]">{rate}%</span>;
+}
+
+function statusBadge(status: ModulePerformanceStatus) {
+  const label = MODULE_PERFORMANCE_STATUS_LABELS[status];
   switch (status) {
     case 'on_track':
+    case 'completed':
       return (
-        <div className="flex items-center justify-center rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 sm:px-3">
-          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">On track</span>
-        </div>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+          {label}
+        </span>
       );
-    case 'at_risk':
+    case 'needs_coaching':
       return (
-        <div className="flex items-center justify-center rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 sm:px-3">
-          <span className="text-xs font-medium text-amber-700 dark:text-amber-300">At risk</span>
-        </div>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+          {label}
+        </span>
       );
-    case 'behind':
+    case 'in_progress':
       return (
-        <div className="flex items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 sm:px-3">
-          <span className="text-xs font-medium text-rose-700 dark:text-rose-300">Behind</span>
-        </div>
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+          {label}
+        </span>
       );
+    case 'not_started':
     default:
-      return null;
+      return (
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]">
+          {label}
+        </span>
+      );
   }
 }
 
 /**
  * Workspace “module performance” surface — same interaction pattern as the server-management reference,
  * with sales-training semantics, workspace tokens, and lucide visuals (no OS / flag artwork).
+ *
+ * No hover “Click for module summary” overlay — rows open the modal via click / keyboard only.
  */
 export function ModulePerformanceTable({
   title = 'Module performance',
-  subtitle = 'Pass rates and scores by module — tap a row for a quick coaching snapshot.',
+  subtitle = 'Compare participation, pass rates, and scores to identify coaching opportunities.',
   modules: initialModules = DEFAULT_MODULES,
   onStatusChange,
   className,
@@ -709,15 +798,21 @@ export function ModulePerformanceTable({
   const resolvedInitial = initialModules ?? DEFAULT_MODULES;
   const [modules, setModules] = useState<ModulePerformanceRow[]>(resolvedInitial);
   const [selected, setSelected] = useState<ModulePerformanceRow | null>(null);
+  const [sort, setSort] = useState<ModulePerformanceSort>('training_order');
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     setModules(initialModules ?? DEFAULT_MODULES);
   }, [initialModules]);
 
-  const handleStatusChange = (moduleId: string, newStatus: ModuleHealthStatus) => {
-    onStatusChange?.(moduleId, newStatus);
-    setModules((prev) => prev.map((m) => (m.id === moduleId ? { ...m, status: newStatus } : m)));
+  const sortedModules = useMemo(
+    () => sortModulePerformanceRows(modules, sort),
+    [modules, sort],
+  );
+
+  const handleStatusChange = (moduleId: string, _newStatus: ModuleHealthOverride) => {
+    onStatusChange?.(moduleId, _newStatus);
+    // Table status stays derived from attempts/scores; manager override is modal/API only.
   };
 
   useEffect(() => {
@@ -726,9 +821,17 @@ export function ModulePerformanceTable({
     if (next) setSelected(next);
   }, [modules, selected]);
 
-  const onTrack = modules.filter((m) => m.status === 'on_track').length;
-  const atRisk = modules.filter((m) => m.status === 'at_risk').length;
-  const behind = modules.filter((m) => m.status === 'behind').length;
+  const counts = useMemo(() => {
+    const tally: Record<ModulePerformanceStatus, number> = {
+      not_started: 0,
+      in_progress: 0,
+      on_track: 0,
+      needs_coaching: 0,
+      completed: 0,
+    };
+    for (const m of modules) tally[m.status] += 1;
+    return tally;
+  }, [modules]);
 
   const rowVariants = reduceMotion
     ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
@@ -742,39 +845,65 @@ export function ModulePerformanceTable({
         },
       };
 
+  const sortControl = (
+    <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
+      <SelectTrigger
+        size="sm"
+        className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] text-[color:var(--t1)]"
+        aria-label="Sort modules"
+      >
+        <SelectValue placeholder="Sort" />
+      </SelectTrigger>
+      <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+        {MODULE_PERFORMANCE_SORT_OPTIONS.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   const listScroll = (
     <div
       className={cn(
         'overflow-x-hidden',
-        /* Bare workspace: height follows rows only — no max-height scrollport (avoids empty band above DNA/team). */
         bare ? 'px-0 py-0' : 'min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-3',
       )}
     >
-      <div className="min-w-0 space-y-1.5">
-        <div className="hidden grid-cols-12 gap-x-2 gap-y-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)] sm:grid">
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-0.5">
+          <p className="text-[11px] text-[color:var(--t3)]">
+            {sortedModules.length} module{sortedModules.length === 1 ? '' : 's'}
+          </p>
+          {sortControl}
+        </div>
+
+        <div className="hidden grid-cols-12 gap-x-2 gap-y-0.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)] sm:grid">
           <div className="col-span-1">#</div>
-          <div className="col-span-4">Module</div>
-          <div className="col-span-3">Enrollments</div>
-          <div className="col-span-2">Target</div>
-          <div className="col-span-1">Score</div>
-          <div className="col-span-1 text-right">Health</div>
+          <div className="col-span-3">Module</div>
+          <div className="col-span-2">Participation</div>
+          <div className="col-span-1">Pass rate</div>
+          <div className="col-span-2">Average score</div>
+          <div className="col-span-1">Requirement</div>
+          <div className="col-span-2 text-right">Status</div>
         </div>
 
         <motion.div
-          className="space-y-2"
-          variants={{ visible: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } } }}
+          className="space-y-1"
+          variants={{ visible: { transition: { staggerChildren: 0.04, delayChildren: 0.02 } } }}
           initial="hidden"
           animate="visible"
         >
-          {modules.map((m) => (
+          {sortedModules.map((m) => (
             <motion.div
               key={m.id}
               variants={rowVariants}
               role="button"
               tabIndex={0}
-              aria-label={`${m.moduleTitle}. Click for module summary.`}
+              aria-label={`${m.moduleTitle}. Open module summary.`}
               className={cn(
-                'group relative cursor-pointer rounded-lg border border-[color:var(--line)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
+                'group relative cursor-pointer rounded-md border border-[color:var(--line)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
                 bare
                   ? 'bg-[color:var(--s2)] hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s2)_45%)] focus-visible:ring-offset-[color:var(--bg)]'
                   : 'bg-[color:var(--s3)] hover:bg-[color:var(--s2)]/35 focus-visible:ring-offset-[color:var(--s3)]',
@@ -787,47 +916,43 @@ export function ModulePerformanceTable({
                 }
               }}
             >
-              <div className="relative overflow-hidden rounded-[inherit] p-3 sm:px-3 sm:py-2.5">
-                <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-1">
+              {/* Dense row — no hover text overlay (aria-label covers the action). */}
+              <div className="relative rounded-[inherit] px-2.5 py-1.5 sm:px-2.5 sm:py-1.5">
+                <div className="relative grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-0">
                   <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
-                    <span className="text-xl font-bold tabular-nums text-[color:var(--t3)] sm:text-2xl">{m.number}</span>
+                    <span className="text-lg font-bold tabular-nums leading-none text-[color:var(--t3)] sm:text-xl">
+                      {m.number}
+                    </span>
                     <span className="text-[10px] uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
                   </div>
-                  <div className="flex min-w-0 items-center gap-2 sm:col-span-4">
+                  <div className="flex min-w-0 items-center gap-2 sm:col-span-3">
                     {formatIcon(m.format)}
-                    <span className="truncate text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
+                    <span className="truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)]">
                       {m.moduleTitle}
                     </span>
                   </div>
-                  <div className="flex min-w-0 items-start gap-2 sm:col-span-3">
-                    <div
-                      className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]"
-                      aria-hidden
-                    >
-                      <Layers className="size-3.5" strokeWidth={2} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-[11px] font-medium text-[color:var(--t2)]">{m.track}</p>
-                      <p className="truncate text-[11px] text-[color:var(--t3)]">{m.cohortLabel}</p>
-                    </div>
+                  <div className="min-w-0 sm:col-span-2">
+                    <p className="truncate text-[12px] font-medium leading-tight text-[color:var(--t1)]">
+                      {m.participationPrimary}
+                    </p>
+                    <p className="truncate text-[11px] leading-tight text-[color:var(--t2)]">
+                      {m.participationSecondary}
+                    </p>
+                    {m.track ? (
+                      <p className="truncate text-[10px] leading-tight text-[color:var(--t3)]">{m.track}</p>
+                    ) : null}
                   </div>
-                  <div className="text-xs text-[color:var(--t2)] sm:col-span-2">{m.targetDate}</div>
-                  <div className="sm:col-span-1">{completionMarkerLine(m.completionPct, m.status)}</div>
-                  <div className="flex justify-end sm:col-span-1">{statusBadge(m.status)}</div>
-                </div>
-                <div
-                  className={cn(
-                    'pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-2 pt-8 opacity-0 transition-opacity duration-200 ease-out',
-                    bare
-                      ? 'bg-gradient-to-t from-[color:var(--s2)] via-[color:var(--s2)]/85 to-transparent'
-                      : 'bg-gradient-to-t from-[color:var(--s3)] via-[color:var(--s3)]/85 to-transparent',
-                    'group-hover:opacity-100 group-focus-visible:opacity-100',
-                  )}
-                  aria-hidden
-                >
-                  <span className="text-[10px] font-medium tracking-wide text-[color:var(--t2)]">
-                    Click for module summary
-                  </span>
+                  <div className="sm:col-span-1">{passRateDisplay(m.passRate)}</div>
+                  <div className="min-w-0 sm:col-span-2">{avgScoreDisplay(m.avgScore)}</div>
+                  <div className="truncate text-xs text-[color:var(--t2)] sm:col-span-1">{m.requirementLabel}</div>
+                  <div className="flex min-w-0 items-center justify-end gap-1 sm:col-span-2">
+                    {statusBadge(m.status)}
+                    <ChevronRight
+                      className="size-3.5 shrink-0 text-[color:var(--t3)] opacity-60 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -848,9 +973,9 @@ export function ModulePerformanceTable({
           <p className="mt-1 max-w-[52ch] text-[12px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
         </div>
         <p className="text-right text-[12px] tabular-nums text-[color:var(--t2)]">
-          <span className="text-[color:var(--t1)]">{onTrack}</span> on track ·{' '}
-          <span className="text-[color:var(--t1)]">{atRisk}</span> at risk ·{' '}
-          <span className="text-[color:var(--t1)]">{behind}</span> behind
+          <span className="text-[color:var(--t1)]">{counts.on_track + counts.completed}</span> on track ·{' '}
+          <span className="text-[color:var(--t1)]">{counts.needs_coaching}</span> need coaching ·{' '}
+          <span className="text-[color:var(--t1)]">{counts.not_started}</span> not started
         </p>
       </div>
     </div>

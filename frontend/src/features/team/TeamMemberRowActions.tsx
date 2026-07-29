@@ -2,7 +2,6 @@
 
 import { BookOpen, MoreHorizontal, Trash2, Trophy, UserCog, UserRound } from 'lucide-react';
 import type { TeamMember } from '@/features/settings/api';
-import { cn } from '@/lib/utils';
 import { canManageMember, isRepRole } from '@/features/team/teamMemberUtils';
 import {
   DropdownMenu,
@@ -18,6 +17,8 @@ type TeamMemberRowActionsProps = {
   isFlagged?: boolean;
   needsCoaching?: boolean;
   onViewProfile?: () => void;
+  /** Label for the primary view action — "View profile" for reps, "View member" for leaders. */
+  viewLabel?: string;
   onViewRankings?: () => void;
   onAssignTraining?: () => void;
   onChangeRole?: () => void;
@@ -46,7 +47,7 @@ function TeamMemberMoreMenu({
   onChangeRole?: () => void;
   onRemove?: () => void;
 }) {
-  const hasAdmin = onChangeRole != null && onRemove != null;
+  const hasAdmin = onChangeRole != null || onRemove != null;
 
   return (
     <DropdownMenu>
@@ -74,15 +75,21 @@ function TeamMemberMoreMenu({
         ) : null}
         {hasAdmin ? (
           <>
-            <DropdownMenuSeparator className="bg-[color:var(--line2)]" />
-            <DropdownMenuItem onClick={onChangeRole} className={teamMenuItemClass}>
-              <UserCog className="size-3.5 text-[color:var(--t3)]" aria-hidden />
-              Change role
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onRemove} className={teamMenuItemDestructiveClass}>
-              <Trash2 className="size-3.5" aria-hidden />
-              Remove from team
-            </DropdownMenuItem>
+            {(onViewRankings || onAssignTraining) && (onChangeRole || onRemove) ? (
+              <DropdownMenuSeparator className="bg-[color:var(--line2)]" />
+            ) : null}
+            {onChangeRole ? (
+              <DropdownMenuItem onClick={onChangeRole} className={teamMenuItemClass}>
+                <UserCog className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+                Change role
+              </DropdownMenuItem>
+            ) : null}
+            {onRemove ? (
+              <DropdownMenuItem onClick={onRemove} className={teamMenuItemDestructiveClass}>
+                <Trash2 className="size-3.5" aria-hidden />
+                Remove from team
+              </DropdownMenuItem>
+            ) : null}
           </>
         ) : null}
       </DropdownMenuContent>
@@ -90,12 +97,32 @@ function TeamMemberMoreMenu({
   );
 }
 
+function ViewMemberButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25"
+    >
+      <UserRound className="size-3.5 opacity-80" aria-hidden />
+      {label}
+    </button>
+  );
+}
+
 export function TeamMemberRowActions({
   member,
   actorRole,
-  isFlagged = false,
-  needsCoaching = false,
+  isFlagged: _isFlagged = false,
+  needsCoaching: _needsCoaching = false,
   onViewProfile,
+  viewLabel,
   onViewRankings,
   onAssignTraining,
   onChangeRole,
@@ -103,26 +130,35 @@ export function TeamMemberRowActions({
 }: TeamMemberRowActionsProps) {
   const isRep = isRepRole(member.role);
   const hasRepActions = isRep && !member.is_current_user;
-  const showAdminMenu =
-    canManageMember(actorRole, member) && onChangeRole != null && onRemove != null;
+  const canManage = canManageMember(actorRole, member);
+  const showChangeRole = canManage && onChangeRole != null;
+  const showRemove = canManage && onRemove != null;
+  const showAdminMenu = showChangeRole || showRemove;
+  const resolvedViewLabel = viewLabel ?? (isRep ? 'View profile' : 'View member');
+  // _isFlagged / _needsCoaching retained for call-site compatibility; status color is on the badge.
 
-  if (!hasRepActions && !showAdminMenu) {
-    return <span className="inline-block min-w-[5rem]" aria-hidden />;
-  }
-
-  if (!hasRepActions && showAdminMenu) {
+  // Leaders / self: show View member + Change role / Remove when handlers exist.
+  // FLAG: "Manage permissions" is not a product feature — not offered here.
+  if (!hasRepActions) {
+    if (!onViewProfile && !showAdminMenu) {
+      return null;
+    }
     return (
-      <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-        <TeamMemberMoreMenu
-          member={member}
-          onChangeRole={onChangeRole}
-          onRemove={onRemove}
-        />
+      <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+        {onViewProfile ? (
+          <ViewMemberButton label={resolvedViewLabel} onClick={onViewProfile} />
+        ) : null}
+        {showAdminMenu ? (
+          <TeamMemberMoreMenu
+            member={member}
+            onChangeRole={showChangeRole ? onChangeRole : undefined}
+            onRemove={showRemove ? onRemove : undefined}
+          />
+        ) : null}
       </div>
     );
   }
 
-  const needsAttention = needsCoaching || isFlagged;
   const hasMoreMenu = Boolean(onViewRankings || onAssignTraining || showAdminMenu);
 
   return (
@@ -131,19 +167,7 @@ export function TeamMemberRowActions({
       onClick={(e) => e.stopPropagation()}
     >
       {onViewProfile ? (
-        <button
-          type="button"
-          onClick={onViewProfile}
-          className={cn(
-            'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25',
-            needsAttention
-              ? 'border border-amber-600/35 bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/15'
-              : 'border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
-          )}
-        >
-          <UserRound className="size-3.5 opacity-80" aria-hidden />
-          View profile
-        </button>
+        <ViewMemberButton label={resolvedViewLabel} onClick={onViewProfile} />
       ) : null}
 
       {hasMoreMenu ? (
@@ -151,8 +175,8 @@ export function TeamMemberRowActions({
           member={member}
           onViewRankings={onViewRankings}
           onAssignTraining={onAssignTraining}
-          onChangeRole={showAdminMenu ? onChangeRole : undefined}
-          onRemove={showAdminMenu ? onRemove : undefined}
+          onChangeRole={showChangeRole ? onChangeRole : undefined}
+          onRemove={showRemove ? onRemove : undefined}
         />
       ) : null}
     </div>

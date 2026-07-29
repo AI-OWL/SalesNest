@@ -33,6 +33,11 @@ type TeamTablePanelProps = {
   hideTitleBar?: boolean
   /** Shorter rows + smaller fixed body — for managers/admins. */
   compact?: boolean
+  /**
+   * Size the body to its rows instead of reserving pageSize * rowHeight.
+   * Use for short leader rosters so a single row does not leave empty space.
+   */
+  fitContent?: boolean
   /** Optional content below the description (e.g. summary badges). */
   headerExtra?: ReactNode
   /** When set, replaces the default count pill in the header. */
@@ -55,6 +60,7 @@ export function TeamTablePanel({
   className,
   hideTitleBar = false,
   compact = false,
+  fitContent = false,
   headerExtra,
   trailing,
 }: TeamTablePanelProps) {
@@ -96,7 +102,7 @@ export function TeamTablePanel({
 
       <div
         className="flex min-h-0 flex-col bg-[color:var(--s1)]/20"
-        style={{ minHeight: tableMinHeightPx }}
+        style={fitContent ? undefined : { minHeight: tableMinHeightPx }}
       >
         <div className="min-h-0 flex-1 overflow-x-auto">
           <table
@@ -133,14 +139,17 @@ export function TeamTableHeadCell({
   children,
   className,
   style,
+  title,
 }: {
   children: ReactNode
   className?: string
   style?: CSSProperties
+  title?: string
 }) {
   return (
     <th
       style={style}
+      title={title}
       className={cn(
         'px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]',
         className,
@@ -151,12 +160,12 @@ export function TeamTableHeadCell({
   )
 }
 
-export function teamTableDataRowClass(opts?: { emphasis?: boolean; attention?: boolean }) {
+export function teamTableDataRowClass(opts?: { emphasis?: boolean }) {
   return cn(
     'group border-b border-[color:var(--line2)] transition-colors last:border-b-0',
     'hover:bg-[color:var(--s2)]/55',
+    // Rows stay default/white — do not reintroduce full-row or edge status tinting.
     opts?.emphasis && 'bg-[color:var(--blue)]/10 hover:bg-[color:var(--blue)]/14',
-    opts?.attention && 'bg-amber-500/[0.05] hover:bg-amber-500/[0.08]',
   )
 }
 
@@ -185,7 +194,12 @@ export function TeamTableCell({
   )
 }
 
-export function useTeamTablePagination<T>(items: T[], pageSize: number) {
+export function useTeamTablePagination<T>(
+  items: T[],
+  pageSize: number,
+  /** Bump when search/filter/sort changes so page resets even if length is unchanged. */
+  resetKey?: string | number,
+) {
   const [page, setPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize) || 1)
 
@@ -196,7 +210,7 @@ export function useTeamTablePagination<T>(items: T[], pageSize: number) {
 
   useEffect(() => {
     setPage(1)
-  }, [items.length, pageSize])
+  }, [items.length, pageSize, resetKey])
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages)

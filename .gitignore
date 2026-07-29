@@ -79,3 +79,4 @@ apps/api/storage/audio/*.wav
 apps/api/voice_sessions.db
 backend/voice_sessions.db
 voice_sessions.db
+frontend/.tmp/

@@ -5,15 +5,19 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
 
-import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
-import type { CommandCenterResponse, RepDetail } from '@/features/hatch-admin/types/commandCenterTypes';
+import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
+import type { CommandCenterResponse } from '@/features/hatch-admin/types/commandCenterTypes';
 import {
-  cohortModuleCreateHref,
   getProgramCohortCardModels,
   type CohortCardModel,
-  type DraftModuleStats,
   type ProgramCohortId,
 } from '@/components/ui/program-cohort-cards';
+import {
+  buildTrainingProgressReps,
+  groupTrainingProgressByStage,
+  type TeamTrainingProgressStage,
+  type TrainingProgressRep,
+} from '@/features/team/teamTrainingProgress';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
@@ -30,7 +34,7 @@ export type CourseDesignCardData = {
   id: string;
   title: string;
   description: string;
-  /** Cohort headcount (drafts typically 0). */
+  /** Cohort headcount. */
   repCount: number;
   /** 0–100 progress for the bar. */
   progress: number;
@@ -50,32 +54,8 @@ const STOCK_AVATARS = [
   'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=64&h=64&fit=crop&q=80',
 ] as const;
 
-function splitRepsForMembers(reps: RepDetail[], id: ProgramCohortId): RepDetail[] {
-  const newHire: RepDetail[] = [];
-  const experienced: RepDetail[] = [];
-  const existing: RepDetail[] = [];
-  for (const r of reps) {
-    const n = r.sessionsCount;
-    if (n < 5) newHire.push(r);
-    else if (n < 18) experienced.push(r);
-    else existing.push(r);
-  }
-  if (id === 'new_hire') return newHire;
-  if (id === 'experienced') return experienced;
-  if (id === 'existing') return existing;
-  return [];
-}
-
-function membersForCard(reps: RepDetail[], id: ProgramCohortId, cardIndex: number): CourseDesignMember[] {
-  if (id === 'drafts') {
-    const a = STOCK_AVATARS[cardIndex % STOCK_AVATARS.length]!;
-    const b = STOCK_AVATARS[(cardIndex + 2) % STOCK_AVATARS.length]!;
-    return [
-      { initials: '·', alt: 'Collaborator', src: a },
-      { initials: '·', alt: 'Collaborator', src: b },
-    ];
-  }
-  const subset = splitRepsForMembers(reps, id).slice(0, 2);
+function membersForCard(reps: TrainingProgressRep[], cardIndex: number): CourseDesignMember[] {
+  const subset = reps.slice(0, 2);
   if (subset.length >= 2) {
     return [
       { initials: subset[0]!.initials, alt: subset[0]!.name },
@@ -98,10 +78,12 @@ function membersForCard(reps: RepDetail[], id: ProgramCohortId, cardIndex: numbe
   ];
 }
 
-function mapCohortModelToCourseCard(m: CohortCardModel, reps: RepDetail[], index: number): CourseDesignCardData {
-  const id = m.id as ProgramCohortId;
+function mapCohortModelToCourseCard(
+  m: CohortCardModel,
+  stageReps: TrainingProgressRep[],
+  index: number,
+): CourseDesignCardData {
   const metaLine = `${m.repCount} rep${m.repCount === 1 ? '' : 's'} · ${m.tertiaryLabel} ${m.tertiaryValue}`;
-  const ctaLabel = id === 'drafts' ? 'Open drafts' : 'Start module';
   return {
     id: m.id,
     title: m.title,
@@ -109,18 +91,21 @@ function mapCohortModelToCourseCard(m: CohortCardModel, reps: RepDetail[], index
     repCount: m.repCount,
     progress: Math.min(100, Math.max(0, Math.round(Number(m.completionPct) || 0))),
     metaLine,
-    members: membersForCard(reps, id, index),
-    cta: { label: ctaLabel, href: cohortModuleCreateHref(id) },
+    members: membersForCard(stageReps, index),
+    cta: { label: m.ctaLabel, href: m.href },
   };
 }
 
 export function buildWorkspaceCourseDesignCards(
   dashboard: EnhancedDashboardData,
   cc: CommandCenterResponse,
-  draftStats: DraftModuleStats,
+  enrolledProgress?: readonly HatchRepProgressRow[],
 ): CourseDesignCardData[] {
-  const models = getProgramCohortCardModels(dashboard, cc, draftStats);
-  return models.map((m, i) => mapCohortModelToCourseCard(m, cc.rep_details ?? [], i));
+  const models = getProgramCohortCardModels(dashboard, cc, enrolledProgress);
+  const groups = groupTrainingProgressByStage(buildTrainingProgressReps(enrolledProgress, cc));
+  return models.map((m, i) =>
+    mapCohortModelToCourseCard(m, groups[m.id as TeamTrainingProgressStage] ?? [], i),
+  );
 }
 
 export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
@@ -213,14 +198,14 @@ export function CourseDesignCardsRow({
   className,
   emptyActionPhase = null,
 }: CourseDesignCardsRowProps) {
-  const hasRepGroupingData = items.some((d) => d.id !== 'drafts' && d.repCount > 0);
+  const hasRepGroupingData = items.some((d) => d.repCount > 0);
   const emptyCopy = emptyActionPhase
     ? emptyActionPhase === 'invite_team'
       ? workspaceEmptyStateCopy('invite_team')
       : workspaceEmptyStateCopy('assign_course')
     : null;
   return (
-    <section aria-label="Rep progress and drafts" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
+    <section aria-label="Team training progress" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
         <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">
           {workspaceCopy.repProgress.eyebrow}
@@ -261,19 +246,19 @@ export function CourseDesignCardsRow({
 export function WorkspaceCourseDesignCards({
   dashboard,
   cc,
-  draftStats,
+  enrolledProgressReps = [],
   className,
   emptyActionPhase = 'invite_team',
 }: {
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
-  draftStats: DraftModuleStats;
+  enrolledProgressReps?: readonly HatchRepProgressRow[];
   className?: string;
   emptyActionPhase?: 'invite_team' | 'assign_course' | null;
 }) {
   const items = useMemo(
-    () => buildWorkspaceCourseDesignCards(dashboard, cc, draftStats),
-    [dashboard, cc, draftStats],
+    () => buildWorkspaceCourseDesignCards(dashboard, cc, enrolledProgressReps),
+    [dashboard, cc, enrolledProgressReps],
   );
   return (
     <CourseDesignCardsRow
@@ -283,3 +268,6 @@ export function WorkspaceCourseDesignCards({
     />
   );
 }
+
+/** Re-export for callers that still type against legacy cohort ids. */
+export type { ProgramCohortId };

@@ -125,6 +125,7 @@ def _append_rep_summary(
         email=resolved_email or (profile.email if profile else None),
         enrollment_status=enrollment.status,
         enrolled_at=enrollment.enrolled_at,
+        graduated_at=enrollment.graduated_at,
         completed_modules=completed_count,
         total_modules=total_modules,
         progress_percent=round(progress_pct, 1),

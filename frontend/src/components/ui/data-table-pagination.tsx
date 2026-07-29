@@ -75,6 +75,17 @@ export function DataTablePagination({
   const startItem = (clampedPage - 1) * safeItemsPerPage + 1
   const endItem = Math.min(clampedPage * safeItemsPerPage, totalItems)
 
+  // All records fit on one page — hide Previous/Next/page-count chrome entirely.
+  const fitsOnePage = effectiveTotalPages <= 1
+  if (fitsOnePage) {
+    return null
+  }
+
+  const rangeLabel =
+    startItem === endItem
+      ? String(startItem)
+      : `${startItem}–${endItem}`
+
   return (
     <div
       className={cn(
@@ -84,10 +95,8 @@ export function DataTablePagination({
     >
       <p className="text-sm text-muted-foreground">
         Showing{' '}
-        <span className="font-medium text-foreground tabular-nums">
-          {startItem}–{endItem}
-        </span>{' '}
-        of <span className="font-medium text-foreground tabular-nums">{totalItems}</span>
+        <span className="font-medium text-foreground tabular-nums">{rangeLabel}</span> of{' '}
+        <span className="font-medium text-foreground tabular-nums">{totalItems}</span>
       </p>
 
       <div className="flex items-center gap-2">

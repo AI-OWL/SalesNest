@@ -6,27 +6,27 @@ import type { ModulePerformanceRow } from '@/components/ui/server-management-tab
 
 const FORMAT_FALLBACK: ModulePerformanceRow['format'][] = ['live_sim', 'async', 'quiz', 'milestone', 'live_sim'];
 
-function healthFromPassRate(passRate: number): ModulePerformanceRow['status'] {
-  if (passRate >= 72) return 'on_track';
-  if (passRate >= 46) return 'at_risk';
-  return 'behind';
-}
-
 function throughputToModuleRows(throughput: ModuleThroughputRow[], courseTitle: string): ModulePerformanceRow[] {
   return throughput.map((r, i) => {
-    const pct = r.avgScore ?? r.passRate;
     const code = r.moduleId.length > 14 ? `${r.moduleId.slice(0, 12)}…` : r.moduleId;
+    const assigned = r.assignedCount;
     return {
       id: r.moduleId,
-      number: String(i + 1).padStart(2, '0'),
+      number: String((r.orderIndex ?? i) + 1).padStart(2, '0'),
       moduleTitle: r.title,
       format: r.format ?? FORMAT_FALLBACK[i % FORMAT_FALLBACK.length]!,
       track: courseTitle || 'Program',
-      cohortLabel: `${r.repCount} rep${r.repCount === 1 ? '' : 's'} · ${r.passRate}% passed`,
+      assignedCount: assigned,
+      completedCount: r.completedCount,
+      passedCount: r.passedCount,
+      inProgressCount: r.inProgressCount,
+      participationPrimary: `${assigned} rep${assigned === 1 ? '' : 's'} assigned`,
+      participationSecondary: `${r.completedCount} completed · ${r.passedCount} passed`,
       moduleCode: code,
-      targetDate: 'Rolling',
-      completionPct: Math.min(100, Math.max(0, pct)),
-      status: r.healthStatus ?? healthFromPassRate(r.passRate),
+      requirementLabel: r.requirementLabel || 'Ongoing',
+      avgScore: r.avgScore,
+      passRate: r.passRate,
+      status: r.status,
     };
   });
 }

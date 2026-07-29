@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  Award,
   BookOpen,
   Flag,
   Target,
@@ -18,6 +19,8 @@ import {
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { cn } from '@/lib/utils';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import type { RepStatus } from '@/features/team/getRepStatus';
+import { REP_STATUS_LABELS, managerActionForStatus } from '@/features/team/getRepStatus';
 
 export const PANEL_SURFACE =
   'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
@@ -50,6 +53,17 @@ export type RepSkillDrawerRec = {
   reason: string;
   course_id: string;
   iconShell: string;
+};
+
+/** Optional Team-page training payload — reuse table progress metrics, no new API. */
+export type RepDrawerTrainingProgress = {
+  percent: number;
+  label: string;
+  completedModules: number | null;
+  totalModules: number | null;
+  courseTitle?: string | null;
+  enrollmentStatus?: string | null;
+  graduatedAt?: string | null;
 };
 
 const REC_ICON_SHELLS = [
@@ -102,6 +116,19 @@ function DrawerStatTile({
       <p className="mt-1.5 text-[10px] font-medium text-[color:var(--t2)]">{label}</p>
     </div>
   );
+}
+
+function formatGraduatedLabel(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  } catch {
+    return null;
+  }
 }
 
 export function TeamInsightBanner({
@@ -173,6 +200,9 @@ export function RepProfileDrawer({
   onAssignCourse,
   onFlagRep,
   isFlagged = false,
+  status,
+  managerAction,
+  trainingProgress,
 }: {
   rep: SkillRadarRepSeries | null;
   sessions: RepSkillDrawerSession[];
@@ -183,11 +213,19 @@ export function RepProfileDrawer({
   onAssignCourse: (rep: SkillRadarRepSeries, courseId?: string) => void;
   onFlagRep: (rep: SkillRadarRepSeries) => void;
   isFlagged?: boolean;
+  /** When set (Team page), show status badge + manager action in the header. */
+  status?: RepStatus;
+  /** Override manager-action copy; defaults from status when omitted. */
+  managerAction?: string;
+  /** Assigned training + module progress from Team roster metrics. */
+  trainingProgress?: RepDrawerTrainingProgress | null;
 }) {
   const avg = rep ? repSkillAvg(rep) : 0;
   const dims = rep
     ? [...SKILL_RADAR_DIMENSIONS].map((d) => ({ d, v: rep.dimensions[d] })).sort((a, b) => b.v - a.v)
     : [];
+  const strengths = dims.slice(0, 2).filter((d) => d.v > 0);
+  const skillGaps = dims.slice(-2).filter((d) => d.v < 70).reverse();
   const trendDisplay = trend > 0 ? `+${trend}` : trend < 0 ? String(trend) : '0';
   const recs = courseRecs.length
     ? courseRecs
@@ -197,6 +235,12 @@ export function RepProfileDrawer({
         course_id: '',
         iconShell: REC_ICON_SHELLS[i] ?? REC_ICON_SHELLS[0],
       }));
+
+  const resolvedAction =
+    managerAction ?? (status ? managerActionForStatus(status) : null);
+  const enrollment = (trainingProgress?.enrollmentStatus ?? '').toLowerCase();
+  const isCertified = status === 'certified' || enrollment === 'graduated' || enrollment === 'completed';
+  const graduatedLabel = formatGraduatedLabel(trainingProgress?.graduatedAt);
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -258,13 +302,28 @@ export function RepProfileDrawer({
                   {rep.initials}
                 </span>
                 <div className="min-w-0">
-                  <h2 className="truncate text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-                    {rep.name}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                      {rep.name}
+                    </h2>
+                    {status ? (
+                      <span
+                        className="inline-flex shrink-0 items-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--t2)]"
+                        title={resolvedAction ?? undefined}
+                      >
+                        {REP_STATUS_LABELS[status]}
+                      </span>
+                    ) : null}
+                  </div>
                   {rep.email ? (
                     <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{rep.email}</p>
                   ) : null}
-                  <p className={cn('text-[12px] text-[color:var(--t2)]', rep.email ? 'mt-1' : 'mt-0.5')}>
+                  {resolvedAction ? (
+                    <p className="mt-1 text-[12px] font-medium text-[color:var(--blue)]">
+                      {resolvedAction}
+                    </p>
+                  ) : null}
+                  <p className={cn('text-[12px] text-[color:var(--t2)]', resolvedAction || rep.email ? 'mt-1' : 'mt-0.5')}>
                     {sessions.length} sessions · avg{' '}
                     <span className="font-semibold tabular-nums" style={{ color: scoreColor(avg) }}>
                       {avg}
@@ -284,6 +343,116 @@ export function RepProfileDrawer({
                 />
                 <DrawerStatTile label="Sessions" value={String(sessions.length)} />
               </div>
+
+              {trainingProgress ? (
+                <DrawerSection
+                  title="Assigned training"
+                  subtitle={
+                    trainingProgress.courseTitle
+                      ? trainingProgress.courseTitle
+                      : 'Module completion on the preferred enrollment'
+                  }
+                >
+                  <div className={cn(PANEL_SURFACE, 'space-y-3 p-4')}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[18px] font-semibold tabular-nums text-[color:var(--t1)]">
+                        {trainingProgress.label}
+                      </span>
+                      {trainingProgress.completedModules != null &&
+                      trainingProgress.totalModules != null &&
+                      trainingProgress.totalModules > 0 ? (
+                        <span className="text-[11px] text-[color:var(--t3)]">
+                          {trainingProgress.completedModules}/{trainingProgress.totalModules} modules
+                        </span>
+                      ) : null}
+                    </div>
+                    <div
+                      className="h-1.5 overflow-hidden rounded-full bg-[color:var(--s2)]"
+                      role="progressbar"
+                      aria-valuenow={trainingProgress.percent}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Training progress ${trainingProgress.label}`}
+                    >
+                      <div
+                        className="h-full rounded-full bg-[color:var(--blue)]"
+                        style={{ width: `${trainingProgress.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                </DrawerSection>
+              ) : null}
+
+              {isCertified ? (
+                <DrawerSection title="Certification" subtitle="Hatch enrollment graduation">
+                  <div className={cn(PANEL_SURFACE, 'flex items-center gap-3 p-4')}>
+                    <span
+                      className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+                        WORKSPACE_KPI_ICON_SHELL.sky,
+                      )}
+                    >
+                      <Award className="size-[18px]" strokeWidth={2} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[12px] font-semibold text-[color:var(--t1)]">Certified</p>
+                      <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
+                        {graduatedLabel
+                          ? `Graduated ${graduatedLabel}`
+                          : 'Graduation date unavailable'}
+                      </p>
+                    </div>
+                  </div>
+                </DrawerSection>
+              ) : null}
+
+              {/*
+                FLAG: discrete objection-category taxonomy is not on the skill-analytics
+                payload — "Objection Handling" surfaces only as a skill-radar dimension.
+              */}
+              {(strengths.length > 0 || skillGaps.length > 0) ? (
+                <DrawerSection
+                  title="Strengths & skill gaps"
+                  subtitle="Top and lowest skill radar dimensions"
+                >
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className={cn(PANEL_SURFACE, 'space-y-2 p-3.5')}>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                        Strengths
+                      </p>
+                      {strengths.length > 0 ? (
+                        strengths.map(({ d, v }) => (
+                          <div key={d} className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[12px] text-[color:var(--t1)]">{d}</span>
+                            <span className="text-[11px] font-semibold tabular-nums text-[color:var(--blue)]">
+                              {v}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-[11px] text-[color:var(--t3)]">No scored strengths yet</p>
+                      )}
+                    </div>
+                    <div className={cn(PANEL_SURFACE, 'space-y-2 p-3.5')}>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                        Gaps
+                      </p>
+                      {skillGaps.length > 0 ? (
+                        skillGaps.map(({ d, v }) => (
+                          <div key={d} className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[12px] text-[color:var(--t1)]">{d}</span>
+                            <span className="text-[11px] font-semibold tabular-nums text-amber-400">
+                              {v}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-[11px] text-[color:var(--t3)]">No gaps flagged</p>
+                      )}
+                    </div>
+                  </div>
+                </DrawerSection>
+              ) : null}
 
               <DrawerSection title="Dimension breakdown" subtitle="Scores and change vs prior period">
                 <div className={cn(PANEL_SURFACE, 'space-y-3 p-4')}>
@@ -320,25 +489,31 @@ export function RepProfileDrawer({
 
               <DrawerSection title="Recent sessions" subtitle="Latest scored practice runs">
                 <div className="space-y-2">
-                  {sessions.map((s) => (
-                    <div
-                      key={s.name}
-                      className="flex items-center justify-between gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-3 transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:bg-[color:var(--s3)]"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-[12px] font-semibold text-[color:var(--t1)]">{s.name}</p>
-                        <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{s.date}</p>
-                      </div>
-                      <span
-                        className={cn(
-                          'inline-flex h-7 min-w-[2rem] shrink-0 items-center justify-center rounded-[8px] px-2 text-[12px] font-bold tabular-nums',
-                          scoreBadgeClass(s.score),
-                        )}
+                  {sessions.length > 0 ? (
+                    sessions.map((s) => (
+                      <div
+                        key={`${s.name}-${s.date}`}
+                        className="flex items-center justify-between gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-3 transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:bg-[color:var(--s3)]"
                       >
-                        {s.score}
-                      </span>
-                    </div>
-                  ))}
+                        <div className="min-w-0">
+                          <p className="truncate text-[12px] font-semibold text-[color:var(--t1)]">{s.name}</p>
+                          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{s.date}</p>
+                        </div>
+                        <span
+                          className={cn(
+                            'inline-flex h-7 min-w-[2rem] shrink-0 items-center justify-center rounded-[8px] px-2 text-[12px] font-bold tabular-nums',
+                            scoreBadgeClass(s.score),
+                          )}
+                        >
+                          {s.score}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="rounded-[10px] border border-dashed border-[color:var(--line2)] px-3.5 py-4 text-[12px] text-[color:var(--t3)]">
+                      No scored practice sessions in this range.
+                    </p>
+                  )}
                 </div>
               </DrawerSection>
 
@@ -372,6 +547,14 @@ export function RepProfileDrawer({
                   ))}
                 </div>
               </DrawerSection>
+
+              {/*
+                FLAG — Manager notes / documented coaching actions:
+                - Call-capture sessions have `manager_coaching_notes` per session, not a team-profile feed.
+                - Gamification report cards expose AI `coaching_actions`, not manager-authored notes.
+                - RepFlag stores only flagged_rep_ids + reason, not a notes timeline.
+                Do not stub a notes UI until a roster-level notes API exists.
+              */}
             </div>
 
             <div className="flex flex-shrink-0 gap-2.5 border-t border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-4">

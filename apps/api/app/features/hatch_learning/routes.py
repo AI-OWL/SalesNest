@@ -2,6 +2,7 @@
 Hatch Learning Routes - Rep-facing endpoints for the Hatch learning flow
 """
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timezone
@@ -26,6 +27,7 @@ from app.models.hatch_courses import HatchCourse
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.session_transcripts import SessionTranscript
 from app.models.training_sessions import TrainingSession
+from app.voice.persona.prospect_role import DEFAULT_PROSPECT_ROLE, sanitize_prospect_role
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
@@ -1102,7 +1104,7 @@ async def hatch_module_assessment_voice_session(
             passing = MODULE_ASSESSMENT_PASSING_SCORE
 
         prospect_nm = str(payload.get("prospectName") or "").strip() or "Prospect"
-        prospect_rl = str(payload.get("prospectRole") or "").strip()
+        prospect_rl = sanitize_prospect_role(str(payload.get("prospectRole") or ""))
 
         meta = {
             "mode": "hatch_module_assessment",
@@ -1270,24 +1272,43 @@ async def hatch_module_assessment_mentor_chat(
         if assessment_block and isinstance(assessment_block.content, dict):
             pl = dict(assessment_block.content)
 
-        scenario_title = str(pl.get("scenarioTitle") or "").strip() or (
-            f"Voice assessment — {module.title}"
+        scenario_title = (
+            str(meta.get("scenario_title") or "").strip()
+            or str(pl.get("scenarioTitle") or "").strip()
+            or f"Voice assessment — {module.title}"
         )
-        prospect_name = str(pl.get("prospectName") or "").strip() or "Prospect"
-        prospect_role = str(pl.get("prospectRole") or "").strip()
-
-        rows = (
-            db.query(SessionTranscript)
-            .filter(SessionTranscript.session_id == sid)
-            .order_by(SessionTranscript.timestamp.asc())
-            .all()
+        prospect_name = (
+            str(meta.get("prospect_name") or "").strip()
+            or str(pl.get("prospectName") or "").strip()
+            or "Prospect"
         )
-        transcript_text = format_voice_transcript(rows)
+        # Mentors only (not LiveKit identity), but labels the AI as Prospect — keep sanitized.
+        # Empty/missing role falls back so debrief never renders "Prospect: {name} ()".
+        prospect_role = (
+            sanitize_prospect_role(str(meta.get("prospect_role") or pl.get("prospectRole") or ""))
+            or DEFAULT_PROSPECT_ROLE
+        )
 
         profile = data.get_profile(str(auth.user_id))
         org_id = profile.organization_id if profile else None
-
         module_title_str = str(module.title or "").strip() or "Module"
+
+    # Hang-up navigates to the report before the voice worker finishes POSTing
+    # the transcript — wait briefly so the mentor isn't grounded on an empty call.
+    transcript_text = "(Transcript not available yet — the call may have just ended.)"
+    for attempt in range(10):
+        with get_db_session() as db:
+            rows = (
+                db.query(SessionTranscript)
+                .filter(SessionTranscript.session_id == sid)
+                .order_by(SessionTranscript.timestamp.asc())
+                .all()
+            )
+            if rows:
+                transcript_text = format_voice_transcript(rows)
+                break
+        if attempt < 9:
+            await asyncio.sleep(0.5)
 
     company_context = build_company_context(org_id) if org_id else ""
     answer = await run_module_assessment_mentor_turn(

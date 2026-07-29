@@ -7,6 +7,7 @@ from training_hub.models.scenario import (
     PredefinedScenario,
 )
 from app.voice.scenarios.open_house_browser import OPEN_HOUSE_BROWSER_PERSONA
+from app.voice.persona.prospect_role import DEFAULT_PROSPECT_ROLE, sanitize_prospect_role
 from app.voice.training_call_direction import CallDirection, normalize_call_direction
 
 
@@ -27,6 +28,7 @@ class ScenarioSystemPromptBuilder:
         direction = normalize_call_direction(call_direction)
         ep = scenario.emotional_profile
         vd = scenario.voice_directives
+        persona_role = sanitize_prospect_role(scenario.persona_role) or DEFAULT_PROSPECT_ROLE
 
         if scenario.industry == Industry.AUTOMOBILE:
             practice_label = "automobile dealership practice call"
@@ -108,7 +110,7 @@ Do not open with this full script as your first line; use it as context after th
 SITUATION:
 {scenario.situation_brief}
 
-YOUR ROLE (you stay in this role the entire call): {scenario.persona_role}
+YOUR ROLE (you stay in this role the entire call): {persona_role}
 THE OTHER PERSON (human — you are NOT this role): {user_name}, playing {scenario.user_role}. They are the **{coach_label}** on this call. **You are the customer** in the interaction: {customer_examples} — exactly as your role above describes. Never swap roles. Never pitch vehicles, fees, or your own "services" to them when you are the shopper. Never claim to work at or be "from" their dealership or brokerage. Never coach them or run their sales process — they practice; you react like a real client would.
 
 YOUR PERSONALITY ({scenario.personality_type.value.upper()}):

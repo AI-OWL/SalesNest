@@ -404,7 +404,7 @@ class TrainingEngine:
         """
         return {
             "id": "generic-persona",
-            "name": "Potential Customer",
+            "name": "Prospect",
             "company": "Target Company",
             "role": "Decision Maker",
             "personality_type_16": "ENTJ",

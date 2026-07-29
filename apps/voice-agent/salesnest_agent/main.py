@@ -135,21 +135,36 @@ async def entrypoint(ctx: JobContext) -> None:
     agent = SalesNestProspectAgent(config)
     _wire_pickup_handler(ctx.room, agent)
 
-    async def _shutdown() -> None:
-        duration = max(0.0, time.monotonic() - started)
-        if is_console:
-            logger.info("console_session_ended duration_sec=%.1f", duration)
+    completed = False
+
+    async def _finalize() -> None:
+        """Persist transcript as soon as the call ends (not only on job teardown)."""
+        nonlocal completed
+        if completed or is_console:
             return
+        completed = True
+        duration = max(0.0, time.monotonic() - started)
         try:
             await complete_session(
                 session_id or "",
                 transcript=transcript_entries,
                 duration_sec=duration,
             )
+            logger.info(
+                "session_complete_ok session_id=%s turns=%s duration_sec=%.1f",
+                session_id,
+                len(transcript_entries),
+                duration,
+            )
         except Exception:
+            completed = False  # allow shutdown retry
             logger.exception("session_complete_failed session_id=%s", session_id)
 
-    ctx.add_shutdown_callback(_shutdown)
+    @session.on("close")
+    def _on_session_close(_ev: object) -> None:
+        asyncio.create_task(_finalize())
+
+    ctx.add_shutdown_callback(_finalize)
 
     await session.start(
         agent=agent,

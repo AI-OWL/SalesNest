@@ -2,9 +2,9 @@
 Hatch Learning Routes - Rep-facing endpoints for the Hatch learning flow
 """
 
+import asyncio
 import json
 import logging
-import asyncio
 from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
@@ -1285,9 +1285,7 @@ async def hatch_module_assessment_mentor_chat(
         # Mentors only (not LiveKit identity), but labels the AI as Prospect — keep sanitized.
         # Empty/missing role falls back so debrief never renders "Prospect: {name} ()".
         prospect_role = (
-            sanitize_prospect_role(
-                str(meta.get("prospect_role") or pl.get("prospectRole") or "")
-            )
+            sanitize_prospect_role(str(meta.get("prospect_role") or pl.get("prospectRole") or ""))
             or DEFAULT_PROSPECT_ROLE
         )
 

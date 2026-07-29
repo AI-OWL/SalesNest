@@ -121,9 +121,7 @@ def test_apply_prospect_identity_sanitizes_role_into_backstory():
         "scenario_title": "Role certification",
         "module_title": "Your Role and Impact",
     }
-    display = _apply_prospect_identity_from_session_metadata(
-        persona_voice, meta, "Taylor Reed"
-    )
+    display = _apply_prospect_identity_from_session_metadata(persona_voice, meta, "Taylor Reed")
     assert display == "Taylor Reed"
     assert persona_voice["role"] == DEFAULT_PROSPECT_ROLE
     backstory = persona_voice["backstory"]

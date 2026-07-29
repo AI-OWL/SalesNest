@@ -349,7 +349,7 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "moduleTitle": "Your Pitch",
         "scenarioTitle": "Your Pitch — live voice certification",
         "prospectName": "Casey",
-        "prospectRole": "Director of Sales",
+        "prospectRole": "Prospective customer",
         "scenarioBrief": (
             "Multi-scenario certification: cold call, warm lead, inbound, networking, and skeptical "
             "prospect. The rep must introduce themselves naturally, explain the company clearly, "

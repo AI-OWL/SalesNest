@@ -237,11 +237,11 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "moduleTitle": "Your Role and Impact",
         "scenarioTitle": "Your Role and Impact — live voice certification",
         "prospectName": "Taylor",
-        "prospectRole": "Sales manager",
+        "prospectRole": "Prospective buyer",
         "scenarioBrief": (
-            "You are certifying that the rep can explain their role clearly. Ask what their role is, "
-            "how it impacts customers, and what good performance looks like. Coach vague answers; "
-            "push for professionalism and accountability."
+            "You are a prospective buyer evaluating whether this person can explain their role clearly. "
+            "Ask what their role is, how it impacts customers, and what good performance looks like. "
+            "If answers are vague, ask for concrete examples of professionalism and accountability."
         ),
         "objectives": [
             "Explain role and responsibilities clearly",

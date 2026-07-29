@@ -185,9 +185,9 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "prospectName": "Jordan",
         "prospectRole": "Curious buyer",
         "scenarioBrief": (
-            f"You are certifying that the rep can explain {name} clearly. "
+            f"You are a curious buyer evaluating whether this person can explain {name} clearly. "
             "Ask what the company does, how it helps customers, and what makes it valuable. "
-            "Follow up when answers are vague; suggest simpler language when they use jargon."
+            "Follow up when answers are vague; ask for simpler language when they use jargon."
         ),
         "objectives": [
             "Explain what the company does in one clear sentence",

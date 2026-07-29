@@ -478,11 +478,12 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "moduleTitle": "Understanding Your ICP",
         "scenarioTitle": "Understanding Your ICP — live voice certification",
         "prospectName": "Jordan",
-        "prospectRole": "VP of Sales",
+        "prospectRole": "Business decision-maker",
         "scenarioBrief": (
-            "You are certifying that the rep understands who the company serves, common pains, "
-            "and buying motivations. Ask who the ideal customer is, what problems they face, "
-            "and how emotions show up in buying. Coach vague or pitch-heavy answers."
+            "You are a business decision-maker evaluating whether this person understands who their "
+            "company serves, common pains, and buying motivations. Ask who the ideal customer is, "
+            "what problems they face, and how emotions show up in buying. If answers are vague or "
+            "pitch-heavy, ask them to be more specific in plain language."
         ),
         "objectives": [
             "Clearly describe the ideal customer",

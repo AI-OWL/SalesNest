@@ -26,6 +26,7 @@ from app.models.hatch_courses import HatchCourse
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.session_transcripts import SessionTranscript
 from app.models.training_sessions import TrainingSession
+from app.voice.persona.prospect_role import DEFAULT_PROSPECT_ROLE, sanitize_prospect_role
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
@@ -1102,7 +1103,7 @@ async def hatch_module_assessment_voice_session(
             passing = MODULE_ASSESSMENT_PASSING_SCORE
 
         prospect_nm = str(payload.get("prospectName") or "").strip() or "Prospect"
-        prospect_rl = str(payload.get("prospectRole") or "").strip()
+        prospect_rl = sanitize_prospect_role(str(payload.get("prospectRole") or ""))
 
         meta = {
             "mode": "hatch_module_assessment",
@@ -1274,7 +1275,11 @@ async def hatch_module_assessment_mentor_chat(
             f"Voice assessment — {module.title}"
         )
         prospect_name = str(pl.get("prospectName") or "").strip() or "Prospect"
-        prospect_role = str(pl.get("prospectRole") or "").strip()
+        # Mentors only (not LiveKit identity), but labels the AI as Prospect — keep sanitized.
+        # Empty/missing role falls back so debrief never renders "Prospect: {name} ()".
+        prospect_role = (
+            sanitize_prospect_role(str(pl.get("prospectRole") or "")) or DEFAULT_PROSPECT_ROLE
+        )
 
         rows = (
             db.query(SessionTranscript)

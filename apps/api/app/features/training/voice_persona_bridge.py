@@ -28,6 +28,7 @@ from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
 from app.models.company_dna import CompanyDna
 from app.models.profiles import Profile
+from app.voice.persona.prospect_role import sanitize_prospect_role
 from app.voice.training_call_direction import normalize_call_direction
 
 log = structlog.get_logger(__name__)
@@ -59,7 +60,7 @@ def _apply_prospect_identity_from_session_metadata(
     full_name = " ".join(pn.split())
     first = full_name.split()[0] if full_name else "Prospect"
     pr = session_metadata.get("prospect_role")
-    role_line = pr.strip() if isinstance(pr, str) and pr.strip() else ""
+    role_line = sanitize_prospect_role(pr) if isinstance(pr, str) else ""
 
     persona_voice["name"] = first
     out_display = full_name

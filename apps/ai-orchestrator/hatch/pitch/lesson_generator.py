@@ -344,6 +344,10 @@ def _heuristic_quiz() -> Dict[str, Any]:
     }
 
 
+# Phrases that expand pitch cert beyond open + value + delivery (reject on LLM merge).
+# Scope enforcement lives in hatch.module_assessment.scope_guard (shared across modules).
+
+
 def _heuristic_assessment(name: str) -> Dict[str, Any]:
     return {
         "moduleTitle": "Your Pitch",
@@ -351,20 +355,18 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "prospectName": "Casey",
         "prospectRole": "Prospective customer",
         "scenarioBrief": (
-            "Multi-scenario certification: cold call, warm lead, inbound, networking, and skeptical "
-            "prospect. The rep must introduce themselves naturally, explain the company clearly, "
-            "communicate confidently, create engagement, and handle early resistance professionally."
+            "You're calling a skeptical but open buyer for a first conversation. "
+            "Introduce yourself naturally, explain what your company does clearly, and "
+            "communicate with confidence — without sounding scripted or rushing."
         ),
         "objectives": [
             "Open with a strong, natural introduction",
             "Explain value clearly without sounding scripted",
             "Adapt tone and pacing to the buyer",
-            "Create engagement and earn the next step",
         ],
         "certificationQuestions": [
             "Who are you and why are you reaching out?",
             "How do you help teams like mine?",
-            "What would you suggest as a next step?",
         ],
         "mustExplain": [
             "Company value in buyer language",
@@ -378,15 +380,12 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
             "professionalism",
             "communication clarity",
             "conversational flow",
-            "engagement",
-            "adaptability",
         ],
         "passingScore": 65,
         "durationSeconds": 300,
         "botBehaviors": [
-            "simulate_cold_and_warm_scenarios",
+            "ask_follow_up_questions",
             "challenge_scripted_delivery",
-            "coach_pacing_and_clarity",
         ],
     }
 
@@ -468,7 +467,17 @@ Return JSON:
   "soWhat": {{ "featurePrompt", "soWhatPrompts": [3 strings] }},
   "quiz": {{ "question", "options", "correctIndex", "feedbackRight", "feedbackWrong" }},
   "certification": {{ "scenarioBrief", "objectives", "certificationQuestions" }}
-}}"""
+}}
+
+CERTIFICATION SCOPE (strict):
+- scenarioBrief: TRAINEE-FACING Situation card copy. Address the sales rep as "you"
+  (e.g. "You're calling a skeptical but open buyer…"). Never write "You are a buyer…"
+  or instruct the reader to evaluate the rep.
+- Single first-call: natural intro, clear company/value explanation, confident delivery.
+- Do NOT write multi-scenario briefs (cold call / warm lead / inbound / networking).
+- Do NOT mention early resistance, next steps, closing, discovery, or earning a next step.
+- objectives: only opening, value clarity, and tone/pacing — no "next step" objectives.
+- certificationQuestions: only questions about who they are / how they help — no next-step asks."""
 
     try:
         parsed = await openai_chat_json(system, user, temperature=0.28, timeout=120.0)
@@ -565,13 +574,27 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
 
     cert = parsed.get("certification")
     if isinstance(cert, dict):
+        from hatch.module_assessment.scope_guard import guard_assessment_llm_fields
+
         base = dict(bundle["module_assessment"])
-        if isinstance(cert.get("scenarioBrief"), str) and cert["scenarioBrief"].strip():
-            base["scenarioBrief"] = cert["scenarioBrief"].strip()
-        for key in ("objectives", "certificationQuestions"):
-            arr = cert.get(key)
-            if isinstance(arr, list) and arr:
-                base[key] = [str(x).strip() for x in arr[:8]]
+        guarded = guard_assessment_llm_fields(
+            "pitch",
+            candidate_brief=cert.get("scenarioBrief") if isinstance(cert.get("scenarioBrief"), str) else None,
+            fallback_brief=str(base.get("scenarioBrief") or ""),
+            candidate_objectives=cert.get("objectives") if isinstance(cert.get("objectives"), list) else None,
+            fallback_objectives=list(base.get("objectives") or []),
+            candidate_questions=(
+                cert.get("certificationQuestions")
+                if isinstance(cert.get("certificationQuestions"), list)
+                else None
+            ),
+            fallback_questions=list(base.get("certificationQuestions") or []),
+        )
+        base["scenarioBrief"] = guarded["scenarioBrief"]
+        if guarded["objectives"]:
+            base["objectives"] = guarded["objectives"]
+        if guarded["certificationQuestions"]:
+            base["certificationQuestions"] = guarded["certificationQuestions"]
         bundle["module_assessment"] = base
 
 

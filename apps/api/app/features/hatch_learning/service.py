@@ -309,13 +309,24 @@ class HatchLearningService:
 
             blocks = []
             for block in sorted(module.content_blocks, key=lambda b: b.order_index):
+                content = block.content
+                if block.block_type == "module_assessment" and isinstance(content, dict):
+                    from hatch.module_assessment.scope_guard import ensure_trainee_facing_brief
+
+                    brief = content.get("scenarioBrief")
+                    fixed = ensure_trainee_facing_brief(
+                        str(brief) if brief is not None else None,
+                        str(content.get("moduleTitle") or module.title or ""),
+                    )
+                    if fixed != (str(brief).strip() if brief else ""):
+                        content = {**content, "scenarioBrief": fixed}
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,
                         block_type=block.block_type,
                         order_index=block.order_index,
                         title=block.title,
-                        content=block.content,
+                        content=content,
                         is_completed=str(block.id) in completed_block_ids,
                     )
                 )

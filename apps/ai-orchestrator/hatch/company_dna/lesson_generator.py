@@ -185,9 +185,10 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "prospectName": "Jordan",
         "prospectRole": "Curious buyer",
         "scenarioBrief": (
-            f"You are a curious buyer evaluating whether this person can explain {name} clearly. "
-            "Ask what the company does, how it helps customers, and what makes it valuable. "
-            "Follow up when answers are vague; ask for simpler language when they use jargon."
+            f"You're calling a curious buyer who wants a clear explanation of {name}. "
+            "In plain language, cover what the company does, how it helps customers, and "
+            "what makes it valuable. Keep it conversational — they'll ask follow-ups if "
+            "you get vague or use jargon."
         ),
         "objectives": [
             "Explain what the company does in one clear sentence",
@@ -304,7 +305,7 @@ Return JSON:
     "feedbackWrong": "string"
   }},
   "certification": {{
-    "scenarioBrief": "buyer certifies rep — cover who/what/how helps; follow up and simplify jargon",
+    "scenarioBrief": "trainee-facing: you're calling a buyer — explain who/what/how the company helps in plain language",
     "objectives": ["3 demonstration objectives"],
     "certificationQuestions": ["What does your company do?", "How does your company help customers?", "What makes your company valuable?"],
     "mustExplain": ["Who the company is", "What the company does", "How it helps customers"],
@@ -312,7 +313,10 @@ Return JSON:
     "prospectName": "string",
     "prospectRole": "string"
   }}
-}}"""
+}}
+
+CERTIFICATION scenarioBrief MUST address the sales-rep trainee ("You're calling a buyer who…"),
+never the bot ("You are a buyer evaluating…")."""
 
     bundle: Dict[str, Any] = {
         "read_company_who_we_are": _heuristic_who_we_are(name, full_ctx),
@@ -404,15 +408,27 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
 
     cert = parsed.get("certification")
     if isinstance(cert, dict):
+        from hatch.module_assessment.scope_guard import guard_assessment_llm_fields
+
         base = dict(bundle["module_assessment"])
-        if cert.get("scenarioBrief"):
-            base["scenarioBrief"] = str(cert["scenarioBrief"]).strip()
-        objs = cert.get("objectives")
-        if isinstance(objs, list) and objs:
-            base["objectives"] = [str(o).strip() for o in objs[:5]]
-        qs = cert.get("certificationQuestions")
-        if isinstance(qs, list) and qs:
-            base["certificationQuestions"] = [str(q).strip() for q in qs[:6]]
+        guarded = guard_assessment_llm_fields(
+            "company_dna",
+            candidate_brief=str(cert["scenarioBrief"]).strip() if cert.get("scenarioBrief") else None,
+            fallback_brief=str(base.get("scenarioBrief") or ""),
+            candidate_objectives=cert.get("objectives") if isinstance(cert.get("objectives"), list) else None,
+            fallback_objectives=list(base.get("objectives") or []),
+            candidate_questions=(
+                cert.get("certificationQuestions")
+                if isinstance(cert.get("certificationQuestions"), list)
+                else None
+            ),
+            fallback_questions=list(base.get("certificationQuestions") or []),
+        )
+        base["scenarioBrief"] = guarded["scenarioBrief"]
+        if guarded["objectives"]:
+            base["objectives"] = guarded["objectives"]
+        if guarded["certificationQuestions"]:
+            base["certificationQuestions"] = guarded["certificationQuestions"]
         if cert.get("prospectName"):
             base["prospectName"] = str(cert["prospectName"]).strip()
         if cert.get("prospectRole"):

@@ -351,29 +351,59 @@ async def payload_for_pedagogy_block(
         return None
 
     if block_type == "module_assessment":
+        from hatch.module_assessment.scope_guard import (
+            default_trainee_scenario_brief,
+            guard_assessment_llm_fields,
+        )
+
+        fallback_brief = default_trainee_scenario_brief(module_title)
+        fallback_objectives = ["clarity", "confidence", "customer focus"]
+        fallback_questions = [
+            "Walk me through how you would handle this module's core skill on a call."
+        ]
         parsed = await _llm_pedagogy_json(
             organization_id,
             module_title=module_title,
             focus="certification",
             schema=(
                 f"{admin_section}\n\n"
+                "scenarioBrief MUST be written for the TRAINEE (sales rep) reading the "
+                "Situation card — e.g. 'You're calling a buyer who…'. Never write "
+                "'You are a buyer evaluating…' or instruct the reader as if they are the "
+                "bot. Stay within this module's skill — do not invent discovery, pitch, "
+                "objection, or close tasks unless this module is about that skill.\n\n"
                 'Return {"scenarioBrief":"...","objectives":["..."],"certificationQuestions":["..."]}'
             ),
         )
         if isinstance(parsed, dict):
+            guarded = guard_assessment_llm_fields(
+                module_title,
+                candidate_brief=(
+                    str(parsed["scenarioBrief"]).strip() if parsed.get("scenarioBrief") else None
+                ),
+                fallback_brief=fallback_brief,
+                candidate_objectives=(
+                    parsed.get("objectives") if isinstance(parsed.get("objectives"), list) else None
+                ),
+                fallback_objectives=fallback_objectives,
+                candidate_questions=(
+                    parsed.get("certificationQuestions")
+                    if isinstance(parsed.get("certificationQuestions"), list)
+                    else None
+                ),
+                fallback_questions=fallback_questions,
+            )
             return standard_assessment(
                 module_title,
-                str(parsed.get("scenarioBrief") or f"Live certification for {module_title}."),
-                list(parsed.get("objectives") or [])[:5]
-                or ["demonstrate clarity", "stay customer-focused"],
-                list(parsed.get("certificationQuestions") or [])[:5]
-                or ["What does your company do in simple terms?"],
+                guarded["scenarioBrief"],
+                guarded["objectives"] or fallback_objectives,
+                guarded["certificationQuestions"] or fallback_questions,
             )
         return standard_assessment(
             module_title,
-            f"Prove readiness on {module_title} in a short live voice conversation.",
-            ["clarity", "confidence", "customer focus"],
-            ["Walk me through how you would handle this module's core skill on a call."],
+            fallback_brief,
+            fallback_objectives,
+            fallback_questions,
         )
 
     if block_type == "read" and "practice" in str((brief or {}).get("topic", "")).lower():

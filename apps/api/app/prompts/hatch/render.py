@@ -7,9 +7,9 @@ from typing import Any
 from app.prompts.loader import render_prompt
 
 DEFAULT_CERTIFICATION_QUESTIONS = [
-    "What does your company do?",
-    "How does your company help customers?",
-    "What makes your company valuable?",
+    "Walk me through what you would cover with a buyer in this area.",
+    "How would you explain this to someone unfamiliar with your company?",
+    "What should I know before making a decision?",
 ]
 
 DEFAULT_BOT_BEHAVIORS = [
@@ -69,19 +69,28 @@ def build_certification_voice_instructions(
     )
 
 
+from hatch.module_assessment.scope_guard import skill_scope_for_title
+
+
 def render_hatch_curriculum_context(
     digest: str,
     *,
     mode: str | None = None,
+    module_title: str | None = None,
     max_chars: int = 4000,
 ) -> str:
     """Wrap hatch curriculum digest with prospect role guardrails."""
     trimmed = (digest or "").strip()[:max_chars]
     if not trimmed:
         return ""
+    skill_scope = skill_scope_for_title(module_title or "") if module_title else ""
     return render_prompt(
         "hatch/hatch_curriculum_digest.j2",
-        {"digest": trimmed, "mode": mode or ""},
+        {
+            "digest": trimmed,
+            "mode": mode or "",
+            "module_skill_scope": skill_scope or "",
+        },
     )
 
 

@@ -18,6 +18,18 @@ const fontApp = "var(--font-app)";
 /** Shell chrome phases for footer Continue / mic gate. */
 export type ModuleAssessmentUiPhase = "brief" | "mic" | "session" | "complete";
 
+/** Strip dash punctuation from assessment copy; keep compound words like AI-powered. */
+function cleanAssessmentCopy(text: string): string {
+  return text
+    .replace(/\s*[\u2014\u2013\u2212]\s*/g, ", ") // em / en / minus
+    .replace(/\s+-\s+/g, ", ")
+    .replace(/,{2,}/g, ",")
+    .replace(/\s+,/g, ",")
+    .replace(/,\s*/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function AmbientBg() {
   return (
     <div
@@ -25,8 +37,8 @@ function AmbientBg() {
       className="pointer-events-none absolute inset-0 overflow-hidden"
       style={{
         background: `
-          radial-gradient(ellipse 90% 60% at 50% 110%, hsl(var(--hatch-flow-accent) / 0.07) 0%, transparent 50%),
-          radial-gradient(ellipse 70% 50% at 50% -10%, hsl(var(--destructive) / 0.06) 0%, transparent 45%),
+          radial-gradient(ellipse 80% 55% at 50% -5%, color-mix(in oklab, var(--blue) 10%, transparent) 0%, transparent 55%),
+          radial-gradient(ellipse 70% 45% at 80% 100%, color-mix(in oklab, var(--blue) 6%, transparent) 0%, transparent 50%),
           hsl(var(--background))
         `,
       }}
@@ -125,15 +137,18 @@ function ModuleAssessmentInner({
   );
 
   const p = screen.payload;
-  const scenarioTitle = p.scenarioTitle?.trim() || "Voice assessment";
+  const scenarioTitle = cleanAssessmentCopy(
+    p.scenarioTitle?.trim() || "Voice assessment",
+  );
   const prospectName = p.prospectName?.trim() || "Prospect";
-  const prospectRole = p.prospectRole?.trim() || "";
-  const scenarioBrief =
+  const prospectRole = cleanAssessmentCopy(p.prospectRole?.trim() || "");
+  const scenarioBrief = cleanAssessmentCopy(
     p.scenarioBrief?.trim() ||
-    "You are the sales rep. Hatch plays a realistic prospect — apply what you learned in this module.";
+      "You are the sales rep. Hatch plays a realistic prospect. Apply what you learned in this module.",
+  );
   const durationSec = typeof p.durationSeconds === "number" ? p.durationSeconds : 180;
   const durationLabel =
-    durationSec >= 60 ? `${Math.round(durationSec / 60)} min call` : `${durationSec}s call`;
+    durationSec >= 60 ? `${Math.round(durationSec / 60)} min` : `${durationSec} sec`;
 
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -251,7 +266,7 @@ function ModuleAssessmentInner({
         style={{ fontFamily: fontApp }}
       >
         <AmbientBg />
-        <Loader2 className="relative z-10 h-10 w-10 animate-spin text-[var(--sn-red)]" />
+        <Loader2 className="relative z-10 h-10 w-10 animate-spin text-[color:var(--blue)]" />
         <p className="relative z-10 mt-4 text-sm text-muted-foreground">Opening your assessment report…</p>
       </motion.div>
     );
@@ -295,61 +310,76 @@ function ModuleAssessmentInner({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
       style={{ fontFamily: fontApp }}
     >
       <AmbientBg />
-      <div className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 overflow-y-auto px-4 py-8 sm:px-6 sm:py-10">
-        <div>
-          <span className="inline-flex items-center rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[var(--sn-red)]">
+      <div className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col overflow-y-auto px-5 py-10 sm:px-6 sm:py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05, duration: 0.35 }}
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
             Module assessment
-          </span>
-          <h1 className="mt-3 text-xl font-black leading-tight tracking-tight text-foreground sm:text-2xl">
+          </p>
+          <h1 className="mt-2.5 text-[1.35rem] font-bold leading-[1.25] tracking-tight text-foreground sm:text-[1.6rem]">
             {scenarioTitle}
           </h1>
-        </div>
+        </motion.div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 px-4 py-3 shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)] backdrop-blur-sm">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12, duration: 0.35 }}
+          className="mt-8 flex items-center gap-3.5"
+        >
           <div
             className={cn(
-              "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)]",
-              "bg-[color:var(--s2)] text-sm font-black text-[color:var(--t1)]",
+              "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
+              "bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sm font-bold tracking-wide",
+              "text-[color:var(--blue)]",
             )}
           >
             {prospectInitials(prospectName)}
           </div>
           <div className="min-w-0 flex-1 text-left">
-            <div className="truncate text-[15px] font-bold text-foreground">{prospectName}</div>
-            <div className="truncate text-xs text-[color:var(--t2)]">{prospectRole}</div>
+            <div className="truncate text-[15px] font-semibold text-foreground">{prospectName}</div>
+            {prospectRole ? (
+              <div className="truncate text-[13px] text-[color:var(--t2)]">{prospectRole}</div>
+            ) : null}
           </div>
-          <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
+          <span className="shrink-0 text-[12px] font-medium tabular-nums text-[color:var(--t3)]">
             {durationLabel}
           </span>
-        </div>
+        </motion.div>
 
-        <div
-          className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 p-4 text-left shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)] backdrop-blur-sm sm:p-5"
-          style={{ borderLeftWidth: 4, borderLeftColor: "hsl(var(--destructive) / 0.85)" }}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.18, duration: 0.35 }}
+          className="mt-8 text-left"
         >
-          <p className="text-[10px] font-black uppercase tracking-widest text-[color:var(--t2)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
             Situation
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-[color:var(--t1)]/90">{scenarioBrief}</p>
-        </div>
+          <p className="mt-3 text-[15px] leading-[1.7] text-[color:var(--t1)]">{scenarioBrief}</p>
+        </motion.div>
 
         {error && (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div className="mt-6 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </div>
         )}
 
-        <div className="mt-auto flex flex-col gap-3 pb-4 pt-2">
+        <div className="mt-auto flex flex-col gap-3 pb-2 pt-10">
           <Button
             size="lg"
             disabled={posting || preview}
-            className="h-14 w-full rounded-2xl bg-[var(--sn-red)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(45,212,191,0.5)] hover:bg-[var(--sn-red-hover)]"
+            className="h-14 w-full rounded-2xl bg-[color:var(--blue)] text-[15px] font-semibold tracking-wide text-white shadow-[0_10px_28px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] hover:bg-[color:var(--blue-h)]"
             onClick={() => void startCall()}
           >
             {posting ? (

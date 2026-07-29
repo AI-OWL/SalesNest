@@ -6,9 +6,9 @@ import { cn } from '@/lib/utils';
 export type TeamManagerTabId = 'team' | 'rankings' | 'connections';
 
 const TABS: { id: TeamManagerTabId; label: string; icon: typeof Users; adminOnly?: boolean }[] = [
-  { id: 'team', label: 'Team', icon: Users },
-  { id: 'rankings', label: 'Rankings', icon: Trophy },
-  { id: 'connections', label: 'Connections', icon: Plug, adminOnly: true },
+  { id: 'team', label: 'Members', icon: Users },
+  { id: 'rankings', label: 'Leaderboard', icon: Trophy },
+  { id: 'connections', label: 'Connected accounts', icon: Plug, adminOnly: true },
 ];
 
 type TeamManagerTabBarProps = {

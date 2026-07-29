@@ -149,7 +149,8 @@ def discovery_bundle(name: str) -> Dict[str, Any]:
             "Discovery",
             (
                 "Live discovery simulation. Ask open questions, listen actively, "
-                "uncover pain and motivation, build rapport. Coach pitch-heavy answers."
+                "uncover pain and motivation, and build rapport. If they pitch instead of "
+                "discovering, steer them back to questions about your situation."
             ),
             [
                 "Ask strong open-ended questions",
@@ -259,7 +260,8 @@ def solutions_bundle(name: str) -> Dict[str, Any]:
         ),
         "module_assessment": standard_assessment(
             "Presenting Solutions",
-            "Present a tailored solution from discovery notes. Coach feature dumps and jargon.",
+            "Present a tailored solution from discovery notes. If they dump features or jargon, "
+            "ask them to reconnect to the pains you already shared, in plain language.",
             [
                 "Connect pain to value",
                 "Keep language simple",

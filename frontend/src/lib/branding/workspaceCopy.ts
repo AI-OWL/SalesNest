@@ -11,8 +11,8 @@ export const workspaceCopy = {
   },
   repProgress: {
     eyebrow: 'Your team',
-    title: 'How your reps are doing',
-    sub: 'Grouped by progress — new hires, experienced reps, and courses still in draft.',
+    title: 'Team training progress',
+    sub: "See who's getting started, actively practicing, and ready for certification.",
     emptyTitle: 'No rep progress yet',
     emptySub: 'Invite reps and assign a course to see progress here.',
     inviteReps: 'Invite team',
@@ -20,8 +20,9 @@ export const workspaceCopy = {
   },
   modulePerformance: {
     eyebrow: 'Training',
-    title: 'How each module is performing',
-    sub: 'Pass rates and scores by module. Tap a row for a quick coaching snapshot.',
+    title: 'Module performance',
+    sub: 'Compare participation, pass rates, and scores to identify coaching opportunities.',
+    hint: 'Select a module to view rep performance and coaching insights.',
     emptyTitle: 'No module data yet',
     emptySub: 'Assign reps to a lesson and start practice sessions to see pass rates and scores here.',
     createCourse: 'Create lesson',

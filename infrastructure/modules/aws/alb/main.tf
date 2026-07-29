@@ -195,19 +195,3 @@ resource "aws_lb_listener_rule" "api_https" {
     }
   }
 }
-
-resource "aws_lb_target_group_attachment" "backend" {
-  for_each = toset(var.backend_instance_ids)
-
-  target_group_arn = aws_lb_target_group.backend.arn
-  target_id        = each.value
-  port             = var.backend_port
-}
-
-resource "aws_lb_target_group_attachment" "frontend" {
-  for_each = toset(var.frontend_instance_ids)
-
-  target_group_arn = aws_lb_target_group.frontend.arn
-  target_id        = each.value
-  port             = var.frontend_port
-}

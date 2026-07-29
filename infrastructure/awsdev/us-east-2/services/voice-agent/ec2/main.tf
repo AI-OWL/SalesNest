@@ -24,7 +24,7 @@ module "voice_agent" {
   instance_display_name  = "salesnest-voice-agent"
   container_name         = "salesnest-voice-agent"
   instance_type          = var.instance_type
-  subnet_id              = data.terraform_remote_state.network.outputs.public_subnet_ids[0]
+  subnet_ids             = data.terraform_remote_state.network.outputs.public_subnet_ids
   security_group_ids     = [data.terraform_remote_state.security.outputs.voice_agent_sg_id]
   ecr_repository_url     = data.terraform_remote_state.ecr.outputs.repository_url
   container_image_tag    = var.container_image_tag

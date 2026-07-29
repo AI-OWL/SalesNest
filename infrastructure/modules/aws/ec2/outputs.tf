@@ -1,16 +1,11 @@
-output "instance_id" {
-  description = "EC2 instance ID"
-  value       = aws_instance.main.id
+output "asg_name" {
+  description = "Name of the Auto Scaling Group"
+  value       = aws_autoscaling_group.main.name
 }
 
-output "private_ip" {
-  description = "Private IP of the instance"
-  value       = aws_instance.main.private_ip
-}
-
-output "public_ip" {
-  description = "Public IP (if associate_public_ip = true)"
-  value       = aws_instance.main.public_ip
+output "asg_arn" {
+  description = "ARN of the Auto Scaling Group"
+  value       = aws_autoscaling_group.main.arn
 }
 
 output "iam_role_name" {

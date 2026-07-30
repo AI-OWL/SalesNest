@@ -188,6 +188,488 @@ def test_module_assessment_roles_clean_across_orgs(org, module_key, payload_fn):
     brief = str(payload.get("scenarioBrief") or "").lower()
     assert "you are certifying" not in brief
     assert "coach " not in brief
+    assert "your goal is to demonstrate" not in brief
+    assert "your goal is to sell" not in brief
+    assert "your goal is to pitch" not in brief
+    assert "prove you can" not in brief
+    from hatch.module_assessment.scope_guard import is_trainee_facing_brief
+
+    assert is_trainee_facing_brief(brief)
+
+
+# ── Fix A: scenarioBrief never reaches bot-facing digest ──────────
+
+
+_SELLER_FRAMING_NEEDLES = (
+    "your goal is to demonstrate",
+    "your goal is to sell",
+    "your goal is to pitch",
+    "prove you can",
+    "prove readiness",
+)
+
+
+def _assert_no_seller_framing(text: str, label: str = "") -> None:
+    lower = text.lower()
+    for needle in _SELLER_FRAMING_NEEDLES:
+        assert (
+            needle not in lower
+        ), f"seller framing '{needle}' leaked into bot prompt{' (' + label + ')' if label else ''}"
+
+
+def test_routes_digest_excludes_scenario_brief():
+    """The bot-facing digest must not contain raw scenarioBrief prose."""
+    from types import SimpleNamespace
+
+    from hatch.module_assessment.voice_digest import build_module_lesson_digest
+
+    tainted_brief = (
+        "Your goal is to demonstrate how SalesNest provides a more effective training solution."
+    )
+    fake_blocks = [
+        SimpleNamespace(
+            order_index=0,
+            block_type="read_company_who_we_are",
+            content={
+                "title": "Who We Are",
+                "columns": [{"heading": "Intro", "body": "We are a company."}],
+            },
+        ),
+        SimpleNamespace(
+            order_index=1,
+            block_type="module_assessment",
+            content={
+                "scenarioBrief": tainted_brief,
+                "certificationQuestions": ["What does your company do?"],
+            },
+        ),
+    ]
+    digest = build_module_lesson_digest(fake_blocks)
+    _assert_no_seller_framing(digest, "voice_digest")
+    assert tainted_brief not in digest
+
+
+@pytest.mark.parametrize(
+    "module_key,payload_fn",
+    [
+        ("role_impact", lambda org: role_impact_assessment(org)),
+        ("icp", lambda org: icp_assessment(org)),
+        ("pitch", lambda org: pitch_assessment(org)),
+        ("company_dna", lambda org: company_dna_assessment(org)),
+    ],
+)
+def test_heuristic_brief_is_buyer_pov(module_key, payload_fn):
+    payload = payload_fn("Acme SaaS")
+    brief = str(payload.get("scenarioBrief") or "").lower()
+    _assert_no_seller_framing(brief, module_key)
+
+
+def test_template_briefs_are_buyer_pov():
+    from hatch.new_hire_bundles.templates import TEMPLATE_BY_KEY
+
+    for key, bundle_fn in TEMPLATE_BY_KEY.items():
+        bundle = bundle_fn("TestCorp")
+        assessment = bundle.get("module_assessment")
+        if not assessment:
+            continue
+        brief = str(assessment.get("scenarioBrief") or "").lower()
+        _assert_no_seller_framing(brief, f"template:{key}")
+
+
+# ── Fix A: extended digest extracts real module content ───────────
+
+
+def test_voice_digest_extracts_role_impact_columns():
+    from types import SimpleNamespace
+
+    from hatch.module_assessment.voice_digest import build_module_lesson_digest
+
+    blocks = [
+        SimpleNamespace(
+            order_index=0,
+            block_type="read_role_understanding",
+            content={
+                "title": "Understanding Your Role",
+                "columns": [
+                    {"heading": "Your Role On The Team", "body": "You connect buyers to solutions."}
+                ],
+            },
+        ),
+    ]
+    digest = build_module_lesson_digest(blocks)
+    assert "Your Role On The Team" in digest
+    assert "connect buyers" in digest
+
+
+def test_voice_digest_extracts_icp_pain():
+    from types import SimpleNamespace
+
+    from hatch.module_assessment.voice_digest import build_module_lesson_digest
+
+    blocks = [
+        SimpleNamespace(
+            order_index=0,
+            block_type="read_icp_pain",
+            content={
+                "title": "Customer Pain",
+                "body": "Buyers struggle with slow onboarding and low rep confidence.",
+                "learningContentItems": ["onboarding delays", "rep confidence"],
+            },
+        ),
+    ]
+    digest = build_module_lesson_digest(blocks)
+    assert "slow onboarding" in digest
+    assert "onboarding delays" in digest
+
+
+def test_voice_digest_extracts_pitch_structure():
+    from types import SimpleNamespace
+
+    from hatch.module_assessment.voice_digest import build_module_lesson_digest
+
+    blocks = [
+        SimpleNamespace(
+            order_index=0,
+            block_type="read_pitch_structure",
+            content={
+                "title": "Pitch Structure",
+                "columns": [
+                    {"heading": "Strong Open", "body": "Lead with outcome.", "items": ["clarity"]}
+                ],
+            },
+        ),
+    ]
+    digest = build_module_lesson_digest(blocks)
+    assert "Strong Open" in digest
+    assert "Lead with outcome" in digest
+
+
+def test_voice_digest_generic_read_fallback_for_templates():
+    from types import SimpleNamespace
+
+    from hatch.module_assessment.voice_digest import build_module_lesson_digest
+
+    blocks = [
+        SimpleNamespace(
+            order_index=0,
+            block_type="read_objection_understanding",
+            content={
+                "title": "Understanding Objections",
+                "sections": [{"heading": "Objections are information", "body": "Listen first."}],
+            },
+        ),
+    ]
+    digest = build_module_lesson_digest(blocks)
+    assert "Objections are information" in digest
+    assert "Listen first" in digest
+
+
+# ── Fix B: scope parameterization ────────────────────────────────
+
+
+def test_digest_wrapper_uses_module_skill_scope():
+    from app.prompts.hatch.render import render_hatch_curriculum_context
+
+    result = render_hatch_curriculum_context(
+        "Some digest content",
+        mode="hatch_module_assessment",
+        module_title="Company DNA",
+    )
+    assert "accurately explain the company" in result
+    assert "discovery, positioning, handling concerns" not in result
+
+
+def test_digest_wrapper_generic_fallback_without_module_title():
+    from app.prompts.hatch.render import render_hatch_curriculum_context
+
+    result = render_hatch_curriculum_context(
+        "Some digest content",
+        mode="hatch_module_assessment",
+    )
+    assert "apply what they learned" in result
+    assert "discovery, positioning, handling concerns" not in result
+
+
+# ── Fix B: pitch narrowed ────────────────────────────────────────
+
+
+def test_pitch_assessment_narrowed():
+    payload = pitch_assessment("Acme SaaS")
+    brief = str(payload.get("scenarioBrief") or "")
+    objectives = payload.get("objectives") or []
+    questions = payload.get("certificationQuestions") or []
+    behaviors = payload.get("botBehaviors") or []
+
+    assert "cold call, warm lead, inbound, networking" not in brief
+    assert "earn the next step" not in " ".join(objectives).lower()
+    assert "What would you suggest as a next step?" not in questions
+    assert "simulate_cold_and_warm_scenarios" not in behaviors
+
+
+def test_pitch_merge_rejects_out_of_scope_brief():
+    from hatch.pitch.lesson_generator import _heuristic_assessment, _merge_bundle
+
+    bundle = {"module_assessment": _heuristic_assessment("Acme")}
+    heuristic_brief = bundle["module_assessment"]["scenarioBrief"]
+    _merge_bundle(
+        bundle,
+        {
+            "certification": {
+                "scenarioBrief": (
+                    "Multi-scenario certification: cold call, warm lead, inbound, networking, "
+                    "and skeptical prospect. Handle early resistance and earn the next step."
+                ),
+                "objectives": [
+                    "Open naturally",
+                    "Create engagement and earn the next step",
+                ],
+                "certificationQuestions": [
+                    "Who are you and why are you reaching out?",
+                    "What would you suggest as a next step?",
+                ],
+            }
+        },
+        "Acme",
+    )
+    cert = bundle["module_assessment"]
+    assert cert["scenarioBrief"] == heuristic_brief
+    assert "earn the next step" not in " ".join(cert["objectives"]).lower()
+    assert "What would you suggest as a next step?" not in cert["certificationQuestions"]
+    assert "Who are you and why are you reaching out?" in cert["certificationQuestions"]
+
+
+def test_pitch_merge_accepts_in_scope_brief():
+    from hatch.pitch.lesson_generator import _heuristic_assessment, _merge_bundle
+
+    bundle = {"module_assessment": _heuristic_assessment("Acme")}
+    in_scope = (
+        "You're calling a skeptical but open buyer for a first conversation. "
+        "Introduce yourself clearly and explain value without sounding scripted."
+    )
+    _merge_bundle(
+        bundle,
+        {
+            "certification": {
+                "scenarioBrief": in_scope,
+                "objectives": ["Open with a natural introduction", "Explain value clearly"],
+                "certificationQuestions": ["Who are you?", "How do you help teams like mine?"],
+            }
+        },
+        "Acme",
+    )
+    assert bundle["module_assessment"]["scenarioBrief"] == in_scope
+
+
+def test_role_impact_merge_rejects_pitch_drift():
+    from hatch.role_impact.lesson_generator import _heuristic_assessment, _merge_bundle
+
+    bundle = {"module_assessment": _heuristic_assessment("Acme")}
+    heuristic_brief = bundle["module_assessment"]["scenarioBrief"]
+    _merge_bundle(
+        bundle,
+        {
+            "certification": {
+                "scenarioBrief": (
+                    "Understand pain points and articulate how SalesNest addresses them "
+                    "with a strong pitch and next step."
+                ),
+                "objectives": ["Explain role clearly", "Uncover pain and pitch the product"],
+                "certificationQuestions": [
+                    "What is your role within the company?",
+                    "What would you suggest as a next step?",
+                ],
+            }
+        },
+        "Acme",
+    )
+    cert = bundle["module_assessment"]
+    assert cert["scenarioBrief"] == heuristic_brief
+    assert "Uncover pain and pitch the product" not in cert["objectives"]
+    assert "What is your role within the company?" in cert["certificationQuestions"]
+
+
+def test_company_dna_merge_rejects_discovery_drift():
+    from hatch.company_dna.lesson_generator import _heuristic_assessment, _merge_bundle
+
+    bundle = {"module_assessment": _heuristic_assessment("Acme")}
+    heuristic_brief = bundle["module_assessment"]["scenarioBrief"]
+    _merge_bundle(
+        bundle,
+        {
+            "certification": {
+                "scenarioBrief": (
+                    "Run open-ended discovery to uncover pain and motivation, then ask for "
+                    "commitment with a buying signal."
+                ),
+                "objectives": ["Explain what the company does", "Ask for commitment"],
+                "certificationQuestions": ["What does your company do?"],
+            }
+        },
+        "Acme",
+    )
+    assert bundle["module_assessment"]["scenarioBrief"] == heuristic_brief
+
+
+def test_icp_merge_accepts_in_scope_pain_language():
+    from hatch.icp_understanding.lesson_generator import _heuristic_assessment, _merge_bundle
+
+    bundle = {"module_assessment": _heuristic_assessment("Acme")}
+    in_scope = (
+        "You're calling a business decision-maker who will test whether you understand "
+        "who the company serves — explain the ideal customer and common pains in plain language."
+    )
+    _merge_bundle(
+        bundle,
+        {
+            "certification": {
+                "scenarioBrief": in_scope,
+                "objectives": ["Clearly describe the ideal customer", "Explain common pain points"],
+                "certificationQuestions": ["Who is our ideal customer and why?"],
+            }
+        },
+        "Acme",
+    )
+    assert bundle["module_assessment"]["scenarioBrief"] == in_scope
+
+
+def test_pitch_merge_rejects_bot_framed_brief():
+    from hatch.pitch.lesson_generator import _heuristic_assessment, _merge_bundle
+
+    bundle = {"module_assessment": _heuristic_assessment("Acme")}
+    heuristic_brief = bundle["module_assessment"]["scenarioBrief"]
+    _merge_bundle(
+        bundle,
+        {
+            "certification": {
+                "scenarioBrief": (
+                    "You are a skeptical but open buyer on a first call. See if the rep opens "
+                    "clearly and explains value without sounding scripted."
+                ),
+            }
+        },
+        "Acme",
+    )
+    assert bundle["module_assessment"]["scenarioBrief"] == heuristic_brief
+
+
+def test_template_slug_merge_rejects_out_of_scope_assessment():
+    """Shallow-merge path for modules 5–13 must not overwrite static brief with drift."""
+    from hatch.module_assessment.scope_guard import guard_assessment_llm_fields
+    from hatch.new_hire_bundles.templates import discovery_bundle
+
+    static = discovery_bundle("TestCorp")["module_assessment"]
+    guarded = guard_assessment_llm_fields(
+        "Discovery",
+        candidate_brief=(
+            "Multi-scenario certification with cold call and ask for commitment "
+            "after you handle objection."
+        ),
+        fallback_brief=static["scenarioBrief"],
+        candidate_objectives=["Ask strong open-ended questions", "Ask for commitment"],
+        fallback_objectives=static["objectives"],
+        candidate_questions=static["certificationQuestions"],
+        fallback_questions=static["certificationQuestions"],
+    )
+    assert guarded["scenarioBrief"] == static["scenarioBrief"]
+    assert "Ask for commitment" not in guarded["objectives"]
+
+
+def test_advanced_and_live_broad_scope_allows_full_flow_language():
+    from hatch.module_assessment.scope_guard import is_text_in_module_scope
+
+    live_brief = (
+        "End-to-end certification: intro, discovery, profile adaptation, solution, "
+        "objections, close. Execute full sales flow."
+    )
+    advanced_brief = "Complex B2B simulation with multiple stakeholders and tactical concessions."
+    assert is_text_in_module_scope(live_brief, "Live Readiness")
+    assert is_text_in_module_scope(live_brief, "live")
+    assert is_text_in_module_scope(advanced_brief, "Advanced Sales Conversations")
+    assert is_text_in_module_scope(advanced_brief, "advanced")
+
+
+def test_shared_scope_guard_rejects_seller_framing_for_unknown_modules():
+    from hatch.module_assessment.scope_guard import is_text_in_module_scope
+
+    assert not is_text_in_module_scope(
+        "Your goal is to demonstrate how the product wins deals.",
+        "Custom Widget Module",
+    )
+    assert is_text_in_module_scope(
+        "You are a buyer evaluating whether this rep can explain the widget clearly.",
+        "Custom Widget Module",
+    )
+
+
+def test_ai_content_generator_placeholder_is_trainee_facing():
+    from app.features.hatch_courses.ai_content_generator import _get_placeholder
+
+    payload = _get_placeholder("module_assessment", "Discovery")
+    brief = str(payload.get("scenarioBrief") or "").lower()
+    assert "prove you can" not in brief
+    assert "you are a buyer" not in brief
+    assert "you're calling a buyer" in brief or "you are the sales rep" in brief
+
+
+def test_guard_module_assessment_payload_rejects_drift():
+    from app.features.hatch_courses.ai_content_generator import _guard_module_assessment_payload
+
+    out = _guard_module_assessment_payload(
+        "Your Role and Impact",
+        {
+            "scenarioBrief": (
+                "Understand pain points and articulate how the product addresses them "
+                "with a next step."
+            ),
+            "objectives": ["Explain role clearly"],
+            "certificationQuestions": ["What is your role within the company?"],
+        },
+    )
+    brief = str(out.get("scenarioBrief") or "").lower()
+    assert "pain points" not in brief
+    assert "you are a buyer evaluating" not in brief
+    assert "you're about to call a buyer" in brief or "you are the sales rep" in brief
+
+
+def test_is_trainee_facing_brief_rejects_bot_self_address():
+    from hatch.module_assessment.scope_guard import (
+        ensure_trainee_facing_brief,
+        is_trainee_facing_brief,
+    )
+
+    assert not is_trainee_facing_brief(
+        "You are a Sales Enablement Manager evaluating whether this rep can communicate value."
+    )
+    assert is_trainee_facing_brief(
+        "You're calling a buyer who wants a clear explanation of what the company does."
+    )
+    fixed = ensure_trainee_facing_brief(
+        "You are a buyer evaluating whether this rep can explain the product.",
+        "Company DNA",
+    )
+    assert "you are a buyer" not in fixed.lower()
+    assert "sales rep" in fixed.lower() or "you're about to call" in fixed.lower()
+
+
+# ── Confirm untouched: Live Readiness, Advanced ──────────────────
+
+
+def test_live_readiness_unchanged():
+    from hatch.new_hire_bundles.templates import live_readiness_bundle
+
+    bundle = live_readiness_bundle("TestCorp")
+    assessment = bundle["module_assessment"]
+    assert "End-to-end certification" in assessment["scenarioBrief"]
+    assert "Execute full sales flow" in assessment["objectives"]
+
+
+def test_advanced_unchanged():
+    from hatch.new_hire_bundles.templates import advanced_bundle
+
+    bundle = advanced_bundle("TestCorp")
+    assessment = bundle["module_assessment"]
+    assert "multiple stakeholders" in assessment["scenarioBrief"].lower()
+    assert "Multi-stakeholder navigation" in assessment["objectives"]
 
 
 def test_mentor_empty_role_falls_back_to_default():

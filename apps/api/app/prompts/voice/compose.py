@@ -51,6 +51,7 @@ def compose_training_system_prompt(
         block = render_hatch_curriculum_context(
             digest,
             mode=str(meta.get("mode") or ""),
+            module_title=str(meta.get("module_title") or ""),
             max_chars=digest_max_chars,
         )
         if block:

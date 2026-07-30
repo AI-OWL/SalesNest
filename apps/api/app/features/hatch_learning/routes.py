@@ -1084,15 +1084,12 @@ async def hatch_module_assessment_voice_session(
                 if isinstance(o, str) and o.strip():
                     obj_lines.append(o.strip())
         obj_block = "\n".join(f"- {line}" for line in obj_lines) if obj_lines else ""
-        brief = str(payload.get("scenarioBrief") or "").strip()
         lesson_digest = build_module_lesson_digest(all_blocks)
         digest_parts: list[str] = []
         if lesson_digest:
             digest_parts.append("What the rep studied in this module:\n" + lesson_digest)
-        if brief:
-            digest_parts.append(brief)
         if obj_block:
-            digest_parts.append("Demonstration objectives:\n" + obj_block)
+            digest_parts.append("The rep should be able to:\n" + obj_block)
         cert_extra = build_certification_voice_instructions(payload, lesson_digest)
         if cert_extra:
             digest_parts.append(cert_extra)

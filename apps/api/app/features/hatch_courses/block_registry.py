@@ -1162,8 +1162,10 @@ BLOCK_CATALOG = {
             "prospectName": "string — realistic full name",
             "prospectRole": "string — job title and company (e.g. 'VP Ops · Northwind Logistics')",
             "scenarioBrief": (
-                "string — 2-3 sentences: urgent, believable sales situation tied to this module's topic; "
-                "not generic 'they want to buy' filler"
+                "string — 2-3 trainee-facing sentences for the Situation card: address the sales rep as "
+                "'you' about the call they are about to take with the buyer bot "
+                "(e.g. 'You're calling a buyer who…'). Never write 'You are a buyer evaluating…'. "
+                "Tied to this module's topic; not generic filler."
             ),
             "objectives": (
                 "string[] — exactly 3 strings: concrete behaviors the rep must demonstrate on the call, "
@@ -1197,8 +1199,9 @@ BLOCK_CATALOG = {
             "touch and add value with a concrete next step. "
             "Company ICP — the prospect may or may not be a good fit; the rep must qualify using problem, "
             "situation, and fit signals — not firmographics alone. "
-            "scenarioTitle and scenarioBrief must be one believable deal moment (stake, deadline, tension). "
-            "prospectName and prospectRole must match that scenario. "
+            "scenarioTitle and scenarioBrief must be one believable deal moment (stake, deadline, tension) "
+            "written for the TRAINEE (sales rep), not the bot. "
+            "prospectName and prospectRole describe the buyer the bot will play. "
             "objectives: exactly three distinct, observable behaviors the AI prospect can stress-test for THIS "
             "module only — not generic 'listen well' or off-topic skills. "
             "Set passingScore to 65 and durationSeconds to 180 exactly."

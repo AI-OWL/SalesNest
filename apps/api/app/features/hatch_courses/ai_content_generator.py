@@ -90,6 +90,41 @@ def _normalize_screen_payload(block_type: str, payload: Any) -> Dict[str, Any]:
     return result
 
 
+def _guard_module_assessment_payload(module_title: str, payload: Any) -> Any:
+    """Reject out-of-scope scenarioBrief/objectives/questions from LLM generation."""
+    if not isinstance(payload, dict):
+        return payload
+    from hatch.module_assessment.scope_guard import (
+        default_trainee_scenario_brief,
+        guard_assessment_llm_fields,
+    )
+
+    guarded = guard_assessment_llm_fields(
+        module_title,
+        candidate_brief=(
+            str(payload["scenarioBrief"]).strip() if payload.get("scenarioBrief") else None
+        ),
+        fallback_brief=default_trainee_scenario_brief(module_title),
+        candidate_objectives=(
+            payload.get("objectives") if isinstance(payload.get("objectives"), list) else None
+        ),
+        fallback_objectives=list(payload.get("objectives") or []) or None,
+        candidate_questions=(
+            payload.get("certificationQuestions")
+            if isinstance(payload.get("certificationQuestions"), list)
+            else None
+        ),
+        fallback_questions=list(payload.get("certificationQuestions") or []) or None,
+    )
+    out = dict(payload)
+    out["scenarioBrief"] = guarded["scenarioBrief"]
+    if guarded["objectives"]:
+        out["objectives"] = guarded["objectives"]
+    if guarded["certificationQuestions"]:
+        out["certificationQuestions"] = guarded["certificationQuestions"]
+    return out
+
+
 def _activity_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
     coerced = (
         coerce_activity_payload(block_type, payload)
@@ -457,7 +492,10 @@ async def generate_single_screen(
                         block_type,
                     )
                 else:
-                    return normalized or pedagogy_payload
+                    out = normalized or pedagogy_payload
+                    if block_type == "module_assessment":
+                        out = _guard_module_assessment_payload(module_title, out)
+                    return out
 
         from hatch.new_hire_bundles.registry import is_dna_backed_module, payload_for_module_block
 
@@ -479,7 +517,10 @@ async def generate_single_screen(
                         block_type,
                     )
                 else:
-                    return normalized_dna or dna_payload
+                    out = normalized_dna or dna_payload
+                    if block_type == "module_assessment":
+                        out = _guard_module_assessment_payload(module_title, out)
+                    return out
 
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
@@ -567,7 +608,10 @@ KEY POINTS TO COVER:
                 list(normalized.keys()) if isinstance(normalized, dict) else type(normalized),
             )
             return _get_placeholder(block_type, topic)
-        return normalized if normalized else result
+        out = normalized if normalized else result
+        if block_type == "module_assessment":
+            out = _guard_module_assessment_payload(module_title, out)
+        return out
     except Exception as e:
         logger.error(f"Failed to generate {block_type}: {e}")
         return _get_placeholder(block_type, topic)
@@ -585,6 +629,8 @@ def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
             )
             return _get_placeholder(block_type, topic)
         return coerced
+    if block_type == "module_assessment" and isinstance(payload, dict):
+        return _guard_module_assessment_payload(topic, payload)
     return payload if isinstance(payload, dict) else {}
 
 
@@ -629,8 +675,9 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "prospectName": "Alex Rivera",
             "prospectRole": "VP Operations · Placeholder Corp",
             "scenarioBrief": (
-                f"A realistic buyer agreed to a short call about {topic}, but they are skeptical of vendors "
-                "and under time pressure. Prove you can run the conversation on their terms."
+                f"You're calling a buyer about {topic}. They are skeptical of vendors and "
+                "under time pressure — use what you learned in this module and run the "
+                "conversation on their terms."
             ),
             "objectives": [],
             "passingScore": 65,

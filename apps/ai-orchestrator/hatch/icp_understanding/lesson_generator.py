@@ -480,10 +480,9 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "prospectName": "Jordan",
         "prospectRole": "Business decision-maker",
         "scenarioBrief": (
-            "You are a business decision-maker evaluating whether this person understands who their "
-            "company serves, common pains, and buying motivations. Ask who the ideal customer is, "
-            "what problems they face, and how emotions show up in buying. If answers are vague or "
-            "pitch-heavy, ask them to be more specific in plain language."
+            "You're calling a business decision-maker who will test whether you understand "
+            f"who {name} serves. Be ready to explain the ideal customer, common pains, and "
+            "buying motivations in plain language — without slipping into a product pitch."
         ),
         "objectives": [
             "Clearly describe the ideal customer",
@@ -567,7 +566,10 @@ Return JSON:
   }},
   "quiz": {{ "question", "options": [4], "correctIndex", "feedbackRight", "feedbackWrong" }},
   "certification": {{ "scenarioBrief", "objectives", "certificationQuestions", "prospectName", "prospectRole" }}
-}}"""
+}}
+
+CERTIFICATION scenarioBrief MUST address the sales-rep trainee ("You're calling a buyer who…"),
+never the bot ("You are a buyer evaluating…"). Keep it scoped to ICP / pains / motivations."""
 
     try:
         parsed = await openai_chat_json(system, user, temperature=0.28, timeout=120.0)
@@ -707,14 +709,30 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
 
     cert = parsed.get("certification")
     if isinstance(cert, dict):
+        from hatch.module_assessment.scope_guard import guard_assessment_llm_fields
+
         base = dict(bundle["module_assessment"])
-        for key in ("scenarioBrief", "prospectName", "prospectRole"):
+        guarded = guard_assessment_llm_fields(
+            "icp",
+            candidate_brief=str(cert["scenarioBrief"]).strip() if cert.get("scenarioBrief") else None,
+            fallback_brief=str(base.get("scenarioBrief") or ""),
+            candidate_objectives=cert.get("objectives") if isinstance(cert.get("objectives"), list) else None,
+            fallback_objectives=list(base.get("objectives") or []),
+            candidate_questions=(
+                cert.get("certificationQuestions")
+                if isinstance(cert.get("certificationQuestions"), list)
+                else None
+            ),
+            fallback_questions=list(base.get("certificationQuestions") or []),
+        )
+        base["scenarioBrief"] = guarded["scenarioBrief"]
+        if guarded["objectives"]:
+            base["objectives"] = guarded["objectives"]
+        if guarded["certificationQuestions"]:
+            base["certificationQuestions"] = guarded["certificationQuestions"]
+        for key in ("prospectName", "prospectRole"):
             if cert.get(key):
                 base[key] = str(cert[key]).strip()
-        for key in ("objectives", "certificationQuestions"):
-            arr = cert.get(key)
-            if isinstance(arr, list) and arr:
-                base[key] = [str(x).strip() for x in arr[:8]]
         bundle["module_assessment"] = base
 
 

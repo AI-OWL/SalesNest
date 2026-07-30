@@ -88,7 +88,8 @@ Run `./infrastructure/scripts/get-github-secrets-and-vars.sh` for instance IDs a
 | `LIVEKIT_API_SECRET` | From LiveKit Cloud |
 | `VOICE_AGENT_INTERNAL_SECRET` | Random string (step 2) |
 | `DEEPGRAM_API_KEY` | STT for voice worker |
-| `VOICE_AGENT_INSTANCE_ID` | `i-0b69f609454549b74` (from voice-agent/ec2 terraform output) |
+| `VOICE_AGENT_INSTANCE_ID` | First host ID (backwards compatible) |
+| `VOICE_AGENT_INSTANCE_IDS` | Comma-separated all host IDs from terraform `instance_ids` output (required for multi-host) |
 
 (`OPENAI_API_KEY` should already exist.)
 
@@ -155,10 +156,13 @@ docker logs backend --tail 50 | grep -i livekit
 **If token mint fails (503):** API missing `LIVEKIT_*` — check GitHub secrets and backend container env.
 
 **If call connects but no agent / intermittent “Connection failed” for some users:**
-1. Confirm `salesnest-voice-agent` is online in LiveKit Cloud → Agents.
-2. Check worker logs for `load_threshold` / `agent_config_http_error` / secret 401.
-3. Concurrent calls used to be refused when CPU load ≥ 0.7; worker now defaults to `VOICE_AGENT_LOAD_THRESHOLD=0.95` (set `inf` to never refuse on load).
-4. Frontend waits 45s and retries join once; if it still fails, the worker is likely down or `SALESNEST_API_URL` / `VOICE_AGENT_INTERNAL_SECRET` is wrong.
+1. Confirm **2+** `salesnest-voice-agent-*` workers are online in LiveKit Cloud → Agents.
+2. Check worker logs for `agent_config_failed` / `agent_config_http_error` / secret 401.
+3. Single small EC2 cannot serve ~8 concurrent calls. Apply voice-agent terraform with
+   `instance_count=2` and `instance_type=t3.xlarge` (see `infrastructure/.../voice-agent/ec2/README.md`).
+4. Set GitHub secret `VOICE_AGENT_INSTANCE_IDS=i-xxx,i-yyy` and redeploy.
+5. Worker defaults: `VOICE_AGENT_LOAD_THRESHOLD=inf`, `VOICE_AGENT_NUM_IDLE_PROCESSES=4`.
+6. API calls LiveKit `CreateDispatch` on token mint; client retries 3× with redispatch.
 
 **If agent can’t load scenario:** `VOICE_AGENT_INTERNAL_SECRET` mismatch between API and worker.
 

@@ -42,18 +42,21 @@ logger = logging.getLogger("salesnest-voice")
 
 def _load_threshold() -> float:
     """
-    LiveKit refuses new jobs when worker load >= threshold (prod default 0.7).
-    A single STT/LLM/TTS call often spikes a small EC2 above 70%, so concurrent
-    trainees get "Voice agent did not join". Prefer near-capacity acceptance on
-    this dedicated host unless overridden.
+    LiveKit refuses new jobs when worker load >= threshold (SDK prod default 0.7).
+
+    On a single small voice EC2, one STT/LLM/TTS call routinely spikes CPU past
+    70–95%, so concurrent trainees get \"Voice agent did not join\". Default to
+    infinity so this host never refuses jobs — better a slower call than a hard
+    failure. Override with VOICE_AGENT_LOAD_THRESHOLD=0.95 if you run a large fleet
+    and want load shedding.
     """
-    raw = (os.getenv("VOICE_AGENT_LOAD_THRESHOLD") or "0.95").strip().lower()
-    if raw in ("inf", "infinity", "none"):
+    raw = (os.getenv("VOICE_AGENT_LOAD_THRESHOLD") or "inf").strip().lower()
+    if raw in ("inf", "infinity", "none", ""):
         return math.inf
     try:
         return max(0.1, min(1.0, float(raw)))
     except ValueError:
-        return 0.95
+        return math.inf
 
 
 def _init_process_timeout() -> float:
@@ -64,9 +67,22 @@ def _init_process_timeout() -> float:
         return 30.0
 
 
+def _num_idle_processes() -> int:
+    """
+    Pre-warmed job processes so 8 concurrent joins do not wait on cold starts.
+    Keep modest per host (default 4); run 2× voice EC2s for ~8 simultaneous calls.
+    """
+    raw = (os.getenv("VOICE_AGENT_NUM_IDLE_PROCESSES") or "4").strip()
+    try:
+        return max(1, min(16, int(raw)))
+    except ValueError:
+        return 4
+
+
 server = AgentServer(
     load_threshold=_load_threshold(),
     initialize_process_timeout=_init_process_timeout(),
+    num_idle_processes=_num_idle_processes(),
 )
 
 
@@ -87,10 +103,11 @@ def _wire_pickup_handler(room: rtc.Room, agent: SalesNestProspectAgent) -> None:
 
 _AGENT_NAME = resolved_agent_name()
 logger.info(
-    "voice_worker_agent_name=%s load_threshold=%s init_timeout=%.1f",
+    "voice_worker_agent_name=%s load_threshold=%s init_timeout=%.1f idle_processes=%s",
     _AGENT_NAME,
     _load_threshold(),
     _init_process_timeout(),
+    _num_idle_processes(),
 )
 
 
@@ -104,15 +121,15 @@ async def entrypoint(ctx: JobContext) -> None:
         logger.error("room_missing_session_id room=%s", ctx.room.name)
         return
 
-    # Join the room first so the frontend can clear its agent-join wait,
-    # then load config (with retries) before starting audio.
-    await ctx.connect()
-
+    # Load config BEFORE joining the room so a secret/API failure never trips
+    # the frontend "agent joined" path (ParticipantConnected) then goes silent.
     try:
         config = await load_agent_config(ctx, session_id)
     except Exception:
         logger.exception("agent_config_failed room=%s", ctx.room.name)
         return
+
+    await ctx.connect()
 
     scenario = config.get("scenario_title") or config.get("persona_display_name")
     logger.info(

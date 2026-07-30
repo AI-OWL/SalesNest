@@ -25,3 +25,18 @@ export async function fetchLiveKitToken(
   }
   return res.data;
 }
+
+/** Ask LiveKit again to assign the voice worker (after a join timeout). */
+export async function redispatchLiveKitAgent(
+  sessionId: string,
+  options?: { deferGreeting?: boolean },
+): Promise<void> {
+  const defer = options?.deferGreeting ? 'true' : 'false';
+  const res = await api.post<{ ok?: boolean }>(
+    `/api/voice/livekit/sessions/${encodeURIComponent(sessionId)}/redispatch?defer_greeting=${defer}`,
+    {},
+  );
+  if (res.error) {
+    throw new Error(res.error || 'Could not redispatch voice agent');
+  }
+}

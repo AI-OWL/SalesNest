@@ -4,8 +4,9 @@
 
 import { createLogger, withError } from '@/lib/logging';
 import { create } from 'zustand';
-import { fetchLiveKitToken } from '@/features/voice/livekit/fetchLiveKitToken';
+import { fetchLiveKitToken, redispatchLiveKitAgent } from '@/features/voice/livekit/fetchLiveKitToken';
 import {
+  AGENT_JOIN_TIMEOUT_MESSAGE,
   connectLiveKitVoice,
   disconnectLiveKitVoice,
   endLiveKitVoice,
@@ -116,10 +117,24 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     });
 
     void (async () => {
-      const maxAttempts = 2;
+      const maxAttempts = 3;
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
           const deferGreeting = get().isRinging;
+          if (attempt > 1) {
+            // First dispatch may have been rejected while the worker was busy;
+            // ask LiveKit to assign again before reconnecting.
+            try {
+              await redispatchLiveKitAgent(sessionId, { deferGreeting });
+            } catch (redispatchErr) {
+              log.warn('livekit_redispatch_failed', {
+                ...withError(redispatchErr),
+                sessionId,
+                attempt,
+              });
+            }
+            await new Promise((r) => setTimeout(r, 1000 * attempt));
+          }
           const payload = await fetchLiveKitToken(sessionId, { deferGreeting });
           await connectLiveKitVoice(payload, {
             onConnected: (p) => {
@@ -189,7 +204,9 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           return;
         } catch (err) {
           const message = err instanceof Error ? err.message : 'Failed to connect';
-          const canRetry = attempt < maxAttempts && /did not join/i.test(message);
+          const canRetry =
+            attempt < maxAttempts &&
+            (/did not join/i.test(message) || message === AGENT_JOIN_TIMEOUT_MESSAGE);
           log.error('livekit_connect_failed', {
             ...withError(err),
             sessionId,
@@ -199,7 +216,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           await disconnectLiveKitVoice();
           if (canRetry) {
             set({ isConnecting: true, connectionError: null, isWsReady: false });
-            await new Promise((r) => setTimeout(r, 800));
             continue;
           }
           set({

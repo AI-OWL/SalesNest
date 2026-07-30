@@ -134,10 +134,25 @@ export async function connectLiveKitVoice(
   room.on(RoomEvent.DataReceived, (data) => {
     try {
       const text = new TextDecoder().decode(data);
-      const msg = JSON.parse(text) as { type?: string; role?: string; content?: string };
+      const msg = JSON.parse(text) as {
+        type?: string;
+        role?: string;
+        content?: string;
+        code?: string;
+        message?: string;
+      };
       if (msg.type === 'transcript' && msg.content) {
         const role = msg.role === 'user' ? 'user' : 'assistant';
         callbacks.onTranscript?.(role, msg.content);
+      }
+      if (msg.type === 'agent_error') {
+        const message =
+          msg.message ||
+          'Voice agent failed to start. Please try again in a moment.';
+        log.error('livekit_agent_error', { code: msg.code, message });
+        void disconnectLiveKitVoice();
+        rejectAgentJoined?.(new Error(message));
+        callbacks.onError?.(message);
       }
     } catch {
       /* optional agent data channel */

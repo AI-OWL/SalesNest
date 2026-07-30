@@ -22,7 +22,11 @@ from app.voice.livekit.schemas import (
     LiveKitTokenResponse,
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
-from app.voice.livekit.token_service import create_participant_token, room_name_for_session
+from app.voice.livekit.token_service import (
+    create_participant_token,
+    dispatch_voice_agent,
+    room_name_for_session,
+)
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +70,18 @@ async def mint_livekit_token(
     except ValueError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
 
+    # Best-effort explicit dispatch — token room config alone is not enough when the
+    # single voice worker briefly reports unavailable under CPU load.
+    try:
+        await dispatch_voice_agent(sid, defer_greeting=defer_greeting)
+    except Exception as exc:
+        log.warning(
+            "voice_agent_dispatch_failed session_id=%s error=%s",
+            sid,
+            exc,
+            exc_info=True,
+        )
+
     meta = prep.get("session_metadata") or {}
     return LiveKitTokenResponse(
         session_id=sid,
@@ -77,6 +93,43 @@ async def mint_livekit_token(
         training_case=meta.get("training_case"),
         defer_greeting=defer_greeting,
     )
+
+
+@router.post("/sessions/{session_id}/redispatch")
+async def redispatch_voice_agent(
+    session_id: UUID,
+    auth: AuthContext = Depends(get_auth_context),
+    token: str = Depends(get_token),
+    defer_greeting: bool = Query(False),
+):
+    """
+    Ask LiveKit again to assign the voice worker to this session's room.
+
+    Used by the client after an agent-join timeout so a second attempt does not
+    wait forever on a discarded first dispatch.
+    """
+    sid = str(session_id)
+    prep = await prepare_human_agent_session(sid, token, defer_greeting=defer_greeting)
+    if not prep.get("ok"):
+        raise HTTPException(status_code=403, detail=prep.get("error") or "Session access denied")
+    if not livekit_settings.LIVEKIT_URL:
+        raise HTTPException(status_code=503, detail="LIVEKIT_URL not configured")
+    try:
+        dispatch_id = await dispatch_voice_agent(sid, defer_greeting=defer_greeting)
+    except ValueError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    except Exception as e:
+        log.exception("voice_agent_redispatch_failed session_id=%s", sid)
+        raise HTTPException(
+            status_code=503,
+            detail="Voice worker could not be dispatched. It may be offline or restarting — try again in a moment.",
+        ) from e
+    return {
+        "ok": True,
+        "session_id": sid,
+        "room_name": room_name_for_session(sid),
+        "dispatch_id": dispatch_id,
+    }
 
 
 @router.get("/internal/sessions/{session_id}/agent-config")

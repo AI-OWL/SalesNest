@@ -32,7 +32,7 @@ export function ProductPreviewSection({
     <section
       id="preview"
       className={cn(
-        'relative flex w-full items-start px-[clamp(24px,5vw,48px)] py-[clamp(1.5rem,4vh,3rem)]',
+        'relative flex w-full items-center px-[clamp(24px,5vw,48px)] py-[clamp(1.5rem,4vh,3rem)]',
         className,
       )}
     >

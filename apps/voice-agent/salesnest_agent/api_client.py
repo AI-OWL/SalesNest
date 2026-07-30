@@ -36,7 +36,9 @@ async def fetch_agent_config(
 
     for attempt in range(1, _CONFIG_ATTEMPTS + 1):
         try:
-            async with httpx.AsyncClient(timeout=_CONFIG_TIMEOUT_SEC) as client:
+            async with httpx.AsyncClient(
+                timeout=_CONFIG_TIMEOUT_SEC, follow_redirects=True
+            ) as client:
                 r = await client.get(url, headers=_headers())
                 if r.is_error:
                     logger.error(
@@ -82,7 +84,7 @@ async def complete_session(
         payload["transcript"] = transcript
     if duration_sec is not None:
         payload["duration_sec"] = duration_sec
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
         r = await client.post(
             f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/complete",
             headers={**_headers(), "Content-Type": "application/json"},

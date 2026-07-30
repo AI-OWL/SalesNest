@@ -36,6 +36,7 @@ module "alb" {
   environment           = var.environment
   backend_port          = 8000
   frontend_port         = 3000
+  voice_agent_port      = 8080
   api_path_pattern      = "/api/*"
 
   # https://salesnest.org — TLS at ALB; API stays on same host at /api/*

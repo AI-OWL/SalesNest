@@ -14,10 +14,12 @@ Flow:
 from __future__ import annotations
 
 import asyncio
+import http.server
 import json
 import logging
 import math
 import os
+import threading
 import time
 
 from dotenv import load_dotenv
@@ -68,6 +70,30 @@ server = AgentServer(
     load_threshold=_load_threshold(),
     initialize_process_timeout=_init_process_timeout(),
 )
+
+
+def _start_health_server() -> None:
+    port = int(os.getenv("VOICE_AGENT_HEALTH_PORT") or "8080")
+
+    class _HealthHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/health":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok")
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    httpd = http.server.HTTPServer(("", port), _HealthHandler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    logger.info("voice_agent_health_server listening on port %s", port)
+
+
+_start_health_server()
 
 
 def _wire_pickup_handler(room: rtc.Room, agent: SalesNestProspectAgent) -> None:

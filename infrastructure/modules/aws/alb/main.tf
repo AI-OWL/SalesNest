@@ -119,6 +119,28 @@ resource "aws_lb_target_group" "frontend" {
   }
 }
 
+resource "aws_lb_target_group" "voice_agent" {
+  name        = "${local.name_prefix}-voice-agent-tg"
+  port        = var.voice_agent_port
+  protocol    = "HTTP"
+  vpc_id      = var.vpc_id
+  target_type = "instance"
+
+  health_check {
+    enabled             = true
+    path                = "/health"
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+    timeout             = 5
+    interval            = 30
+    matcher             = "200"
+  }
+
+  tags = {
+    Name = "${local.name_prefix}-voice-agent-tg"
+  }
+}
+
 # HTTP: mutually exclusive listeners — AWS does not allow redirect + forward in one default_action
 resource "aws_lb_listener" "http_redirect" {
   count             = local.https_enabled ? 1 : 0
@@ -165,6 +187,23 @@ resource "aws_lb_listener_rule" "api_http" {
   }
 }
 
+resource "aws_lb_listener_rule" "voice_agent_http" {
+  count        = local.https_enabled ? 0 : 1
+  listener_arn = local.http_listener_arn
+  priority     = 200
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.voice_agent.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/voice/*"]
+    }
+  }
+}
+
 resource "aws_lb_listener" "https" {
   count             = local.https_enabled ? 1 : 0
   load_balancer_arn = aws_lb.main.arn
@@ -192,6 +231,23 @@ resource "aws_lb_listener_rule" "api_https" {
   condition {
     path_pattern {
       values = [var.api_path_pattern]
+    }
+  }
+}
+
+resource "aws_lb_listener_rule" "voice_agent_https" {
+  count        = local.https_enabled ? 1 : 0
+  listener_arn = aws_lb_listener.https[0].arn
+  priority     = 200
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.voice_agent.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/voice/*"]
     }
   }
 }

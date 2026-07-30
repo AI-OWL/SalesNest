@@ -23,6 +23,11 @@ output "frontend_target_group_arn" {
   value       = aws_lb_target_group.frontend.arn
 }
 
+output "voice_agent_target_group_arn" {
+  description = "ARN of the voice agent target group"
+  value       = aws_lb_target_group.voice_agent.arn
+}
+
 output "acm_certificate_arn" {
   description = "ACM certificate ARN in use for HTTPS (empty if HTTP-only)"
   value       = local.https_enabled ? local.certificate_arn_effective : ""

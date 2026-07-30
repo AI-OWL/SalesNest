@@ -35,6 +35,12 @@ variable "frontend_port" {
   default     = 3000
 }
 
+variable "voice_agent_port" {
+  description = "Port the voice agent health check listens on"
+  type        = number
+  default     = 8080
+}
+
 variable "api_path_pattern" {
   description = "Path pattern for routing to backend (e.g. /api/*)"
   type        = string

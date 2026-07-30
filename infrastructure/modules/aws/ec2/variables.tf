@@ -56,6 +56,12 @@ variable "target_group_arns" {
   default     = []
 }
 
+variable "target_cpu_utilization" {
+  description = "Target average CPU utilization percentage for the Auto Scaling Group's scaling policy."
+  type        = number
+  default     = 70
+}
+
 variable "security_group_ids" {
   description = "List of security group IDs"
   type        = list(string)

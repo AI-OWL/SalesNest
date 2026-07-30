@@ -15,6 +15,10 @@ output "frontend_target_group_arn" {
   value = module.alb.frontend_target_group_arn
 }
 
+output "voice_agent_target_group_arn" {
+  value = module.alb.voice_agent_target_group_arn
+}
+
 output "acm_certificate_arn" {
   value = module.alb.acm_certificate_arn
 }

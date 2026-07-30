@@ -14,6 +14,7 @@ echo "[deploy] start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 mkdir -p /opt/salesnest
 umask 077
 cat >"$RUNTIME_ENV" <<EOF
+DEBUG=${DEBUG:-False}
 FRONTEND_URL=${FRONTEND_URL:-}
 DB_MODE=${DB_MODE:-}
 SUPABASE_URL=${SUPABASE_URL:-}

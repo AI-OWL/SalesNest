@@ -242,39 +242,15 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.5.0
-          terraform_wrapper: false
-      - name: Resolve voice-agent ASG name
-        id: voice_asg
-        env:
-          AWS_REGION: ${{ env.AWS_REGION }}
-        run: |
-          set -euo pipefail
-          ASG_NAME=$(cd infrastructure/awsdev/us-east-2/services/voice-agent/ec2 && terraform output -raw asg_name 2>/dev/null || true)
-          if [[ -z "$ASG_NAME" || "$ASG_NAME" == "None" ]]; then
-            # CI runners rarely have local terraform state; fall back to AWS API.
-            ASG_NAME=$(aws autoscaling describe-auto-scaling-groups \
-              --region "$AWS_REGION" \
-              --query "AutoScalingGroups[?contains(AutoScalingGroupName, \`voice-agent\`)].AutoScalingGroupName | [0]" \
-              --output text)
-          fi
-          if [[ -z "$ASG_NAME" || "$ASG_NAME" == "None" ]]; then
-            echo "Could not resolve voice-agent ASG name (terraform output asg_name / AWS API)."
-            exit 1
-          fi
-          echo "ASG_NAME=$ASG_NAME"
-          echo "asg_name=$ASG_NAME" >> "$GITHUB_OUTPUT"
       - name: Run deploy script on salesnest-voice-agent EC2
         env:
           AWS_REGION: ${{ env.AWS_REGION }}
-          ASG_NAME: ${{ steps.voice_asg.outputs.asg_name }}
         run: |
           set -euo pipefail
+          INSTANCE_ID="${{ secrets.VOICE_AGENT_INSTANCE_ID }}"
           CMD_ID=$(aws ssm send-command \
             --region "$AWS_REGION" \
-            --targets "Key=tag:aws:autoscaling:groupName,Values=$ASG_NAME" \
+            --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=[
               "set -ex",
@@ -312,31 +288,8 @@ jobs:
             --comment "GitHub Actions deploy voice-agent" \
             --query 'Command.CommandId' \
             --output text)
-          echo "SSM CommandId=$CMD_ID (ASG=$ASG_NAME, waiting up to 2280s)…"
-          INSTANCE_IDS=""
-          for i in $(seq 1 30); do
-            INSTANCE_IDS=$(aws ssm list-command-invocations \
-              --region "$AWS_REGION" \
-              --command-id "$CMD_ID" \
-              --query 'CommandInvocations[].InstanceId' \
-              --output text 2>/dev/null || echo "")
-            if [[ -n "$INSTANCE_IDS" ]]; then
-              break
-            fi
-            sleep 2
-          done
-          if [[ -z "$INSTANCE_IDS" ]]; then
-            echo "No SSM command invocations registered for CommandId=$CMD_ID (ASG=$ASG_NAME)."
-            exit 1
-          fi
-          FAILED=0
-          for INSTANCE_ID in $INSTANCE_IDS; do
-            echo "=== Waiting on $INSTANCE_ID ==="
-            bash scripts/ci/ssm-wait-command.sh "$CMD_ID" "$INSTANCE_ID" "$AWS_REGION" 2280 10 "Voice agent SSM deploy ($INSTANCE_ID)" || FAILED=1
-          done
-          if [[ "$FAILED" -ne 0 ]]; then
-            exit 1
-          fi
+          echo "SSM CommandId=$CMD_ID (waiting up to 2280s)…"
+          bash scripts/ci/ssm-wait-command.sh "$CMD_ID" "$INSTANCE_ID" "$AWS_REGION" 2280 10 "Voice agent SSM deploy"
 
   deploy-frontend:
     name: Deploy Frontend to EC2

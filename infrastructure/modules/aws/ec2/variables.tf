@@ -62,6 +62,12 @@ variable "target_cpu_utilization" {
   default     = 70
 }
 
+variable "target_memory_utilization" {
+  description = "Target average memory utilization percentage for the Auto Scaling Group's scaling policy."
+  type        = number
+  default     = 75
+}
+
 variable "security_group_ids" {
   description = "List of security group IDs"
   type        = list(string)

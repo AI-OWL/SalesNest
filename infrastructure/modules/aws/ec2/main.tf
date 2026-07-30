@@ -48,6 +48,11 @@ resource "aws_iam_role_policy_attachment" "ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
 resource "aws_iam_instance_profile" "ec2" {
   name_prefix = "${local.name}-"
   role        = aws_iam_role.ec2.name
@@ -62,7 +67,7 @@ exec > >(tee /var/log/salesnest-user-data.log | logger -t salesnest-user-data -s
 echo "[user-data] start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # Time sync — clock skew breaks SSM credential signatures.
-yum install -y chrony amazon-ssm-agent docker
+yum install -y chrony amazon-ssm-agent docker amazon-cloudwatch-agent
 systemctl enable chronyd amazon-ssm-agent docker
 systemctl start chronyd
 chronyc waitsync 30 0.1 0 0 2 || true
@@ -130,6 +135,26 @@ WATCHDOG
 chmod +x /opt/salesnest/bin/ssm-watchdog.sh
 echo "*/10 * * * * root /opt/salesnest/bin/ssm-watchdog.sh" >/etc/cron.d/salesnest-ssm-watchdog
 chmod 644 /etc/cron.d/salesnest-ssm-watchdog
+
+# CloudWatch agent — memory metrics for ASG target tracking
+mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+cat >/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCONFIG'
+{
+  "metrics": {
+    "append_dimensions": {
+      "InstanceId": "$${aws:InstanceId}",
+      "AutoScalingGroupName": "$${aws:AutoScalingGroupName}"
+    },
+    "metrics_collected": {
+      "mem": {
+        "measurement": ["mem_used_percent"],
+        "metrics_collection_interval": 60
+      }
+    }
+  }
+}
+CWCONFIG
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
 
 # ECR login
 aws ecr get-login-password --region ${local.region} | docker login --username AWS --password-stdin ${local.account_id}.dkr.ecr.${local.region}.amazonaws.com

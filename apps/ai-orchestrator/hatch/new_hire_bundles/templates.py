@@ -148,9 +148,9 @@ def discovery_bundle(name: str) -> Dict[str, Any]:
         "module_assessment": standard_assessment(
             "Discovery",
             (
-                "Live discovery simulation. Ask open questions, listen actively, "
-                "uncover pain and motivation, and build rapport. If they pitch instead of "
-                "discovering, steer them back to questions about your situation."
+                "You're calling a buyer who agreed to a short conversation. They have real "
+                "problems but will only open up if you ask strong questions. Practice discovery — "
+                "if you pitch too early, they'll stay guarded."
             ),
             [
                 "Ask strong open-ended questions",
@@ -260,8 +260,9 @@ def solutions_bundle(name: str) -> Dict[str, Any]:
         ),
         "module_assessment": standard_assessment(
             "Presenting Solutions",
-            "Present a tailored solution from discovery notes. If they dump features or jargon, "
-            "ask them to reconnect to the pains you already shared, in plain language.",
+            "You're following up with a buyer who already shared their pains. Present a "
+            "tailored solution in plain language — if you dump features or jargon, they'll "
+            "ask you to reconnect to the problems they told you about.",
             [
                 "Connect pain to value",
                 "Keep language simple",
@@ -361,7 +362,8 @@ def objection_bundle(name: str) -> Dict[str, Any]:
         ),
         "module_assessment": standard_assessment(
             "Objection Handling",
-            "Handle layered objections with calm listening and credible responses.",
+            "You're on a call with a buyer who has layered concerns about price, timing, "
+            "and risk. Listen, clarify, and respond credibly — stay calm when they push back.",
             ["Listen before responding", "Clarify concerns", "Redirect professionally"],
             ["What concern is behind that?", "What would need to be true to move forward?"],
         ),
@@ -441,7 +443,9 @@ def close_bundle(name: str) -> Dict[str, Any]:
         ),
         "module_assessment": standard_assessment(
             "Your Close",
-            "Close a qualified opportunity with confidence and handle last-minute hesitation.",
+            "You're speaking with a buyer who is almost ready to move forward but has "
+            "last-minute hesitation. Ask for commitment confidently and handle their "
+            "concerns without being pushy.",
             ["Recognize buying signals", "Ask for commitment", "Stay professional under pressure"],
             ["What would you like to do next?", "Who else should be involved?"],
         ),
@@ -513,7 +517,8 @@ def voicemail_bundle(name: str) -> Dict[str, Any]:
         ),
         "module_assessment": standard_assessment(
             "Leaving a Voicemail",
-            "Deliver a concise voicemail graded on clarity, pacing, and value.",
+            "The buyer didn't pick up — leave a concise voicemail that is clear, natural, "
+            "and gives them a reason to call you back.",
             ["Concise structure", "Natural tone", "Clear callback"],
             ["Leave a 20–30 second voicemail for a VP Sales prospect."],
         ),
@@ -605,7 +610,8 @@ def followup_bundle(name: str) -> Dict[str, Any]:
         ),
         "module_assessment": standard_assessment(
             "Follow-up",
-            "Demonstrate organized follow-up across channels with professional tone.",
+            "You're following up after yesterday's call. Reference what you discussed, "
+            "add value, and propose a clear next step — avoid hollow 'just checking in' filler.",
             ["Timing", "Value-add messaging", "CRM discipline"],
             ["What follow-up would you send after yesterday's call?"],
         ),
@@ -689,7 +695,8 @@ def mindset_bundle(name: str) -> Dict[str, Any]:
         ),
         "module_assessment": standard_assessment(
             "Mindset & Performance",
-            "Behavioral check-in on resilience, emotional control, and consistent execution.",
+            "You're on a live call where the buyer pushes back, expresses doubt, or asks "
+            "tough questions. Stay composed, professional, and resilient under pressure.",
             ["Handle rejection", "Maintain energy", "Stay disciplined"],
             ["How do you reset after a tough call?"],
         ),

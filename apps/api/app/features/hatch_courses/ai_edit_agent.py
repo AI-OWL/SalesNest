@@ -1175,7 +1175,55 @@ After making changes, provide a brief summary of what you changed."""
                         )
                         # Merge new content into existing
                         existing_content = block.content or {}
+                        if not isinstance(existing_content, dict):
+                            existing_content = {}
                         merged = {**existing_content, **new_content}
+                        if (
+                            block.block_type == "module_assessment"
+                            and "scenarioBrief" in new_content
+                        ):
+                            from hatch.module_assessment.scope_guard import (
+                                default_buyer_scenario_brief,
+                                guard_assessment_llm_fields,
+                            )
+
+                            module_title = str(
+                                func_args.get("module_title")
+                                or existing_content.get("moduleTitle")
+                                or merged.get("moduleTitle")
+                                or ""
+                            )
+                            fallback_brief = str(
+                                existing_content.get("scenarioBrief") or ""
+                            ).strip() or default_buyer_scenario_brief(module_title)
+                            guarded = guard_assessment_llm_fields(
+                                module_title,
+                                candidate_brief=(
+                                    str(new_content["scenarioBrief"]).strip()
+                                    if new_content.get("scenarioBrief")
+                                    else None
+                                ),
+                                fallback_brief=fallback_brief,
+                                candidate_objectives=(
+                                    new_content.get("objectives")
+                                    if isinstance(new_content.get("objectives"), list)
+                                    else None
+                                ),
+                                fallback_objectives=list(existing_content.get("objectives") or []),
+                                candidate_questions=(
+                                    new_content.get("certificationQuestions")
+                                    if isinstance(new_content.get("certificationQuestions"), list)
+                                    else None
+                                ),
+                                fallback_questions=list(
+                                    existing_content.get("certificationQuestions") or []
+                                ),
+                            )
+                            merged["scenarioBrief"] = guarded["scenarioBrief"]
+                            if guarded["objectives"]:
+                                merged["objectives"] = guarded["objectives"]
+                            if guarded["certificationQuestions"]:
+                                merged["certificationQuestions"] = guarded["certificationQuestions"]
                         logger.info(f"[EDIT_BLOCK] merged content keys: {list(merged.keys())}")
                         logger.info(
                             f"[EDIT_BLOCK] merged 'body' preview: {str(merged.get('body', ''))[:200]}"

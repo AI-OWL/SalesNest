@@ -40,6 +40,7 @@ parameters_json=$(jq -n \
   --arg script_b64 "$script_b64" \
   --arg region "$REGION" \
   --arg image "$IMAGE" \
+  --arg debug "${DEBUG:-False}" \
   --arg frontend_url "${FRONTEND_URL:-}" \
   --arg db_mode "${DB_MODE:-}" \
   --arg supabase_url "${SUPABASE_URL:-}" \
@@ -75,6 +76,7 @@ parameters_json=$(jq -n \
       ("export IMAGE=" + ($image|@sh)),
       "export CONTAINER_NAME=backend",
       "export PORT=8000",
+      ("export DEBUG=" + ($debug|@sh)),
       ("export FRONTEND_URL=" + ($frontend_url|@sh)),
       ("export DB_MODE=" + ($db_mode|@sh)),
       ("export SUPABASE_URL=" + ($supabase_url|@sh)),

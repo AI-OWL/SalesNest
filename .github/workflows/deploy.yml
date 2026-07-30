@@ -195,6 +195,7 @@ jobs:
           AWS_REGION: ${{ env.AWS_REGION }}
           BACKEND_INSTANCE_ID: ${{ secrets.BACKEND_INSTANCE_ID }}
           DEPLOY_IMAGE: ${{ needs.build-and-push-backend.outputs.backend_image }}
+          DEBUG: ${{ vars.DEBUG || 'False' }}
           FRONTEND_URL: ${{ vars.FRONTEND_PUBLIC_URL }}
           DB_MODE: ${{ vars.DB_MODE }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}

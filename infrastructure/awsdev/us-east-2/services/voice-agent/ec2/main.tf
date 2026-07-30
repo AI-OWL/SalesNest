@@ -47,5 +47,52 @@ mkdir -p /opt/salesnest
 touch /opt/salesnest/voice-agent.env
 chmod 600 /opt/salesnest/voice-agent.env
 echo "SALESNEST_API_URL=http://${data.terraform_remote_state.alb.outputs.alb_dns_name}" >> /opt/salesnest/voice-agent.env
+for NAME in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET LIVEKIT_AGENT_NAME VOICE_AGENT_INTERNAL_SECRET OPENAI_API_KEY DEEPGRAM_API_KEY; do
+  VAL=$(aws ssm get-parameter --name "/salesnest/${var.environment}/voice-agent/$NAME" --with-decryption --region ${var.aws_region} --query 'Parameter.Value' --output text 2>/dev/null || true)
+  if [ -n "$VAL" ] && [ "$VAL" != "None" ]; then
+    echo "$NAME=$VAL" >> /opt/salesnest/voice-agent.env
+  else
+    echo "[user-data] warning: SSM parameter /salesnest/${var.environment}/voice-agent/$NAME missing or empty" || true
+  fi
+done
 EOT
+}
+
+resource "aws_iam_role_policy" "voice_agent_ssm_params" {
+  name = "salesnest-${var.environment}-voice-agent-ssm-params"
+  role = module.voice_agent.iam_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter"]
+        Resource = "arn:aws:ssm:${var.aws_region}:*:parameter/salesnest/${var.environment}/voice-agent/*"
+      }
+    ]
+  })
+}
+
+# NOTE: voice-agent/ecr remote state only outputs repository_url + repository_name
+# (module has repository_arn, but the stack does not re-export it). ARN is built from those.
+resource "aws_iam_role_policy" "voice_agent_ecr_push" {
+  name = "salesnest-${var.environment}-voice-agent-ecr-push"
+  role = module.voice_agent.iam_role_name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:InitiateLayerUpload",
+          "ecr:UploadLayerPart",
+          "ecr:CompleteLayerUpload",
+          "ecr:PutImage",
+        ]
+        Resource = "arn:aws:ecr:${var.aws_region}:${split(".", data.terraform_remote_state.ecr.outputs.repository_url)[0]}:repository/${data.terraform_remote_state.ecr.outputs.repository_name}"
+      }
+    ]
+  })
 }

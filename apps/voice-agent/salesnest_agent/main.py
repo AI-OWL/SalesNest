@@ -18,6 +18,7 @@ import http.server
 import json
 import logging
 import math
+import multiprocessing
 import os
 import threading
 import time
@@ -72,7 +73,20 @@ server = AgentServer(
 )
 
 
+_health_server_started = False
+
+
 def _start_health_server() -> None:
+    """Bind /health on the main worker only; skip job subprocesses / EADDRINUSE."""
+    global _health_server_started
+    if _health_server_started:
+        return
+
+    proc_name = multiprocessing.current_process().name
+    if proc_name != "MainProcess":
+        logger.info("voice_agent_health_server skip in process %s", proc_name)
+        return
+
     port = int(os.getenv("VOICE_AGENT_HEALTH_PORT") or "8080")
 
     class _HealthHandler(http.server.BaseHTTPRequestHandler):
@@ -88,8 +102,27 @@ def _start_health_server() -> None:
         def log_message(self, format: str, *args: object) -> None:
             return
 
-    httpd = http.server.HTTPServer(("", port), _HealthHandler)
+    try:
+        httpd = http.server.HTTPServer(("", port), _HealthHandler)
+    except OSError as exc:
+        logger.warning(
+            "voice_agent_health_server bind failed on port %s (already in use?): %s",
+            port,
+            exc,
+        )
+        return
+
+    def _close_inherited_listen_fd() -> None:
+        try:
+            httpd.server_close()
+        except Exception:
+            pass
+
+    if hasattr(os, "register_at_fork"):
+        os.register_at_fork(after_in_child=_close_inherited_listen_fd)
+
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    _health_server_started = True
     logger.info("voice_agent_health_server listening on port %s", port)
 
 

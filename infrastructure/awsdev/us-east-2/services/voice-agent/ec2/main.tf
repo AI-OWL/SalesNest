@@ -46,7 +46,7 @@ module "voice_agent" {
 mkdir -p /opt/salesnest
 touch /opt/salesnest/voice-agent.env
 chmod 600 /opt/salesnest/voice-agent.env
-echo "SALESNEST_API_URL=http://${data.terraform_remote_state.alb.outputs.alb_dns_name}" >> /opt/salesnest/voice-agent.env
+echo "SALESNEST_API_URL=https://salesnest.org" >> /opt/salesnest/voice-agent.env
 for NAME in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET LIVEKIT_AGENT_NAME VOICE_AGENT_INTERNAL_SECRET OPENAI_API_KEY DEEPGRAM_API_KEY; do
   VAL=$(aws ssm get-parameter --name "/salesnest/${var.environment}/voice-agent/$NAME" --with-decryption --region ${var.aws_region} --query 'Parameter.Value' --output text 2>/dev/null || true)
   if [ -n "$VAL" ] && [ "$VAL" != "None" ]; then

@@ -16,24 +16,6 @@ data "terraform_remote_state" "security" {
   }
 }
 
-data "terraform_remote_state" "backend_ec2" {
-  backend = "s3"
-  config = {
-    bucket = var.state_bucket_name
-    key    = "awsdev/us-east-2/services/backend/ec2/terraform.tfstate"
-    region = var.aws_region
-  }
-}
-
-data "terraform_remote_state" "frontend_ec2" {
-  backend = "s3"
-  config = {
-    bucket = var.state_bucket_name
-    key    = "awsdev/us-east-2/services/frontend/ec2/terraform.tfstate"
-    region = var.aws_region
-  }
-}
-
 # Hosted zone must exist before ACM DNS validation in the ALB module
 data "terraform_remote_state" "dns_zone" {
   backend = "s3"
@@ -54,8 +36,7 @@ module "alb" {
   environment           = var.environment
   backend_port          = 8000
   frontend_port         = 3000
-  backend_instance_ids  = [data.terraform_remote_state.backend_ec2.outputs.instance_id]
-  frontend_instance_ids = [data.terraform_remote_state.frontend_ec2.outputs.instance_id]
+  voice_agent_port      = 8080
   api_path_pattern      = "/api/*"
 
   # https://salesnest.org — TLS at ALB; API stays on same host at /api/*

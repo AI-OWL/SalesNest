@@ -93,6 +93,17 @@ resource "aws_security_group" "voice_agent" {
   description = "LiveKit voice worker EC2 - outbound only (SSM + API calls to backend)"
   vpc_id      = var.vpc_id
 
+  dynamic "ingress" {
+    for_each = var.use_alb ? [1] : []
+    content {
+      from_port       = 8080
+      to_port         = 8080
+      protocol        = "tcp"
+      security_groups = [aws_security_group.alb[0].id]
+      description     = "From ALB"
+    }
+  }
+
   ingress {
     from_port   = 22
     to_port     = 22

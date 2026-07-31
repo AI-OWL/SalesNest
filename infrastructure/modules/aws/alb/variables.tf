@@ -35,14 +35,10 @@ variable "frontend_port" {
   default     = 3000
 }
 
-variable "backend_instance_ids" {
-  description = "EC2 instance IDs to register with the backend target group"
-  type        = list(string)
-}
-
-variable "frontend_instance_ids" {
-  description = "EC2 instance IDs to register with the frontend target group"
-  type        = list(string)
+variable "voice_agent_port" {
+  description = "Port the voice agent health check listens on"
+  type        = number
+  default     = 8080
 }
 
 variable "api_path_pattern" {

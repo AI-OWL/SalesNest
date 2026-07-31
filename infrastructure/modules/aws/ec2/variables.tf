@@ -19,9 +19,53 @@ variable "instance_type" {
   default     = "t3.micro"
 }
 
-variable "subnet_id" {
-  description = "Subnet ID to launch the instance in"
+variable "subnet_ids" {
+  description = "Subnet IDs the Auto Scaling Group spreads instances across"
+  type        = list(string)
+}
+
+variable "min_size" {
+  description = "Minimum number of instances in the Auto Scaling Group"
+  type        = number
+  default     = 1
+}
+
+variable "max_size" {
+  description = "Maximum number of instances in the Auto Scaling Group"
+  type        = number
+  default     = 3
+}
+
+variable "desired_capacity" {
+  description = "Desired number of instances in the Auto Scaling Group"
+  type        = number
+  default     = 1
+}
+
+# Switch to "ELB" once the ASG is attached to an ALB target group.
+variable "health_check_type" {
+  description = "ASG health check type (EC2 or ELB)"
   type        = string
+  default     = "EC2"
+}
+
+# Populated once the ALB target group exists.
+variable "target_group_arns" {
+  description = "ALB target group ARNs to attach to the Auto Scaling Group"
+  type        = list(string)
+  default     = []
+}
+
+variable "target_cpu_utilization" {
+  description = "Target average CPU utilization percentage for the Auto Scaling Group's scaling policy."
+  type        = number
+  default     = 70
+}
+
+variable "target_memory_utilization" {
+  description = "Target average memory utilization percentage for the Auto Scaling Group's scaling policy."
+  type        = number
+  default     = 75
 }
 
 variable "security_group_ids" {

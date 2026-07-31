@@ -14,7 +14,7 @@ if [[ -z "$ASG_NAME" ]]; then
 fi
 
 ALB_DNS_NAME=$(cd "$ROOT/infrastructure/awsdev/us-east-2/common/alb" && terraform output -raw alb_dns_name 2>/dev/null || echo "")
-SALESNEST_API_URL="${SALESNEST_API_URL:-http://${ALB_DNS_NAME}}"
+SALESNEST_API_URL="${SALESNEST_API_URL:-https://salesnest.org}"
 ECR_REPO="${ECR_VOICE_AGENT_REPO_NAME:-salesnest-dev-voice-agent}"
 S3_BUCKET="${DEPLOY_ARTIFACT_BUCKET:-acme-salesnest-terraform-state-123456789012}"
 S3_KEY="deploy/voice-agent-$(date +%Y%m%d%H%M%S).tar.gz"

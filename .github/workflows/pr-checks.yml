@@ -484,7 +484,7 @@ jobs:
               "docker pull $IMAGE",
               "docker stop -t 30 $CONTAINER_NAME 2>/dev/null || true",
               "docker rm -f $CONTAINER_NAME 2>/dev/null || true",
-              "docker run -d --name $CONTAINER_NAME --restart unless-stopped --env-file /opt/salesnest/voice-agent.env $IMAGE",
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 8080:8080 --env-file /opt/salesnest/voice-agent.env $IMAGE",
               "echo [deploy-voice] done",
               "docker ps --filter name=$CONTAINER_NAME"
             ]' \
@@ -494,6 +494,7 @@ jobs:
             --output text)
           echo "SSM CommandId=$CMD_ID (waiting up to 2280s)…"
           bash scripts/ci/ssm-wait-command.sh "$CMD_ID" "$INSTANCE_ID" "$AWS_REGION" 2280 10 "Voice agent SSM deploy"
+
 
   deploy-frontend:
     name: Deploy Frontend to EC2

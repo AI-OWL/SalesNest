@@ -104,7 +104,9 @@ def _resolve_livekit_opening_line(
     often read as the sales side driving the call. Empty → worker does a brief
     callee pickup so the human sales rep can open.
     """
-    opening = (opening_line_override or "").strip() if isinstance(opening_line_override, str) else ""
+    opening = (
+        (opening_line_override or "").strip() if isinstance(opening_line_override, str) else ""
+    )
     if opening:
         return opening
     if call_direction != "inbound":

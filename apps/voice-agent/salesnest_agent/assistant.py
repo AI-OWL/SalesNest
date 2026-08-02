@@ -42,13 +42,25 @@ class SalesNestProspectAgent(Agent):
 
     async def _greet(self) -> None:
         self._greeted = True
+        direction = str(self._config.get("call_direction") or "outbound").strip().lower()
         if self._opening:
             await self.session.say(self._opening, allow_interruptions=True)
-        else:
+            return
+        if direction == "outbound":
+            # Trainee called you — brief callee pickup only; let them open as the sales rep.
             await self.session.generate_reply(
                 instructions=(
-                    "Greet the salesperson naturally as the CUSTOMER / prospect on this call. "
-                    "One short sentence. Use only your own name — never say you are from their "
-                    "dealership or company, and never pitch their products."
+                    "You just answered the phone as the CUSTOMER / prospect (not the salesperson). "
+                    "Say only a short pickup: hello, your first name, or 'who is this?' — "
+                    "one brief sentence. Do not pitch, do not explain their company, and do not "
+                    "run a sales agenda. Then wait for them to speak."
                 )
             )
+            return
+        await self.session.generate_reply(
+            instructions=(
+                "You placed this call as the CUSTOMER / prospect — not the salesperson. "
+                "Open in one short sentence with why you called. Use only your own name — "
+                "never say you are from their dealership or company, and never pitch their products."
+            )
+        )

@@ -95,8 +95,8 @@ def standard_assessment(
         "durationSeconds": 300,
         "botBehaviors": [
             "ask_follow_up_questions",
-            "challenge_vague_answers",
-            "coach_professional_language",
+            "suggest_simplification",
+            "redirect_unclear_explanations",
         ],
     }
 

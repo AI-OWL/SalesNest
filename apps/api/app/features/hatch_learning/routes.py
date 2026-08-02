@@ -1115,6 +1115,8 @@ async def hatch_module_assessment_voice_session(
             "prospect_name": prospect_nm,
             "prospect_role": prospect_rl,
             "opening_line": (
+                # Stored for inbound / UI context only. LiveKit outbound ignores this
+                # (trainee is the sales rep and opens after a brief callee pickup).
                 default_opening_line()
                 if isinstance(getattr(module, "module_metadata", None), dict)
                 and (module.module_metadata or {}).get("company_dna_module")

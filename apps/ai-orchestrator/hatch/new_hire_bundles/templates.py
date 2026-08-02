@@ -158,9 +158,9 @@ def discovery_bundle(name: str) -> Dict[str, Any]:
                 "Connect pain to motivation",
             ],
             [
-                "What are you trying to fix right now?",
-                "How is this affecting the team?",
-                "What would success look like in 90 days?",
+                "I'm busy — why should I open up about our internal problems?",
+                "We've talked to other vendors. How do you usually learn our situation?",
+                "If I give you five minutes, what do you need to understand first?",
             ],
             ["question quality", "listening", "rapport", "pain clarity"],
         ),
@@ -269,9 +269,9 @@ def solutions_bundle(name: str) -> Dict[str, Any]:
                 "Present with confidence",
             ],
             [
-                "What problem are we solving?",
-                "How does our approach help?",
-                "What proof matters to you?",
+                "Remind me what problem you think I have — then how you help.",
+                "Say that again without the jargon.",
+                "What proof would make this credible for someone like me?",
             ],
         ),
     }
@@ -365,7 +365,10 @@ def objection_bundle(name: str) -> Dict[str, Any]:
             "You're on a call with a buyer who has layered concerns about price, timing, "
             "and risk. Listen, clarify, and respond credibly — stay calm when they push back.",
             ["Listen before responding", "Clarify concerns", "Redirect professionally"],
-            ["What concern is behind that?", "What would need to be true to move forward?"],
+            [
+                "This feels expensive compared to what we pay now — convince me otherwise.",
+                "We're not ready this quarter. Why should I keep talking?",
+            ],
         ),
     }
 
@@ -447,7 +450,10 @@ def close_bundle(name: str) -> Dict[str, Any]:
             "last-minute hesitation. Ask for commitment confidently and handle their "
             "concerns without being pushy.",
             ["Recognize buying signals", "Ask for commitment", "Stay professional under pressure"],
-            ["What would you like to do next?", "Who else should be involved?"],
+            [
+                "I'm almost ready but still hesitant — what are you asking me to do next?",
+                "Who else on my side would you expect to involve before we commit?",
+            ],
         ),
     }
 
@@ -520,7 +526,9 @@ def voicemail_bundle(name: str) -> Dict[str, Any]:
             "The buyer didn't pick up — leave a concise voicemail that is clear, natural, "
             "and gives them a reason to call you back.",
             ["Concise structure", "Natural tone", "Clear callback"],
-            ["Leave a 20–30 second voicemail for a VP Sales prospect."],
+            [
+                "You reached my voicemail — leave a clear 20–30 second message I'd actually return.",
+            ],
         ),
     }
 
@@ -613,7 +621,9 @@ def followup_bundle(name: str) -> Dict[str, Any]:
             "You're following up after yesterday's call. Reference what you discussed, "
             "add value, and propose a clear next step — avoid hollow 'just checking in' filler.",
             ["Timing", "Value-add messaging", "CRM discipline"],
-            ["What follow-up would you send after yesterday's call?"],
+            [
+                "You said you'd follow up after yesterday — what are you bringing me that's useful?",
+            ],
         ),
     }
 
@@ -698,7 +708,9 @@ def mindset_bundle(name: str) -> Dict[str, Any]:
             "You're on a live call where the buyer pushes back, expresses doubt, or asks "
             "tough questions. Stay composed, professional, and resilient under pressure.",
             ["Handle rejection", "Maintain energy", "Stay disciplined"],
-            ["How do you reset after a tough call?"],
+            [
+                "I'm going to push back hard and sound skeptical — stay composed and professional with me.",
+            ],
         ),
     }
 

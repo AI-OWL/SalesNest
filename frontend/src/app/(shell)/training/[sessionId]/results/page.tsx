@@ -20,7 +20,6 @@ import {
   Check,
   RotateCw,
   Download,
-  Sparkles,
   Brain,
   Target,
   ThumbsUp,
@@ -1081,7 +1080,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 )}
                 title="Run Hatch scoring again from your saved replay"
               >
-                <Sparkles className="mr-2 h-4 w-4 text-[color:var(--blue)]" />
                 Score it again
               </Button>
             )}

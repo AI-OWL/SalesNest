@@ -208,7 +208,7 @@ export default function HatchLearnHistoryPage() {
         deltaClass: 'text-[color:var(--t2)]',
         Icon: Layers,
         iconShell: REP_KPI_ICON_SHELL.sky,
-        href: '/home#rep-course-map',
+        href: '/home/programs',
         cta: 'Course hub',
       },
       {
@@ -508,7 +508,6 @@ export default function HatchLearnHistoryPage() {
                       : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
                   )}
                 >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
                   Feedback ready
                 </button>
 
@@ -675,7 +674,6 @@ export default function HatchLearnHistoryPage() {
                               href={session.feedbackHref}
                               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[color:var(--blue-h)] whitespace-nowrap sm:px-3"
                             >
-                              <Sparkles className="h-3.5 w-3.5 shrink-0" />
                               Coaching
                             </Link>
                           </div>

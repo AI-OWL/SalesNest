@@ -390,9 +390,8 @@ export function SessionReviewView({
           {fullAnalysisHref ? (
             <Link
               href={fullAnalysisHref}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+              className="inline-flex h-9 items-center rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
             >
-              <Sparkles className="size-4" aria-hidden />
               Full analysis
             </Link>
           ) : null}

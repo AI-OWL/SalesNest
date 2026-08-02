@@ -446,7 +446,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
                 <SelectTrigger id="defaultDifficulty" className="max-w-md">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" side="bottom" align="start" sideOffset={6}>
                   <SelectItem value="beginner">Beginner</SelectItem>
                   <SelectItem value="intermediate">Intermediate</SelectItem>
                   <SelectItem value="advanced">Advanced</SelectItem>

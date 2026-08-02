@@ -834,7 +834,7 @@ export default function HatchLearnAnalyticsPage() {
   const priorMinutes = computeTotalMinutes(priorPeriodSessions);
   const totalHours = periodMinutes > 0
     ? periodMinutes >= 60 ? `${Math.floor(periodMinutes / 60)}h ${periodMinutes % 60}m` : `${periodMinutes}m`
-    : '—';
+    : '0m';
 
   const rangeLabel = analyticsRangeLabel(dateRange);
 
@@ -927,7 +927,7 @@ export default function HatchLearnAnalyticsPage() {
                   },
                   {
                     name: 'Avg call score',
-                    value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '—'),
+                    value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '0'),
                     change: scoreChange,
                     deltaClass: scoreDeltaClass,
                     Icon: Award,
@@ -943,7 +943,7 @@ export default function HatchLearnAnalyticsPage() {
                   },
                   {
                     name: 'Team rank',
-                    value: g?.rank != null ? `#${g.rank}` : '—',
+                    value: g?.rank != null ? `#${g.rank}` : '0',
                     change: g?.rank != null ? 'Live on leaderboard' : 'Run scored practice',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Trophy,

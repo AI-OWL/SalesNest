@@ -30,7 +30,7 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
-import { SETTINGS_INPUT_CLASS, SETTINGS_SELECT_TRIGGER } from '@/components/settings/settingsFormTokens';
+import { SETTINGS_INPUT_CLASS, SETTINGS_SELECT_TRIGGER, SETTINGS_SELECT_CONTENT, SETTINGS_SELECT_ITEM } from '@/components/settings/settingsFormTokens';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -186,6 +186,7 @@ function ProfileSection({
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -246,7 +247,12 @@ function ProfileSection({
 
   const email = user?.email || profile?.email || '';
   const initials = (fullName || email).split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || '?';
-  const avatarUrl = user?.user_metadata?.avatar_url;
+  const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
+  const showPhoto = Boolean(avatarUrl) && !avatarFailed;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
 
   const field = (
     id: string,
@@ -290,13 +296,18 @@ function ProfileSection({
         <PanelBody className="space-y-5">
           <div className="flex items-center gap-4">
             <div className="relative shrink-0">
-              {avatarUrl ? (
+              {showPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarUrl} alt={fullName} className="h-16 w-16 rounded-full object-cover" style={{ border: '2px solid var(--line2)' }} />
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  className="size-16 rounded-full object-cover ring-2 ring-[color:var(--line2)]"
+                  onError={() => setAvatarFailed(true)}
+                />
               ) : (
                 <div
-                  className="flex h-16 w-16 items-center justify-center rounded-full text-lg font-bold text-white"
-                  style={{ background: 'linear-gradient(135deg, var(--blue) 0%, var(--pu) 100%)' }}
+                  className="flex size-16 items-center justify-center rounded-full bg-[color:var(--blue)] text-lg font-semibold text-white"
+                  aria-hidden
                 >
                   {initials}
                 </div>
@@ -320,10 +331,10 @@ function ProfileSection({
                 <SelectTrigger id="timezone" className={cn(SETTINGS_SELECT_TRIGGER, 'w-full')}>
                   <SelectValue placeholder="Select time zone" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className={SETTINGS_SELECT_CONTENT}>
                   {US_PROFILE_TIMEZONE_OPTIONS.map((z) => {
                     const label = timezoneSelectTextValue(z);
-                    return <SelectItem key={z.iana} value={z.iana} textValue={label}>{label}</SelectItem>;
+                    return <SelectItem className={SETTINGS_SELECT_ITEM} key={z.iana} value={z.iana} textValue={label}>{label}</SelectItem>;
                   })}
                 </SelectContent>
               </Select>
@@ -335,12 +346,12 @@ function ProfileSection({
                 <SelectTrigger id="language" className={cn(SETTINGS_SELECT_TRIGGER, 'w-full')}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="en">English</SelectItem>
-                  <SelectItem value="es">Español</SelectItem>
-                  <SelectItem value="fr">Français</SelectItem>
-                  <SelectItem value="de">Deutsch</SelectItem>
-                  <SelectItem value="hi">हिंदी</SelectItem>
+                <SelectContent className={SETTINGS_SELECT_CONTENT}>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="en">English</SelectItem>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="es">Español</SelectItem>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="fr">Français</SelectItem>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="de">Deutsch</SelectItem>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="hi">हिंदी</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -354,10 +365,16 @@ function ProfileSection({
                 <SelectTrigger id="defaultDifficulty" className={cn(SETTINGS_SELECT_TRIGGER, 'max-w-md')}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="beginner">Beginner</SelectItem>
-                  <SelectItem value="intermediate">Intermediate</SelectItem>
-                  <SelectItem value="advanced">Advanced</SelectItem>
+                <SelectContent
+                  position="popper"
+                  side="bottom"
+                  align="start"
+                  sideOffset={6}
+                  className={SETTINGS_SELECT_CONTENT}
+                >
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="beginner">Beginner</SelectItem>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="intermediate">Intermediate</SelectItem>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} value="advanced">Advanced</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -744,6 +761,7 @@ function SalesRepProfileSection({
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -837,7 +855,7 @@ function SalesRepProfileSection({
   };
 
   const email = user?.email || profile?.email || '';
-  const avatarUrl = user?.user_metadata?.avatar_url;
+  const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
   const initials =
     (fullName || email)
       .split(' ')
@@ -845,6 +863,11 @@ function SalesRepProfileSection({
       .join('')
       .toUpperCase()
       .slice(0, 2) || 'SR';
+  const showPhoto = Boolean(avatarUrl) && !avatarFailed;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
 
   if (!loaded) {
     return (
@@ -860,11 +883,19 @@ function SalesRepProfileSection({
         <PanelHeader title="Your profile" description="How you appear in training and on leaderboards" />
         <PanelBody className="space-y-5">
           <div className={cn('flex items-center gap-4 p-4', SETTINGS_INSET)}>
-            {avatarUrl ? (
+            {showPhoto ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt={fullName || 'Profile avatar'} className="h-14 w-14 rounded-full object-cover" />
+              <img
+                src={avatarUrl}
+                alt=""
+                className="size-14 rounded-full object-cover ring-2 ring-[color:var(--line2)]"
+                onError={() => setAvatarFailed(true)}
+              />
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--bt)] text-lg font-semibold text-[var(--blue)]">
+              <div
+                className="flex size-14 items-center justify-center rounded-full bg-[color:var(--blue)] text-lg font-semibold text-white"
+                aria-hidden
+              >
                 {initials}
               </div>
             )}
@@ -925,11 +956,11 @@ function SalesRepProfileSection({
                 <SelectTrigger id="sr-timezone" className={SETTINGS_SELECT_TRIGGER}>
                   <SelectValue placeholder="Select time zone" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className={SETTINGS_SELECT_CONTENT}>
                   {US_PROFILE_TIMEZONE_OPTIONS.map((z) => {
                     const label = timezoneSelectTextValue(z);
                     return (
-                      <SelectItem key={z.iana} value={z.iana} textValue={label}>
+                      <SelectItem className={SETTINGS_SELECT_ITEM} key={z.iana} value={z.iana} textValue={label}>
                         {label}
                       </SelectItem>
                     );
@@ -957,10 +988,16 @@ function SalesRepProfileSection({
             <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'max-w-md')}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="beginner">Beginner</SelectItem>
-              <SelectItem value="intermediate">Intermediate</SelectItem>
-              <SelectItem value="advanced">Advanced</SelectItem>
+            <SelectContent
+              position="popper"
+              side="bottom"
+              align="start"
+              sideOffset={6}
+              className={SETTINGS_SELECT_CONTENT}
+            >
+              <SelectItem className={SETTINGS_SELECT_ITEM} value="beginner">Beginner</SelectItem>
+              <SelectItem className={SETTINGS_SELECT_ITEM} value="intermediate">Intermediate</SelectItem>
+              <SelectItem className={SETTINGS_SELECT_ITEM} value="advanced">Advanced</SelectItem>
             </SelectContent>
           </Select>
           <p className="mt-2 text-[11px] text-[color:var(--t3)]">You can still change level per module when you train.</p>
@@ -1162,9 +1199,9 @@ function SettingsContent() {
               <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'h-10 w-full')}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={SETTINGS_SELECT_CONTENT}>
                 {visibleMobileTabs.map((item) => (
-                  <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+                  <SelectItem className={SETTINGS_SELECT_ITEM} key={item.id} value={item.id}>{item.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

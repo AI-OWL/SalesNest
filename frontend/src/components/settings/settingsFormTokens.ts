@@ -27,9 +27,13 @@ export const SETTINGS_SELECT_TRIGGER = cn(
 )
 
 export const SETTINGS_SELECT_CONTENT = cn(
-  'z-50 min-w-[var(--radix-select-trigger-width)] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1 text-[color:var(--t1)] shadow-lg shadow-black/25',
+  'z-[80] w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5 text-[color:var(--t1)] shadow-xl shadow-black/30',
 )
 
 export const SETTINGS_SELECT_ITEM = cn(
-  'rounded-[8px] text-[13px] text-[color:var(--t1)] focus:bg-[color:var(--s3)] focus:text-[color:var(--t1)]',
+  'cursor-pointer rounded-[8px] px-3 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-[background-color,color] duration-100 ease-out',
+  'hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]',
+  'focus:bg-[color:var(--s4)] focus:text-[color:var(--t1)]',
+  'data-[highlighted]:bg-[color:var(--s4)] data-[highlighted]:text-[color:var(--t1)]',
+  'data-[state=checked]:bg-[color:var(--bt)] data-[state=checked]:text-[color:var(--blue)]',
 )

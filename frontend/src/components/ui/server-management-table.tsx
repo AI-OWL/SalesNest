@@ -4,7 +4,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
   BookOpen,
-  CalendarClock,
   ChevronRight,
   ClipboardCheck,
   Mic,
@@ -18,11 +17,11 @@ import {
   TrendingUp,
   Users,
   Loader2,
+  type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { DonutChart, type DonutChartSegment } from '@/components/ui/donut-chart';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
@@ -198,35 +197,23 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
   },
 ];
 
+const FORMAT_GLYPH: Record<ModuleFormat, LucideIcon> = {
+  live_sim: Mic,
+  async: BookOpen,
+  quiz: ClipboardCheck,
+  milestone: Sparkles,
+};
+
 function formatIcon(fmt: ModuleFormat) {
-  const shell =
-    'flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]';
-  switch (fmt) {
-    case 'live_sim':
-      return (
-        <div className={shell} aria-hidden>
-          <Mic className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'async':
-      return (
-        <div className={shell} aria-hidden>
-          <BookOpen className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'quiz':
-      return (
-        <div className={shell} aria-hidden>
-          <ClipboardCheck className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-    case 'milestone':
-      return (
-        <div className={shell} aria-hidden>
-          <Sparkles className="size-3.5" strokeWidth={2} />
-        </div>
-      );
-  }
+  const Glyph = FORMAT_GLYPH[fmt];
+  return (
+    <div
+      className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]"
+      aria-hidden
+    >
+      <Glyph className="size-3.5" strokeWidth={2} />
+    </div>
+  );
 }
 
 const FORMAT_LABELS: Record<ModuleFormat, string> = {
@@ -244,23 +231,40 @@ function scoreBandLabel(pct: number | null): string {
   return 'Needs lift';
 }
 
-/** Normalized 3-slice mix for cohort pulse (pass vs completion vs headroom). */
-function cohortDonutSegments(
-  completedPct: number,
-  passPct: number | null,
-): DonutChartSegment[] {
-  let p = Math.min(100, Math.max(0, passPct ?? 0));
-  let c = Math.min(100, Math.max(0, Math.round(completedPct)));
-  if (p + c > 99) {
-    const scale = 99 / (p + c);
-    p *= scale;
-    c *= scale;
-  }
-  const r = Math.max(1, 100 - p - c);
+type CohortSlice = { key: string; label: string; count: number; bar: string; dot: string };
+
+/**
+ * Rep distribution for the cohort bar. `passedCount` is a subset of `completedCount`,
+ * so completions split into passed vs below the pass bar; the remainder is unstarted.
+ */
+function cohortSlices(view: ModulePerformanceRow): CohortSlice[] {
+  const passed = Math.max(0, view.passedCount);
+  const belowBar = Math.max(0, view.completedCount - passed);
+  const inProgress = Math.max(0, view.inProgressCount);
+  const notStarted = Math.max(0, view.assignedCount - passed - belowBar - inProgress);
   return [
-    { value: p, color: 'hsl(142 72% 42%)', label: 'Pass mix' },
-    { value: c, color: 'hsl(217 91% 56%)', label: 'Completion' },
-    { value: r, color: 'hsl(38 86% 52%)', label: 'Headroom' },
+    { key: 'passed', label: 'Passed', count: passed, bar: 'bg-emerald-500/85', dot: 'bg-emerald-500' },
+    {
+      key: 'below_bar',
+      label: 'Below pass mark',
+      count: belowBar,
+      bar: 'bg-amber-500/85',
+      dot: 'bg-amber-500',
+    },
+    {
+      key: 'in_progress',
+      label: 'In progress',
+      count: inProgress,
+      bar: 'bg-[color:color-mix(in_oklab,var(--blue)_85%,transparent)]',
+      dot: 'bg-[color:var(--blue)]',
+    },
+    {
+      key: 'not_started',
+      label: 'Not started',
+      count: notStarted,
+      bar: 'bg-[color:var(--s4)]',
+      dot: 'bg-[color:var(--t3)]',
+    },
   ];
 }
 
@@ -273,6 +277,41 @@ type ModuleDetailBodyProps = {
 const PANEL = 'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]';
 const SECTION_LABEL =
   'text-[10px] font-bold uppercase tracking-widest text-[color:var(--t2)]';
+const PANEL_HEADING =
+  'flex items-center gap-2 text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]';
+/** Small blue-tinted glyph frame used beside panel headings. */
+const HEADING_GLYPH =
+  'flex size-6 shrink-0 items-center justify-center rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]';
+
+/** Manager health overrides — rendered as a segmented pill row so the current state is always visible. */
+const HEALTH_ACTIONS: {
+  value: ModuleHealthOverride;
+  label: string;
+  icon: LucideIcon;
+  activeClass: string;
+}[] = [
+  {
+    value: 'on_track',
+    label: 'On track',
+    icon: Play,
+    activeClass:
+      'border-emerald-500/45 bg-emerald-500/15 text-emerald-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-emerald-300',
+  },
+  {
+    value: 'at_risk',
+    label: 'At risk',
+    icon: Pause,
+    activeClass:
+      'border-amber-500/45 bg-amber-500/15 text-amber-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-amber-200',
+  },
+  {
+    value: 'behind',
+    label: 'Behind',
+    icon: Power,
+    activeClass:
+      'border-rose-500/45 bg-rose-500/15 text-rose-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-rose-200',
+  },
+];
 
 const ACTIVITY_CHIP: Record<string, string> = {
   simulation:
@@ -360,7 +399,6 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
   const [activityQuery, setActivityQuery] = useState('');
   const [healthSaving, setHealthSaving] = useState(false);
   const [healthOverride, setHealthOverride] = useState<ModuleHealthOverride | null>(null);
-
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -386,6 +424,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
     [detail, m],
   );
 
+  const HeaderGlyph = FORMAT_GLYPH[view.format];
   const passPct = view.passRate;
   const reps = view.assignedCount;
   const completedPct =
@@ -393,14 +432,17 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
       ? Math.round((view.completedCount / view.assignedCount) * 100)
       : 0;
   const band = scoreBandLabel(view.avgScore);
-  const cohortSegments = useMemo(
-    () => cohortDonutSegments(completedPct, passPct),
-    [completedPct, passPct],
-  );
+  const slices = useMemo(() => cohortSlices(view), [view]);
+  const sliceTotal = slices.reduce((sum, s) => sum + s.count, 0);
 
+  /**
+   * API always returns a fixed bucket count, scoring 0 for windows with no scored
+   * completions — treat an all-zero series as "no data" rather than flat bars.
+   */
   const trendPts = useMemo(() => {
-    if (!detail?.score_trend?.length) return [];
-    return detail.score_trend.map((p) => Math.round(p.avg_score));
+    const points = detail?.score_trend ?? [];
+    if (!points.some((p) => p.avg_score > 0)) return [];
+    return points.map((p) => ({ score: Math.round(p.avg_score), completions: p.completions }));
   }, [detail?.score_trend]);
 
   const activityFeed = useMemo(() => {
@@ -437,90 +479,39 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="relative shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color:color-mix(in_oklab,var(--blue)_55%,transparent)] to-transparent"
-          aria-hidden
-        />
-        <DialogHeader className="space-y-3 text-left">
-          <div className="flex items-start gap-3 pr-8 sm:pr-10">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
-              {formatIcon(view.format)}
+      <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4 sm:px-6 sm:py-5">
+        <DialogHeader className="gap-0 text-left">
+          <div className="flex items-start gap-3 pr-9 sm:pr-11">
+            <div
+              className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]"
+              aria-hidden
+            >
+              <HeaderGlyph className="size-4" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className={SECTION_LABEL}>Module {view.number}</span>
+                <span className="font-mono text-[10px] font-medium text-[color:var(--t3)]">{view.moduleCode}</span>
+              </div>
+              <DialogTitle className="mt-1 text-left text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] sm:text-lg">
+                {view.moduleTitle}
+              </DialogTitle>
+              <DialogDescription className="mt-1 text-left text-[12px] leading-relaxed text-[color:var(--t2)]">
+                {view.track}
+                <span className="mx-1.5 text-[color:var(--t3)]">·</span>
+                {FORMAT_LABELS[view.format]}
+                <span className="mx-1.5 text-[color:var(--t3)]">·</span>
+                {view.participationPrimary}
+              </DialogDescription>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 {statusBadge(view.status)}
                 {detail?.health_status_source === 'manual' || healthOverride ? (
-                  <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                  <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[11px] font-medium text-[color:var(--t2)]">
                     Manager set
                   </span>
                 ) : null}
               </div>
-              <DialogTitle className="mt-1.5 text-left text-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-xl">
-                {view.moduleTitle}
-              </DialogTitle>
-              <DialogDescription className="mt-1.5 text-left text-[12px] leading-relaxed text-[color:var(--t2)]">
-                <span className="font-medium text-[color:var(--t1)]">{view.track}</span>
-                <span className="mx-1.5 text-[color:var(--t3)]">·</span>
-                {view.participationPrimary}
-                <span className="mx-1.5 text-[color:var(--t3)]">·</span>
-                {view.participationSecondary}
-              </DialogDescription>
             </div>
-          </div>
-
-          <div role="toolbar" aria-label="Module health actions" className="flex flex-wrap gap-1.5">
-            {healthOverride !== 'on_track' ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={healthSaving || loading}
-                className="h-8 border-emerald-500/35 bg-emerald-500/10 px-2.5 text-[12px] text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
-                onClick={() => void persistHealth('on_track')}
-              >
-                <Play className="size-3.5" />
-                On track
-              </Button>
-            ) : null}
-            {healthOverride !== 'at_risk' ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={healthSaving || loading}
-                className="h-8 border-amber-500/35 bg-amber-500/10 px-2.5 text-[12px] text-amber-800 hover:bg-amber-500/15 dark:text-amber-200"
-                onClick={() => void persistHealth('at_risk')}
-              >
-                <Pause className="size-3.5" />
-                At risk
-              </Button>
-            ) : null}
-            {healthOverride !== 'behind' ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={healthSaving || loading}
-                className="h-8 border-rose-500/35 bg-rose-500/10 px-2.5 text-[12px] text-rose-800 hover:bg-rose-500/15 dark:text-rose-200"
-                onClick={() => void persistHealth('behind')}
-              >
-                <Power className="size-3.5" />
-                Behind
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loading}
-              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
-              onClick={() => void loadDetail()}
-            >
-              <RotateCcw className={cn('size-3.5', loading && 'animate-spin')} />
-              Refresh
-            </Button>
           </div>
         </DialogHeader>
       </div>
@@ -539,128 +530,145 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
             </Button>
           </div>
         ) : (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
-              { label: 'Module ID', value: view.moduleCode, mono: true },
-              { label: 'Format', value: FORMAT_LABELS[view.format] },
-              { label: 'Requirement', value: view.requirementLabel, icon: CalendarClock },
               {
-                label: 'Average score',
-                value: view.avgScore != null ? `${Math.round(view.avgScore)}%` : '—',
+                label: 'Pass rate',
+                value: passPct != null ? `${passPct}%` : '—',
+                caption:
+                  view.completedCount > 0
+                    ? `${view.passedCount} of ${view.completedCount} completed`
+                    : 'No completions yet',
                 accent: true,
               },
-            ].map((item) => (
-              <div key={item.label} className={cn(PANEL, 'px-3 py-3 sm:px-3.5 sm:py-3.5')}>
-                <p className={SECTION_LABEL}>{item.label}</p>
+              {
+                label: 'Average score',
+                value: view.avgScore != null ? `${Math.round(view.avgScore)}` : '—',
+                caption: band,
+              },
+              {
+                label: 'Completion',
+                value: `${completedPct}%`,
+                caption: `${view.completedCount} of ${reps} rep${reps === 1 ? '' : 's'}`,
+              },
+            ].map((kpi) => (
+              <div key={kpi.label} className={cn(PANEL, 'px-4 py-3.5')}>
+                <p className={SECTION_LABEL}>{kpi.label}</p>
                 <p
                   className={cn(
-                    'mt-1.5 flex items-start gap-1.5 text-[13px] font-semibold leading-snug text-[color:var(--t1)]',
-                    item.mono && 'font-mono text-[12px]',
-                    item.accent && 'text-[color:var(--blue)] tabular-nums',
+                    'mt-1.5 text-[26px] font-semibold leading-none tabular-nums tracking-[-0.03em]',
+                    kpi.accent ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]',
                   )}
                 >
-                  {item.icon ? <item.icon className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden /> : null}
-                  <span className="min-w-0">{item.value}</span>
+                  {kpi.value}
                 </p>
+                <p className="mt-1.5 truncate text-[11px] text-[color:var(--t2)]">{kpi.caption}</p>
               </div>
             ))}
           </div>
 
           <div className={cn(PANEL, 'p-4 sm:p-5')}>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
-                <Users className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
-                Team pulse
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <h3 className={PANEL_HEADING}>
+                <span className={HEADING_GLYPH} aria-hidden>
+                  <Users className="size-3.5" strokeWidth={2} />
+                </span>
+                Cohort progress
               </h3>
-              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--t2)]">
-                {band}
+              <span className="text-[11px] font-medium tabular-nums text-[color:var(--t2)]">
+                {reps} rep{reps === 1 ? '' : 's'} assigned
               </span>
             </div>
-            <div className="flex flex-col items-stretch gap-5 sm:flex-row sm:items-center">
-              <div className="flex shrink-0 justify-center sm:justify-start">
-                <DonutChart
-                  data={cohortSegments}
-                  totalValue={100}
-                  size={148}
-                  strokeWidth={18}
-                  animationDuration={0.85}
-                  animationDelayPerSegment={0.06}
-                  highlightOnHover
-                  centerContent={
-                    <div className="flex flex-col items-center text-center">
-                      <span className="text-2xl font-bold tabular-nums leading-none text-[color:var(--t1)]">
-                        {reps || '—'}
+            {sliceTotal === 0 ? (
+              <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-3 py-5 text-center text-[12px] text-[color:var(--t2)]">
+                No reps are assigned to this module yet.
+              </p>
+            ) : (
+              <>
+                <div className="flex h-3 w-full gap-px overflow-hidden rounded-full bg-[color:var(--s4)]">
+                  {slices.map((slice) =>
+                    slice.count > 0 ? (
+                      <div
+                        key={slice.key}
+                        className={cn('h-full first:rounded-l-full last:rounded-r-full', slice.bar)}
+                        style={{ width: `${(slice.count / sliceTotal) * 100}%` }}
+                        title={`${slice.label}: ${slice.count}`}
+                      />
+                    ) : null,
+                  )}
+                </div>
+                <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+                  {slices.map((slice) => (
+                    <li key={slice.key} className="flex min-w-0 items-center gap-2">
+                      <span className={cn('size-2 shrink-0 rounded-full', slice.dot)} aria-hidden />
+                      <span className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--t2)]">{slice.label}</span>
+                      <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
+                        {slice.count}
                       </span>
-                      <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-[color:var(--t2)]">
-                        reps
-                      </span>
-                    </div>
-                  }
-                />
-              </div>
-              <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
-                {[
-                  { label: 'Pass rate', value: passPct != null ? `${passPct}%` : '—' },
-                  { label: 'Completed', value: `${view.completedCount}` },
-                  {
-                    label: 'Status',
-                    value: MODULE_PERFORMANCE_STATUS_LABELS[view.status],
-                  },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-2.5 text-center"
-                  >
-                    <p className="text-[9px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
-                      {stat.label}
-                    </p>
-                    <p className="mt-1 text-sm font-semibold tabular-nums text-[color:var(--t1)]">{stat.value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className={cn(PANEL, 'p-4 sm:p-5')}>
-              <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
-                <TrendingUp className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
-                Score trend
-              </h3>
-              <div className="flex min-h-[80px] items-end justify-between gap-1.5 px-1 pb-1">
-                {trendPts.length === 0 ? (
-                  <p className="w-full py-6 text-center text-[12px] text-[color:var(--t2)]">
-                    No scored completions in the last {rangeDays} days yet.
-                  </p>
-                ) : (
-                  trendPts.map((v, i) => (
-                    <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
+            <div className={cn(PANEL, 'flex flex-col p-4 sm:p-5')}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className={PANEL_HEADING}>
+                  <span className={HEADING_GLYPH} aria-hidden>
+                    <TrendingUp className="size-3.5" strokeWidth={2} />
+                  </span>
+                  Score trend
+                </h3>
+                <span className="text-[10px] font-medium uppercase tracking-wider text-[color:var(--t3)]">
+                  Last {rangeDays}d
+                </span>
+              </div>
+              {trendPts.length === 0 ? (
+                <p className="flex min-h-[104px] items-center justify-center rounded-lg border border-dashed border-[color:var(--line2)] px-3 text-center text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  No scored completions in the last {rangeDays} days yet.
+                </p>
+              ) : (
+                <div className="flex h-[104px] items-end gap-1.5 rounded-lg bg-[color:color-mix(in_oklab,var(--s3)_72%,var(--s2)_28%)] px-2.5 pb-2 pt-2.5">
+                  {trendPts.map((pt, i) => (
+                    <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                      <span className="text-[9px] font-semibold tabular-nums leading-none text-[color:var(--t2)]">
+                        {pt.score || '—'}
+                      </span>
                       <div
-                        className="w-full max-w-[36px] rounded-md bg-[color:color-mix(in_oklab,var(--blue)_75%,transparent)]"
-                        style={{ height: `${Math.max(8, (v / 100) * 48)}px` }}
+                        className="w-full max-w-[30px] rounded-t-[5px] bg-[linear-gradient(180deg,color-mix(in_oklab,var(--blue)_92%,transparent)_0%,color-mix(in_oklab,var(--blue)_42%,transparent)_100%)]"
+                        style={{ height: `${Math.max(4, (pt.score / 100) * 64)}px` }}
+                        title={`${pt.score}% average score · ${pt.completions} completion${pt.completions === 1 ? '' : 's'}`}
                         aria-hidden
                       />
-                      <span className="text-[9px] font-medium tabular-nums text-[color:var(--t2)]">{v}</span>
                     </div>
-                  ))
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className={cn(PANEL, 'p-4 sm:p-5')}>
-              <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
-                <Target className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
+              <h3 className={cn(PANEL_HEADING, 'mb-3')}>
+                <span className={HEADING_GLYPH} aria-hidden>
+                  <Target className="size-3.5" strokeWidth={2} />
+                </span>
                 Coaching focus
               </h3>
-              <ul className="space-y-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <ul className="space-y-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
                 {coachingBullets.length === 0 ? (
-                  <li className="text-[color:var(--t2)]">Coaching insights will appear as reps complete this module.</li>
+                  <li className="rounded-lg border border-dashed border-[color:var(--line2)] px-3 py-4 text-center">
+                    Coaching insights will appear as reps complete this module.
+                  </li>
                 ) : (
                   coachingBullets.map((bullet) => (
-                    <li key={bullet.text} className="flex gap-2">
-                      <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
-                      {bullet.text}
+                    <li key={bullet.text} className="flex gap-2.5">
+                      <span
+                        className="mt-[6px] size-1.5 shrink-0 rounded-full bg-[color:var(--blue)] ring-2 ring-[color:var(--bt)]"
+                        aria-hidden
+                      />
+                      <span className="min-w-0">{bullet.text}</span>
                     </li>
                   ))
                 )}
@@ -670,20 +678,22 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
 
           <div className={cn(PANEL, 'overflow-hidden')}>
             <div className="flex flex-col gap-2 border-b border-[color:var(--line)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
-                <Activity className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
+              <h3 className={PANEL_HEADING}>
+                <span className={HEADING_GLYPH} aria-hidden>
+                  <Activity className="size-3.5" strokeWidth={2} />
+                </span>
                 Recent activity
               </h3>
               <div className="relative min-w-0 sm:max-w-[220px] sm:flex-1">
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
+                  className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
                   aria-hidden
                 />
                 <Input
                   value={activityQuery}
                   onChange={(e) => setActivityQuery(e.target.value)}
                   placeholder="Filter activity…"
-                  className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12px] text-[color:var(--t1)] placeholder:text-[color:var(--t2)]"
+                  className="h-8 rounded-full border-[color:var(--line2)] bg-[color:var(--s3)] pl-9 text-[12px] text-[color:var(--t1)] placeholder:text-[color:var(--t2)]"
                   aria-label="Filter activity feed"
                 />
               </div>
@@ -697,10 +707,10 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 <ul className="space-y-1">
                   {activityFiltered.map((row) => (
                     <li key={row.id}>
-                      <div className="flex min-h-[44px] items-start gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-[color:var(--s3)]">
+                      <div className="flex min-h-[44px] items-start gap-2.5 rounded-lg px-2.5 py-2 transition-colors duration-150 hover:bg-[color:var(--s3)]">
                         <span
                           className={cn(
-                            'mt-0.5 inline-flex shrink-0 rounded-md border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide',
+                            'mt-0.5 inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide',
                             row.chip,
                           )}
                         >
@@ -721,6 +731,54 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
           </div>
         </div>
         )}
+      </div>
+
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-3 sm:px-6">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className={cn(SECTION_LABEL, 'mr-1')}>Health</span>
+          <div role="group" aria-label="Set module health" className="flex flex-wrap items-center gap-1.5">
+            {HEALTH_ACTIONS.map(({ value, label, icon: Icon, activeClass }) => {
+              const isActive = healthOverride === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={isActive}
+                  disabled={healthSaving || loading || isActive}
+                  onClick={() => void persistHealth(value)}
+                  className={cn(
+                    'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-[background-color,border-color,color] duration-150 ease-out',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
+                    'disabled:cursor-default',
+                    isActive
+                      ? activeClass
+                      : cn(
+                          'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
+                          'hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:opacity-50',
+                        ),
+                  )}
+                >
+                  <Icon className="size-3.5" strokeWidth={2} aria-hidden />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void loadDetail()}
+          className={cn(
+            'inline-flex h-8 items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[12px] font-medium text-[color:var(--t2)]',
+            'transition-[background-color,border-color,color] duration-150 ease-out hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
+            'disabled:cursor-default disabled:opacity-50',
+          )}
+        >
+          <RotateCcw className={cn('size-3.5', loading && 'animate-spin')} strokeWidth={2} aria-hidden />
+          Refresh
+        </button>
       </div>
     </div>
   );
@@ -849,7 +907,7 @@ export function ModulePerformanceTable({
     <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
       <SelectTrigger
         size="sm"
-        className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] text-[color:var(--t1)]"
+        className="h-7 min-w-[9.5rem] rounded-full pr-2.5 pl-3.5 text-[11px] text-[color:var(--t1)] data-[size=sm]:rounded-full border-[color:var(--line2)] bg-[color:var(--s2)]"
         aria-label="Sort modules"
       >
         <SelectValue placeholder="Sort" />
@@ -872,7 +930,7 @@ export function ModulePerformanceTable({
       )}
     >
       <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-3">
           <p className="text-[11px] text-[color:var(--t3)]">
             {sortedModules.length} module{sortedModules.length === 1 ? '' : 's'}
           </p>
@@ -1005,10 +1063,11 @@ export function ModulePerformanceTable({
             showCloseButton
             overlayClassName="bg-black/50 backdrop-blur-md supports-backdrop-filter:backdrop-blur-lg"
             className={cn(
-              'flex max-h-[min(90vh,880px)] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[color:var(--line2)] bg-[color:var(--s3)] p-0 text-[color:var(--t1)] shadow-[0_24px_80px_rgba(0,0,0,0.45)]',
-              '!max-w-[min(96vw,720px)] sm:!max-w-[min(96vw,800px)]',
+              'flex max-h-[min(90vh,880px)] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-[20px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-0 text-[color:var(--t1)]',
+              'shadow-[0_32px_90px_-12px_rgba(0,0,0,0.55)]',
+              '!max-w-[min(96vw,720px)] sm:!max-w-[min(96vw,840px)]',
               'top-[50%] !translate-y-[-50%]',
-              '[&_[data-slot=dialog-close]]:top-4 [&_[data-slot=dialog-close]]:right-4 [&_[data-slot=dialog-close]]:rounded-lg [&_[data-slot=dialog-close]]:border [&_[data-slot=dialog-close]]:border-[color:var(--line2)] [&_[data-slot=dialog-close]]:bg-[color:var(--s2)]',
+              '[&_[data-slot=dialog-close]]:top-4 [&_[data-slot=dialog-close]]:right-4 [&_[data-slot=dialog-close]]:rounded-full [&_[data-slot=dialog-close]]:border [&_[data-slot=dialog-close]]:border-[color:var(--line2)] [&_[data-slot=dialog-close]]:bg-[color:var(--s2)]/90 [&_[data-slot=dialog-close]]:text-[color:var(--t2)] [&_[data-slot=dialog-close]]:backdrop-blur-sm [&_[data-slot=dialog-close]]:hover:text-[color:var(--t1)]',
             )}
           >
             <ModuleDetailBody module={selected} rangeDays={rangeDays} onStatusChange={handleStatusChange} />

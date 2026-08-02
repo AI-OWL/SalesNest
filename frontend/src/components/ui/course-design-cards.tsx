@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
@@ -26,8 +25,6 @@ import { cn } from '@/lib/utils';
 export type CourseDesignMember = {
   initials: string;
   alt: string;
-  /** Optional Unsplash portrait (`images.unsplash.com` is allowlisted in `next.config.js`). */
-  src?: string;
 };
 
 export type CourseDesignCardData = {
@@ -44,44 +41,13 @@ export type CourseDesignCardData = {
   cta: { label: string; href: string };
 };
 
-/** Stock faces for cards with few/no rep rows — known-good Unsplash crops. */
-const STOCK_AVATARS = [
-  'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=64&h=64&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=64&h=64&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=64&h=64&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=64&h=64&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=64&h=64&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=64&h=64&fit=crop&q=80',
-] as const;
-
-function membersForCard(reps: TrainingProgressRep[], cardIndex: number): CourseDesignMember[] {
-  const subset = reps.slice(0, 2);
-  if (subset.length >= 2) {
-    return [
-      { initials: subset[0]!.initials, alt: subset[0]!.name },
-      { initials: subset[1]!.initials, alt: subset[1]!.name },
-    ];
-  }
-  if (subset.length === 1) {
-    return [
-      { initials: subset[0]!.initials, alt: subset[0]!.name },
-      {
-        initials: '·',
-        alt: 'Team',
-        src: STOCK_AVATARS[(cardIndex + 1) % STOCK_AVATARS.length],
-      },
-    ];
-  }
-  return [
-    { initials: '·', alt: 'Rep', src: STOCK_AVATARS[cardIndex % STOCK_AVATARS.length] },
-    { initials: '·', alt: 'Rep', src: STOCK_AVATARS[(cardIndex + 1) % STOCK_AVATARS.length] },
-  ];
+function membersForCard(reps: TrainingProgressRep[]): CourseDesignMember[] {
+  return reps.slice(0, 2).map((rep) => ({ initials: rep.initials, alt: rep.name }));
 }
 
 function mapCohortModelToCourseCard(
   m: CohortCardModel,
   stageReps: TrainingProgressRep[],
-  index: number,
 ): CourseDesignCardData {
   const metaLine = `${m.repCount} rep${m.repCount === 1 ? '' : 's'} · ${m.tertiaryLabel} ${m.tertiaryValue}`;
   return {
@@ -91,7 +57,7 @@ function mapCohortModelToCourseCard(
     repCount: m.repCount,
     progress: Math.min(100, Math.max(0, Math.round(Number(m.completionPct) || 0))),
     metaLine,
-    members: membersForCard(stageReps, index),
+    members: membersForCard(stageReps),
     cta: { label: m.ctaLabel, href: m.href },
   };
 }
@@ -103,8 +69,8 @@ export function buildWorkspaceCourseDesignCards(
 ): CourseDesignCardData[] {
   const models = getProgramCohortCardModels(dashboard, cc, enrolledProgress);
   const groups = groupTrainingProgressByStage(buildTrainingProgressReps(enrolledProgress, cc));
-  return models.map((m, i) =>
-    mapCohortModelToCourseCard(m, groups[m.id as TeamTrainingProgressStage] ?? [], i),
+  return models.map((m) =>
+    mapCohortModelToCourseCard(m, groups[m.id as TeamTrainingProgressStage] ?? []),
   );
 }
 
@@ -144,20 +110,24 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
         </div>
       </div>
       <div className="mt-auto flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:color-mix(in_oklab\,var(--s3)_55%\,var(--s2)_45%)] px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <ul className="flex list-none -space-x-2 p-0">
-            {data.members.map((m, i) => (
-              <li key={i} className="relative block size-8 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--s2)]">
-                {m.src ? (
-                  <Image src={m.src} alt={m.alt} width={32} height={32} className="size-8 object-cover opacity-95" />
-                ) : (
-                  <span className="flex size-8 items-center justify-center bg-[color:var(--s4)] text-[11px] font-medium text-[color:color-mix(in_oklab\,var(--t2)_20%\,var(--t1)_80%)]">
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          {data.members.length > 0 ? (
+            <ul className="flex list-none -space-x-2 p-0">
+              {data.members.map((m, i) => (
+                <li
+                  key={i}
+                  className="relative block size-8 shrink-0 overflow-hidden rounded-full ring-2 ring-[color:var(--s2)]"
+                  title={m.alt}
+                >
+                  <span className="flex size-8 items-center justify-center bg-[color:var(--color-primary)] text-[11px] font-medium text-[color:var(--color-primary-text)]">
                     {m.initials}
                   </span>
-                )}
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span aria-hidden />
+          )}
           <p className="min-w-0 max-w-[58%] truncate text-right text-[11px] font-normal leading-snug text-[color:var(--t2)]">{data.metaLine}</p>
         </div>
         <Link

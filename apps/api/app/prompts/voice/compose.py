@@ -24,7 +24,8 @@ def compose_training_system_prompt(
     meta = dict(session_metadata or {})
     system_prompt = (base_prompt or "").strip()
 
-    system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
+    # Role lock first AND last — long scenario/catalog backstories otherwise dilute it.
+    system_prompt = f"{TRAINING_PROSPECT_ROLE_LOCK}\n\n{system_prompt}"
 
     custom = str(meta.get("custom_prompt") or meta.get("scenario") or "").strip()
     if custom:
@@ -57,4 +58,5 @@ def compose_training_system_prompt(
         if block:
             system_prompt = f"{system_prompt}\n\n{block}"
 
+    system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
     return system_prompt.strip()

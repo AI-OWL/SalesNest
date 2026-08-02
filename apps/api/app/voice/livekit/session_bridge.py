@@ -71,7 +71,11 @@ async def build_agent_config_for_session(
     digest_cap = int(getattr(voice_settings, "TRAINING_HATCH_DIGEST_MAX_CHARS", 4000) or 4000)
     system_prompt = compose_training_system_prompt(system_prompt, meta, digest_max_chars=digest_cap)
 
-    opening = (prep.get("opening_line_override") or meta.get("opening_line") or "").strip()
+    opening = _resolve_livekit_opening_line(
+        prep.get("opening_line_override"),
+        meta,
+        call_direction,
+    )
 
     return {
         "ok": True,
@@ -87,6 +91,30 @@ async def build_agent_config_for_session(
         "call_direction": call_direction,
         "training_case": training_case,
     }
+
+
+def _resolve_livekit_opening_line(
+    opening_line_override: Any,
+    meta: Dict[str, Any],
+    call_direction: str,
+) -> str:
+    """
+    Inbound only: short scripted first line (persona called the trainee).
+    Outbound: never fall back to catalog / assessment opening_line — those lines
+    often read as the sales side driving the call. Empty → worker does a brief
+    callee pickup so the human sales rep can open.
+    """
+    opening = (
+        (opening_line_override or "").strip() if isinstance(opening_line_override, str) else ""
+    )
+    if opening:
+        return opening
+    if call_direction != "inbound":
+        return ""
+    raw = meta.get("opening_line")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return ""
 
 
 async def _prepare_from_session_row(

@@ -269,8 +269,8 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "durationSeconds": 300,
         "botBehaviors": [
             "ask_follow_up_questions",
-            "challenge_vague_explanations",
-            "coach_professional_language",
+            "suggest_simplification",
+            "redirect_unclear_explanations",
         ],
     }
 

@@ -18,6 +18,9 @@ def test_sector_injection_frames_company_as_reps_not_bots():
     assert 'never say you are "from" that company' in block
     # Must not present company_name as the bot's own identity label
     assert "- company name: Coughlin Kia Pataskala" not in block.lower()
+    assert "you are from coughlin" not in block.lower()
+    assert "calling from coughlin" not in block.lower()
+    assert "NOT a salesperson" in block or "NOT a salesperson, BDC" in block or "car buyer" in block.lower()
 
 
 def test_sector_injection_without_dna_stays_prospect():

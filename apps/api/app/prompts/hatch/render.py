@@ -7,9 +7,9 @@ from typing import Any
 from app.prompts.loader import render_prompt
 
 DEFAULT_CERTIFICATION_QUESTIONS = [
-    "Walk me through what you would cover with a buyer in this area.",
-    "How would you explain this to someone unfamiliar with your company?",
-    "What should I know before making a decision?",
+    "What does your company actually do for someone like me?",
+    "I'm worried about price and fit — talk me through it in plain language.",
+    "What should I know before I decide?",
 ]
 
 DEFAULT_BOT_BEHAVIORS = [

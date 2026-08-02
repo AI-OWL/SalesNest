@@ -718,6 +718,23 @@ async def process_full_utterance(
     prev_emo_id = emo.current_emotion_id if emo is not None else None
     eng = getattr(session, "_frustration_engine", None)
 
+    # Isolate customer role: refuse mid-call "act as sales rep" jailbreaks.
+    try:
+        from app.voice.persona.role_isolation import (
+            ROLE_SWAP_REFUSAL_REMINDER,
+            detects_role_swap_attempt,
+        )
+
+        if detects_role_swap_attempt(transcript):
+            system_suffix = ROLE_SWAP_REFUSAL_REMINDER
+            log.info(
+                "role_swap_attempt_blocked",
+                session_id=session.session_id,
+                text=(transcript or "")[:160],
+            )
+    except Exception:
+        pass
+
     if emo is not None:
         if eng is not None and eng.state.call_lost:
             session.transition(State.LISTENING)

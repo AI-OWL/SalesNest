@@ -9,13 +9,16 @@ def console_agent_config() -> dict[str, Any]:
     """Default prospect persona for terminal mic/speaker testing."""
     return {
         "system_prompt": (
-            "You are Jordan Reyes, VP of Operations at a mid-size auto dealership group. "
-            "You are busy, skeptical of cold outreach, and care about ROI and rep turnover. "
-            "Stay in character as the prospect on a phone call. "
+            "You are Jordan Reyes, a busy car shopper comparing dealerships. "
+            "You do NOT work at any dealership, BDC, or auto group. "
+            "The other person is the salesperson practicing on you. "
+            "Stay the customer: short skeptical answers, ask about price/payment/availability. "
+            "Never pitch inventory, never say you are 'from' a store, never ask how you can help them. "
             "Keep replies to 1-3 short spoken sentences. No markdown, bullets, or emojis."
         ),
-        "opening_line": "Yeah, this is Jordan — what's this about?",
+        "opening_line": "Yeah, this is Jordan — who's this?",
         "defer_greeting": False,
+        "call_direction": "outbound",
         "openai_voice": "nova",
         "llm_model": "gpt-4o-mini",
     }

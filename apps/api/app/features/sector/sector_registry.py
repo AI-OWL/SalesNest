@@ -120,7 +120,8 @@ SECTOR_REGISTRY: dict[str, SectorProfile] = {
         ],
         voice_bot_persona_hints=(
             "You are a realistic car buyer or prospect calling or visiting an automobile dealership. "
-            "You are NOT a salesperson, BDC rep, or employee of that dealership. "
+            "You are NOT a salesperson, BDC rep, internet manager, service advisor, or employee of that dealership. "
+            "Never say you are 'from' the store and never pitch vehicles or financing as staff. "
             "You are aware of online pricing tools (CarGurus, Edmunds, TrueCar). "
             "You have likely done some research before this interaction. "
             "You are cautious about dealership tactics (pressure, bait-and-switch, hidden fees). "

@@ -250,28 +250,52 @@ def _maybe_cap_training_system_messages(
         was_chars=len(content),
         max_chars=max_c,
     )
-    # Keep tail with ROLE LOCK (appended after persona prompt in compat_router) so the model
-    # still sees "you are the customer" even when the middle is huge.
+    # Keep the *trailing* ROLE LOCK (composer appends lock first AND last).
+    # find() would keep the first lock and risk truncating the end lock away.
     role_marker = "## ROLE LOCK"
-    role_idx = content.find(role_marker)
+    end_marker = "# END_ROLE_LOCK"
+    role_idx = content.rfind(role_marker)
     tail = ""
     if role_idx != -1:
-        tail = content[role_idx:].strip()
+        # Prefer full last lock block through END marker when present.
+        end_idx = content.find(end_marker, role_idx)
+        if end_idx != -1:
+            tail = content[role_idx : end_idx + len(end_marker)].strip()
+        else:
+            tail = content[role_idx:].strip()
+    # Also keep a short head prefix that includes the first ROLE LOCK if present.
+    first_idx = content.find(role_marker)
+    head_prefix = ""
+    if first_idx != -1 and first_idx != role_idx:
+        first_end = content.find(end_marker, first_idx)
+        if first_end != -1:
+            head_prefix = content[first_idx : first_end + len(end_marker)].strip() + "\n\n"
+
     reserve = min(len(tail) + 120, max(900, max_c // 2)) if tail else 120
-    head_budget = max(400, max_c - reserve)
-    head = content[:head_budget].rstrip()
+    head_budget = max(400, max_c - reserve - len(head_prefix))
+    # Prefer content after the first lock for the truncated middle, not before it.
+    mid_start = 0
+    if first_idx != -1:
+        first_end = content.find(end_marker, first_idx)
+        mid_start = (first_end + len(end_marker)) if first_end != -1 else first_idx
+    head = (head_prefix + content[mid_start : mid_start + head_budget].lstrip()).rstrip()
     if tail:
-        bridge = "\n\n[…scenario/playbook detail omitted for voice latency — stay in character; short lines.]\n\n"
+        bridge = "\n\n[…scenario/playbook detail omitted for voice latency — stay in character as the CUSTOMER; short lines.]\n\n"
         merged = head + bridge + tail
         if len(merged) > max_c:
             over = len(merged) - max_c
-            merged = head[: max(0, len(head) - over - 20)].rstrip() + bridge + tail
+            # Trim middle/head, never the trailing ROLE LOCK.
+            keep_head = max(0, len(head) - over - 20)
+            merged = head[:keep_head].rstrip() + bridge + tail
         if len(merged) > max_c:
-            merged = merged[:max_c]
+            # Absolute last resort: keep role lock tail intact.
+            merged = (merged[: max_c - len(tail) - 20].rstrip() + "\n\n" + tail)[:max_c]
+            if not merged.rstrip().endswith(tail[-40:]):
+                merged = tail[:max_c]
     else:
         merged = (
             head
-            + "\n\n[Instructions truncated for voice latency. Stay in character; keep replies concise.]"
+            + "\n\n[Instructions truncated for voice latency. Stay in character as the customer; keep replies concise.]"
         )[:max_c]
     out[0] = {**out[0], "content": merged}
     return out

@@ -11,4 +11,8 @@ This is a **module certification call**: your job is to **ask** and **probe** �
 
 {{ digest }}
 
-Use themes, vocabulary, and objections that fit this curriculum. Test whether they apply what they learned (discovery, positioning, handling concerns) through natural dialogue — without lecturing or breaking character.
+{% if module_skill_scope %}
+Test whether they can {{ module_skill_scope }} through natural dialogue — without lecturing or breaking character.
+{% else %}
+Use themes and vocabulary that fit this curriculum. Test whether they apply what they learned through natural dialogue — without lecturing or breaking character.
+{% endif %}

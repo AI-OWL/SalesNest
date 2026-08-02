@@ -14,10 +14,13 @@ Flow:
 from __future__ import annotations
 
 import asyncio
+import http.server
 import json
 import logging
 import math
+import multiprocessing
 import os
+import threading
 import time
 
 from dotenv import load_dotenv
@@ -68,6 +71,62 @@ server = AgentServer(
     load_threshold=_load_threshold(),
     initialize_process_timeout=_init_process_timeout(),
 )
+
+
+_health_server_started = False
+
+
+def _start_health_server() -> None:
+    """Bind /health on the main worker only; skip job subprocesses / EADDRINUSE."""
+    global _health_server_started
+    if _health_server_started:
+        return
+
+    proc_name = multiprocessing.current_process().name
+    if proc_name != "MainProcess":
+        logger.info("voice_agent_health_server skip in process %s", proc_name)
+        return
+
+    port = int(os.getenv("VOICE_AGENT_HEALTH_PORT") or "8080")
+
+    class _HealthHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/health":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok")
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    try:
+        httpd = http.server.HTTPServer(("", port), _HealthHandler)
+    except OSError as exc:
+        logger.warning(
+            "voice_agent_health_server bind failed on port %s (already in use?): %s",
+            port,
+            exc,
+        )
+        return
+
+    def _close_inherited_listen_fd() -> None:
+        try:
+            httpd.server_close()
+        except Exception:
+            pass
+
+    if hasattr(os, "register_at_fork"):
+        os.register_at_fork(after_in_child=_close_inherited_listen_fd)
+
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    _health_server_started = True
+    logger.info("voice_agent_health_server listening on port %s", port)
+
+
+_start_health_server()
 
 
 def _wire_pickup_handler(room: rtc.Room, agent: SalesNestProspectAgent) -> None:
@@ -135,21 +194,36 @@ async def entrypoint(ctx: JobContext) -> None:
     agent = SalesNestProspectAgent(config)
     _wire_pickup_handler(ctx.room, agent)
 
-    async def _shutdown() -> None:
-        duration = max(0.0, time.monotonic() - started)
-        if is_console:
-            logger.info("console_session_ended duration_sec=%.1f", duration)
+    completed = False
+
+    async def _finalize() -> None:
+        """Persist transcript as soon as the call ends (not only on job teardown)."""
+        nonlocal completed
+        if completed or is_console:
             return
+        completed = True
+        duration = max(0.0, time.monotonic() - started)
         try:
             await complete_session(
                 session_id or "",
                 transcript=transcript_entries,
                 duration_sec=duration,
             )
+            logger.info(
+                "session_complete_ok session_id=%s turns=%s duration_sec=%.1f",
+                session_id,
+                len(transcript_entries),
+                duration,
+            )
         except Exception:
+            completed = False  # allow shutdown retry
             logger.exception("session_complete_failed session_id=%s", session_id)
 
-    ctx.add_shutdown_callback(_shutdown)
+    @session.on("close")
+    def _on_session_close(_ev: object) -> None:
+        asyncio.create_task(_finalize())
+
+    ctx.add_shutdown_callback(_finalize)
 
     await session.start(
         agent=agent,

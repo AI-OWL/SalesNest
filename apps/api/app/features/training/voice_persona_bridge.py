@@ -28,11 +28,29 @@ from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
 from app.models.company_dna import CompanyDna
 from app.models.profiles import Profile
+from app.voice.persona.prospect_role import sanitize_prospect_role
 from app.voice.training_call_direction import normalize_call_direction
 
 log = structlog.get_logger(__name__)
 
 SCENARIO_PRACTICE_TAG = "[scenario_practice:no_bundle]"
+
+
+def coerce_training_session_metadata(ts: Any) -> Dict[str, Any]:
+    """
+    Read JSONB session metadata from either:
+    - TrainingSessionResponse / SimpleNamespace: `.metadata` dict
+    - ORM TrainingSession: `.session_metadata` (Python attr; DB column is `metadata`)
+
+    Never use ORM `.metadata` — that is SQLAlchemy's MetaData registry, not the JSONB column.
+    """
+    raw = getattr(ts, "metadata", None)
+    if isinstance(raw, dict):
+        return dict(raw)
+    raw = getattr(ts, "session_metadata", None)
+    if isinstance(raw, dict):
+        return dict(raw)
+    return {}
 
 
 def _apply_prospect_identity_from_session_metadata(
@@ -59,7 +77,7 @@ def _apply_prospect_identity_from_session_metadata(
     full_name = " ".join(pn.split())
     first = full_name.split()[0] if full_name else "Prospect"
     pr = session_metadata.get("prospect_role")
-    role_line = pr.strip() if isinstance(pr, str) and pr.strip() else ""
+    role_line = sanitize_prospect_role(pr) if isinstance(pr, str) else ""
 
     persona_voice["name"] = first
     out_display = full_name
@@ -432,9 +450,7 @@ async def resolve_voice_bundle_for_training_session(
 
     Shared by the LiveKit session bridge (service auth) and prepare_human_agent_session (JWT).
     """
-    session_metadata: Dict[str, Any] = {}
-    if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
-        session_metadata = dict(ts.metadata)
+    session_metadata: Dict[str, Any] = coerce_training_session_metadata(ts)
 
     persona: Optional[PersonaResponse] = persona_from_predefined_metadata(session_metadata)
     pe = PersonaEngine()

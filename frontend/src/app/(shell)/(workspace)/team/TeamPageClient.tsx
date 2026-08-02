@@ -118,20 +118,20 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   const managerHeader = (() => {
     if (managerTab === 'connections') {
       return {
-        title: 'Workspace connections',
+        title: 'Connected accounts',
         description:
           'See which reps have linked Slack, Gmail, and other team tools. Send reminders to reps who still need to connect.',
       };
     }
     if (managerTab === 'rankings') {
       return {
-        title: 'Rankings',
+        title: 'Leaderboard',
         description: 'See how everyone ranks on the practice board and open coaching insights.',
       };
     }
     return {
-      title: 'Team',
-      description: 'Manage your roster, coach reps, and track practice activity.',
+      title: 'Your team',
+      description: 'Manage members, roles, invitations, and training progress.',
     };
   })();
 
@@ -148,12 +148,13 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             }
             actions={
               isManagerView ? (
+                // Roster tables render inline on the Members tab — no separate "View reps/roster" CTA.
                 <Link
                   href="/team/invite"
                   className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
                 >
                   <UserPlus className="size-4" aria-hidden />
-                  Invite rep
+                  Invite member
                 </Link>
               ) : (
                 <>

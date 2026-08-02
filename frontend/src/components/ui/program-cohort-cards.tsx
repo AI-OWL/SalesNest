@@ -1,22 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Award, GraduationCap, PenLine, Users } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, GraduationCap, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 
-import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
-import type { CommandCenterResponse, RepDetail } from '@/features/hatch-admin/types/commandCenterTypes';
-import { SKILL_RADAR_DIMENSIONS } from '@/features/hatch-admin/types/commandCenterTypes';
+import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
+import type { CommandCenterResponse } from '@/features/hatch-admin/types/commandCenterTypes';
+import {
+  avgScoreForProgressReps,
+  avgSessionsForProgressReps,
+  buildTrainingProgressReps,
+  groupTrainingProgressByStage,
+  teamTrainingProgressHref,
+  TEAM_CERTIFICATION_SCORE_THRESHOLD,
+  type TeamTrainingProgressStage,
+  type TrainingProgressRep,
+} from '@/features/team/teamTrainingProgress';
 import { cn } from '@/lib/utils';
 
-function repAvg(rep: RepDetail): number {
-  return Math.round(
-    SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + rep.dimensions[d], 0) / SKILL_RADAR_DIMENSIONS.length,
-  );
-}
-
-export type ProgramCohortId = 'new_hire' | 'experienced' | 'existing' | 'drafts';
+export type ProgramCohortId = TeamTrainingProgressStage;
 
 export type CohortCardModel = {
   id: ProgramCohortId;
@@ -29,163 +31,108 @@ export type CohortCardModel = {
   footnote: string;
   icon: LucideIcon;
   accent: string;
+  ctaLabel: string;
+  href: string;
 };
 
-/** Cohort cards deep-link into Library courses (drafts → drafts filter). */
-export function cohortModuleCreateHref(id: ProgramCohortId): string {
-  if (id === 'drafts') return '/library?tab=drafts&status=drafts'
-  return `/library?tab=courses&audience=${encodeURIComponent(id)}`
-}
-
+/** @deprecated Drafts belong in Library (`/library?tab=drafts`) — kept for type imports only. */
 export type DraftModuleStats = {
-  count: number
-  avgCompletionPct: number
-  /** Subset in `in_review` — useful admin signal beside draft-only count. */
-  inReviewCount: number
+  count: number;
+  avgCompletionPct: number;
+  inReviewCount: number;
+};
+
+/** Deep-link into Team roster filtered to this progress stage. */
+export function cohortModuleCreateHref(id: ProgramCohortId): string {
+  return teamTrainingProgressHref(id);
 }
 
-function draftCardModel(draft: DraftModuleStats): CohortCardModel {
-  const { count, avgCompletionPct, inReviewCount } = draft
-  const subtitle =
-    count > 0
-      ? `${count === 1 ? '1 module' : `${count} modules`} · not published`
-      : 'Saves here until publish'
+const STAGE_META: Record<
+  TeamTrainingProgressStage,
+  {
+    title: string;
+    subtitle: string;
+    footnote: string;
+    ctaLabel: string;
+    icon: LucideIcon;
+    tertiaryLabel: string;
+  }
+> = {
+  getting_started: {
+    title: 'Getting started',
+    subtitle: "Assigned but haven't started practicing yet",
+    footnote: 'New assignments and reps still waiting on their first practice.',
+    ctaLabel: 'View reps',
+    icon: GraduationCap,
+    tertiaryLabel: 'Avg sessions',
+  },
+  developing: {
+    title: 'Developing',
+    subtitle: 'Practicing but below the certification standard',
+    footnote: `Below ${TEAM_CERTIFICATION_SCORE_THRESHOLD}+ avg score readiness, or stalled mid-path.`,
+    ctaLabel: 'Review progress',
+    icon: TrendingUp,
+    tertiaryLabel: 'Avg sessions',
+  },
+  ready_to_certify: {
+    title: 'Ready to certify',
+    subtitle: 'Meeting the required score and activity criteria',
+    footnote: `Active with ≥${TEAM_CERTIFICATION_SCORE_THRESHOLD} avg score — not yet certified.`,
+    ctaLabel: 'Review readiness',
+    icon: Award,
+    tertiaryLabel: 'Avg sessions',
+  },
+  certified: {
+    title: 'Certified',
+    subtitle: 'Passed all assigned certification requirements',
+    footnote: 'Graduated / completed the assigned certification path.',
+    ctaLabel: 'View certified reps',
+    icon: BadgeCheck,
+    tertiaryLabel: 'Avg sessions',
+  },
+};
 
+function cardFromStage(
+  stage: TeamTrainingProgressStage,
+  reps: TrainingProgressRep[],
+): CohortCardModel {
+  const meta = STAGE_META[stage];
   return {
-    id: 'drafts',
-    title: 'Drafts',
-    subtitle,
-    repCount: count,
-    completionPct: avgCompletionPct,
-    tertiaryLabel: 'In review',
-    tertiaryValue: String(inReviewCount),
-    footnote: 'Open Module to edit, assign, or publish.',
-    icon: PenLine,
+    id: stage,
+    title: meta.title,
+    subtitle: meta.subtitle,
+    repCount: reps.length,
+    completionPct: avgScoreForProgressReps(reps),
+    tertiaryLabel: meta.tertiaryLabel,
+    tertiaryValue: reps.length ? String(avgSessionsForProgressReps(reps)) : '—',
+    footnote: meta.footnote,
+    icon: meta.icon,
     accent: 'text-[color:var(--blue)]',
-  }
+    ctaLabel: meta.ctaLabel,
+    href: teamTrainingProgressHref(stage),
+  };
 }
 
-function splitReps(reps: RepDetail[]): { newHire: RepDetail[]; experienced: RepDetail[]; existing: RepDetail[] } {
-  const newHire: RepDetail[] = [];
-  const experienced: RepDetail[] = [];
-  const existing: RepDetail[] = [];
-  for (const r of reps) {
-    const n = r.sessionsCount;
-    if (n < 5) newHire.push(r);
-    else if (n < 18) experienced.push(r);
-    else existing.push(r);
-  }
-  return { newHire, experienced, existing };
-}
-
-function avgCompletion(subset: RepDetail[]): number {
-  if (!subset.length) return 0;
-  return Math.round(subset.reduce((s, r) => s + repAvg(r), 0) / subset.length);
-}
-
-function avgSessions(subset: RepDetail[]): number {
-  if (!subset.length) return 0;
-  return Math.round(subset.reduce((s, r) => s + r.sessionsCount, 0) / subset.length);
-}
-
-/** Shared builder for cohort row UIs (grid cards or course-style cards). */
+/**
+ * Four team-training-progress cards — stages derived from {@link getRepStatus} via
+ * {@link buildTrainingProgressReps}. Drafts are not included (Library owns drafts).
+ */
 export function getProgramCohortCardModels(
-  dashboard: EnhancedDashboardData,
+  _dashboard: EnhancedDashboardData,
   cc: CommandCenterResponse,
-  draftStats: DraftModuleStats,
+  enrolledProgress?: readonly HatchRepProgressRow[],
 ): CohortCardModel[] {
-  const ts = dashboard.team_stats;
-  const courseTitle = dashboard.course_summary?.title?.trim();
-  const pathHint = courseTitle ? `On ${courseTitle}` : 'On your program path';
-  const repDetails = cc.rep_details ?? [];
-  const { newHire, experienced, existing } = splitReps(repDetails);
-  const draftCard = draftCardModel(draftStats);
+  const reps = buildTrainingProgressReps(enrolledProgress, cc);
+  const groups = groupTrainingProgressByStage(reps);
 
-  if (repDetails.length > 0) {
-    const learning = cc.pipeline?.learning?.length ?? 0;
-    const newHireSubtitle =
-      learning > 0 ? `About ${learning} in ramp · under 5 practice sessions` : 'Under 5 practice sessions';
-
-    return [
-      {
-        id: 'new_hire',
-        title: 'New hire',
-        subtitle: newHireSubtitle,
-        repCount: newHire.length,
-        completionPct: avgCompletion(newHire),
-        tertiaryLabel: 'Avg sessions',
-        tertiaryValue: newHire.length ? String(avgSessions(newHire)) : '—',
-        footnote: `${cc.metrics.avg_days_to_ready}d avg to first sim · milestones for this group`,
-        icon: GraduationCap,
-        accent: 'text-[color:var(--blue)]',
-      },
-      {
-        id: 'experienced',
-        title: 'Experienced',
-        subtitle: `${cc.pipeline.simulating.length} in live sims · 5–17 sessions`,
-        repCount: experienced.length,
-        completionPct: avgCompletion(experienced),
-        tertiaryLabel: 'Avg sessions',
-        tertiaryValue: experienced.length ? String(avgSessions(experienced)) : '—',
-        footnote: 'Reps past the first sims — steady practice',
-        icon: Users,
-        accent: 'text-[color:var(--blue)]',
-      },
-      {
-        id: 'existing',
-        title: 'Existing reps',
-        subtitle: `${cc.pipeline.certified.length} certified · 18+ sessions`,
-        repCount: existing.length,
-        completionPct: existing.length ? avgCompletion(existing) : Math.min(100, ts.avg_progress_percent),
-        tertiaryLabel: 'Avg sessions',
-        tertiaryValue: existing.length ? String(avgSessions(existing)) : '—',
-        footnote: `${ts.graduated} graduated · ${ts.completed} paths done`,
-        icon: Award,
-        accent: 'text-[color:var(--blue)]',
-      },
-      draftCard,
-    ];
-  }
-
-  return [
-    {
-      id: 'new_hire',
-      title: 'New hire',
-      subtitle: pathHint || 'No scored sessions yet',
-      repCount: 0,
-      completionPct: 0,
-      tertiaryLabel: 'To first sim',
-      tertiaryValue: '—',
-      footnote: 'Updates after reps complete practice sessions.',
-      icon: GraduationCap,
-      accent: 'text-[color:var(--blue)]',
-    },
-    {
-      id: 'experienced',
-      title: 'Experienced',
-      subtitle: 'Reps building momentum',
-      repCount: 0,
-      completionPct: 0,
-      tertiaryLabel: 'Avg sessions',
-      tertiaryValue: '—',
-      footnote: 'Shows progress once reps have a few sessions on record.',
-      icon: Users,
-      accent: 'text-[color:var(--blue)]',
-    },
-    {
-      id: 'existing',
-      title: 'Existing reps',
-      subtitle: 'Experienced reps',
-      repCount: 0,
-      completionPct: 0,
-      tertiaryLabel: 'Graduated',
-      tertiaryValue: '—',
-      footnote: 'Populates when reps complete enough scored sessions.',
-      icon: Award,
-      accent: 'text-[color:var(--blue)]',
-    },
-    draftCard,
-  ];
+  return (
+    [
+      'getting_started',
+      'developing',
+      'ready_to_certify',
+      'certified',
+    ] as const
+  ).map((stage) => cardFromStage(stage, groups[stage]));
 }
 
 function StatBlock({
@@ -226,8 +173,7 @@ function StatBlock({
 export type ProgramCohortCardsProps = {
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
-  /** Draft + in-review modules from Library (workspace row). */
-  draftStats?: DraftModuleStats;
+  enrolledProgressReps?: readonly HatchRepProgressRow[];
   className?: string;
   /**
    * `panel` — right column beside skill chart: bordered shell, stacked cohorts, compact copy.
@@ -236,22 +182,23 @@ export type ProgramCohortCardsProps = {
   variant?: 'standalone' | 'panel';
 };
 
-/**
- * Cohort tiles (new hire, experienced, existing) plus a Drafts tile — rep segments link to module create; drafts link to Library.
- */
+/** Team training progress tiles — each CTA filters the Team roster to that stage. */
 export function ProgramCohortCards({
   dashboard,
   cc,
-  draftStats = { count: 0, avgCompletionPct: 0, inReviewCount: 0 },
+  enrolledProgressReps = [],
   className,
   variant = 'standalone',
 }: ProgramCohortCardsProps) {
-  const cards = useMemo(() => getProgramCohortCardModels(dashboard, cc, draftStats), [dashboard, cc, draftStats]);
+  const cards = useMemo(
+    () => getProgramCohortCardModels(dashboard, cc, enrolledProgressReps),
+    [dashboard, cc, enrolledProgressReps],
+  );
   const panel = variant === 'panel';
 
   return (
     <section
-      aria-label="Rep progress by group"
+      aria-label="Team training progress"
       className={cn(
         'min-w-0',
         panel &&
@@ -268,17 +215,16 @@ export function ProgramCohortCards({
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">Your team</p>
           <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
-            How your reps are doing
+            Team training progress
           </h2>
-          {panel ? (
-            <p className="mt-1.5 max-w-[56ch] text-[11px] leading-relaxed text-[color:var(--t2)]">
-              Grouped by progress — new hires, experienced reps, and drafts.
-            </p>
-          ) : (
-            <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-              Grouped by progress, plus courses still in draft in the Library.
-            </p>
-          )}
+          <p
+            className={cn(
+              'mt-1.5 leading-relaxed text-[color:var(--t2)]',
+              panel ? 'max-w-[56ch] text-[11px]' : 'text-[12px]',
+            )}
+          >
+            See who&apos;s getting started, actively practicing, and ready for certification.
+          </p>
         </div>
       </div>
 
@@ -328,18 +274,8 @@ export function ProgramCohortCards({
                   panel ? 'grid grid-cols-3 gap-2 sm:gap-3' : 'grid grid-cols-3 gap-2 sm:gap-3',
                 )}
               >
-                <StatBlock
-                  label={c.id === 'drafts' ? 'Drafts' : 'Reps'}
-                  value={c.repCount}
-                  compact={!panel}
-                  centered
-                />
-                <StatBlock
-                  label={c.id === 'drafts' ? 'Avg progress' : 'Avg score'}
-                  value={`${c.completionPct}%`}
-                  compact={!panel}
-                  centered
-                />
+                <StatBlock label="Reps" value={c.repCount} compact={!panel} centered />
+                <StatBlock label="Avg score" value={`${c.completionPct}%`} compact={!panel} centered />
                 <StatBlock label={c.tertiaryLabel} value={c.tertiaryValue} compact={!panel} centered />
               </div>
               {panel ? (
@@ -350,7 +286,7 @@ export function ProgramCohortCards({
                 <div className="min-h-2 flex-1 shrink-0" aria-hidden />
               )}
               <Link
-                href={cohortModuleCreateHref(c.id)}
+                href={c.href}
                 className={cn(
                   'group mt-auto flex w-full shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 py-2.5',
                   'bg-[color:var(--s4)] text-[12px] font-semibold text-[color:var(--t1)]',
@@ -359,13 +295,9 @@ export function ProgramCohortCards({
                   'active:scale-[0.99] motion-reduce:active:scale-100',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]',
                 )}
-                aria-label={
-                  c.id === 'drafts'
-                    ? 'Open Library filtered to draft courses'
-                    : `Open Library courses for ${c.title}`
-                }
+                aria-label={`${c.ctaLabel} — ${c.title} on Team`}
               >
-                <span>{c.id === 'drafts' ? 'Open drafts' : 'Start module'}</span>
+                <span>{c.ctaLabel}</span>
                 <ArrowRight
                   className="size-3.5 shrink-0 text-[color:var(--t2)] transition-[transform,opacity] duration-200 group-hover:translate-x-0.5 group-hover:text-[color:var(--t1)]"
                   strokeWidth={2}

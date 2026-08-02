@@ -30,7 +30,7 @@ export function HeroSection3D({ subtitle }: HeroSection3DProps) {
         data-landing-snap
       >
         <ProductPreviewSection
-          className="relative z-[1] flex-1 min-h-0 items-start justify-center pt-24 pb-8 md:pt-28 md:pb-10 lg:pt-32 lg:pb-12"
+          className="relative z-[1] flex flex-1 min-h-0 items-center justify-center pt-20 pb-8 md:pt-24 md:pb-10"
           imageSrc="/landing/preview-2.png"
           subtitle={subtitle}
         />

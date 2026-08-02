@@ -129,8 +129,38 @@ async def _generate_bundle_slug(
         timeout=180.0,
     )
     if parsed and isinstance(parsed.get("lessons"), dict):
+        from hatch.module_assessment.scope_guard import guard_assessment_llm_fields
+
         for key, val in parsed["lessons"].items():
-            if key in bundle and isinstance(val, dict):
+            if key not in bundle or not isinstance(val, dict):
+                continue
+            if key == "module_assessment":
+                base = dict(bundle[key])
+                guarded = guard_assessment_llm_fields(
+                    module_title or title,
+                    candidate_brief=(
+                        str(val["scenarioBrief"]).strip() if val.get("scenarioBrief") else None
+                    ),
+                    fallback_brief=str(base.get("scenarioBrief") or ""),
+                    candidate_objectives=(
+                        val.get("objectives") if isinstance(val.get("objectives"), list) else None
+                    ),
+                    fallback_objectives=list(base.get("objectives") or []),
+                    candidate_questions=(
+                        val.get("certificationQuestions")
+                        if isinstance(val.get("certificationQuestions"), list)
+                        else None
+                    ),
+                    fallback_questions=list(base.get("certificationQuestions") or []),
+                )
+                merged = {**base, **val}
+                merged["scenarioBrief"] = guarded["scenarioBrief"]
+                if guarded["objectives"]:
+                    merged["objectives"] = guarded["objectives"]
+                if guarded["certificationQuestions"]:
+                    merged["certificationQuestions"] = guarded["certificationQuestions"]
+                bundle[key] = merged
+            else:
                 bundle[key] = {**bundle[key], **val}
     return bundle
 

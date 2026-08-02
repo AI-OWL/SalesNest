@@ -48,6 +48,11 @@ resource "aws_iam_role_policy_attachment" "ssm" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
 resource "aws_iam_instance_profile" "ec2" {
   name_prefix = "${local.name}-"
   role        = aws_iam_role.ec2.name
@@ -62,7 +67,7 @@ exec > >(tee /var/log/salesnest-user-data.log | logger -t salesnest-user-data -s
 echo "[user-data] start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # Time sync — clock skew breaks SSM credential signatures.
-yum install -y chrony amazon-ssm-agent docker
+yum install -y chrony amazon-ssm-agent docker amazon-cloudwatch-agent
 systemctl enable chronyd amazon-ssm-agent docker
 systemctl start chronyd
 chronyc waitsync 30 0.1 0 0 2 || true
@@ -131,6 +136,26 @@ chmod +x /opt/salesnest/bin/ssm-watchdog.sh
 echo "*/10 * * * * root /opt/salesnest/bin/ssm-watchdog.sh" >/etc/cron.d/salesnest-ssm-watchdog
 chmod 644 /etc/cron.d/salesnest-ssm-watchdog
 
+# CloudWatch agent — memory metrics for ASG target tracking
+mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
+cat >/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCONFIG'
+{
+  "metrics": {
+    "append_dimensions": {
+      "InstanceId": "$${aws:InstanceId}",
+      "AutoScalingGroupName": "$${aws:AutoScalingGroupName}"
+    },
+    "metrics_collected": {
+      "mem": {
+        "measurement": ["mem_used_percent"],
+        "metrics_collection_interval": 60
+      }
+    }
+  }
+}
+CWCONFIG
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
+
 # ECR login
 aws ecr get-login-password --region ${local.region} | docker login --username AWS --password-stdin ${local.account_id}.dkr.ecr.${local.region}.amazonaws.com
 
@@ -166,38 +191,60 @@ data "aws_ami" "amazon_linux_2" {
   }
 }
 
-resource "aws_instance" "main" {
-  ami                         = data.aws_ami.amazon_linux_2.id
-  instance_type               = var.instance_type
-  subnet_id                   = var.subnet_id
-  vpc_security_group_ids      = var.security_group_ids
-  iam_instance_profile        = aws_iam_instance_profile.ec2.name
-  key_name                    = var.key_name
-  associate_public_ip_address = var.associate_public_ip
-  user_data                   = local.user_data
-  # Keep existing instance when bootstrap script changes (resize / disk grow stay in-place).
-  user_data_replace_on_change = false
+resource "aws_launch_template" "main" {
+  name_prefix   = "${local.name}-"
+  image_id      = data.aws_ami.amazon_linux_2.id
+  instance_type = var.instance_type
+  key_name      = var.key_name
+
+  iam_instance_profile {
+    name = aws_iam_instance_profile.ec2.name
+  }
+
+  network_interfaces {
+    associate_public_ip_address = var.associate_public_ip
+    security_groups             = var.security_group_ids
+    delete_on_termination       = true
+  }
 
   metadata_options {
     http_endpoint          = "enabled"
-    http_tokens            = "required"
+    http_tokens             = "required"
     instance_metadata_tags = "enabled"
   }
 
-  root_block_device {
-    volume_size           = var.root_volume_size_gb
-    volume_type           = "gp3"
-    encrypted             = true
-    delete_on_termination = true
+  block_device_mappings {
+    device_name = data.aws_ami.amazon_linux_2.root_device_name
+
+    ebs {
+      volume_size           = var.root_volume_size_gb
+      volume_type           = "gp3"
+      encrypted              = true
+      delete_on_termination = true
+    }
+  }
+
+  user_data = base64encode(local.user_data)
+
+  tag_specifications {
+    resource_type = "instance"
+    tags = {
+      Name = local.instance_name
+    }
+  }
+
+  tag_specifications {
+    resource_type = "volume"
+    tags = {
+      Name = local.instance_name
+    }
   }
 
   tags = {
-    Name = local.instance_name
+    Name = "${local.name}-lt"
   }
 
-  # Avoid accidental replace when Amazon publishes a newer AL2 AMI, or when
-  # associate_public_ip_address drifts (only settable at launch).
   lifecycle {
-    ignore_changes = [ami, associate_public_ip_address]
+    create_before_destroy = true
   }
 }

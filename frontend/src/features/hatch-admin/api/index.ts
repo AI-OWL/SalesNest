@@ -386,6 +386,8 @@ export interface HatchRepProgressRow {
   email: string | null;
   enrollment_status: string;
   enrolled_at: string;
+  /** Set when enrollment_status is graduated — Team provenance only. */
+  graduated_at?: string | null;
   completed_modules: number;
   total_modules: number;
   progress_percent: number;

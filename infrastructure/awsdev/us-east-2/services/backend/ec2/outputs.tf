@@ -1,3 +1,2 @@
-output "instance_id" { value = module.backend.instance_id }
-output "public_ip" { value = module.backend.public_ip }
-output "private_ip" { value = module.backend.private_ip }
+output "asg_name" { value = module.backend.asg_name }
+output "asg_arn" { value = module.backend.asg_arn }

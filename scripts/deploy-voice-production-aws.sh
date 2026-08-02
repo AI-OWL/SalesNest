@@ -7,17 +7,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 AWS_REGION="${AWS_REGION:-us-east-2}"
-INSTANCE_ID="${VOICE_AGENT_INSTANCE_ID:-}"
-if [[ -z "$INSTANCE_ID" ]]; then
-  INSTANCE_ID=$(cd "$ROOT/infrastructure/awsdev/us-east-2/services/voice-agent/ec2" && terraform output -raw instance_id 2>/dev/null || echo "")
-fi
-if [[ -z "$INSTANCE_ID" ]]; then
-  echo "Set VOICE_AGENT_INSTANCE_ID or apply voice-agent EC2 terraform first."
+ASG_NAME=$(cd "$ROOT/infrastructure/awsdev/us-east-2/services/voice-agent/ec2" && terraform output -raw asg_name 2>/dev/null || echo "")
+if [[ -z "$ASG_NAME" ]]; then
+  echo "Apply voice-agent EC2 terraform first (asg_name output required)."
   exit 1
 fi
 
-BACKEND_PRIVATE_IP=$(cd "$ROOT/infrastructure/awsdev/us-east-2/services/backend/ec2" && terraform output -raw private_ip 2>/dev/null || echo "10.0.13.84")
-SALESNEST_API_URL="${SALESNEST_API_URL:-http://${BACKEND_PRIVATE_IP}:8000}"
+ALB_DNS_NAME=$(cd "$ROOT/infrastructure/awsdev/us-east-2/common/alb" && terraform output -raw alb_dns_name 2>/dev/null || echo "")
+SALESNEST_API_URL="${SALESNEST_API_URL:-https://salesnest.org}"
 ECR_REPO="${ECR_VOICE_AGENT_REPO_NAME:-salesnest-dev-voice-agent}"
 S3_BUCKET="${DEPLOY_ARTIFACT_BUCKET:-acme-salesnest-terraform-state-123456789012}"
 S3_KEY="deploy/voice-agent-$(date +%Y%m%d%H%M%S).tar.gz"
@@ -49,6 +46,21 @@ for v in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET VOICE_SECRET OPENAI_API_
   fi
 done
 
+echo "→ Pushing voice-agent secrets to SSM Parameter Store…"
+for NAME in LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET LIVEKIT_AGENT_NAME VOICE_AGENT_INTERNAL_SECRET OPENAI_API_KEY DEEPGRAM_API_KEY; do
+  case "$NAME" in
+    VOICE_AGENT_INTERNAL_SECRET) VAL="$VOICE_SECRET" ;;
+    *) VAL="${!NAME}" ;;
+  esac
+  echo "→ SSM put-parameter /salesnest/dev/voice-agent/$NAME"
+  aws ssm put-parameter \
+    --region "$AWS_REGION" \
+    --name "/salesnest/dev/voice-agent/$NAME" \
+    --type SecureString \
+    --value "$VAL" \
+    --overwrite >/dev/null
+done
+
 echo "→ Packaging voice-agent source…"
 tar --exclude='voice-agent/venv' --exclude='voice-agent/__pycache__' \
   -czf /tmp/voice-agent-deploy.tar.gz -C "$ROOT/apps" voice-agent
@@ -56,10 +68,10 @@ aws s3 cp /tmp/voice-agent-deploy.tar.gz "s3://$S3_BUCKET/$S3_KEY" --region "$AW
 PRESIGNED_B64=$(printf '%s' "$(aws s3 presign "s3://$S3_BUCKET/$S3_KEY" --expires-in 7200 --region "$AWS_REGION")" | base64 | tr -d '\n')
 ECR_URI="528757816162.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}:latest"
 
-echo "→ Deploying $CONTAINER_NAME on $INSTANCE_ID (API=$SALESNEST_API_URL)…"
+echo "→ Deploying $CONTAINER_NAME on $ASG_NAME (API=$SALESNEST_API_URL)…"
 CMD_ID=$(aws ssm send-command \
   --region "$AWS_REGION" \
-  --instance-ids "$INSTANCE_ID" \
+  --targets "Key=tag:aws:autoscaling:groupName,Values=$ASG_NAME" \
   --document-name "AWS-RunShellScript" \
   --timeout-seconds 3600 \
   --comment "SalesNest voice-agent deploy" \
@@ -74,6 +86,10 @@ CMD_ID=$(aws ssm send-command \
     \"curl -fsSL \\\"\$PRESIGNED_URL\\\" -o /tmp/voice-agent-deploy.tar.gz\",
     \"rm -rf /tmp/voice-deploy && mkdir -p /tmp/voice-deploy && tar -xzf /tmp/voice-agent-deploy.tar.gz -C /tmp/voice-deploy\",
     \"cd /tmp/voice-deploy/voice-agent && docker build -t \$ECR_URI .\",
+    \"echo → ECR login and push \$ECR_URI\",
+    \"aws ecr get-login-password --region \$AWS_REGION | docker login --username AWS --password-stdin \$(echo \$ECR_URI | cut -d/ -f1)\",
+    \"docker push \$ECR_URI\",
+    \"echo → ECR push complete\",
     \"echo LIVEKIT_URL=$LIVEKIT_URL > /opt/salesnest/voice-agent.env\",
     \"echo LIVEKIT_API_KEY=$LIVEKIT_API_KEY >> /opt/salesnest/voice-agent.env\",
     \"echo LIVEKIT_API_SECRET=$LIVEKIT_API_SECRET >> /opt/salesnest/voice-agent.env\",
@@ -85,7 +101,7 @@ CMD_ID=$(aws ssm send-command \
     \"chmod 600 /opt/salesnest/voice-agent.env\",
     \"docker stop -t 30 \$CONTAINER_NAME 2>/dev/null || true\",
     \"docker rm -f \$CONTAINER_NAME 2>/dev/null || true\",
-    \"docker run -d --name \$CONTAINER_NAME --restart unless-stopped --env-file /opt/salesnest/voice-agent.env \$ECR_URI\",
+    \"docker run -d --name \$CONTAINER_NAME --restart unless-stopped -p 8080:8080 --env-file /opt/salesnest/voice-agent.env \$ECR_URI\",
     \"sleep 5\",
     \"docker ps --filter name=\$CONTAINER_NAME\",
     \"docker logs \$CONTAINER_NAME --tail 30\"
@@ -94,17 +110,71 @@ CMD_ID=$(aws ssm send-command \
   --output text)
 
 echo "SSM CommandId=$CMD_ID — waiting…"
-for i in $(seq 1 180); do
-  STATUS=$(aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query 'Status' --output text 2>/dev/null || echo "")
-  case "$STATUS" in
-    Success)
-      aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query 'StandardOutputContent' --output text | tail -c 8000
-      exit 0 ;;
-    Failed|Cancelled|TimedOut|Undeliverable)
-      aws ssm get-command-invocation --region "$AWS_REGION" --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --output json | jq '{Status, ResponseCode, StandardOutputContent, StandardErrorContent}'
-      exit 1 ;;
-    *) sleep 10 ;;
-  esac
+
+INSTANCE_IDS=""
+for i in $(seq 1 30); do
+  INSTANCE_IDS=$(aws ssm list-command-invocations \
+    --region "$AWS_REGION" \
+    --command-id "$CMD_ID" \
+    --query 'CommandInvocations[].InstanceId' \
+    --output text 2>/dev/null || echo "")
+  if [[ -n "$INSTANCE_IDS" ]]; then
+    break
+  fi
+  sleep 2
 done
-echo "Timed out"
-exit 1
+
+if [[ -z "$INSTANCE_IDS" ]]; then
+  echo "No SSM command invocations registered for CommandId=$CMD_ID (ASG=$ASG_NAME)."
+  exit 1
+fi
+
+FAILED=0
+for INSTANCE_ID in $INSTANCE_IDS; do
+  DONE=0
+  for i in $(seq 1 180); do
+    STATUS=$(aws ssm get-command-invocation \
+      --region "$AWS_REGION" \
+      --command-id "$CMD_ID" \
+      --instance-id "$INSTANCE_ID" \
+      --query 'Status' \
+      --output text 2>/dev/null || echo "")
+    case "$STATUS" in
+      Success)
+        echo "=== $INSTANCE_ID Success ==="
+        aws ssm get-command-invocation \
+          --region "$AWS_REGION" \
+          --command-id "$CMD_ID" \
+          --instance-id "$INSTANCE_ID" \
+          --query 'StandardOutputContent' \
+          --output text | tail -c 8000
+        DONE=1
+        break
+        ;;
+      Failed|Cancelled|TimedOut|Undeliverable)
+        echo "=== $INSTANCE_ID $STATUS ==="
+        aws ssm get-command-invocation \
+          --region "$AWS_REGION" \
+          --command-id "$CMD_ID" \
+          --instance-id "$INSTANCE_ID" \
+          --query 'StandardErrorContent' \
+          --output text || true
+        FAILED=1
+        DONE=1
+        break
+        ;;
+      *)
+        sleep 10
+        ;;
+    esac
+  done
+  if [[ "$DONE" -eq 0 ]]; then
+    echo "=== $INSTANCE_ID Timed out waiting for SSM status ==="
+    FAILED=1
+  fi
+done
+
+if [[ "$FAILED" -ne 0 ]]; then
+  exit 1
+fi
+exit 0

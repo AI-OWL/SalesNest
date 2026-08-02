@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
@@ -32,9 +32,14 @@ export type WorkspaceKpiStatisticTone = 'up' | 'down' | 'neutral';
 export type WorkspaceKpiStatisticCardProps = {
   title: string;
   valueDisplay: string;
-  deltaDisplay: string;
-  tone: WorkspaceKpiStatisticTone;
-  comparisonLead: string;
+  /** When omitted or empty, the delta pill is hidden (no comparison available). */
+  deltaDisplay?: string;
+  tone?: WorkspaceKpiStatisticTone;
+  /**
+   * Lead-in for a period comparison ("Vs {comparisonLead}: …").
+   * Pass empty/omit to show supporting copy only via priorDisplay — no "Vs" phrasing.
+   */
+  comparisonLead?: string;
   priorDisplay: string;
   className?: string;
   /** Staggered entrance delay (ms) for row polish. */
@@ -43,6 +48,12 @@ export type WorkspaceKpiStatisticCardProps = {
   headerIcon?: LucideIcon;
   /** Shell around the icon: background, text, and optional ring — use low-opacity fills. */
   headerIconShellClassName?: string;
+  /** When set, the card becomes a pressable filter/control. */
+  onClick?: () => void;
+  /** Selected/active filter state (used with onClick). */
+  selected?: boolean;
+  /** Accessible name when the card is interactive. */
+  ariaLabel?: string;
 };
 
 function DeltaPill({
@@ -115,17 +126,37 @@ export function WorkspaceKpiStatisticCard({
   title,
   valueDisplay,
   deltaDisplay,
-  tone,
-  comparisonLead,
+  tone = 'neutral',
+  comparisonLead = '',
   priorDisplay,
   className,
   motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
   headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
+  onClick,
+  selected = false,
+  ariaLabel,
 }: WorkspaceKpiStatisticCardProps) {
+  const showDelta = Boolean(deltaDisplay?.trim());
+  const interactive = typeof onClick === 'function';
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!interactive) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <article
       style={motionDelayMs ? ({ animationDelay: `${motionDelayMs}ms` } satisfies CSSProperties) : undefined}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-pressed={interactive ? selected : undefined}
+      aria-label={interactive ? (ariaLabel ?? title) : undefined}
+      onClick={interactive ? onClick : undefined}
+      onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
         'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden',
         KPI_TILE_SURFACE,
@@ -133,6 +164,8 @@ export function WorkspaceKpiStatisticCard({
         'motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-px',
         'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
         '[contain:layout]',
+        interactive && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--bg)]',
+        selected && 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]',
         className,
       )}
     >
@@ -161,7 +194,7 @@ export function WorkspaceKpiStatisticCard({
           >
             {valueDisplay}
           </span>
-          <DeltaPill tone={tone} deltaDisplay={deltaDisplay} />
+          {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>
 
         <p className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">

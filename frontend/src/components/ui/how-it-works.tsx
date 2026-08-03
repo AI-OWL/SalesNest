@@ -21,7 +21,7 @@ interface HowItWorksProps extends React.HTMLAttributes<HTMLElement> {
   subtitle?: string
   /** For `aria-labelledby` on the section */
   titleId?: string
-  /** Ordered steps — layout adapts to length (tested with 3–4) */
+  /** Ordered steps , layout adapts to length (tested with 3 to 4) */
   steps: HowItWorksStep[]
   /** `marketing` uses shadcn semantic tokens; `enterprise` matches SalesNest DNA surfaces */
   variant?: 'marketing' | 'enterprise'
@@ -174,7 +174,7 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({
           ) : null}
         </div>
 
-        {/* Step numbers + connectors — works for arbitrary step count */}
+        {/* Step numbers + connectors , works for arbitrary step count */}
         <div className={cn('mx-auto mb-8 w-full px-2', enterprise ? 'max-w-5xl' : 'max-w-4xl')}>
           <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:flex-nowrap sm:justify-between">
             {steps.map((_, index) => (

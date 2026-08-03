@@ -64,7 +64,7 @@ export function setBlockCompleted(
 }
 
 /**
- * Module progress: completedBlocks / totalBlocks (0–100).
+ * Module progress: completedBlocks / totalBlocks (0 to 100).
  */
 export function getModuleProgress(
   courseId: string,
@@ -93,7 +93,7 @@ export function getCourseProgress(course: { id: string; modules: { id: string; b
 }
 
 /**
- * Hydrate localStorage from backend progress (additive only — never removes progress).
+ * Hydrate localStorage from backend progress (additive only , never removes progress).
  * Called when the store loads a module to merge any backend-tracked completions.
  */
 export function hydrateFromBackend(
@@ -192,7 +192,7 @@ export function clearCourseProgress(courseId: string, moduleIds: string[]): void
 }
 
 // ---------------------------------------------------------------------------
-// Module screen-flow index (which lesson/screen the learner is on — "4 / 10")
+// Module screen-flow index (which lesson/screen the learner is on , "4 / 10")
 // ---------------------------------------------------------------------------
 
 const FLOW_INDEX_KEY_PREFIX = 'hatch-module-flow-index-';

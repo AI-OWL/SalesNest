@@ -15,7 +15,7 @@ import {
 } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
-/** Matches {@link CompanyDNACard} shell — workspace tokens from `tokens.css`. */
+/** Matches {@link CompanyDNACard} shell , workspace tokens from `tokens.css`. */
 const shell =
   'rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t1)] antialiased shadow-sm transition-[border-color] duration-150 ease-out [font-family:var(--font-inter),system-ui,sans-serif] hover:border-[color:var(--line2)]';
 const muted = 'text-[color:var(--t2)]';
@@ -162,7 +162,7 @@ function buildAttentionItems(
           : undefined,
       detail:
         trackedUsers > 0
-          ? ' — confirm enrollments and help them open the first module.'
+          ? ' , confirm enrollments and help them open the first module.'
           : 'Assign a course so reps can start practice.',
       href: '/library',
       ctaLabel: 'Open library',
@@ -176,7 +176,7 @@ function buildAttentionItems(
       tone: 'red',
       title: 'Completion trend is dropping',
       highlight: `${Math.abs(trendDelta)}% week over week`,
-      detail: ' — review blockers and rebalance workloads.',
+      detail: ' , review blockers and rebalance workloads.',
       href: '/analytics',
       ctaLabel: 'Review',
     });
@@ -195,7 +195,7 @@ function buildAttentionItems(
       tone: 'amber',
       title: 'Course completion is low',
       highlight: `Team average ${cohortPct}%`,
-      detail: ' — follow up with reps under 40% for two weeks.',
+      detail: ' , follow up with reps under 40% for two weeks.',
       href: '/analytics',
       ctaLabel: 'Review',
     });
@@ -216,7 +216,7 @@ function buildAttentionItems(
         id: `stalled:${userId}`,
         tone: 'red',
         title: `${rep.name} has not started`,
-        detail: 'Assigned but no module activity yet — confirm the first step with them.',
+        detail: 'Assigned but no module activity yet , confirm the first step with them.',
         href: '/team?tab=rankings',
         ctaLabel: 'View rep',
       });
@@ -240,7 +240,7 @@ function buildAttentionItems(
       tone: 'amber',
       title: `Low start rate · ${bottleneck.title}`,
       highlight: `${Math.round(bottleneck.startRate * 100)}% started`,
-      detail: ' — simplify module entry and kickoff expectations.',
+      detail: ' , simplify module entry and kickoff expectations.',
       href: '/library',
       ctaLabel: 'Open library',
     });
@@ -255,7 +255,7 @@ function buildAttentionItems(
       tone: 'amber',
       title: 'Low-score cluster detected',
       highlight: `${lowScoreCount} reps below 40`,
-      detail: ' — run objection and discovery calibration this week.',
+      detail: ' , run objection and discovery calibration this week.',
       href: '/analytics',
       ctaLabel: 'Review',
     });
@@ -289,7 +289,7 @@ const rowMotion = {
   animate: { opacity: 1, y: 0 },
 };
 
-/** Dense manager queue — workspace tokens + Note `variant="workspace"`. */
+/** Dense manager queue , workspace tokens + Note `variant="workspace"`. */
 export function WorkspaceAttentionPanel({
   cc,
   dashboard,
@@ -338,7 +338,7 @@ export function WorkspaceAttentionPanel({
             </div>
             {busy ? (
               <p className={cn('mt-0.5 text-[12px] leading-snug', muted)}>
-                Work through these in order — each opens the right place to fix it.
+                Work through these in order , each opens the right place to fix it.
               </p>
             ) : null}
           </div>

@@ -195,7 +195,7 @@ function ChatChrome({
       className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]"
       style={{ fontFamily: fontApp }}
     >
-      {/* Messages — take remaining height; never sit under composer */}
+      {/* Messages , take remaining height; never sit under composer */}
       <div
         ref={chatScrollRef}
         className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto"
@@ -246,7 +246,7 @@ function ChatChrome({
         </div>
       </div>
 
-      {/* Composer in normal flow — sits above ActionBar via bottom padding */}
+      {/* Composer in normal flow , sits above ActionBar via bottom padding */}
       <div
         className="shrink-0 bg-[color:var(--bg)] px-3 pt-2 sm:px-4"
         style={{
@@ -459,7 +459,7 @@ function ModuleAssessmentReportInner({
   };
 
   if (preview) {
-    const sample = `## Rapport & listening\nYou kept the tone open and asked clarifying questions.\n\n## What went well\n**You showed intent to connect** — strong opener.\n\n## Top improvement\nGet concrete signals from the buyer before pitching.`;
+    const sample = `## Rapport & listening\nYou kept the tone open and asked clarifying questions.\n\n## What went well\n**You showed intent to connect** , strong opener.\n\n## Top improvement\nGet concrete signals from the buyer before pitching.`;
     const previewMsgs: ChatMsg[] = splitCoachSections(sample).map((text, i) => ({
       id: `preview-${i}`,
       role: "coach",

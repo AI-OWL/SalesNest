@@ -49,7 +49,7 @@ function PlacementPageContent() {
     );
   }
 
-  // Config not found or not enabled — redirect to course
+  // Config not found or not enabled , redirect to course
   if (initialized && !config?.enabled) {
     router.push('/home#rep-course-map');
     return null;

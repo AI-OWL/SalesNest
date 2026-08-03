@@ -131,7 +131,7 @@ export function CustomPracticeComposer({
         </div>
       ) : (
         <p className="text-[12px] text-[color:var(--t3)]">
-          Optional: attach PDF or Word — we read the document and build a scenario you can review before calling.
+          Optional: attach PDF or Word , we read the document and build a scenario you can review before calling.
         </p>
       )}
 

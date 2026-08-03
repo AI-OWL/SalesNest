@@ -8,11 +8,11 @@ type CourseCardHeroProps = {
   className?: string
   /** Larger icon mark for program cards where the header dominates the layout. */
   prominent?: boolean
-  /** Match parent card surface (`--s3`) — no contrasting header panel. */
+  /** Match parent card surface (`--s3`) , no contrasting header panel. */
   unifiedSurface?: boolean
 }
 
-/** Course card header — neutral stage with a centered icon mark. */
+/** Course card header , neutral stage with a centered icon mark. */
 export function CourseCardHero({
   audienceTag,
   className,

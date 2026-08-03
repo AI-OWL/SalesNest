@@ -62,7 +62,7 @@ export function stepsForBuildMode(mode: CourseBuildChecklistMode): CourseBuildCh
   return LIBRARY_COURSE_BUILD_STEPS
 }
 
-/** Backend `current_step` is 1–5; step 5 means finished. */
+/** Backend `current_step` is 1 to 5; step 5 means finished. */
 export function libraryJobActiveStepIndex(
   currentStep: number,
   status: LibraryCourseJobStatusForChecklist,

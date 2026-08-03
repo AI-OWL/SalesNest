@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/** Borderless scenario tiles — depth from surface + shadow, not rims. */
+/** Borderless scenario tiles , depth from surface + shadow, not rims. */
 export const TRAINING_SCENARIO_CARD_CLASS = cn(
   'rounded-2xl bg-[color:var(--s2)] text-[color:var(--t1)]',
   'shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]',
@@ -21,10 +21,10 @@ export const TRAINING_FOCUS_PILL_IDLE =
 
 export const TRAINING_SOFT_PANEL_CLASS = 'rounded-2xl bg-[color:var(--s2)]/70 p-6 sm:p-7';
 
-/** @deprecated Use {@link TRAINING_SOFT_PANEL_CLASS} — kept for older Training Hub bundles. */
+/** @deprecated Use {@link TRAINING_SOFT_PANEL_CLASS} , kept for older Training Hub bundles. */
 export const HUB_SECTION_CLASS = TRAINING_SOFT_PANEL_CLASS;
 
-/** DISC persona chips on Training Hub scenario tiles — readable in light + dark. */
+/** DISC persona chips on Training Hub scenario tiles , readable in light + dark. */
 export const TRAINING_DISC_CHIP_CLASS = {
   D: cn('bg-orange-500/12', 'text-orange-700 dark:text-orange-300'),
   I: cn('bg-amber-500/12', 'text-amber-800 dark:text-amber-300'),

@@ -123,17 +123,17 @@ function HatchModuleAssessmentPageInner() {
           </span>
         </div>
         <h1 className="mt-4 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-          Voice assessment — {moduleTitle}
+          Voice assessment , {moduleTitle}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Hatch plays a <strong className="text-foreground">prospect</strong> grounded in this
-          module&apos;s topics — apply what you just learned in a realistic conversation.
+          module&apos;s topics , apply what you just learned in a realistic conversation.
         </p>
 
         <ul className="mt-6 space-y-3 text-sm text-foreground/90">
           <li className="flex gap-2">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-            Same voice engine as Training Hub — full scoring and detailed report after you hang up.
+            Same voice engine as Training Hub , full scoring and detailed report after you hang up.
           </li>
           <li className="flex gap-2">
             <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)]" />
@@ -164,7 +164,7 @@ function HatchModuleAssessmentPageInner() {
               <p className="mt-1 text-emerald-100/90">Your best score so far: {data.best_score}%</p>
             ) : (
               <p className="mt-1 text-emerald-100/90">
-                You have an assessment on file — finish a call to see your score here.
+                You have an assessment on file , finish a call to see your score here.
               </p>
             )}
           </div>
@@ -196,7 +196,7 @@ function HatchModuleAssessmentPageInner() {
             onClick={() => router.push(`/hatch/learn/modules/${moduleId}`)}
             className="self-start text-left text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
-            Skip — continue without assessment →
+            Skip , continue without assessment →
           </button>
         </div>
       </div>

@@ -119,7 +119,7 @@ export function PlaygroundView() {
     await beginPracticeCall(result.session_id);
   };
 
-  // No Company DNA — show setup prompt
+  // No Company DNA , show setup prompt
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
       <div className="space-y-6">
@@ -213,7 +213,7 @@ export function PlaygroundView() {
         onSelect={openScenarioPreview}
       />
 
-      {/* Refresh link — only show when scenarios already loaded */}
+      {/* Refresh link , only show when scenarios already loaded */}
       {!loading && !generating && scenarios.length > 0 && (
         <div className="flex justify-center">
           <button

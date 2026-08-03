@@ -51,16 +51,16 @@ export type HatchManagerCommandCenterProps = {
   /** Derived span for chart labels and KPI copy */
   rangeDays: number;
   teamAnalytics: TeamAnalyticsLite;
-  /** False until the first team-analytics fetch completes — avoids date-range flash from legacy KPIs. */
+  /** False until the first team-analytics fetch completes , avoids date-range flash from legacy KPIs. */
   teamAnalyticsReady?: boolean;
-  /** Hatch admin progress — merged into skill matrix / radar when heatmap has no row yet */
+  /** Hatch admin progress , merged into skill matrix / radar when heatmap has no row yet */
   enrolledProgressReps?: HatchRepProgressRow[];
   /**
    * `enterprise`: metric strip under greeting (both scroll with the main column); invite CTA inside empty radar.
    * `legacy`: greeting + original inline four KPI tiles.
    */
   layoutVariant?: 'legacy' | 'enterprise';
-  /** Owner setup checklist — rendered under greeting (enterprise) so it sits above the overview body. */
+  /** Owner setup checklist , rendered under greeting (enterprise) so it sits above the overview body. */
   setupBanner?: ReactNode;
 };
 
@@ -173,7 +173,7 @@ export function HatchManagerCommandCenter({
                     ) : null}
                   </p>
                   <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[color:var(--t3)] sm:text-[15px] sm:leading-[1.55] sm:text-[color:var(--t2)]">
-                    Onboarding velocity, completion, and readiness in one surface—tighten modules so every rep finishes
+                    Onboarding velocity, completion, and readiness in one surface, tighten modules so every rep finishes
                     the path you designed.
                   </p>
                   {showDateRange ? (
@@ -284,7 +284,7 @@ export function HatchManagerCommandCenter({
                   <div>
                     <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Onboarding velocity</h2>
                     <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                      Days to first pitch simulation by period — hover the chart for team context
+                      Days to first pitch simulation by period , hover the chart for team context
                     </p>
                   </div>
                   <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
@@ -460,7 +460,7 @@ export function HatchManagerCommandCenter({
                     >
                       <div className="flex min-w-0 items-center gap-2 px-1">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-bold text-muted-foreground">
-                          —
+                          , 
                         </div>
                         <span className="truncate text-sm text-muted-foreground">Awaiting data</span>
                       </div>

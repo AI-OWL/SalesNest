@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * Team workspace onboarding — Company identity → What you sell → CRM / doc enrichment.
+ * Team workspace onboarding , Company identity → What you sell → CRM / doc enrichment.
  * Requires a signed-in non-anonymous user; anonymous users are sent to login with return URL.
  *
- * @deprecated Legacy multi-step flow — disabled. Use `SimplifiedTeamOnboardingFlow` at `/onboarding/team`.
+ * @deprecated Legacy multi-step flow , disabled. Use `SimplifiedTeamOnboardingFlow` at `/onboarding/team`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -218,7 +218,7 @@ function icpBlockToNarrative(b: Record<string, unknown>): string {
   return lines.join('\n\n');
 }
 
-/** Non-empty fields only — used on complete-team so pricing/competitors/objections always persist when captured. */
+/** Non-empty fields only , used on complete-team so pricing/competitors/objections always persist when captured. */
 function compactWhatYouSellBlockForPayload(input: {
   coreProduct: string;
   keyFeatures: string;
@@ -347,7 +347,7 @@ function buildIndustryContextLabel(orgName: string, workDomain: string | null, t
 
 const INDUSTRY_PILL_OPTIONS: { id: string; label: string }[] = [
   ...INDUSTRY_CONTEXTS.map((c) => ({ id: c.id, label: c.label })),
-  { id: 'other', label: 'Other — describe' },
+  { id: 'other', label: 'Other , describe' },
 ];
 
 function useDebouncedValue<T>(value: T, delay: number): T {
@@ -362,7 +362,7 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 const shell = 'fixed inset-0 z-[1] flex flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]';
 const contentWrapScroll =
   'mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col items-center justify-start overflow-y-auto overflow-x-hidden px-4 py-6 pt-12 sm:px-6 sm:pt-14';
-/** Step 0: embedded DNA create fills viewport — parent must not scroll. */
+/** Step 0: embedded DNA create fills viewport , parent must not scroll. */
 const contentWrapFixed =
   'mx-auto flex min-h-0 w-full min-w-0 max-w-6xl flex-1 flex-col items-stretch justify-start overflow-hidden overflow-x-hidden px-3 py-3 pt-10 sm:px-5 sm:pt-11';
 const stepAnim = 'animate-in fade-in slide-in-from-bottom-1 duration-300';
@@ -420,7 +420,7 @@ export function TeamOnboardingFlow() {
   const [step, setStep] = useState(0);
   /** When true, block wizards save and return to final review instead of advancing the linear flow. */
   const [returnToFinalReview, setReturnToFinalReview] = useState(false);
-  /** Embedded company DNA wizard + block 2/3 wizards — persisted in team_onboarding_draft.flow_progress */
+  /** Embedded company DNA wizard + block 2/3 wizards , persisted in team_onboarding_draft.flow_progress */
   const [companyWizardIndex, setCompanyWizardIndex] = useState(0);
   const [sellWizardIndex, setSellWizardIndex] = useState(0);
   const [icpWizardIndex, setIcpWizardIndex] = useState(0);
@@ -557,7 +557,7 @@ export function TeamOnboardingFlow() {
     const isCallback = params.get('callback') === 'true' && params.get('provider') === 'hubspot';
     const isCrmReturn = params.get('crm') === '1';
     if (isCallback || isCrmReturn) {
-      console.log('[onboarding/team] mount useEffect: detected callback/crm param — integrations step');
+      console.log('[onboarding/team] mount useEffect: detected callback/crm param , integrations step');
       setStep(7);
       setCrmTouched(true);
     }
@@ -706,7 +706,7 @@ export function TeamOnboardingFlow() {
         const ai = isRecord(result.enrichment.ai_analysis) ? result.enrichment.ai_analysis : null;
         const orgHint =
           (typeof ai?.company_description === 'string' &&
-            ai.company_description.split('.')[0]?.split('—')[0]?.trim()) ||
+            ai.company_description.split('.')[0]?.split(/[\u2014,]/)[0]?.trim()) ||
           '';
         if (orgHint && !useOnboardingStore.getState().organizationName.trim()) {
           setOrganizationName(orgHint.slice(0, 120));
@@ -1202,7 +1202,7 @@ export function TeamOnboardingFlow() {
     const checks: Array<{ ok: boolean; hint: string }> = [
       {
         ok: answerHasRealContent(icpSummary, 20),
-        hint: 'Describe your ICP — industry, size, geography (replace placeholder text).',
+        hint: 'Describe your ICP , industry, size, geography (replace placeholder text).',
       },
       {
         ok: primaryBuyerStepValid(icpPrimaryBuyerRole, icpPrimaryBuyerCares),
@@ -1234,8 +1234,8 @@ export function TeamOnboardingFlow() {
         hint: 'Add how performance is measured (12+ characters), max 400 words.',
       },
       { ok: greatNewHireFailure.trim().length >= 20 && !wo(greatNewHireFailure), hint: 'Describe ramp failure patterns (max 400 words).' },
-      { ok: !greatWinStory.trim() || !wo(greatWinStory), hint: 'Win story exceeds 400 words — shorten or attach a doc.' },
-      { ok: !greatLossStory.trim() || !wo(greatLossStory), hint: 'Loss story exceeds 400 words — shorten or attach a doc.' },
+      { ok: !greatWinStory.trim() || !wo(greatWinStory), hint: 'Win story exceeds 400 words , shorten or attach a doc.' },
+      { ok: !greatLossStory.trim() || !wo(greatLossStory), hint: 'Loss story exceeds 400 words , shorten or attach a doc.' },
     ];
     const failed = checks.find((c) => !c.ok);
     return { canSubmit: !failed, hint: failed?.hint ?? null };
@@ -1260,7 +1260,7 @@ export function TeamOnboardingFlow() {
       },
       {
         ok: answerHasRealContent(cultureCoreValues, 20) && !wo(cultureCoreValues),
-        hint: 'Add core values — one per line (max 400 words).',
+        hint: 'Add core values , one per line (max 400 words).',
       },
       {
         ok: answerHasRealContent(cultureDayOnePride, 20) && !wo(cultureDayOnePride),
@@ -1273,7 +1273,7 @@ export function TeamOnboardingFlow() {
             .split(/\n/)
             .map((l) => l.trim().replace(/^[-•*]\s*/, ''))
             .filter((l) => l.length >= 3).length >= 2 && !wo(cultureOffLimits),
-        hint: 'Add at least two off-limits rules — one per line (max 400 words).',
+        hint: 'Add at least two off-limits rules , one per line (max 400 words).',
       },
     ];
     const failed = checks.find((c) => !c.ok);
@@ -1606,7 +1606,7 @@ export function TeamOnboardingFlow() {
           {
             id: 'org',
             label: 'Organization',
-            value: organizationName.trim() || '—',
+            value: organizationName.trim() || '·',
             onEdit: () =>
               startFinalReviewEdit(0, {
                 companyWizardIndex: entrySourcesCompleted ? 0 : 1,
@@ -1615,7 +1615,7 @@ export function TeamOnboardingFlow() {
           {
             id: 'ind',
             label: 'Industry',
-            value: rawLabel || '—',
+            value: rawLabel || '·',
             onEdit: () =>
               startFinalReviewEdit(0, {
                 companyWizardIndex: entrySourcesCompleted ? 1 : 2,
@@ -1624,7 +1624,7 @@ export function TeamOnboardingFlow() {
           {
             id: 'sub',
             label: 'Market niche',
-            value: industrySubvertical.trim() || '—',
+            value: industrySubvertical.trim() || '·',
             onEdit: () =>
               startFinalReviewEdit(0, {
                 companyWizardIndex: entrySourcesCompleted ? 2 : 3,
@@ -1639,13 +1639,13 @@ export function TeamOnboardingFlow() {
           {
             id: 'geo',
             label: 'Geography / markets',
-            value: geography.trim() || '—',
+            value: geography.trim() || '·',
             onEdit: () => startFinalReviewEdit(1, { teamStructureWizardIndex: 0 }),
           },
           {
             id: 'hc',
             label: 'Company headcount',
-            value: headcountTotal.trim() || '—',
+            value: headcountTotal.trim() || '·',
             onEdit: () => startFinalReviewEdit(1, { teamStructureWizardIndex: 1 }),
           },
           ...(workspaceTeamSizeLabel
@@ -1660,7 +1660,7 @@ export function TeamOnboardingFlow() {
           {
             id: 'struct',
             label: 'Team structure',
-            value: salesTeamStructure.trim() || '—',
+            value: salesTeamStructure.trim() || '·',
             onEdit: () => startFinalReviewEdit(1, { teamStructureWizardIndex: 2 }),
           },
         ],
@@ -1678,19 +1678,19 @@ export function TeamOnboardingFlow() {
           {
             id: 'pain',
             label: 'Pain points',
-            value: icpPainPoints.trim() || '—',
+            value: icpPainPoints.trim() || '·',
             onEdit: () => startFinalReviewEdit(2, { icpWizardIndex: 1 }),
           },
           {
             id: 'obj',
             label: 'Objections',
-            value: icpObjections.trim() || '—',
+            value: icpObjections.trim() || '·',
             onEdit: () => startFinalReviewEdit(2, { icpWizardIndex: 2 }),
           },
           {
             id: 'nuance',
             label: 'Buyer nuance (optional)',
-            value: formatBuyerNuance(icpSecondaryPersonas, icpTriggerEvents) || '—',
+            value: formatBuyerNuance(icpSecondaryPersonas, icpTriggerEvents) || '·',
             onEdit: () => startFinalReviewEdit(2, { icpWizardIndex: 3 }),
           },
         ],
@@ -1702,25 +1702,25 @@ export function TeamOnboardingFlow() {
           {
             id: 'core',
             label: 'Core offer',
-            value: sellCoreProduct.trim() || '—',
+            value: sellCoreProduct.trim() || '·',
             onEdit: () => startFinalReviewEdit(3, { sellWizardIndex: 0 }),
           },
           {
             id: 'feat',
             label: 'Differentiators',
-            value: sellKeyFeatures.trim() || '—',
+            value: sellKeyFeatures.trim() || '·',
             onEdit: () => startFinalReviewEdit(3, { sellWizardIndex: 1 }),
           },
           {
             id: 'comp',
             label: 'Competitors',
-            value: sellCompetitors.trim() || '—',
+            value: sellCompetitors.trim() || '·',
             onEdit: () => startFinalReviewEdit(3, { sellWizardIndex: 2 }),
           },
           {
             id: 'deal',
             label: 'Deal economics (optional)',
-            value: sellDealEconomics.trim() || '—',
+            value: sellDealEconomics.trim() || '·',
             onEdit: () => startFinalReviewEdit(3, { sellWizardIndex: 3 }),
           },
         ],
@@ -1732,13 +1732,13 @@ export function TeamOnboardingFlow() {
           {
             id: 'motion',
             label: 'Sales motion',
-            value: processSalesMotion.trim() || '—',
+            value: processSalesMotion.trim() || '·',
             onEdit: () => startFinalReviewEdit(4, { processWizardIndex: 0 }),
           },
           {
             id: 'scripts',
             label: 'Scripts & closing',
-            value: processScriptsClosing.trim() || '—',
+            value: processScriptsClosing.trim() || '·',
             onEdit: () => startFinalReviewEdit(4, { processWizardIndex: 1 }),
           },
         ],
@@ -1756,13 +1756,13 @@ export function TeamOnboardingFlow() {
           {
             id: 'ramp',
             label: 'Ramp & failure',
-            value: greatNewHireFailure.trim() || '—',
+            value: greatNewHireFailure.trim() || '·',
             onEdit: () => startFinalReviewEdit(5, { greatWizardIndex: 1 }),
           },
           {
             id: 'story',
             label: 'Deal story (optional)',
-            value: formatWinLossStory(greatWinStory, greatLossStory) || '—',
+            value: formatWinLossStory(greatWinStory, greatLossStory) || '·',
             onEdit: () => startFinalReviewEdit(5, { greatWizardIndex: 2 }),
           },
         ],
@@ -1786,7 +1786,7 @@ export function TeamOnboardingFlow() {
           {
             id: 'off',
             label: 'Off-limits / guardrails',
-            value: cultureOffLimits.trim() || '—',
+            value: cultureOffLimits.trim() || '·',
             onEdit: () => startFinalReviewEdit(6, { cultureWizardIndex: 2 }),
           },
         ],
@@ -2217,19 +2217,19 @@ export function TeamOnboardingFlow() {
         if (analyzeData) {
           const pitch = [analyzeData.core_value_proposition, analyzeData.company_description]
             .filter(Boolean)
-            .join(' — ');
+            .join(' , ');
           const icp = [analyzeData.icp_description, (analyzeData.prospect_roles || []).join(', ')]
             .filter(Boolean)
             .join('\n');
           if (pitch) {
             mergedSell = mergedSell
-              ? `${mergedSell}\n\n— From your website & documents —\n${pitch}`.slice(0, 7800)
+              ? `${mergedSell}\n\n, From your website & documents , \n${pitch}`.slice(0, 7800)
               : pitch.slice(0, 7800);
           }
           if (icp) {
             mergedNotes = mergedNotes
-              ? `${mergedNotes}\n\n— ICP —\n${icp}`.slice(0, 8000)
-              : `— ICP —\n${icp}`.slice(0, 8000);
+              ? `${mergedNotes}\n\n, ICP , \n${icp}`.slice(0, 8000)
+              : `, ICP , \n${icp}`.slice(0, 8000);
           }
           setWhatSellingLocal(mergedSell);
           setTeamExtraNotes(mergedNotes);
@@ -2582,7 +2582,7 @@ export function TeamOnboardingFlow() {
   };
 
   const redirectAfterTeamFinish = async (reason: string, path: string) => {
-    console.log('[runFinish] redirecting to', path, '— reason:', reason);
+    console.log('[runFinish] redirecting to', path, ', reason:', reason);
     try {
       router.push(path);
     } catch (e) {
@@ -2604,7 +2604,7 @@ export function TeamOnboardingFlow() {
     });
 
     if (completeTeamInFlightRef.current) {
-      console.log('[runFinish] BLOCKED — already in flight');
+      console.log('[runFinish] BLOCKED , already in flight');
       return;
     }
     completeTeamInFlightRef.current = true;
@@ -2625,7 +2625,7 @@ export function TeamOnboardingFlow() {
 
     try {
       if (teamCompleteApiSucceededRef.current) {
-        console.log('[runFinish] SKIP API — already succeeded this session, pushing to /hatch/dashboard');
+        console.log('[runFinish] SKIP API , already succeeded this session, pushing to /hatch/dashboard');
         router.push('/hatch/dashboard');
         return;
       }
@@ -2721,12 +2721,12 @@ export function TeamOnboardingFlow() {
       console.log('[runFinish] payload values', { org, ind, ws, size });
 
       if (org.length < 2) {
-        console.error('[runFinish] SKIP API — organization_name too short', { org });
+        console.error('[runFinish] SKIP API , organization_name too short', { org });
         router.push('/hatch/dashboard');
         return;
       }
       if (!ind) {
-        console.error('[runFinish] SKIP API — industry missing');
+        console.error('[runFinish] SKIP API , industry missing');
         router.push('/hatch/dashboard');
         return;
       }
@@ -2821,7 +2821,7 @@ export function TeamOnboardingFlow() {
     } finally {
       completeTeamInFlightRef.current = false;
       setFinishingTeamSetup(false);
-      console.log('[runFinish] done — inFlight reset to false');
+      console.log('[runFinish] done , inFlight reset to false');
     }
   };
 

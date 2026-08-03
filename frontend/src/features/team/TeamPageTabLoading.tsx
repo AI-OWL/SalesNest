@@ -1,27 +1,27 @@
 'use client';
 
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 type TeamPageTabLoadingProps = {
-  /** Visible label under the morph spinner */
   label: string;
   /** Extra context for screen readers */
   srDetail?: string;
+  /**
+   * When false (inactive keep-alive tab), do not hold the global top bar.
+   * Defaults to true for the visible tab.
+   */
+  active?: boolean;
 };
 
-export function TeamPageTabLoading({ label, srDetail }: TeamPageTabLoadingProps) {
+/** Tab loading , top progress bar only while this tab is active. */
+export function TeamPageTabLoading({ label, srDetail, active = true }: TeamPageTabLoadingProps) {
+  useAppTopLoader(active);
   return (
-    <div
-      className="mx-auto flex w-full max-w-[1400px] flex-col px-7 pb-10 pt-6"
-      aria-busy="true"
-      aria-live="polite"
-    >
-      {srDetail ? (
-        <span className="sr-only">
-          {label} — {srDetail}
-        </span>
-      ) : null}
-      <RouteMorphLoading label={label} variant="embedded" />
+    <div aria-busy="true" aria-live="polite" className="min-h-[40vh]">
+      <span className="sr-only">
+        {label}
+        {srDetail ? ` , ${srDetail}` : ''}
+      </span>
     </div>
   );
 }

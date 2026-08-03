@@ -41,7 +41,7 @@ const RADAR_STROKES = [
   'hsl(var(--chart-5))',
 ] as const;
 
-/** Muted blue-family palette — readable on dark without being neon. */
+/** Muted blue-family palette , readable on dark without being neon. */
 const ANALYTICS_RADAR_STROKES = [
   '#4f8ef7',
   '#7eb3fa',
@@ -315,7 +315,7 @@ export function TeamSkillRadar({
     return Math.round(SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + rep.dimensions[d], 0) / SKILL_RADAR_DIMENSIONS.length);
   }, [effectiveHoverRep, skill_radar_reps, teamAvg]);
 
-  const focusTitle = effectiveHoverRep ? `Focus — ${effectiveHoverRep}` : 'Focus — team';
+  const focusTitle = effectiveHoverRep ? `Focus , ${effectiveHoverRep}` : 'Focus , team';
   const focusSubtitle = effectiveHoverRep ? 'Voice profile for this teammate' : 'Team average';
 
   const radarEmpty = skill_radar_reps.length === 0;
@@ -325,7 +325,7 @@ export function TeamSkillRadar({
     : showMemberSpokes
       ? chartReps.length < skill_radar_reps.length
         ? `Each spoke is a teammate (showing first ${chartReps.length}). Colored rings are the eight voice dimensions.`
-        : 'Each spoke is a teammate. Colored rings are the eight voice dimensions — see how skills vary across your roster.'
+        : 'Each spoke is a teammate. Colored rings are the eight voice dimensions , see how skills vary across your roster.'
       : 'Each colored outline is one person; spokes are the eight voice dimensions. Hover a name to see that teammate\'s coaching focus.';
 
   // ── Surface wrapper ───────────────────────────────────────────────────────

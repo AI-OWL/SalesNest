@@ -163,7 +163,7 @@ export function CompanySourcesPanel({
   if (entry) {
     return (
       <div className="flex flex-col gap-8">
-        <EntryField label="Company website" hint="Your main site — we use it to learn your business.">
+        <EntryField label="Company website" hint="Your main site , we use it to learn your business.">
           <input
             id="emb-primary-site"
             type="url"
@@ -434,7 +434,7 @@ export function CompanySourcesPanel({
         </p>
       ) : showFooterHint ? (
         <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
-          Add at least one source — website, URL, document, or a short note. We use these to suggest answers in the
+          Add at least one source , website, URL, document, or a short note. We use these to suggest answers in the
           next steps. You can always edit or skip suggestions.
         </p>
       ) : null}

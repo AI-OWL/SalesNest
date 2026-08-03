@@ -14,7 +14,7 @@ type Props = {
   onClose?: () => void;
   /** Resume gap-resolution re-upload uses shorter copy. */
   variant?: 'first-time' | 'resume';
-  /** UI walkthrough (`?test=1`) — Continue advances to embedded review preview. */
+  /** UI walkthrough (`?test=1`) , Continue advances to embedded review preview. */
   testPreview?: boolean;
 };
 
@@ -126,7 +126,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
 
           <p className="mt-6 text-[12px] leading-relaxed text-[color:var(--t2)]">
             <span className="font-medium text-[color:var(--t2)]">No action required.</span> You may
-            leave this page — processing continues automatically in the background.
+            leave this page , processing continues automatically in the background.
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
                 {testPreview
-                  ? 'Preview the review screen next — no email or processing required.'
+                  ? 'Preview the review screen next , no email or processing required.'
                   : 'We will email you automatically when your workspace is ready'}
               </p>
               <Button

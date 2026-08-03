@@ -25,11 +25,11 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
   const lines = screen.payload?.lines ?? [];
   const signals = useMemo(() => screen.payload?.signals ?? [], [screen.payload?.signals]);
 
-  const [phase,     setPhase]     = useState<"brief" | "live" | "results">("brief");
-  const [elapsed,   setElapsed]   = useState(0);
-  const [visible,   setVisible]   = useState<WireTapLine[]>([]);
-  const [tapCount,  setTapCount]  = useState(0);
-  const [tapFlash,  setTapFlash]  = useState(false);
+  const [phase, setPhase]     = useState<"brief" | "live" | "results">("brief");
+  const [elapsed, setElapsed]   = useState(0);
+  const [visible, setVisible]   = useState<WireTapLine[]>([]);
+  const [tapCount, setTapCount]  = useState(0);
+  const [tapFlash, setTapFlash]  = useState(false);
   const [selMarker, setSelMarker] = useState<string | null>(null);
   const tapsRef = useRef<TapRecord[]>([]);
   const tickRef = useRef<number | null>(null);
@@ -102,8 +102,8 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
       hits === signals.length && phantoms.length === 0 ? "Elite" :
       hits >= Math.ceil(signals.length * 0.5) && phantoms.length <= 1 ? "Partial" : "Blindspot";
     const markers: Array<{ t: number; kind: MarkerKind; label: string; id: string }> = [
-      ...signals.map(s  => ({ t: s.t, kind: (hitIds.has(s.id) ? "hit" : "miss") as MarkerKind, label: s.label,     id: s.id })),
-      ...phantoms.map(p => ({ t: p.t, kind: "phantom" as MarkerKind,                            label: "Phantom tap", id: p.id })),
+      ...signals.map(s  => ({ t: s.t, kind: (hitIds.has(s.id) ? "hit" : "miss") as MarkerKind, label: s.label, id: s.id })),
+      ...phantoms.map(p => ({ t: p.t, kind: "phantom" as MarkerKind, label: "Phantom tap", id: p.id })),
     ].sort((a, b) => a.t - b.t);
     return { hits, missed: signals.length - hits, phantom: phantoms.length, score, verdict, markers };
   }, [phase, signals]);
@@ -135,7 +135,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
           </div>
           <div>
             <div style={{ fontFamily: f, fontWeight: 800, fontSize: "1.15rem", color: "hsl(var(--foreground))" }}>Wire Tap</div>
-            <div style={{ fontFamily: f, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))", marginTop: 2 }}>Listen cold — no spoilers. Debrief after.</div>
+            <div style={{ fontFamily: f, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))", marginTop: 2 }}>Listen cold , no spoilers. Debrief after.</div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14, background: "hsl(var(--muted) / 0.15)", border: "1px solid hsl(var(--border))", marginBottom: 16 }}>
@@ -153,9 +153,9 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
         </div>
         <div style={{ padding: "12px 14px", borderRadius: 12, background: "hsl(var(--muted) / 0.1)", border: "1px solid hsl(var(--border))", display: "flex", flexDirection: "column", gap: 8 }}>
           {[
-            "Playback runs in real time — no pausing.",
+            "Playback runs in real time , no pausing.",
             "Tap when you hear real buying momentum, risk, or intent. No hints in the UI.",
-            "Phantom taps (no signal nearby) hurt your score — stay precise.",
+            "Phantom taps (no signal nearby) hurt your score , stay precise.",
           ].map((rule, i) => (
             <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
               <div style={{ width: 16, height: 16, borderRadius: 6, flexShrink: 0, background: "hsl(var(--hatch-flow-accent) / 0.12)", border: "1px solid hsl(var(--hatch-flow-accent) / 0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: f, fontWeight: 800, fontSize: "0.55rem", color: "hsl(var(--hatch-flow-accent))", marginTop: 1 }}>
@@ -173,7 +173,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
     </motion.div>
   );
 
-  /* ── LIVE ── Flex column inside LessonShell main (below TopProgress). No position:absolute — that was anchoring to the viewport and colliding with the header. */
+  /* ── LIVE ── Flex column inside LessonShell main (below TopProgress). No position:absolute , that was anchoring to the viewport and colliding with the header. */
   if (phase === "live") return (
     <div style={{
       flex: 1,
@@ -223,7 +223,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
             animate={{ width: `${progress}%` }} transition={{ duration: 0.08, ease: "linear" }} />
         </div>
 
-        {/* Transcript container — fixed by flex:1 + minHeight:0.
+        {/* Transcript container , fixed by flex:1 + minHeight:0.
             overflow:hidden on the outer prevents ANY bleed-out.
             The inner div does the actual scrolling. */}
         <div style={{
@@ -249,7 +249,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
             Transcript
           </div>
 
-          {/* Scrollable messages — this is the ONLY element that scrolls */}
+          {/* Scrollable messages , this is the ONLY element that scrolls */}
           <div ref={feedRef} style={{
             flex: 1,
             minHeight: 0,
@@ -291,7 +291,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
           </div>
         </div>
 
-        {/* Tap bar — flexShrink:0, always below transcript, paddingBottom clears nav */}
+        {/* Tap bar , flexShrink:0, always below transcript, paddingBottom clears nav */}
         <div style={{
           flexShrink: 0,
           display: "flex",
@@ -305,7 +305,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
             <div style={{ fontFamily: f, fontWeight: 800, fontSize: "1.5rem", color: "hsl(var(--foreground))", lineHeight: 1 }}>{tapCount}</div>
           </div>
 
-          {/* TAP button — pill, fills remaining width */}
+          {/* TAP button , pill, fills remaining width */}
           <div style={{ position: "relative", flex: 1 }}>
             <AnimatePresence>
               {tapFlash && (
@@ -367,9 +367,9 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
           {[
-            { Icon: Target, label: "Caught",  val: analysis.hits,    color: "hsl(var(--success))"         },
-            { Icon: EyeOff, label: "Missed",  val: analysis.missed,  color: "hsl(var(--warning))"         },
-            { Icon: Ghost,  label: "Phantom", val: analysis.phantom, color: "hsl(var(--muted-foreground))" },
+            { Icon: Target, label: "Caught", val: analysis.hits, color: "hsl(var(--success))"         },
+            { Icon: EyeOff, label: "Missed", val: analysis.missed, color: "hsl(var(--warning))"         },
+            { Icon: Ghost, label: "Phantom", val: analysis.phantom, color: "hsl(var(--muted-foreground))" },
           ].map(x => (
             <div key={x.label} style={{ padding: "11px 8px", borderRadius: 13, textAlign: "center", background: "hsl(var(--muted) / 0.1)", border: "1px solid hsl(var(--border))" }}>
               <x.Icon size={15} style={{ color: x.color, margin: "0 auto 5px", display: "block" }} />
@@ -380,8 +380,8 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
         </div>
 
         <p style={{ margin: 0, fontFamily: f, fontSize: "0.82rem", lineHeight: 1.6, color: "hsl(var(--muted-foreground))" }}>
-          {analysis.verdict === "Elite"     && "Clean read — marked real signals without noise."}
-          {analysis.verdict === "Partial"   && "Good instincts — tighten timing and watch for filler taps."}
+          {analysis.verdict === "Elite"     && "Clean read , marked real signals without noise."}
+          {analysis.verdict === "Partial"   && "Good instincts , tighten timing and watch for filler taps."}
           {analysis.verdict === "Blindspot" && "Replay once: separate pain and urgency from politeness."}
         </p>
       </div>
@@ -389,7 +389,7 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
       {/* Timeline */}
       <div style={{ marginBottom: 16 }}>
         <div style={{ fontFamily: f, fontSize: "0.55rem", letterSpacing: "0.14em", fontWeight: 800, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", marginBottom: 10 }}>
-          Timeline — tap a dot for detail
+          Timeline , tap a dot for detail
         </div>
         <div style={{ position: "relative", height: 44, borderRadius: 12, background: "hsl(var(--muted) / 0.15)", border: "1px solid hsl(var(--border))", marginBottom: 8 }}>
           <div style={{ position: "absolute", left: 14, right: 14, top: "50%", height: 2, transform: "translateY(-50%)", borderRadius: 99, background: "hsl(var(--border))" }} />

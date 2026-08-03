@@ -10,7 +10,7 @@ export function libraryCourseDetailHref(
 }
 
 /**
- * Legacy module deep-link — prefer {@link libraryCourseDetailHref} when you know the course id.
+ * Legacy module deep-link , prefer {@link libraryCourseDetailHref} when you know the course id.
  * `/library/[id]` resolves course vs module ids and redirects to the course detail page.
  */
 export function libraryModuleDetailHref(moduleId: string, courseId?: string | null): string {
@@ -21,7 +21,7 @@ export function libraryModuleDetailHref(moduleId: string, courseId?: string | nu
 }
 
 /**
- * Hatch admin — full block editor.
+ * Hatch admin , full block editor.
  * Pass `courseId` when opening from a specific Hatch program (library course detail) so the editor
  * loads that course instead of whichever draft/active course `fetchCourseWithFallback` returns.
  */

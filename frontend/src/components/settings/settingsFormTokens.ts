@@ -11,7 +11,7 @@ export const SETTINGS_PRIMARY_BUTTON = cn(
   'rounded-xl bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50',
 )
 
-/** Filled controls for Settings — matches workspace / analytics form rhythm. */
+/** Filled controls for Settings , matches workspace / analytics form rhythm. */
 export const SETTINGS_INPUT_CLASS = cn(
   'h-10 w-full min-w-0 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[13px] text-[color:var(--t1)] shadow-none outline-none transition-colors',
   'placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)] focus-visible:ring-offset-0',

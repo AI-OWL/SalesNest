@@ -82,7 +82,7 @@ export function FlashcardCard({
                 className="relative w-full min-h-[300px] sm:min-h-[340px]"
               >
                 {" "}
-                {/* Front: question — red glassmorphism */}{" "}
+                {/* Front: question , red glassmorphism */}{" "}
                 <div
                   style={{ backfaceVisibility: "hidden" }}
                   className={cn(
@@ -102,7 +102,7 @@ export function FlashcardCard({
                     {current.front}{" "}
                   </h3>{" "}
                 </div>{" "}
-                {/* Back: answer — red glassmorphism */}{" "}
+                {/* Back: answer , red glassmorphism */}{" "}
                 <div
                   style={{
                     backfaceVisibility: "hidden",

@@ -29,17 +29,17 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Top performers',
     title: 'Best rep and how they are measured',
-    hint: 'What your best (or ideal) rep does differently day to day, and what performance is scored on — quota, retention, CSAT, billable hours, etc.',
+    hint: 'What your best (or ideal) rep does differently day to day, and what performance is scored on , quota, retention, CSAT, billable hours, etc.',
   },
   {
     microLabel: 'Ramp & failure',
     title: 'Biggest reason new hires fail or take too long to ramp',
-    hint: 'Honest signal for the modules we prioritize first — messaging, discovery, process, tools, or industry knowledge.',
+    hint: 'Honest signal for the modules we prioritize first , messaging, discovery, process, tools, or industry knowledge.',
   },
   {
     microLabel: 'Deal story',
     title: 'One deal that went well or badly (optional)',
-    hint: 'A short win or loss anecdote powers realistic scenarios. Names redacted is fine — skip if you prefer.',
+    hint: 'A short win or loss anecdote powers realistic scenarios. Names redacted is fine , skip if you prefer.',
   },
 ] as const;
 
@@ -98,7 +98,7 @@ export interface TeamGreatLooksStepProps {
   onLossStoryChange: (v: string) => void;
   onBack: () => void;
   onContinue: () => void;
-  /** Finish onboarding later — training modules can be tuned after DNA is generated. */
+  /** Finish onboarding later , training modules can be tuned after DNA is generated. */
   onSkip?: () => void;
   busy: boolean;
   canSubmit: boolean;
@@ -242,7 +242,7 @@ export function TeamGreatLooksStep({
           Training customization
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Optional now — tell us how top reps work so drills feel native. You can refine modules anytime after DNA is
+          Optional now , tell us how top reps work so drills feel native. You can refine modules anytime after DNA is
           generated.
         </p>
         {onSkip && !returnToFinalReview ? (
@@ -252,7 +252,7 @@ export function TeamGreatLooksStep({
             disabled={busy}
             className="mt-3 text-[12px] font-medium text-[color:var(--onb-blue)] underline-offset-2 hover:underline disabled:opacity-50"
           >
-            Skip for now — customize training later
+            Skip for now , customize training later
           </button>
         ) : null}
       </div>
@@ -312,7 +312,7 @@ export function TeamGreatLooksStep({
                       value={topPerformer}
                       onChange={onTopPerformerChange}
                       rows={5}
-                      placeholder="Best rep today, or the ideal rep you would hire — habits and outcomes they deliver…"
+                      placeholder="Best rep today, or the ideal rep you would hire , habits and outcomes they deliver…"
                       disabled={busy}
                       expandTitle="Top performer behaviors"
                       attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
@@ -325,7 +325,7 @@ export function TeamGreatLooksStep({
                         value={topPerformer}
                         onChange={(e) => onTopPerformerChange(e.target.value)}
                         className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                        placeholder="Best rep today, or the ideal rep you would hire — habits and outcomes they deliver…"
+                        placeholder="Best rep today, or the ideal rep you would hire , habits and outcomes they deliver…"
                       />
                       <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
                       <OnboardingWordCount text={topPerformer} />
@@ -373,7 +373,7 @@ export function TeamGreatLooksStep({
                   value={newHireFailure}
                   onChange={onNewHireFailureChange}
                   rows={6}
-                  placeholder="Where ramp breaks — messaging, discovery, process, tools…"
+                  placeholder="Where ramp breaks , messaging, discovery, process, tools…"
                   disabled={busy}
                   expandTitle="New hire ramp challenges"
                   attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
@@ -385,7 +385,7 @@ export function TeamGreatLooksStep({
                     value={newHireFailure}
                     onChange={(e) => onNewHireFailureChange(e.target.value)}
                     className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                    placeholder="Where ramp breaks — messaging, discovery, process, tools…"
+                    placeholder="Where ramp breaks , messaging, discovery, process, tools…"
                   />
                   <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
                   <OnboardingWordCount text={newHireFailure} />

@@ -305,7 +305,7 @@ export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseP
               />
             </div>
             <span style={{ fontFamily: fontApp, fontSize: "0.65rem", color: "hsl(var(--muted-foreground))", minWidth: 32 }}>
-              {idx > 0 ? `${Math.round((correctCount / idx) * 100)}%` : "—"}
+              {idx > 0 ? `${Math.round((correctCount / idx) * 100)}%` : "·"}
             </span>
           </div>
         )}

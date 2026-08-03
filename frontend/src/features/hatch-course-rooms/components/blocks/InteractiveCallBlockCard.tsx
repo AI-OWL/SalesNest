@@ -110,7 +110,7 @@ export function InteractiveCallBlockCard({
             <p className="text-sm text-muted-foreground">{prospectRole}</p>{" "}
           </div>{" "}
         </div>{" "}
-        {/* Scenario block — nested navy glass */}{" "}
+        {/* Scenario block , nested navy glass */}{" "}
         <div
           className={cn(
             "rounded-xl border bg-card p-5 mb-5",
@@ -137,11 +137,11 @@ export function InteractiveCallBlockCard({
             {" "}
             <MessageCircle className="w-4 h-4 text-hatchFlow-accent shrink-0" />{" "}
             <span className="text-sm text-muted-foreground">
-              Your turn — how would you respond?
+              Your turn , how would you respond?
             </span>{" "}
           </div>{" "}
         </div>{" "}
-        {/* CTA: Start speaking (mock — no mic); then Continue */}{" "}
+        {/* CTA: Start speaking (mock , no mic); then Continue */}{" "}
         <div className="mb-6">
           {" "}
           {!practiceDone ? (

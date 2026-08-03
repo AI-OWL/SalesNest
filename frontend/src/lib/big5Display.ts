@@ -1,5 +1,5 @@
 /**
- * Big Five / OCEAN traits may arrive as 0–1 (fraction) or 0–100 from the API.
+ * Big Five / OCEAN traits may arrive as 0 to 1 (fraction) or 0 to 100 from the API.
  */
 export function normalizeBig5To100(value: number): number {
   if (!Number.isFinite(value)) return 0;

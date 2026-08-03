@@ -58,7 +58,7 @@ function CrmCardSkeleton() {
 }
 
 export type IntegrationsLoadingSkeletonProps = {
-  /** When true, omits top sweep bar and outer canvas — use inside Integrations page shell. */
+  /** When true, omits top sweep bar and outer canvas , use inside Integrations page shell. */
   embedded?: boolean
 }
 

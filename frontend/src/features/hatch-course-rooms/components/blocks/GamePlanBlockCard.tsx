@@ -49,7 +49,7 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
         </h2>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
-          {/* Avoid — subtle left border, muted background */}
+          {/* Avoid , subtle left border, muted background */}
           <motion.div
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
@@ -87,13 +87,13 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
               {(item.consequence ?? item.why) && (
                 <div>
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Outcome</span>
-                  <p className="mt-1 text-muted-foreground">{item.consequence ?? item.why ?? '—'}</p>
+                  <p className="mt-1 text-muted-foreground">{item.consequence ?? item.why ?? '·'}</p>
                 </div>
               )}
             </div>
           </motion.div>
 
-          {/* Prefer — subtle left border, muted background */}
+          {/* Prefer , subtle left border, muted background */}
           <motion.div
             initial={{ opacity: 0, x: 8 }}
             animate={{ opacity: 1, x: 0 }}
@@ -131,7 +131,7 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
               </div>
               <div>
                 <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Outcome</span>
-                <p className="mt-1 text-muted-foreground">{item.why ?? '—'}</p>
+                <p className="mt-1 text-muted-foreground">{item.why ?? '·'}</p>
               </div>
             </div>
           </motion.div>

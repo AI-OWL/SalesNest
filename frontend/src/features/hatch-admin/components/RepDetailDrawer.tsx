@@ -14,6 +14,7 @@ import { skillMatrixScoreClass } from '@/features/hatch-admin/lib/skillMatrixSco
 import type { RepDetail } from '@/features/hatch-admin/types/commandCenterTypes';
 import { SKILL_RADAR_DIMENSIONS } from '@/features/hatch-admin/types/commandCenterTypes';
 import { cn } from '@/lib/utils';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 
 export type RepDetailDrawerProps = {
   rep: RepDetail | null;
@@ -160,7 +161,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
                   <Bot className="h-4 w-4 text-primary" aria-hidden />
                   Hatch coaching notes
                 </div>
-                <p className="text-sm italic leading-relaxed text-muted-foreground">{rep.ai_coaching_notes}</p>
+                <p className="text-sm italic leading-relaxed text-muted-foreground">{humanizeDisplayText(rep.ai_coaching_notes)}</p>
               </section>
             </div>
           </>

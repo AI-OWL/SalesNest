@@ -117,10 +117,10 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
         </div>
       </TeamTableCell>
       <TeamTableCell className="whitespace-nowrap text-[12px] text-[color:var(--t2)]">
-        {when || '—'}
+        {when || '·'}
       </TeamTableCell>
       <TeamTableCell className="whitespace-nowrap text-[12px] tabular-nums text-[color:var(--t2)]">
-        {duration ?? '—'}
+        {duration ?? '·'}
       </TeamTableCell>
       <TeamTableCell>
         <CallStatusBadge session={session} />
@@ -131,7 +131,7 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
             {score}
           </span>
         ) : (
-          <span className="text-[11px] text-[color:var(--t3)]">—</span>
+          <span className="text-[11px] text-[color:var(--t3)]">·</span>
         )}
       </TeamTableCell>
       <TeamTableCell className="text-right">
@@ -144,7 +144,7 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
             <ArrowRight className="size-3 opacity-70" aria-hidden />
           </Link>
         ) : (
-          <span className="text-[11px] text-[color:var(--t3)]">—</span>
+          <span className="text-[11px] text-[color:var(--t3)]">·</span>
         )}
       </TeamTableCell>
     </tr>
@@ -321,7 +321,7 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
           title={isAdmin ? 'Team call reviews' : 'Call review queue'}
           description={
             isAdmin
-              ? 'Review any rep’s AI coaching summary, transcript, and notes — including calls not yet released.'
+              ? 'Review any rep’s AI coaching summary, transcript, and notes , including calls not yet released.'
               : 'Open a finished call to read the AI summary, add notes, and release to your manager.'
           }
           icon={ClipboardList}

@@ -78,7 +78,7 @@ function RepWorkspaceIntegrationsContent() {
           force: true,
           repView: true,
           ownerId: useAuthStore.getState().user?.id })
-        setToast({ message: 'Connected successfully — your coach can use this context.', kind: 'success' })
+        setToast({ message: 'Connected successfully , your coach can use this context.', kind: 'success' })
         window.history.replaceState({}, '', REP_WORKSPACE_INTEGRATIONS_PATH)
       } catch {
         setToast({
@@ -164,13 +164,13 @@ function RepWorkspaceIntegrationsContent() {
                 <span>
                   <span className="font-semibold text-[color:var(--t1)]">{connectedCount}</span>
                   {' '}
-                  connected — great start
+                  connected , great start
                 </span>
               </>
             ) : (
               <>
                 
-                <span>Optional — connect one or more, or skip for now</span>
+                <span>Optional , connect one or more, or skip for now</span>
               </>
             )}
           </div>
@@ -204,7 +204,7 @@ function RepWorkspaceIntegrationsContent() {
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s2)_60%,transparent)] px-4 py-3.5">
           <Shield className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
           <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
-            Read-only access where supported. We use this data to improve your coaching — not to send
+            Read-only access where supported. We use this data to improve your coaching , not to send
             messages on your behalf. You can disconnect anytime in Settings.
           </p>
         </div>

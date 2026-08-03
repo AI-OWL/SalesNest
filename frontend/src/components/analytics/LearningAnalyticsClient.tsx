@@ -14,7 +14,6 @@ import {
   ANALYTICS_TITLE_CLASS,
   ANALYTICS_TOOLBAR_BTN_CLASS,
 } from '@/components/analytics/analyticsChrome';
-import { AnalyticsDashboardSkeleton } from '@/components/analytics/AnalyticsDashboardSkeleton';
 import { MemberAnalyticsDashboard } from '@/components/analytics/MemberAnalyticsDashboard';
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
@@ -39,7 +38,10 @@ import {
 import { AnalyticsEmptyState } from '@/components/analytics/AnalyticsEmptyState';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { isAnalyticsOverviewEmpty } from '@/lib/analytics/isAnalyticsOverviewEmpty';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 import { cn } from '@/lib/utils';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 
 const TeamSkillsAnalyticsView = dynamic(
   () => import('@/app/(shell)/(workspace)/analytics/skills/TeamSkillsAnalyticsView'),
@@ -86,6 +88,9 @@ function LearningAnalyticsClientInner() {
   );
 
   const overviewPending = overviewQuery.isPending && !overview;
+
+  // Keep the top blue bar through data fetch , no intermediate skeleton flash.
+  useAppTopLoader(overviewPending);
 
   const canExport =
     !overviewPending &&
@@ -197,6 +202,14 @@ function LearningAnalyticsClientInner() {
   const showSkills = activeTab === 'skills';
   const showCharts = !showEmptySetup && !overviewPending && !overviewQuery.isError && !noData;
 
+  if (overviewPending) {
+    return (
+      <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ANALYTICS_PAGE_TYPOGRAPHY)}>
+        <span className="sr-only">Loading team analytics</span>
+      </div>
+    );
+  }
+
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ANALYTICS_PAGE_TYPOGRAPHY)}>
       <div className={ANALYTICS_MAIN_SCROLL_CLASS}>
@@ -224,7 +237,7 @@ function LearningAnalyticsClientInner() {
                   </button>
                   {exportMessage ? (
                     <p className="w-full text-right text-[11px] text-[color:var(--t3)] sm:w-auto" role="status">
-                      {exportMessage}
+                      {humanizeDisplayText(exportMessage)}
                     </p>
                   ) : null}
                   <AnalyticsDateRangeControl
@@ -265,8 +278,6 @@ function LearningAnalyticsClientInner() {
               Retry
             </button>
           </section>
-        ) : overviewPending ? (
-          <AnalyticsDashboardSkeleton />
         ) : noData ? (
           <AnalyticsEmptyState
             phase={onboardingPhase}
@@ -330,7 +341,7 @@ function LearningAnalyticsClientInner() {
 
 export default function LearningAnalyticsClient() {
   return (
-    <Suspense fallback={<AnalyticsDashboardSkeleton />}>
+    <Suspense fallback={<InAppRouteLoading label="Loading team analytics" embedded />}>
       <LearningAnalyticsClientInner />
     </Suspense>
   );

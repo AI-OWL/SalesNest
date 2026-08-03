@@ -32,18 +32,18 @@ export interface SkillRadarData {
 }
 
 const AXES = [
-  { key: 'empathy',            label: 'Empathy',            color: '#93C5FD' },
-  { key: 'confidence',         label: 'Confidence',         color: '#60A5FA' },
+  { key: 'empathy', label: 'Empathy', color: '#93C5FD' },
+  { key: 'confidence', label: 'Confidence', color: '#60A5FA' },
   { key: 'objection_handling', label: 'Objection Handling', color: '#3B82F6' },
-  { key: 'clarity',            label: 'Clarity',            color: '#2563EB' },
-  { key: 'pacing',             label: 'Pacing',             color: '#1D4ED8' },
-  { key: 'active_listening',   label: 'Active Listening',   color: '#1E40AF' },
-  { key: 'closing',            label: 'Closing',            color: '#1E3A8A' },
-  { key: 'rapport',            label: 'Rapport',            color: '#0F172A' },
+  { key: 'clarity', label: 'Clarity', color: '#2563EB' },
+  { key: 'pacing', label: 'Pacing', color: '#1D4ED8' },
+  { key: 'active_listening', label: 'Active Listening', color: '#1E40AF' },
+  { key: 'closing', label: 'Closing', color: '#1E3A8A' },
+  { key: 'rapport', label: 'Rapport', color: '#0F172A' },
 ]
 
 /**
- * Skill scores never reach a perfect 100 — there is always something to improve
+ * Skill scores never reach a perfect 100 , there is always something to improve
  * in sales, so we keep a ceiling just below the top of the scale.
  */
 const SKILL_SCORE_CEILING = 99
@@ -166,7 +166,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
         </ResponsiveContainer>
       </motion.div>
 
-      {/* Skill cards grid — hidden in compact mode */}
+      {/* Skill cards grid , hidden in compact mode */}
       {!compact && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {AXES.map(({ key, label, color }, i) => {
@@ -205,7 +205,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
         </div>
       )}
 
-      {/* Tips — hidden in compact mode */}
+      {/* Tips , hidden in compact mode */}
       {!compact && data.tips && data.tips.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">

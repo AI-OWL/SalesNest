@@ -215,7 +215,7 @@ export function VersionPreviewDialog({
           </div>
           <DialogDescription>
             {formatFullTimestamp(snapshot.created_at)}
-            {snapshot.label && ` \u2014 ${snapshot.label}`}
+            {snapshot.label && `, ${snapshot.label}`}
           </DialogDescription>
         </DialogHeader>
 

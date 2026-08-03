@@ -370,6 +370,10 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   // ── Main UI ───────────────────────────────────────────────────────────────
 
+  if (isPending) {
+    return <RouteMorphLoading label="Loading scenarios" />;
+  }
+
   return (
     <div id="training-hub-practice" className="space-y-5">
       {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
@@ -389,7 +393,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </p>
           </div>
 
-          {!isPending && (scenarios.length > 0 || hasCompanyDna) ? (
+          {(scenarios.length > 0 || hasCompanyDna) ? (
             <button
               type="button"
               disabled={regenerate.isPending}
@@ -402,10 +406,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           ) : null}
         </div>
 
-        {isPending ? (
-          <RouteMorphLoading label="Loading scenarios" variant="embedded" />
-        ) : (
-          <>
         <div>
           <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
             Focus area
@@ -443,7 +443,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                 Regenerating your Hatch scenario set…
               </p>
               <p className="text-[12px] text-[color:var(--t2)]">
-                Hang tight — the list will refresh when the new set is ready.
+                Hang tight , the list will refresh when the new set is ready.
               </p>
             </div>
           </div>
@@ -473,7 +473,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               <p className="mx-auto mt-1 max-w-sm text-[13px] text-[color:var(--t2)]">
                 {scenarios.length === 0
                   ? hasCompanyDna
-                    ? 'Tap Generate scenarios above — Hatch builds practice cards from your Company DNA (first load can take up to a minute).'
+                    ? 'Tap Generate scenarios above , Hatch builds practice cards from your Company DNA (first load can take up to a minute).'
                     : 'Ask your admin to complete Company DNA, or use custom practice below to describe a buyer and start a call.'
                   : 'Try another focus area, regenerate, or use custom practice below.'}
               </p>
@@ -491,7 +491,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-[12px] tabular-nums text-[color:var(--t3)]">
                     {(safeScenarioPage - 1) * SCENARIO_PAGE_SIZE + 1}
-                    –
+                    , 
                     {Math.min(safeScenarioPage * SCENARIO_PAGE_SIZE, filteredScenarios.length)} of {filteredScenarios.length}
                   </p>
                   <div className="flex items-center gap-1">
@@ -551,8 +551,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </>
           )}
         </div>
-          </>
-        )}
       </section>
 
       <section className={HUB_SECTION_CLASS}>
@@ -563,7 +561,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           Describe your own client
         </h2>
         <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
-          Or skip the grid — type a situation and start immediately.
+          Or skip the grid , type a situation and start immediately.
         </p>
         <div className="mt-4">
           <CustomPracticeComposer

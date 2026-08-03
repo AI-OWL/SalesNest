@@ -104,7 +104,7 @@ export interface IntroScreenPayload {
   accentColor?: "red" | "cyan";
   buildingSvg?: ReactNode;
   onEnter?: () => void;
-  /** When set, intro renders the Company DNA — Overview three-column layout */
+  /** When set, intro renders the Company DNA , Overview three-column layout */
   companyOverview?: CompanyOverviewBrief;
 }
 
@@ -144,7 +144,7 @@ export interface ReadScreen {
   payload: ReadScreenPayload;
 }
 
-/** Lesson 1 — Who We Are (three-column Company DNA layout). */
+/** Lesson 1 , Who We Are (three-column Company DNA layout). */
 export interface CompanyWhoWeAreColumn {
   heading: string;
   introduceLabel?: string;
@@ -220,7 +220,7 @@ export interface CompanyMissionValuesScreen {
   payload: CompanyMissionValuesPayload;
 }
 
-/** Module 2 — reuses Company DNA lesson layouts with role-specific payloads. */
+/** Module 2 , reuses Company DNA lesson layouts with role-specific payloads. */
 export type RoleLessonScreen =
   | { type: "read_role_understanding"; id: string; payload: CompanyWhoWeArePayload }
   | { type: "read_role_business_impact"; id: string; payload: CompanyWhoWeArePayload }
@@ -228,7 +228,7 @@ export type RoleLessonScreen =
   | { type: "read_role_kpi_examples"; id: string; payload: CompanyExamplesPayload }
   | { type: "read_role_performance"; id: string; payload: CompanyMissionValuesPayload };
 
-/** Module 3 — reuses Company DNA lesson layouts with ICP-specific payloads. */
+/** Module 3 , reuses Company DNA lesson layouts with ICP-specific payloads. */
 export type IcpLessonScreen =
   | { type: "read_icp_prospect"; id: string; payload: CompanyWhoWeArePayload }
   | { type: "read_icp_examples"; id: string; payload: CompanyExamplesPayload }
@@ -260,8 +260,8 @@ export type IcpPersonalityScreen = {
   payload: IcpPersonalityProfilePayload;
 };
 
-/** Module 4 — reuses Company DNA lesson layouts with pitch-specific payloads. */
-/** Modules 5–13 — sectioned read lessons (same payload shape as Company DNA). */
+/** Module 4 , reuses Company DNA lesson layouts with pitch-specific payloads. */
+/** Modules 5 to 13 , sectioned read lessons (same payload shape as Company DNA). */
 export type SalesRampReadScreen = {
   type: SalesRampReadScreenType;
   id: string;
@@ -287,7 +287,7 @@ export interface ReadPersonalityTypesScreen {
 }
 
 // ---------------------------------------------------------------------------
-// Note checkpoints (reflection — not scored)
+// Note checkpoints (reflection , not scored)
 // ---------------------------------------------------------------------------
 
 export interface NoteIcpVerifyField {
@@ -428,11 +428,11 @@ export interface ObjectionAutopsyScreen {
 
 export interface QualificationFunnelProspect {
   displayName: string;
-  /** What they are trying to fix or achieve — primary “their need” column. */
+  /** What they are trying to fix or achieve , primary “their need” column. */
   painOrGoal: string;
-  /** How they talk, decide, or buy — “how they buy” column. */
+  /** How they talk, decide, or buy , “how they buy” column. */
   styleCue: string;
-  /** Personal consequences or accountability — “what’s at stake” column. */
+  /** Personal consequences or accountability , “what’s at stake” column. */
   personalStake: string;
   correctVerdict: "qualify" | "disqualify";
   hint?: string;

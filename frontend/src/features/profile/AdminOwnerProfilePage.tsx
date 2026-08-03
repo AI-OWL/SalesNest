@@ -117,7 +117,7 @@ export function AdminOwnerProfilePage() {
               relaxedTitleSpacing
               overline={isOwner ? 'Owner account' : 'Workspace admin'}
               title={fullName}
-              description="Your workspace command profile — team, DNA, integrations, and programs. Reps see XP and practice stats on their own profile."
+              description="Your workspace command profile , team, DNA, integrations, and programs. Reps see XP and practice stats on their own profile."
               actions={
                 <Link
                   href="/settings?tab=profile"
@@ -196,8 +196,8 @@ export function AdminOwnerProfilePage() {
                 <section aria-label="Workspace summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                   <WorkspaceKpiStatisticCard
                     title="Team members"
-                    valueDisplay={String(snapshot?.teamSize ?? '—')}
-                    deltaDisplay="—"
+                    valueDisplay={String(snapshot?.teamSize ?? '·')}
+                    deltaDisplay="·"
                     tone="neutral"
                     comparisonLead="workspace"
                     priorDisplay="Everyone with access"
@@ -207,8 +207,8 @@ export function AdminOwnerProfilePage() {
                   />
                   <WorkspaceKpiStatisticCard
                     title="Sales reps"
-                    valueDisplay={String(snapshot?.repCount ?? '—')}
-                    deltaDisplay="—"
+                    valueDisplay={String(snapshot?.repCount ?? '·')}
+                    deltaDisplay="·"
                     tone="neutral"
                     comparisonLead="workspace"
                     priorDisplay="Active learners"
@@ -218,8 +218,8 @@ export function AdminOwnerProfilePage() {
                   />
                   <WorkspaceKpiStatisticCard
                     title="Pending invites"
-                    valueDisplay={String(snapshot?.pendingInvites ?? '—')}
-                    deltaDisplay={(snapshot?.pendingInvites ?? 0) > 0 ? 'Open' : '—'}
+                    valueDisplay={String(snapshot?.pendingInvites ?? '·')}
+                    deltaDisplay={(snapshot?.pendingInvites ?? 0) > 0 ? 'Open' : '·'}
                     tone={(snapshot?.pendingInvites ?? 0) > 0 ? 'down' : 'neutral'}
                     comparisonLead="workspace"
                     priorDisplay="Awaiting acceptance"
@@ -229,8 +229,8 @@ export function AdminOwnerProfilePage() {
                   />
                   <WorkspaceKpiStatisticCard
                     title="CRM connected"
-                    valueDisplay={String(snapshot?.crmConnected ?? '—')}
-                    deltaDisplay={(snapshot?.crmConnected ?? 0) > 0 ? 'Live' : '—'}
+                    valueDisplay={String(snapshot?.crmConnected ?? '·')}
+                    deltaDisplay={(snapshot?.crmConnected ?? 0) > 0 ? 'Live' : '·'}
                     tone={(snapshot?.crmConnected ?? 0) > 0 ? 'up' : 'neutral'}
                     comparisonLead="integrations"
                     priorDisplay="HubSpot · Salesforce · FUB"
@@ -246,7 +246,7 @@ export function AdminOwnerProfilePage() {
                     <div>
                       <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Workspace setup</h2>
                       <p className={cn('mt-1 text-[13px]', DNA_CARD_MUTED)}>
-                        {setupDone} of {setupItems.length} complete — finish these to get full value from SalesNest
+                        {setupDone} of {setupItems.length} complete , finish these to get full value from SalesNest
                       </p>
                     </div>
                     <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--line2)]">

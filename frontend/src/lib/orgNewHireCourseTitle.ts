@@ -13,7 +13,7 @@ export function orgNameToSlug(name: string): string {
   return (slug.slice(0, 48) || 'client');
 }
 
-/** Internal slug like `kia-coughlincars` — not a customer-facing label. */
+/** Internal slug like `kia-coughlincars` , not a customer-facing label. */
 export function looksLikeOrgSlug(name: string): boolean {
   const n = name.trim();
   if (!n || n.includes(' ')) return false;

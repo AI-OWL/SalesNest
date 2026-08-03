@@ -14,7 +14,7 @@ export interface ActionBarProps {
   showContinue?: boolean;
   /** Left-side completion message shown when activity is done, e.g. "// VALUE PROP UNLOCKED" */
   barMsg?: string;
-  /** "primary" | "cyan" — both use the standard blue continue button. */
+  /** "primary" | "cyan" , both use the standard blue continue button. */
   variant?: "primary" | "cyan";
   className?: string;
 }
@@ -34,7 +34,7 @@ export function ActionBar({
       role="toolbar"
       aria-label="Lesson actions"
       className={cn(
-        /* fixed only — do not add relative; it overrides fixed and breaks lesson layout vs hatch-lesson-main */
+        /* fixed only , do not add relative; it overrides fixed and breaks lesson layout vs hatch-lesson-main */
         "fixed bottom-0 left-0 right-0 z-[100] flex flex-wrap items-center gap-2 sm:gap-3",
         "min-h-[4.25rem] px-4 sm:px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]",
         "border-t border-[color:var(--line2)] bg-[color:var(--s3)]",

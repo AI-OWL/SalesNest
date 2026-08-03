@@ -65,7 +65,7 @@ export function FrustrationMeter({ level, score, direction, personaName }: Frust
 
       {lv >= 3 && (
         <p className="m-0 border-t border-[color:var(--line2)] pt-2 text-[11px] leading-snug text-muted-foreground animate-in fade-in duration-300">
-          {lv === 3 && 'Address their concern directly — they are losing patience.'}
+          {lv === 3 && 'Address their concern directly , they are losing patience.'}
           {lv === 4 && 'Critical: acknowledge the frustration now before the call ends.'}
           {lv === 5 && 'The call is at risk. Listen first, speak second.'}
         </p>

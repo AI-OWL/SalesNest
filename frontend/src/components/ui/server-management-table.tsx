@@ -37,7 +37,7 @@ export type ModuleFormat = 'live_sim' | 'async' | 'quiz' | 'milestone';
 /** Manager override values accepted by the analytics health PATCH API. */
 export type ModuleHealthOverride = 'on_track' | 'at_risk' | 'behind';
 
-/** @deprecated Prefer ModuleHealthOverride — kept for API callers. */
+/** @deprecated Prefer ModuleHealthOverride , kept for API callers. */
 export type ModuleHealthStatus = ModuleHealthOverride;
 
 export type ModulePerformanceRow = {
@@ -58,12 +58,12 @@ export type ModulePerformanceRow = {
   moduleCode: string;
   /**
    * Due / requirement copy.
-   * FLAG: heatmap has no due date — builders use "Ongoing" (replacing hardcoded "Rolling").
+   * FLAG: heatmap has no due date , builders use "Ongoing" (replacing hardcoded "Rolling").
    */
   requirementLabel: string;
-  /** Avg score among completed attempts with scores; null → show "—". */
+  /** Avg score among completed attempts with scores; null → show "·". */
   avgScore: number | null;
-  /** Passed ÷ completed attempts; null when no completed attempts → show "—". */
+  /** Passed ÷ completed attempts; null when no completed attempts → show "·". */
   passRate: number | null;
   status: ModulePerformanceStatus;
 };
@@ -75,7 +75,7 @@ export type ModulePerformanceTableProps = {
   onStatusChange?: (moduleId: string, newStatus: ModuleHealthOverride) => void;
   className?: string;
   /**
-   * Omits the outer card shell and title strip — use when the parent section renders
+   * Omits the outer card shell and title strip , use when the parent section renders
    * the heading (e.g. workspace “Practice pulse” style blocks).
    */
   bare?: boolean;
@@ -252,7 +252,7 @@ const PANEL_HEADING =
 const HEADING_GLYPH =
   'flex size-6 shrink-0 items-center justify-center rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]';
 
-/** Manager health overrides — rendered as a segmented pill row so the current state is always visible. */
+/** Manager health overrides , rendered as a segmented pill row so the current state is always visible. */
 const HEALTH_ACTIONS: {
   value: ModuleHealthOverride;
   label: string;
@@ -298,7 +298,7 @@ function activityLabel(category: string): string {
  * Map module analytics payload → table row.
  *
  * Pass rate must match the table: {@link modulePassRatePct}(passed, completed).
- * API `pass_rate` still divides by all assigned (includes unattempted) — ignore it.
+ * API `pass_rate` still divides by all assigned (includes unattempted) , ignore it.
  * API `passed_count` means completed completions (no score-based fail split). Prefer the
  * table row’s score-based passed/completed counts so modal and table stay in sync.
  */
@@ -400,7 +400,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
 
   /**
    * API always returns a fixed bucket count, scoring 0 for windows with no scored
-   * completions — treat an all-zero series as "no data" rather than flat bars.
+   * completions , treat an all-zero series as "no data" rather than flat bars.
    */
   const trendPts = useMemo(() => {
     const points = detail?.score_trend ?? [];
@@ -497,7 +497,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
             {[
               {
                 label: 'Pass rate',
-                value: passPct != null ? `${passPct}%` : '—',
+                value: passPct != null ? `${passPct}%` : '·',
                 caption:
                   view.completedCount > 0
                     ? `${view.passedCount} of ${view.completedCount} completed`
@@ -505,7 +505,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 accent: true },
               {
                 label: 'Average score',
-                value: view.avgScore != null ? `${Math.round(view.avgScore)}` : '—',
+                value: view.avgScore != null ? `${Math.round(view.avgScore)}` : '·',
                 caption: band },
               {
                 label: 'Completion',
@@ -594,7 +594,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                   {trendPts.map((pt, i) => (
                     <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
                       <span className="text-[9px] font-semibold tabular-nums leading-none text-[color:var(--t2)]">
-                        {pt.score || '—'}
+                        {pt.score || '·'}
                       </span>
                       <div
                         className="w-full max-w-[30px] rounded-t-[5px] bg-[linear-gradient(180deg,color-mix(in_oklab,var(--blue)_92%,transparent)_0%,color-mix(in_oklab,var(--blue)_42%,transparent)_100%)]"
@@ -747,7 +747,7 @@ function avgScoreDisplay(score: number | null) {
   if (score == null) {
     return (
       <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]" title="No valid attempts yet">
-        —
+        , 
       </span>
     );
   }
@@ -760,7 +760,7 @@ function avgScoreDisplay(score: number | null) {
 
 function passRateDisplay(rate: number | null) {
   if (rate == null) {
-    return <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]">—</span>;
+    return <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]">·</span>;
   }
   return <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)]">{rate}%</span>;
 }
@@ -798,10 +798,10 @@ function statusBadge(status: ModulePerformanceStatus) {
 }
 
 /**
- * Workspace “module performance” surface — same interaction pattern as the server-management reference,
+ * Workspace “module performance” surface , same interaction pattern as the server-management reference,
  * with sales-training semantics, workspace tokens, and lucide visuals (no OS / flag artwork).
  *
- * No hover “Click for module summary” overlay — rows open the modal via click / keyboard only.
+ * No hover “Click for module summary” overlay , rows open the modal via click / keyboard only.
  */
 export function ModulePerformanceTable({
   title = 'Module performance',
@@ -929,7 +929,7 @@ export function ModulePerformanceTable({
                 }
               }}
             >
-              {/* Dense row — no hover text overlay (aria-label covers the action). */}
+              {/* Dense row , no hover text overlay (aria-label covers the action). */}
               <div className="relative rounded-[inherit] px-2.5 py-1.5 sm:px-2.5 sm:py-1.5">
                 <div className="relative grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-0">
                   <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
@@ -1033,5 +1033,5 @@ export function ModulePerformanceTable({
   );
 }
 
-/** Back-compat name from the integration prompt — prefer `ModulePerformanceTable`. */
+/** Back-compat name from the integration prompt , prefer `ModulePerformanceTable`. */
 export const ServerManagementTable = ModulePerformanceTable;

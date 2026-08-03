@@ -15,7 +15,7 @@ function artColors(tone: VisualTone) {
   return { stroke: 'var(--s4)', fillBar: 'var(--s4)', fillBarAlt: 'var(--s4)' }
 }
 
-/** Category geometry — `neutral` for dense UI; `elevated` for library cards (softer accent strokes). */
+/** Category geometry , `neutral` for dense UI; `elevated` for library cards (softer accent strokes). */
 export function ModuleCategoryArt({
   category,
   visualTone = 'neutral',

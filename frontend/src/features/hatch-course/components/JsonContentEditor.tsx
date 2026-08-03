@@ -56,7 +56,7 @@ export function JsonContentEditor({
         label="Advanced content (JSON)"
         hint={
           isEmpty
-            ? 'No structured fields for this step type yet — edit raw JSON or regenerate the module.'
+            ? 'No structured fields for this step type yet , edit raw JSON or regenerate the module.'
             : 'Edit fields directly. Save when finished.'
         }
       >

@@ -40,6 +40,7 @@ import {
   Eye, EyeOff, Trash2, Search,
   BarChart2,
 } from 'lucide-react';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ function SettingsPrimaryButton({ className, style, ...props }: ComponentProps<ty
 function useToast() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const show = useCallback((message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
+    setToast({ message: humanizeDisplayText(message), type });
     setTimeout(() => setToast(null), 3000);
   }, []);
   return { toast, show };
@@ -597,7 +598,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {strength > 0 ? strengthLabels[strength] : ''}
-                  {' '}— 8+ chars, uppercase, number, symbol
+                  {' '}, 8+ chars, uppercase, number, symbol
                 </p>
               </div>
             )}
@@ -629,7 +630,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
           <CardTitle className="text-base font-semibold text-destructive tracking-tight flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" /> Danger Zone
           </CardTitle>
-          <CardDescription>Irreversible actions — proceed with caution</CardDescription>
+          <CardDescription>Irreversible actions , proceed with caution</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between p-4 rounded-xl border border-border">
@@ -742,29 +743,29 @@ export function NotificationsSection({ showToast }: { showToast: (msg: string, t
       label: 'Activity Alerts',
       icon: Bell,
       items: [
-        { key: 'call_completed',    label: 'Call completed',               desc: 'After every practice call' },
-        { key: 'call_score_ready',  label: 'Call score breakdown ready',   desc: 'When Hatch finishes scoring' },
-        { key: 'perfect_call',      label: 'Perfect call achievement',     desc: 'When you hit 100% score' },
-        { key: 'badge_earned',      label: 'New badge earned',             desc: 'Achievement unlocked' },
+        { key: 'call_completed', label: 'Call completed', desc: 'After every practice call' },
+        { key: 'call_score_ready', label: 'Call score breakdown ready', desc: 'When Hatch finishes scoring' },
+        { key: 'perfect_call', label: 'Perfect call achievement', desc: 'When you hit 100% score' },
+        { key: 'badge_earned', label: 'New badge earned', desc: 'Achievement unlocked' },
       ],
     },
     {
       label: 'Streak & Gamification',
       icon: BarChart2,
       items: [
-        { key: 'streak_reminder',       label: 'Daily streak reminder',       desc: 'Remind me to keep my streak' },
-        { key: 'streak_at_risk',        label: 'Streak at risk',              desc: '8pm warning before streak ends' },
-        { key: 'streak_milestone',      label: 'Streak milestone reached',    desc: '7, 30, 100 day streaks' },
-        { key: 'leaderboard_rank_change', label: 'Leaderboard rank change',   desc: 'When your rank moves up or down' },
-        { key: 'weekly_leaderboard',    label: 'Weekly leaderboard summary',  desc: 'Every Monday morning' },
+        { key: 'streak_reminder', label: 'Daily streak reminder', desc: 'Remind me to keep my streak' },
+        { key: 'streak_at_risk', label: 'Streak at risk', desc: '8pm warning before streak ends' },
+        { key: 'streak_milestone', label: 'Streak milestone reached', desc: '7, 30, 100 day streaks' },
+        { key: 'leaderboard_rank_change', label: 'Leaderboard rank change', desc: 'When your rank moves up or down' },
+        { key: 'weekly_leaderboard', label: 'Weekly leaderboard summary', desc: 'Every Monday morning' },
       ],
     },
     {
       label: 'Team & Collaboration',
       icon: Users,
       items: [
-        { key: 'team_member_joined', label: 'Team member joined',    desc: 'When someone accepts your invite' },
-        { key: 'invite_accepted',    label: 'Invite accepted',        desc: 'Your invitation was accepted' },
+        { key: 'team_member_joined', label: 'Team member joined', desc: 'When someone accepts your invite' },
+        { key: 'invite_accepted', label: 'Invite accepted', desc: 'Your invitation was accepted' },
         { key: 'teammate_milestone', label: 'Teammate hit a milestone', desc: 'Celebrate team wins' },
       ],
     },
@@ -772,17 +773,17 @@ export function NotificationsSection({ showToast }: { showToast: (msg: string, t
       label: 'Research & Personas',
       icon: Search,
       items: [
-        { key: 'research_complete',  label: 'Research pipeline complete', desc: 'Lead research finished' },
-        { key: 'bulk_research_done', label: 'Bulk lead research done',    desc: 'All leads processed' },
-        { key: 'persona_created',    label: 'Persona created',            desc: 'OCEAN profile ready' },
+        { key: 'research_complete', label: 'Research pipeline complete', desc: 'Lead research finished' },
+        { key: 'bulk_research_done', label: 'Bulk lead research done', desc: 'All leads processed' },
+        { key: 'persona_created', label: 'Persona created', desc: 'OCEAN profile ready' },
       ],
     },
     {
       label: 'System',
       icon: Shield,
       items: [
-        { key: 'product_updates',      label: 'Product updates',       desc: 'New features and improvements' },
-        { key: 'security_alerts',      label: 'Security alerts',       desc: 'New sign-ins and security events', locked: true },
+        { key: 'product_updates', label: 'Product updates', desc: 'New features and improvements' },
+        { key: 'security_alerts', label: 'Security alerts', desc: 'New sign-ins and security events', locked: true },
         { key: 'billing_notifications', label: 'Billing notifications', desc: 'Receipts and plan changes' },
       ],
     },

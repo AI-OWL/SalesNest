@@ -19,7 +19,7 @@ type LegalDocumentModalProps = {
   variant?: 'default' | 'auth'
 }
 
-/** Solid popup shell — matches TeamMemberCrudDialogs / ScenarioPreviewDialog (no transparent panels). */
+/** Solid popup shell , matches TeamMemberCrudDialogs / ScenarioPreviewDialog (no transparent panels). */
 const MODAL_SHELL = {
   default:
     'flex max-h-[min(90dvh,780px)] flex-col gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.75)] ring-0 sm:max-w-2xl',

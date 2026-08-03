@@ -50,14 +50,14 @@ export function inferHowYouSellFromText(text: string): HowYouSellOption | '' {
   return '';
 }
 
-/** Build field updates from website/doc analysis — only fills empty current values. */
+/** Build field updates from website/doc analysis , only fills empty current values. */
 export function buildProfileEnrichmentPatch(
   data: AnalyzeCompanyResult,
   current: ProfileEnrichmentSnapshot,
 ): ProfileEnrichmentPatch {
   const patch: ProfileEnrichmentPatch = {};
 
-  const pitch = [data.core_value_proposition, data.company_description].filter(Boolean).join(' — ').trim();
+  const pitch = [data.core_value_proposition, data.company_description].filter(Boolean).join(' , ').trim();
   if (!current.whatSelling.trim() && pitch) {
     patch.whatSelling = pitch.slice(0, 7800);
   }
@@ -90,10 +90,10 @@ export function buildProfileEnrichmentPatch(
   if (!current.customVertical.trim()) {
     const industryDesc = [
       data.industry?.trim(),
-      data.company_description?.split('.')[0]?.split('—')[0]?.trim(),
+      data.company_description?.split('.')[0]?.split(/[\u2014,]/)[0]?.trim(),
     ]
       .filter(Boolean)
-      .join(' — ');
+      .join(' , ');
     if (industryDesc) patch.customVertical = industryDesc.slice(0, 400);
   }
 

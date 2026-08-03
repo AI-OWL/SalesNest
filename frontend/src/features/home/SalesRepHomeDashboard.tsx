@@ -1,15 +1,23 @@
 'use client';
 
 import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { useAuthStore } from '@/store/authStore';
-import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
 import { REP_HOME_PAGE_COLUMN } from '@/features/home/repHomePageChrome';
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync';
+import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
+import { fetchRepHomeEnrolledCourses } from '@/features/home/repHomeEnrolledCourses';
+import {
+  REP_HOME_ENROLLMENTS_STALE_MS,
+  REP_HOME_GC_MS,
+  repHomeEnrolledCoursesQueryKey,
+} from '@/features/home/repHomeQueryKeys';
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
 
@@ -618,14 +626,34 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
 /* ─── MAIN DASHBOARD ───────────────────────────────────────────────── */
 
 export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | 'hatch' } = {}) {
-  const { user, profile, session, initialized: authInitialized } = useAuthStore();
+  const { user, profile, initialized: authInitialized } = useAuthStore();
+  const queryClient = useQueryClient();
   useRepHomeEnrollmentsSync();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
 
-  const { initialize: initGam, initialized: gamInitialized } = useGamificationStore();
+  // Warm enrollments + progress immediately , do not wait for CourseMapRow mount.
   useEffect(() => {
-    if (authInitialized && user && session && !gamInitialized) void initGam();
-  }, [authInitialized, user, session, gamInitialized, initGam]);
+    if (!authInitialized || !user?.id) return;
+    void prefetchRepHomeCourseData(queryClient, user.id).catch(() => {
+      /* CourseMapRow handles errors */
+    });
+  }, [authInitialized, user?.id, queryClient]);
+
+  const coursesQuery = useQuery({
+    queryKey: repHomeEnrolledCoursesQueryKey(user?.id),
+    queryFn: fetchRepHomeEnrolledCourses,
+    enabled: Boolean(user?.id && authInitialized),
+    staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
+    gcTime: REP_HOME_GC_MS,
+    refetchOnMount: false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    retry: 1,
+  });
+
+  // Hold top bar for course map only , header paints immediately.
+  const mapPending = Boolean(user?.id && authInitialized && coursesQuery.isPending);
+  useAppTopLoader(mapPending);
 
   const firstName = displayNameFromAuth(user, profile).split(' ')[0] || '';
 
@@ -633,6 +661,14 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
     const h = new Date().getHours();
     setTimeGreeting(h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Welcome');
   }, []);
+
+  if (!authInitialized || !user?.id) {
+    return (
+      <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true">
+        <span className="sr-only">Loading workspace</span>
+      </div>
+    );
+  }
 
   const header = (
     <RepPageHeader

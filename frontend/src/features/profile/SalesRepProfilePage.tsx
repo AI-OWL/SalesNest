@@ -253,7 +253,7 @@ export function SalesRepProfilePage() {
                   </p>
                   <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t2)]">
                     {unlockedCount > 0
-                      ? `${unlockedCount} badge${unlockedCount === 1 ? '' : 's'} unlocked — keep practicing to level up and climb the leaderboard.`
+                      ? `${unlockedCount} badge${unlockedCount === 1 ? '' : 's'} unlocked , keep practicing to level up and climb the leaderboard.`
                       : 'Complete practice sessions to earn XP, unlock badges, and fill in your activity calendar.'}
                   </p>
                 </div>
@@ -423,7 +423,7 @@ export function SalesRepProfilePage() {
                 <div className={cn(SURFACE, 'p-10 text-center')}>
                   <Award className="mx-auto mb-3 h-8 w-8 text-[color:var(--t3)]" aria-hidden />
                   <p className="text-[13px] text-[color:var(--t2)]">
-                    No badges yet — finish practice sessions to earn your first milestone.
+                    No badges yet , finish practice sessions to earn your first milestone.
                   </p>
                 </div>
               ) : (

@@ -37,7 +37,7 @@ export default function PlacementResultsPage() {
       <HatchPageHeader
         badge="Placement"
         title="Your placement results"
-        description="Here is how we mapped your skills — continue into Hatch when you are ready."
+        description="Here is how we mapped your skills , continue into Hatch when you are ready."
         backHref="/home#rep-course-map"
         backLabel="Back to course"
       />

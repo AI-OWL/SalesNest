@@ -67,7 +67,7 @@ export function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.68, duration: 0.9, ease }}
         >
-          Hatch roleplay, real-time scoring, and gamified practice — so your team is always getting better. Upload your
+          Hatch roleplay, real-time scoring, and gamified practice , so your team is always getting better. Upload your
           company DNA and we build the rest.
         </motion.p>
 
@@ -184,7 +184,7 @@ export function Hero() {
                     <div className={styles.chatMsg}>
                       <div className={`${styles.avatar} ${styles.avatarUser}`}>JD</div>
                       <div className={`${styles.bubble} ${styles.bubbleUser}`}>
-                        Got it — lead with the outcome, then probe?
+                        Got it , lead with the outcome, then probe?
                       </div>
                     </div>
                   </div>

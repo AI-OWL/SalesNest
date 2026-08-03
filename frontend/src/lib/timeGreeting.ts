@@ -1,6 +1,6 @@
 /**
  * Locale-friendly time-of-day labels for dashboard greetings.
- * Morning 5:00–11:59, afternoon 12:00–16:59, evening otherwise.
+ * Morning 5:00 to 11:59, afternoon 12:00 to 16:59, evening otherwise.
  */
 export type TimeOfDaySegment = 'morning' | 'afternoon' | 'evening';
 

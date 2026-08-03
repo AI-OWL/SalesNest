@@ -100,7 +100,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
   }
 
   const tp = input.weekly?.time_pattern;
-  if (tp?.best_day && tp.best_day !== '—') {
+  if (tp?.best_day && tp.best_day !== '·') {
     items.push({
       id: 'timing',
       icon: MessageSquare,

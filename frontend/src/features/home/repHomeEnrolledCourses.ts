@@ -15,7 +15,7 @@ export type RepHomeEnrolledCourse = {
    * complete_module; null when status was only flipped to graduated by reassignment.
    */
   completedAt: string | null
-  /** From enrollments API — used when library merge would zero out module_ids. */
+  /** From enrollments API , used when library merge would zero out module_ids. */
   moduleCount: number
   firstModuleId: string | null
   completedModules: number
@@ -76,7 +76,7 @@ function courseFromEnrollment(e: HatchEnrollmentListItem): LibraryCourse {
   }
 }
 
-/** Module count for program cards — prefers enrollment API, not admin library list. */
+/** Module count for program cards , prefers enrollment API, not admin library list. */
 export function resolveRepHomeProgramModuleCount(row: RepHomeEnrolledCourse): number {
   if (row.moduleCount > 0) return row.moduleCount
   return resolveLibraryCourseModuleCount(row.course)
@@ -133,7 +133,7 @@ export function resolveLearnerCourseProgressDisplay(input: {
   return { pct: 0, completed: 0, total: 0 }
 }
 
-/** Progress for program cards — uses enrollment API, with status fallbacks. */
+/** Progress for program cards , uses enrollment API, with status fallbacks. */
 export function resolveRepHomeProgramCardProgress(
   row: RepHomeEnrolledCourse,
 ): RepHomeProgramCardProgress {
@@ -183,7 +183,7 @@ function hasCompletedAt(completedAt?: string | null): boolean {
  * Genuine course completion only.
  * - status === 'completed', or
  * - status === 'graduated' AND completed_at is set (normal graduate() after finish).
- * Reassignment marks other enrollments graduated without completed_at — those are not complete.
+ * Reassignment marks other enrollments graduated without completed_at , those are not complete.
  */
 export function isEnrollmentCompleted(
   statusOrRow: string | EnrollmentCompletionInput,
@@ -217,7 +217,7 @@ export type RepHomeProgramCardLearnAction = {
   disabled: boolean
 }
 
-/** First module on the enrollment path — used for card Start / Continue / Review. */
+/** First module on the enrollment path , used for card Start / Continue / Review. */
 export function resolveRepHomeProgramFirstModuleId(
   course: LibraryCourse,
   firstModuleId?: string | null,
@@ -282,7 +282,7 @@ export function mergeEnrolledCoursesWithLibrary(
 
 /**
  * One card per course_id. Prefer a real completion (completedAt set), else the
- * most recently created/updated enrollment — mirrors the DB dedupe rule.
+ * most recently created/updated enrollment , mirrors the DB dedupe rule.
  */
 export function dedupeRepHomeEnrolledCoursesByCourseId(
   rows: RepHomeEnrolledCourse[],

@@ -16,7 +16,7 @@ interface InsightsDisplayProps {
   className?: string;
 }
 
-/** Restrained severity — left accent only; body text stays readable (not full red panels). */
+/** Restrained severity , left accent only; body text stays readable (not full red panels). */
 const SEVERITY_COLORS: Record<string, string> = {
   high:
     'border border-border/70 border-l-[3px] border-l-rose-500/70 bg-muted/25 text-foreground shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03]',

@@ -51,15 +51,15 @@ export function buildPerformanceAxes(scores: SessionScores, scoreData: ScorePayl
   }
 
   return [
-    { key: 'tonality',          label: 'Tonality & presence',   abbr: 'Tone',    value: clampScore(scores.tonality, 0),           color: '#3B82F6', group: 'session' },
-    { key: 'pacing',            label: 'Pacing & flow',          abbr: 'Pace',    value: clampScore(scores.pacing, 0),             color: '#3B82F6', group: 'session' },
-    { key: 'objection_handling',label: 'Objection handling',     abbr: 'Object.', value: clampScore(scores.objection_handling, 0), color: '#3B82F6', group: 'session' },
-    { key: 'talk_listen_ratio', label: 'Listen balance',         abbr: 'Listen',  value: clampScore(scores.talk_listen_ratio, 0),  color: '#3B82F6', group: 'session' },
-    { key: 'vocal_confidence',  label: 'Vocal confidence',       abbr: 'Voice',   value: vf,                                       color: '#0D9488', group: 'voice'   },
-    { key: 'energy',            label: 'Energy & enthusiasm',    abbr: 'Energy',  value: energy,                                   color: '#0D9488', group: 'voice'   },
-    { key: 'filler_words',      label: 'Verbal clarity',         abbr: 'Clarity', value: clarity,                                  color: '#0D9488', group: 'voice'   },
-    { key: 'pause_quality',     label: 'Pause quality',          abbr: 'Pauses',  value: pause,                                    color: '#0D9488', group: 'voice'   },
-    { key: 'objection_close',   label: 'Objections closed',      abbr: 'Closed',  value: clampScore(closePct, 0),                  color: '#888780', group: 'outcome' },
+    { key: 'tonality', label: 'Tonality & presence', abbr: 'Tone', value: clampScore(scores.tonality, 0), color: '#3B82F6', group: 'session' },
+    { key: 'pacing', label: 'Pacing & flow', abbr: 'Pace', value: clampScore(scores.pacing, 0), color: '#3B82F6', group: 'session' },
+    { key: 'objection_handling',label: 'Objection handling', abbr: 'Object.', value: clampScore(scores.objection_handling, 0), color: '#3B82F6', group: 'session' },
+    { key: 'talk_listen_ratio', label: 'Listen balance', abbr: 'Listen', value: clampScore(scores.talk_listen_ratio, 0), color: '#3B82F6', group: 'session' },
+    { key: 'vocal_confidence', label: 'Vocal confidence', abbr: 'Voice', value: vf, color: '#0D9488', group: 'voice'   },
+    { key: 'energy', label: 'Energy & enthusiasm', abbr: 'Energy', value: energy, color: '#0D9488', group: 'voice'   },
+    { key: 'filler_words', label: 'Verbal clarity', abbr: 'Clarity', value: clarity, color: '#0D9488', group: 'voice'   },
+    { key: 'pause_quality', label: 'Pause quality', abbr: 'Pauses', value: pause, color: '#0D9488', group: 'voice'   },
+    { key: 'objection_close', label: 'Objections closed', abbr: 'Closed', value: clampScore(closePct, 0), color: '#888780', group: 'outcome' },
   ];
 }
 
@@ -352,15 +352,15 @@ export function PerformanceWebDetail({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label="Strongest"
-          title={best?.label ?? '—'}
-          value={best?.value ?? '—'}
+          title={best?.label ?? '·'}
+          value={best?.value ?? '·'}
           valueColor={best?.color}
           icon={TrendingUp}
         />
         <KpiCard
           label="Stretch area"
-          title={stretch?.label ?? '—'}
-          value={stretch?.value ?? '—'}
+          title={stretch?.label ?? '·'}
+          value={stretch?.value ?? '·'}
           valueColor="color-mix(in oklab, var(--blue) 70%, var(--t1))"
           icon={Target}
         />
@@ -371,7 +371,7 @@ export function PerformanceWebDetail({
               ? `${objectionOvercome} of ${objectionRaised} handled`
               : 'None tagged in transcript'
           }
-          value={closePct !== null ? `${closePct}%` : '—'}
+          value={closePct !== null ? `${closePct}%` : '·'}
           icon={BarChart3}
         />
         <KpiCard
@@ -386,7 +386,7 @@ export function PerformanceWebDetail({
           value={
             hasVoiceAi && typeof fillerCount === 'number'
               ? `${fillerCount} fillers`
-              : hasVoiceAi ? 'Active' : '—'
+              : hasVoiceAi ? 'Active' : '·'
           }
           icon={Mic2}
         />

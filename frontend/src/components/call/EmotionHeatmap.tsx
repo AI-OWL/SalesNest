@@ -30,9 +30,9 @@ export interface OceanScore {
 const EMOTION_LINES = [
   { key: 'confidence', label: 'Confidence', color: '#22C55E' },
   { key: 'hesitation', label: 'Hesitation', color: '#F59E0B' },
-  { key: 'energy',     label: 'Energy',     color: '#3B82F6' },
-  { key: 'warmth',     label: 'Warmth',     color: '#EC4899' },
-  { key: 'stress',     label: 'Stress',     color: '#EF4444' },
+  { key: 'energy', label: 'Energy', color: '#3B82F6' },
+  { key: 'warmth', label: 'Warmth', color: '#EC4899' },
+  { key: 'stress', label: 'Stress', color: '#EF4444' },
 ]
 
 const MAX_LIVE_POINTS = 90  // ~45 seconds at 500ms intervals
@@ -49,10 +49,10 @@ function getInsights(frames: EmotionFrame[]): Array<{ type: 'warn' | 'good' | 'i
   const avgStress = avg('stress')
   const maxStress = Math.max(...frames.slice(-10).map(f => f.stress))
 
-  if (avgHes > 0.45) insights.push({ type: 'warn' as const, text: 'High hesitation — slow down and commit to your sentences' })
-  if (maxStress > 0.7) insights.push({ type: 'warn' as const, text: `Stress spike detected — take a breath and reframe` })
-  if (avgConf > 0.7) insights.push({ type: 'good' as const, text: 'Strong confidence arc — keep this energy!' })
-  if (avgConf < 0.35) insights.push({ type: 'warn' as const, text: 'Low confidence detected — speak with more conviction' })
+  if (avgHes > 0.45) insights.push({ type: 'warn' as const, text: 'High hesitation , slow down and commit to your sentences' })
+  if (maxStress > 0.7) insights.push({ type: 'warn' as const, text: `Stress spike detected , take a breath and reframe` })
+  if (avgConf > 0.7) insights.push({ type: 'good' as const, text: 'Strong confidence arc , keep this energy!' })
+  if (avgConf < 0.35) insights.push({ type: 'warn' as const, text: 'Low confidence detected , speak with more conviction' })
 
   return insights.slice(0, 2)
 }

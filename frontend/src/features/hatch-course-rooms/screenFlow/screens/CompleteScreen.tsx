@@ -67,7 +67,7 @@ function ConfettiBurst() {
 }
 
 /**
- * CompleteScreen — Module done celebration. Uses global design tokens.
+ * CompleteScreen , Module done celebration. Uses global design tokens.
  */
 export function CompleteScreen({ screen }: CompleteScreenProps) {
   const p = screen.payload ?? {};

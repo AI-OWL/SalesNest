@@ -2,7 +2,7 @@
 
 /**
  * Shared hook for LiveKit voice calls.
- * Mic and agent audio are handled by WebRTC — no manual sendAudio / ai-audio events.
+ * Mic and agent audio are handled by WebRTC , no manual sendAudio / ai-audio events.
  */
 
 import { useCallback, useEffect, useRef } from 'react';

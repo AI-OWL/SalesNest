@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 export const editorFieldLabel =
   'text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]'
 
-/** Invisible input — types like a doc. */
+/** Invisible input , types like a doc. */
 export const hairlineInputClass = cn(
   'w-full bg-transparent border-0 rounded-none px-0 py-1',
   'text-[16px] leading-relaxed text-[color:var(--t1)]',
@@ -17,7 +17,7 @@ export const hairlineTextareaClass = cn(
   'resize-none min-h-[6rem] leading-[1.7]',
 )
 
-/** Doc title — Google Docs–style heading. */
+/** Doc title , Google Docs, style heading. */
 export const docTitleInputClass = cn(
   'w-full resize-none bg-transparent border-0 px-0 py-0',
   'text-[34px] font-semibold leading-[1.15] tracking-[-0.03em] text-[color:var(--t1)]',
@@ -25,7 +25,7 @@ export const docTitleInputClass = cn(
   'focus:outline-none focus:ring-0',
 )
 
-/** Doc body prose — grows with content; outer panel scrolls like preview. */
+/** Doc body prose , grows with content; outer panel scrolls like preview. */
 export const docBodyTextareaClass = cn(
   'w-full resize-none overflow-hidden bg-transparent border-0 px-0 py-0',
   'text-[16px] leading-[1.8] text-[color:var(--t1)]',

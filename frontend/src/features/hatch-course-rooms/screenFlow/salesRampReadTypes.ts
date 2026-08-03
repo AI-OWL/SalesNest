@@ -1,5 +1,5 @@
 /**
- * Read block types for new-hire modules 5–13 (Discovery → Live Readiness).
+ * Read block types for new-hire modules 5 to 13 (Discovery → Live Readiness).
  * Keep in sync with `NEW_HIRE_MODULE_SPECS` in backend new_hire_course.py.
  */
 

@@ -18,7 +18,7 @@ type TeamInviteActivityListProps = {
   showPaginationWhenEmpty?: boolean;
   /** Scroll cap for embedded layouts. */
   listMaxHeight?: number | null;
-  /** Fixed body height — roster / pending / history stay the same size on the invite page. */
+  /** Fixed body height , roster / pending / history stay the same size on the invite page. */
   listFixedHeight?: number | null;
   children: ReactNode;
 };

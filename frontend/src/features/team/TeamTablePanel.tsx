@@ -31,14 +31,14 @@ type TeamTablePanelProps = {
   children: ReactNode
   className?: string
   hideTitleBar?: boolean
-  /** Shorter rows + smaller fixed body — for managers/admins. */
+  /** Shorter rows + smaller fixed body , for managers/admins. */
   compact?: boolean
   /**
    * Size the body to its rows instead of reserving pageSize * rowHeight.
    * Use for short leader rosters so a single row does not leave empty space.
    */
   fitContent?: boolean
-  /** Optional content below the description (e.g. summary badges). */
+  /** Optional toolbar below the title bar (search / filters). */
   headerExtra?: ReactNode
   /** When set, replaces the default count pill in the header. */
   trailing?: ReactNode
@@ -89,7 +89,6 @@ export function TeamTablePanel({
               <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
                 {description ?? `${count} member${count !== 1 ? 's' : ''} on this roster`}
               </p>
-              {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
             </div>
             {trailing ?? (
               <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
@@ -99,6 +98,12 @@ export function TeamTablePanel({
           </div>
         </div>
       )}
+
+      {headerExtra ? (
+        <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-5 py-3 sm:px-6">
+          {headerExtra}
+        </div>
+      ) : null}
 
       <div
         className="flex min-h-0 flex-col bg-[color:var(--s1)]/20"
@@ -164,7 +169,7 @@ export function teamTableDataRowClass(opts?: { emphasis?: boolean }) {
   return cn(
     'group border-b border-[color:var(--line2)] transition-colors last:border-b-0',
     'hover:bg-[color:var(--s2)]/55',
-    // Rows stay default/white — do not reintroduce full-row or edge status tinting.
+    // Rows stay default/white , do not reintroduce full-row or edge status tinting.
     opts?.emphasis && 'bg-[color:var(--blue)]/10 hover:bg-[color:var(--blue)]/14',
   )
 }

@@ -9,7 +9,7 @@ interface QuizBlockCardProps {
   isCompleted: boolean;
   onMarkComplete: () => void;
   darkMode?: boolean;
-} /** Quiz / knowledge check block — no timer. Glassmorphism + glowing outlines. */
+} /** Quiz / knowledge check block , no timer. Glassmorphism + glowing outlines. */
 export function QuizBlockCard({
   block,
   isCompleted,
@@ -81,7 +81,7 @@ export function QuizBlockCard({
             </p>{" "}
           </div>{" "}
         </div>{" "}
-        {/* Answer options — glassmorphism with glowing borders */}{" "}
+        {/* Answer options , glassmorphism with glowing borders */}{" "}
         <div className="space-y-3">
           {" "}
           {q.options.map((opt, i) => {

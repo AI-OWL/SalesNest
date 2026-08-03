@@ -3,7 +3,7 @@
 import { FileUpload } from '@ark-ui/react/file-upload'
 import { User } from 'lucide-react'
 
-/** Single-image picker — Ark UI + app tokens (shadcn-style layout). */
+/** Single-image picker , Ark UI + app tokens (shadcn-style layout). */
 export default function FileUploadImageBasic() {
   return (
     <FileUpload.Root maxFiles={1} accept="image/*" className="flex flex-col items-start gap-3">

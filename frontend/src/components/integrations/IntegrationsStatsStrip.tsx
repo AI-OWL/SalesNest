@@ -12,13 +12,13 @@ type IntegrationsStatsStripProps = {
 
 export function IntegrationsStatsStrip({ availableCount, metrics, loading = false }: IntegrationsStatsStripProps) {
   const connectedSubtitle = loading
-    ? '—'
+    ? '·'
     : metrics.connected > 0
       ? metrics.connectedName
       : 'Connect a CRM to sync pipeline data'
 
   const dealsSubtitle = loading
-    ? '—'
+    ? '·'
     : metrics.leadsStatus === 'warning'
       ? 'Run a sync to pull deals and objections'
       : metrics.leadsMapped > 0
@@ -26,8 +26,8 @@ export function IntegrationsStatsStrip({ availableCount, metrics, loading = fals
         : 'No deals synced yet'
 
   const setupSubtitle = loading
-    ? '—'
-    : metrics.pendingNames === '—'
+    ? '·'
+    : metrics.pendingNames === '·'
       ? 'All CRMs connected'
       : metrics.pendingNames
 
@@ -38,28 +38,28 @@ export function IntegrationsStatsStrip({ availableCount, metrics, loading = fals
     >
       <DnaMetricCard
         title="Available"
-        value={loading ? '—' : availableCount.toLocaleString()}
+        value={loading ? '·' : availableCount.toLocaleString()}
         subtitle="CRM connectors you can enable"
         icon={Plug}
         iconTone="violet"
       />
       <DnaMetricCard
         title="Connected"
-        value={loading ? '—' : metrics.connected.toLocaleString()}
+        value={loading ? '·' : metrics.connected.toLocaleString()}
         subtitle={connectedSubtitle}
         icon={Link2}
         iconTone="blue"
       />
       <DnaMetricCard
         title="Deals synced"
-        value={loading ? '—' : metrics.leadsMapped.toLocaleString()}
+        value={loading ? '·' : metrics.leadsMapped.toLocaleString()}
         subtitle={dealsSubtitle}
         icon={Briefcase}
         iconTone="emerald"
       />
       <DnaMetricCard
         title="Needs setup"
-        value={loading ? '—' : metrics.pendingSetup.toLocaleString()}
+        value={loading ? '·' : metrics.pendingSetup.toLocaleString()}
         subtitle={setupSubtitle}
         icon={AlertTriangle}
         iconTone="orange"

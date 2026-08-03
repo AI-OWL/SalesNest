@@ -21,7 +21,7 @@ type VerdictTheme = {
   hoverGlow: string;
 };
 
-/** Qualify = theme blue; Disqualify = theme amber — matches Pitch Judge. */
+/** Qualify = theme blue; Disqualify = theme amber , matches Pitch Judge. */
 const QUALIFY_THEME: VerdictTheme = {
   color: "var(--blue)",
   border: "var(--bb)",
@@ -65,15 +65,15 @@ function prospectCueCells(p: ProspectCueSource): { label: string; value: string 
   const stake = (p.personalStake ?? "").trim();
   if (need || buy || stake) {
     return [
-      { label: "Their need", value: need || "—" },
-      { label: "How they buy", value: buy || "—" },
-      { label: "What's at stake", value: stake || "—" },
+      { label: "Their need", value: need || "·" },
+      { label: "How they buy", value: buy || "·" },
+      { label: "What's at stake", value: stake || "·" },
     ];
   }
   return [
-    { label: "Their need", value: (p.companySize ?? "").trim() || "—" },
-    { label: "How they buy", value: (p.techStack ?? "").trim() || "—" },
-    { label: "What's at stake", value: (p.teamStructure ?? "").trim() || "—" },
+    { label: "Their need", value: (p.companySize ?? "").trim() || "·" },
+    { label: "How they buy", value: (p.techStack ?? "").trim() || "·" },
+    { label: "What's at stake", value: (p.teamStructure ?? "").trim() || "·" },
   ];
 }
 
@@ -199,7 +199,7 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
   const cardControls = useAnimation();
 
   const prospect = prospects[idx];
-  /** Empty `prospects` must not count as "finished" — otherwise idx 0 >= 0 shows the pass screen immediately. */
+  /** Empty `prospects` must not count as "finished" , otherwise idx 0 >= 0 shows the pass screen immediately. */
   const hasProspects = prospects.length > 0;
   const done = hasProspects && idx >= prospects.length;
   const passed = done && score >= 85;
@@ -304,7 +304,7 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
                 marginBottom: 8,
               }}
             >
-              {passed ? "Round complete — Pass" : "Round complete — Fail"}
+              {passed ? "Round complete , Pass" : "Round complete , Fail"}
             </div>
             <div
               style={{
@@ -687,7 +687,7 @@ function ProspectCard({
               }}
             >
               {correct
-                ? "✓ Correct — pipeline protected."
+                ? "✓ Correct , pipeline protected."
                 : `✕ Wrong. Should be ${prospect.correctVerdict === "qualify" ? "QUALIFIED" : "DISQUALIFIED"}.`}
             </motion.div>
           )}

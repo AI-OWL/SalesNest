@@ -153,24 +153,24 @@ export function buildTrainingCoachPlan(
   const metrics: TrainingCoachPlan['metrics'] = [
     {
       label: 'Your avg (scored)',
-      value: avgScore > 0 ? `${avgScore}%` : '—',
+      value: avgScore > 0 ? `${avgScore}%` : '·',
       hint: scored.length ? `${scored.length} scored` : 'Finish a full call',
     },
     {
       label: 'Momentum',
-      value: last5Avg != null ? `${last5Avg}%` : '—',
+      value: last5Avg != null ? `${last5Avg}%` : '·',
       hint: 'Last up to 5 scored',
     },
     {
       label: 'Streak',
-      value: summary?.streak_current != null ? `${summary.streak_current}d` : '—',
+      value: summary?.streak_current != null ? `${summary.streak_current}d` : '·',
       hint: 'Login + scored practice',
     },
   ];
 
   let headline = 'Your Hatch coach is ready';
   let subline =
-    'We read your last runs so you spend energy on reps, not decisions. Scroll to practice — filters match what you need next.';
+    'We read your last runs so you spend energy on reps, not decisions. Scroll to practice , filters match what you need next.';
 
   if (sorted.length === 0) {
     headline = 'Start your first scored practice';
@@ -178,17 +178,17 @@ export function buildTrainingCoachPlan(
       'Pick any scenario below. One full voice run unlocks personalized difficulty and industry nudges next time.';
   } else if (unscored.length >= 2 && scored.length > 0) {
     headline = 'Close the loop on unscored calls';
-    subline = `${unscored.length} recent sessions have no score yet — open one, finish the flow, and we can coach you precisely.`;
+    subline = `${unscored.length} recent sessions have no score yet , open one, finish the flow, and we can coach you precisely.`;
   } else if (trend === 'up' && last5Avg != null) {
     headline = 'Momentum is building';
     subline = `Recent scored calls (${last5Avg}%) are ahead of your ${avgScore}% average. Add one more rep to lock it in.`;
   } else if (trend === 'down' && last5Avg != null && avgScore > 0) {
     headline = 'Reset the trend';
-    subline = `Last scored calls (${last5Avg}%) dipped below your ${avgScore}% mean — we bumped difficulty to match your growth edge.`;
+    subline = `Last scored calls (${last5Avg}%) dipped below your ${avgScore}% mean , we bumped difficulty to match your growth edge.`;
   } else if (weakest && avgScore > 0 && weakest.score < avgScore - 8) {
     headline = `Replay: ${weakest.name}`;
     subline = seedFromWeakestTitle
-      ? `Lowest recent score (${weakest.score}%). We pre-selected a matching industry focus — run it again with the same persona.`
+      ? `Lowest recent score (${weakest.score}%). We pre-selected a matching industry focus , run it again with the same persona.`
       : `Lowest recent score (${weakest.score}%). Open the report, then run another rep on the same scenario type below.`;
   }
 
@@ -197,17 +197,17 @@ export function buildTrainingCoachPlan(
     bullets.push(`Finish scoring on “${firstUnscored.name}” so the model can compare talk tracks.`);
   }
   if (weakest && scored.length >= 2) {
-    bullets.push(`Weakest recent scored call: ${weakest.name} (${weakest.score}%) — one focused redo beats ten random drills.`);
+    bullets.push(`Weakest recent scored call: ${weakest.name} (${weakest.score}%) , one focused redo beats ten random drills.`);
   }
   if (trainingCase === 'worst_case' && scored.length > 0) {
-    bullets.push('Difficulty set to Worst case — enterprise red-team energy until your numbers lift.');
+    bullets.push('Difficulty set to Worst case , enterprise red-team energy until your numbers lift.');
   } else if (trainingCase === 'best_case' && scored.length > 0) {
-    bullets.push('Difficulty set to Best case — polish discovery and structure on a more cooperative buyer.');
+    bullets.push('Difficulty set to Best case , polish discovery and structure on a more cooperative buyer.');
   } else if (sorted.length > 0) {
     bullets.push('Typical difficulty keeps scenario realism aligned with your company DNA.');
   }
   if (summary?.best_score && summary.best_score > 0) {
-    bullets.push(`Personal best on file: ${Math.round(summary.best_score)}% — open that report and copy what worked.`);
+    bullets.push(`Personal best on file: ${Math.round(summary.best_score)}% , open that report and copy what worked.`);
   }
   if (bullets.length > 4) bullets.length = 4;
 

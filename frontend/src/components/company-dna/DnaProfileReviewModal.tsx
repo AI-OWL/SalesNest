@@ -14,7 +14,7 @@ import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/compan
 
 function clip(s: string | null | undefined, max: number): string {
   const t = (s ?? '').trim()
-  if (!t) return '—'
+  if (!t) return '·'
   return t.length > max ? `${t.slice(0, max)}…` : t
 }
 
@@ -41,13 +41,13 @@ export function DnaProfileReviewModal({ open, onOpenChange, dna, onAddSources }:
           <DialogTitle className="text-[16px] font-semibold text-[color:var(--t1)]">Review your Company DNA snapshot</DialogTitle>
           <DialogDescription className={cn('text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
             This is what we are using today for module ideas and practice. If something looks off, add sources or edit
-            sections on the main Company DNA page — full scrape + LLM refinement continues there.
+            sections on the main Company DNA page , full scrape + LLM refinement continues there.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 px-5 py-4">
           <section>
             <h3 className={DNA_LABEL_UPPER}>Company</h3>
-            <p className="mt-1 text-[14px] font-medium text-[color:var(--t1)]">{dna.company_name || '—'}</p>
+            <p className="mt-1 text-[14px] font-medium text-[color:var(--t1)]">{dna.company_name || '·'}</p>
             <p className={cn('mt-0.5 text-[12px]', DNA_CARD_MUTED)}>{clip(dna.industry, 120)}</p>
             <p className={cn('mt-2 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>{clip(dna.product_description, 360)}</p>
           </section>

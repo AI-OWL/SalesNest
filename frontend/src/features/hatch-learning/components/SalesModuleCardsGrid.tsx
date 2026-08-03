@@ -54,7 +54,7 @@ export function SalesModuleCardsGrid({
     return ordered;
   };
 
-  // Always render every module the API returned — never truncate to art-asset count.
+  // Always render every module the API returned , never truncate to art-asset count.
   const count = maxCards != null ? Math.min(maxCards, modules.length) : modules.length;
   const display = buildSnakeOrder(count, 3);
 
@@ -80,7 +80,7 @@ export function SalesModuleCardsGrid({
   const totalHeight = (cardHeight * rowCount) + (gapY * (rowCount - 1));
   const arcRy = (cardHeight + gapY) / 2;
 
-  /** Left / right spine of the road in viewBox units (0–1000). Shifted left so START/END sit nearer the cards. */
+  /** Left / right spine of the road in viewBox units (0 to 1000). Shifted left so START/END sit nearer the cards. */
   const pathLeft = 52;
   const pathRight = 805;
   const pathInnerLeft = 150;
@@ -216,7 +216,7 @@ export function SalesModuleCardsGrid({
                 isActive && 'ring-1 ring-[color:var(--bb)]',
               )}
             >
-              {/* Header — art on top, text in dedicated strip (no overlap) */}
+              {/* Header , art on top, text in dedicated strip (no overlap) */}
               <div
                 className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
                 style={moduleArtBgStyle(status)}

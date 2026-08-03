@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** Icon-button link to `/settings` — matches rep home header chrome (notifications, etc.). */
+/** Icon-button link to `/settings` , matches rep home header chrome (notifications, etc.). */
 export function WorkspaceSettingsIconLink({ className }: { className?: string }) {
   return (
     <Link

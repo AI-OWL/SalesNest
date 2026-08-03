@@ -18,7 +18,7 @@ const log = createLogger('voice.livekit');
 const AGENT_JOIN_TIMEOUT_MS = 45_000;
 
 export const AGENT_JOIN_TIMEOUT_MESSAGE =
-  'Voice agent did not join the call. The voice worker may be busy or offline — wait a moment and try again. If this keeps happening, check that the voice worker is running and VOICE_AGENT_INTERNAL_SECRET matches on API + voice-agent.';
+  'Voice agent did not join the call. The voice worker may be busy or offline , wait a moment and try again. If this keeps happening, check that the voice worker is running and VOICE_AGENT_INTERNAL_SECRET matches on API + voice-agent.';
 
 export type LiveKitVoiceCallbacks = {
   onConnected?: (payload: LiveKitTokenPayload) => void;
@@ -122,7 +122,7 @@ export async function connectLiveKitVoice(
   });
 
   // Meet-style active speaker: highlight whoever is actually talking.
-  // Do not treat remote TrackSubscribed as "agent speaking" — the agent
+  // Do not treat remote TrackSubscribed as "agent speaking" , the agent
   // keeps an audio track published for the whole call.
   room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
     const localSpeaking = speakers.some((s) => s.isLocal);

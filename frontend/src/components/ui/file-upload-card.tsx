@@ -109,7 +109,7 @@ export const FileUploadCard = React.forwardRef<HTMLDivElement, FileUploadCardPro
                   Upload files
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                  Drag in playbooks or one-pagers — we extract text for Company DNA
+                  Drag in playbooks or one-pagers , we extract text for Company DNA
                 </p>
               </div>
             </div>

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * In-module voice surface for Hatch module_assessment — LiveKit WebRTC (same stack as Training Hub).
+ * In-module voice surface for Hatch module_assessment , LiveKit WebRTC (same stack as Training Hub).
  * Live call chrome: MeetStyleCallSurface (shared with Training Hub).
  */
 
@@ -21,9 +21,9 @@ export interface ModuleAssessmentVoiceSessionProps {
   sessionId: string;
   /** Called after the server signals session end (same as training results handoff). */
   onSessionFinished: () => void;
-  /** User leaves before/during call without finishing — cleanup only. */
+  /** User leaves before/during call without finishing , cleanup only. */
   onAbort: () => void;
-  /** Mic gate / live call — parent hides footer Continue while mic prompt is up. */
+  /** Mic gate / live call , parent hides footer Continue while mic prompt is up. */
   onMicPermissionChange?: (state: "pending" | "denied" | "granted") => void;
   /** Register Leave/Back abort (hangUp + onAbort) with the lesson shell footer. */
   onRegisterAbort?: (abort: (() => void) | null) => void;
@@ -77,7 +77,7 @@ export function ModuleAssessmentVoiceSession({
     sessionEndedRef.current = false;
     setIsEnding(false);
     return () => {
-      // Local disconnect only — hangUp on unmount ends the server session and
+      // Local disconnect only , hangUp on unmount ends the server session and
       // breaks Strict Mode remounts / reconnect while parent still holds sessionId.
       reset();
     };

@@ -64,7 +64,7 @@ function buildGaps(dna: CompanyDnaWire, hs: CompanyDnaWire['health_scores']): Dn
     gaps.push({
       id: 'gap-icp',
       title: 'ICP & buyer clarity',
-      description: 'Enrich buyer roles, pains, and goals — from notes, CRM, or call snippets.',
+      description: 'Enrich buyer roles, pains, and goals , from notes, CRM, or call snippets.',
       priority: 'high',
       resolveAction: 'icp',
     })

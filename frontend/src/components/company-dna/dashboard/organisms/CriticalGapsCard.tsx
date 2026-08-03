@@ -70,7 +70,7 @@ export function CriticalGapsCard({
         </ul>
       ) : gaps.length === 0 ? (
         <p className="mt-4 text-[13px] leading-relaxed text-slate-400">
-          Nothing critical is missing right now — you can still add sources anytime to sharpen practice content.
+          Nothing critical is missing right now , you can still add sources anytime to sharpen practice content.
         </p>
       ) : (
         <>
@@ -94,7 +94,7 @@ export function CriticalGapsCard({
       {coachTips.length > 0 ? (
         <details className="mt-6 rounded-lg bg-[color:color-mix(in_oklab,var(--t1)_3%,transparent)] px-3 py-2 [&_summary::-webkit-details-marker]:hidden">
           <summary className="cursor-pointer list-none text-[12px] font-semibold text-slate-300 marker:content-none">
-            Extra suggestions ({coachTips.length}) — optional
+            Extra suggestions ({coachTips.length}) , optional
           </summary>
           <ul className="mt-2 space-y-2 border-t border-[color:color-mix(in_oklab,var(--line)_45%,transparent)] pt-2 text-[12px] leading-snug text-slate-400">
             {coachTips.map((t, i) => (

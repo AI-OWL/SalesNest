@@ -38,7 +38,7 @@ export function AnalyticsScopePicker({
     const teamRows: Row[] = teams.map((t) => ({
       kind: 'team' as const,
       teamId: t.id,
-      label: `${t.label} — entire team`,
+      label: `${t.label} , entire team`,
       search: `${t.label} entire team all`.toLowerCase(),
     }));
     const memberRows: Row[] = members.map((m) => {

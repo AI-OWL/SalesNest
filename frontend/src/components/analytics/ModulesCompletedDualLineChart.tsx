@@ -11,7 +11,7 @@ export type ModulesCompletedPoint = {
   completed: number;
   /** Program “pace” / benchmark curve (secondary series). */
   benchmark: number;
-  /** Who completed how many — surfaced in tooltip and optional on-chart labels. */
+  /** Who completed how many , surfaced in tooltip and optional on-chart labels. */
   byRep: ModulesCompletedRepSlice[];
 };
 
@@ -145,7 +145,7 @@ export function ModulesCompletedDualLineChart({
 
   return (
     <div className={cn('relative w-full', className)}>
-      {/* Legend — top row */}
+      {/* Legend , top row */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4 text-[12px] sm:mb-5">
         <div className="flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-2">
@@ -304,7 +304,7 @@ export function ModulesCompletedDualLineChart({
           )}
         </svg>
 
-        {/* HTML tooltip — per-rep “who completed what” */}
+        {/* HTML tooltip , per-rep “who completed what” */}
         {hoverRow != null && hovered != null && hoverX != null && (
           <div
             className="pointer-events-none absolute bottom-1 z-20 min-w-[200px] max-w-[min(100%,280px)] rounded-[10px] border border-[color:var(--line2)] px-3 py-2.5 shadow-xl"

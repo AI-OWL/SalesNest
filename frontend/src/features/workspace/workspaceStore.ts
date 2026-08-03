@@ -25,7 +25,7 @@ interface WorkspaceState {
   loading: boolean
   providersLoaded: boolean
   connectionsLoaded: boolean
-  /** Tracks which user loaded connections — prevents org/admin cache leaking to reps. */
+  /** Tracks which user loaded connections , prevents org/admin cache leaking to reps. */
   connectionsOwnerId: string | null
   connecting: WorkspaceProviderId | null
   error: string | null

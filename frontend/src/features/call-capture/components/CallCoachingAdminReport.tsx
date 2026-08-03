@@ -256,7 +256,7 @@ function RepPerformanceTab({
 
       {view.rep.key_moments?.length ? (
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Key moments — {view.repName}</h2>
+          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Key moments , {view.repName}</h2>
           <div className="mt-4 flex flex-col gap-3">
             {view.rep.key_moments.map((moment, i) => {
               const styles = momentStyles(moment.type as CallCoachingKeyMoment['type'])
@@ -344,7 +344,7 @@ function CoachingPlanTab({ view, session }: { view: CallAdminReportView; session
 
       {session.tactical_corrections?.length ? (
         <section className="rounded-[12px] border border-amber-500/20 bg-amber-500/5 p-5">
-          <h2 className="text-[13px] font-semibold text-amber-200">Lines to coach — {view.repName}</h2>
+          <h2 className="text-[13px] font-semibold text-amber-200">Lines to coach , {view.repName}</h2>
           <ul className="mt-4 space-y-4">
             {session.tactical_corrections.map((t, i) => (
               <li key={i} className="rounded-lg border border-amber-500/15 bg-[color:var(--s2)]/30 p-4 text-[12px]">
@@ -477,7 +477,7 @@ export function CallCoachingAdminReport({
         </p>
         <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>
           Review the full meeting, {view.repName}&rsquo;s performance, and plan your next 1:1. The rep sees their own
-          private coaching view — not this manager brief.
+          private coaching view , not this manager brief.
         </p>
       </div>
 

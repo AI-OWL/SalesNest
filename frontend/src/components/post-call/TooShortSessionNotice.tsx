@@ -22,7 +22,7 @@ export function TooShortSessionNotice({
         <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
           This session was about <strong className="text-foreground">{durationSeconds}s</strong>. For
           meaningful analysis and scoring we need at least <strong className="text-foreground">{MIN_SECONDS} seconds</strong> of
-          conversation with {personaName || 'the prospect'} — say hello, handle an objection, or practice your
+          conversation with {personaName || 'the prospect'} , say hello, handle an objection, or practice your
           pitch so we can coach you.
         </p>
         <Button className="w-full" size="lg" onClick={onBackToTraining}>

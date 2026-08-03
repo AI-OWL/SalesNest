@@ -56,7 +56,7 @@ export function lessonDisplayTitle(block: {
   return block.block_type.replace(/_/g, ' ')
 }
 
-/** Stored on block JSON — used when regenerating with Hatch + Company DNA. */
+/** Stored on block JSON , used when regenerating with Hatch + Company DNA. */
 export function lessonHatchNotes(content: unknown): string {
   const c = asRecord(content)
   const note = c?.library_admin_context ?? c?.library_hatch_notes
@@ -199,7 +199,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     })
   }
 
-  // sections_lesson format (modules 5–13 reads)
+  // sections_lesson format (modules 5 to 13 reads)
   if (Array.isArray(c.sections)) {
     for (const sec of c.sections) {
       const row = asRecord(sec)
@@ -312,7 +312,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     }
   }
 
-  // Quiz — single or multiple questions
+  // Quiz , single or multiple questions
   if (Array.isArray(c.questions)) {
     c.questions.forEach((q, i) => {
       const row = asRecord(q)
@@ -340,7 +340,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     }
   }
 
-  // Practice activities — rounds
+  // Practice activities , rounds
   if (Array.isArray(c.rounds)) {
     c.rounds.forEach((round, i) => {
       const row = asRecord(round)

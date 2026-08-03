@@ -386,7 +386,7 @@ function IntegrationGrid({
 }
 
 /**
- * Integrations grid — Company DNA step card layout (icon shell, stats, progress, footer actions).
+ * Integrations grid , Company DNA step card layout (icon shell, stats, progress, footer actions).
  */
 export function IntegrationsSection({
   heading,

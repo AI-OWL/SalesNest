@@ -160,15 +160,15 @@ const ITEMS: LibraryItem[] = [
     preview: "A pattern interrupt opener that earns the next 5 minutes of the prospect's attention without sounding like every other rep.",
     body: `THE 30-SECOND OPENER
 
-"Hi [Name], this is [You] from [Company]. I'll be honest — this is a cold call. Want to give me 30 seconds and then you can decide if it's worth a real conversation?"
+"Hi [Name], this is [You] from [Company]. I'll be honest , this is a cold call. Want to give me 30 seconds and then you can decide if it's worth a real conversation?"
 
 [Wait for "okay"]
 
-"I work with [VP of Sales / Head of RevOps] at companies like [3 relevant peer companies]. The pattern I keep seeing is [specific pain — one sentence, no jargon].
+"I work with [VP of Sales / Head of RevOps] at companies like [3 relevant peer companies]. The pattern I keep seeing is [specific pain , one sentence, no jargon].
 
 Last quarter we helped [peer company] go from [before metric] to [after metric] in [timeframe].
 
-I have no idea if that's relevant to you — but if it is, would 15 minutes next week be worth exploring?"
+I have no idea if that's relevant to you , but if it is, would 15 minutes next week be worth exploring?"
 
 WHY IT WORKS
 • Honesty earns trust ("this is a cold call")
@@ -178,18 +178,18 @@ WHY IT WORKS
 • Low-commitment ask ("15 minutes")
 
 WHEN NOT TO USE
-• If they sound rushed — switch to "I'll be quick: would [specific outcome] be worth 15 min next week?"
-• If they're hostile — don't push, ask for a better time and end the call clean.`,
+• If they sound rushed , switch to "I'll be quick: would [specific outcome] be worth 15 min next week?"
+• If they're hostile , don't push, ask for a better time and end the call clean.`,
     tags: ['cold call', 'opener', 'pattern interrupt'],
-    source: { kind: 'module', label: 'Module 02 · Diplomat — Your Role & Impact' },
+    source: { kind: 'module', label: 'Module 02 · Diplomat , Your Role & Impact' },
     updatedAt: '3 days ago',
     bookmarked: true },
   {
     id: 'tt-2',
     category: 'talk-tracks',
-    title: 'Value narrative — problem → outcome',
+    title: 'Value narrative , problem → outcome',
     preview: 'A 3-beat structure for explaining what you do without listing features. Follows the "before, breakthrough, after" pattern.',
-    body: `VALUE NARRATIVE — 3 BEATS
+    body: `VALUE NARRATIVE , 3 BEATS
 
 BEAT 1: BEFORE (the world without you)
 "Most [target role] teams we talk to are stuck doing [painful thing] manually. They spend [X hours/week] on it, and the data is always [stale / incomplete / wrong]."
@@ -198,14 +198,14 @@ BEAT 2: BREAKTHROUGH (what changes)
 "What we built lets them [specific capability] in [specific time]. So instead of [old painful workflow], they [new better workflow]."
 
 BEAT 3: AFTER (the world with you)
-"Our customers — like [name 1] and [name 2] — are now [specific outcome]. [Customer name] told us last month they [specific testimonial moment]."
+"Our customers , like [name 1] and [name 2] , are now [specific outcome]. [Customer name] told us last month they [specific testimonial moment]."
 
 DELIVERY NOTES
 • Don't list features. Lead with the change in the prospect's day.
-• Use "they" / "we helped them" — not "our product does X."
+• Use "they" / "we helped them" , not "our product does X."
 • End with a real customer name + a real moment, not a stat.`,
     tags: ['pitch', 'value prop', 'narrative'],
-    source: { kind: 'module', label: 'Module 04 · Detective — Your Pitch' },
+    source: { kind: 'module', label: 'Module 04 · Detective , Your Pitch' },
     updatedAt: '1 week ago',
     bookmarked: false },
   {
@@ -213,9 +213,9 @@ DELIVERY NOTES
     category: 'talk-tracks',
     title: 'Voicemail that actually gets returned',
     preview: 'Sub-25-second voicemail script. Specific, short, ends with a real reason to call back.',
-    body: `VOICEMAIL — UNDER 25 SECONDS
+    body: `VOICEMAIL , UNDER 25 SECONDS
 
-"Hi [Name], [You] at [Company]. Quick reason for the call —
+"Hi [Name], [You] at [Company]. Quick reason for the call , 
 
 I noticed [specific trigger event from their company: news, hiring, announcement, etc.].
 
@@ -227,10 +227,10 @@ Thanks [Name]."
 
 THE 3 RULES
 1. Trigger event, not generic "I wanted to reach out"
-2. Always pair with an email — voicemail alone is dead
+2. Always pair with an email , voicemail alone is dead
 3. Give them an off-ramp ("if not, no worries") so they don't feel chased`,
     tags: ['voicemail', 'follow-up', 'cold outreach'],
-    source: { kind: 'module', label: 'Module 09 · Closer — Follow Up' },
+    source: { kind: 'module', label: 'Module 09 · Closer , Follow Up' },
     updatedAt: '2 weeks ago',
     bookmarked: true },
   {
@@ -240,9 +240,9 @@ THE 3 RULES
     preview: 'When prospect says "we already have something like that," redirect to a comparison conversation without sounding desperate.',
     body: `WHEN THEY SAY "WE ALREADY HAVE SOMETHING"
 
-"That makes sense — most teams at your stage do.
+"That makes sense , most teams at your stage do.
 
-Quick question: are you happy with how it's working? Most of the people we end up working with had [Competitor X] in place — they didn't switch because [Competitor X] was bad, they switched because [specific limitation that's a fair criticism, not a hatchet job].
+Quick question: are you happy with how it's working? Most of the people we end up working with had [Competitor X] in place , they didn't switch because [Competitor X] was bad, they switched because [specific limitation that's a fair criticism, not a hatchet job].
 
 If [your tool] is doing what you need, that's great. But if any of that sounds familiar, it might be worth a 15-min comparison call."
 
@@ -252,7 +252,7 @@ WHY IT WORKS
 • Plants a real, fair limitation
 • Low-pressure off-ramp`,
     tags: ['competitive', 'reframe', 'objection'],
-    source: { kind: 'module', label: 'Module 06 · Guardian — Pain Killers' },
+    source: { kind: 'module', label: 'Module 06 · Guardian , Pain Killers' },
     updatedAt: '4 days ago',
     bookmarked: false },
 
@@ -266,20 +266,20 @@ WHY IT WORKS
 
 This usually means one of three things. Diagnose before you respond.
 
-OPTION A — IF IT'S A REAL BUDGET CONSTRAINT
-"Totally fair. Help me understand — is this a 'not now' or 'not at this price ever'? Because the answer changes what I'd recommend.
+OPTION A , IF IT'S A REAL BUDGET CONSTRAINT
+"Totally fair. Help me understand , is this a 'not now' or 'not at this price ever'? Because the answer changes what I'd recommend.
 
 If it's timing, let's set up a check-in for [next quarter / new fiscal year].
 
-If it's price, walk me through what you'd need it to be — and I'll be honest about whether we can get there or not."
+If it's price, walk me through what you'd need it to be , and I'll be honest about whether we can get there or not."
 
-OPTION B — IF IT'S A STALL
-"I hear you. Just so I don't waste your time — if cost weren't an issue, would this be the right solution for [specific outcome they care about]?"
+OPTION B , IF IT'S A STALL
+"I hear you. Just so I don't waste your time , if cost weren't an issue, would this be the right solution for [specific outcome they care about]?"
 
 [If yes → talk ROI / phased rollout]
 [If no → the price isn't actually the problem]
 
-OPTION C — IF IT'S A NEGOTIATION
+OPTION C , IF IT'S A NEGOTIATION
 "What were you hoping to land at?"
 
 Then shut up. Let them name the number first.
@@ -287,7 +287,7 @@ Then shut up. Let them name the number first.
 GOLDEN RULE
 Never drop the price without getting something in return: longer term, faster decision, expanded scope, case study rights.`,
     tags: ['price', 'pushback', 'negotiation'],
-    source: { kind: 'module', label: 'Module 06 · Guardian — Objections' },
+    source: { kind: 'module', label: 'Module 06 · Guardian , Objections' },
     updatedAt: '5 days ago',
     bookmarked: true },
   {
@@ -300,7 +300,7 @@ Never drop the price without getting something in return: longer term, faster de
 This is almost never about thinking. It's about an unspoken concern.
 
 THE RESPONSE
-"Of course — this is a real decision. Mind if I ask: what specifically do you need to think through? It usually comes down to one of three things — fit, timing, or buy-in from someone else. Which is closest?"
+"Of course , this is a real decision. Mind if I ask: what specifically do you need to think through? It usually comes down to one of three things , fit, timing, or buy-in from someone else. Which is closest?"
 
 THEN BRANCH:
 
@@ -311,11 +311,11 @@ IF TIMING → "What needs to be true in [timeframe] for this to be right? Let's 
 IF BUY-IN → "Who else needs to be comfortable with this? Can we set up a call with them so I can answer their questions directly?"
 
 WHAT NOT TO DO
-• Don't say "great, when should I follow up?" — you're handing them an exit
-• Don't immediately offer a discount — you're training them that hesitation = price drops
-• Don't summarize the value prop again — they heard it`,
+• Don't say "great, when should I follow up?" , you're handing them an exit
+• Don't immediately offer a discount , you're training them that hesitation = price drops
+• Don't summarize the value prop again , they heard it`,
     tags: ['stall', 'follow-up', 'multi-stakeholder'],
-    source: { kind: 'module', label: 'Module 06 · Guardian — Objections' },
+    source: { kind: 'module', label: 'Module 06 · Guardian , Objections' },
     updatedAt: '1 week ago',
     bookmarked: false },
   {
@@ -330,7 +330,7 @@ The prospect is being polite. They want you off the phone.
 Sending generic info = your email gets ignored. Sending nothing = you're rude.
 
 THE PIVOT
-"Happy to. Quick question first so I send the right thing — what specifically are you trying to solve? I have one-pagers for [3 different use cases], and I don't want to send the wrong one."
+"Happy to. Quick question first so I send the right thing , what specifically are you trying to solve? I have one-pagers for [3 different use cases], and I don't want to send the wrong one."
 
 [They tell you. Now you have qualifying info.]
 
@@ -339,14 +339,14 @@ THE PIVOT
 WHY IT WORKS
 • You sound helpful, not pushy
 • You qualify them with a single question
-• You set up the next call before sending — so they have a reason to read
+• You set up the next call before sending , so they have a reason to read
 
 IF THEY WON'T COMMIT TO A NEXT CALL
 "No problem. I'll send it over. If after reading it you think it's worth a deeper conversation, just hit reply. If not, no hard feelings."
 
 Then: send it. Send a tight 2-day follow-up. Move on.`,
     tags: ['stall', 'qualification', 'follow-up'],
-    source: { kind: 'module', label: 'Module 06 · Guardian — Objections' },
+    source: { kind: 'module', label: 'Module 06 · Guardian , Objections' },
     updatedAt: '2 weeks ago',
     bookmarked: false },
   {
@@ -359,20 +359,20 @@ Then: send it. Send a tight 2-day follow-up. Move on.`,
 NEVER trash the competitor. You'll sound desperate and they'll defend the relationship out of reflex.
 
 THE FRAME
-"That's good to hear — [Incumbent] is a solid choice for [specific use case].
+"That's good to hear , [Incumbent] is a solid choice for [specific use case].
 
-Just so I understand fit: most teams that switch from [Incumbent] to us did it because of [specific, real limitation — be honest, not exaggerated]. Is that something you've run into?"
+Just so I understand fit: most teams that switch from [Incumbent] to us did it because of [specific, real limitation , be honest, not exaggerated]. Is that something you've run into?"
 
 [If yes → you have an opening]
 [If no → "Sounds like they're a great fit. If anything changes, you know where to find me." End clean.]
 
 WHAT TO PLANT
 • A real limitation you can prove with a customer story
-• Not a feature gap — talk about what it costs them in time/money/quality
+• Not a feature gap , talk about what it costs them in time/money/quality
 • Specific is better than general ("their reporting takes 3 days to update" vs "their reporting is slow")
 
 THE CLOSING MOVE
-"If it's worth 15 minutes to compare, I can show you exactly where we're different — and where they're better. I'll be honest both ways."
+"If it's worth 15 minutes to compare, I can show you exactly where we're different , and where they're better. I'll be honest both ways."
 
 The "I'll tell you where we're worse too" line makes you instantly more credible.`,
     tags: ['competitive', 'incumbent', 'displacement'],
@@ -385,13 +385,13 @@ The "I'll tell you where we're worse too" line makes you instantly more credible
     id: 'bc-1',
     category: 'battlecards',
     title: 'ICP: Mid-market RevOps leaders',
-    preview: 'Profile of our highest-converting buyer persona — including pains, triggers, and language they use.',
-    body: `IDEAL CUSTOMER PROFILE — MID-MARKET REVOPS
+    preview: 'Profile of our highest-converting buyer persona , including pains, triggers, and language they use.',
+    body: `IDEAL CUSTOMER PROFILE , MID-MARKET REVOPS
 
 WHO
 • Title: VP/Director/Head of RevOps, Sales Ops, or Revenue
-• Company: 100–800 employees, B2B SaaS, $20M–$200M ARR
-• Stage: Series B–D, just hired their first dedicated ops leader
+• Company: 100 to 800 employees, B2B SaaS, $20M, $200M ARR
+• Stage: Series B, D, just hired their first dedicated ops leader
 
 WHAT THEY OWN
 • Pipeline data quality
@@ -400,10 +400,10 @@ WHAT THEY OWN
 • Comp and territory design
 
 PAINS THAT WIN DEALS
-1. Forecast accuracy — they're getting beat up by the CEO every QBR
+1. Forecast accuracy , they're getting beat up by the CEO every QBR
 2. Stitching data across HubSpot/Salesforce + Gong + LinkedIn = 3 days/week
-3. AE adoption — reps don't update CRM, so reports are wrong
-4. Hiring — they got headcount approved but can't find good people
+3. AE adoption , reps don't update CRM, so reports are wrong
+4. Hiring , they got headcount approved but can't find good people
 
 TRIGGER EVENTS
 • Just raised a round
@@ -418,8 +418,8 @@ LANGUAGE THEY USE
 • "Time-to-insight"
 
 LANGUAGE TO AVOID
-• "Synergies", "leverage", "best-of-breed" — corporate speak
-• "Hatch-powered" without specifics — they've heard it 100x
+• "Synergies", "leverage", "best-of-breed" , corporate speak
+• "Hatch-powered" without specifics , they've heard it 100x
 • Anything that sounds like a marketing landing page`,
     tags: ['ICP', 'RevOps', 'mid-market', 'persona'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
@@ -432,13 +432,13 @@ LANGUAGE TO AVOID
     preview: 'Where Salesforce wins, where we win, and the 3 specific moments to bring up the comparison.',
     body: `SALESFORCE COMPARISON
 
-WHERE SALESFORCE WINS — DON'T FIGHT THESE
+WHERE SALESFORCE WINS , DON'T FIGHT THESE
 • Enterprise scale (10k+ users)
 • Customization depth (any workflow, any object)
 • Ecosystem (every integration on earth)
 • Brand safety (no one gets fired for buying SFDC)
 
-WHERE WE WIN — LEAD WITH THESE
+WHERE WE WIN , LEAD WITH THESE
 • Time-to-value: live in 2 weeks, not 6 months
 • Total cost: 60% lower at our typical customer size
 • AE adoption: reps actually use it (we have data)
@@ -456,7 +456,7 @@ PROOF POINTS
 
 THE HONESTY MOVE
 If asked "should we just go with Salesforce?", say:
-"If you're a Fortune 500 with 5,000 reps and 10 years of customizations to migrate — yes, probably. If you're a 200-person company that needs to move fast, that's where we win."
+"If you're a Fortune 500 with 5,000 reps and 10 years of customizations to migrate , yes, probably. If you're a 200-person company that needs to move fast, that's where we win."
 
 Sounds humble, lands as confidence.`,
     tags: ['competitor', 'Salesforce', 'comparison'],
@@ -484,16 +484,16 @@ TYPICAL STACK
 THE 5 QUESTIONS THAT MOVE DEALS
 1. "How are you forecasting today, and how confident is your CRO in those numbers?"
 2. "What's your AE-to-pipeline ratio look like? Are reps creating their own?"
-3. "When the board asks how the quarter is shaping up — how long does it take you to answer?"
+3. "When the board asks how the quarter is shaping up , how long does it take you to answer?"
 4. "What broke in the last quarter that shouldn't have broken?"
 5. "If you had to fix one thing in your sales motion before next quarter, what would it be?"
 
 WATCH-OUTS
-• They've been pitched by 50 vendors — be different, not louder
+• They've been pitched by 50 vendors , be different, not louder
 • Decision usually involves CRO + RevOps + sometimes CFO for spend
 • Implementation timeline is the real blocker, not price`,
     tags: ['vertical', 'SaaS', 'post-Series-B'],
-    source: { kind: 'module', label: 'Module 03 · Marksman — Company ICP' },
+    source: { kind: 'module', label: 'Module 03 · Marksman , Company ICP' },
     updatedAt: '1 week ago',
     bookmarked: false },
 
@@ -501,9 +501,9 @@ WATCH-OUTS
   {
     id: 'dq-1',
     category: 'discovery',
-    title: 'First-call discovery — the 7 essentials',
+    title: 'First-call discovery , the 7 essentials',
     preview: 'The seven questions every first call should answer. Skip one and you\'ll be back asking it on call two.',
-    body: `FIRST-CALL DISCOVERY — THE 7 ESSENTIALS
+    body: `FIRST-CALL DISCOVERY , THE 7 ESSENTIALS
 
 By the end of call one, you should know:
 
@@ -520,7 +520,7 @@ By the end of call one, you should know:
 "Walk me through how decisions like this typically get made at [company]?"
 
 5. TIMELINE
-"Is there a specific event driving this — board meeting, fiscal year, project kickoff?"
+"Is there a specific event driving this , board meeting, fiscal year, project kickoff?"
 
 6. BUDGET (CONTEXT, NOT NUMBER)
 "Have you started looking at solutions, or is this still in the 'is this even a thing' stage?"
@@ -535,39 +535,39 @@ Problem → Current state → Impact → Timeline → Authority → Budget → C
 THE FAILURE MODE
 Asking budget too early. They'll think you're a vendor, not a partner.`,
     tags: ['discovery', 'first call', 'qualification'],
-    source: { kind: 'module', label: 'Module 04 · Detective — Discovery' },
+    source: { kind: 'module', label: 'Module 04 · Detective , Discovery' },
     updatedAt: '1 week ago',
     bookmarked: true },
   {
     id: 'dq-2',
     category: 'discovery',
     title: 'Pain-funnel questions',
-    preview: 'Five layers deep — go from "we have a problem" to "here\'s exactly what it costs us in dollars and people."',
+    preview: 'Five layers deep , go from "we have a problem" to "here\'s exactly what it costs us in dollars and people."',
     body: `THE PAIN FUNNEL
 
-LAYER 1 — SURFACE
+LAYER 1 , SURFACE
 "Tell me about [topic]."
 [Listen]
 
-LAYER 2 — SPECIFICITY
+LAYER 2 , SPECIFICITY
 "Can you give me a recent example?"
 [Now you have a story, not a generality]
 
-LAYER 3 — IMPACT
+LAYER 3 , IMPACT
 "When that happened, what did it cost you?" (time / money / people / deals)
 
-LAYER 4 — ESCALATION
+LAYER 4 , ESCALATION
 "How does that affect [your boss / your team / the company]?"
 
-LAYER 5 — STAKES
+LAYER 5 , STAKES
 "If this kept happening for the next year, what would change?"
 
 THE RULE
 Don't pitch until you've gotten to layer 4 minimum.
 
-If they say "this is fine, we'll just keep doing it" at layer 5 — they're not a real prospect right now. End the call clean and move on.`,
+If they say "this is fine, we'll just keep doing it" at layer 5 , they're not a real prospect right now. End the call clean and move on.`,
     tags: ['discovery', 'pain', 'qualification'],
-    source: { kind: 'module', label: 'Module 04 · Detective — Discovery' },
+    source: { kind: 'module', label: 'Module 04 · Detective , Discovery' },
     updatedAt: '2 weeks ago',
     bookmarked: false },
   {
@@ -587,18 +587,18 @@ QUESTIONS TO IDENTIFY THEM
 QUESTIONS TO ARM THEM
 "If you had to pitch this to your CFO, what would you need from me?"
 "What questions has [decision maker] asked in past projects that I should be ready for?"
-"What's the strongest objection you'll get internally — and how do you want to answer it?"
+"What's the strongest objection you'll get internally , and how do you want to answer it?"
 
 QUESTIONS TO TEST THEM
 "Would you be comfortable forwarding the proposal to [decision maker] with your endorsement?"
 "Can we set up a 15-min call with [decision maker] in the next two weeks?"
 
-If they hedge on either of those — they're not a champion yet. They're a contact.
+If they hedge on either of those , they're not a champion yet. They're a contact.
 
 THE TELL
 Real champions ask YOU questions about how to get the deal done. Contacts wait for you to drive everything.`,
     tags: ['champion', 'multi-thread', 'enterprise'],
-    source: { kind: 'module', label: 'Module 04 · Detective — Discovery' },
+    source: { kind: 'module', label: 'Module 04 · Detective , Discovery' },
     updatedAt: '4 days ago',
     bookmarked: false },
 
@@ -620,95 +620,95 @@ WHY IT WORKS
 • It's not "are you ready?" (too pushy)
 • It's not "what do you think?" (too vague)
 • It surfaces hidden objections you haven't addressed
-• If they say "no reason" — they've just verbally committed
+• If they say "no reason" , they've just verbally committed
 
 THE BRANCHES
 
 IF THEY SAY "NO, I'M IN"
-"Great. Let's talk paperwork. I'll send the agreement over today — what's the best email?"
+"Great. Let's talk paperwork. I'll send the agreement over today , what's the best email?"
 
 IF THEY HEDGE ("I just need to...")
-"Of course. Help me understand what specifically you need to confirm — and let's see if we can resolve it on this call."
+"Of course. Help me understand what specifically you need to confirm , and let's see if we can resolve it on this call."
 [Now you have the real objection]
 
 IF THEY GO QUIET
-"It's okay if there's a concern — I'd rather hear it now than have you sign and regret it. What's on your mind?"
+"It's okay if there's a concern , I'd rather hear it now than have you sign and regret it. What's on your mind?"
 
 THE DON'T
 Don't ask this 5 minutes into the call. Earn the right.`,
     tags: ['closing', 'trial close', 'commitment'],
-    source: { kind: 'module', label: 'Module 09 · Closer — Closing' },
+    source: { kind: 'module', label: 'Module 09 · Closer , Closing' },
     updatedAt: '6 days ago',
     bookmarked: true },
   {
     id: 'cl-2',
     category: 'closing',
-    title: 'Signature push — overcoming the last 1%',
+    title: 'Signature push , overcoming the last 1%',
     preview: 'They\'ve verbally agreed but the contract is sitting in their inbox unsigned for 4 days. Use this.',
     body: `THE SIGNATURE PUSH
 
 CONTEXT
 Verbal yes given. Contract sent. Days passing. Crickets.
 
-DAY 2 — LIGHT TOUCH
-"Hey [Name] — just bumping this up. Anything you need from me to get this across the line?"
+DAY 2 , LIGHT TOUCH
+"Hey [Name] , just bumping this up. Anything you need from me to get this across the line?"
 
-DAY 4 — DIRECT
-"Hi [Name], wanted to check in. The agreement is still sitting in your inbox — is there a blocker on your end I can help with?
+DAY 4 , DIRECT
+"Hi [Name], wanted to check in. The agreement is still sitting in your inbox , is there a blocker on your end I can help with?
 
-Quick question: are we still aligned on starting [date]? If something changed, that's okay — I'd rather know now than guess."
+Quick question: are we still aligned on starting [date]? If something changed, that's okay , I'd rather know now than guess."
 
-DAY 7 — THE HONEST MOVE
-"[Name], I'll be honest — the radio silence has me wondering if priorities shifted. Totally understand if they did.
+DAY 7 , THE HONEST MOVE
+"[Name], I'll be honest , the radio silence has me wondering if priorities shifted. Totally understand if they did.
 
 If you're still in: just need 30 seconds of your time to sign.
-If you're out or paused: just tell me — no hard feelings, and we can revisit when timing is better.
+If you're out or paused: just tell me , no hard feelings, and we can revisit when timing is better.
 
 Either way, I'd rather know."
 
-DAY 10 — THE BREAK-UP
-"[Name] — closing the loop on this since I haven't heard back. Assuming priorities shifted, which is totally normal.
+DAY 10 , THE BREAK-UP
+"[Name] , closing the loop on this since I haven't heard back. Assuming priorities shifted, which is totally normal.
 
 I'll close out the file on my end. If anything changes in the next quarter, you know where to find me.
 
-Thanks for the conversations — wishing you the best."
+Thanks for the conversations , wishing you the best."
 
 WHY THE BREAK-UP WORKS
 • It's not aggressive
 • It removes the obligation they feel to respond
 • 40% of break-ups get a response: "wait, no, here's what's going on..."
 
-If you don't hear back after the break-up — they were never closing.`,
+If you don't hear back after the break-up , they were never closing.`,
     tags: ['closing', 'follow-up', 'signature', 'break-up'],
-    source: { kind: 'module', label: 'Module 09 · Closer — Closing' },
+    source: { kind: 'module', label: 'Module 09 · Closer , Closing' },
     updatedAt: '3 days ago',
     bookmarked: false },
   {
     id: 'cl-3',
     category: 'closing',
     title: 'Multi-stakeholder closing checklist',
-    preview: 'Before pushing for signature, confirm all five gates have been cleared — or you\'ll get a "we need to take this back to..."',
-    body: `MULTI-STAKEHOLDER CLOSING — THE 5 GATES
+    preview: 'Before pushing for signature, confirm all five gates have been cleared , or you\'ll get a "we need to take this back to..."',
+    body: `MULTI-STAKEHOLDER CLOSING , THE 5 GATES
 
 Before asking for signature, confirm each:
 
-GATE 1 — ECONOMIC BUYER
+GATE 1 , ECONOMIC BUYER
 "Does [Name] have authority to sign at this dollar amount?"
 Verify: get a "yes" on the call, not from your champion.
 
-GATE 2 — SECURITY / LEGAL
+GATE 2 , SECURITY / LEGAL
 "Has [Security/Legal] reviewed?"
 Common timeline killer. Check on day one of the procurement cycle.
 
-GATE 3 — IT / IMPLEMENTATION
+GATE 3 , IT / IMPLEMENTATION
 "Has IT confirmed they can support this stack?"
 If they haven't, schedule a 30-min IT call before paper.
 
-GATE 4 — FINANCE
+GATE 4 , FINANCE
 "Is the budget allocated this quarter or do we need to wait?"
 Get the PO process clear: who creates, who approves, how long.
 
-GATE 5 — END USERS
+GATE 5 , END USERS
 "Have the people who'll actually use this signed off?"
 End-user resistance is the silent deal killer.
 
@@ -716,9 +716,9 @@ THE CONFIRM-ALL CALL
 Before final paper, run a 15-min "alignment call" with champion:
 "I want to make sure we're set up for a clean close. Can you walk me through where each of these gates is?"
 
-If even one is fuzzy — don't push paper. Fix the gate first.`,
+If even one is fuzzy , don't push paper. Fix the gate first.`,
     tags: ['closing', 'enterprise', 'multi-stakeholder', 'procurement'],
-    source: { kind: 'module', label: 'Module 09 · Closer — Closing' },
+    source: { kind: 'module', label: 'Module 09 · Closer , Closing' },
     updatedAt: '1 week ago',
     bookmarked: false },
 
@@ -726,11 +726,11 @@ If even one is fuzzy — don't push paper. Fix the gate first.`,
   {
     id: 'mp-1',
     category: 'manager-pins',
-    title: 'Q4 messaging update — please read by Friday',
+    title: 'Q4 messaging update , please read by Friday',
     preview: 'New positioning landed for Q4. Three changes to how we talk about ourselves, with talking points for objections.',
     body: `Q4 MESSAGING UPDATE
 
-Hi team — leadership locked the Q4 narrative on Monday. Three changes effective immediately:
+Hi team , leadership locked the Q4 narrative on Monday. Three changes effective immediately:
 
 1. NEW HEADLINE
 OLD: "The modern revenue platform"
@@ -739,18 +739,18 @@ NEW: "The forecasting platform sales leaders actually trust"
 WHY: We tested both with 12 customers. The new line gets a follow-up question 3x more often. Forecasting > generic "revenue."
 
 2. PRIMARY USE CASE FOCUS
-We're leaning hard into forecasting accuracy this quarter. Lead every conversation with that — not pipeline visibility, not rep productivity.
+We're leaning hard into forecasting accuracy this quarter. Lead every conversation with that , not pipeline visibility, not rep productivity.
 
 3. PRICING CONVERSATION
 New floor: $40k/year for any deal under 50 seats. No exceptions without VP approval. We're walking from low-margin business this quarter.
 
 EXPECTED OBJECTION
 "That's higher than [last quote / competitor X]"
-RESPONSE: "Our pricing reflects what we now charge new customers — and we've doubled investment in forecasting features. Happy to share the roadmap that justifies it."
+RESPONSE: "Our pricing reflects what we now charge new customers , and we've doubled investment in forecasting features. Happy to share the roadmap that justifies it."
 
 QUESTIONS? Hit me on Slack.
 
-— Sarah`,
+, Sarah`,
     tags: ['Q4', 'messaging', 'pricing'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '2 days ago',
@@ -760,35 +760,35 @@ QUESTIONS? Hit me on Slack.
     category: 'manager-pins',
     title: 'Required: Demo flow v3 walkthrough',
     preview: 'Updated demo script for the new dashboard. Watch the recording, practice once, then run it on a real call.',
-    body: `DEMO FLOW v3 — REQUIRED VIEWING
+    body: `DEMO FLOW v3 , REQUIRED VIEWING
 
 The product team rebuilt the forecasting dashboard. Old demo flow doesn't show off the new stuff.
 
 NEW FLOW (15 min)
 
-MIN 0–2: SETUP
-Don't open the product. Confirm one more time: "Before I show this — what's the one thing you most want to see?"
+MIN 0 to 2: SETUP
+Don't open the product. Confirm one more time: "Before I show this , what's the one thing you most want to see?"
 
-MIN 2–6: FORECASTING DASHBOARD (THE NEW STAR)
+MIN 2 to 6: FORECASTING DASHBOARD (THE NEW STAR)
 Lead here. This is where we beat everyone now.
 Walk through: real-time pipeline → Hatch-flagged at-risk deals → roll-up view.
 Pause for reactions every 90 seconds.
 
-MIN 6–10: DEAL DETAIL VIEW
+MIN 6 to 10: DEAL DETAIL VIEW
 Click into one deal from the dashboard. Show the activity timeline + email sentiment scoring.
 This is the "wow" moment in 3/5 of our recent demos.
 
-MIN 10–13: REP COCKPIT
+MIN 10 to 13: REP COCKPIT
 Show what an AE sees daily. This wins the RevOps person who's worried about adoption.
 
-MIN 13–15: WRAP
+MIN 13 to 15: WRAP
 "Based on what you saw, what would change for you in the first 30 days?"
 Don't ask for next steps until they answer that.
 
 PRACTICE BEFORE RUNNING IT LIVE
 Record yourself doing it once. Send it to me, I'll give 5 min of feedback.
 
-— Sarah`,
+, Sarah`,
     tags: ['demo', 'product update', 'required'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '5 days ago',
@@ -796,9 +796,9 @@ Record yourself doing it once. Send it to me, I'll give 5 min of feedback.
   {
     id: 'mp-3',
     category: 'manager-pins',
-    title: 'Customer story: Acme — perfect for forecasting deals',
+    title: 'Customer story: Acme , perfect for forecasting deals',
     preview: 'New case study. Use this in any deal where forecasting accuracy comes up.',
-    body: `CUSTOMER STORY — ACME CO.
+    body: `CUSTOMER STORY , ACME CO.
 
 WHO
 Series C B2B SaaS, ~400 employees. RevOps team of 6.
@@ -818,20 +818,20 @@ THE AFTER (90 days post-launch)
 
 THE QUOTE
 "We were skeptical of another tool. Eight weeks in, it's the only thing my team won't let me cancel."
-— [VP RevOps, Acme]
+, [VP RevOps, Acme]
 
 WHEN TO USE
 • Any deal where forecasting accuracy is a stated pain
 • Any deal where the prospect mentions "blindsided" or "missed" forecasts
-• Anyone Series B–D B2B SaaS
+• Anyone Series B, D B2B SaaS
 
 WHEN NOT TO USE
-• Enterprise deals (Acme is mid-market — wrong scale)
+• Enterprise deals (Acme is mid-market , wrong scale)
 • Deals where the buyer cares more about marketing attribution
 
 ASK ME for the full case study PDF if a prospect wants more detail.
 
-— Sarah`,
+, Sarah`,
     tags: ['case study', 'forecasting', 'mid-market'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '1 week ago',
@@ -851,7 +851,7 @@ ALWAYS ASK THESE
 - "What's the one thing you most want to be true 90 days from now?"
 
 QUESTIONS THAT HAVE LANDED RECENTLY
-- "If we ended this call and you decided to do nothing — what would change in your day?"
+- "If we ended this call and you decided to do nothing , what would change in your day?"
    → asked this on the [Customer X] call, they paused for 10 seconds, said "honestly nothing fast enough"
 - "What did you try before this that didn't work?"
    → almost always opens up the real story
@@ -862,7 +862,7 @@ NEVER FORGET
 - Send the recap email same day
 
 WORKING ON
-- I keep talking too much in min 8–12. Need to shut up more.
+- I keep talking too much in min 8 to 12. Need to shut up more.
 - Practice the "is there any reason..." trial close.`,
     tags: ['personal', 'discovery'],
     source: { kind: 'self', label: 'Created by you' },
@@ -872,24 +872,24 @@ WORKING ON
     id: 'mn-2',
     category: 'my-notes',
     title: 'Things I keep getting stuck on',
-    preview: 'Running list of objections and moments I freeze up — to bring to next 1:1 with Sarah.',
+    preview: 'Running list of objections and moments I freeze up , to bring to next 1:1 with Sarah.',
     body: `WHERE I'M GETTING STUCK
 
-PATTERN 1 — WHEN THEY ASK ABOUT INTEGRATIONS I DON'T KNOW
+PATTERN 1 , WHEN THEY ASK ABOUT INTEGRATIONS I DON'T KNOW
 I default to "let me get back to you" too often. Need a better holding response.
 
-Try: "We've built this kind of integration before. Let me confirm specifics with our solutions team and have an answer in your inbox by EOD — what would be the deal-breaker on integrations for you?"
+Try: "We've built this kind of integration before. Let me confirm specifics with our solutions team and have an answer in your inbox by EOD , what would be the deal-breaker on integrations for you?"
 (Turns the question back into discovery while still being honest about the gap)
 
-PATTERN 2 — WHEN THE BUYER GOES SILENT MID-CALL
+PATTERN 2 , WHEN THE BUYER GOES SILENT MID-CALL
 I fill the silence. Bad habit.
 
 Try: count to 5 in my head before saying anything.
 
-PATTERN 3 — WHEN PRICE COMES UP TOO EARLY
+PATTERN 3 , WHEN PRICE COMES UP TOO EARLY
 I either dodge it (looks shifty) or quote a number (loses leverage).
 
-Try: "Happy to share pricing — but only if it'll actually be useful. Mind if I ask 2 questions first so I quote you the right thing?"
+Try: "Happy to share pricing , but only if it'll actually be useful. Mind if I ask 2 questions first so I quote you the right thing?"
 
 BRING TO 1:1
 - Pattern 2 specifically. Sarah said she does the 5-count.`,
@@ -900,13 +900,13 @@ BRING TO 1:1
   {
     id: 'mn-3',
     category: 'my-notes',
-    title: 'Voicemail script — version 4',
+    title: 'Voicemail script , version 4',
     preview: 'Iterating on my voicemail until callbacks hit 15%. Currently at 8%.',
-    body: `VOICEMAIL — V4 (current)
+    body: `VOICEMAIL , V4 (current)
 
-"Hi [Name], [me] from SalesNest. Quick reason for the call —
+"Hi [Name], [me] from SalesNest. Quick reason for the call , 
 
-Saw [trigger event]. We just helped [peer company] navigate the same thing — they cut their forecast variance in half.
+Saw [trigger event]. We just helped [peer company] navigate the same thing , they cut their forecast variance in half.
 
 I'll send a 2-line email after this with the gist. If it's useful, hit reply. If not, no worries.
 
@@ -914,7 +914,7 @@ Thanks [Name]."
 
 CALLBACK RATES BY VERSION
 - V1: 3% (too long, too generic)
-- V2: 5% (added trigger event — helped)
+- V2: 5% (added trigger event , helped)
 - V3: 6% (cut to under 30 sec)
 - V4: 8% (added the "no worries" off-ramp)
 
@@ -995,7 +995,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
             </h1>
             <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
               {libraryTab === 'programs'
-                ? 'Training programs assigned to you — open a program to browse modules.'
+                ? 'Training programs assigned to you , open a program to browse modules.'
                 : 'Talk tracks, battlecards, and proven scripts you can grab before any call.'}
             </p>
           </div>

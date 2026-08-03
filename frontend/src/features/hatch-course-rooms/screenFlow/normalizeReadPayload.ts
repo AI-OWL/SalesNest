@@ -47,7 +47,7 @@ function stripBlockMarkdownMarkers(text: string): string {
   return text.replace(/\n{3,}/g, '\n\n').trim()
 }
 
-/** Labels only — strip inline marks so section titles stay clean. */
+/** Labels only , strip inline marks so section titles stay clean. */
 function stripMarkdownSyntax(text: string): string {
   return stripBlockMarkdownMarkers(text)
     .replace(/^#{1,6}\s+/gm, '')
@@ -435,9 +435,9 @@ function normalizeColumns(raw: JsonRecord): StandardReadMoment[] {
         text: str(row.body),
       });
     }
-    pushLabeledItems(moments, str(row.introduceLabel) || (heading ? `${heading} — introduce` : undefined), asList(row.introduceItems));
-    pushLabeledItems(moments, str(row.explainLabel) || (heading ? `${heading} — explain` : undefined), asList(row.explainItems));
-    pushLabeledItems(moments, str(row.focusLabel) || (heading ? `${heading} — focus` : undefined), asList(row.focusItems));
+    pushLabeledItems(moments, str(row.introduceLabel) || (heading ? `${heading} , introduce` : undefined), asList(row.introduceItems));
+    pushLabeledItems(moments, str(row.explainLabel) || (heading ? `${heading} , explain` : undefined), asList(row.explainItems));
+    pushLabeledItems(moments, str(row.focusLabel) || (heading ? `${heading} , focus` : undefined), asList(row.focusItems));
   }
   return moments;
 }

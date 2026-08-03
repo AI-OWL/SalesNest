@@ -19,6 +19,7 @@ import {
   type WorkspaceOnboardingPhase,
 } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 const WORKSPACE_CTA_CLASS =
@@ -36,16 +37,22 @@ function whyEmptyMessage(
   variant: 'overview' | 'skills',
 ): string {
   if (!hasTeam) {
-    return "You haven't added any teammates yet. Analytics appear once reps join your workspace and start practicing.";
+    return humanizeDisplayText(
+      "You haven't added any teammates yet. Analytics appear once reps join your workspace and start practicing.",
+    );
   }
   if (totalEnrolled === 0) {
-    return moduleCount > 0
-      ? 'Your team is here, but no one is enrolled on a course yet. Assign a course to start tracking progress.'
-      : 'Your team is here, but no course is assigned yet. Create or assign one so reps can practice.';
+    return humanizeDisplayText(
+      moduleCount > 0
+        ? 'Your team is here, but no one is enrolled on a course yet. Assign a course to start tracking progress.'
+        : 'Your team is here, but no course is assigned yet. Create or assign one so reps can practice.',
+    );
   }
-  return variant === 'skills'
-    ? "You're almost there — skill charts fill in after reps complete their first scored session, usually within 24 hours."
-    : "You're almost there — metrics appear after reps complete their first practice session, usually within 24 hours.";
+  return humanizeDisplayText(
+    variant === 'skills'
+      ? "You're almost there , skill charts fill in after reps complete their first scored session, usually within 24 hours."
+      : "You're almost there , metrics appear after reps complete their first practice session, usually within 24 hours.",
+  );
 }
 
 type SetupStepStatus = 'done' | 'current' | 'pending';
@@ -424,7 +431,7 @@ function AnalyticsPreviewSection({ variant }: { variant: 'overview' | 'skills' }
             {variant === 'skills' ? 'What team skill analytics looks like' : 'What your dashboard will look like'}
           </h3>
           <p className="mt-1 text-[12px] text-[color:var(--t3)]">
-            Sample layout — your real numbers replace this automatically.
+            Sample layout , your real numbers replace this automatically.
           </p>
         </div>
       </div>
@@ -475,9 +482,10 @@ export function AnalyticsEmptyState({
             'This dashboard fills in once reps are invited, enrolled on a course, and complete practice sessions.',
         };
 
-  const heading = title || defaultCopy.title || workspaceCopy.firstRun.title;
-  const body =
-    description || whyEmptyMessage(hasTeam, moduleCount, totalEnrolled, variant);
+  const heading = humanizeDisplayText(title || defaultCopy.title || workspaceCopy.firstRun.title);
+  const body = humanizeDisplayText(
+    description || whyEmptyMessage(hasTeam, moduleCount, totalEnrolled, variant),
+  );
 
   return (
     <div className="page-enter flex flex-col gap-[14px]">

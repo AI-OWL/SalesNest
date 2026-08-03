@@ -84,7 +84,7 @@ export function ReadBlockCard({
       )}
     >
       {" "}
-      {/* Scan-line animation — add to tailwind.config keyframes: scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } animation: { scan: 'scan 6s linear infinite' } */}{" "}
+      {/* Scan-line animation , add to tailwind.config keyframes: scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } animation: { scan: 'scan 6s linear infinite' } */}{" "}
       <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />{" "}
       {/* ── READING PROGRESS BAR ── */}{" "}
       <div className="relative z-10 px-8 sm:px-10 pt-6 pb-4 border-b border-border/[0.06]">

@@ -7,7 +7,7 @@ export type TeamsReportingPoint = {
   icon: LucideIcon;
 };
 
-/** Shared copy for the landing “For teams” section — single source of truth. */
+/** Shared copy for the landing “For teams” section , single source of truth. */
 export const TEAMS_REPORTING_POINTS: TeamsReportingPoint[] = [
   {
     title: 'Team readiness',
@@ -18,7 +18,7 @@ export const TEAMS_REPORTING_POINTS: TeamsReportingPoint[] = [
   {
     title: 'Skill & scenario analytics',
     description:
-      'Break down performance by module, difficulty, and talk track — ideal for QBRs and enablement planning.',
+      'Break down performance by module, difficulty, and talk track , ideal for QBRs and enablement planning.',
     icon: BarChart3,
   },
   {

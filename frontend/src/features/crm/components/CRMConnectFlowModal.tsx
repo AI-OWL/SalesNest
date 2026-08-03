@@ -141,7 +141,7 @@ export function CRMConnectFlowModal({
               Pulling pipeline data from {label}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">
-              Deals, closed-lost reasons, and buyer language feed Company DNA — not individual contacts.
+              Deals, closed-lost reasons, and buyer language feed Company DNA , not individual contacts.
             </p>
           </div>
           <button
@@ -184,7 +184,7 @@ export function CRMConnectFlowModal({
                         : 'Starting…'
                       : preview?.deals_total_estimate
                         ? `${preview.deals_total_estimate} deals in window`
-                        : '—'}
+                        : '·'}
                 </span>
               </div>
 

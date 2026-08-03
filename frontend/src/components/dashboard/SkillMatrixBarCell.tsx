@@ -24,7 +24,7 @@ export function SkillMatrixBarCell({
   const opacity = hasData ? 1 : 0.35;
 
   const title = hasData
-    ? `${category}: ${score} — ${label}`
+    ? `${category}: ${score} , ${label}`
     : `${repName} has not completed ${category} simulations yet`;
 
   return (
@@ -44,7 +44,7 @@ export function SkillMatrixBarCell({
           hasData ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
-        {hasData ? score : '—'}
+        {hasData ? score : '·'}
       </span>
     </div>
   );

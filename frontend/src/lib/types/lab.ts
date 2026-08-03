@@ -9,10 +9,10 @@ export type SkillCategory =
   | 'technical'
   | 'competitor';
 
-/** ISO strings — safe across RSC → client serialization */
+/** ISO strings , safe across RSC → client serialization */
 export interface LabModule {
   id: string;
-  /** Parent Hatch course — used for admin links and detail context */
+  /** Parent Hatch course , used for admin links and detail context */
   courseId: string;
   title: string;
   track: ModuleTrack;
@@ -29,10 +29,10 @@ export interface LabModule {
   createdBy: string;
   publishedAt: string | null;
   coverColor: string;
-  /** From Hatch module — used for history / practice filters */
+  /** From Hatch module , used for history / practice filters */
   hasMilestoneCall?: boolean;
   hasAssessmentQuiz?: boolean;
-  /** Optional — last session scores for expanded row */
+  /** Optional , last session scores for expanded row */
   recentSessionScores?: { repName: string; score: number }[];
 }
 

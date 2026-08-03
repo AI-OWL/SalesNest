@@ -1,5 +1,5 @@
 /**
- * Hatch Course Rooms — Screen-based types.
+ * Hatch Course Rooms , Screen-based types.
  *
  * All blocks use the new screen UI (ScreenContent). Block = Screen.
  * Re-exports ScreenType from screenFlowTypes for convenience.
@@ -11,7 +11,7 @@ import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
 // Block = Screen (all content uses new screen UI)
 // ---------------------------------------------------------------------------
 
-/** Block is a Screen — backend content_blocks are adapted to Screen shape. */
+/** Block is a Screen , backend content_blocks are adapted to Screen shape. */
 export type Block = Screen;
 
 export type BlockType = ScreenType;

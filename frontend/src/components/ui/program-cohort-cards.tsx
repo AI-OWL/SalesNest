@@ -35,7 +35,7 @@ export type CohortCardModel = {
   href: string;
 };
 
-/** @deprecated Drafts belong in Library (`/library?tab=drafts`) — kept for type imports only. */
+/** @deprecated Drafts belong in Library (`/library?tab=drafts`) , kept for type imports only. */
 export type DraftModuleStats = {
   count: number;
   avgCompletionPct: number;
@@ -77,7 +77,7 @@ const STAGE_META: Record<
   ready_to_certify: {
     title: 'Ready to certify',
     subtitle: 'Meeting the required score and activity criteria',
-    footnote: `Active with ≥${TEAM_CERTIFICATION_SCORE_THRESHOLD} avg score — not yet certified.`,
+    footnote: `Active with ≥${TEAM_CERTIFICATION_SCORE_THRESHOLD} avg score , not yet certified.`,
     ctaLabel: 'Review readiness',
     icon: Award,
     tertiaryLabel: 'Avg sessions',
@@ -104,7 +104,7 @@ function cardFromStage(
     repCount: reps.length,
     completionPct: avgScoreForProgressReps(reps),
     tertiaryLabel: meta.tertiaryLabel,
-    tertiaryValue: reps.length ? String(avgSessionsForProgressReps(reps)) : '—',
+    tertiaryValue: reps.length ? String(avgSessionsForProgressReps(reps)) : '·',
     footnote: meta.footnote,
     icon: meta.icon,
     accent: 'text-[color:var(--blue)]',
@@ -114,7 +114,7 @@ function cardFromStage(
 }
 
 /**
- * Four team-training-progress cards — stages derived from {@link getRepStatus} via
+ * Four team-training-progress cards , stages derived from {@link getRepStatus} via
  * {@link buildTrainingProgressReps}. Drafts are not included (Library owns drafts).
  */
 export function getProgramCohortCardModels(
@@ -176,13 +176,13 @@ export type ProgramCohortCardsProps = {
   enrolledProgressReps?: readonly HatchRepProgressRow[];
   className?: string;
   /**
-   * `panel` — right column beside skill chart: bordered shell, stacked cohorts, compact copy.
-   * `standalone` — full-width band with four-column grid on large screens.
+   * `panel` , right column beside skill chart: bordered shell, stacked cohorts, compact copy.
+   * `standalone` , full-width band with four-column grid on large screens.
    */
   variant?: 'standalone' | 'panel';
 };
 
-/** Team training progress tiles — each CTA filters the Team roster to that stage. */
+/** Team training progress tiles , each CTA filters the Team roster to that stage. */
 export function ProgramCohortCards({
   dashboard,
   cc,
@@ -295,7 +295,7 @@ export function ProgramCohortCards({
                   'active:scale-[0.99] motion-reduce:active:scale-100',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]',
                 )}
-                aria-label={`${c.ctaLabel} — ${c.title} on Team`}
+                aria-label={`${c.ctaLabel} , ${c.title} on Team`}
               >
                 <span>{c.ctaLabel}</span>
                 <ArrowRight

@@ -203,7 +203,7 @@ export interface BlockCompleteResult {
   is_completed: boolean;
 }
 
-/* ─── AI COACH TYPES (v2 — AI decides everything) ───────────────────
+/* ─── AI COACH TYPES (v2 , AI decides everything) ───────────────────
  *
  * The frontend no longer pre-decides disc_type / difficulty / weak_module.
  * Raw module scores are sent to the backend; the AI model decides all of it
@@ -229,7 +229,7 @@ export interface RepHomeCoachingBriefRequest {
   modules_snapshot: RepHomeCoachingModuleSnapshot[];
 }
 
-/* Full plan — AI decides weak_module, disc_type, difficulty, and writes all copy */
+/* Full plan , AI decides weak_module, disc_type, difficulty, and writes all copy */
 export interface RepHomeCoachingBriefResponse {
   weak_module: string;
   disc_type: 'driver' | 'influencer' | 'steady' | 'conscientious';

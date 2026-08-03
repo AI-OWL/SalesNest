@@ -18,7 +18,7 @@ export const METHODOLOGY_OPTION_LABELS: Record<string, string> = {
 
 const PRESET_SET = new Set<string>(PRESET_METHODOLOGIES);
 
-/** Map stored API value to the select’s value (Custom if freeform or “Custom — …”). */
+/** Map stored API value to the select’s value (Custom if freeform or “Custom , …”). */
 export function getMethodologySelectValue(stored: string | null | undefined): string {
   const m = (stored || '').trim();
   if (!m) return '';
@@ -30,14 +30,14 @@ export function getMethodologySelectValue(stored: string | null | undefined): st
 export function getCustomMethodologyDetail(stored: string | null | undefined): string {
   const m = (stored || '').trim();
   if (m === 'Custom') return '';
-  if (/^Custom\s*[—:]\s*/i.test(m)) return m.replace(/^Custom\s*[—:]\s*/i, '').trim();
+  if (/^Custom\s*[, :]\s*/i.test(m)) return m.replace(/^Custom\s*[, :]\s*/i, '').trim();
   if (m && !PRESET_SET.has(m)) return m;
   return '';
 }
 
 export function buildCustomMethodology(detail: string): string {
   const d = detail.trim();
-  return d ? `Custom — ${d}` : 'Custom';
+  return d ? `Custom , ${d}` : 'Custom';
 }
 
 const MIN_CUSTOM_LEN = 10;

@@ -215,7 +215,7 @@ export function dnaPctFromGapReport(report: RagGapReport | null | undefined): nu
   return 0;
 }
 
-/** Single source of truth for displayed DNA % — never drops below a prior step value. */
+/** Single source of truth for displayed DNA % , never drops below a prior step value. */
 export function resolveDisplayDnaPct(input: {
   propPct?: number;
   livePct?: number;

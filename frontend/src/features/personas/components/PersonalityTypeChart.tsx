@@ -15,25 +15,25 @@ interface PersonalityTypeChartProps {
 
 // Color palette for personality types
 const PERSONALITY_COLORS = {
-  // Analysts (NT) — indigo tones
+  // Analysts (NT) , indigo tones
   'INTJ': '#4F46E5', // Indigo
   'INTP': '#4338CA', // Indigo darker
   'ENTJ': '#6366F1', // Indigo lighter
   'ENTP': '#818CF8', // Indigo lightest
 
-  // Diplomats (NF) — green tones (keep as-is)
+  // Diplomats (NF) , green tones (keep as-is)
   'INFJ': '#10B981', // Green
   'INFP': '#059669', // Green darker
   'ENFJ': '#14B8A6', // Teal
   'ENFP': '#06B6D4', // Cyan
 
-  // Sentinels (SJ) — warm tones (keep as-is)
+  // Sentinels (SJ) , warm tones (keep as-is)
   'ISTJ': '#F59E0B', // Amber
   'ISFJ': '#F97316', // Orange
   'ESTJ': '#EF4444', // Red
   'ESFJ': '#F472B6', // Pink
 
-  // Explorers (SP) — rose tones
+  // Explorers (SP) , rose tones
   'ISTP': '#64748B', // Slate
   'ISFP': '#F43F5E', // Rose
   'ESTP': '#E11D48', // Rose darker

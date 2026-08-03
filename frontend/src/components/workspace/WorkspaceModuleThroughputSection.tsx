@@ -23,7 +23,7 @@ export type WorkspaceModuleThroughputSectionProps = {
 };
 
 /**
- * Full-width module performance table — heatmap-backed where available.
+ * Full-width module performance table , heatmap-backed where available.
  */
 export function WorkspaceModuleThroughputSection({
   dashboard,

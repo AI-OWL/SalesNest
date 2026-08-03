@@ -335,7 +335,7 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
     },
     {
       title: "Mark ICP signals",
-      detail: "Tap lines that reveal fit — pain, urgency, or buying context.",
+      detail: "Tap lines that reveal fit , pain, urgency, or buying context.",
     },
     {
       title: "Find them all",
@@ -451,7 +451,7 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                 lineHeight: 1.6,
               }}
             >
-              Look for pain, urgency, role context, or buying signals — not generic filler.
+              Look for pain, urgency, role context, or buying signals , not generic filler.
             </p>
           </div>
 
@@ -637,7 +637,7 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
                 marginBottom: 12,
               }}
             >
-              Not a signal — keep reviewing the profile.
+              Not a signal , keep reviewing the profile.
             </motion.div>
           )}
         </AnimatePresence>

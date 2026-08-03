@@ -15,9 +15,9 @@ export type MetricStripCta = {
 export type MetricStripItem = {
   key: string
   label: string
-  /** Icon well — match Command Center (tinted square + ring) */
+  /** Icon well , match Command Center (tinted square + ring) */
   iconWrapClass: string
-  /** CTA row text — SalesNest blue / semantic amber where needed */
+  /** CTA row text , SalesNest blue / semantic amber where needed */
   linkAccentClass: string
   /** Main stat (number or em dash) */
   value: string | number
@@ -38,7 +38,7 @@ type MetricStripProps = {
 const cardClass = HATCH_METRIC_KPI_TILE_CLASS
 
 /**
- * Command Center–style metric tiles: icon row → label → large value → description → optional CTA + arrow.
+ * Command Center, style metric tiles: icon row → label → large value → description → optional CTA + arrow.
  */
 export function MetricStrip({ items }: MetricStripProps) {
   return (

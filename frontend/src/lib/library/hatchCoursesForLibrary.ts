@@ -5,7 +5,7 @@ import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 import { normalizeLibraryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
-/** Draft Hatch rows with no modules and a generic title (org churn) — hidden from default library catalog. */
+/** Draft Hatch rows with no modules and a generic title (org churn) , hidden from default library catalog. */
 const UNTITLED_TITLE_RE = /^untitled( course)?$/i
 
 export function isUntitledPlaceholderTitle(title: string | undefined | null): boolean {
@@ -146,7 +146,7 @@ export function invalidateLibraryCoursesListCache(): void {
   clearInflightDedupe(LIBRARY_COURSES_LIST_DEDUPE_KEY)
 }
 
-/** Recent list fetch (e.g. sidebar prefetch) — lets Library mount without a blank wait. */
+/** Recent list fetch (e.g. sidebar prefetch) , lets Library mount without a blank wait. */
 export function peekLibraryCoursesListCache(): FetchLibraryCoursesResult | null {
   if (!libraryListCache) return null
   if (Date.now() - libraryListCachedAt > LIBRARY_LIST_CACHE_MS) return null
@@ -154,7 +154,7 @@ export function peekLibraryCoursesListCache(): FetchLibraryCoursesResult | null 
 }
 
 function rememberLibraryListCache(result: FetchLibraryCoursesResult): void {
-  // Never cache failures — sidebar prefetch can run before auth is ready and would
+  // Never cache failures , sidebar prefetch can run before auth is ready and would
   // otherwise hide courses for up to 45s even after a successful retry.
   if (result.error) return
   libraryListCache = result

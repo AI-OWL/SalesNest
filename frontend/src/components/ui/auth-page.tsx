@@ -32,7 +32,7 @@ import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 
 /**
- * Subtle animated curves for auth / marketing panels — calm, professional.
+ * Subtle animated curves for auth / marketing panels , calm, professional.
  * Respects `prefers-reduced-motion` (static strokes).
  */
 export function AuthFloatingPaths({ className }: { className?: string }) {
@@ -197,7 +197,7 @@ export function AuthPage() {
           ),
         ])
       } catch {
-        /* still show the form — stale session cleanup is best-effort */
+        /* still show the form , stale session cleanup is best-effort */
       } finally {
         if (!cancelled) setLoginSurfaceReady(true)
       }
@@ -312,7 +312,7 @@ export function AuthPage() {
           <div className="relative z-20 mt-auto shrink-0 pb-1 pt-4">
             <blockquote className="max-w-md space-y-1.5 text-pretty">
               <p className="text-sm font-medium leading-snug text-[color:var(--text)] lg:text-base">
-                &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
+                &ldquo;Ramp programs finally feel repeatable , managers see readiness without living in spreadsheets.&rdquo;
               </p>
               <p className="font-mono text-[11px] font-semibold text-[color:var(--text-subhead)]">
                 <span className="text-[color:var(--brand)]">Enablement lead</span> · GTM org
@@ -364,7 +364,7 @@ export function AuthPage() {
                 <AuthAlert variant="ok">
                   {loginHint
                     ? `Use ${loginHint} when Google asks which account to continue with.`
-                    : 'When Google opens, pick the account that should join this team — not your previous workspace.'}
+                    : 'When Google opens, pick the account that should join this team , not your previous workspace.'}
                 </AuthAlert>
               ) : null}
               {message ? <AuthAlert variant="ok">{message}</AuthAlert> : null}

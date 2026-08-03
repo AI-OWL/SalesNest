@@ -39,7 +39,7 @@ export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps)
           Welcome to SalesNest
         </h1>
         <p className="mx-auto max-w-md text-pretty text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
-          Set up your team workspace in a few minutes — starting with your team size, then your
+          Set up your team workspace in a few minutes , starting with your team size, then your
           company documents.
         </p>
       </header>

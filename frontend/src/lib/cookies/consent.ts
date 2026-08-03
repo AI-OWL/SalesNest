@@ -1,4 +1,4 @@
-/** Bump when cookie categories or copy change — prompts users who saved an older version. */
+/** Bump when cookie categories or copy change , prompts users who saved an older version. */
 export const COOKIE_CONSENT_POLICY_VERSION = 1
 
 export const COOKIE_CONSENT_STORAGE_KEY = 'sn.cookieConsent'

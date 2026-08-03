@@ -65,18 +65,18 @@ function HatchCapstoneInner() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           You are the <strong className="text-foreground">sales rep</strong>. Hatch plays a realistic{' '}
-          <strong className="text-foreground">customer</strong> who knows the themes from your Hatch modules — so
+          <strong className="text-foreground">customer</strong> who knows the themes from your Hatch modules , so
           you can prove how you apply discovery, positioning, and objection handling on a live call.
         </p>
 
         <ul className="mt-6 space-y-3 text-sm text-foreground/90">
           <li className="flex gap-2">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-            Same voice engine as Training Hub — full scoring and detailed report after you hang up.
+            Same voice engine as Training Hub , full scoring and detailed report after you hang up.
           </li>
           <li className="flex gap-2">
             <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)]" />
-            The buyer&apos;s lines reference your curriculum (summarized for the model — not a test of memorization).
+            The buyer&apos;s lines reference your curriculum (summarized for the model , not a test of memorization).
           </li>
           <li className="flex gap-2">
             <Target className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />

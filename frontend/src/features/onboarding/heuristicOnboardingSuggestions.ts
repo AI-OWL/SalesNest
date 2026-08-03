@@ -17,7 +17,7 @@ function block(context: OnboardingSuggestionContext, key: keyof OnboardingSugges
   return b && typeof b === 'object' ? (b as Record<string, unknown>) : {};
 }
 
-/** Instant suggestions from enrichment — shown while LLM prefetch runs (no spinner). */
+/** Instant suggestions from enrichment , shown while LLM prefetch runs (no spinner). */
 export function heuristicOnboardingSuggestions(
   stepKey: string,
   questionKey: string,
@@ -43,7 +43,7 @@ export function heuristicOnboardingSuggestions(
     }
     if (ai.company_description) {
       const desc = String(ai.company_description).trim();
-      const first = desc.split('.')[0]?.split('—')[0]?.trim();
+      const first = desc.split('.')[0]?.split(/[\u2014,]/)[0]?.trim();
       if (first) return [first.slice(0, 120)];
     }
   }
@@ -117,7 +117,7 @@ export function heuristicOnboardingSuggestions(
       ai.company_description ? String(ai.company_description).split('.')[0]?.trim() : '',
       ai.icp_description ? String(ai.icp_description).split('.')[0]?.trim() : '',
     ].filter(Boolean);
-    if (parts.length) return [parts.join(' — ').slice(0, 400)];
+    if (parts.length) return [parts.join(' , ').slice(0, 400)];
   }
   if (questionKey === 'industry_detail') {
     const parts = [

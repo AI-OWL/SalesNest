@@ -21,12 +21,12 @@ export type ParsedProgramOutlineModel = {
   notes?: string
 }
 
-const MODULE_LINE = /^-\s*Module\s+(\d+)\s*[—\-–]\s*(.+)$/i
+const MODULE_LINE = /^-\s*Module\s+(\d+)\s*[\u2014\u2013,\-]\s*(.+)$/i
 
 export const DEFAULT_LESSON_STUBS = [
-  'Lesson 1 — Core theory — read, examples, quick checks (Hatch expands inside the module)',
-  'Lesson 2 — Applied practice — scenarios and quizzes before the voice leg',
-  'Lesson 3 — Voice coach checkpoint — short apply-what-you-learned drill',
+  'Lesson 1 , Core theory , read, examples, quick checks (Hatch expands inside the module)',
+  'Lesson 2 , Applied practice , scenarios and quizzes before the voice leg',
+  'Lesson 3 , Voice coach checkpoint , short apply-what-you-learned drill',
 ] as const
 
 const LESSON_RAILS = [
@@ -35,9 +35,9 @@ const LESSON_RAILS = [
   'border-l-[color:var(--g)]',
 ] as const
 
-/** Split common "Lesson n — phase — detail" rows for calmer read-only layout. */
+/** Split common "Lesson n , phase , detail" rows for calmer read-only layout. */
 export function parseLessonDisplay(line: string): { num?: string; phase?: string; detail?: string } {
-  const m = line.match(/^(Lesson\s+\d+)\s*[—\-–]\s*([^—]+?)\s*[—\-–]\s*(.+)$/i)
+  const m = line.match(/^(Lesson\s+\d+)\s*[\u2014\u2013,\-]\s*([^\u2014\u2013,\-]+?)\s*[\u2014\u2013,\-]\s*(.+)$/i)
   if (!m) return { detail: line.trim() }
   return { num: m[1], phase: m[2].trim(), detail: m[3].trim() }
 }
@@ -90,7 +90,7 @@ export function serializeProgramOutline(m: ParsedProgramOutlineModel): string {
     const idx = ord + 1
     const modTitle = (mod.title || 'Untitled module').trim()
     const mins = normalizeMinutes(mod.minutes) || '15 min'
-    lines.push(`- Module ${idx} — ${modTitle} — ${mins}`)
+    lines.push(`- Module ${idx} , ${modTitle} , ${mins}`)
     for (const lesson of lessonsForSerialize(mod)) {
       lines.push(`  - ${lesson}`)
     }
@@ -160,7 +160,7 @@ export function parseGenerationBriefToOutline(text: string): ParsedProgramOutlin
     if (mod && !/^module\s+count/i.test(lineTrim)) {
       const rest = mod[2] || ''
       const segs = rest
-        .split(/\s*[—\-–]\s*/)
+        .split(/\s*[\u2014\u2013,\-]\s*/)
         .map((s) => s.trim())
         .filter(Boolean)
       const modTitle = (segs[0] || rest).trim()
@@ -233,7 +233,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
           className,
         )}
       >
-        Add or edit bullets in the outline box — a structured preview (course → modules → lessons) will appear here.
+        Add or edit bullets in the outline box , a structured preview (course → modules → lessons) will appear here.
       </div>
     )
   }
@@ -246,7 +246,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
           className,
         )}
       >
-        Outline is still empty — use the coach above, or type in the outline box below.
+        Outline is still empty , use the coach above, or type in the outline box below.
       </div>
     )
   }
@@ -265,7 +265,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Program review</p>
             <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Course structure</p>
             <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Course → modules → lessons (theory, practice, voice). Edit here for the clearest view — the builder still
+              Course → modules → lessons (theory, practice, voice). Edit here for the clearest view , the builder still
               reads the same contract text.
             </p>
           </div>
@@ -277,7 +277,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
         </div>
         {editable ? (
           <p className="mt-3 text-[12px] leading-snug text-[color:var(--t3)]">
-            Fields below sync to the optional raw outline panel — use whichever feels faster.
+            Fields below sync to the optional raw outline panel , use whichever feels faster.
           </p>
         ) : null}
       </div>
@@ -309,7 +309,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                 />
               ) : (
                 <p className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">
-                  {model.programTitle || '— title in outline —'}
+                  {model.programTitle || ', title in outline , '}
                 </p>
               )}
             </div>
@@ -346,7 +346,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                   </p>
                   <p id={`${uid}-module-count-hint`} className="mt-1 text-[11px] text-[color:var(--t3)]">
                     Use <span className="text-[color:var(--t2)]">Add module</span> below or{' '}
-                    <span className="text-[color:var(--t2)]">Remove module</span> on a card to change length — avoids
+                    <span className="text-[color:var(--t2)]">Remove module</span> on a card to change length , avoids
                     mismatched titles and times.
                   </p>
                 </>
@@ -489,7 +489,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                   </ul>
                 ) : (
                   <p className="mt-2 text-[12px] italic text-[color:var(--t3)]">
-                    No indented lesson rows yet — the coach will add default lessons under each module when you continue, or
+                    No indented lesson rows yet , the coach will add default lessons under each module when you continue, or
                     paste your own under each “Module k” line.
                   </p>
                 )}
@@ -502,7 +502,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                         commit((d) => {
                           const mm = d.modules[mi]
                           if (!mm) return
-                          mm.lessons = [...(mm.lessons.length ? mm.lessons : [...DEFAULT_LESSON_STUBS]), 'New lesson — …']
+                          mm.lessons = [...(mm.lessons.length ? mm.lessons : [...DEFAULT_LESSON_STUBS]), 'New lesson , …']
                         })
                       }
                       className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)]"

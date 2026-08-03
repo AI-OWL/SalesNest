@@ -6,7 +6,7 @@ import type { ModulePerformanceRow } from '@/components/ui/server-management-tab
 
 const FORMAT_FALLBACK: ModulePerformanceRow['format'][] = ['live_sim', 'async', 'quiz', 'milestone', 'live_sim'];
 
-/** Company DNA / overview modules use voice assessment — show Mic like other live sims. */
+/** Company DNA / overview modules use voice assessment , show Mic like other live sims. */
 function isCompanyDnaModuleTitle(title: string): boolean {
   const t = title.trim().toLowerCase();
   if (!t) return false;

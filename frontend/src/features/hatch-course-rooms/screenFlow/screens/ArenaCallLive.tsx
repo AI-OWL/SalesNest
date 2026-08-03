@@ -118,7 +118,7 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
   const [isMuted, setIsMuted] = useState(false);
   const [callEnded, setCallEnded] = useState(false);
   const [starting, setStarting] = useState(false);
-  /** True once user clicks "Start call" — timer runs from then. */
+  /** True once user clicks "Start call" , timer runs from then. */
   const [timerStarted, setTimerStarted] = useState(false);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -207,7 +207,7 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
     }
   }, [remaining, timerStarted, callEnded, handleEndCall]);
 
-  // LiveKit publishes mic via WebRTC — no manual recorder needed.
+  // LiveKit publishes mic via WebRTC , no manual recorder needed.
 
   const finalizeCall = useCallback(() => {
     if (completedRef.current) return;
@@ -254,7 +254,7 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
-      {/* Immersive ambient background — matches brief/mentor */}
+      {/* Immersive ambient background , matches brief/mentor */}
       <div
         aria-hidden
         className="absolute inset-0 pointer-events-none"

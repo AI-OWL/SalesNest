@@ -30,7 +30,7 @@ export const WORKSPACE_OAUTH_PROVIDER_IDS = new Set<WorkspaceProviderId>([
   'microsoft_teams',
 ])
 
-/** CRM providers — admin/org only; reps connect personal workspace apps separately. */
+/** CRM providers , admin/org only; reps connect personal workspace apps separately. */
 export const WORKSPACE_CRM_PROVIDER_IDS = new Set<WorkspaceProviderId>([
   'hubspot',
   'salesforce',

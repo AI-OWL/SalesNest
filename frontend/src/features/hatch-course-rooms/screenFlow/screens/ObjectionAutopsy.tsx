@@ -390,7 +390,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                 textAlign: "center",
               }}
             >
-              Not that line — review the transcript again.
+              Not that line , review the transcript again.
             </motion.div>
           )}
         </AnimatePresence>

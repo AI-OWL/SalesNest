@@ -1,8 +1,8 @@
-/** Shared podium card shell — neutral panels; rank is shown via badge/label only. */
+/** Shared podium card shell , neutral panels; rank is shown via badge/label only. */
 export const PODIUM_CARD_BASE =
   'relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 text-left transition-[background-color,border-color,box-shadow,transform] duration-200 motion-safe:hover:-translate-y-0.5 hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25'
 
-/** Gold / silver / bronze accents — badges and labels only, not card borders. */
+/** Gold / silver / bronze accents , badges and labels only, not card borders. */
 export const PODIUM_THEME = {
   1: {
     shell: 'md:min-h-[300px] md:z-10',

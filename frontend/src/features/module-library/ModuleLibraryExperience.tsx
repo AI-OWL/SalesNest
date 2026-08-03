@@ -466,7 +466,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                     {(
                       [
                         ['edited', 'Recently edited'],
-                        ['name', 'Name A–Z'],
+                        ['name', 'Name A, Z'],
                         ['status', 'Status'],
                       ] as const
                     ).map(([k, lab]) => (

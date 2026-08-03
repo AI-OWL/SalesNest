@@ -1,5 +1,5 @@
 /**
- * Voice Session Store — LiveKit WebRTC transport for training calls.
+ * Voice Session Store , LiveKit WebRTC transport for training calls.
  */
 
 import { createLogger, withError } from '@/lib/logging';
@@ -24,7 +24,7 @@ export interface VoiceSessionState {
   isConnected: boolean;
   isConnecting: boolean;
   connectionError: string | null;
-  /** Legacy field — always null (LiveKit uses WebRTC, not app WebSocket). */
+  /** Legacy field , always null (LiveKit uses WebRTC, not app WebSocket). */
   ws: WebSocket | null;
   isRinging: boolean;
   isWsReady: boolean;

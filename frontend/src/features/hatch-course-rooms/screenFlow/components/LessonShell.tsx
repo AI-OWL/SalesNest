@@ -15,7 +15,7 @@ export interface LessonShellProps {
   continueDisabled: boolean;
   continueLabel?: string;
   showBackButton?: boolean;
-  /** When true, footer (ActionBar) is hidden — e.g. for intro screens. */
+  /** When true, footer (ActionBar) is hidden , e.g. for intro screens. */
   hideFooter?: boolean;
   /**
    * When true with footer visible, skip the large scroll clearance pad so

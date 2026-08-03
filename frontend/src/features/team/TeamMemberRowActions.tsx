@@ -17,7 +17,7 @@ type TeamMemberRowActionsProps = {
   isFlagged?: boolean;
   needsCoaching?: boolean;
   onViewProfile?: () => void;
-  /** Label for the primary view action — "View profile" for reps, "View member" for leaders. */
+  /** Label for the primary view action , "View profile" for reps, "View member" for leaders. */
   viewLabel?: string;
   onViewRankings?: () => void;
   onAssignTraining?: () => void;
@@ -138,7 +138,7 @@ export function TeamMemberRowActions({
   // _isFlagged / _needsCoaching retained for call-site compatibility; status color is on the badge.
 
   // Leaders / self: show View member + Change role / Remove when handlers exist.
-  // FLAG: "Manage permissions" is not a product feature — not offered here.
+  // FLAG: "Manage permissions" is not a product feature , not offered here.
   if (!hasRepActions) {
     if (!onViewProfile && !showAdminMenu) {
       return null;

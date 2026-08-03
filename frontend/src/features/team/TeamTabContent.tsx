@@ -95,16 +95,16 @@ function memberInitials(name: string): string {
 }
 
 function formatJoined(iso?: string): string {
-  if (!iso) return '—'
+  if (!iso) return '·'
   try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) }
-  catch { return '—' }
+  catch { return '·' }
 }
 
 function pluralizeCount(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`
 }
 
-/** Supporting line under "Total members" — role breakdown of unique people. */
+/** Supporting line under "Total members" , role breakdown of unique people. */
 function formatMemberRoleBreakdown(members: TeamMember[]): string {
   // count: roles among unique members (not seats / enrollments)
   let repCount = 0
@@ -158,9 +158,9 @@ function scoreBgClass(v: number): string {
 }
 
 const AVERAGE_SCORE_TOOLTIP =
-  'Average of scored Hatch assessments and practice calls (0–100). Reflects assessed performance, not roster size or enrollment count.'
+  'Average of scored Hatch assessments and practice calls (0 to 100). Reflects assessed performance, not roster size or enrollment count.'
 
-/** Certified with no Team-visible score/sessions — show graduation provenance instead of blanks. */
+/** Certified with no Team-visible score/sessions , show graduation provenance instead of blanks. */
 function hasCertifiedWithoutScoredActivity(
   status: RepStatus,
   averageScore: number | null,
@@ -317,7 +317,7 @@ function PendingInvitationsPanel({
       <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
         <div>
           <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Pending invitations</h3>
-          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Waiting to accept — members appear here after they join</p>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Waiting to accept , members appear here after they join</p>
         </div>
         {invites.length > maxRows && (
           <Link href="/team/invite" className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline">
@@ -366,9 +366,13 @@ function PendingInvitationsPanel({
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
 
-type TeamTabContentProps = { onViewRankings?: (userId: string) => void }
+type TeamTabContentProps = {
+  onViewRankings?: (userId: string) => void
+  /** False while keep-alive and hidden , skip holding the top bar. */
+  active?: boolean
+}
 
-export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
+export function TeamTabContent({ onViewRankings, active = true }: TeamTabContentProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { role: actorRole } = useAuthStore()
@@ -389,7 +393,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   // Default/reset: show full roster (unique members, all roles)
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all')
   const rosterSectionRef = useRef<HTMLDivElement | null>(null)
-  // Sales-rep table controls — client-side (roster is not server-paginated)
+  // Sales-rep table controls , client-side (roster is not server-paginated)
   const [repSearch, setRepSearch] = useState('')
   const [repStatusFilter, setRepStatusFilter] = useState<RepTableStatusFilter>('all')
   const [repProgressFilter, setRepProgressFilter] = useState<TeamTrainingProgressStage | 'all'>(() =>
@@ -428,7 +432,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       setRosterReady(true)
       return
     }
-    // Soft refresh when roster is already painted — avoid skeleton flash.
+    // Soft refresh when roster is already painted , avoid skeleton flash.
     if (!rosterReady) {
       setLoading(true)
     }
@@ -440,7 +444,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
     setLoading(false)
   }, [showToast, rosterReady])
 
-  // Members roster only — metrics/invites refresh in the background without remounting.
+  // Members roster only , metrics/invites refresh in the background without remounting.
   const pageLoading = !rosterReady && loading
 
   useEffect(() => {
@@ -461,12 +465,18 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   useEffect(() => {
     let cancelled = false
-    void (async () => {
-      const courses = await fetchHatchCoursesForLibrary()
-      if (cancelled) return
-      setLibraryCourseOptions(courses.filter((c) => c.status !== 'archived').map((c) => ({ id: c.id, title: c.title })))
-    })()
-    return () => { cancelled = true }
+    // Defer library course options until after roster paint so members load first.
+    const t = window.setTimeout(() => {
+      void (async () => {
+        const courses = await fetchHatchCoursesForLibrary()
+        if (cancelled) return
+        setLibraryCourseOptions(courses.filter((c) => c.status !== 'archived').map((c) => ({ id: c.id, title: c.title })))
+      })()
+    }, 1_200)
+    return () => {
+      cancelled = true
+      window.clearTimeout(t)
+    }
   }, [])
 
   const openAssignForMember = useCallback((member: TeamMember, initialCourseId?: string) => {
@@ -492,7 +502,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   /**
    * Opens the in-page rep profile surface (RepProfileDrawer).
-   * FLAG: there is no dedicated individual profile *route* on Team today —
+   * FLAG: there is no dedicated individual profile *route* on Team today , 
    * name, row, and "View profile" all share this same drawer callback.
    */
   const openMemberProfile = useCallback((member: TeamMember) => {
@@ -567,7 +577,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   // ── Derived lists ─────────────────────────────────────────────────────────
 
   // count: unique members with sales-rep role (role classification, not enrollments)
-  // FLAG: Profile.role is a single string from the API — a member cannot be both
+  // FLAG: Profile.role is a single string from the API , a member cannot be both
   // admin and salesrep in roster data; multi-role display needs a backend change.
   const reps = useMemo(() => members.filter((m) => isRepRole(m.role)), [members])
   // count: unique members with team-management roles (manager/admin/owner)
@@ -592,7 +602,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   // count: unique reps needing attention (people), not enrollments
   const needsAttentionCount = attentionBreakdown.attentionReps.length
 
-  // count: unique teammates excluding self — empty-state gate (people)
+  // count: unique teammates excluding self , empty-state gate (people)
   const hasTeam = members.filter((m) => !m.is_current_user).length > 0
 
   const showLeadersTable = rosterFilter === 'all' || rosterFilter === 'leaders'
@@ -684,6 +694,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   if (pageLoading) {
     return (
       <TeamPageTabLoading
+        active={active}
         label="Loading team roster"
         srDetail="fetching members, invites, and coaching metrics"
       />
@@ -736,12 +747,12 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           <span className="size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" />
           <span>
             <span className="font-semibold text-[color:var(--blue)]">Preview data</span>
-            {' — '}Set <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-[11px] text-[color:var(--t1)]">USE_MOCK_TEAM_TAB = false</code> for live data.
+            {' , '}Set <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-[11px] text-[color:var(--t1)]">USE_MOCK_TEAM_TAB = false</code> for live data.
           </span>
         </div>
       )}
 
-      {/* KPIs — clickable roster filters; values use the definitions above */}
+      {/* KPIs , clickable roster filters; values use the definitions above */}
       <section aria-label="Team overview metrics" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <WorkspaceKpiStatisticCard
           title="Total members"
@@ -750,7 +761,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           priorDisplay={formatMemberRoleBreakdown(members)}
           headerIcon={Users}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-          // 'all' is the default roster — never treat it as an active selection highlight
+          // 'all' is the default roster , never treat it as an active selection highlight
           selected={false}
           onClick={() => applyRosterFilter('all')}
           ariaLabel="Show all members"
@@ -790,7 +801,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         />
       </section>
 
-      {/* count: enrollments from /api/hatch/admin/progress — not unique people */}
+      {/* count: enrollments from /api/hatch/admin/progress , not unique people */}
       {hatchEnrollmentCount > 0 ? (
         <p className="text-[12px] text-[color:var(--t3)]">
           {hatchEnrollmentSupportCopy(hatchEnrollmentCount)}
@@ -821,7 +832,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         </div>
       ) : null}
 
-      {/* Attention banner — specific low-skill vs inactivity breakdown; no "schedule coaching" */}
+      {/* Attention banner , specific low-skill vs inactivity breakdown; no "schedule coaching" */}
       {needsAttentionCount > 0 && showRepsTable ? (
         <div className="flex items-start gap-3 rounded-[12px] border border-amber-600/25 bg-amber-500/[0.08] px-4 py-3.5 text-[13px] dark:border-amber-500/25 dark:bg-amber-500/[0.06]">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -848,7 +859,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       ) : null}
 
       <div ref={rosterSectionRef} className="space-y-6">
-        {/* Pending invites — invitation records, not members */}
+        {/* Pending invites , invitation records, not members */}
         {showPendingPanel ? (
           <PendingInvitationsPanel
             invites={pendingInvites}
@@ -860,7 +871,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           />
         ) : null}
 
-        {/* Managers & admins — unique members with management roles */}
+        {/* Managers & admins , unique members with management roles */}
         {showLeadersTable && leaders.length > 0 ? (
           <TeamTablePanel
             title="Managers & admins"
@@ -917,7 +928,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
                     </div>
                   </TeamTableCell>
                   <TeamTableCell compact>
-                    {/* Single Profile.role from API — cannot show "Admin · Sales rep" without backend multi-role support */}
+                    {/* Single Profile.role from API , cannot show "Admin · Sales rep" without backend multi-role support */}
                     <RoleBadge role={member.role} />
                   </TeamTableCell>
                   <TeamTableCell compact className="text-[11px] text-[color:var(--t3)]">
@@ -942,7 +953,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           <p className="text-[13px] text-[color:var(--t3)]">No managers or admins on this team yet.</p>
         ) : null}
 
-        {/* Sales reps — unique members with sales-rep role */}
+        {/* Sales reps , unique members with sales-rep role */}
         {showRepsTable && attentionOrAllReps.length > 0 ? (
           <TeamTablePanel
             title={rosterFilter === 'attention' ? 'Reps that need attention' : 'Sales reps'}
@@ -962,101 +973,118 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
             minWidth="860px"
             fitContent
             headerExtra={
-              <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
-                <div className="relative w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
+              <div
+                className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center"
+                role="search"
+                aria-label="Filter sales reps"
+              >
+                <div
+                  className={cn(
+                    'flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3',
+                    'transition-colors focus-within:border-[color:var(--bb)] focus-within:ring-1 focus-within:ring-[color:var(--bb)]',
+                    'sm:max-w-[280px] sm:flex-1',
+                  )}
+                >
+                  <Search className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
                   <input
-                    type="search"
+                    type="text"
                     value={repSearch}
                     onChange={(e) => setRepSearch(e.target.value)}
                     placeholder="Search name or email…"
-                    className="h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] pl-8 pr-2.5 text-[12px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
+                    className="min-w-0 flex-1 appearance-none border-0 bg-transparent text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
                     aria-label="Search sales reps by name or email"
+                    autoComplete="off"
                   />
                 </div>
-                <Select
-                  value={repStatusFilter}
-                  onValueChange={(v) => {
-                    setRepStatusFilter(v as RepTableStatusFilter)
-                    if (repProgressFilter !== 'all') {
-                      setRepProgressFilter('all')
-                      writeProgressToUrl('all')
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="h-8 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
-                    aria-label="Filter by status"
-                  >
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-                    <SelectItem value="all">All statuses</SelectItem>
-                    {(Object.keys(REP_STATUS_LABELS) as RepStatus[]).map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {REP_STATUS_LABELS[s]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {repProgressFilter !== 'all' ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRepProgressFilter('all')
-                      writeProgressToUrl('all')
+
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <Select
+                    value={repStatusFilter}
+                    onValueChange={(v) => {
+                      setRepStatusFilter(v as RepTableStatusFilter)
+                      if (repProgressFilter !== 'all') {
+                        setRepProgressFilter('all')
+                        writeProgressToUrl('all')
+                      }
                     }}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-2.5 text-[12px] font-medium text-[color:var(--blue)]"
-                    aria-label={`Clear progress filter ${TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}`}
                   >
-                    Progress: {TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}
-                    <span aria-hidden>×</span>
-                  </button>
-                ) : null}
-                <Select value={repProgramFilter} onValueChange={setRepProgramFilter}>
-                  <SelectTrigger
-                    size="sm"
-                    className="h-8 min-w-[10rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
-                    aria-label="Filter by program"
+                    <SelectTrigger
+                      style={{ height: 40 }}
+                      className="h-10 min-w-[9.5rem] rounded-lg border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s4)] focus-visible:border-[color:var(--bb)] focus-visible:ring-1 focus-visible:ring-[color:var(--bb)]"
+                      aria-label="Filter by status"
+                    >
+                      <SelectValue placeholder="Status" />
+                    </SelectTrigger>
+                    <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+                      <SelectItem value="all">All statuses</SelectItem>
+                      {(Object.keys(REP_STATUS_LABELS) as RepStatus[]).map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {REP_STATUS_LABELS[s]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {repProgressFilter !== 'all' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRepProgressFilter('all')
+                        writeProgressToUrl('all')
+                      }}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 text-[13px] font-medium text-[color:var(--blue)]"
+                      aria-label={`Clear progress filter ${TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}`}
+                    >
+                      Progress: {TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}
+                      <span aria-hidden>×</span>
+                    </button>
+                  ) : null}
+
+                  <Select value={repProgramFilter} onValueChange={setRepProgramFilter}>
+                    <SelectTrigger
+                      style={{ height: 40 }}
+                      className="h-10 min-w-[10rem] rounded-lg border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s4)] focus-visible:border-[color:var(--bb)] focus-visible:ring-1 focus-visible:ring-[color:var(--bb)]"
+                      aria-label="Filter by program"
+                    >
+                      <SelectValue placeholder="Program" />
+                    </SelectTrigger>
+                    <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+                      <SelectItem value="all">All programs</SelectItem>
+                      <SelectItem value="none">No program assigned</SelectItem>
+                      {programFilterOptions.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={repSort}
+                    onValueChange={(v) => setRepSort(v as RepTableSort)}
                   >
-                    <SelectValue placeholder="Program" />
-                  </SelectTrigger>
-                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-                    <SelectItem value="all">All programs</SelectItem>
-                    <SelectItem value="none">No program assigned</SelectItem>
-                    {programFilterOptions.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={repSort}
-                  onValueChange={(v) => setRepSort(v as RepTableSort)}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="h-8 min-w-[10.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
-                    aria-label="Sort sales reps"
-                  >
-                    <SelectValue placeholder="Sort" />
-                  </SelectTrigger>
-                  <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-                    {REP_TABLE_SORT_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      style={{ height: 40 }}
+                      className="h-10 min-w-[10.5rem] rounded-lg border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s4)] focus-visible:border-[color:var(--bb)] focus-visible:ring-1 focus-visible:ring-[color:var(--bb)]"
+                      aria-label="Sort sales reps"
+                    >
+                      <SelectValue placeholder="Sort" />
+                    </SelectTrigger>
+                    <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+                      {REP_TABLE_SORT_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 {/*
-                  FLAG — Most improvement sort: roster metrics have no trend delta
+                  FLAG , Most improvement sort: roster metrics have no trend delta
                   (drawer loads trend per-rep via skill-analytics only).
-                  FLAG — manager/team filter: TeamMember has no manager_id / reports_to;
+                  FLAG , manager/team filter: TeamMember has no manager_id / reports_to;
                   Hatch cohorts are courses (same as program), not managers.
-                  FLAG — location filter: team members API does not expose location.
+                  FLAG , location filter: team members API does not expose location.
                 */}
               </div>
             }
@@ -1234,7 +1262,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         ) : null}
       </div>
 
-      {/* Modals & drawers — shared profile surface (no dedicated /team/[id] route) */}
+      {/* Modals & drawers , shared profile surface (no dedicated /team/[id] route) */}
       <RepProfileDrawer
         rep={profileRep}
         sessions={sessions}

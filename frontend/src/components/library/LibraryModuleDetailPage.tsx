@@ -71,14 +71,14 @@ function lessonTypeLabel(t: string): string {
 
 function formatShortDate(iso: string): string {
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '·'
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-/** Matches workspace / Company DNA content rail — uses full main column width. */
+/** Matches workspace / Company DNA content rail , uses full main column width. */
 const MODULE_PAGE_GUTTER = 'mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10'
 
-/** Borderless slabs — depth from `--bg` via inset highlight + soft drop shadow (workspace rails). */
+/** Borderless slabs , depth from `--bg` via inset highlight + soft drop shadow (workspace rails). */
 const MODULE_PRIMARY_SLAB =
   'rounded-2xl bg-[color:var(--s1)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045),0_24px_60px_-32px_rgba(0,0,0,0.78)]'
 const MODULE_STAT_WELL =
@@ -93,10 +93,10 @@ function purposeCopy(mod: TrainingModule): string {
     return 'This live training is what reps see in their path. Use this page to scan structure and timing before assigning or updating content in Hatch.'
   }
   if (mod.status === 'in_review') {
-    return 'In review — confirm lessons and copy match your program, then publish or send back to draft from Hatch.'
+    return 'In review , confirm lessons and copy match your program, then publish or send back to draft from Hatch.'
   }
   if (mod.status === 'archived') {
-    return 'Archived course — read-only overview. Restore or duplicate from the library if you need it again.'
+    return 'Archived course , read-only overview. Restore or duplicate from the library if you need it again.'
   }
   return 'Drafts live here until you add lessons in Hatch and connect them to a program. This page is your overview: what the course is for, how long it runs, and who it is for.'
 }
@@ -325,7 +325,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                 <div>
                   <p className="text-[13px] font-semibold text-[color:var(--t1)]">Built from Company DNA</p>
                   <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-                    Snapshot {new Date(mod.built_from_dna_at).toLocaleString()} — this course keeps that context until you regenerate from the library.
+                    Snapshot {new Date(mod.built_from_dna_at).toLocaleString()} , this course keeps that context until you regenerate from the library.
                   </p>
                 </div>
               </div>
@@ -352,7 +352,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                 <p className="mt-1 text-[16px] font-semibold text-[color:var(--t1)]">Course summary</p>
               </div>
               {!hasLessons && mod.status === 'draft' ? (
-                <p className="text-[12px] text-[color:var(--t3)]">No lesson list yet — start in Hatch</p>
+                <p className="text-[12px] text-[color:var(--t3)]">No lesson list yet , start in Hatch</p>
               ) : null}
             </div>
             <p className="mt-5 text-[15px] leading-relaxed text-[color:var(--t2)]">{mod.description || 'No short description was added. Add one in Hatch so managers know what this course covers.'}</p>

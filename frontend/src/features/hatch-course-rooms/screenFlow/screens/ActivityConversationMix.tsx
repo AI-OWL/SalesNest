@@ -51,7 +51,7 @@ const WARDROBE: Record<
   validate: { label: "Validate feelings", desc: "Acknowledge before moving forward", cat: "relationship" },
   team: { label: "Include their team", desc: "Bring others into the conversation", cat: "relationship" },
   proof: { label: "Bring social proof", desc: "Share relevant wins and case studies", cat: "content" },
-  time: { label: "Give them time", desc: "Don't rush — let decisions breathe", cat: "pace" },
+  time: { label: "Give them time", desc: "Don't rush , let decisions breathe", cat: "pace" },
 };
 
 const ALL_MOVE_IDS = Object.keys(WARDROBE);
@@ -98,14 +98,14 @@ function scoreMix(picked: string[], correct: [string, string, string]): MixResul
 function reaction(p: WardrobePersonality, result: MixResult): { quote: string; why: string } {
   const M: Record<WardrobePersonality, Record<MixResult, { quote: string; why: string }>> = {
     driver: {
-      sync: { quote: "Okay — you're speaking my language. Let's go.", why: "All three moves signalled speed, outcomes, and respect for their time. Drivers open up when they feel you're on their level." },
+      sync: { quote: "Okay , you're speaking my language. Let's go.", why: "All three moves signalled speed, outcomes, and respect for their time. Drivers open up when they feel you're on their level." },
       drift: { quote: "I'll hear you out. Get to the point fast.", why: "Two right moves bought patience, but the miss softened an approach that should have stayed sharp." },
       static: { quote: "This isn't the right energy. We're done.", why: "Rapport-building and vision read as delays. Every touch needs to signal direct value." },
     },
     expressive: {
       sync: { quote: "YES. This is exactly the energy I needed.", why: "Vision, story, and validation hit every part of how Expressives process trust. They felt understood and inspired." },
-      drift: { quote: "I love this direction — but what's the bigger story?", why: "Expressives need the full emotional arc before they fully commit." },
-      static: { quote: "Whoa — I was getting excited and you went cold.", why: "Data and process before vision kills an Expressive's momentum." },
+      drift: { quote: "I love this direction , but what's the bigger story?", why: "Expressives need the full emotional arc before they fully commit." },
+      static: { quote: "Whoa , I was getting excited and you went cold.", why: "Data and process before vision kills an Expressive's momentum." },
     },
     analytical: {
       sync: { quote: "Good. I appreciate you're not rushing me.", why: "Data, time, and asking first sent one message: you're here on their terms. That's the only way an Analytical opens." },
@@ -114,8 +114,8 @@ function reaction(p: WardrobePersonality, result: MixResult): { quote: string; w
     },
     amiable: {
       sync: { quote: "That's so refreshing. Most people just push me.", why: "Rapport, validation, and team inclusion told this Amiable: you're safe and no one will be steamrolled." },
-      drift: { quote: "That's nice — can we loop in my colleague?", why: "Warm but didn't go deep enough on team inclusion and validation." },
-      static: { quote: "I'm not sure I'm ready for this yet.", why: "Speed without warmth reads as pressure. Amiables close quietly — the worst outcome." },
+      drift: { quote: "That's nice , can we loop in my colleague?", why: "Warm but didn't go deep enough on team inclusion and validation." },
+      static: { quote: "I'm not sure I'm ready for this yet.", why: "Speed without warmth reads as pressure. Amiables close quietly , the worst outcome." },
     },
   };
   return M[p][result];
@@ -277,7 +277,7 @@ export function ActivityConversationMix({ screen, onComplete }: ActivityConversa
   const howItWorks = [
     { title: "Read the buyer's signals", detail: "Each session gives you clues about how they think and decide." },
     { title: "Drag three moves into place", detail: "Pick from six options and drop them into your approach." },
-    { title: "Review their reaction", detail: "See whether your approach lands — and why it worked or missed." },
+    { title: "Review their reaction", detail: "See whether your approach lands , and why it worked or missed." },
   ];
 
   const resetRoundMix = useCallback(() => {
@@ -436,7 +436,7 @@ export function ActivityConversationMix({ screen, onComplete }: ActivityConversa
               Every buyer has a rhythm. Drag the three moves that match how they decide.
             </p>
             <p style={{ margin: 0, fontFamily: f, fontSize: "0.86rem", color: "hsl(var(--muted-foreground))", lineHeight: 1.6 }}>
-              Six options per buyer — pick and drop the best three into your approach.
+              Six options per buyer , pick and drop the best three into your approach.
             </p>
           </div>
 
@@ -469,7 +469,7 @@ export function ActivityConversationMix({ screen, onComplete }: ActivityConversa
     const total = scores.reduce((a, b) => a + b, 0);
     const max = rounds.length * 3;
     const pct = Math.round((total / max) * 100);
-    const label = pct === 100 ? "Perfect read" : pct >= 75 ? "Strong adaptation" : pct >= 50 ? "Solid — keep refining" : "Review and retry";
+    const label = pct === 100 ? "Perfect read" : pct >= 75 ? "Strong adaptation" : pct >= 50 ? "Solid , keep refining" : "Review and retry";
 
     return (
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ flex: 1, padding: "24px 16px 100px", maxWidth: 520, margin: "0 auto", width: "100%" }}>
@@ -603,7 +603,7 @@ export function ActivityConversationMix({ screen, onComplete }: ActivityConversa
       `}</style>
       <SessionProgress current={rIdx + 1} total={rounds.length} />
 
-      {/* Buyer — full width */}
+      {/* Buyer , full width */}
       <div style={{ ...PANEL, marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
           <div
@@ -799,7 +799,7 @@ export function ActivityConversationMix({ screen, onComplete }: ActivityConversa
                 Their reaction
               </p>
               <h3 style={{ margin: "0 0 10px", fontFamily: f, fontWeight: 800, fontSize: "1rem", color: mixTheme.color }}>
-                {mixLabel} · {result.mix === "sync" ? "3/3" : result.mix === "drift" ? "2/3" : "0–1/3"}
+                {mixLabel} · {result.mix === "sync" ? "3/3" : result.mix === "drift" ? "2/3" : "0 to 1/3"}
               </h3>
               <p style={{ margin: "0 0 10px", fontFamily: f, fontSize: "0.9rem", fontStyle: "italic", lineHeight: 1.55, color: "hsl(var(--foreground))" }}>
                 &ldquo;{result.quote}&rdquo;

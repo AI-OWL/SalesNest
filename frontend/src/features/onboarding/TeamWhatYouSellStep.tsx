@@ -33,7 +33,7 @@ export const PRICING_MODEL_OPTIONS = [
   { value: 'one_time', label: 'One-time purchase' },
   { value: 'usage_based', label: 'Usage-based' },
   { value: 'enterprise_custom', label: 'Custom / enterprise' },
-  { value: 'other', label: 'Other — describe' },
+  { value: 'other', label: 'Other , describe' },
 ] as const;
 
 export type PricingModelValue = (typeof PRICING_MODEL_OPTIONS)[number]['value'];
@@ -42,13 +42,13 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Core offer',
     title: 'Describe your core product or service',
-    hint: 'Lead with a one-line pitch, then a few sentences on what you deliver and who benefits — we may suggest a draft from your website.',
+    hint: 'Lead with a one-line pitch, then a few sentences on what you deliver and who benefits , we may suggest a draft from your website.',
     optional: false,
   },
   {
     microLabel: 'Differentiators',
     title: 'Key features or differentiators',
-    hint: '3–5 bullets — one per line is perfect.',
+    hint: '3 to 5 bullets , one per line is perfect.',
     optional: false,
   },
   {
@@ -60,7 +60,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Deal economics',
     title: 'Deal economics (optional)',
-    hint: 'Pricing model, typical deal size, and sales cycle in one place — skip if unsure; you can enrich later.',
+    hint: 'Pricing model, typical deal size, and sales cycle in one place , skip if unsure; you can enrich later.',
     optional: true,
   },
 ] as const;
@@ -71,17 +71,17 @@ const NAV_DOT_COUNT = QUESTION_COUNT + 1;
 
 /** Plain-language reason a question is not yet complete (shown when the user taps a blocked Next). */
 function sellBlockHint(idx: number): string {
-  if (idx === 0) return 'Describe your core product or service — a one-line pitch plus a couple of sentences.';
+  if (idx === 0) return 'Describe your core product or service , a one-line pitch plus a couple of sentences.';
   if (idx === 1) return 'Add a few key features or differentiators, one per line.';
   if (idx === 2) return 'Name your top competitors or alternatives (in-house, status quo, etc.).';
   return 'Complete this question to continue.';
 }
 
-/** Split stored range "10k – 50k" or legacy single value. */
+/** Split stored range "10k , 50k" or legacy single value. */
 export function parseAcvRange(stored: string): { low: string; high: string } {
   const t = stored.trim();
   if (!t) return { low: '', high: '' };
-  const parts = t.split(/\s*[–—-]\s*/);
+  const parts = t.split(/\s*[, -]\s*/);
   if (parts.length >= 2) {
     return { low: parts[0].trim(), high: parts.slice(1).join('-').trim() };
   }
@@ -91,12 +91,12 @@ export function parseAcvRange(stored: string): { low: string; high: string } {
 export function formatAcvRange(low: string, high: string): string {
   const l = low.trim();
   const h = high.trim();
-  if (l && h) return `${l} – ${h}`;
+  if (l && h) return `${l} , ${h}`;
   return l || h;
 }
 
 export function pricingModelLabel(pm: PricingModelValue | '', custom: string): string {
-  if (!pm) return '—';
+  if (!pm) return '·';
   if (pm === 'other') {
     const c = custom.trim();
     return c ? `Other: ${c}` : 'Other';
@@ -326,7 +326,7 @@ export function TeamWhatYouSellStep({
             onChange={onDealEconomicsChange}
             modalTitle={WIZARD_STEPS[3].title}
             modalDescription={WIZARD_STEPS[3].hint}
-            placeholder={'Pricing: subscription\nTypical deal size: $10k – $50k\nSales cycle: 2–4 months'}
+            placeholder={'Pricing: subscription\nTypical deal size: $10k , $50k\nSales cycle: 2 to 4 months'}
           />
         );
       default:
@@ -343,7 +343,7 @@ export function TeamWhatYouSellStep({
       case 2:
         return competitors;
       default:
-        return dealEconomics.trim() || '— (skipped)';
+        return dealEconomics.trim() || ', (skipped)';
     }
   };
 
@@ -364,7 +364,7 @@ export function TeamWhatYouSellStep({
           Products &amp; services
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Strong product context powers objection handling and product training — pick a suggestion or write your own.
+          Strong product context powers objection handling and product training , pick a suggestion or write your own.
         </p>
       </div>
 

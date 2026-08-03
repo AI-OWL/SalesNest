@@ -1,5 +1,7 @@
 /** Plain English skill labels for non-technical sales reps. */
 
+import { humanizeDisplayText } from '@/lib/copy/humanize';
+
 export type SkillMeta = {
   /** Primary label shown in UI */
   name: string;
@@ -152,7 +154,7 @@ export function normalizeSkillKey(raw: string): string {
 }
 
 export function plainSkillLabel(key: string): string {
-  return skillMeta(key).name;
+  return humanizeDisplayText(skillMeta(key).name);
 }
 
 export function skillMeta(key: string): SkillMeta {
@@ -161,7 +163,9 @@ export function skillMeta(key: string): SkillMeta {
     SKILL_META[k] ??
     VOICE_META[k] ??
     DIM_META[k] ?? {
-      name: k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      name: humanizeDisplayText(
+        k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      ),
       tagline: 'Practice this skill to see your score grow.',
       fix: 'Run one focused practice session on this today.',
       win: 'Small improvements here add up to more closed deals.',
@@ -169,7 +173,7 @@ export function skillMeta(key: string): SkillMeta {
   );
 }
 
-/** @deprecated Use plainSkillLabel — kept for callers still importing formatSkillLabel */
+/** @deprecated Use plainSkillLabel , kept for callers still importing formatSkillLabel */
 export function formatSkillLabel(key: string): string {
   return plainSkillLabel(key);
 }
@@ -181,48 +185,48 @@ export function radarAxisLabel(key: string): string {
 export function scoreVibe(score: number): { label: string; className: string; badgeClass: string } {
   if (score >= 75) {
     return {
-      label: 'Strong',
+      label: humanizeDisplayText('Strong'),
       className: 'text-emerald-400/90',
       badgeClass: 'bg-emerald-500/10 text-emerald-300/95',
     };
   }
   if (score >= 65) {
     return {
-      label: 'Good',
+      label: humanizeDisplayText('Good'),
       className: 'text-[color:var(--blue)]',
       badgeClass: 'bg-[color:var(--blue)]/10 text-[color:var(--blue)]',
     };
   }
   if (score >= 50) {
     return {
-      label: 'Building',
+      label: humanizeDisplayText('Building'),
       className: 'text-amber-400/90',
       badgeClass: 'bg-amber-500/10 text-amber-300/90',
     };
   }
   return {
-    label: 'Room to grow',
+    label: humanizeDisplayText('Room to grow'),
     className: 'text-[color:var(--t2)]',
     badgeClass: 'bg-white/[0.06] text-[color:var(--t2)]',
   };
 }
 
 export function scoreVibePlain(score: number): string {
-  if (score >= 75) return 'You are doing well here. Keep it up.';
-  if (score >= 65) return 'Solid foundation. A few more reps will sharpen it.';
-  if (score >= 50) return 'You are building. Focused practice will help.';
-  return 'A great place to focus your next practice session.';
+  if (score >= 75) return humanizeDisplayText('You are doing well here. Keep it up.');
+  if (score >= 65) return humanizeDisplayText('Solid foundation. A few more reps will sharpen it.');
+  if (score >= 50) return humanizeDisplayText('You are building. Focused practice will help.');
+  return humanizeDisplayText('A great place to focus your next practice session.');
 }
 
 export function deltaQuip(delta: number): string {
-  if (delta >= 10) return 'Big improvement';
-  if (delta > 0) return 'Trending up';
-  if (delta === 0) return 'Holding steady';
-  return 'Needs attention';
+  if (delta >= 10) return humanizeDisplayText('Big improvement');
+  if (delta > 0) return humanizeDisplayText('Trending up');
+  if (delta === 0) return humanizeDisplayText('Holding steady');
+  return humanizeDisplayText('Needs attention');
 }
 
 export function formatDisplayRange(text: string): string {
-  return text.replace(/\s*[–—-]\s*/g, ' to ').trim();
+  return text.replace(/\s*[\u2013\u2014-]\s*/g, ' to ').trim();
 }
 
 export function weeklyScoreInsight(
@@ -235,41 +239,55 @@ export function weeklyScoreInsight(
   const d = Math.round(delta);
   if (d >= 10) {
     return {
-      headline: `Your scores jumped ${d} points this week.`,
-      detail: `You averaged ${rounded} out of 100 on calls this week, up from ${last} last week. That is real progress. Keep the momentum.`,
+      headline: humanizeDisplayText(`Your scores jumped ${d} points this week.`),
+      detail: humanizeDisplayText(
+        `You averaged ${rounded} out of 100 on calls this week, up from ${last} last week. That is real progress. Keep the momentum.`,
+      ),
     };
   }
   if (d > 0) {
     return {
-      headline: `Your scores are up ${d} points this week.`,
-      detail: `You averaged ${rounded} this week compared to ${last} last week. Small gains add up fast.`,
+      headline: humanizeDisplayText(`Your scores are up ${d} points this week.`),
+      detail: humanizeDisplayText(
+        `You averaged ${rounded} this week compared to ${last} last week. Small gains add up fast.`,
+      ),
     };
   }
   if (d < 0) {
     return {
-      headline: `Your scores dipped ${Math.abs(d)} points this week.`,
-      detail: `You averaged ${rounded} this week vs ${last} last week. One or two focused practice calls can turn this around.`,
+      headline: humanizeDisplayText(`Your scores dipped ${Math.abs(d)} points this week.`),
+      detail: humanizeDisplayText(
+        `You averaged ${rounded} this week vs ${last} last week. One or two focused practice calls can turn this around.`,
+      ),
     };
   }
   return {
-    headline: `You held steady at ${rounded} this week.`,
-    detail: `Same average as last week (${last}). Consistency is good. Now push for a small bump.`,
+    headline: humanizeDisplayText(`You held steady at ${rounded} this week.`),
+    detail: humanizeDisplayText(
+      `Same average as last week (${last}). Consistency is good. Now push for a small bump.`,
+    ),
   };
 }
 
 export function weeklyStreakInsight(streakDays: number, practiceDayCount: number): string {
   if (streakDays >= 3) {
-    return `${streakDays} days in a row. Great habit. Reps who practice daily improve faster.`;
+    return humanizeDisplayText(
+      `${streakDays} days in a row. Great habit. Reps who practice daily improve faster.`,
+    );
   }
   if (streakDays === 1) {
-    return practiceDayCount > 1
-      ? `You practiced on ${practiceDayCount} days this week. Try linking sessions back-to-back to build a streak.`
-      : 'You practiced today. Come back tomorrow to start a streak.';
+    return humanizeDisplayText(
+      practiceDayCount > 1
+        ? `You practiced on ${practiceDayCount} days this week. Try linking sessions back-to-back to build a streak.`
+        : 'You practiced today. Come back tomorrow to start a streak.',
+    );
   }
   if (practiceDayCount > 0) {
-    return `You showed up on ${practiceDayCount} day${practiceDayCount === 1 ? '' : 's'} this week. Aim for a little practice most days.`;
+    return humanizeDisplayText(
+      `You showed up on ${practiceDayCount} day${practiceDayCount === 1 ? '' : 's'} this week. Aim for a little practice most days.`,
+    );
   }
-  return 'Practice a few minutes each day to build a streak and see scores climb.';
+  return humanizeDisplayText('Practice a few minutes each day to build a streak and see scores climb.');
 }
 
 export function plainTimePatternNote(tp: {
@@ -287,9 +305,13 @@ export function plainTimePatternNote(tp: {
   ].filter((b) => b.score > 0);
   const best = buckets.sort((a, b) => b.score - a.score)[0];
   if (best) {
-    return `You score highest in the ${best.label} (around ${Math.round(best.score)} on average). Your best slot is ${tp.best_day} around ${formatDisplayRange(tp.best_hour_range)}. Block that time if you can.`;
+    return humanizeDisplayText(
+      `You score highest in the ${best.label} (around ${Math.round(best.score)} on average). Your best slot is ${tp.best_day} around ${formatDisplayRange(tp.best_hour_range)}. Block that time if you can.`,
+    );
   }
-  return tp.pattern_note || 'Complete a few more calls and we will find your best time to practice.';
+  return humanizeDisplayText(
+    tp.pattern_note || 'Complete a few more calls and we will find your best time to practice.',
+  );
 }
 
 export function skillTrendPlain(trend: {
@@ -302,10 +324,14 @@ export function skillTrendPlain(trend: {
   const d = Math.round(trend.delta);
   const avg = Math.round(trend.this_week_avg);
   if (trend.trend === 'improving') {
-    return `${name} improved ${d} points this week. You are now averaging ${avg}. ${skillMeta(trend.skill_name).win}`;
+    return humanizeDisplayText(
+      `${name} improved ${d} points this week. You are now averaging ${avg}. ${skillMeta(trend.skill_name).win}`,
+    );
   }
   if (trend.trend === 'declining') {
-    return `${name} dropped ${Math.abs(d)} points this week. Focus here: ${skillMeta(trend.skill_name).fix}`;
+    return humanizeDisplayText(
+      `${name} dropped ${Math.abs(d)} points this week. Focus here: ${skillMeta(trend.skill_name).fix}`,
+    );
   }
-  return `${name} held steady at ${avg} this week.`;
+  return humanizeDisplayText(`${name} held steady at ${avg} this week.`);
 }

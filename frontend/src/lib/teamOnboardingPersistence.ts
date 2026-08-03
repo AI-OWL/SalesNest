@@ -2,7 +2,7 @@ import type { PricingModelValue } from '@/features/onboarding/TeamWhatYouSellSte
 import { PRICING_MODEL_OPTIONS } from '@/features/onboarding/TeamWhatYouSellStep';
 import type { TeamOnboardingFlowProgress } from '@/lib/onboardingComplete';
 
-/** Embedded company setup: name → industry → niche (0–2) + review at 3 when sources collected at entry */
+/** Embedded company setup: name → industry → niche (0 to 2) + review at 3 when sources collected at entry */
 export const TEAM_COMPANY_WIZARD_REVIEW_INDEX = 3;
 export const COMPANY_WIZARD_SCHEMA_VERSION = 3;
 
@@ -21,7 +21,7 @@ export function migrateCompanyWizardIndex(index: number, schemaVersion?: number)
   const v2ToV3 = [0, 0, 1, 2, 3] as const;
   return v2ToV3[viaV2] ?? clamp(viaV2 > 0 ? viaV2 - 1 : 0, 0, TEAM_COMPANY_WIZARD_REVIEW_INDEX);
 }
-/** Sales team structure: 3 questions (0–2) + review at 3 */
+/** Sales team structure: 3 questions (0 to 2) + review at 3 */
 export const TEAM_SALES_TEAM_WIZARD_REVIEW_INDEX = 3;
 
 /** Remap saved wizard index when sales-team-size question was removed (v3 flow). */
@@ -31,13 +31,13 @@ export function migrateTeamStructureWizardIndex(index: number): number {
   return clamp(index, 0, TEAM_SALES_TEAM_WIZARD_REVIEW_INDEX);
 }
 
-/** Products & services: 4 questions (0–3) + review at 4 */
+/** Products & services: 4 questions (0 to 3) + review at 4 */
 export const TEAM_SELL_WIZARD_REVIEW_INDEX = 4;
-/** ICP: 4 questions (0–3) + review at 4 */
+/** ICP: 4 questions (0 to 3) + review at 4 */
 export const TEAM_ICP_WIZARD_REVIEW_INDEX = 4;
-/** Training: 3 questions (0–2) + review at 3 */
+/** Training: 3 questions (0 to 2) + review at 3 */
 export const TEAM_GREAT_WIZARD_REVIEW_INDEX = 3;
-/** Culture: 3 questions (0–2) + review at 3 */
+/** Culture: 3 questions (0 to 2) + review at 3 */
 export const TEAM_CULTURE_WIZARD_REVIEW_INDEX = 3;
 
 export function isRecord(v: unknown): v is Record<string, unknown> {

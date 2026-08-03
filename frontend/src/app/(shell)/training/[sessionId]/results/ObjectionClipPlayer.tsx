@@ -124,7 +124,7 @@ export function ObjectionClipPlayer({
   if (!src) {
     return (
       <p className="text-[11px] text-muted-foreground">
-        No per-turn recording URL on this transcript yet — open the full session recording from your training
+        No per-turn recording URL on this transcript yet , open the full session recording from your training
         provider if clips are stored externally.
       </p>
     );
@@ -154,7 +154,7 @@ export function ObjectionClipPlayer({
         Reset
       </Button>
       <span className="text-[11px] text-muted-foreground">
-        {Math.round(clipStartMs / 1000)}s – {Math.round(clipEndMs / 1000)}s
+        {Math.round(clipStartMs / 1000)}s , {Math.round(clipEndMs / 1000)}s
       </span>
     </div>
   );

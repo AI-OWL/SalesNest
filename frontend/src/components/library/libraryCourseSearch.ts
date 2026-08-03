@@ -12,7 +12,7 @@ export function isValidHatchCourseId(id: string | undefined | null): boolean {
 export function friendlyHatchCourseDeleteError(raw: string | null, status: number): string {
   const t = (raw ?? '').trim()
   if (status === 404 || /not found/i.test(t)) {
-    return 'Course not found — it may have been removed already. Refresh the library and try again.'
+    return 'Course not found , it may have been removed already. Refresh the library and try again.'
   }
   if (status === 400 && /published/i.test(t)) {
     return 'Published courses cannot be deleted. Unpublish or archive first.'

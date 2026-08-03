@@ -16,7 +16,7 @@ type ReadBlock = ReadScreen["payload"]["blocks"][number];
 const fontApp = "var(--font-app)";
 
 /**
- * ReadCard — Read block with title, body, steps, tactical cards (Avoid/Prefer), and directive.
+ * ReadCard , Read block with title, body, steps, tactical cards (Avoid/Prefer), and directive.
  */
 export function ReadCard({ screen, onComplete, showSectionTag = true }: ReadCardProps) {
   const { title, label, blocks, meta, typeTag } = screen.payload;
@@ -291,7 +291,7 @@ function DirectiveBlock({ ruleLabel, content }: { ruleLabel?: string; content: s
           marginBottom: 12,
         }}
       >
-        Bottom line — {labelText}
+        Bottom line , {labelText}
       </p>
       <p
         style={{

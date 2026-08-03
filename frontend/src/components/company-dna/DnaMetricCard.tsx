@@ -44,7 +44,7 @@ export type DnaMetricCardProps = {
   onClick?: () => void
 }
 
-/** KPI tile on Company DNA and Integrations — matches enterprise surface panels. */
+/** KPI tile on Company DNA and Integrations , matches enterprise surface panels. */
 export function DnaMetricCard({
   title,
   value,

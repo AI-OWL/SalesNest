@@ -120,7 +120,7 @@ export function CompanyExamplesLesson({
         ))}
         {variant === "admin" && p.adminCustomizationArea ? (
           <p className="mt-8 text-xs font-medium text-red-500/90">
-            Admin customization area — refine examples in the lesson builder.
+            Admin customization area , refine examples in the lesson builder.
           </p>
         ) : null}
       </div>

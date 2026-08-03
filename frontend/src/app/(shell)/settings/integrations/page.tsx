@@ -268,7 +268,7 @@ export default function IntegrationsPage() {
           setConnectFlowProvider(providerId as CRMProvider)
           setShowConnectFlow(true)
         } catch {
-          showToast('Invalid API key — check Follow Up Boss admin settings', 'error')
+          showToast('Invalid API key , check Follow Up Boss admin settings', 'error')
         } finally {
           setIsConnecting(null)
         }
@@ -357,7 +357,7 @@ export default function IntegrationsPage() {
       const isFub = intg.isApiKeyProvider
       const showKeyUi = isFub && showFubInput
 
-      const meta = `Last sync: ${intg.lastSyncAgo} · ${intg.leadsLabel}: ${intg.leadsCount ?? '—'}`
+      const meta = `Last sync: ${intg.lastSyncAgo} · ${intg.leadsLabel}: ${intg.leadsCount ?? '·'}`
 
       if (!connected) {
         return {
@@ -521,8 +521,8 @@ export default function IntegrationsPage() {
               title={isSalesRep ? 'Connect your workspace tools' : 'Connect your CRM pipeline'}
               description={
                 isSalesRep
-                  ? 'Link Gmail, Slack, Google Calendar, and other apps you use — your coach uses this context to personalize practice.'
-                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching.'
+                  ? 'Link Gmail, Slack, Google Calendar, and other apps you use , your coach uses this context to personalize practice.'
+                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss , then sync that intelligence into Company DNA for coaching.'
               }
               backHref={backHref}
               backLabel={backLabel}
@@ -634,7 +634,7 @@ export default function IntegrationsPage() {
             throw new Error('Not signed in')
           }
           await submitIntegrationRequest(data, { token })
-          showToast(`Thanks — we received your request for ${data.name}.`, 'success')
+          showToast(`Thanks , we received your request for ${data.name}.`, 'success')
         }}
       />
 

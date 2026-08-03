@@ -15,7 +15,7 @@ export interface ArenaIntroProps {
 }
 
 /**
- * Immersive arena gate — single full-bleed experience, no stage list.
+ * Immersive arena gate , single full-bleed experience, no stage list.
  * One headline, one line of copy, one CTA. Feels like stepping into the arena.
  */
 export function ArenaIntro({
@@ -62,7 +62,7 @@ export function ArenaIntro({
       />
 
       <div className="relative z-10 flex flex-col items-center justify-center flex-1 px-6 py-12 text-center">
-        {/* Arena ring — breathing glow */}
+        {/* Arena ring , breathing glow */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}

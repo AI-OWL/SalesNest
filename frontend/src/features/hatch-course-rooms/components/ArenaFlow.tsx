@@ -122,9 +122,9 @@ export function ArenaFlow({
       type: 'arena_intro',
       payload: {
         title: moduleTitle,
-        body: 'Five focused conversation drills — your pitch, discovery, objection handling (reframe + solution), closing — then one final full call with the same prospect. Pass each stage to advance; unlimited retries until you pass.',
+        body: 'Five focused conversation drills , your pitch, discovery, objection handling (reframe + solution), closing , then one final full call with the same prospect. Pass each stage to advance; unlimited retries until you pass.',
         stages: [
-          { title: 'Your pitch', desc: 'Hook, outcome, permission — no feature dump' },
+          { title: 'Your pitch', desc: 'Hook, outcome, permission , no feature dump' },
           { title: 'Discovery', desc: 'Pain, consequence, how they buy' },
           { title: 'Objection handling', desc: 'Clarify, reframe, path forward' },
           { title: 'Closing', desc: 'Tie to pain, lock next step' },

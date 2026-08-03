@@ -206,7 +206,7 @@ export function SituationBriefForm({
     <div className="space-y-4">
       <p className={editorHintClass}>
         {isVariant2
-          ? 'Dossier Drop variant — includes urgency fields (stress, window, intel pills).'
+          ? 'Dossier Drop variant , includes urgency fields (stress, window, intel pills).'
           : 'LinkedIn-style prospect intel for pre-call research.'}
       </p>
 
@@ -339,7 +339,7 @@ export function SituationBriefForm({
                   ),
                 })
               }}
-              placeholder="2023 – Present"
+              placeholder="2023 , Present"
             />
           </div>
         ))}
@@ -359,7 +359,7 @@ export function SituationBriefForm({
         <div className="space-y-3 rounded-xl bg-[color:var(--s2)] p-3">
           <span className={editorFieldLabel}>Urgency (situation_brief_2)</span>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <EditorField label="Stress level (1–5)">
+            <EditorField label="Stress level (1 to 5)">
               <input
                 type="number"
                 min={1}

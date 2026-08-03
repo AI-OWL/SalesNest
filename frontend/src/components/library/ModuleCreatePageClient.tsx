@@ -128,7 +128,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         router.replace('/library/create', { scroll: false })
         if (!dnaLockToastShown.current) {
           dnaLockToastShown.current = true
-          pushToast('Company DNA builder unlocks at 40% overall health — starting you in Upload instead.', 'info')
+          pushToast('Company DNA builder unlocks at 40% overall health , starting you in Upload instead.', 'info')
         }
         return
       }
@@ -154,7 +154,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         router.replace('/library/create', { scroll: false })
         if (!dnaLockToastShown.current) {
           dnaLockToastShown.current = true
-          pushToast('Company DNA builder unlocks at 40% overall health — starting you in Upload instead.', 'info')
+          pushToast('Company DNA builder unlocks at 40% overall health , starting you in Upload instead.', 'info')
         }
         return
       }
@@ -191,7 +191,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   }, [dirty, exitToLibrary])
 
   const closeWhileBuilding = useCallback(() => {
-    pushToast("Building your module — we'll notify you when done", 'building')
+    pushToast("Building your module , we'll notify you when done", 'building')
     setBuilding(false)
     exitToLibrary()
   }, [exitToLibrary, pushToast])
@@ -360,7 +360,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
                     Company DNA
                   </h1>
                   <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[color:var(--t2)]">
-                    Turn your saved profile into a focused module—choose who it is for, pick up to three skills, then
+                    Turn your saved profile into a focused module, choose who it is for, pick up to three skills, then
                     finalize. Your work saves as a draft until you publish.
                   </p>
                 </div>
@@ -387,7 +387,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
               <p className="mt-4 max-w-[min(48rem,100%)] text-[15px] font-normal leading-relaxed text-[color:var(--t2)]">
                 {flow === 'wizard'
                   ? 'Answer adaptive questions (or upload a doc first). We fold in whatever Company DNA you already have, then draft a module when you are ready.'
-                  : 'Bring your own material, paste notes, or start from scratch — then shape how it lands in the library.'}
+                  : 'Bring your own material, paste notes, or start from scratch , then shape how it lands in the library.'}
               </p>
             </div>
           </div>
@@ -435,7 +435,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
               Leave this flow?
             </h3>
             <p className="mt-2 text-[13px] text-[color:var(--t2)]">
-              Coach progress is saved on this device — you can pick it up from <span className="font-medium">Library → New in library</span> or Continue on the coach screen. Leaving now keeps that draft unless you discard it from the coach banner.
+              Coach progress is saved on this device , you can pick it up from <span className="font-medium">Library → New in library</span> or Continue on the coach screen. Leaving now keeps that draft unless you discard it from the coach banner.
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
-/** Curated portrait — hostname allowed in `next.config.js` `images.remotePatterns`. */
+/** Curated portrait , hostname allowed in `next.config.js` `images.remotePatterns`. */
 export const COMPANY_DNA_DEFAULT_STEWARD_AVATAR =
   'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=160&h=160&fit=crop&q=80'
 
@@ -25,7 +25,7 @@ export interface CompanyDnaHeroCardProps {
   statusTone: 'strong' | 'progress' | 'attention'
   companyName: string
   industry?: string | null
-  /** Hero metric — typically overall DNA health 0–100 */
+  /** Hero metric , typically overall DNA health 0 to 100 */
   strengthPercent: number
   lastUpdatedLabel: string
   /** Secondary metric line, e.g. “6 modules ready” */

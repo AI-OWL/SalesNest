@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Static hero backdrop — no 3D cubes, so type stays sharp and the page stays light.
+ * Static hero backdrop , no 3D cubes, so type stays sharp and the page stays light.
  */
 export function HeroBackdrop() {
   return (

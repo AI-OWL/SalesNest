@@ -114,7 +114,7 @@ export interface CompanyDnaCreateScreenProps {
   onBack?: () => void;
   /** When set, wizard save returns to final review instead of advancing the linear flow. */
   returnToFinalReview?: boolean;
-  /** Specific sub-vertical (e.g. outbound SaaS for logistics) — stored in company_identity. */
+  /** Specific sub-vertical (e.g. outbound SaaS for logistics) , stored in company_identity. */
   industrySubvertical?: string;
   onIndustrySubverticalChange?: (v: string) => void;
   companyStage?: string;
@@ -137,7 +137,7 @@ export interface CompanyDnaCreateScreenProps {
   suggestionContext?: OnboardingSuggestionContext;
   /** Called after sources are analyzed so parent can persist enrichment for later steps. */
   onSourcesAnalyzed?: (enrichment: Record<string, unknown>) => void;
-  /** When true, sources were collected on `/onboarding` entry — wizard starts at company name. */
+  /** When true, sources were collected on `/onboarding` entry , wizard starts at company name. */
   sourcesCollectedExternally?: boolean;
 }
 
@@ -315,7 +315,7 @@ function makeEmbeddedSchema(websiteRequired: boolean) {
       } catch {
         ctx.addIssue({
           code: 'custom',
-          message: 'Enter a valid URL — include https://',
+          message: 'Enter a valid URL , include https://',
           path: ['website'],
         });
       }
@@ -335,7 +335,7 @@ function inputCls(hasError: boolean) {
   );
 }
 
-/** Embedded team step — soft Duolingo-style blocks: flat fill, hairline ring, generous radius. */
+/** Embedded team step , soft Duolingo-style blocks: flat fill, hairline ring, generous radius. */
 function embInputCls(hasError: boolean) {
   return cn(
     'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
@@ -358,7 +358,7 @@ function embHref(raw: string): string {
 
 /** Vertical stack: label + control with breathable rhythm. */
 const EMB_FIELD = 'flex flex-col gap-2';
-/** Field label — sentence case, reads clearly above controls (not placeholder-toned). */
+/** Field label , sentence case, reads clearly above controls (not placeholder-toned). */
 const EMB_LABEL = 'text-[13px] font-medium leading-snug tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
 /** Group / section caption inside a card (Industry, Company stage, Files…). */
 const EMB_GROUP = 'text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]';
@@ -372,12 +372,12 @@ const EMBEDDED_WIZARD_STEPS = [
   {
     label: 'Sources',
     title: 'Tell us where to learn about your company',
-    hint: 'Website, extra URLs, documents, and notes — we read these first, then suggest answers for the rest of setup.',
+    hint: 'Website, extra URLs, documents, and notes , we read these first, then suggest answers for the rest of setup.',
   },
   {
     label: 'Company',
     title: 'What is your company name?',
-    hint: 'Legal or brand name — pick a suggestion or type your own.',
+    hint: 'Legal or brand name , pick a suggestion or type your own.',
   },
   {
     label: 'Industry',
@@ -387,7 +387,7 @@ const EMBEDDED_WIZARD_STEPS = [
   {
     label: 'Market niche',
     title: 'What is your market niche?',
-    hint: 'Be specific — we suggest options from your sources.',
+    hint: 'Be specific , we suggest options from your sources.',
   },
 ] as const;
 
@@ -444,7 +444,7 @@ function companyStepBlockHint(logical: number): string {
   }
 }
 
-/** Optional extra detail below each question — LLM pre-fill via suggestion pipeline. */
+/** Optional extra detail below each question , LLM pre-fill via suggestion pipeline. */
 function StepAddendumField({
   id,
   value,
@@ -490,7 +490,7 @@ function StepAddendumField({
           value={value}
           onChange={onChange}
           rows={4}
-          placeholder="e.g. we sell to VPs of Ops at 200–2k employee manufacturers in the US Midwest…"
+          placeholder="e.g. we sell to VPs of Ops at 200 to 2k employee manufacturers in the US Midwest…"
           disabled={disabled}
           autoApplyFirst={false}
           expandTitle="Add details"
@@ -503,7 +503,7 @@ function StepAddendumField({
             id={id}
             value={value}
             onChange={onChange}
-            placeholder="e.g. we sell to VPs of Ops at 200–2k employee manufacturers in the US Midwest…"
+            placeholder="e.g. we sell to VPs of Ops at 200 to 2k employee manufacturers in the US Midwest…"
             modalTitle="Add details"
             modalDescription="Confirm the answer above is correct, and add any missing details."
             previewLines={2}
@@ -598,7 +598,7 @@ function FilePills({
 
 // ─── Main embedded view ───────────────────────────────────────────────────────
 
-/** Team shell: full-viewport wizard — one question at a time, everything fits the screen. */
+/** Team shell: full-viewport wizard , one question at a time, everything fits the screen. */
 function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
   const {
     organizationName,
@@ -919,7 +919,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
 
   const mergeWizardAddendaToNotes = useCallback(() => {
     const piece = stepAddenda
-      .map((s, i) => (s.trim() ? `— ${EMBEDDED_WIZARD_STEPS[i].label} (additional)\n${s.trim()}` : ''))
+      .map((s, i) => (s.trim() ? `, ${EMBEDDED_WIZARD_STEPS[i].label} (additional)\n${s.trim()}` : ''))
       .filter(Boolean)
       .join('\n\n');
     if (!piece) return;
@@ -1107,7 +1107,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
         setEnrichMsg(error ?? 'Could not analyze web sources');
         return;
       }
-      const pitch = [data.core_value_proposition, data.company_description].filter(Boolean).join(' — ').slice(0, 220);
+      const pitch = [data.core_value_proposition, data.company_description].filter(Boolean).join(' , ').slice(0, 220);
       const patch = buildProfileEnrichmentPatch(data, {
         companyName: (watched.companyName || organizationName).trim(),
         verticalId: industryField.value || verticalId,
@@ -1128,7 +1128,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
       }
       setEnrichMsg(
         data.website_scraped
-          ? 'Prefilled answers from your site and URLs — edit anything that looks off.'
+          ? 'Prefilled answers from your site and URLs , edit anything that looks off.'
           : 'Added profile hints from available sources.',
       );
     } catch {
@@ -1166,7 +1166,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     const industryLine = [
       industryOptions.find((o) => o.id === w.verticalId)?.label ?? w.verticalId,
       customVertical.trim(),
-    ].filter(Boolean).join(' — ');
+    ].filter(Boolean).join(' , ');
 
     const sourceParts = [
       w.website.trim(),
@@ -1182,7 +1182,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     ];
     if (sourcesCollectedExternally) return profileItems;
     return [
-      { stepIndex: 0, value: sourceParts.join(' · ') || '—' },
+      { stepIndex: 0, value: sourceParts.join(' · ') || '·' },
       ...profileItems,
     ];
   }, [
@@ -1198,7 +1198,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]">
-      {/* Hidden file input — always mounted */}
+      {/* Hidden file input , always mounted */}
       <input
         ref={fileInputRef}
         type="file"
@@ -1303,7 +1303,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               {/* ── Main answer control ── */}
               <div className="mt-4 flex flex-col gap-4">
 
-                {/* Step 0 — Sources */}
+                {/* Step 0 , Sources */}
                 {logicalIndex === 0 ? (
                   <CompanySourcesPanel
                     primaryUrl={watched.website || primaryUrl}
@@ -1312,7 +1312,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                       setValue('website', v, { shouldValidate: true });
                     }}
                     websiteError={
-                      watched.website.trim() && !isValidSourceUrl(watched.website) ? 'Enter a valid URL — include https://' : null
+                      watched.website.trim() && !isValidSourceUrl(watched.website) ? 'Enter a valid URL , include https://' : null
                     }
                     linkedUrls={linkedUrls}
                     urlDraft={urlDraft}
@@ -1331,7 +1331,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   />
                 ) : null}
 
-                {/* Step 1 — Company name */}
+                {/* Step 1 , Company name */}
                 {logicalIndex === 1 ? (
                   suggestionContext ? (
                     <OnboardingSuggestionField
@@ -1369,7 +1369,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   )
                 ) : null}
 
-                {/* Step 2 — Industry */}
+                {/* Step 2 , Industry */}
                 {logicalIndex === 2 ? (
                   <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1440,7 +1440,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   </div>
                 ) : null}
 
-                {/* Step 3 — Market niche */}
+                {/* Step 3 , Market niche */}
                 {logicalIndex === 3 ? (
                   suggestionContext ? (
                     <OnboardingSuggestionField
@@ -1491,7 +1491,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
 
               </div>{/* end main answer */}
 
-              {/* ── Additional context — profile questions only ── */}
+              {/* ── Additional context , profile questions only ── */}
               {logicalIndex > 0 && wizardIndex < activeContentCount ? (
                 <div>
                   <StepAddendumField
@@ -1861,7 +1861,7 @@ export function CompanyDnaCreateScreen(props: CompanyDnaCreateScreenProps) {
             />
             <h2 className="text-sm font-medium text-black dark:text-[color:var(--t1)]">Sources</h2>
             <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">
-              Optional PDFs, extra URLs, and a short note — opens in the same focused panel style as library import.
+              Optional PDFs, extra URLs, and a short note , opens in the same focused panel style as library import.
             </p>
 
             <div className="mt-6 rounded-xl border border-solid border-[color:var(--line)] bg-[color:var(--s2)]/50 p-4" style={{ borderWidth: '1px' }}>
@@ -1880,7 +1880,7 @@ export function CompanyDnaCreateScreen(props: CompanyDnaCreateScreenProps) {
                   <span className="rounded-md border border-[color:var(--line2)] px-2.5 py-1 text-[color:var(--t1)]">Note saved</span>
                 ) : null}
                 {docFiles.length === 0 && linkedUrls.length === 0 && !extraNotes.trim() ? (
-                  <span className="text-[color:var(--t3)]">Nothing added yet — you can skip this step.</span>
+                  <span className="text-[color:var(--t3)]">Nothing added yet , you can skip this step.</span>
                 ) : null}
               </div>
               <Button

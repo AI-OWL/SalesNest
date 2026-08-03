@@ -81,7 +81,7 @@ function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' 
 export type CompanyDnaWalletCardProps = {
   companyName: string;
   healthScores: HealthScores;
-  /** From {@link resolveCompanyDnaWorkspaceDisplayStatus} — keeps badge and % aligned across banner and cards. */
+  /** From {@link resolveCompanyDnaWorkspaceDisplayStatus} , keeps badge and % aligned across banner and cards. */
   readiness: CompanyDnaReadinessStatus;
   onViewProfile: () => void;
   className?: string;
@@ -221,7 +221,7 @@ export function CompanyDnaWalletCard({
                 <Link
                   key={key}
                   href={href}
-                  aria-label={`Improve ${label} in Company DNA — ${v} out of 100`}
+                  aria-label={`Improve ${label} in Company DNA , ${v} out of 100`}
                   className={cn(
                     'flex min-h-[5.75rem] flex-col justify-between rounded-xl border px-3 py-3 transition-colors',
                     'hover:border-[color:var(--blue)]/35 hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s2)_45%)]',

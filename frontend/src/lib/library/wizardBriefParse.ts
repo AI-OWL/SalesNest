@@ -14,7 +14,7 @@ export function parseProgramTitleFromWizardBrief(brief: string): string | null {
   return t.slice(0, 200)
 }
 
-/** Title the admin chose — for explicit `course_title` on library job start. */
+/** Title the admin chose , for explicit `course_title` on library job start. */
 export function extractCourseTitleForLibraryJob(brief: string, fallback = ''): string {
   const fromBrief =
     parseCourseLineFromWizardBrief(brief) || parseProgramTitleFromWizardBrief(brief)

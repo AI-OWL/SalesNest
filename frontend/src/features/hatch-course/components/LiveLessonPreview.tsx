@@ -17,7 +17,7 @@ type LiveLessonPreviewProps = {
   style?: CSSProperties
 }
 
-/** Clean live learner preview — interactive for multi-step activities. */
+/** Clean live learner preview , interactive for multi-step activities. */
 export function LiveLessonPreview({
   block,
   draftContent,

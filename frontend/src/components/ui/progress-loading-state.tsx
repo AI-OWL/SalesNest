@@ -6,7 +6,7 @@ import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
 import type { CourseBuildChecklistStep } from '@/lib/library/courseBuildChecklist'
 import { cn } from '@/lib/utils'
 
-/** Smooth 0–cap% progress for indeterminate waits (auth boot, Suspense, etc.). */
+/** Smooth 0, cap% progress for indeterminate waits (auth boot, Suspense, etc.). */
 export function useSimulatedProgress(active: boolean, cap = 92) {
   const [pct, setPct] = useState(12)
 

@@ -76,7 +76,7 @@ export function buildPendingUi(d: LibraryHatchWizardStepResponseWire): HatchPend
     /\bmodule count\b/.test(blob) ||
     (/\bhow many\b/.test(blob) && /\bmodule/.test(blob))
 
-  /** Star “scale” is for readiness — not for discrete module counts (those need tappable chips). */
+  /** Star “scale” is for readiness , not for discrete module counts (those need tappable chips). */
   if (uiKind === 'scale' && moduleCountish && opts.length < 2) {
     const n = Math.min(8, Math.max(3, d.scale_max ?? 5))
     uiKind = 'single_select'
@@ -93,7 +93,7 @@ export function buildPendingUi(d: LibraryHatchWizardStepResponseWire): HatchPend
   const numericOnlyTitles =
     opts.length >= 2 && opts.every((o) => /^\d{1,2}$/.test((o.title || '').trim()))
 
-  /** Library coach: chip lists are clearer as “pick any that apply” (up to 5) — except pure number picks. */
+  /** Library coach: chip lists are clearer as “pick any that apply” (up to 5) , except pure number picks. */
   if (uiKind === 'single_select' && opts.length >= 2 && !numericOnlyTitles) {
     uiKind = 'multi_select'
     minSelections = 1
@@ -122,7 +122,7 @@ export function buildUserTurnContent(
 ): string | null {
   const trimmed = draft.trim()
   if (pending.uiKind === 'interstitial') {
-    return 'Acknowledged — continue to the next Hatch signal.'
+    return 'Acknowledged , continue to the next Hatch signal.'
   }
   if (pending.uiKind === 'scale') {
     if (scaleVal != null) return `Readiness signal: ${scaleVal} / ${pending.scaleMax}`
@@ -143,7 +143,7 @@ export function buildUserTurnContent(
     // Typed answer without using recommended chips counts as the full answer.
     if (trimmed.length >= 4) {
       if (selectedIds.length === 0 || !okCount) return trimmed
-      if (okCount) return `Selected (${sel.length}): ${sel.map((s) => s.title).join('; ')} — ${trimmed}`
+      if (okCount) return `Selected (${sel.length}): ${sel.map((s) => s.title).join('; ')} , ${trimmed}`
     }
     if (!okCount) return null
     return `Selected (${sel.length}): ${sel.map((s) => s.title).join('; ')}`

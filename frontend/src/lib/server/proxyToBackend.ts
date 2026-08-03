@@ -25,7 +25,7 @@ export async function proxyBackendAuthRequest(
   const base = backendBase()
   const u = new URL(req.url)
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
-  // Query string must come only from the incoming Next request — never duplicate `?` on `path`.
+  // Query string must come only from the incoming Next request , never duplicate `?` on `path`.
   const pathBase = normalizedPath.split('?')[0]?.split('#')[0] ?? normalizedPath
   const target = `${base}${pathBase}${u.search}`
 
@@ -51,10 +51,10 @@ export async function proxyBackendAuthRequest(
   return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
 }
 
-/** @deprecated Use {@link proxyBackendAuthRequest} — kept for notification route imports. */
+/** @deprecated Use {@link proxyBackendAuthRequest} , kept for notification route imports. */
 export const proxyNotificationRequest = proxyBackendAuthRequest
 
-/** Forward a public (no auth) GET to the Python API — e.g. invite token validation. */
+/** Forward a public (no auth) GET to the Python API , e.g. invite token validation. */
 export async function proxyBackendPublicRequest(
   req: NextRequest,
   path: string,

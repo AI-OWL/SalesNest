@@ -6,7 +6,7 @@ import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses
 import { cn } from '@/lib/utils';
 
 interface OnboardingProgressBarProps {
-  /** When set (0–100), drives the bar directly (unified scroll flows). */
+  /** When set (0 to 100), drives the bar directly (unified scroll flows). */
   percent?: number | null;
   currentStep?: number;
   totalSteps?: number;
@@ -19,7 +19,7 @@ export function OnboardingProgressBar({
   totalSteps = 1,
 }: OnboardingProgressBarProps) {
   const pathname = usePathname() ?? '';
-  /** Path picker (`/onboarding`) has no fixed coach rail — don’t reserve horizontal space. */
+  /** Path picker (`/onboarding`) has no fixed coach rail , don’t reserve horizontal space. */
   const reserveCoachRail = pathname !== '/onboarding';
 
   const target =

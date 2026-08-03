@@ -29,7 +29,7 @@ export function ProgramOutlineOverviewCard({ brief, className }: Props) {
           className,
         )}
       >
-        No outline yet — finish the coach steps above first.
+        No outline yet , finish the coach steps above first.
       </div>
     )
   }

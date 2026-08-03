@@ -1,7 +1,12 @@
+'use client';
+
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
+
 /**
- * Shared `(shell)` route-segment loading — rely on NextTopLoader only.
+ * Shared `(shell)` route-segment loading — top blue bar only.
  * Keeps AppShell/sidebar mounted with no center morph or skeleton flash.
  */
 export default function ShellRouteLoading() {
-  return null;
+  useAppTopLoader(true);
+  return <span className="sr-only">Loading page</span>;
 }

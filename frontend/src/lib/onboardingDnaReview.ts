@@ -46,7 +46,7 @@ function applyDnaReviewConfirmedClientProfile(displayDnaPct?: number) {
   });
 }
 
-/** Client-side completion patch — use after acknowledge or before dashboard navigation. */
+/** Client-side completion patch , use after acknowledge or before dashboard navigation. */
 export function markOnboardingCompleteClientProfile(displayDnaPct?: number) {
   applyDnaReviewConfirmedClientProfile(displayDnaPct);
 }

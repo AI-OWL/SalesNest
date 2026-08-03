@@ -35,7 +35,7 @@ export interface ArenaMentorDebriefProps {
   onGoAgain: () => void;
   onNext: () => void;
   moduleId: string;
-  /** Admin interactive preview: local coach replies only — no mentor API. */
+  /** Admin interactive preview: local coach replies only , no mentor API. */
   previewInteractive?: boolean;
 }
 
@@ -84,10 +84,10 @@ export function ArenaMentorDebrief({
     "Is there anything else you want to cover about this call? Ask below, or use Continue when you're ready to move on.";
   const quickQuestions: string[] = Array.isArray(p.quickQuestions)
     ? p.quickQuestions
-    : ["I'm good — ready to continue", "One thing to fix next time", "Hardest moment — what should I have said?"];
+    : ["I'm good , ready to continue", "One thing to fix next time", "Hardest moment , what should I have said?"];
   const coachResponses: Record<string, string> = p.coachResponses && typeof p.coachResponses === "object" ? p.coachResponses : {};
 
-  const CONTINUE_PHRASE = "I'm good — ready to continue";
+  const CONTINUE_PHRASE = "I'm good , ready to continue";
 
   // ── State ──
   const [chatMessages, setChatMessages] = useState<{ role: "coach" | "you"; text: string }[]>([]);
@@ -125,7 +125,7 @@ export function ArenaMentorDebrief({
         ...prev,
         {
           role: "coach",
-          text: "Perfect — you've got the debrief above. Use the Continue button below when you're ready to move on.",
+          text: "Perfect , you've got the debrief above. Use the Continue button below when you're ready to move on.",
         },
       ]);
       return;
@@ -136,7 +136,7 @@ export function ArenaMentorDebrief({
       if (previewInteractive) {
         const answer =
           coachResponses[text] ||
-          "(Preview) Mentor chat is local-only here — no API call. Use a live learner session for real coaching replies.";
+          "(Preview) Mentor chat is local-only here , no API call. Use a live learner session for real coaching replies.";
         setChatMessages((prev) => [...prev, { role: "coach", text: answer }]);
         return;
       }
@@ -147,7 +147,7 @@ export function ArenaMentorDebrief({
         const answer =
           result.data.answer ||
           coachResponses[text] ||
-          "Focus on one behavior change next attempt — tie it to something specific they said on the call.";
+          "Focus on one behavior change next attempt , tie it to something specific they said on the call.";
         setChatMessages((prev) => [...prev, { role: "coach", text: answer }]);
       }
     } catch {
@@ -162,7 +162,7 @@ export function ArenaMentorDebrief({
       className="relative flex items-center justify-center w-full p-6"
       style={{ fontFamily: "var(--font-app)", color: "hsl(var(--foreground))" }}
     >
-      {/* Immersive ambient background — matches brief/call */}
+      {/* Immersive ambient background , matches brief/call */}
       <div
         aria-hidden
         className="absolute inset-0 pointer-events-none"

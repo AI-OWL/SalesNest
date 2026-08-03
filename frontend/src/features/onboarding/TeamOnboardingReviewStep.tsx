@@ -73,25 +73,25 @@ function ReviewCallout({
 }
 
 export type TeamOnboardingReviewStepProps = {
-  /** Gap report from profile or API — drives tab badges and missing-field highlights. */
+  /** Gap report from profile or API , drives tab badges and missing-field highlights. */
   gapReport?: RagGapReport | null;
-  /** Server DNA % — used for confirm gate baseline. */
+  /** Server DNA % , used for confirm gate baseline. */
   dnaPct?: number;
   /** In-flow step 4 of the `?test=1` UI walkthrough (no route change). */
   embeddedTestMode?: boolean;
   onTestComplete?: () => void;
   onTestBack?: () => void;
-  /** Inline onboarding — show legal consent before confirm when DNA >= threshold. */
+  /** Inline onboarding , show legal consent before confirm when DNA >= threshold. */
   requireLegal?: boolean;
   legalAccepted?: boolean;
   onLegalAcceptedChange?: (value: boolean) => void;
   /** Return to upload step to add missing documents. */
   onAddMoreInfo?: () => void;
-  /** Inline team onboarding flow — skip dna_review_pending route gate. */
+  /** Inline team onboarding flow , skip dna_review_pending route gate. */
   embeddedInFlow?: boolean;
   /** After confirm, land on admin workspace instead of library create. */
   enterAdminOnComplete?: boolean;
-  /** Inline flow: review only — continue to welcome when DNA >= 80%. */
+  /** Inline flow: review only , continue to welcome when DNA >= 80%. */
   embeddedReviewOnly?: boolean;
   onContinueToLegal?: (ctx?: { companyName: string; dnaPct: number }) => void | Promise<void>;
 };
@@ -282,7 +282,7 @@ export function TeamOnboardingReviewStep({
         });
         if (pct < DNA_REVIEW_COMPLETENESS_THRESHOLD) {
           throw new Error(
-            `Company DNA is ${pct}% — reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% by filling the highlighted fields.`,
+            `Company DNA is ${pct}% , reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% by filling the highlighted fields.`,
           );
         }
         const companyName = (
@@ -372,7 +372,7 @@ export function TeamOnboardingReviewStep({
 
       {!isTestMode && loadError ? (
         <ReviewCallout tone="warn">
-          Could not load live DNA ({loadError}). Showing saved onboarding answers — you can still edit and confirm.
+          Could not load live DNA ({loadError}). Showing saved onboarding answers , you can still edit and confirm.
         </ReviewCallout>
       ) : null}
 
@@ -491,7 +491,7 @@ export function TeamOnboardingReviewStep({
                 Optional enhancements
               </p>
               <p className="mb-4 text-[12px] text-[color:var(--t2)]">
-                Add anytime — also available on your Company DNA page later.
+                Add anytime , also available on your Company DNA page later.
               </p>
               <div className="space-y-5">
                 {fieldPartitions.optional.map((def) => (
@@ -534,7 +534,7 @@ export function TeamOnboardingReviewStep({
                       : `Last section · reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% to continue.`
                     : dnaReady
                       ? `DNA is ${serverDnaPct}%. Review each section, then continue.`
-                      : `Reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% to continue — fill highlighted fields.`
+                      : `Reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% to continue , fill highlighted fields.`
                   : dnaReady && legalOk
                     ? 'Confirm to finish setup and enter your workspace.'
                     : !dnaReady

@@ -8,7 +8,7 @@ export interface DnaStepTab {
 }
 
 /**
- * Minimal step navigation — text tabs with an underline active state (no step numbers, no bar graphs).
+ * Minimal step navigation , text tabs with an underline active state (no step numbers, no bar graphs).
  */
 export function DnaStepTabNav({
   steps,

@@ -37,7 +37,7 @@ export type WorkspaceKpiStatisticCardProps = {
   tone?: WorkspaceKpiStatisticTone;
   /**
    * Lead-in for a period comparison ("Vs {comparisonLead}: …").
-   * Pass empty/omit to show supporting copy only via priorDisplay — no "Vs" phrasing.
+   * Pass empty/omit to show supporting copy only via priorDisplay , no "Vs" phrasing.
    */
   comparisonLead?: string;
   priorDisplay: string;
@@ -51,7 +51,7 @@ export type WorkspaceKpiStatisticCardProps = {
   motionDelayMs?: number;
   /** Category glyph in the top-right (replaces the old overflow menu). */
   headerIcon?: LucideIcon;
-  /** Shell around the icon: background, text, and optional ring — use low-opacity fills. */
+  /** Shell around the icon: background, text, and optional ring , use low-opacity fills. */
   headerIconShellClassName?: string;
   /** When set, the card becomes a pressable filter/control. */
   onClick?: () => void;
@@ -110,7 +110,7 @@ export type StatisticsCard1Props = {
 export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }: StatisticsCard1Props) {
   const neutral = delta == null || Number.isNaN(delta) || Math.abs(delta) < 0.05;
   const tone: WorkspaceKpiStatisticTone = neutral ? 'neutral' : delta > 0 ? 'up' : 'down';
-  const deltaDisplay = neutral ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`;
+  const deltaDisplay = neutral ? '·' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`;
 
   return (
     <WorkspaceKpiStatisticCard

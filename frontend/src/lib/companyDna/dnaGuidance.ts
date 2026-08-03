@@ -1,7 +1,7 @@
 import type { CompanyDnaWire, HealthScores, ProfileStrengthDimension } from '@/types/companyDna';
 
 /**
- * Company DNA readiness — single source of truth for workspace UI.
+ * Company DNA readiness , single source of truth for workspace UI.
  *
  * Thresholds (keep in sync across wallet badge, resume strip, and deep links):
  * - **Profile ready** (`phase === 'ready'`): `health_scores.overall` ≥ {@link DNA_READY_OVERALL_PCT},
@@ -10,9 +10,9 @@ import type { CompanyDnaWire, HealthScores, ProfileStrengthDimension } from '@/t
  * - **Module suggestion blockers**: surfaced on `/companydna` only; they do not re-open the global strip once profile is ready.
  *
  * Badge labels (wallet card):
- * - **Ready** — profile ready
- * - **Building** — overall 45–79 or sources incomplete with overall ≥ 45
- * - **Needs context** — overall &lt; 45
+ * - **Ready** , profile ready
+ * - **Building** , overall 45 to 79 or sources incomplete with overall ≥ 45
+ * - **Needs context** , overall &lt; 45
  */
 export const DNA_READY_OVERALL_PCT = 80;
 
@@ -33,13 +33,13 @@ export type CompanyDnaReadinessPhase =
 export type CompanyDnaBadgeTone = 'ready' | 'building' | 'needs_context';
 
 export type CompanyDnaReadinessStatus = {
-  /** Rounded `health_scores.overall` (0–100). */
+  /** Rounded `health_scores.overall` (0 to 100). */
   overallPct: number;
   phase: CompanyDnaReadinessPhase;
   /** Wallet / summary badge copy. */
   badgeLabel: 'Ready' | 'Building' | 'Needs context';
   badgeTone: CompanyDnaBadgeTone;
-  /** True when phase is `ready` — green Ready badge, no nagging strip. */
+  /** True when phase is `ready` , green Ready badge, no nagging strip. */
   isProfileReady: boolean;
   /** Sticky shell strip with % bar + primary Continue CTA. */
   showNaggingResumeStrip: boolean;
@@ -86,7 +86,7 @@ export function resolveWorkspaceDnaDisplayPct(
   return Math.min(100, Math.max(healthOverall, onboardingPct));
 }
 
-/** Readiness for UI surfaces that show a % — badge/phase from health scores, pct from {@link resolveWorkspaceDnaDisplayPct}. */
+/** Readiness for UI surfaces that show a % , badge/phase from health scores, pct from {@link resolveWorkspaceDnaDisplayPct}. */
 export function resolveCompanyDnaWorkspaceDisplayStatus(
   dna: CompanyDnaWire,
   profile?: { onboarding_data?: Record<string, unknown> | null } | null,
@@ -187,7 +187,7 @@ export function isProfileStrengthDimension(value: string): value is ProfileStren
   return (DNA_PILLAR_ORDER as string[]).includes(value);
 }
 
-/** First pillar below 100% in {@link DNA_PILLAR_ORDER} — the next section to finish. */
+/** First pillar below 100% in {@link DNA_PILLAR_ORDER} , the next section to finish. */
 export function resolveNextIncompleteDnaDimension(dna: CompanyDnaWire): ProfileStrengthDimension | null {
   const hs = dna.health_scores ?? ({} as HealthScores);
   for (const dim of DNA_PILLAR_ORDER) {
@@ -202,7 +202,7 @@ export function dnaNeedsResumeStripAttention(dna: CompanyDnaWire): boolean {
   return resolveCompanyDnaReadinessStatus(dna).showNaggingResumeStrip;
 }
 
-/** Continue CTA — sources modal, then guided edit for the next incomplete profile-strength pillar. */
+/** Continue CTA , sources modal, then guided edit for the next incomplete profile-strength pillar. */
 export function companyDnaContinueHrefFromWire(dna: CompanyDnaWire): string {
   const status = resolveCompanyDnaReadinessStatus(dna);
   const base = '/companydna';

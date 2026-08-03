@@ -72,7 +72,7 @@ export function LibraryModulePagination({
         <p className="text-[13px] leading-snug text-[color:var(--t1)]/[0.62]">
           Showing{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-            {start}–{end}
+            {start}, {end}
           </span>{' '}
           of{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">{totalItems}</span>

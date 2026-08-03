@@ -24,9 +24,9 @@ const DURATION_META: Record<
   Duration,
   { emoji: string; title: string; subtitle: string }
 > = {
-  fast_track: { emoji: '⚡', title: 'Fast track', subtitle: '2–3 days, intensive' },
+  fast_track: { emoji: '⚡', title: 'Fast track', subtitle: '2 to 3 days, intensive' },
   standard: { emoji: '🕐', title: 'Standard', subtitle: '1 week, balanced' },
-  deep_ramp: { emoji: '△', title: 'Deep ramp', subtitle: '2–3 weeks, thorough' },
+  deep_ramp: { emoji: '△', title: 'Deep ramp', subtitle: '2 to 3 weeks, thorough' },
 };
 
 export default function TrainingStructurePage() {

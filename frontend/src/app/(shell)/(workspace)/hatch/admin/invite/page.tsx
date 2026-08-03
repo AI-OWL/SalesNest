@@ -4,7 +4,7 @@ type Props = {
   searchParams?: { email?: string };
 };
 
-/** Legacy Hatch invite URL — go straight to the team invite workspace. */
+/** Legacy Hatch invite URL , go straight to the team invite workspace. */
 export default function HatchAdminInviteRedirectPage({ searchParams }: Props) {
   const email = searchParams?.email?.trim();
   if (email) {

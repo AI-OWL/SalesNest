@@ -1,5 +1,5 @@
 /**
- * Canonical read-lesson payload — single shape for all read / read_* block types.
+ * Canonical read-lesson payload , single shape for all read / read_* block types.
  */
 
 export type StandardReadMomentKind = 'point' | 'quote' | 'avoid';

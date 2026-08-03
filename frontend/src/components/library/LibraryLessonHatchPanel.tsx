@@ -45,8 +45,8 @@ export function LibraryLessonHatchPanel({
             {open
               ? 'Add notes and regenerate this lesson from Company DNA'
               : hasStoredNotes
-                ? 'Notes saved — open to edit or regenerate'
-                : 'Optional — only when you want to update this lesson'}
+                ? 'Notes saved , open to edit or regenerate'
+                : 'Optional , only when you want to update this lesson'}
           </span>
         </span>
         <ChevronDown

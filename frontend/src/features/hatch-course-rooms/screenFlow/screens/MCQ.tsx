@@ -20,7 +20,7 @@ export interface MCQProps {
 }
 
 /**
- * MCQ — "Choose Tactic" multiple-choice block
+ * MCQ , "Choose Tactic" multiple-choice block
  *
  * Matches the SalesNest v4 .question + .options + .opt HTML exactly:
  *   - Barlow Condensed uppercase question
@@ -159,7 +159,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
         gap: 20,
       }}
     >
-      {/* Question — uppercase, bold, white, centered */}
+      {/* Question , uppercase, bold, white, centered */}
       <h2
         style={{
           fontFamily: "var(--font-app)",
@@ -177,7 +177,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
         {question}
       </h2>
 
-      {/* Options — dark boxes, light cyan border, soft shadow */}
+      {/* Options , dark boxes, light cyan border, soft shadow */}
       <div
         style={{
           width: "100%",

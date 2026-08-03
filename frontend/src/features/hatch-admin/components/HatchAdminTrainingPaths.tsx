@@ -27,17 +27,17 @@ const FLOW = [
 
 /** Split dashboard insight on em/en dash for a compact title + detail line in the status banner. */
 function splitInsightLine(insight: string): { headline: string | null; detail: string } {
-  const parts = insight.split(/\s[—–]\s/);
+  const parts = insight.split(/\s[\u2014\u2013,]\s/);
   if (parts.length >= 2) {
     const [first, ...rest] = parts;
     const headline = first?.trim() ?? null;
-    const detail = rest.join(' \u2014 ').trim();
+    const detail = rest.join(', ').trim();
     return { headline: headline || null, detail: detail || insight };
   }
   return { headline: null, detail: insight };
 }
 
-/** Shared “insight” surface: no chalky outer border — depth from gradient + shadow + brand left rail. */
+/** Shared “insight” surface: no chalky outer border , depth from gradient + shadow + brand left rail. */
 const INSIGHT_CALLOUT_SURFACE = cn(
   'flex items-start gap-2.5 rounded-2xl border-0 border-l-[3px] border-l-[var(--sn-red)] py-2.5 pl-3.5 pr-3.5 text-left text-xs sm:gap-3 sm:py-3 sm:pl-4 sm:pr-4',
   'bg-gradient-to-br from-[var(--sn-red-soft)] via-muted/50 to-muted/30',
@@ -47,7 +47,7 @@ const INSIGHT_CALLOUT_SURFACE = cn(
 );
 
 const FOOTER_VOICE_INSIGHT =
-  'Voice sessions and post-call reports use the same module context your reps just studied — for measurable, realistic communication quality.';
+  'Voice sessions and post-call reports use the same module context your reps just studied , for measurable, realistic communication quality.';
 
 function InsightBanner({ insight }: { insight: string }) {
   const { headline, detail } = splitInsightLine(insight);
@@ -113,19 +113,19 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
               </span>
             </div>
             <h2 className="text-[1.35rem] font-bold leading-snug tracking-tight text-foreground sm:text-2xl md:text-[1.65rem] md:leading-tight">
-              Pick a path — new hires, experienced reps, or a one-off module
+              Pick a path , new hires, experienced reps, or a one-off module
             </h2>
             <p className="max-w-3xl text-sm leading-relaxed text-foreground/75 sm:text-[15px] sm:leading-[1.65] dark:text-muted-foreground">
               Every path ends the same way: reps finish the theory for that track, then speak with the voice
               agent that already knows the module. After the call they get a dedicated end-to-end report for
-              that session — aligned with Training Hub and lead follow-ups.
+              that session , aligned with Training Hub and lead follow-ups.
             </p>
           </div>
         </div>
 
         {insight ? <InsightBanner insight={insight} /> : null}
 
-        {/* Flow — theory → voice → report (borderless tray: separation via tint + soft shadow) */}
+        {/* Flow , theory → voice → report (borderless tray: separation via tint + soft shadow) */}
         <div
           className={cn(
             'hatch-admin-flow-ribbon mb-6 grid gap-2.5 rounded-2xl bg-gradient-to-b from-muted/45 to-muted/25 p-3 sm:grid-cols-3 sm:gap-3 sm:p-4',
@@ -183,7 +183,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             icon={Target}
             title="Experienced reps"
             badge="Targeted"
-            description="Skip the full beginner arc. Assign only the modules they need — product deltas, objections, or skills gaps you choose."
+            description="Skip the full beginner arc. Assign only the modules they need , product deltas, objections, or skills gaps you choose."
             cta="Assign targeted modules"
             onClick={() => router.push('/library?audience=existing')}
           />

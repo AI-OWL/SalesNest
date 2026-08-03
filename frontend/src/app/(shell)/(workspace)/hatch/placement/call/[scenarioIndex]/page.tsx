@@ -121,7 +121,7 @@ export default function PlacementCallPage() {
       <HatchPageHeader
         badge="Placement"
         title="Practice call"
-        description="Complete each scenario to finish placement — we score and move you forward automatically."
+        description="Complete each scenario to finish placement , we score and move you forward automatically."
         backHref="/hatch/placement"
         backLabel="Back to placement"
       />

@@ -6,7 +6,7 @@ export interface CourseOverviewCoach {
   tone: CoachTone;
   title: string;
   summary: string;
-  /** Short follow-ups (0–2) */
+  /** Short follow-ups (0 to 2) */
   bullets: string[];
 }
 
@@ -44,7 +44,7 @@ export function getCourseOverviewCoach(input: {
     const bullets: string[] = [];
     if (draftCount > 0) {
       bullets.push(
-        `You already have ${draftCount} saved draft${draftCount === 1 ? '' : 's'} — open one in Saved drafts or start fresh with the wizard.`
+        `You already have ${draftCount} saved draft${draftCount === 1 ? '' : 's'} , open one in Saved drafts or start fresh with the wizard.`
       );
     } else {
       bullets.push('Try the Hatch Course Wizard for a full outline in minutes, or generate from Company DNA.');
@@ -66,7 +66,7 @@ export function getCourseOverviewCoach(input: {
     return {
       tone: 'attention',
       title: 'Add modules before content can ship',
-      summary: `“${input.course?.title || 'Your draft'}” is open but has no modules — add one from a document or quick-add flow.`,
+      summary: `“${input.course?.title || 'Your draft'}” is open but has no modules , add one from a document or quick-add flow.`,
       bullets: ['Once modules exist, generate or write screens, then mark each module ready.'],
     };
   }
@@ -75,7 +75,7 @@ export function getCourseOverviewCoach(input: {
     return {
       tone: 'attention',
       title: 'Fill empty modules first',
-      summary: `${noContent} module${noContent === 1 ? '' : 's'} still ${noContent === 1 ? 'has' : 'have'} no generated screens — learners will hit dead ends.`,
+      summary: `${noContent} module${noContent === 1 ? '' : 's'} still ${noContent === 1 ? 'has' : 'have'} no generated screens , learners will hit dead ends.`,
       bullets: [
         'Use Generate on each row or Fill all modules to generate AI lesson content, then open each module to polish copy.',
       ],
@@ -86,7 +86,7 @@ export function getCourseOverviewCoach(input: {
     return {
       tone: 'positive',
       title: 'Ready to go live',
-      summary: 'Every module in your working draft is ready — publishing the course will update what reps see.',
+      summary: 'Every module in your working draft is ready , publishing the course will update what reps see.',
       bullets: hasPublished
         ? [`Current live: “${published!.title}” v${String(published!.version)}.`]
         : ['First publish creates the live course your team enrolls into.'],
@@ -97,11 +97,11 @@ export function getCourseOverviewCoach(input: {
     return {
       tone: 'attention',
       title: 'Live course has no enrollments yet',
-      summary: `“${published!.title}” is published, but no reps are enrolled — confirm invites or self-serve links.`,
+      summary: `“${published!.title}” is published, but no reps are enrolled , confirm invites or self-serve links.`,
       bullets: [
         'Use Try as rep once to walk through the learner path like your team will.',
         input.hasDraft
-          ? 'You also have a draft in progress — publish only when that draft should replace the live version.'
+          ? 'You also have a draft in progress , publish only when that draft should replace the live version.'
           : '',
       ].filter(Boolean),
     };
@@ -113,7 +113,7 @@ export function getCourseOverviewCoach(input: {
       title: 'Iterate safely while reps stay on the live version',
       summary: `Learners stay on “${published!.title}” until you publish this draft.`,
       bullets: [
-        `${input.readyCount}/${modCount} modules ready — finish review so course publishing unlocks.`,
+        `${input.readyCount}/${modCount} modules ready , finish review so course publishing unlocks.`,
       ],
     };
   }
@@ -131,7 +131,7 @@ export function getCourseOverviewCoach(input: {
     return {
       tone: 'positive',
       title: 'Live training is active',
-      summary: `${enrolled.toLocaleString()} enrolled on “${published!.title}” — keep an eye on module quality when you ship updates.`,
+      summary: `${enrolled.toLocaleString()} enrolled on “${published!.title}” , keep an eye on module quality when you ship updates.`,
       bullets: [],
     };
   }
@@ -163,12 +163,12 @@ export function getLiveSectionCoachLine(input: {
   const n = input.enrolledCount;
   if (n === null) return null;
   if (n === 0) {
-    return 'No reps enrolled yet — share access or run through Try as rep to validate the flow.';
+    return 'No reps enrolled yet , share access or run through Try as rep to validate the flow.';
   }
   if (n < 5) {
-    return `Low enrollment (${n}) — nudge your team or check that invites point to this course.`;
+    return `Low enrollment (${n}) , nudge your team or check that invites point to this course.`;
   }
-  return `${n.toLocaleString()} reps enrolled — updates you publish here apply to their next session.`;
+  return `${n.toLocaleString()} reps enrolled , updates you publish here apply to their next session.`;
 }
 
 export function getBuildSectionCoachLine(input: { hasDraft: boolean; courseTitle: string | undefined }): string {
@@ -186,10 +186,10 @@ export function getDraftModulesCoachLine(input: {
 }): string | null {
   if (!input.course || input.sortedModules.length === 0) return null;
   if (input.draftModuleCount > 0) {
-    return `Prioritize the ${input.draftModuleCount} draft module${input.draftModuleCount === 1 ? '' : 's'} — course publishing stays locked until all modules are ready.`;
+    return `Prioritize the ${input.draftModuleCount} draft module${input.draftModuleCount === 1 ? '' : 's'} , course publishing stays locked until all modules are ready.`;
   }
   if (input.readyCount === input.sortedModules.length && input.sortedModules.length > 0) {
-    return 'All set — scroll up to publish, or reorder modules if the story should flow differently.';
+    return 'All set , scroll up to publish, or reorder modules if the story should flow differently.';
   }
   return null;
 }
@@ -199,7 +199,7 @@ export function getSavedDraftsCoachLine(input: {
   untitledDraftCount: number;
 }): string | null {
   if (input.draftCourseCount <= 1) return null;
-  const parts: string[] = [`${input.draftCourseCount} drafts saved — switch with Continue or delete strays.`];
+  const parts: string[] = [`${input.draftCourseCount} drafts saved , switch with Continue or delete strays.`];
   if (input.untitledDraftCount > 1) {
     parts.push(`${input.untitledDraftCount} are untitled; rename or remove duplicates so your team stays oriented.`);
   }

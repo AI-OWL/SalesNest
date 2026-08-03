@@ -42,7 +42,7 @@ export function setStoredRepHomeEnrollmentId(userId: string, enrollmentId: strin
   localStorage.setItem(`${STORAGE_PREFIX}${userId}`, clean);
 }
 
-/** UUID only — fixes legacy values like `uuid?enrollment_id=uuid` in localStorage. */
+/** UUID only , fixes legacy values like `uuid?enrollment_id=uuid` in localStorage. */
 export function sanitizeRepHomeEnrollmentId(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
@@ -51,7 +51,7 @@ export function sanitizeRepHomeEnrollmentId(raw: string | null | undefined): str
   return id.length > 0 ? id : null;
 }
 
-/** Enrollment used for progress fetch — uses cache/stored id before enrollments list resolves. */
+/** Enrollment used for progress fetch , uses cache/stored id before enrollments list resolves. */
 export function resolveRepHomeProgressEnrollmentId(opts: {
   enrollmentIds: string[];
   eventEnrollmentId: string | null;

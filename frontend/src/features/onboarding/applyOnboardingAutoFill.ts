@@ -91,7 +91,7 @@ export type OnboardingAutoFillHandlers = {
   setGreatNewHireFailure: (v: string) => void;
 };
 
-/** Fill empty team onboarding fields from analyzed sources (silent — no UI). */
+/** Fill empty team onboarding fields from analyzed sources (silent , no UI). */
 export function applyEnrichmentAutoFill(
   enrichment: Record<string, unknown>,
   h: OnboardingAutoFillHandlers,
@@ -100,10 +100,10 @@ export function applyEnrichmentAutoFill(
   if (!aiRaw || typeof aiRaw !== 'object') return;
   const ai = aiRaw as Partial<OnboardingAnalyzeSourcesResult>;
 
-  const pitch = [ai.core_value_proposition, ai.company_description].filter(Boolean).join(' — ').trim();
+  const pitch = [ai.core_value_proposition, ai.company_description].filter(Boolean).join(' , ').trim();
   const icp = [ai.icp_description, (ai.prospect_roles ?? []).join(', ')].filter(Boolean).join('\n').trim();
 
-  if (setIfEmpty(h.getOrganizationName(), ai.company_description?.split('.')[0]?.split('—')[0], h.setOrganizationName)) {
+  if (setIfEmpty(h.getOrganizationName(), ai.company_description?.split('.')[0]?.split(/[\u2014,]/)[0], h.setOrganizationName)) {
     /* filled */
   }
 
@@ -138,11 +138,11 @@ export function applyEnrichmentAutoFill(
 
   const industryDesc = [
     ai.industry?.trim(),
-    ai.company_description?.split('.')[0]?.split('—')[0]?.trim(),
+    ai.company_description?.split('.')[0]?.split(/[\u2014,]/)[0]?.trim(),
     ai.icp_description?.split('.')[0]?.trim(),
   ]
     .filter(Boolean)
-    .join(' — ');
+    .join(' , ');
   setIfEmpty(h.getCustomVertical(), patch.customVertical ?? industryDesc.slice(0, 400), h.setCustomVertical);
 
   setIfEmpty(h.getGeography(), patch.geography ?? ai.market_signals, h.setGeography);
@@ -208,7 +208,7 @@ const QUESTION_TO_HANDLER: Record<
   off_limits_topics: (h) => ({ get: h.getCultureOffLimits, set: h.setCultureOffLimits }),
 };
 
-/** Instant fill from enrichment heuristics — does not wait on step-suggestions API. */
+/** Instant fill from enrichment heuristics , does not wait on step-suggestions API. */
 export function applyHeuristicAutoFill(
   context: OnboardingSuggestionContext,
   h: OnboardingAutoFillHandlers,
@@ -267,7 +267,7 @@ type RagFieldLike = {
 
 /**
  * Apply document-grounded RAG values to onboarding fields. Unlike the suggestion auto-fill,
- * this can overwrite existing (auto-filled) answers — used when a user explicitly uploads a
+ * this can overwrite existing (auto-filled) answers , used when a user explicitly uploads a
  * document, so the freshly extracted values visibly populate the form. List values are
  * newline-joined to match the existing field formatting. Returns the question_keys applied.
  */

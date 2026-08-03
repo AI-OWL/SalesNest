@@ -357,10 +357,10 @@ export function IndividualOnboardingFlow() {
           </p>
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-black dark:text-foreground md:text-4xl">
             One calm flow.{' '}
-            <span className="text-muted-foreground">We capture context once — then tune the whole product.</span>
+            <span className="text-muted-foreground">We capture context once , then tune the whole product.</span>
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            Scroll through each block at your pace. There are no page loads — only your profile taking shape.
+            Scroll through each block at your pace. There are no page loads , only your profile taking shape.
           </p>
         </div>
 
@@ -464,7 +464,7 @@ export function IndividualOnboardingFlow() {
               id="outreach"
               eyebrow="Step 3"
               title="How do you earn conversations?"
-              description="Select every motion you rely on weekly — we map skills and drills to these motions."
+              description="Select every motion you rely on weekly , we map skills and drills to these motions."
             >
               <BubbleMultiSelect
                 options={OUTREACH_TYPES}
@@ -489,7 +489,7 @@ export function IndividualOnboardingFlow() {
               id="goals"
               eyebrow="Step 4"
               title="What should we improve first?"
-              description="Goals react to the channels you picked — pick as many as matter this quarter."
+              description="Goals react to the channels you picked , pick as many as matter this quarter."
             >
               <BubbleMultiSelect
                 options={availableGoals}
@@ -512,7 +512,7 @@ export function IndividualOnboardingFlow() {
               id="context"
               eyebrow="Step 5"
               title="Describe what you sell"
-              description="Plain language is perfect — this seeds scenarios, personas, and your company profile."
+              description="Plain language is perfect , this seeds scenarios, personas, and your company profile."
             >
               <div className="space-y-4">
                 <div className="space-y-1.5">
@@ -566,7 +566,7 @@ export function IndividualOnboardingFlow() {
               id="tools"
               eyebrow="Step 6"
               title="Connect your stack"
-              description="Optional — link what you use so coaching can meet you inside real workflows."
+              description="Optional , link what you use so coaching can meet you inside real workflows."
             >
               <div className="grid gap-3">
                 {INTEGRATIONS.map((integration) => (

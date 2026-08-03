@@ -24,7 +24,7 @@ export function SessionsMetrics({ metrics, onViewNeedsSessions }: SessionsMetric
         label="Avg score"
         icon={ChartLineUp}
         iconChipStyle={{ background: 'var(--bt)', color: 'var(--blue)' }}
-        value={metrics.avgScore != null ? String(metrics.avgScore) : '—'}
+        value={metrics.avgScore != null ? String(metrics.avgScore) : '·'}
         topBadge={
           metrics.avgScoreDelta != null && metrics.avgScoreDelta !== 0
             ? `+${metrics.avgScoreDelta} pts`
@@ -36,7 +36,7 @@ export function SessionsMetrics({ metrics, onViewNeedsSessions }: SessionsMetric
         label="Avg duration"
         icon={Timer}
         iconChipStyle={{ background: 'var(--session-duration-tint)', color: 'var(--session-duration-icon)' }}
-        value={metrics.avgDurationMins != null ? `${metrics.avgDurationMins}m` : '—'}
+        value={metrics.avgDurationMins != null ? `${metrics.avgDurationMins}m` : '·'}
         description="Per completed session"
       />
       <MetricCard

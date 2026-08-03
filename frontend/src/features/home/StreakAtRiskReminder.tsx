@@ -40,7 +40,7 @@ function formatRemaining(ms: number): string {
 function streakHeadline(days: number): string {
   if (days <= 1) return "Don't let day one be day done";
   if (days < 7) return "Your streak's on the clock";
-  return "That streak took work — protect it";
+  return "That streak took work , protect it";
 }
 
 export function StreakAtRiskReminder() {

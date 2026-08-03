@@ -46,7 +46,7 @@ function HubSpotCallbackHandler() {
     if (safeReturn) {
       const sep = safeReturn.includes('?') ? '&' : '?';
 
-      // Onboarding path — send callback params back so the onboarding page
+      // Onboarding path , send callback params back so the onboarding page
       // can complete the OAuth exchange AND call complete-team without leaving
       // the onboarding flow.
       if (safeReturn.startsWith('/onboarding')) {
@@ -56,7 +56,7 @@ function HubSpotCallbackHandler() {
         return;
       }
 
-      // CRM enrichment path — pass connected=true so the page shows State 2
+      // CRM enrichment path , pass connected=true so the page shows State 2
       if (
         safeReturn === '/hatch/admin/crm-enrichment' ||
         safeReturn === '/hatch/setup/crm-enrichment' ||
@@ -68,7 +68,7 @@ function HubSpotCallbackHandler() {
         return;
       }
 
-      // Any other safe internal path — pass callback params through
+      // Any other safe internal path , pass callback params through
       router.replace(
         `${safeReturn}${sep}provider=hubspot&callback=true&code=${encodedCode}&state=${encodedState}`,
       );

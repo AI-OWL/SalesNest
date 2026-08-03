@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils';
 
-/** Stylized bust portraits M1–M10; indices 0–9. Uses theme-friendly accents via CSS vars where possible. */
+/** Stylized bust portraits M1, M10; indices 0 to 9. Uses theme-friendly accents via CSS vars where possible. */
 export function PersonaPortraitSvg({
   index,
   className,
@@ -56,7 +56,7 @@ export function PersonaPortraitSvg({
       {i === 8 && <CloserExtras skin={skin} line={line} suit={suit} accent={accent} paper={white} />}
       {i === 9 && <ChampionExtras skin={skin} line={line} suit={suit} gold={gold} accent={accent} />}
 
-      {/* default hair when not fully covered by hat — light touch */}
+      {/* default hair when not fully covered by hat , light touch */}
       {![0, 3, 4, 5, 6, 9].includes(i) && (
         <path
           d="M26 34c2-10 10-16 14-16s12 6 14 16c-4-6-10-9-14-9s-10 3-14 9z"

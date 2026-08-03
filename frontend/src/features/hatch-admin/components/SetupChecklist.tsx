@@ -7,7 +7,7 @@ import type { ChecklistData, ChecklistItemData } from '@/features/hatch-admin/ap
 
 const stepDescriptions: Record<string, string> = {
   company_dna:
-    'Company profile, product, value props, and buyers — all captured on the Company DNA step with Hatch enrichment.',
+    'Company profile, product, value props, and buyers , all captured on the Company DNA step with Hatch enrichment.',
   training_config: 'Set completion rules, training duration, content mix, and pacing.',
   generate_curriculum: 'Generate your Hatch training course based on your company data.',
   invite_new_hires: 'Invite reps to start their onboarding journey.',

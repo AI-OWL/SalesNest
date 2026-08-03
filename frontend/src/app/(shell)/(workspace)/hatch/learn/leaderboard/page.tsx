@@ -19,12 +19,11 @@ import { useAuthStore } from '@/store/authStore';
 import { HatchLearnLeaderboardSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { api } from '@/lib/api/authFetch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import {
-  HATCH_COMMAND_SOLID_TILE_CLASS,
   HATCH_LEARN_LIST_PANEL_CLASS,
   HATCH_LEARN_TABLE_CELL_PAD_CLASS,
   HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
@@ -32,6 +31,19 @@ import {
   REP_KPI_ICON_SHELL,
   hatchLearnTableBodyRowClass } from '@/components/hatch/hatchUiTokens';
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme';
+import {
+  LB_PROFILE_BODY,
+  LB_PROFILE_DESC,
+  LB_PROFILE_DIALOG,
+  LB_PROFILE_HEADER,
+  LB_PROFILE_MUTED,
+  LB_PROFILE_PANEL,
+  LB_PROFILE_SECTION_LABEL,
+  LB_PROFILE_STAT,
+  LB_PROFILE_STAT_LABEL,
+  LB_PROFILE_STAT_VALUE,
+  LB_PROFILE_TITLE,
+} from '@/features/leaderboard/leaderboardProfileDialogChrome';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 
 interface HatchLeaderboardEntry {
@@ -225,6 +237,7 @@ export default function HatchLeaderboardPage() {
   const [peerOpen, setPeerOpen] = useState(false);
   const [peerInsight, setPeerInsight] = useState<PeerInsightResponse | null>(null);
   const [peerLoading, setPeerLoading] = useState(false);
+  const [peerNotesMessage, setPeerNotesMessage] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<HatchLeaderboardEntry | null>(null);
   const LEADERBOARD_PER_PAGE = 12;
 
@@ -381,17 +394,39 @@ export default function HatchLeaderboardPage() {
     if (leaderboardPage > totalPages) setLeaderboardPage(totalPages);
   }, [leaderboardPage, totalPages]);
 
-  const openPeerProfile = useCallback((row: HatchLeaderboardEntry) => {
-    setSelectedRow(row);
-    setPeerInsight(null);
-    setPeerOpen(true);
-    (async () => {
-      setPeerLoading(true);
-      const res = await api.post<PeerInsightResponse>('/api/hatch/leaderboard/insights/peer', { target_user_id: row.user_id });
-      if (res.data) setPeerInsight(res.data);
-      setPeerLoading(false);
-    })();
-  }, []);
+  const openPeerProfile = useCallback(
+    (row: HatchLeaderboardEntry) => {
+      setSelectedRow(row);
+      setPeerInsight(null);
+      setPeerNotesMessage(null);
+      setPeerOpen(true);
+
+      if (user?.id && row.user_id === user.id) {
+        setPeerLoading(false);
+        setPeerNotesMessage(
+          'This is your profile. Open another teammate to compare playbooks and find leverage points.',
+        );
+        return;
+      }
+
+      void (async () => {
+        setPeerLoading(true);
+        const res = await api.post<PeerInsightResponse>('/api/hatch/leaderboard/insights/peer', {
+          target_user_id: row.user_id,
+        });
+        if (res.data) {
+          setPeerInsight(res.data);
+          setPeerNotesMessage(null);
+        } else {
+          setPeerNotesMessage(
+            'Notes for this teammate are unavailable right now. Try another name or refresh in a moment.',
+          );
+        }
+        setPeerLoading(false);
+      })();
+    },
+    [user?.id],
+  );
 
   if (loading) {
     return (
@@ -407,7 +442,7 @@ export default function HatchLeaderboardPage() {
         <RepPageHeader
           roleLabel="Analytics"
           pageTitle="Leaderboard"
-          subtitle="See how you stack up on XP, readiness, and scenarios — then tap anyone to compare playbooks."
+          subtitle="See how you stack up on XP, readiness, and scenarios , then tap anyone to compare playbooks."
           belowSubtitle={
             <>
               <Link
@@ -454,7 +489,7 @@ export default function HatchLeaderboardPage() {
             className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-100"
             role="alert"
           >
-            Could not load leaderboard rankings ({loadError}). Try refreshing the page.
+            Rankings are temporarily unavailable. Please refresh the page or try again in a moment.
           </div>
         ) : null}
 
@@ -671,40 +706,50 @@ export default function HatchLeaderboardPage() {
       </div>
 
       <Dialog open={peerOpen} onOpenChange={setPeerOpen}>
-        <DialogContent className="max-h-[min(92vh,920px)] max-w-3xl overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] p-0 text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
-          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
-            <DialogTitle className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
+        <DialogContent className={LB_PROFILE_DIALOG}>
+          <DialogHeader className={LB_PROFILE_HEADER}>
+            <DialogTitle className={LB_PROFILE_TITLE}>
               {selectedRow?.name ?? peerInsight?.target_name ?? 'Learner profile'}
             </DialogTitle>
+            {selectedRow ? (
+              <DialogDescription className={LB_PROFILE_DESC}>
+                Rank #{selectedRow.rank}
+                {selectedRow.user_id === user?.id ? ' · You' : ' · Teammate snapshot'}
+              </DialogDescription>
+            ) : null}
           </DialogHeader>
-          <div className="space-y-4 px-6 py-5">
+          <div className={LB_PROFILE_BODY}>
             {peerLoading ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-                <Loader2 className="h-10 w-10 animate-spin text-[color:var(--blue)]" />
+              <div className="flex flex-col items-center justify-center gap-3 py-16 text-[color:var(--t2)]">
+                <Loader2 className="h-9 w-9 animate-spin text-[color:var(--blue)]" />
                 <p className="text-sm">Building profile…</p>
               </div>
             ) : peerInsight ? (
               <>
-                {peerInsight.headline ? <p className="text-base font-semibold leading-snug text-foreground">{peerInsight.headline}</p> : null}
-                <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Their edge</h4>
-                  <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
+                {peerInsight.headline ? (
+                  <p className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+                    {peerInsight.headline}
+                  </p>
+                ) : null}
+                <div className={LB_PROFILE_PANEL}>
+                  <h4 className={LB_PROFILE_SECTION_LABEL}>Their edge</h4>
+                  <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-[color:var(--t1)]">
                     {peerInsight.their_edge.map((x, i) => (
                       <li key={i}>{x}</li>
                     ))}
                   </ul>
                 </div>
-                <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your playbook</h4>
-                  <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
+                <div className={LB_PROFILE_PANEL}>
+                  <h4 className={LB_PROFILE_SECTION_LABEL}>Your playbook</h4>
+                  <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-[color:var(--t1)]">
                     {peerInsight.your_playbook.map((x, i) => (
                       <li key={i}>{x}</li>
                     ))}
                   </ul>
                 </div>
-                <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Bridge</h4>
-                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-foreground/90">
+                <div className={LB_PROFILE_PANEL}>
+                  <h4 className={LB_PROFILE_SECTION_LABEL}>Bridge</h4>
+                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-[color:var(--t1)]">
                     {peerInsight.bridge_the_gap.map((x, i) => (
                       <li key={i}>{x}</li>
                     ))}
@@ -712,7 +757,27 @@ export default function HatchLeaderboardPage() {
                 </div>
               </>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t load Hatch notes.</p>
+              <div className="space-y-4 py-1">
+                {selectedRow ? (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {[
+                      { k: 'Rank', v: `#${selectedRow.rank}` },
+                      { k: 'XP', v: selectedRow.hatch_xp.toLocaleString() },
+                      { k: 'Modules', v: `${selectedRow.modules_completed}/${selectedRow.total_modules}` },
+                      { k: 'Quiz avg', v: `${Math.round(selectedRow.quiz_avg_score)}%` },
+                    ].map((c) => (
+                      <div key={c.k} className={LB_PROFILE_STAT}>
+                        <p className={LB_PROFILE_STAT_LABEL}>{c.k}</p>
+                        <p className={LB_PROFILE_STAT_VALUE}>{c.v}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                <p className={cn(LB_PROFILE_MUTED, 'py-3 text-center')}>
+                  {peerNotesMessage ??
+                    'Notes for this teammate are unavailable right now. Try another name or refresh in a moment.'}
+                </p>
+              </div>
             )}
           </div>
         </DialogContent>

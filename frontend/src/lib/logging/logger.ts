@@ -1,13 +1,13 @@
 /* eslint-disable no-console -- intentional logging sink */
 /**
- * Structured browser logging — JSON lines (grep-friendly) or readable dev output.
+ * Structured browser logging , JSON lines (grep-friendly) or readable dev output.
  *
  * - Namespace (`ns`) identifies subsystem (e.g. `api.authFetch`, `voice.session`).
  * - Context objects are shallow-merged into the record; avoid PII in production builds.
  *
  * Env:
  * - NEXT_PUBLIC_LOG_LEVEL=debug|info|warn|error (default: debug in dev, info in production)
- * - NEXT_PUBLIC_LOG_JSON=true — always emit one JSON object per line (for log drains)
+ * - NEXT_PUBLIC_LOG_JSON=true , always emit one JSON object per line (for log drains)
  */
 
 export type LogLevelName = 'debug' | 'info' | 'warn' | 'error';

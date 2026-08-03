@@ -198,7 +198,7 @@ export default function CompanyResearchPage() {
       if (st.data?.status === 'failed') {
         setError(
           st.data.error ||
-            'Intelligence generation failed (timeouts can occur on slow networks — retry, or check OPENAI_API_KEY).',
+            'Intelligence generation failed (timeouts can occur on slow networks , retry, or check OPENAI_API_KEY).',
         );
         setIntelRunning(false);
         return;

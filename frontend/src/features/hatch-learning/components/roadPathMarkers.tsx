@@ -1,4 +1,4 @@
-/** Finish marker on module path roads (flag icon — distinct from START “S”). */
+/** Finish marker on module path roads (flag icon , distinct from START “S”). */
 export function RoadPathEndMarker({ cx, cy }: { cx: number; cy: number }) {
   return (
     <>

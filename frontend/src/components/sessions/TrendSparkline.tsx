@@ -5,7 +5,7 @@ import { getScoreColor } from './scoreColor'
 
 type TrendSparklineProps = {
   values: number[]
-  /** Latest score — drives accent colour */
+  /** Latest score , drives accent colour */
   latestScore: number
 }
 

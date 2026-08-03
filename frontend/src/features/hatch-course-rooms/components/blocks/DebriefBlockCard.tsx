@@ -63,7 +63,7 @@ export function DebriefBlockCard({
       <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />{" "}
       <div className="relative z-10 py-8 sm:py-10 px-6 sm:px-10">
         {" "}
-        {/* Header: icon + title — red */}{" "}
+        {/* Header: icon + title , red */}{" "}
         <div className="flex items-center gap-4 mb-6">
           {" "}
           <div
@@ -90,12 +90,12 @@ export function DebriefBlockCard({
               {phaseFlowState.coldScore > 0 && <li><span className="text-muted-foreground">Cold score:</span> {phaseFlowState.coldScore}/100</li>}
               {phaseFlowState.callQuality && <li><span className="text-muted-foreground">Call quality:</span> {phaseFlowState.callQuality}</li>}
               {(phaseFlowState.gamePlanLines.line1 || phaseFlowState.gamePlanLines.line2) && (
-                <li><span className="text-muted-foreground">Game plan:</span> {[phaseFlowState.gamePlanLines.line1, phaseFlowState.gamePlanLines.line2].filter(Boolean).join(" · ") || "—"}</li>
+                <li><span className="text-muted-foreground">Game plan:</span> {[phaseFlowState.gamePlanLines.line1, phaseFlowState.gamePlanLines.line2].filter(Boolean).join(" · ") || "·"}</li>
               )}
             </ul>
           </div>
         )}
-        {/* Reflect label + question — red icon */}{" "}
+        {/* Reflect label + question , red icon */}{" "}
         <div className="flex items-start gap-3 mb-5">
           {" "}
           <div

@@ -1,6 +1,6 @@
 import type { CompanyDnaWire, HealthScores } from '@/types/companyDna'
 
-/** Dashboard-specific gap row — drives Critical Gaps + Resolve routing. */
+/** Dashboard-specific gap row , drives Critical Gaps + Resolve routing. */
 export type DnaGapResolveAction = 'url' | 'file' | 'crm' | 'pricing' | 'icp' | 'objections' | 'competitors'
 
 export interface DnaGapItem {
@@ -39,7 +39,7 @@ export interface CompanyProfileView {
   primarySource: DnaSourceSummary
   validation: DnaValidationRow[]
   gaps: DnaGapItem[]
-  /** Short coach lines (e.g. from admin brief) — kept out of the main gap list for clarity. */
+  /** Short coach lines (e.g. from admin brief) , kept out of the main gap list for clarity. */
   coachTips: string[]
   healthScores: HealthScores
   /** One-line preview when there is no URL/doc "primary source" yet. */

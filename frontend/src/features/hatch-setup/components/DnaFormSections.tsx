@@ -12,7 +12,7 @@ const VARIANT_RING: Record<'attention' | 'optional' | 'ai', string> = {
   ai: 'border-l-[3px] border-l-violet-500/70 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-transparent dark:border-violet-400/55 dark:from-violet-500/11' };
 
 /**
- * Groups fields with a clear visual “why this block matters” — reduces scan time vs one flat card.
+ * Groups fields with a clear visual “why this block matters” , reduces scan time vs one flat card.
  */
 export function DnaFormSection({
   title,
@@ -28,7 +28,7 @@ export function DnaFormSection({
   children: ReactNode;
   className?: string;
 }) {
-  // 'sparkles' treated as none — sparkle icons removed from UI
+  // 'sparkles' treated as none , sparkle icons removed from UI
   const Icon = icon === 'lightbulb' ? Lightbulb : null;
   return (
     <section
@@ -64,7 +64,7 @@ export function DnaFormSection({
   );
 }
 
-/** Compact live tips — deterministic copy, reads as “assistant” without blocking the form. */
+/** Compact live tips , deterministic copy, reads as “assistant” without blocking the form. */
 export function DnaLiveAiTips({
   title = 'Suggestions for this step',
   lines,

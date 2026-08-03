@@ -103,7 +103,7 @@ export function PushOrPauseForm({
   return (
     <div className="space-y-4">
       <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
-        Rapid judgment cards — tension level, situation, and whether the rep should push or pause.
+        Rapid judgment cards , tension level, situation, and whether the rep should push or pause.
       </p>
       <div className="space-y-3">
         {scenarios.map((row, idx) => (

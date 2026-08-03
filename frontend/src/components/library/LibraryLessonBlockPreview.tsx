@@ -20,7 +20,7 @@ type LessonBlock = {
 import { normalizeBlockContent } from '@/lib/hatch/normalizeBlockContent'
 export function previewContentTitle(lesson: LessonBlock, lessonIndex: number): string {
   const raw = lessonDisplayTitle(lesson)
-  const stripped = raw.replace(/^Lesson\s+\d+\s*[—–-]\s*/i, '').trim()
+  const stripped = raw.replace(/^Lesson\s+\d+\s*[\u2014\u2013,\-]\s*/i, '').trim()
   if (stripped && stripped.length > 2) return stripped
   const fromList = lessonListPrimary(lesson, lessonIndex)
   const part = fromList.split('·')[1]?.trim()

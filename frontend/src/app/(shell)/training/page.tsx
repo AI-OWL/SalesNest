@@ -16,10 +16,14 @@ import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
+import { getPlaygroundScenarios } from '@/features/playground/api';
+
+const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
 
 export default function PracticeHubPage() {
   const router = useRouter();
-  const { user, role, initialized: authInitialized } = useAuthStore();
+  const { user, role, getToken, initialized: authInitialized } = useAuthStore();
   const { summary, initialize, initialized } = useGamificationStore();
 
   useEffect(() => {
@@ -38,13 +42,34 @@ export default function PracticeHubPage() {
     staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
+  const scenariosQuery = useQuery({
+    queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
+    queryFn: async () => {
+      const token = await getToken();
+      if (!token) throw new Error('Not signed in');
+      return getPlaygroundScenarios(token);
+    },
+    enabled: Boolean(user?.id) && authInitialized && role === 'salesrep',
+    staleTime: 30_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+
   const coachPlan = useMemo(
     () => buildTrainingCoachPlan(dashboardSessions, summary),
     [dashboardSessions, summary],
   );
 
-  if (!authInitialized || role !== 'salesrep') {
-    return <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" />;
+  const pagePending =
+    !authInitialized || role !== 'salesrep' || scenariosQuery.isPending;
+  useAppTopLoader(pagePending);
+
+  if (pagePending) {
+    return (
+      <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true">
+        <span className="sr-only">Loading practice</span>
+      </div>
+    );
   }
 
   return (
@@ -53,7 +78,7 @@ export default function PracticeHubPage() {
         <RepPageHeader
           roleLabel="Rep"
           pageTitle="Practice"
-          subtitle="Voice reps with Hatch buyers — start from a scenario or describe your own."
+          subtitle="Voice reps with Hatch buyers , start from a scenario or describe your own."
         />
         <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />
       </div>

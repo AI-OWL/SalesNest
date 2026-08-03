@@ -118,7 +118,7 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
         sentCount === 1 ? 'Invite sent.' : `${sentCount} invites sent.`;
       const emailNotice =
         sentAny && !emailConfigured
-          ? ' No email was sent — the API needs RESEND_API_KEY (Resend) to deliver invite mail. Invites still work from the pending list / invite link.'
+          ? ' No email was sent , the API needs RESEND_API_KEY (Resend) to deliver invite mail. Invites still work from the pending list / invite link.'
           : sentAny && emailConfigured
             ? sentCount === 1
               ? ' They should receive an email shortly.'

@@ -32,7 +32,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
 
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
-  // Forced password reset — must run before other onboarding redirects (provisioned admins).
+  // Forced password reset , must run before other onboarding redirects (provisioned admins).
   useEffect(() => {
     if (isTestOnboarding || !initialized || !user || user.is_anonymous || !profile) return;
     if (!userMustChangePassword(profile, user)) return;
@@ -69,7 +69,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     isTeamResume,
   ]);
 
-  // Required step 9 gate — completed team admins must confirm DNA before other onboarding pages.
+  // Required step 9 gate , completed team admins must confirm DNA before other onboarding pages.
   useEffect(() => {
     if (isTestOnboarding || !initialized || !user || user.is_anonymous) return;
     if (shouldSkipAdminTeamOnboarding(profile, role)) return;

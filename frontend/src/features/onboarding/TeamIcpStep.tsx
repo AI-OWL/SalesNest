@@ -45,7 +45,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Pain points',
     title: 'What pains drive them to you?',
-    hint: 'Problems before they buy — drives discovery and pitch drills.',
+    hint: 'Problems before they buy , drives discovery and pitch drills.',
   },
   {
     microLabel: 'Objections',
@@ -55,7 +55,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Buyer nuance',
     title: 'Other personas & triggers (optional)',
-    hint: 'Who else is in the deal and what makes them buy now — skip if unsure.',
+    hint: 'Who else is in the deal and what makes them buy now , skip if unsure.',
   },
 ] as const;
 
@@ -65,7 +65,7 @@ const NAV_DOT_COUNT = QUESTION_COUNT + 1;
 
 /** Plain-language reason a question is not yet complete (shown when the user taps a blocked Next). */
 function icpBlockHint(idx: number): string {
-  if (idx === 0) return 'Describe your ideal account and primary buyer — role plus what they need on the first call.';
+  if (idx === 0) return 'Describe your ideal account and primary buyer , role plus what they need on the first call.';
   if (idx === 1) return 'List the main pain points that drive customers to you.';
   if (idx === 2) return 'Add at least one objection and how you handle it (objection | response).';
   return 'Complete this question to continue.';
@@ -267,7 +267,7 @@ export function TeamIcpStep({
         return objections;
       default: {
         const nuance = formatBuyerNuance(secondaryPersonas, triggerEvents);
-        return nuance.trim() || '— (skipped)';
+        return nuance.trim() || ', (skipped)';
       }
     }
   };
@@ -395,7 +395,7 @@ export function TeamIcpStep({
           Ideal customer profile
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Who you sell to and what they care about — use AI suggestions from your company profile or enter your own.
+          Who you sell to and what they care about , use AI suggestions from your company profile or enter your own.
         </p>
       </div>
 
@@ -462,7 +462,7 @@ export function TeamIcpStep({
                       value={icpSummary}
                       onChange={(e) => onIcpSummaryChange(e.target.value)}
                       className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
-                      placeholder="e.g. Regional employers, 50–500 staff; or mid-market manufacturers in the Midwest"
+                      placeholder="e.g. Regional employers, 50 to 500 staff; or mid-market manufacturers in the Midwest"
                     />
                     <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
                     <OnboardingWordCount text={icpSummary} />

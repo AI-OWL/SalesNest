@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 
 export type RepPageHeaderProps = {
-  /** Blue eyebrow — matches admin `WorkspacePageHeader` (e.g. Rep, Analytics). */
+  /** Blue eyebrow , matches admin `WorkspacePageHeader` (e.g. Rep, Analytics). */
   roleLabel?: string;
   /** Greeting line when using the home pattern (Good morning, Alex). */
   greeting?: string;
@@ -17,7 +17,7 @@ export type RepPageHeaderProps = {
   actions?: ReactNode;
 };
 
-/** Rep-facing page title block — same rhythm as admin `WorkspacePageHeader`. */
+/** Rep-facing page title block , same rhythm as admin `WorkspacePageHeader`. */
 export function RepPageHeader({
   roleLabel = 'Rep',
   greeting,

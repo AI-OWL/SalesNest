@@ -1,4 +1,5 @@
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
+import { humanizeDisplayList, humanizeDisplayText } from '@/lib/copy/humanize'
 
 export type CallCoachingKeyMoment = {
   type: 'win' | 'miss' | 'tip'
@@ -62,7 +63,7 @@ export type CallAdminCoaching = {
   recommended_manager_actions?: string[]
 }
 
-/** Full ai_analysis payload — rep fields duplicated at top level for legacy sessions. */
+/** Full ai_analysis payload , rep fields duplicated at top level for legacy sessions. */
 export type CallCoachingAnalysis = CallRepCoaching & {
   meeting_summary?: CallMeetingSummary
   rep_coaching?: CallRepCoaching
@@ -159,7 +160,82 @@ export function callOutcomeLabel(outcome?: string | null): string | null {
     lost: 'Lost',
     unclear: 'Outcome unclear',
   }
-  return map[outcome] ?? outcome.replace(/_/g, ' ')
+  return humanizeDisplayText(map[outcome] ?? outcome.replace(/_/g, ' '))
+}
+
+function humanizeOptionalList(items: string[] | undefined): string[] | undefined {
+  return items ? humanizeDisplayList(items) : items
+}
+
+function humanizeRepCoaching(rep: CallRepCoaching): CallRepCoaching {
+  return {
+    ...rep,
+    headline: rep.headline != null ? humanizeDisplayText(rep.headline) : rep.headline,
+    summary: rep.summary != null ? humanizeDisplayText(rep.summary) : rep.summary,
+    call_outcome: rep.call_outcome != null ? humanizeDisplayText(rep.call_outcome) : rep.call_outcome,
+    strengths: humanizeOptionalList(rep.strengths),
+    improvements: humanizeOptionalList(rep.improvements),
+    dimension_scores: rep.dimension_scores?.map((d) => ({
+      ...d,
+      label: humanizeDisplayText(d.label),
+      insight: humanizeDisplayText(d.insight),
+    })),
+    key_moments: rep.key_moments?.map((m) => ({
+      ...m,
+      label: humanizeDisplayText(m.label),
+      quote: humanizeDisplayText(m.quote),
+      coaching_note: humanizeDisplayText(m.coaching_note),
+    })),
+    objection_handling: rep.objection_handling
+      ? {
+          ...rep.objection_handling,
+          grade:
+            rep.objection_handling.grade != null
+              ? humanizeDisplayText(rep.objection_handling.grade)
+              : rep.objection_handling.grade,
+          notes:
+            rep.objection_handling.notes != null
+              ? humanizeDisplayText(rep.objection_handling.notes)
+              : rep.objection_handling.notes,
+          objections: rep.objection_handling.objections?.map((o) => ({
+            ...o,
+            objection: humanizeDisplayText(o.objection),
+            rep_response:
+              o.rep_response != null ? humanizeDisplayText(o.rep_response) : o.rep_response,
+            better_response:
+              o.better_response != null ? humanizeDisplayText(o.better_response) : o.better_response,
+          })),
+        }
+      : rep.objection_handling,
+    next_steps: humanizeOptionalList(rep.next_steps),
+    talk_track_for_next_call:
+      rep.talk_track_for_next_call != null
+        ? humanizeDisplayText(rep.talk_track_for_next_call)
+        : rep.talk_track_for_next_call,
+  }
+}
+
+function humanizeMeetingSummary(meeting: CallMeetingSummary): CallMeetingSummary {
+  return {
+    ...meeting,
+    summary: meeting.summary != null ? humanizeDisplayText(meeting.summary) : meeting.summary,
+    key_topics: humanizeOptionalList(meeting.key_topics),
+    call_outcome:
+      meeting.call_outcome != null ? humanizeDisplayText(meeting.call_outcome) : meeting.call_outcome,
+  }
+}
+
+function humanizeAdminCoaching(admin: CallAdminCoaching): CallAdminCoaching {
+  return {
+    ...admin,
+    headline: admin.headline != null ? humanizeDisplayText(admin.headline) : admin.headline,
+    summary: admin.summary != null ? humanizeDisplayText(admin.summary) : admin.summary,
+    deal_read: admin.deal_read != null ? humanizeDisplayText(admin.deal_read) : admin.deal_read,
+    manager_takeaways: humanizeOptionalList(admin.manager_takeaways),
+    rep_strengths_to_reinforce: humanizeOptionalList(admin.rep_strengths_to_reinforce),
+    rep_gaps_for_1on1: humanizeOptionalList(admin.rep_gaps_for_1on1),
+    recommended_manager_actions: humanizeOptionalList(admin.recommended_manager_actions),
+  }
 }
 
 export function parseCallCoachingAnalysis(
@@ -199,8 +275,8 @@ export function resolveCallCoachingReportView(
   }
 
   return {
-    meeting,
-    rep: repBlock,
+    meeting: humanizeMeetingSummary(meeting),
+    rep: humanizeRepCoaching(repBlock),
     repName,
     repSpeakerLabels,
   }
@@ -213,7 +289,7 @@ export function resolveAdminReportView(session: UnifiedSession): CallAdminReport
   const raw = parseCallCoachingAnalysis(session.ai_analysis)
   const rep = base.rep
   const adminBlock: CallAdminCoaching = raw?.admin_coaching ?? {
-    headline: `${base.repName} — manager review`,
+    headline: `${base.repName} , manager review`,
     summary: `Review ${base.repName}'s call performance and plan your next 1:1.`,
     coaching_priority: 'medium',
     deal_read: base.meeting.summary,
@@ -223,7 +299,7 @@ export function resolveAdminReportView(session: UnifiedSession): CallAdminReport
     recommended_manager_actions: rep.next_steps ?? [],
   }
 
-  return { ...base, admin: adminBlock }
+  return { ...base, admin: humanizeAdminCoaching(adminBlock) }
 }
 
 export function coachingPriorityLabel(priority?: string | null): string | null {
@@ -233,7 +309,7 @@ export function coachingPriorityLabel(priority?: string | null): string | null {
     medium: 'Standard follow-up',
     low: 'Low urgency',
   }
-  return map[priority] ?? priority
+  return humanizeDisplayText(map[priority] ?? priority)
 }
 
 export function coachingPriorityClass(priority?: string | null): string {

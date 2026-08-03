@@ -26,7 +26,7 @@ export interface Integration {
   features: IntegrationFeature[]
   syncWarning?: string
   isStale?: boolean
-  /** e.g. disconnected CRM showing CRM-side counts — explain in UI */
+  /** e.g. disconnected CRM showing CRM-side counts , explain in UI */
   statsExplainer?: string
   isApiKeyProvider?: boolean
 }

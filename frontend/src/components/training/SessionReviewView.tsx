@@ -121,7 +121,7 @@ function CoachingEmptyState() {
         No coaching scores yet
       </h2>
       <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
-        This session doesn&apos;t have scored feedback. Short calls or incomplete sessions may skip analysis — try another
+        This session doesn&apos;t have scored feedback. Short calls or incomplete sessions may skip analysis , try another
         practice run when you&apos;re ready.
       </p>
     </div>
@@ -250,7 +250,7 @@ function CoachingSection({
             {PRACTICE_AGAIN_WITH_HATCH}
           </h3>
           <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Run another live session and focus on these areas from your feedback — not pen-and-paper drills.
+            Run another live session and focus on these areas from your feedback , not pen-and-paper drills.
           </p>
           {(coaching.improvements?.length ?? 0) > 0 ? (
             <ul className="mb-4 space-y-2">
@@ -294,7 +294,7 @@ function CoachingSection({
             {PRACTICE_AGAIN_WITH_HATCH}
           </h3>
           <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Run another live session to apply what you learned — the bot gives you instant feedback on each call.
+            Run another live session to apply what you learned , the bot gives you instant feedback on each call.
           </p>
           <Button
             type="button"

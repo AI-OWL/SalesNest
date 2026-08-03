@@ -13,7 +13,7 @@ type IndustryApiResponse = {
 
 /**
  * Read-only industry context from the user profile (set at signup).
- * Does not allow switching — keeps Training Hub and scenarios aligned.
+ * Does not allow switching , keeps Training Hub and scenarios aligned.
  */
 export function IndustryContextBadge() {
   const { activeContext, setContext, isLoading, setLoading } = useIndustryContextStore()

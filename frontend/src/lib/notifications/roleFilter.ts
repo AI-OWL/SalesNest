@@ -1,4 +1,4 @@
-/** Role-based notification inbox filtering — keep in sync with notification_feed.py. */
+/** Role-based notification inbox filtering , keep in sync with notification_feed.py. */
 
 export const GAMIFICATION_NOTIFICATION_TYPES = new Set([
   'points',

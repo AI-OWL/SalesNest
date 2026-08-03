@@ -9,7 +9,7 @@ type SalesRepLibraryCoursesPanelProps = {
   initialCourses: LibraryCourse[]
 }
 
-/** Published Hatch programs for sales reps — same cards and detail flow as admin library. */
+/** Published Hatch programs for sales reps , same cards and detail flow as admin library. */
 export function SalesRepLibraryCoursesPanel({ initialCourses }: SalesRepLibraryCoursesPanelProps) {
   const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
   const [loading, setLoading] = useState(initialCourses.length === 0)

@@ -73,7 +73,7 @@ export function TeamOnboardingAttachInlineInput({
   );
 }
 
-/** Paperclip for textareas — bottom-right when floating, or inline inside expandable fields. */
+/** Paperclip for textareas , bottom-right when floating, or inline inside expandable fields. */
 export function TeamOnboardingAttachInlineTextarea({
   onClick,
   inline = false,
@@ -136,7 +136,7 @@ export function TeamOnboardingDocChips({
       ) : null}
       <p className="text-[11px] text-[color:var(--t3)]">
         <Paperclip className="mr-0.5 inline h-3 w-3 align-text-bottom" aria-hidden />
-        Attach PDF, Word, PowerPoint, Excel, or images from any question — we read them to pre-fill your answers.
+        Attach PDF, Word, PowerPoint, Excel, or images from any question , we read them to pre-fill your answers.
       </p>
     </div>
   );

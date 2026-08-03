@@ -7,7 +7,7 @@ const cards = [
   {
     icon: Layers,
     title: 'Product tour',
-    body: 'See Hatch roleplay, scoring, and team practice in the overview above — or start a free account to try it live.',
+    body: 'See Hatch roleplay, scoring, and team practice in the overview above , or start a free account to try it live.',
     href: '/lp/product',
     cta: 'Explore features' },
   {

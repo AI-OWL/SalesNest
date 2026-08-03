@@ -7,7 +7,7 @@ import {
 import { isEnrollmentCompleted } from '@/features/home/repHomeEnrolledCourses'
 
 export type LearnerLessonProgressDisplay = {
-  /** 0–100, lesson-weighted across the course (includes in-progress modules). */
+  /** 0 to 100, lesson-weighted across the course (includes in-progress modules). */
   pct: number
   completedLessons: number
   totalLessons: number

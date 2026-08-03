@@ -1,4 +1,4 @@
-/** Team onboarding free-text guard — overflow users attach a document instead. */
+/** Team onboarding free-text guard , overflow users attach a document instead. */
 export const MAX_ONBOARDING_TEXT_WORDS = 400;
 
 export function countWords(s: string): number {

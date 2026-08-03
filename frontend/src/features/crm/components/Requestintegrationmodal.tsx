@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Request Integration Modal — CRM integrations "missing tool" flow.
+ * Request Integration Modal , CRM integrations "missing tool" flow.
  */
 import { X, Send, Globe, MessageSquare, Building2, Loader2 } from 'lucide-react'
 import { useState, useEffect, useId } from 'react'

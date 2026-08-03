@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Small kicker above setup headlines — restrained, not a loud brand stripe. */
+/** Small kicker above setup headlines , restrained, not a loud brand stripe. */
 export function ChapterLabel({
   children,
   className,

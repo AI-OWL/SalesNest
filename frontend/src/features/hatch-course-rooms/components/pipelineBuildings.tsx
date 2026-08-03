@@ -2,7 +2,7 @@
 
 /**
  * pipelineBuildings.tsx
- * 10 unique 3D building SVG components — one per sales module.
+ * 10 unique 3D building SVG components , one per sales module.
  * Each accepts variant: 'completed' | 'active' | 'locked'
  *
  * Thematic architecture:
@@ -75,7 +75,7 @@ function Shadow({ cx, cy, rx = 38 }: { cx: number; cy: number; rx?: number }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   01 — Company Info
+   01 , Company Info
    Grand corporate HQ: wide multi-wing campus, central tower,
    flagpole, rooftop logo bar, stepped entrance plaza
 ══════════════════════════════════════════════════════════════════ */
@@ -139,7 +139,7 @@ export function BuildingCompanyInfo({ variant }: { variant: BuildingVariant }) {
           stroke={cT} strokeWidth=".7" opacity=".4" />
       ))}
 
-      {/* Front windows — 6 rows × 3 cols */}
+      {/* Front windows , 6 rows × 3 cols */}
       {[22, 36, 50, 64, 78].map(y =>
         [30, 46, 62].map(x => (
           <rect key={`cw${x}${y}`} x={x} y={y} width="12" height="9" rx=".5"
@@ -182,7 +182,7 @@ export function BuildingCompanyInfo({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   02 — Your Role & Impact
+   02 , Your Role & Impact
    Prestige executive skyscraper: tallest building, diamond-faceted
    glass crown, full-height illuminated curtain wall, sky lobby
 ══════════════════════════════════════════════════════════════════ */
@@ -211,7 +211,7 @@ export function BuildingRoleImpact({ variant }: { variant: BuildingVariant }) {
       <polygon points="72,8 72,136 90,124 90,18"   fill={s} />
       <polygon points="18,8 30,0 90,0 72,8"         fill={t} />
 
-      {/* Glass facade — dense grid */}
+      {/* Glass facade , dense grid */}
       {[14, 24, 34, 44, 54, 64, 74, 84, 94, 104, 114, 124].map(y =>
         [22, 36, 52].map((x, xi) => (
           <rect key={`w${x}${y}`} x={x} y={y} width="11" height="7" rx=".5"
@@ -255,7 +255,7 @@ export function BuildingRoleImpact({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   03 — Company ICP
+   03 , Company ICP
    Intelligence data centre: wide low-rise, massive target/radar
    display on facade, satellite array on roof, scanning beams
 ══════════════════════════════════════════════════════════════════ */
@@ -347,7 +347,7 @@ export function BuildingCompanyICP({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   04 — Your Pitch
+   04 , Your Pitch
    Broadcast / advertising agency: bold art-deco facade,
    illuminated PITCH marquee, stepped crown, spotlight beams,
    large display windows on ground floor
@@ -393,7 +393,7 @@ export function BuildingYourPitch({ variant }: { variant: BuildingVariant }) {
         </g>
       ))}
 
-      {/* Marquee sign — main attraction */}
+      {/* Marquee sign , main attraction */}
       <rect x="10" y="52" width="86" height="20" rx="1.5" fill={signBg}
         stroke={done ? '#22c55e55' : act ? '#4f8ef750' : '#3a3850'} strokeWidth="1.2" />
       {/* Neon border dots */}
@@ -438,7 +438,7 @@ export function BuildingYourPitch({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   05 — Discovery Questions
+   05 , Discovery Questions
    Grand classical library / consulting firm: Doric columns,
    triangular pediment with giant "?" glyph, arched windows,
    stone steps, ornamental lanterns
@@ -467,7 +467,7 @@ export function BuildingDiscovery({ variant }: { variant: BuildingVariant }) {
       <polygon points="4,38 50,12 96,38"    fill={pedFg} />
       <polygon points="8,37 50,16 92,37"    fill={stone} />
 
-      {/* "?" in pediment — hero glyph */}
+      {/* "?" in pediment , hero glyph */}
       <text x="50" y="35" textAnchor="middle" fontSize="16"
         fill={qColor} fontFamily="serif" fontWeight="900"
         opacity={done || act ? 0.95 : 0.75}>?</text>
@@ -479,7 +479,7 @@ export function BuildingDiscovery({ variant }: { variant: BuildingVariant }) {
       <polygon points="4,108 4,46 86,46 86,108" fill={stone} />
       <polygon points="86,46 86,108 100,100 100,54" fill={dark} />
 
-      {/* Ionic columns — 5 across */}
+      {/* Ionic columns , 5 across */}
       {[10, 24, 38, 58, 72].map(x => (
         <g key={`col${x}`}>
           {/* Capital */}
@@ -496,7 +496,7 @@ export function BuildingDiscovery({ variant }: { variant: BuildingVariant }) {
       <rect x="16" y="46" width="42" height="62" fill={dark} />
       <rect x="64" y="46" width="14" height="62" fill={dark} />
 
-      {/* Arched windows — double */}
+      {/* Arched windows , double */}
       {[20, 40].map(x => (
         <g key={`aw${x}`}>
           <rect x={x} y="52" width="16" height="28" rx="8" fill={archFg} />
@@ -542,7 +542,7 @@ export function BuildingDiscovery({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   06 — Pain Killers
+   06 , Pain Killers
    Medical plaza / pharmacy: clean modernist white block,
    oversized glowing green cross, sliding glass entrance,
    ground-level pharmacy signage, ambulance bay markings
@@ -576,10 +576,10 @@ export function BuildingPainKillers({ variant }: { variant: BuildingVariant }) {
           stroke={done ? '#c0e8ca' : act ? '#c4e8cc' : '#2e3e3a'} strokeWidth="1.5" opacity=".6" />
       ))}
 
-      {/* Oversized cross — vertical bar */}
+      {/* Oversized cross , vertical bar */}
       <rect x="34" y="22" width="18" height="64" rx="3"
         fill={gd} />
-      {/* Oversized cross — horizontal bar */}
+      {/* Oversized cross , horizontal bar */}
       <rect x="12" y="42" width="56" height="18" rx="3"
         fill={gd} />
       {/* Cross highlight layer */}
@@ -630,7 +630,7 @@ export function BuildingPainKillers({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   07 — Close
+   07 , Close
    Law office / deal-signing chamber: classical civic building,
    imposing columns, "CLOSE" brass nameplate, double doors,
    sealed/official aesthetic
@@ -672,7 +672,7 @@ export function BuildingClose({ variant }: { variant: BuildingVariant }) {
       <polygon points="8,108 8,44 86,44 86,108" fill={stone} />
       <polygon points="86,44 86,108 100,100 100,52" fill={dark} />
 
-      {/* Imposing columns — 5 */}
+      {/* Imposing columns , 5 */}
       {[12, 24, 36, 60, 72].map(x => (
         <g key={`c${x}`}>
           <rect x={x - 2} y="34" width="10" height="5" rx=".5" fill={colC} />
@@ -686,7 +686,7 @@ export function BuildingClose({ variant }: { variant: BuildingVariant }) {
       <rect x="18" y="44" width="42" height="64" fill={dark} />
       <rect x="66" y="44" width="16" height="64" fill={dark} />
 
-      {/* Windows — tall formal */}
+      {/* Windows , tall formal */}
       {[[20, 50], [36, 50], [20, 72], [36, 72], [68, 52], [68, 70]].map(([x, y]) => (
         <rect key={`w${x}${y}`} x={x} y={y} width="11" height="16" rx=".5"
           fill={wc} opacity={wo} />
@@ -719,7 +719,7 @@ export function BuildingClose({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   08 — Building Rapport
+   08 , Building Rapport
    Warm café / members lounge: welcoming brick-warm facade,
    striped awning, LOUNGE neon sign, bay windows with warm glow,
    sidewalk planters, inviting entrance
@@ -746,7 +746,7 @@ export function BuildingRapport({ variant }: { variant: BuildingVariant }) {
       {/* Top/roof face */}
       <polygon points="8,36 22,28 102,28 88,36"  fill={warm} />
 
-      {/* Brick facade — main body */}
+      {/* Brick facade , main body */}
       <polygon points="8,106 8,36 88,36 88,106" fill={brick} />
       <polygon points="88,36 88,106 104,98 104,44" fill={mortar} />
 
@@ -762,7 +762,7 @@ export function BuildingRapport({ variant }: { variant: BuildingVariant }) {
         </g>
       ))}
 
-      {/* Awning — striped */}
+      {/* Awning , striped */}
       <polygon points="8,54 88,54 90,46 6,46" fill={awCol1} />
       {/* Awning stripes */}
       {[14, 26, 38, 50, 62, 74].map(x => (
@@ -784,7 +784,7 @@ export function BuildingRapport({ variant }: { variant: BuildingVariant }) {
       <text x="47" y="46" textAnchor="middle" fontSize="8"
         fill={neonC} fontFamily="sans-serif" fontWeight="800" letterSpacing=".12em">LOUNGE</text>
 
-      {/* Bay windows — large with warm glow */}
+      {/* Bay windows , large with warm glow */}
       {[10, 36, 62].map(x => (
         <g key={`bw${x}`}>
           {/* Window frame */}
@@ -816,7 +816,7 @@ export function BuildingRapport({ variant }: { variant: BuildingVariant }) {
           fill={wc} opacity={wo * 0.38} />
       ))}
 
-      {/* Entrance door — arched warm */}
+      {/* Entrance door , arched warm */}
       <ellipse cx="47" cy="106" rx="10" ry="6" fill={mortar} />
       <rect x="37" y="88" width="20" height="18" fill={mortar} />
 
@@ -836,7 +836,7 @@ export function BuildingRapport({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   09 — Follow-Up
+   09 , Follow-Up
    Post office / mail hub: civic neoclassical block, giant
    envelope mosaic on facade, notification badge, calendar widget,
    letterbox slot, antenna with signal indicator
@@ -868,7 +868,7 @@ export function BuildingFollowup({ variant }: { variant: BuildingVariant }) {
       ))}
       <line x1="8" y1="44" x2="84" y2="44" stroke={navyT} strokeWidth="2" opacity=".4" />
 
-      {/* Large envelope on facade — hero element */}
+      {/* Large envelope on facade , hero element */}
       <rect x="16" y="50" width="58" height="40" rx="2"
         fill={envBg}
         stroke={envC} strokeWidth="1.4" opacity=".95" />
@@ -880,7 +880,7 @@ export function BuildingFollowup({ variant }: { variant: BuildingVariant }) {
       {/* Envelope bottom-right to center */}
       <line x1="74" y1="90" x2="54" y2="72" stroke={envC} strokeWidth=".9" opacity={done || act ? 0.5 : 0.35} />
 
-      {/* Notification badge — "3 unread" */}
+      {/* Notification badge , "3 unread" */}
       <circle cx="76" cy="49" r="8" fill={badgeC} opacity={done || act ? 0.92 : 0.55} />
       {(done || act) && (
         <circle cx="76" cy="49" r="12" fill={badgeC} opacity=".18" />
@@ -898,7 +898,7 @@ export function BuildingFollowup({ variant }: { variant: BuildingVariant }) {
           fill={wc} opacity={wo * 0.42} />
       ))}
 
-      {/* Desktop calendar widget — left side */}
+      {/* Desktop calendar widget , left side */}
       <rect x="10" y="94" width="22" height="18" rx="1"
         fill={navyS} stroke={envC} strokeWidth=".6" opacity=".8" />
       <rect x="10" y="94" width="22" height="6" rx="1"
@@ -937,7 +937,7 @@ export function BuildingFollowup({ variant }: { variant: BuildingVariant }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════
-   10 — Conversation Arena
+   10 , Conversation Arena
    Sales colosseum / stadium: tiered oval grandstand,
    pitch-green field with lines, floodlight masts, seating rows,
    entrance arches, scoreboard
@@ -965,7 +965,7 @@ export function BuildingArena({ variant }: { variant: BuildingVariant }) {
       )}
       <Shadow cx={67} cy={109} rx={60} />
 
-      {/* Outer tier — largest oval */}
+      {/* Outer tier , largest oval */}
       <ellipse cx="67" cy="82" rx="60" ry="22"
         fill={tier1} stroke={done ? '#38280e' : act ? '#301e0a' : '#48442e'} strokeWidth="1" />
 
@@ -982,7 +982,7 @@ export function BuildingArena({ variant }: { variant: BuildingVariant }) {
         fill={done ? '#1a2a0e' : act ? '#182808' : '#222e18'}
         stroke={lineC} strokeWidth="1.5" />
 
-      {/* Playing field — striped */}
+      {/* Playing field , striped */}
       <ellipse cx="67" cy="50" rx="30" ry="11" fill={fieldC} />
       {/* Field stripes */}
       {[-18, -6, 6, 18].map(dx => (
@@ -1021,7 +1021,7 @@ export function BuildingArena({ variant }: { variant: BuildingVariant }) {
         </g>
       ))}
 
-      {/* Seating rows — coloured dots */}
+      {/* Seating rows , coloured dots */}
       {[82, 72, 62].map((cy, ti) =>
         [-38, -26, -14, -2, 10, 22, 34].map(dx => (
           <circle key={`seat${cy}${dx}`} cx={67 + dx} cy={cy} r="2.8"
@@ -1029,7 +1029,7 @@ export function BuildingArena({ variant }: { variant: BuildingVariant }) {
         ))
       )}
 
-      {/* Entrance arches — bottom row */}
+      {/* Entrance arches , bottom row */}
       {[22, 42, 62, 82, 102].map(x => (
         <ellipse key={`arch${x}`} cx={x} cy="93" rx="8" ry="6"
           fill={archC} opacity=".88" />
@@ -1058,16 +1058,16 @@ export function BuildingArena({ variant }: { variant: BuildingVariant }) {
    EXPORT MAP
 ══════════════════════════════════════════════════════════════════ */
 export const SALES_BUILDINGS: React.FC<{ variant: BuildingVariant }>[] = [
-  BuildingCompanyInfo,   // 0 — Company Info
-  BuildingRoleImpact,    // 1 — Your Role & Impact
-  BuildingCompanyICP,    // 2 — Company ICP
-  BuildingYourPitch,     // 3 — Your Pitch
-  BuildingDiscovery,     // 4 — Discovery Questions
-  BuildingPainKillers,   // 5 — Pain Killers
-  BuildingClose,         // 6 — Close
-  BuildingRapport,       // 7 — Building Rapport
-  BuildingFollowup,      // 8 — Follow-Up
-  BuildingArena,         // 9 — Conversation Arena
+  BuildingCompanyInfo, // 0 , Company Info
+  BuildingRoleImpact, // 1 , Your Role & Impact
+  BuildingCompanyICP, // 2 , Company ICP
+  BuildingYourPitch, // 3 , Your Pitch
+  BuildingDiscovery, // 4 , Discovery Questions
+  BuildingPainKillers, // 5 , Pain Killers
+  BuildingClose, // 6 , Close
+  BuildingRapport, // 7 , Building Rapport
+  BuildingFollowup, // 8 , Follow-Up
+  BuildingArena, // 9 , Conversation Arena
 ];
 
 export function getSalesBuilding(

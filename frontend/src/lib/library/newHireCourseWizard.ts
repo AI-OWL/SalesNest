@@ -1,4 +1,4 @@
-/** New-hire course wizard defaults — aligned with backend `NEW_HIRE_MODULE_SPECS`. */
+/** New-hire course wizard defaults , aligned with backend `NEW_HIRE_MODULE_SPECS`. */
 
 export const STANDARD_NEW_HIRE_MODULE_COUNT = 13
 
@@ -38,13 +38,13 @@ export const NEW_HIRE_SCOPE_ADJUSTMENTS: readonly NewHireScopeAdjustmentOption[]
     description:
       'Unlock module, lesson, and duration controls so you can shape the course to your team.',
     beforeLabel: `${STANDARD_NEW_HIRE_MODULE_COUNT} modules (Sales Ramp)`,
-    afterLabel: 'You choose (1–16 modules)',
+    afterLabel: 'You choose (1 to 16 modules)',
     targetModules: null,
   },
   {
     id: 'shorten',
     label: 'Shorten course',
-    description: `Condensed to ${NEW_HIRE_SHORTENED_MODULE_COUNT} modules — core Company DNA, ICP, and practice for a faster ramp.`,
+    description: `Condensed to ${NEW_HIRE_SHORTENED_MODULE_COUNT} modules , core Company DNA, ICP, and practice for a faster ramp.`,
     beforeLabel: `${STANDARD_NEW_HIRE_MODULE_COUNT} modules`,
     afterLabel: `${NEW_HIRE_SHORTENED_MODULE_COUNT} modules`,
     targetModules: NEW_HIRE_SHORTENED_MODULE_COUNT,

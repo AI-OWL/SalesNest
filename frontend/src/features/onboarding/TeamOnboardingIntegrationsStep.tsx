@@ -126,7 +126,7 @@ export function TeamOnboardingIntegrationsStep({
       </h1>
       <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
         Connect CRM, upload call recordings, meeting notes, or &quot;perfect call&quot; examples. This real-world signal
-        keeps Company DNA and generated courses grounded — skip anything now and add it later from settings.
+        keeps Company DNA and generated courses grounded , skip anything now and add it later from settings.
       </p>
 
       <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -180,7 +180,7 @@ export function TeamOnboardingIntegrationsStep({
                   onClick={focusUploadPath}
                   disabled={finishingTeamSetup || crmOAuthBusy}
                 >
-                  We don&apos;t use a CRM — upload recordings or a doc instead
+                  We don&apos;t use a CRM , upload recordings or a doc instead
                 </button>
               ) : null}
             </>
@@ -191,7 +191,7 @@ export function TeamOnboardingIntegrationsStep({
           <IntegrationCard
             icon={<FileUp className="h-6 w-6 text-[color:var(--t2)]" aria-hidden />}
             title="Upload recordings & playbooks"
-            description="Call recordings, meeting transcripts, perfect-call examples, battlecards, or decks — we index them for DNA and course generation."
+            description="Call recordings, meeting transcripts, perfect-call examples, battlecards, or decks , we index them for DNA and course generation."
             active={docTouched}
             highlight={highlightUpload}
             footer={
@@ -226,7 +226,7 @@ export function TeamOnboardingIntegrationsStep({
           title="Website enrichment"
           description={
             hasWebsite
-              ? 'We use your company website from setup to prefill product and buyer context — same as a lightweight integration.'
+              ? 'We use your company website from setup to prefill product and buyer context , same as a lightweight integration.'
               : 'Add your website on the company step to pull public context into DNA.'
           }
           active={hasWebsite}
@@ -254,7 +254,7 @@ export function TeamOnboardingIntegrationsStep({
         <IntegrationCard
           icon={<ArrowRight className="h-6 w-6 text-[color:var(--t3)]" aria-hidden />}
           title="Skip for now"
-          description="Continue to final review — add CRM, recordings, and docs anytime. DNA generation works with what you&apos;ve already shared."
+          description="Continue to final review , add CRM, recordings, and docs anytime. DNA generation works with what you&apos;ve already shared."
           footer={
             <button
               type="button"

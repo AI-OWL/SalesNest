@@ -112,7 +112,7 @@ export interface CompanyDnaWire {
   created_at: string
   dna_built_at?: string | null
   stale_draft_hint?: boolean
-  /** Draft Hatch modules flagged after DNA/CRM refresh — regenerate in library. */
+  /** Draft Hatch modules flagged after DNA/CRM refresh , regenerate in library. */
   modules_stale_count?: number
   /** Org settings: `pending` | `complete` | `failed` while/from CRM DNA refresh. */
   crm_refresh_status?: string | null

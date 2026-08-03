@@ -24,7 +24,7 @@ const testimonials = [
   {
     name: 'Marcus Cole',
     username: '@marcus',
-    body: 'Reps practice pitches before they hit real prospects — huge win.',
+    body: 'Reps practice pitches before they hit real prospects , huge win.',
     img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=128&h=128&fit=crop&crop=face',
     tag: 'Sales leader',
   },
@@ -45,7 +45,7 @@ const testimonials = [
   {
     name: 'Taylor Kim',
     username: '@taylor',
-    body: 'The product feels calm and fast — our team actually adopted it.',
+    body: 'The product feels calm and fast , our team actually adopted it.',
     img: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=128&h=128&fit=crop&crop=face',
     tag: 'AE team',
   },
@@ -89,7 +89,7 @@ function TestimonialCard({
 const columnClass = 'h-[min(72vh,520px)] max-h-full w-[200px] shrink-0 [--duration:52s] [--gap:0.75rem] opacity-95'
 
 /**
- * Decorative 3D testimonial columns for the auth left rail — teal/indigo accents, dark glass cards.
+ * Decorative 3D testimonial columns for the auth left rail , teal/indigo accents, dark glass cards.
  */
 function testimonialStrip() {
   return testimonials.map((review) => <TestimonialCard key={review.username} {...review} />)

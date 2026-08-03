@@ -183,7 +183,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
     id: 'automobile',
     label: 'Automobile',
     description:
-      'Dealership retail — showroom, digital leads, trade-ins, EV, lease, fleet, shopper archetypes.',
+      'Dealership retail , showroom, digital leads, trade-ins, EV, lease, fleet, shopper archetypes.',
     iconId: 'car',
     scenarioBelongs: isAutomobileScenario,
     subcategories: [

@@ -1,5 +1,5 @@
 /**
- * Shared Hatch Learn learner UI — matches overview + leaderboard shells.
+ * Shared Hatch Learn learner UI , matches overview + leaderboard shells.
  */
 
 /** Matches Manager home / Workspace rhythm: same horizontal padding and top offset as `ManagerHomeContent`. */
@@ -16,7 +16,7 @@ export const LB_METRIC_CELL =
 export const LB_TABLE_SHELL =
   'overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-none backdrop-blur-sm dark:border-white/10';
 
-/** Primary CTA shadow — aligned with Sales Rep dashboard primary buttons */
+/** Primary CTA shadow , aligned with Sales Rep dashboard primary buttons */
 export const LB_PRIMARY_CTA_SHADOW = 'shadow-[0_2px_10px_hsl(var(--primary)/0.25)]';
 
 /** Page section title (matches sales rep section weight) */

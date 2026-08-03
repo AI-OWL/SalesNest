@@ -59,7 +59,7 @@ export function GapFillProgressPanel({ phase, fieldLabel, hasFiles = false, clas
         <p className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
           Saving “{fieldLabel}”
         </p>
-        <p className="shrink-0 text-[11px] tabular-nums text-[color:var(--t3)]">15–45 sec</p>
+        <p className="shrink-0 text-[11px] tabular-nums text-[color:var(--t3)]">15 to 45 sec</p>
       </div>
 
       <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-[color:var(--s3)]">
@@ -117,7 +117,7 @@ export function GapFillProgressPanel({ phase, fieldLabel, hasFiles = false, clas
       </ol>
 
       <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t3)]">
-        Sit tight — we validate your content and update the score automatically.
+        Sit tight , we validate your content and update the score automatically.
       </p>
     </div>
   );

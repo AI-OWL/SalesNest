@@ -8,7 +8,7 @@ interface DnaFieldLabelProps {
   children: React.ReactNode;
   /** Show a single typographic required marker (no loud pills). */
   required?: boolean;
-  /** Append muted “(optional)” — use instead of repeating “optional” in the label text. */
+  /** Append muted “(optional)” , use instead of repeating “optional” in the label text. */
   optional?: boolean;
   className?: string;
 }

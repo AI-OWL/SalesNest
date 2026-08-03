@@ -89,7 +89,7 @@ export function ModuleRoom({
   }, [setHideNav]);
 
   const needsPractice =
-    // Temporarily disabled — skip "Apply what you learned" modal.
+    // Temporarily disabled , skip "Apply what you learned" modal.
     false &&
     module.endOfModulePractice?.enabled === true &&
     !module.modulePracticeProgress?.passed;

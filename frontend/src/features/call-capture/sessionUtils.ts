@@ -2,7 +2,7 @@ import type { CallCaptureProviderId } from '@/features/call-capture/api'
 import { normalizeCoachingScore } from '@/features/call-capture/callCoachingAnalysis'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 
-/** Bot may join ~1 min before meeting start — hide until we're close to go-time. */
+/** Bot may join ~1 min before meeting start , hide until we're close to go-time. */
 const FUTURE_CALL_GRACE_MS = 2 * 60 * 1000
 
 export function isFutureScheduledCall(session: UnifiedSession, nowMs = Date.now()): boolean {

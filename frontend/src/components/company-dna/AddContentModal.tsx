@@ -20,9 +20,9 @@ import { analyzeDnaFile, addDnaText, addDnaUrl } from '@/lib/api/companyDna'
 import { cn } from '@/lib/utils'
 import type { CompanyDnaWire } from '@/types/companyDna'
 
-/** Secondary paragraphs — brighter than raw `--t2` for readability on dark modal chrome. */
+/** Secondary paragraphs , brighter than raw `--t2` for readability on dark modal chrome. */
 const TXT_BODY = 'text-[color:color-mix(in_oklab,var(--t2)_32%,var(--t1)_68%)]'
-/** Fine print / captions — replaces `--t3`, which is too dim on `--s2` / `--s3`. */
+/** Fine print / captions , replaces `--t3`, which is too dim on `--s2` / `--s3`. */
 const TXT_MUTED = 'text-[color:color-mix(in_oklab,var(--t2)_46%,var(--t1)_54%)]'
 
 export type AddContentTab = 'url' | 'file' | 'crm'
@@ -46,7 +46,7 @@ type Props = {
   initialTab?: AddContentTab
   /** When the documents tab opens, optionally land on pasted text instead of uploads. */
   initialFileSubview?: FileSubview
-  /** URLs / web-derived rows already tied to DNA — shown inside the Website flow. */
+  /** URLs / web-derived rows already tied to DNA , shown inside the Website flow. */
   savedWebSources?: SavedWebSource[]
 }
 
@@ -84,19 +84,19 @@ export function extractSavedWebSources(files: Record<string, unknown>[]): SavedW
   })
 }
 
-/** What SalesNest emphasizes when scraping public HTML — surfaced for trust/transparency (not exhaustive of every micro-signal). */
+/** What SalesNest emphasizes when scraping public HTML , surfaced for trust/transparency (not exhaustive of every micro-signal). */
 const SCRAPE_TARGETS: { title: string; detail: string }[] = [
   { title: 'Positioning & headlines', detail: 'How you describe the product, categories, and value on key pages.' },
   { title: 'Offer & differentiation', detail: 'Feature language, integrations, competitor comparisons surfaced in copy.' },
-  { title: 'Buyer-facing language', detail: 'Phrases prospects see — useful for tailoring discovery drills.' },
+  { title: 'Buyer-facing language', detail: 'Phrases prospects see , useful for tailoring discovery drills.' },
   { title: 'Pricing & packaging hints', detail: 'Public plans, FAQs, ROI claims when published on-site.' },
   { title: 'Proof & trust signals', detail: 'Logos, case studies, stats, testimonials referenced on-page.' },
 ]
 
 function formatShortDate(iso: string | null | undefined): string {
-  if (!iso) return '—'
+  if (!iso) return '·'
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '·'
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
@@ -201,7 +201,7 @@ export function AddContentModal({
   const runPasteSubmit = useCallback(async () => {
     const t = pasteText.trim()
     if (t.length < 40) {
-      setError('Add a bit more text — aim for at least a short paragraph so we can use it reliably.')
+      setError('Add a bit more text , aim for at least a short paragraph so we can use it reliably.')
       return
     }
 
@@ -339,7 +339,7 @@ export function AddContentModal({
     if (okCount > 0) {
       setSuccessBanner({ count: okCount })
       if (failCount > 0) {
-        setError(`${failCount} link${failCount === 1 ? '' : 's'} could not be imported. Check statuses above — successful sites are already merged.`)
+        setError(`${failCount} link${failCount === 1 ? '' : 's'} could not be imported. Check statuses above , successful sites are already merged.`)
       }
     } else {
       setError('We could not import any of those URLs. Check the links and try again.')
@@ -351,13 +351,13 @@ export function AddContentModal({
       return {
         title: 'Add websites',
         subtitle:
-          'Import one or more public URLs. We read on-page copy to enrich your training profile — nothing here replaces your private CRM data.',
+          'Import one or more public URLs. We read on-page copy to enrich your training profile , nothing here replaces your private CRM data.',
       }
     if (scope === 'file')
       return {
         title: 'Documents & notes',
         subtitle:
-          'Upload PDF or Word files, or paste snippets from Slack, Docs, or a call transcript — we merge them into the same profile.',
+          'Upload PDF or Word files, or paste snippets from Slack, Docs, or a call transcript , we merge them into the same profile.',
       }
     return {
       title: 'Connect CRM',
@@ -579,7 +579,7 @@ export function AddContentModal({
                       <li key={row.url} className="flex min-w-0 items-start justify-between gap-2 text-[11px]">
                         <span
                           className={cn('min-w-0 truncate font-mono', TXT_BODY)}
-                          title={row.note ? `${row.url} — ${row.note}` : row.url}
+                          title={row.note ? `${row.url} , ${row.note}` : row.url}
                         >
                           {row.url}
                         </span>
@@ -661,7 +661,7 @@ export function AddContentModal({
                     uploadHint={fileUploadHint}
                   />
                   <p className={cn('text-[12px] leading-relaxed', TXT_MUTED)}>
-                    Decks, playbooks, objection sheets, and talk tracks — add files, then analyze in one pass.
+                    Decks, playbooks, objection sheets, and talk tracks , add files, then analyze in one pass.
                   </p>
                 </>
               ) : (

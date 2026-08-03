@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Loader2, Bot, User, Check } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 
 interface ChatMessage {
   id: string;
@@ -230,7 +231,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
         </div>
       )}
 
-      {/* Messages — flex-1 + min-h-0 keeps the composer pinned to the bottom */}
+      {/* Messages , flex-1 + min-h-0 keeps the composer pinned to the bottom */}
       <div
         ref={scrollRef}
         className="sn-v3-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
@@ -270,7 +271,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
                   : 'border border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm'
               }`}
             >
-              <p>{msg.content}</p>
+              <p>{msg.role === 'assistant' ? humanizeDisplayText(msg.content) : msg.content}</p>
               {msg.changes && msg.changes.length > 0 && (
                 <div className="mt-2 space-y-1.5 border-t border-[color:var(--line)] pt-2">
                   {msg.changes.map((change, i) => (
@@ -289,7 +290,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
                         {change.action}
                       </span>
                       <span className="text-[color:var(--t2)]">
-                        {change.target}: {change.details}
+                        {change.target}: {humanizeDisplayText(change.details)}
                       </span>
                     </div>
                   ))}
@@ -345,7 +346,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
         )}
       </div>
 
-      {/* Composer — always visible at bottom of panel */}
+      {/* Composer , always visible at bottom of panel */}
       <div className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s2)]/50 p-3 sm:p-4">
         <label htmlFor="module-ai-chat-input" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
           Your message

@@ -208,7 +208,7 @@ function applyLineStyle(kind: 'heading' | 'bullet' | 'number') {
   const { from, to } = lineRange(value, sel.start, sel.end)
   const block = value.slice(from, to)
   if (!block.length && sel.end <= sel.start) {
-    // Empty line at caret — still allow inserting a prefix.
+    // Empty line at caret , still allow inserting a prefix.
   }
 
   const lines = block.length ? block.split('\n') : ['']
@@ -277,7 +277,7 @@ const TOOLS: {
   { id: 'number', label: 'Numbers', icon: ListOrdered, action: () => applyLineStyle('number') },
 ]
 
-/** Slim style bar inside the editor — never steals a whole column. */
+/** Slim style bar inside the editor , never steals a whole column. */
 export function EditorStyleNotepad({ open, onClose, className }: EditorStyleNotepadProps) {
   const [canUndo, setCanUndo] = useState(false)
 

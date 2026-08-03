@@ -39,7 +39,7 @@ export function MiniChart({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const safeData = useMemo(
-    () => (data.length > 0 ? data : [{ label: '—', value: 0 }]),
+    () => (data.length > 0 ? data : [{ label: '·', value: 0 }]),
     [data],
   );
   const maxValue = Math.max(

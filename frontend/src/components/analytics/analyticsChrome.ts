@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
 
 /**
- * Grafana-inspired analytics chrome — flat panels, hairline rules, quiet type.
+ * Grafana-inspired analytics chrome , flat panels, hairline rules, quiet type.
  * Uses SalesNest tokens only (no Grafana orange / foreign fonts).
  */
 
@@ -14,7 +14,7 @@ export const ANALYTICS_MAIN_SCROLL_CLASS = cn(
   WORKSPACE_CONTENT_MAX,
 );
 
-/** Flat panel — hairline border, no heavy shadow / hover lift. */
+/** Flat panel , hairline border, no heavy shadow / hover lift. */
 export const ANALYTICS_SURFACE_PANEL = cn(
   'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]',
 );

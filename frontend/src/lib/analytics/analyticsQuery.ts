@@ -13,11 +13,11 @@ import {
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 
-/** Team overview — safe to keep warm across navigations. */
+/** Team overview , safe to keep warm across navigations. */
 export const ANALYTICS_OVERVIEW_STALE_MS = 90_000;
-/** Searchable roster — independent of heavy overview payload. */
+/** Searchable roster , independent of heavy overview payload. */
 export const ANALYTICS_MEMBERS_STALE_MS = 120_000;
-/** Member drill-down — shorter TTL while coaching. */
+/** Member drill-down , shorter TTL while coaching. */
 export const ANALYTICS_MEMBER_STALE_MS = 60_000;
 
 /** @deprecated Use AnalyticsDateRange */

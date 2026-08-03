@@ -92,7 +92,7 @@ const REPORT_FETCH_TIMEOUT_MS = 45_000;
  */
 const POLL_MAX = 120;
 const POLL_MS = 1500;
-/** Stop early only on repeated hard 5xx (not 503 — keep polling until POLL_MAX). */
+/** Stop early only on repeated hard 5xx (not 503 , keep polling until POLL_MAX). */
 const MAX_CONSECUTIVE_5XX = 12;
 
 function delay(ms: number): Promise<void> {
@@ -271,7 +271,7 @@ export function ReportCard({
       {report.full_report_pending && report.report_source === 'snapshot' && (
         <div className={cn('mx-auto px-4 pt-4', wideLayout ? 'max-w-none' : 'max-w-2xl')}>
           <p className="rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 text-center text-sm text-foreground">
-            Quick summary — your full Hatch report will appear automatically when ready (usually under a minute).
+            Quick summary , your full Hatch report will appear automatically when ready (usually under a minute).
           </p>
         </div>
       )}
@@ -474,7 +474,7 @@ export function ReportCard({
         {report.transcript_corrections && report.transcript_corrections.length > 0 && (
           <section className="report-section mb-8">
             <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Transcript — what to fix
+              Transcript , what to fix
             </h3>
             <p className="mb-4 text-sm text-muted-foreground">
               Hatch review of lines you actually said: what was off and how to say it better.
@@ -554,7 +554,7 @@ export function ReportCard({
             </div>
             {report.frustration_summary.successfully_de_escalated && (
               <div className="mb-2 rounded-[10px] border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm leading-snug text-emerald-700 dark:text-emerald-400">
-                You de-escalated the prospect successfully — this is a high-value skill.
+                You de-escalated the prospect successfully , this is a high-value skill.
               </div>
             )}
             {report.frustration_summary.call_lost && (
@@ -565,7 +565,7 @@ export function ReportCard({
             )}
             {report.frustration_summary.call_threatened && !report.frustration_summary.call_lost && (
               <div className="rounded-[10px] border border-amber-500/25 bg-amber-500/10 p-3 text-sm leading-snug text-amber-800 dark:text-amber-400">
-                You almost lost this call — the prospect threatened to disengage but you brought them back.
+                You almost lost this call , the prospect threatened to disengage but you brought them back.
               </div>
             )}
           </section>
@@ -655,7 +655,7 @@ export function ReportCard({
               good={report.average_response_time_seconds < 4}
               note={
                 report.average_response_time_seconds >= 5
-                  ? 'Slightly long pauses — aim for under 4s'
+                  ? 'Slightly long pauses , aim for under 4s'
                   : 'Good response pace'
               }
             />
@@ -666,7 +666,7 @@ export function ReportCard({
               good={(report.talk_listen_ratio ?? 0) < 0.6}
               note={
                 (report.talk_listen_ratio ?? 0) > 0.65
-                  ? 'Try to listen more — ask open questions'
+                  ? 'Try to listen more , ask open questions'
                   : 'Good balance'
               }
             />
@@ -774,7 +774,7 @@ function formatDuration(seconds: number): string {
 }
 
 function formatFrustLevel(level: string): string {
-  if (!level) return '—';
+  if (!level) return '·';
   return level
     .split('_')
     .map((w) => w.charAt(0) + w.slice(1).toLowerCase())

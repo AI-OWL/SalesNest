@@ -8,7 +8,7 @@ type HatchAdminFooterProps = {
 };
 
 /**
- * Workspace disclaimer bar — always visible at the bottom of the main panel
+ * Workspace disclaimer bar , always visible at the bottom of the main panel
  * (flex sibling of the scrollable content, not position:fixed).
  * Intentionally minimal so it does not compete with page content.
  */
@@ -24,7 +24,7 @@ export function HatchAdminFooter({ className }: HatchAdminFooterProps) {
       data-hatch-admin-footer=""
     >
       <p className="m-0 text-[10px] leading-relaxed text-[color:color-mix(in_oklab,var(--t3)_75%,transparent)] sm:truncate">
-        <span className="font-medium text-[color:var(--t3)]">{AI_CONTENT_DISCLAIMER.label} —</span>{' '}
+        <span className="font-medium text-[color:var(--t3)]">{AI_CONTENT_DISCLAIMER.label} , </span>{' '}
         {AI_CONTENT_DISCLAIMER.body}
       </p>
     </footer>

@@ -27,7 +27,7 @@ type LibraryCourseAboutTabProps = {
   progress?: ProgressOverview | null
   progressModules?: ModuleSummary[]
   progressLoading?: boolean
-  /** When nested inside course detail — header already shows overview stats; render slim panel only. */
+  /** When nested inside course detail , header already shows overview stats; render slim panel only. */
   inPanel?: boolean
 }
 
@@ -82,7 +82,7 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
           What&apos;s included
         </p>
         <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-          Guided lessons, practice activities, and voice certification woven through each module —
+          Guided lessons, practice activities, and voice certification woven through each module , 
           built from your company playbook.
         </p>
       </section>
@@ -100,7 +100,7 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
             key={stat.key}
             title={stat.label}
             valueDisplay={String(stat.count)}
-            deltaDisplay="—"
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead=""
             priorDisplay={stat.sublabel}
@@ -162,7 +162,7 @@ export function LibraryCourseAboutTab({
 
   return (
     <div className={cn('space-y-6', inPanel ? 'pb-0' : 'pb-2')}>
-      {/* Standalone overview — omitted inPanel (header already shows this) */}
+      {/* Standalone overview , omitted inPanel (header already shows this) */}
       {!inPanel ? (
         <div className="relative overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_4px_24px_rgba(0,0,0,0.22)]">
           <div
@@ -213,7 +213,7 @@ export function LibraryCourseAboutTab({
         </div>
       ) : null}
 
-      {/* Standalone metrics — omitted inPanel (header chips already show modules/lessons/duration/audience) */}
+      {/* Standalone metrics , omitted inPanel (header chips already show modules/lessons/duration/audience) */}
       {!inPanel ? (
         <div>
           <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
@@ -233,7 +233,7 @@ export function LibraryCourseAboutTab({
                 {duration.statLabel}
               </dt>
               <dd className="mt-0.5 text-[20px] font-semibold text-[color:var(--t1)]">
-                {duration.statValue ?? '—'}
+                {duration.statValue ?? '·'}
               </dd>
             </div>
             <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4">
@@ -248,7 +248,7 @@ export function LibraryCourseAboutTab({
 
       <WhatsIncludedKpiCards includes={includes} />
 
-      {/* Rep progress — below what's-included KPIs */}
+      {/* Rep progress , below what's-included KPIs */}
       {isRep && progressLoading ? (
         <div className="space-y-3 pt-1" aria-busy="true">
           <div className="h-3 w-28 sn-sk rounded" />

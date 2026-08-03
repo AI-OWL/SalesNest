@@ -20,7 +20,7 @@ export interface FreelancerProfileCardProps extends Omit<React.HTMLAttributes<HT
   title: string
   avatarSrc: string
   bannerSrc: string
-  /** 0–5 display (e.g. average score / 20). */
+  /** 0 to 5 display (e.g. average score / 20). */
   rating: number
   duration: string
   rate: string

@@ -142,7 +142,7 @@ export default function ProductContextPage() {
               <p className="mt-2 text-[13px] font-normal leading-relaxed text-foreground">
                 {productDescription.trim()
                   ? productDescription
-                  : 'Describe your product or service in a few sentences—what it does, who it’s for, and the outcome buyers get.'}
+                  : 'Describe your product or service in a few sentences, what it does, who it’s for, and the outcome buyers get.'}
               </p>
             </div>
             <div className="border-l-[3px] border-border pl-4">
@@ -155,7 +155,7 @@ export default function ProductContextPage() {
               >
                 {coreValueProposition.trim()
                   ? coreValueProposition
-                  : 'Your core value proposition will appear here—why customers choose you over alternatives.'}
+                  : 'Your core value proposition will appear here, why customers choose you over alternatives.'}
               </p>
             </div>
           </div>
@@ -261,7 +261,7 @@ export default function ProductContextPage() {
                     setImproving('product');
                     const res = await postHatchImproveText({
                       text: productDescription.trim(),
-                      context: 'Product & messaging — what we sell',
+                      context: 'Product & messaging , what we sell',
                     });
                     setImproving(null);
                     if (res.data?.improved) setProductDescription(res.data.improved);

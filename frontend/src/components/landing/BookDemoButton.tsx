@@ -24,7 +24,7 @@ export function BookDemoButton({
         hideEventTypeDetails: false,
         layout: 'month_view',
       })
-      // Prerender the modal in the background so it opens fully themed — no cold-load band flash
+      // Prerender the modal in the background so it opens fully themed , no cold-load band flash
       cal('prerender', {
         calLink,
         type: 'modal',

@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 
 /**
- * One horizontal “chapter” segment track — all theme tokens (no mixed accent colors).
+ * One horizontal “chapter” segment track , all theme tokens (no mixed accent colors).
  * Use under the main setup stepper for a single coherent progress read.
  */
 export function SetupChapterProgressBars({

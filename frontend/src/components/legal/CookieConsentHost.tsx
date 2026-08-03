@@ -9,7 +9,7 @@ import { CookieConsentBanner } from '@/components/legal/CookieConsentBanner'
 
 /**
  * First-visit cookie banner for marketing and auth surfaces.
- * Lazy-mounted from Providers — no UI until consent is pending on an eligible route.
+ * Lazy-mounted from Providers , no UI until consent is pending on an eligible route.
  */
 export function CookieConsentHost() {
   const pathname = usePathname() ?? ''

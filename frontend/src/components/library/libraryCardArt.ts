@@ -1,6 +1,6 @@
 import type { ModuleCategory } from '@/types/module'
 
-/** Solid category stage for module card hero bands (library only — design tokens). */
+/** Solid category stage for module card hero bands (library only , design tokens). */
 export function libraryCategoryHeroBackground(category: ModuleCategory): string {
   switch (category) {
     case 'enterprise':

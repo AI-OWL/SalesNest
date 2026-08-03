@@ -122,7 +122,7 @@ function mockTeamFocus(reps: SkillRadarRepSeries[]): TeamFocusArea {
   const weakest = dimAvg.slice(0, 2).map((x) => ({ name: x.name, pct: x.pct }));
   const focus = weakest[0]?.name ?? 'Execution';
   return {
-    description: `Across the cohort, ${focus} is the lowest average dimension — short scored drills there compound fastest.`,
+    description: `Across the cohort, ${focus} is the lowest average dimension , short scored drills there compound fastest.`,
     weakest,
   };
 }

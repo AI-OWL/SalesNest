@@ -172,24 +172,24 @@ function talkListenScore(talkPercent: number | null): { score: number; insight: 
   if (talkPercent <= 45) {
     return {
       score: 88,
-      insight: `You spoke ${talkPercent}% of the time — strong listening posture; make sure you still guide the conversation.`,
+      insight: `You spoke ${talkPercent}% of the time , strong listening posture; make sure you still guide the conversation.`,
     }
   }
   if (talkPercent <= 55) {
     return {
       score: 82,
-      insight: `You spoke ${talkPercent}% of the time — a healthy discovery balance.`,
+      insight: `You spoke ${talkPercent}% of the time , a healthy discovery balance.`,
     }
   }
   if (talkPercent <= 65) {
     return {
       score: 62,
-      insight: `You spoke ${talkPercent}% of the time — slightly talk-heavy; leave more space after questions.`,
+      insight: `You spoke ${talkPercent}% of the time , slightly talk-heavy; leave more space after questions.`,
     }
   }
   return {
     score: 42,
-    insight: `You spoke ${talkPercent}% of the time — the client didn't get enough airtime to reveal pain.`,
+    insight: `You spoke ${talkPercent}% of the time , the client didn't get enough airtime to reveal pain.`,
   }
 }
 
@@ -252,7 +252,7 @@ export function resolvePerformanceDimensions(
         ai?.insight ||
         (filler.count === 0
           ? 'No obvious filler words detected in your lines.'
-          : `Detected ~${Math.round(filler.perMin * 10) / 10} filler words per minute (${filler.count} total) — tighten pauses and replace "um" with silence.`)
+          : `Detected ~${Math.round(filler.perMin * 10) / 10} filler words per minute (${filler.count} total) , tighten pauses and replace "um" with silence.`)
       return { key, label, score, insight }
     }
     if (ai) {
@@ -340,7 +340,7 @@ export function buildTranscriptAnnotations(
         start_ms: t.start_ms ?? 0,
         type: 'coach',
         label: 'Coaching note',
-        note: `For your 1:1 — try: "${t.better_approach}"`,
+        note: `For your 1:1 , try: "${t.better_approach}"`,
       })
     }
   }

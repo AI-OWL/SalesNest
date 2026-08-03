@@ -126,12 +126,12 @@ function formatStreakWeekLabel(viewMonday: Date, weekOffset: number): string {
   const sun = new Date(viewMonday)
   sun.setDate(sun.getDate() + 6)
   const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
-  return `${viewMonday.toLocaleDateString('en-US', o)} – ${sun.toLocaleDateString('en-US', o)}`
+  return `${viewMonday.toLocaleDateString('en-US', o)} , ${sun.toLocaleDateString('en-US', o)}`
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-// ── Animated number — reactive to value changes (works with async data) ──────
+// ── Animated number , reactive to value changes (works with async data) ──────
 function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
   const [display, setDisplay] = useState(0)
   const prevValue = useRef(0)
@@ -239,7 +239,7 @@ function HomeDashboardSkeleton() {
   )
 }
 
-// ── Main dashboard (owners, admins, managers — not salesreps) ─────────────────
+// ── Main dashboard (owners, admins, managers , not salesreps) ─────────────────
 export function ManagerHomeContent() {
   const router = useRouter()
   const { user, profile } = useAuthStore()
@@ -381,7 +381,7 @@ export function ManagerHomeContent() {
   }, [maxStreakWeekOffset, streakWeekOffset])
 
   const level = summary?.level ?? 1
-  /** Named tier from table only; never duplicate "Level N — Level N" when level > 8. */
+  /** Named tier from table only; never duplicate "Level N , Level N" when level > 8. */
   const levelTierName = LEVEL_NAMES[level] ?? null
   const xpPercent = xpToNext > 0 ? (currentXP / xpToNext) * 100 : 0
 
@@ -447,7 +447,7 @@ export function ManagerHomeContent() {
     const end = new Date(viewMonday)
     end.setDate(end.getDate() + 6)
     const o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
-    return `${start.toLocaleDateString('en-US', o)} – ${end.toLocaleDateString('en-US', o)}`
+    return `${start.toLocaleDateString('en-US', o)} , ${end.toLocaleDateString('en-US', o)}`
   }, [viewMonday])
 
   const streakWeekPracticeStats = useMemo(() => {
@@ -477,26 +477,26 @@ export function ManagerHomeContent() {
 
   const streakWeekTip = useMemo(() => {
     if (streakWeekOffset !== 0) {
-      return 'Past weeks show when you logged practice — use arrows to compare habits.'
+      return 'Past weeks show when you logged practice , use arrows to compare habits.'
     }
     if (streakWeekActiveCount === 0) {
       return 'Complete any scored session to light up your week and extend your streak.'
     }
     if (streakWeekActiveCount < 3) {
-      return `${daysLeftThisWeek !== null && daysLeftThisWeek > 0 ? `${daysLeftThisWeek} day${daysLeftThisWeek === 1 ? '' : 's'} left — ` : ''}Aim for 3+ active days to compound momentum.`
+      return `${daysLeftThisWeek !== null && daysLeftThisWeek > 0 ? `${daysLeftThisWeek} day${daysLeftThisWeek === 1 ? '' : 's'} left , ` : ''}Aim for 3+ active days to compound momentum.`
     }
     if (streakWeekActiveCount < 5) {
-      return 'Solid rhythm — add one more rep before the week closes to lock the habit.'
+      return 'Solid rhythm , add one more rep before the week closes to lock the habit.'
     }
-    return 'Outstanding consistency this week — protect recovery time so quality stays high.'
+    return 'Outstanding consistency this week , protect recovery time so quality stays high.'
   }, [streakWeekOffset, streakWeekActiveCount, daysLeftThisWeek])
 
-  /** Extra density line for the weekly card — complements the AI tip. */
+  /** Extra density line for the weekly card , complements the AI tip. */
   const weeklyRhythmSubtitle = useMemo(() => {
     const { sessions, minutes } = streakWeekPracticeStats
     const ad = streakWeekActiveCount
     if (streakWeekOffset !== 0) {
-      return 'Historical week — compare rhythm with other weeks using the arrows.'
+      return 'Historical week , compare rhythm with other weeks using the arrows.'
     }
     if (ad === 0) {
       return 'Even one short scored session can light a day and protect your streak multiplier.'
@@ -544,7 +544,7 @@ export function ManagerHomeContent() {
     ]
   }, [leaderboardSourceRows, storeLeaderboard, currentUserId, summary?.rank, totalXP, displayName])
 
-  /** Narrative lines under the leaderboard list — XP gaps vs peers so the card feels “full”. */
+  /** Narrative lines under the leaderboard list , XP gaps vs peers so the card feels “full”. */
   const leaderboardBoardInsights = useMemo(() => {
     if (!currentUserId || leaderboardDisplayRows.length === 0) return []
     const me = leaderboardDisplayRows.find((r) => r.user_id === currentUserId)
@@ -560,7 +560,7 @@ export function ManagerHomeContent() {
       if (second && me.xp >= second.xp) {
         lines.push({
           kicker: 'In the lead',
-          text: `You’re ${(me.xp - second.xp).toLocaleString()} XP ahead of #2 — daily challenge + streak multipliers make the gap hard to close.` })
+          text: `You’re ${(me.xp - second.xp).toLocaleString()} XP ahead of #2 , daily challenge + streak multipliers make the gap hard to close.` })
       } else {
         lines.push({
           kicker: '#1 right now',
@@ -572,33 +572,33 @@ export function ManagerHomeContent() {
         const gap = directAbove.xp - me.xp
         lines.push({
           kicker: 'Next rank up',
-          text: `${gap.toLocaleString()} XP behind ${shortName(directAbove.name)} — extra sessions with solid scores move you fastest.` })
+          text: `${gap.toLocaleString()} XP behind ${shortName(directAbove.name)} , extra sessions with solid scores move you fastest.` })
       } else if (me.rank > 3) {
         const third = byRank.get(3)
         if (third && me.xp < third.xp) {
           const gap = third.xp - me.xp
           lines.push({
             kicker: 'Top 3 snapshot',
-            text: `Roughly ${gap.toLocaleString()} XP to join the podium strip — prioritize completion XP and your streak.` })
+            text: `Roughly ${gap.toLocaleString()} XP to join the podium strip , prioritize completion XP and your streak.` })
         }
       }
       if (first && me.rank > 1) {
         const pct = first.xp > 0 ? Math.min(100, Math.round((me.xp / first.xp) * 100)) : 0
         lines.push({
           kicker: 'Vs leader',
-          text: `You’re at about ${pct}% of ${shortName(first.name)}’s XP — small daily gains compound.` })
+          text: `You’re at about ${pct}% of ${shortName(first.name)}’s XP , small daily gains compound.` })
       }
     }
 
     if (lines.length < 2) {
       lines.push({
         kicker: 'Why XP moves',
-        text: 'Scored calls, daily challenge, and login streaks all feed XP — variety beats grinding one path.' })
+        text: 'Scored calls, daily challenge, and login streaks all feed XP , variety beats grinding one path.' })
     }
     if (lines.length < 3 && avgScore > 0 && avgScore < 70) {
       lines.push({
         kicker: 'Score lever',
-        text: `Avg score ~${Math.round(avgScore)}% — higher session scores tend to award more XP per minute of effort.` })
+        text: `Avg score ~${Math.round(avgScore)}% , higher session scores tend to award more XP per minute of effort.` })
     }
     return lines.slice(0, 3)
   }, [leaderboardDisplayRows, currentUserId, avgScore])
@@ -660,7 +660,7 @@ export function ManagerHomeContent() {
                 AI coaching
               </span>
               <p className="max-w-2xl text-pretty font-normal leading-relaxed" style={{ color: 'var(--sn-text-2)', fontSize: 'clamp(0.9375rem, 0.88rem + 0.2vw, 1.0625rem)' }}>
-                Your home base for scored practice, lead intel, and what to do next — we surface leverage so you rehearse
+                Your home base for scored practice, lead intel, and what to do next , we surface leverage so you rehearse
                 with intent, not guesswork.
               </p>
             </div>
@@ -710,7 +710,7 @@ export function ManagerHomeContent() {
           >
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <span className="text-xs font-semibold" style={{ color: 'var(--sn-text-2)' }}>
-                {levelTierName ? `Level ${level} — ${levelTierName}` : `Level ${level}`}
+                {levelTierName ? `Level ${level} , ${levelTierName}` : `Level ${level}`}
               </span>
               <span
                 className="shrink-0 text-xs font-normal tabular-nums"
@@ -762,7 +762,7 @@ export function ManagerHomeContent() {
                       Skill health
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                      {callsAnalyzed > 0 && skillAverage > 0 ? `${skillAverage}%` : '—'}
+                      {callsAnalyzed > 0 && skillAverage > 0 ? `${skillAverage}%` : '·'}
                     </p>
                     <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
                       {callsAnalyzed > 0 ? 'Composite across eight voice dimensions.' : 'Unlocked after scored calls.'}
@@ -782,10 +782,10 @@ export function ManagerHomeContent() {
                       Board position
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-300">
-                      {rank > 0 ? `#${rank}` : '—'}
+                      {rank > 0 ? `#${rank}` : '·'}
                     </p>
                     <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
-                      {rank === 1 ? 'You are leading by XP — defend it with consistency.' : 'XP + score quality move you up.'}
+                      {rank === 1 ? 'You are leading by XP , defend it with consistency.' : 'XP + score quality move you up.'}
                     </p>
                   </div>
                 </div>
@@ -854,7 +854,7 @@ export function ManagerHomeContent() {
                   <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
                     <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
-                      {avgScore > 0 ? `${Math.round(avgScore)}%` : '—'}
+                      {avgScore > 0 ? `${Math.round(avgScore)}%` : '·'}
                     </p>
                     <p className="mt-1 text-xs font-normal" style={{ color: 'var(--sn-text-2)' }}>
                       Avg Score
@@ -863,7 +863,7 @@ export function ManagerHomeContent() {
                   <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
                     <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
-                      {rank > 0 ? `#${rank}` : '—'}
+                      {rank > 0 ? `#${rank}` : '·'}
                     </p>
                     <p className="mt-1 text-xs font-normal" style={{ color: 'var(--sn-text-2)' }}>
                       Rank
@@ -882,7 +882,7 @@ export function ManagerHomeContent() {
                   </div>
                 </div>
 
-                {/* Skill radar + focus area — grows so the card fills the row beside the taller right column */}
+                {/* Skill radar + focus area , grows so the card fills the row beside the taller right column */}
                 <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
                 <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2 md:items-stretch">
                   <div className="flex min-h-[240px] flex-1 flex-col rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
@@ -924,21 +924,21 @@ export function ManagerHomeContent() {
                         <p className="mt-px text-[13px] font-normal" style={{ color: 'var(--sn-text-2)' }}>
                           Current average:{' '}
                           <strong className="font-semibold text-foreground">
-                            {skillAverage > 0 ? `${skillAverage}%` : '—'}
+                            {skillAverage > 0 ? `${skillAverage}%` : '·'}
                           </strong>
                         </p>
                       </div>
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
                       {callsAnalyzed === 0
-                        ? 'Run a scored session — we will highlight the weakest axis here and sync bars to live radar data.'
+                        ? 'Run a scored session , we will highlight the weakest axis here and sync bars to live radar data.'
                         : weakestSkill && weakestSkill.value < 50
-                          ? `${weakestSkill.label} is your lowest signal (~${weakestSkill.value}%) — give it one deliberate drill before moving on.`
+                          ? `${weakestSkill.label} is your lowest signal (~${weakestSkill.value}%) , give it one deliberate drill before moving on.`
                           : skillAverage >= 70
-                            ? 'Strong baseline — tighten objection handling and closing to reach elite performance.'
+                            ? 'Strong baseline , tighten objection handling and closing to reach elite performance.'
                             : skillAverage >= 40
                               ? 'Keep logging reps. Prioritize clarity and listening on the next call, then re-check the radar.'
-                              : 'Your profile updates after each scored call — short sessions beat occasional marathons.'}
+                              : 'Your profile updates after each scored call , short sessions beat occasional marathons.'}
                     </p>
                     <div className="space-y-2.5 pt-1">
                       <DashboardSkillBar
@@ -982,7 +982,7 @@ export function ManagerHomeContent() {
             </aside>
           </div>
 
-          {/* Leaderboard + weekly rhythm — social proof next to habit loop */}
+          {/* Leaderboard + weekly rhythm , social proof next to habit loop */}
           <div className="grid shrink-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
             <motion.div
               initial={{ opacity: 0, y: 8 }}

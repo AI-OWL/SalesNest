@@ -78,11 +78,11 @@ function coverForTrack(track: ModuleTrack): string {
 
 export function buildWorkspace(dna: CompanyDna | null | undefined): LabWorkspaceMeta {
   if (!dna) {
-    return { name: 'Your workspace', industry: '—', dnaLastRefreshed: null };
+    return { name: 'Your workspace', industry: '·', dnaLastRefreshed: null };
   }
   return {
     name: dna.company_name?.trim() || 'Your workspace',
-    industry: dna.industry?.trim() || '—',
+    industry: dna.industry?.trim() || '·',
     dnaLastRefreshed: dna.updated_at || null,
   };
 }
@@ -193,7 +193,7 @@ export function buildActivity(
         m.status === 'live'
           ? 'Live module in catalog'
           : m.status === 'in_review'
-            ? 'Screens in progress — review before publish'
+            ? 'Screens in progress , review before publish'
             : 'Draft module',
       occurredAt: m.lastUpdatedAt,
       accentColor: activityColor('updated'),
@@ -230,7 +230,7 @@ export function buildRecommendations(
       id: 'rec-dna',
       type: 'generate_module',
       title: 'Turn DNA objections into practice',
-      body: `You have ${objections} modeled objections in Company DNA — spin up a short voice-practice module from the strongest one.`,
+      body: `You have ${objections} modeled objections in Company DNA , spin up a short voice-practice module from the strongest one.`,
       ctaLabel: 'Open Company DNA',
       ctaHref: '/hatch/admin/company-dna',
       severity: 'signal',

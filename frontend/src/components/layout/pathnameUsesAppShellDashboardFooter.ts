@@ -9,7 +9,7 @@ export function pathnameUsesAppShellDashboardFooter(pathname: string): boolean {
   if (pathname.startsWith('/auth')) return false;
   if (pathname.startsWith('/lp')) return false;
 
-  /** DNA module create adjusts footer variant (`tone="dnaInk"`) from React state — keep page-owned footer. */
+  /** DNA module create adjusts footer variant (`tone="dnaInk"`) from React state , keep page-owned footer. */
   if (pathname.startsWith('/library/create')) return false;
 
   return true;

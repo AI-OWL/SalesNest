@@ -17,8 +17,8 @@ export type HatchLeadLibraryPageChromeProps = {
 };
 
 /**
- * Vertical rhythm for Hatch pages that wrapped Lead Library–style layouts.
- * Flat canvas only — no top color wash (uses parent `bg-background` from the shell).
+ * Vertical rhythm for Hatch pages that wrapped Lead Library, style layouts.
+ * Flat canvas only , no top color wash (uses parent `bg-background` from the shell).
  */
 export function HatchLeadLibraryPageChrome({
   children,

@@ -57,23 +57,23 @@ export interface CompleteTeamPayload {
   hatch_enabled: boolean;
   /** Optional; seeds org settings + DNA deep enrichment */
   company_website?: string;
-  /** Extended Block 1 identity (stage, markets, URLs, notes) — stored on profile onboarding_data */
+  /** Extended Block 1 identity (stage, markets, URLs, notes) , stored on profile onboarding_data */
   company_identity?: Record<string, unknown>;
-  /** Block 2 — product, pricing, cycle, competitors (JSON on profile / org context) */
+  /** Block 2 , product, pricing, cycle, competitors (JSON on profile / org context) */
   what_you_sell_block?: Record<string, unknown>;
-  /** Sales team structure — geography, headcount, roles (JSON) */
+  /** Sales team structure , geography, headcount, roles (JSON) */
   sales_team_block?: Record<string, unknown>;
-  /** Block 3 — ICP, personas, pains, objections, triggers (JSON) */
+  /** Block 3 , ICP, personas, pains, objections, triggers (JSON) */
   icp_block?: Record<string, unknown>;
   /** Sales motion, cycle, ACV, scripts (JSON) */
   sales_process_block?: Record<string, unknown>;
-  /** Performance culture — top reps, metrics, ramp, stories (JSON) */
+  /** Performance culture , top reps, metrics, ramp, stories (JSON) */
   great_looks_block?: Record<string, unknown>;
   /** Voice, values, guardrails (JSON) */
   culture_block?: Record<string, unknown>;
   /** Optional notes captured after final review */
   onboarding_closing_notes?: string;
-  /** RAG session id — server copies gap_report onto profile onboarding_data */
+  /** RAG session id , server copies gap_report onto profile onboarding_data */
   rag_session_id?: string;
 }
 
@@ -86,9 +86,9 @@ export interface TeamOnboardingFlowProgress {
   company_wizard_schema_version?: number;
   team_structure_wizard_index?: number;
   process_wizard_index?: number;
-  /** Products wizard: 0–3 questions, 4 review */
+  /** Products wizard: 0 to 3 questions, 4 review */
   sell_wizard_index?: number;
-  /** Block 3 wizard: 0–5 questions, 6 review */
+  /** Block 3 wizard: 0 to 5 questions, 6 review */
   icp_wizard_index?: number;
   /** Block 4 wizard */
   great_wizard_index?: number;
@@ -106,11 +106,11 @@ export interface TeamOnboardingDraftPayload {
   culture_block?: Record<string, unknown>;
   enrichment?: Record<string, unknown>;
   flow_progress?: TeamOnboardingFlowProgress;
-  /** Final-review closing notes — merged onto team_onboarding_draft */
+  /** Final-review closing notes , merged onto team_onboarding_draft */
   onboarding_closing_notes?: string;
   /** Simplified team onboarding: single comprehensive doc vs per-topic tabs */
   upload_mode?: 'single' | 'sections';
-  /** Highest DNA % reached during onboarding — persisted for workspace display */
+  /** Highest DNA % reached during onboarding , persisted for workspace display */
   display_dna_pct?: number;
   gap_report?: Record<string, unknown>;
 }

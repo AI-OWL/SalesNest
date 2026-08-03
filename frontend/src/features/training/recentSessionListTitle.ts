@@ -1,5 +1,5 @@
 /**
- * Primary label for a training session row — aligned with home dashboard and /sessions table.
+ * Primary label for a training session row , aligned with home dashboard and /sessions table.
  */
 
 export interface RecentSessionTitleInput {

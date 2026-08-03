@@ -213,7 +213,7 @@ function FocusChips({ brief }: { brief: Brief }) {
       )}
     >
       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-800 dark:text-violet-200/90">
-        Instant focus — what matters first
+        Instant focus , what matters first
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {chips.map((c, i) => {
@@ -444,7 +444,7 @@ export function ResearchOwnerBrief({
                 {arrObj(brief.kpi_scorecard).map((row, i) => (
                   <li key={i} className={cn(RESEARCH_NESTED_ROW, 'px-3 py-2.5')}>
                     <span className="text-sm font-semibold text-foreground">{str(row.metric)}</span>
-                    <span className="text-sm text-muted-foreground"> — {str(row.target_range)}</span>
+                    <span className="text-sm text-muted-foreground"> , {str(row.target_range)}</span>
                     <p className="mt-0.5 text-xs text-muted-foreground">{str(row.why_it_matters)}</p>
                   </li>
                 ))}
@@ -452,7 +452,7 @@ export function ResearchOwnerBrief({
             </ResearchCard>
           </div>
 
-          <ResearchCard title="Deals to win — next 90 days" icon={Flag} accent="violet">
+          <ResearchCard title="Deals to win , next 90 days" icon={Flag} accent="violet">
             <ul className="space-y-2.5">
               {arrStr(brief.deals_to_win_next_90_days).map((x) => (
                 <li
@@ -475,7 +475,7 @@ export function ResearchOwnerBrief({
         </TabsContent>
 
         <TabsContent value="sales-brain" className="mt-0 space-y-6 outline-none">
-          <ResearchCard title="Floor playbook — this month" icon={Users} accent="brand" surface="courseInner">
+          <ResearchCard title="Floor playbook , this month" icon={Users} accent="brand" surface="courseInner">
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{str(brief.sales_team_local_playbook)}</p>
           </ResearchCard>
 
@@ -626,7 +626,7 @@ export function ResearchOwnerBrief({
             )}
           >
             <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-fuchsia-900 dark:text-fuchsia-100">
-              Marketing strategy — deep dive
+              Marketing strategy , deep dive
             </h3>
             {str(mk.brand_positioning) ? (
               <div className="mt-4">
@@ -729,7 +729,7 @@ export function ResearchOwnerBrief({
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Upload PDF or DOCX decks, product sheets, finance excerpts, or positioning notes. We extract full text and
               fold it into the next <strong className="text-foreground">Hatch research brief</strong> so recommendations match
-              your real story — not only public market intel.
+              your real story , not only public market intel.
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               Target: <code className="rounded bg-muted px-1 font-mono text-[11px]">{companyId}</code>

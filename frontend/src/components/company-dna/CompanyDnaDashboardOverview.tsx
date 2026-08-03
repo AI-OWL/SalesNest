@@ -307,7 +307,7 @@ export function CompanyDnaDashboardOverview({
             </div>
             <h3 className="mt-4 font-semibold text-foreground">Website</h3>
             <p className="mt-1.5 flex-1 text-sm leading-snug text-muted-foreground">
-              We ingest your public site during enrichment — keep your URL accurate in the snapshot.
+              We ingest your public site during enrichment , keep your URL accurate in the snapshot.
             </p>
             <button
               type="button"
@@ -364,7 +364,7 @@ export function CompanyDnaDashboardOverview({
             </div>
             <h3 className="mt-4 font-semibold text-foreground">CRM</h3>
             <p className="mt-1.5 flex-1 text-sm leading-snug text-muted-foreground">
-              Connect Salesforce or HubSpot to mine objections from real deals — optional whenever you&apos;re ready.
+              Connect Salesforce or HubSpot to mine objections from real deals , optional whenever you&apos;re ready.
             </p>
             <Button variant="link" className="mt-4 h-auto justify-start px-0 text-sm font-semibold text-primary" asChild>
               <Link href={crmHref}>Open CRM enrichment</Link>

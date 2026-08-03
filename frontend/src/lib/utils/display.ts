@@ -54,7 +54,7 @@ export function displayNameFromAuth(
   });
 }
 
-/** First token only — use for greetings and sidebar so both surfaces match. */
+/** First token only , use for greetings and sidebar so both surfaces match. */
 export function greetingFirstNameFromAuth(
   user: User | null,
   profile: { full_name?: string | null; first_name?: string | null } | null,

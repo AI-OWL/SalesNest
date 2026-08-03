@@ -39,7 +39,7 @@ export type OnboardingVelocityChartProps = {
   points: VelocityPoint[];
 };
 
-/** Area chart — time-to-first-sim trend (lower = faster onboarding). */
+/** Area chart , time-to-first-sim trend (lower = faster onboarding). */
 export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps) {
   const data = useMemo(() => toChartData(points), [points]);
   const yMax = useMemo(() => {

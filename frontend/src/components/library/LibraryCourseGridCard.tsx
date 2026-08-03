@@ -168,7 +168,7 @@ export function LibraryCourseGridCard({
 
   const enrollmentBlurb = enrollment
     ? enrollment.pathStatus === 'completed'
-      ? 'Finished — open anytime to review lessons and practice.'
+      ? 'Finished , open anytime to review lessons and practice.'
       : enrollment.pathStatus === 'previous'
         ? 'Paused when a newer program was assigned. Progress was not marked complete.'
         : null
@@ -393,7 +393,7 @@ export function LibraryCourseGridCard({
         enrollment ? (
           enrollmentPrevious ? (
             <p className="text-[13px] leading-snug text-[color:var(--t2)]">
-              Not completed — replaced by a newer assigned program.
+              Not completed , replaced by a newer assigned program.
             </p>
           ) : (
             <button

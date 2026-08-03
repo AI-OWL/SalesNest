@@ -74,7 +74,7 @@ export function HatchChecklistSidebar() {
       {checklist.all_completed && (
         <div className="p-3 rounded-lg bg-success/10 border border-success/30">
           <p className="text-sm font-medium text-success">
-            Setup complete — your training program and course are ready. Invite reps from Program
+            Setup complete , your training program and course are ready. Invite reps from Program
             team when you are ready.
           </p>
         </div>

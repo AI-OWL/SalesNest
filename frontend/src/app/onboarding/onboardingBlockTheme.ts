@@ -25,7 +25,7 @@ export const onboardingBlockThemeVarsDark = {
   '--onb-quiz-shadow': 'none',
 } as CSSProperties;
 
-/** Calm light surface stack — matches marketing “off-white + white cards”. */
+/** Calm light surface stack , matches marketing “off-white + white cards”. */
 export const onboardingBlockThemeVarsLight = {
   '--bg': '#f3f7ff',
   '--s1': '#ffffff',
@@ -59,18 +59,18 @@ export const onbPathCardShell = cn(
   'flex min-h-[232px] flex-col justify-between gap-5 p-6 sm:min-h-[272px] sm:p-7',
 );
 
-/** Field label — sentence case, clearly above inputs (not placeholder-sized). */
+/** Field label , sentence case, clearly above inputs (not placeholder-sized). */
 export const onbFieldLabel =
   'text-[15px] font-semibold tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
 
-/** One-line hint under a label — readable on dark backgrounds. */
+/** One-line hint under a label , readable on dark backgrounds. */
 export const onbFieldHelp = 'text-[13px] leading-snug text-[color:var(--t2)]';
 
 /** Small caps section label (e.g. TEAM SIZE). */
 export const onbCapsLabel =
   'text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]';
 
-/** Text inputs / textareas — elevated “well” vs card surface (`--s2`). */
+/** Text inputs / textareas , elevated “well” vs card surface (`--s2`). */
 export function onbInputCls(hasError: boolean) {
   return cn(
     'w-full min-h-[48px] rounded-[10px] border bg-[color:var(--s4)] px-3.5 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
@@ -84,7 +84,7 @@ export function onbInputCls(hasError: boolean) {
   );
 }
 
-/** Select / dropdown — matches input well styling. */
+/** Select / dropdown , matches input well styling. */
 export function onbSelectCls() {
   return cn(
     'w-full min-h-[48px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] px-3.5 py-3 text-[15px] text-[color:var(--t1)]',
@@ -96,8 +96,8 @@ export function onbSelectCls() {
 }
 
 /**
- * Duolingo-style controls — matches company profile embedded wizard (`embInputCls`).
- * Flat fill, hairline ring, large radius; use for sequential onboarding blocks 2–3.
+ * Duolingo-style controls , matches company profile embedded wizard (`embInputCls`).
+ * Flat fill, hairline ring, large radius; use for sequential onboarding blocks 2 to 3.
  */
 export function onbQuizInputCls(hasError = false) {
   return cn(
@@ -113,7 +113,7 @@ export function onbQuizInputCls(hasError = false) {
   );
 }
 
-/** Native `<select>` — same visual language as `onbQuizInputCls`. */
+/** Native `<select>` , same visual language as `onbQuizInputCls`. */
 export function onbQuizSelectCls() {
   return cn(
     onbQuizInputCls(false),
@@ -121,11 +121,11 @@ export function onbQuizSelectCls() {
   );
 }
 
-/** Primary CTA — theme blue (all onboarding forward actions). */
+/** Primary CTA , theme blue (all onboarding forward actions). */
 export const onbPrimaryCta =
   'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-sm font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:text-[15px]';
 
-/** Accent CTA (blue — forward steps, matches progress bar). */
+/** Accent CTA (blue , forward steps, matches progress bar). */
 export const onbAccentPrimaryCta =
   'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:h-[52px] sm:text-base';
 
@@ -133,11 +133,11 @@ export const onbAccentPrimaryCta =
 export const onbStepPrimaryBtn =
   'h-11 w-full border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-[10rem]';
 
-/** Compact secondary — no outline border; matches dark/light onboarding surfaces. */
+/** Compact secondary , no outline border; matches dark/light onboarding surfaces. */
 export const onbStepSecondaryBtn =
   'h-11 w-full border-0 border-none bg-[color:var(--s3)] px-5 text-[14px] font-semibold text-[color:var(--t2)] shadow-none ring-0 transition-colors hover:border-0 hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] focus-visible:border-0 focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)] disabled:opacity-40 sm:w-auto sm:min-w-[10rem]';
 
-/** Wizard footer — primary forward (crisp blue when enabled, clearly muted when disabled). */
+/** Wizard footer , primary forward (crisp blue when enabled, clearly muted when disabled). */
 export const onbWizardNextBtn =
   'inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-[0_0_12px_rgba(59,130,246,0.22)] transition-[filter,opacity,box-shadow] hover:brightness-110 disabled:pointer-events-none disabled:bg-[color:color-mix(in_oklab,var(--onb-blue)_35%,var(--s3)_65%)] disabled:text-white/70 disabled:opacity-100 disabled:shadow-none disabled:saturate-[0.65]';
 

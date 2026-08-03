@@ -9,8 +9,8 @@ const EXACT_PLACEHOLDER = new Set([
   'http://yourcompany.com',
   '• …',
   '• ...',
-  '—',
-  '–',
+  '·',
+  '·',
   '…',
   '...',
 ]);

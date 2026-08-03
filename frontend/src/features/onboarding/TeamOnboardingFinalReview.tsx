@@ -108,7 +108,7 @@ export function TeamOnboardingFinalReview({
           Anything else we should know?
         </p>
         <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
-          Optional — add context or a document. We keep this compact for a fast first pass of your Company DNA. You can
+          Optional , add context or a document. We keep this compact for a fast first pass of your Company DNA. You can
           refine everything later on the Company DNA page.
         </p>
 
@@ -121,7 +121,7 @@ export function TeamOnboardingFinalReview({
             }}
             className={cn(onbPrimaryCta, 'h-12 min-h-[48px] w-full sm:min-w-[200px] sm:flex-1')}
           >
-            No — generate DNA
+            No , generate DNA
           </button>
           <button
             type="button"
@@ -134,7 +134,7 @@ export function TeamOnboardingFinalReview({
                 'border-[color:color-mix(in_oklab,var(--onb-blue)_45%,var(--line)_55%)] bg-[color:var(--onb-blue-soft)]',
             )}
           >
-            Yes — I have more
+            Yes , I have more
           </button>
         </div>
 
@@ -210,7 +210,7 @@ export function TeamOnboardingFinalReview({
         Step {idx + 1} of {sections.length}
       </p>
       <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
-        Each block shows what you entered. Use the pencil to edit a field — you will return here after saving. When every
+        Each block shows what you entered. Use the pencil to edit a field , you will return here after saving. When every
         section looks right, continue.
       </p>
 
@@ -252,7 +252,7 @@ export function TeamOnboardingFinalReview({
                           {row.label}
                         </p>
                         <p className="mt-1.5 whitespace-pre-wrap break-words text-[14px] font-medium leading-relaxed text-[color:var(--t1)]">
-                          {row.value.trim() ? row.value : '—'}
+                          {row.value.trim() ? row.value : '·'}
                         </p>
                       </div>
                       {row.onEdit ? (
@@ -273,7 +273,7 @@ export function TeamOnboardingFinalReview({
               </ul>
             ) : (
               <div className="mt-3 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-[color:var(--t1)]">
-                {current.body?.trim() ? current.body : '— No answers yet for this section.'}
+                {current.body?.trim() ? current.body : ', No answers yet for this section.'}
               </div>
             )}
 

@@ -340,7 +340,7 @@ export function CallConnectPage({
 
       <p className="flex items-start gap-2 text-[12px] leading-relaxed text-[color:var(--t3)]">
         <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Your connections are only for you — not shared with the whole company. Call notes are stored
+        Your connections are only for you , not shared with the whole company. Call notes are stored
         securely.
       </p>
     </div>

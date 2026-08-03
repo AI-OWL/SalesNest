@@ -1,5 +1,5 @@
 /**
- * SalesNest voice calls — LiveKit WebRTC only.
+ * SalesNest voice calls , LiveKit WebRTC only.
  *
  * All training / Hatch / placement calls use:
  *   voiceSessionStore → fetchLiveKitToken → apps/voice-agent worker

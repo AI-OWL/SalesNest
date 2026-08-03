@@ -122,7 +122,7 @@ export function ArenaIntroForm({
 
       <EditorField
         label="Footer (optional)"
-        hint="Not shown in the current learner Arena Intro UI — still stored for catalog / other consumers."
+        hint="Not shown in the current learner Arena Intro UI , still stored for catalog / other consumers."
       >
         <EditorExpandableTextarea
           modalTitle="Footer"

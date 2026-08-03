@@ -127,7 +127,7 @@ async function fetchRepCourseDetail(courseId: string): Promise<CourseDetailQuery
 
 const REP_QUERY_MODE = 'rep' as const
 
-/** Sales rep course detail — same layout as admin “View course”, with learn CTAs. */
+/** Sales rep course detail , same layout as admin “View course”, with learn CTAs. */
 export function LibraryCourseDetailRepClient({ courseId }: { courseId: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -239,7 +239,7 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
 
   const description =
     data.description?.trim() ||
-    'Work through modules in order — lessons, practice, and certification unlock as you go.'
+    'Work through modules in order , lessons, practice, and certification unlock as you go.'
 
   return (
     <CourseDetailShell>

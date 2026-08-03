@@ -1,5 +1,5 @@
 /**
- * Flow B workspace watch — aligns with API workspace integration responses.
+ * Flow B workspace watch , aligns with API workspace integration responses.
  */
 
 export type WorkspaceProvider =

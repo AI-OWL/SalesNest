@@ -71,7 +71,7 @@ function formatDifficulty(value: string): string {
 
 function displayTitle(title: string): string {
   return title
-    .replace(/\s*[—–-]\s*/g, ' ')
+    .replace(/\s*[\u2014\u2013-]\s*/g, ' ')
     .replace(/[-_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -79,7 +79,7 @@ function displayTitle(title: string): string {
 
 function displayText(value: string): string {
   return value
-    .replace(/\s*[—–-]\s*/g, ' ')
+    .replace(/\s*[\u2014\u2013-]\s*/g, ' ')
     .replace(/[-_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

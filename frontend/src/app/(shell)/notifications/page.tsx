@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * SalesNest Notifications Inbox — Apple-like density, shadcn tabs, sidebar unread sync.
+ * SalesNest Notifications Inbox , Apple-like density, shadcn tabs, sidebar unread sync.
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';

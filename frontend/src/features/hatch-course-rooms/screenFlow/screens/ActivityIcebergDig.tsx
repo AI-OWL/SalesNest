@@ -374,7 +374,7 @@ function IcebergScene({
                 color: "color-mix(in oklab, white 40%, var(--blue))",
               }}
             >
-              Pick a probe — each right echo reveals a deeper layer.
+              Pick a probe , each right echo reveals a deeper layer.
             </motion.p>
           )}
 
@@ -560,7 +560,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
 
   const howItWorks = [
     { title: "Read the surface line", detail: "Start with what the prospect says out loud." },
-    { title: "Choose a probe", detail: "Pick the question that opens the next layer — not a pitch." },
+    { title: "Choose a probe", detail: "Pick the question that opens the next layer , not a pitch." },
     { title: "Map the real motive", detail: "Reveal what’s driving them beneath the polite answer." },
   ];
 
@@ -606,7 +606,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
     if (frozen || complete || !round) return;
     if (!correct) {
       onWrong?.();
-      setWrongMsg("That probe bounced off — try a more curious, open question.");
+      setWrongMsg("That probe bounced off , try a more curious, open question.");
       setFrozen(true);
       if (wrongClearRef.current) clearTimeout(wrongClearRef.current);
       wrongClearRef.current = window.setTimeout(() => {
@@ -714,7 +714,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
                 lineHeight: 1.6,
               }}
             >
-              Each round gives you a surface quote and three probes — pick the one that opens the next layer.
+              Each round gives you a surface quote and three probes , pick the one that opens the next layer.
             </p>
           </div>
 

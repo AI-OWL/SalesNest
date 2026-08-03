@@ -48,7 +48,7 @@ export function formatVoiceReviewDisplay(ids: string[], custom: string): string 
   const labels = preset.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
   const c = custom.trim();
   const hasOther = uniq.includes(VOICE_STYLE_OTHER_ID);
-  if (!labels.length && !hasOther && !c) return '—';
+  if (!labels.length && !hasOther && !c) return '·';
   const parts: string[] = [];
   if (labels.length) parts.push(labels.join(', '));
   if (hasOther && c) parts.push(`Other: ${c}`);
@@ -64,7 +64,7 @@ export function buildVoiceStylePersistence(ids: string[], custom: string) {
   const labels = preset.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
   const hasOther = uniq.includes(VOICE_STYLE_OTHER_ID);
   let communication_style = '';
-  if (labels.length && hasOther && c) communication_style = `${labels.join(', ')} — ${c}`;
+  if (labels.length && hasOther && c) communication_style = `${labels.join(', ')}, ${c}`;
   else if (labels.length && hasOther) communication_style = labels.join(', ');
   else if (labels.length) communication_style = labels.join(', ');
   else if (hasOther && c) communication_style = c;
@@ -110,17 +110,17 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Voice',
     title: 'How does your company communicate?',
-    hint: 'Select 1 to 3 traits that match how you sound — or choose Other and describe. Shapes training scripts and the voice bot.',
+    hint: 'Select 1 to 3 traits that match how you sound , or choose Other and describe. Shapes training scripts and the voice bot.',
   },
   {
     microLabel: 'Culture',
     title: 'Values and day-one pride',
-    hint: 'Core values you hire and fire by, plus the story every new hire hears in week one — not the PR version.',
+    hint: 'Core values you hire and fire by, plus the story every new hire hears in week one , not the PR version.',
   },
   {
     microLabel: 'Guardrails',
     title: 'What is off-limits?',
-    hint: 'One rule per line — discrete guardrails are easier to enforce in coaching. Especially important for regulated industries.',
+    hint: 'One rule per line , discrete guardrails are easier to enforce in coaching. Especially important for regulated industries.',
   },
 ] as const;
 
@@ -131,7 +131,7 @@ const NAV_DOT_COUNT = QUESTION_COUNT + 1;
 /** Plain-language reason a question is not yet complete (shown when the user taps a blocked Next). */
 function cultureBlockHint(idx: number): string {
   if (idx === 0) return 'Pick 1 to 3 communication styles (and describe it if you choose Other).';
-  if (idx === 1) return 'Add your core values and day-one pride — a sentence or two each.';
+  if (idx === 1) return 'Add your core values and day-one pride , a sentence or two each.';
   if (idx === 2) return 'List at least two off-limits rules, one per line.';
   return 'Complete this question to continue.';
 }
@@ -325,7 +325,7 @@ export function TeamCultureStep({
           Communication standards
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Ground every practice module in how you actually sound — and what you never say.
+          Ground every practice module in how you actually sound , and what you never say.
         </p>
       </div>
 
@@ -381,11 +381,11 @@ export function TeamCultureStep({
                   if (!dedup.includes(VOICE_STYLE_OTHER_ID)) onVoiceStyleCustomChange('');
                 }}
                 disabled={busy}
-                selectionHint="Select 1 to 3 — you can pick multiple traits (not just one)."
+                selectionHint="Select 1 to 3 , you can pick multiple traits (not just one)."
                 maxSelections={MAX_VOICE_STYLE_SELECTIONS}
                 showCustomWhenId={VOICE_STYLE_OTHER_ID}
-                customLabel="Other — describe"
-                customPlaceholder="How you actually sound — channels, tone, words you use or avoid…"
+                customLabel="Other , describe"
+                customPlaceholder="How you actually sound , channels, tone, words you use or avoid…"
                 customValue={voiceStyleCustom}
                 onCustomChange={onVoiceStyleCustomChange}
                 customHint="Required when Other is selected (8+ characters)."
@@ -395,7 +395,7 @@ export function TeamCultureStep({
               <div className="space-y-4">
                 <div className="relative">
                   <label htmlFor="b5-values" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
-                    Core values (3–5)
+                    Core values (3 to 5)
                   </label>
                   {suggestionContext ? (
                     <OnboardingSuggestionField
@@ -405,7 +405,7 @@ export function TeamCultureStep({
                       value={coreValues}
                       onChange={onCoreValuesChange}
                       rows={5}
-                      placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
+                      placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line , real values, not PR)'}
                       disabled={busy}
                       expandTitle="Core values"
                       attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
@@ -418,7 +418,7 @@ export function TeamCultureStep({
                         value={coreValues}
                         onChange={(e) => onCoreValuesChange(e.target.value)}
                         className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                        placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
+                        placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line , real values, not PR)'}
                       />
                       <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
                       <OnboardingWordCount text={coreValues} />
@@ -437,7 +437,7 @@ export function TeamCultureStep({
                       value={dayOnePride}
                       onChange={onDayOnePrideChange}
                       rows={4}
-                      placeholder="e.g. We only win when customers see results in 90 days — not when we close fast…"
+                      placeholder="e.g. We only win when customers see results in 90 days , not when we close fast…"
                       disabled={busy}
                       expandTitle="Day-one pride"
                     />
@@ -449,7 +449,7 @@ export function TeamCultureStep({
                         value={dayOnePride}
                         onChange={(e) => onDayOnePrideChange(e.target.value)}
                         className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
-                        placeholder="e.g. We only win when customers see results in 90 days — not when we close fast…"
+                        placeholder="e.g. We only win when customers see results in 90 days , not when we close fast…"
                       />
                       <OnboardingWordCount text={dayOnePride} />
                     </>

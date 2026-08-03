@@ -39,14 +39,14 @@ export function NewModuleMethodModal({
       <DialogContent
         showCloseButton
         overlayClassName={cn(
-          /* Stronger blur + neutral dim — blur runs whenever the browser supports backdrop-filter */
+          /* Stronger blur + neutral dim , blur runs whenever the browser supports backdrop-filter */
           'bg-[color:color-mix(in_oklab\,var(--bg)_46%,transparent)]',
           'backdrop-blur-xl backdrop-saturate-[0.9]',
           'supports-backdrop-filter:bg-[color:color-mix(in_oklab\,var(--bg)_32%,transparent)]',
         )}
         className={cn(
           'max-h-[min(90vh,calc(100%-2rem))] w-[min(1120px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden p-0 sm:max-w-none',
-          /* Kill shadcn default ring-foreground/10 (reads blue in dark) — single neutral hairline only */
+          /* Kill shadcn default ring-foreground/10 (reads blue in dark) , single neutral hairline only */
           'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-[0_28px_72px_-14px_rgba(0,0,0,0.55)] ring-0 outline-none focus:outline-none focus-visible:ring-0 sm:rounded-2xl',
           /* Close control: Radix renders it as last direct child button */
           '[&>button]:right-4 [&>button]:top-4 [&>button]:size-9 [&>button]:rounded-full [&>button]:border [&>button]:border-[color:var(--line)] [&>button]:bg-[color:var(--s2)] [&>button]:text-[color:var(--t2)] [&>button]:shadow-none hover:[&>button]:border-[color:var(--line2)] hover:[&>button]:bg-[color:var(--s3)] hover:[&>button]:text-[color:var(--t1)]',
@@ -58,7 +58,7 @@ export function NewModuleMethodModal({
             How do you want to create it?
           </DialogTitle>
           <DialogDescription className="mt-2 max-w-[52ch] text-left text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
-            Choose a path. You can go back anytime — nothing is saved until you finish a flow.
+            Choose a path. You can go back anytime , nothing is saved until you finish a flow.
           </DialogDescription>
         </DialogHeader>
 
@@ -71,7 +71,7 @@ export function NewModuleMethodModal({
               <div
                 className={cn(optionBase, 'cursor-not-allowed opacity-[0.72]')}
                 aria-disabled
-                aria-label="From company DNA — unavailable until profile health reaches 40 percent"
+                aria-label="From company DNA , unavailable until profile health reaches 40 percent"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#8E97A3]">
                   {dnaLoading ? (
@@ -102,7 +102,7 @@ export function NewModuleMethodModal({
                   From company DNA
                 </span>
                 <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
-                  Uses your company profile — audience and skills so lessons match how your team sells.
+                  Uses your company profile , audience and skills so lessons match how your team sells.
                 </span>
                 <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
               </button>
@@ -112,7 +112,7 @@ export function NewModuleMethodModal({
 
               <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">Hatch</span>
               <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
-                Guided questions — tailored module without uploading files first.
+                Guided questions , tailored module without uploading files first.
               </span>
               <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
             </button>
@@ -125,7 +125,7 @@ export function NewModuleMethodModal({
                 Upload or build manually
               </span>
               <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
-                Bring a file or paste content — or start blank with Hatch suggestions along the way.
+                Bring a file or paste content , or start blank with Hatch suggestions along the way.
               </span>
               <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
             </button>

@@ -11,19 +11,19 @@ import { renderStyledBlock } from "../renderInlineMarkup";
 export interface IntroCardProps {
   screen: IntroScreen;
   onComplete: () => void;
-  /** Called when user clicks Enter Module — use to advance to first block. */
+  /** Called when user clicks Enter Module , use to advance to first block. */
   onEnterBuilding?: () => void;
   /** When true (default), show the module label pill (e.g. INTRO). Admin preview can hide it. */
   showModuleLabelBadge?: boolean;
   /** Exit intro / return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
-  /** Library / editor preview — readable layout without gamer shell or Enter CTA. */
+  /** Library / editor preview , readable layout without gamer shell or Enter CTA. */
   variant?: "learner" | "admin";
 }
 
 /**
- * IntroCard — "Enter Module" intro. Uses global design tokens.
+ * IntroCard , "Enter Module" intro. Uses global design tokens.
  */
 type ObjectiveItem = { num: string; text: string; tag: string };
 
@@ -187,7 +187,7 @@ export function IntroCard({
     >
       {onBack ? <IntroBackButton onBack={onBack} label={backLabel} /> : null}
 
-      {/* Left panel — module icon + entry CTA (fills grid cell) */}
+      {/* Left panel , module icon + entry CTA (fills grid cell) */}
       <div
         style={{
           position: "relative",
@@ -221,7 +221,7 @@ export function IntroCard({
 
         {/* Module label pill removed for both admin and learner views to reduce visual noise */}
 
-        {/* Module icon — custom SVG from payload or default book icon */}
+        {/* Module icon , custom SVG from payload or default book icon */}
         <motion.div
           initial={{ opacity: 0, y: 60 }}
           animate={{ opacity: 1, y: 0 }}
@@ -288,7 +288,7 @@ export function IntroCard({
           {subtitle}
         </motion.p>
 
-        {/* Enter Module button — .bi-enter-btn */}
+        {/* Enter Module button , .bi-enter-btn */}
         <motion.button
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -325,7 +325,7 @@ export function IntroCard({
         </motion.button>
       </div>
 
-      {/* Right panel — mission briefing; reward pinned to bottom (fills grid cell) */}
+      {/* Right panel , mission briefing; reward pinned to bottom (fills grid cell) */}
       <div
         style={{
           padding: "48px 36px",
@@ -410,7 +410,7 @@ export function IntroCard({
           ))}
         </motion.div>
 
-        {/* Reward strip  ·  .bi-reward — marginTop auto removes gap below */}
+        {/* Reward strip  ·  .bi-reward , marginTop auto removes gap below */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -473,7 +473,7 @@ interface ObjectiveRowProps {
 }
 
 
-/** Default module icon — open book silhouette for intro. */
+/** Default module icon , open book silhouette for intro. */
 function DefaultBookIcon({ accent }: { accent: string }) {
   return (
     <svg

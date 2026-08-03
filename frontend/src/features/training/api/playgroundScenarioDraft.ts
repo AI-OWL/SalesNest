@@ -1,5 +1,5 @@
 /**
- * Playground scenario draft API — document upload + reviewed start.
+ * Playground scenario draft API , document upload + reviewed start.
  */
 
 import { getAuthToken } from '@/lib/api/authFetch';

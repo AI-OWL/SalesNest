@@ -27,7 +27,7 @@ export function QuickCourseCreate({ company_dna_ready, panelClassName }: QuickCo
               <span className="text-sm font-bold text-zinc-50">Hatch Course Wizard</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-              Answer three prompts — SalesNest generates the full course structure for you.
+              Answer three prompts , SalesNest generates the full course structure for you.
             </p>
             <Button className="mt-4 rounded-xl shadow-btn-3d" onClick={() => router.push('/hatch/admin/course/create?mode=wizard')}>
               Start wizard →
@@ -39,7 +39,7 @@ export function QuickCourseCreate({ company_dna_ready, panelClassName }: QuickCo
               <span className="text-sm font-bold text-zinc-50">From Company DNA</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-              Auto-generate from your saved company profile — skip the interview
+              Auto-generate from your saved company profile , skip the interview
             </p>
             <Button variant="secondary" className="mt-4 rounded-xl" onClick={() => router.push('/hatch/admin/course/create?mode=dna')}>
               Generate now →

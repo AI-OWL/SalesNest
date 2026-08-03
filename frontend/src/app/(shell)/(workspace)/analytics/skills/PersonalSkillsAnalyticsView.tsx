@@ -189,7 +189,7 @@ function SkillCard({
       {/* Score + out of 100 */}
       <div className="mt-2 flex items-end gap-1">
         <p className="text-[32px] font-black leading-none tabular-nums tracking-tight text-[color:var(--t1)]">
-          {score > 0 ? score.toFixed(0) : '—'}
+          {score > 0 ? score.toFixed(0) : '·'}
         </p>
         {score > 0 && (
           <span className="mb-0.5 text-[11px] font-semibold text-[color:var(--t1)]">/100</span>
@@ -416,7 +416,7 @@ export default function PersonalSkillsAnalyticsView() {
                     value={
                       stats.avgDelta != null
                         ? `${stats.avgDelta >= 0 ? '+' : ''}${stats.avgDelta.toFixed(1)}`
-                        : '—'
+                        : '·'
                     }
                     sub={stats.avgDelta != null ? 'avg across all skills' : 'complete more calls'}
                     icon={stats.avgDelta != null && stats.avgDelta < 0 ? TrendingDown : TrendingUp}
@@ -514,7 +514,7 @@ export default function PersonalSkillsAnalyticsView() {
                         <span
                           className="w-8 shrink-0 text-right text-[13px] font-black tabular-nums text-[color:var(--t1)]"
                         >
-                          {score > 0 ? score.toFixed(0) : '—'}
+                          {score > 0 ? score.toFixed(0) : '·'}
                         </span>
 
                         {/* Delta */}
@@ -526,7 +526,7 @@ export default function PersonalSkillsAnalyticsView() {
                             {delta > 0 ? '+' : ''}{delta.toFixed(1)}
                           </span>
                         ) : (
-                          <span className="w-9 shrink-0 text-right text-[10px] text-[color:var(--t3)]">—</span>
+                          <span className="w-9 shrink-0 text-right text-[10px] text-[color:var(--t3)]">·</span>
                         )}
                       </motion.div>
                     );

@@ -33,7 +33,7 @@ export type CourseDesignCardData = {
   description: string;
   /** Cohort headcount. */
   repCount: number;
-  /** 0–100 progress for the bar. */
+  /** 0 to 100 progress for the bar. */
   progress: number;
   /** Small admin context line (e.g. reps + tertiary). */
   metaLine: string;
@@ -79,7 +79,7 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
   return (
     <article className="flex min-h-[268px] min-w-0 flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] sm:min-h-[276px]">
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-2 pt-4">
-        {/* Sole bright anchor per card — everything else stays in grey tiers */}
+        {/* Sole bright anchor per card , everything else stays in grey tiers */}
         <h3 className="text-[15px] font-semibold leading-tight tracking-[-0.02em] text-[color:color-mix(in_oklab\,var(--t1)_76%\,var(--t2)_24%)] sm:text-base">
           {data.title}
         </h3>
@@ -156,12 +156,12 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
 export type CourseDesignCardsRowProps = {
   items: CourseDesignCardData[];
   className?: string;
-  /** Invite vs assign — based on team roster, not analytics “active” phase. */
+  /** Invite vs assign , based on team roster, not analytics “active” phase. */
   emptyActionPhase?: 'invite_team' | 'assign_course' | null;
 };
 
 /**
- * Course-style track row (solid surfaces, no glass) — pairs with `buildWorkspaceCourseDesignCards`.
+ * Course-style track row (solid surfaces, no glass) , pairs with `buildWorkspaceCourseDesignCards`.
  */
 export function CourseDesignCardsRow({
   items,

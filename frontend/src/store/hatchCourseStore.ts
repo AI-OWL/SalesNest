@@ -479,7 +479,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   // ── Wizard ──────────────────────────────────────────────────────────────────
 
   startWizard: async () => {
-    // Guard: concurrent call already in progress — don't race (StrictMode double-mount safe)
+    // Guard: concurrent call already in progress , don't race (StrictMode double-mount safe)
     // wizardLoading is set synchronously below, so the second StrictMode invocation
     // sees it as true and exits before creating a duplicate course.
     if (get().wizardLoading) return null;
@@ -857,7 +857,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
 
       const status = result.data?.status;
 
-      // Single block regen — returns immediately with complete data
+      // Single block regen , returns immediately with complete data
       if (status === 'complete' || bid) {
         await get().fetchCourse(courseId);
         await get().fetchModule(mid);
@@ -865,7 +865,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return true;
       }
 
-      // Full module/course generation — poll for completion
+      // Full module/course generation , poll for completion
       const total = result.data?.modules_queued ?? 0;
       set({ generationProgress: { ready: 0, total, percent: 0 } });
 
@@ -881,7 +881,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       set({ generatingContent: false, generationProgress: null });
 
       if (!completed) {
-        set({ error: 'Generation is taking longer than expected. Your content may still be generating — refresh to check.' });
+        set({ error: 'Generation is taking longer than expected. Your content may still be generating , refresh to check.' });
         return false;
       }
       return true;
@@ -1081,7 +1081,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       const { wizardCourseId, scaffolding } = get();
       if (!wizardCourseId || !scaffolding) return false;
 
-      // Step 1 — approve scaffolding (creates module records in DB)
+      // Step 1 , approve scaffolding (creates module records in DB)
       set({
         creationSteps: [{ label: 'Planning course structure...', status: 'in_progress' }],
         conversationPhase: 'creating',
@@ -1099,7 +1099,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
 
-      // Step 2 — kick off background generation for the full course
+      // Step 2 , kick off background generation for the full course
       const moduleCount = approvedCourse.modules.length;
       set({
         creationSteps: [
@@ -1111,7 +1111,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
 
       const genResult = await api.post<any>(
         `/api/hatch/courses/${approvedCourse.id}/generate-content`,
-        {} // no module_id — generate all
+        {} // no module_id , generate all
       );
 
       if (genResult.error) {
@@ -1123,7 +1123,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         return false;
       }
 
-      // Step 3 — poll for completion, updating progress bar
+      // Step 3 , poll for completion, updating progress bar
       const completed = await pollUntilComplete(
         approvedCourse.id,
         (ready, total, percent) => {
@@ -1140,7 +1140,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
         },
       );
 
-      // Step 4 — fetch final course and mark complete
+      // Step 4 , fetch final course and mark complete
       await get().fetchCourse(approvedCourse.id);
 
       if (!completed) {
@@ -1150,9 +1150,9 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
           generationProgress: null,
           creationSteps: [
             { label: 'Course structure created', status: 'completed' },
-            { label: 'Content generation running in background — refresh to see results', status: 'in_progress' },
+            { label: 'Content generation running in background , refresh to see results', status: 'in_progress' },
           ],
-          error: 'Generation is taking longer than expected. Your course was created — refresh the page in a minute to see the content.',
+          error: 'Generation is taking longer than expected. Your course was created , refresh the page in a minute to see the content.',
         });
         return true;
       }

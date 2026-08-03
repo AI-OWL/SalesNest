@@ -10,7 +10,7 @@ export type ProfileStrengthFillCardProps = {
   className?: string
 }
 
-/** Plus card after onboarding steps — opens quick questions to finish the profile. */
+/** Plus card after onboarding steps , opens quick questions to finish the profile. */
 export function ProfileStrengthFillCard({ remaining, onClick, className }: ProfileStrengthFillCardProps) {
   const atMax = remaining <= 0
 
@@ -47,7 +47,7 @@ export function ProfileStrengthFillCard({ remaining, onClick, className }: Profi
       <p className={cn('mt-1.5 max-w-[14rem] text-[12px] leading-snug', DNA_CARD_MUTED)}>
         {atMax
           ? 'Your profile is complete.'
-          : `${remaining}% left — tap to answer a few quick questions.`}
+          : `${remaining}% left , tap to answer a few quick questions.`}
       </p>
     </button>
   )

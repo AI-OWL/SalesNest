@@ -158,7 +158,7 @@ export function canEditSituationBrief(content: Record<string, unknown>): boolean
 }
 
 export function canEditArenaCall(content: Record<string, unknown>): boolean {
-  // Flat object — reject only if a known field has a clearly wrong type
+  // Flat object , reject only if a known field has a clearly wrong type
   if ('timeLimitSeconds' in content && content.timeLimitSeconds != null) {
     if (typeof content.timeLimitSeconds !== 'number' && typeof content.timeLimitSeconds !== 'string') {
       return false

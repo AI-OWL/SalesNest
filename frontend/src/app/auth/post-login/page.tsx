@@ -32,7 +32,7 @@ export default function AuthPostLoginPage() {
       try {
         await initialize();
       } catch {
-        /* still route — ProtectedRoute will recover */
+        /* still route , ProtectedRoute will recover */
       }
 
       const elapsed = Date.now() - splashStart;

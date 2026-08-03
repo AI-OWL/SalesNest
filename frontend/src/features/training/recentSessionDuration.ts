@@ -42,6 +42,6 @@ export function recentSessionDurationSeconds(s: RecentSessionDurationInput): num
 
 export function recentSessionDurationLabel(s: RecentSessionDurationInput): string {
   const secs = recentSessionDurationSeconds(s)
-  if (secs <= 0) return '—'
+  if (secs <= 0) return '·'
   return formatCallDurationMmSs(secs)
 }

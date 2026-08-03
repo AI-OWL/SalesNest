@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-/** Dense, readable controls — avoids oversized “hero” inputs on long setup forms. */
+/** Dense, readable controls , avoids oversized “hero” inputs on long setup forms. */
 const surfaceBase =
   'w-full rounded-lg border border-input bg-background text-[13px] leading-snug text-foreground shadow-sm placeholder:text-muted-foreground ' +
   'transition-colors ' +

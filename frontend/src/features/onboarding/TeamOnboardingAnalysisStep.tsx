@@ -71,7 +71,7 @@ export function TeamOnboardingAnalysisStep({
         : setupComplete
           ? ready
             ? "You're ready to review"
-            : 'Almost there — add what\'s missing'
+            : 'Almost there , add what\'s missing'
           : 'A little more context needed';
 
   const phaseDescription = analyzing

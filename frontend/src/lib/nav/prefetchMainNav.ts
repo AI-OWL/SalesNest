@@ -32,7 +32,7 @@ export function prefetchWorkspaceNav(): void {
     if (!token) return;
     const state = useHatchAdminStore.getState();
     if (state.enhancedDashboard || state.dashboard) return;
-    // One request only — enhanced supersedes basic dashboard.
+    // One request only , enhanced supersedes basic dashboard.
     await state.fetchEnhancedDashboard().catch(() => {
       /* HatchDashboardContent handles errors */
     });

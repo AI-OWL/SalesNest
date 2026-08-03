@@ -20,7 +20,7 @@ function InvitePageInner() {
       <PageHeader
         overline="Organization"
         title="Invite teammates"
-        description="Add teammates by email — they appear on your roster after accepting."
+        description="Add teammates by email , they appear on your roster after accepting."
         backHref="/team"
         backLabel="Back to team"
         actions={

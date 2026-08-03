@@ -37,12 +37,12 @@ const AUDIENCE_CARDS: { id: DnaAudienceId; title: string; description: string; m
   {
     id: 'new_hire',
     title: 'New hire',
-    description: 'Foundation — company basics, tone, first calls',
+    description: 'Foundation , company basics, tone, first calls',
     metric: 'Team' },
   {
     id: 'experienced',
     title: 'Experienced rep',
-    description: 'Advanced drills — objections, competitive, closing',
+    description: 'Advanced drills , objections, competitive, closing',
     metric: 'Enroll' },
   {
     id: 'manager',
@@ -367,7 +367,7 @@ export function DnaAdditionalContextField({
   )
 
   const helpLine = useMemo(
-    () => 'PDF · Word (.docx) · Excel (.xlsx) · CSV · TXT — max 15 MB each',
+    () => 'PDF · Word (.docx) · Excel (.xlsx) · CSV · TXT , max 15 MB each',
     [],
   )
 
@@ -378,7 +378,7 @@ export function DnaAdditionalContextField({
           Additional context <span className="font-normal text-[color:var(--t2)]">(optional)</span>
         </h3>
         <p className="mt-1 text-[14px] text-[color:var(--t2)]">
-          Brief notes plus optional uploads — scenarios, decks, objection lists. We pull text locally; nothing is saved to
+          Brief notes plus optional uploads , scenarios, decks, objection lists. We pull text locally; nothing is saved to
           your Company DNA unless you upload there separately.
         </p>
       </div>

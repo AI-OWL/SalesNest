@@ -104,7 +104,7 @@ export function buildRepFocusArea(rep: SkillRadarRepSeries): TeamFocusArea {
   const weakest = dims.slice(0, 3).map((x) => ({ name: x.name, pct: x.pct }));
   const focus = weakest[0]?.name ?? 'execution';
   return {
-    description: `${rep.name}'s lowest relative scores sit in ${focus} — short scored drills there lift the whole profile fastest.`,
+    description: `${rep.name}'s lowest relative scores sit in ${focus} , short scored drills there lift the whole profile fastest.`,
     weakest,
   };
 }
@@ -130,7 +130,7 @@ export function buildTeamFocus(reps: SkillRadarRepSeries[]): TeamFocusArea {
   const weakest = dimAvg.slice(0, 2).map((x) => ({ name: x.name, pct: x.pct }));
   const focus = weakest[0]?.name ?? 'Execution';
   return {
-    description: `Across the team, ${focus} is the lowest average dimension — short scored drills there compound fastest.`,
+    description: `Across the team, ${focus} is the lowest average dimension , short scored drills there compound fastest.`,
     weakest,
   };
 }
@@ -166,17 +166,17 @@ function defaultSignals(stats: EnhancedDashboardData['team_stats']): CoachingSig
     {
       color: 'hsl(var(--success))',
       label: 'Module progress',
-      body: `${stats.in_progress} reps in assigned courses — help them start the first module so onboarding does not stall.`,
+      body: `${stats.in_progress} reps in assigned courses , help them start the first module so onboarding does not stall.`,
     },
     {
       color: 'hsl(var(--warning))',
       label: 'Course completion',
-      body: `Team average ${Math.round(stats.avg_progress_percent)}% across modules — follow up with anyone under 40% for two weeks.`,
+      body: `Team average ${Math.round(stats.avg_progress_percent)}% across modules , follow up with anyone under 40% for two weeks.`,
     },
     {
       color: 'hsl(var(--muted-foreground))',
       label: 'Program milestones',
-      body: `${stats.graduated} finished the track — schedule capstones and refresh assignments for the next class.`,
+      body: `${stats.graduated} finished the track , schedule capstones and refresh assignments for the next class.`,
     },
   ];
 }
@@ -348,7 +348,7 @@ export function buildCommandCenterResponse(
     embeddedBase?.weekly_insight ??
     (dashboard.team_stats.total_enrolled === 0
       ? '**Publish** your path and **enroll** your first reps so velocity and course analytics populate here.'
-      : `**${dashboard.team_stats.in_progress}** active learners—keep **deadlines** realistic and align **simulations** with the next milestone so onboarding stays predictable.`);
+      : `**${dashboard.team_stats.in_progress}** active learners, keep **deadlines** realistic and align **simulations** with the next milestone so onboarding stays predictable.`);
 
   const courseByUser = new Map<string, string>();
   for (const er of enrolledProgress) {

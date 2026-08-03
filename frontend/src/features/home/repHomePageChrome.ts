@@ -3,12 +3,12 @@ import { cn } from '@/lib/utils';
 /** Matches admin workspace column rhythm. */
 export const REP_HOME_PAGE_COLUMN = 'sn-dashboard-readable w-full space-y-8';
 
-/** @deprecated Use `RepPageHeader` — kept for gradual migration. */
+/** @deprecated Use `RepPageHeader` , kept for gradual migration. */
 export const REP_HOME_PAGE_HEADER = cn(
   'flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7',
 );
 
-/** Muted copy grey — matches admin secondary text. */
+/** Muted copy grey , matches admin secondary text. */
 export const REP_HOME_MUTED_TEXT = 'text-[color:var(--t2)]';
 
 /** Admin-aligned blue eyebrow (see `WorkspacePageHeader`). */
@@ -32,7 +32,7 @@ export const REP_HOME_NAV_LINK_GHOST = cn(
   'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]',
 );
 
-/** Primary CTA on program cards and course detail — matches analytics / learn landing. */
+/** Primary CTA on program cards and course detail , matches analytics / learn landing. */
 export const REP_HOME_PRIMARY_BTN = cn(
   'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-4',
   'bg-[color:var(--blue)] text-[12px] font-semibold text-white',
@@ -46,7 +46,7 @@ export const REP_HOME_CARD_BTN = cn(
   'h-7 w-full gap-1 rounded-md px-2.5 text-[11px]',
 );
 
-/** Secondary card action — outline, pairs with primary learn CTA. */
+/** Secondary card action , outline, pairs with primary learn CTA. */
 export const REP_HOME_CARD_BTN_SECONDARY = cn(
   'inline-flex h-7 w-full items-center justify-center gap-1 rounded-md border border-[color:var(--line2)]',
   'bg-[color:var(--s2)] px-2.5 text-[11px] font-semibold text-[color:var(--t2)]',

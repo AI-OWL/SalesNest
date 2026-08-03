@@ -50,25 +50,12 @@ import {
   REP_HOME_SELECT_ITEM,
   REP_HOME_SELECT_TRIGGER,
 } from '@/features/home/repHomePageChrome';
-import UniqueLoading from '@/components/ui/morph-loading';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 const SECTION_CLASS = 'w-full shrink-0 scroll-mt-[calc(52px+1.25rem)] sm:scroll-mt-28';
 
 function CourseMapLoading() {
-  return (
-    <div
-      className="flex w-full min-h-[calc(100dvh-10rem)] flex-1 items-center justify-center"
-      aria-busy="true"
-      aria-label="Loading your course map"
-    >
-      <div className="flex flex-col items-center gap-4">
-        <UniqueLoading variant="morph" size="md" />
-        <p className="text-xs font-medium tracking-wide text-[color:var(--t2)]">
-          Loading your course map
-        </p>
-      </div>
-    </div>
-  );
+  return <RouteMorphLoading label="Loading your course map" variant="embedded" />;
 }
 
 export function RepHomeCourseMapRow() {
@@ -91,7 +78,7 @@ export function RepHomeCourseMapRow() {
     enabled: Boolean(user?.id && authInitialized),
     staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: true,
+    refetchOnMount: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     retry: 1,
@@ -100,7 +87,7 @@ export function RepHomeCourseMapRow() {
   const libraryCatalogQuery = useQuery({
     queryKey: repHomeLibraryCatalogQueryKey(user?.id),
     queryFn: fetchHatchCoursesForLibrary,
-    enabled: Boolean(user?.id && authInitialized),
+    enabled: Boolean(user?.id && authInitialized && coursesQuery.isSuccess),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
     refetchOnMount: false,
@@ -189,7 +176,7 @@ export function RepHomeCourseMapRow() {
     };
   }, []);
 
-  /** First fetch only — show enrollments as soon as they land; progress fills in after. */
+  /** First fetch only , show enrollments as soon as they land; progress fills in after. */
   const showCourseMapLoading =
     !authInitialized || !user?.id || coursesQuery.isPending;
 

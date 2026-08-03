@@ -34,7 +34,7 @@ export interface ScreenContentProps {
   screen: Screen;
   /** Called when step is done. Activity screens (e.g. Qualification Funnel) may pass false when failed. */
   onStepComplete: (passed?: boolean) => void;
-  /** When user gets a wrong answer / fails an action — footer turns red with "Wrong". */
+  /** When user gets a wrong answer / fails an action , footer turns red with "Wrong". */
   onWrong?: () => void;
   /** Optional per-action success signal (used for transient footer celebration). */
   onCorrect?: () => void;

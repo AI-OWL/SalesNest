@@ -69,7 +69,7 @@ export function moduleDescription(m: LabModule): string {
     );
   }
   parts.push(`${m.sectionCount} structured sections`);
-  return parts.join(' — ');
+  return parts.join(' , ');
 }
 
 function hashString(s: string): number {

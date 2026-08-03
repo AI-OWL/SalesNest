@@ -9,7 +9,7 @@ import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton';
 import { useAuthStore } from '@/store/authStore';
 
 /**
- * Account utility controls — notifications, theme, settings, sign-out.
+ * Account utility controls , notifications, theme, settings, sign-out.
  */
 export function GlobalChromeActions({
   className,

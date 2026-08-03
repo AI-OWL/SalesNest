@@ -60,7 +60,7 @@ function buildDnaGapActions(wire: CompanyDnaWire | undefined): DnaGapAction[] {
     return [
       {
         key: 'no-wire',
-        text: 'Company DNA has not been loaded yet — open your profile to add data, or attach notes in the bar below.',
+        text: 'Company DNA has not been loaded yet , open your profile to add data, or attach notes in the bar below.',
         href: fillGaps,
         label: 'Open Company DNA',
       },
@@ -87,16 +87,16 @@ function buildDnaGapActions(wire: CompanyDnaWire | undefined): DnaGapAction[] {
     add('icp', 'Ideal customer profile could use more detail.', sources, 'Add sources')
   }
   if (!wire.objections?.length) {
-    add('objections', 'No objections captured yet — ramp reps benefit from real pushback.', sources, 'Add sources')
+    add('objections', 'No objections captured yet , ramp reps benefit from real pushback.', sources, 'Add sources')
   }
   if (!wire.value_propositions?.filter(Boolean).length) {
     add('value', 'Value propositions are missing or sparse.', sources, 'Add sources')
   }
   if (!wire.competitors?.length) {
-    add('competitors', 'Competitive set is empty or thin — add battlecards or competitor notes.', sources, 'Add sources')
+    add('competitors', 'Competitive set is empty or thin , add battlecards or competitor notes.', sources, 'Add sources')
   }
   if (!(wire.pricing_context || '').trim()) {
-    add('pricing', 'Pricing context is thin — add a page or doc if reps negotiate price.', sources, 'Add sources')
+    add('pricing', 'Pricing context is thin , add a page or doc if reps negotiate price.', sources, 'Add sources')
   }
 
   return out.slice(0, 10)
@@ -175,7 +175,7 @@ function coachNextStepsCopy(userTurns: number): string {
     return 'One or two coach signals left. Next screen is Review and generate: you will see the full program outline, edit any line, pick sprint vs standard depth, then create your draft module.'
   }
   if (userTurns >= 6) {
-    return 'Next: Review and generate — a dedicated step to check the whole program summary, fix titles or minutes, then generate your module draft.'
+    return 'Next: Review and generate , a dedicated step to check the whole program summary, fix titles or minutes, then generate your module draft.'
   }
   return 'Flow: finish coach signals, then Review and generate (edit outline + playbook size), then your draft opens in the library for further editing.'
 }
@@ -209,7 +209,7 @@ function DnaPipelineRail({ activeIndex }: { activeIndex: number }) {
     <div className="pl-0">
       <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[color:var(--t3)]">Pulling context</p>
       <p className="mt-2 max-w-[min(100%,52rem)] text-[13px] leading-relaxed text-[color:var(--t2)]">
-        Loading your workspace and Company DNA so the coach can ask focused questions. Nothing is published yet—your
+        Loading your workspace and Company DNA so the coach can ask focused questions. Nothing is published yet, your
         module appears in <span className="font-medium text-[color:var(--t1)]">Course library</span> only after you
         finish and save.
       </p>
@@ -464,7 +464,7 @@ function inferDurationFromPlanningNote(note: string): { len: 'short' | 'standard
 
   return {
     len,
-    choiceLabel: `Continue — target ~${display} (${bucket})`,
+    choiceLabel: `Continue , target ~${display} (${bucket})`,
   }
 }
 
@@ -472,7 +472,7 @@ const PLANNING = [
   { id: 'short', label: 'One focused module (~20 min)', len: 'short' as const },
   { id: 'standard', label: 'Standard playbook (~40 min)', len: 'standard' as const },
   { id: 'deep', label: 'Deep enablement (60+ min)', len: 'deep' as const },
-  { id: 'flex', label: 'Not sure — recommend as we go', len: 'standard' as const },
+  { id: 'flex', label: 'Not sure , recommend as we go', len: 'standard' as const },
 ] as const
 
 export type ModuleCreateChatExperienceProps = {
@@ -485,7 +485,7 @@ export type ModuleCreateChatExperienceProps = {
   onDirty: (dirty: boolean) => void
   pushToast: (text: string, kind: 'success' | 'info' | 'error' | 'building') => void
   onFinished: (module: TrainingModule, action: 'draft' | 'live' | 'edit') => void | Promise<void>
-  /** After a Hatch library job finishes — parent can prefetch course and deep-link to library courses tab. */
+  /** After a Hatch library job finishes , parent can prefetch course and deep-link to library courses tab. */
   onFinishedCourse?: (courseId: string) => void | Promise<void>
 }
 
@@ -575,7 +575,7 @@ export function ModuleCreateChatExperience({
       void queryClient.invalidateQueries({ queryKey: ['company-dna', 'sidebar'] })
       if (dna) setDnaGapActions(buildDnaGapActions(dna))
       else void queryClient.refetchQueries({ queryKey: companyDnaQueryKeys.workspace })
-      pushToast('Company DNA updated — your workspace profile and this coach use the latest data.', 'success')
+      pushToast('Company DNA updated , your workspace profile and this coach use the latest data.', 'success')
     },
     [pushToast, queryClient],
   )
@@ -705,7 +705,7 @@ export function ModuleCreateChatExperience({
 
     const gapsLead =
       gapActions.length > 0
-        ? 'A few DNA fields are light — use a shortcut below if you want to fill them. Optional notes in the bar, then **Continue**.'
+        ? 'A few DNA fields are light , use a shortcut below if you want to fill them. Optional notes in the bar, then **Continue**.'
         : '**Continue** when you are ready (optional file or notes below).'
 
     const assistantCopy = [
@@ -754,7 +754,7 @@ export function ModuleCreateChatExperience({
   }
 
   const goPlanning = () => {
-    appendBubble('user', 'Continue — context looks good for now.')
+    appendBubble('user', 'Continue , context looks good for now.')
     setSurface('planning')
     setBubbles((b) => [
       ...b,
@@ -762,7 +762,7 @@ export function ModuleCreateChatExperience({
         id: crypto.randomUUID(),
         role: 'assistant',
         content:
-          '**How long should this module run?** Tap a chip, or type a length (e.g. **10 min**) and **Continue** — we match sprint vs playbook vs deep from what you type.',
+          '**How long should this module run?** Tap a chip, or type a length (e.g. **10 min**) and **Continue** , we match sprint vs playbook vs deep from what you type.',
       },
     ])
   }
@@ -817,7 +817,7 @@ export function ModuleCreateChatExperience({
   const continuePlanningFromComposer = () => {
     const note = composer.trim()
     if (!note) {
-      void finalizePlanning('standard', 'Continue — standard playbook (~40 min)', '')
+      void finalizePlanning('standard', 'Continue , standard playbook (~40 min)', '')
       return
     }
     const inferred = inferDurationFromPlanningNote(note)
@@ -910,7 +910,7 @@ export function ModuleCreateChatExperience({
     setComposer('')
     const d = r.data
     if (d.sufficient) {
-      setHatchMessages([...nextMsgs, { role: 'assistant', content: d.assistant_message || 'Great — ready to generate.' }])
+      setHatchMessages([...nextMsgs, { role: 'assistant', content: d.assistant_message || 'Great , ready to generate.' }])
       setGenerationBrief(d.generation_brief || '')
       setSufficient(true)
       setPendingUi(null)
@@ -1022,7 +1022,7 @@ export function ModuleCreateChatExperience({
         pushToast('Outline refreshed from coach.', 'success')
         return
       }
-      pushToast('Coach needs another message — follow the prompt below.', 'info')
+      pushToast('Coach needs another message , follow the prompt below.', 'info')
       setOutlineModalOpen(false)
       setSurface('coach')
       setSufficient(false)
@@ -1098,11 +1098,11 @@ export function ModuleCreateChatExperience({
   const footerHint = footerPlanning
     ? 'Notes and uploads are added to this session before the first coach question.'
     : footerCoachLoading
-      ? 'Almost ready — your first coach question will appear above in a moment.'
+      ? 'Almost ready , your first coach question will appear above in a moment.'
       : footerDna
         ? 'Add notes in the bar if you want, then tap Continue.'
         : footerInterstitial
-          ? 'Quick checkpoint — tap Continue when you are ready.'
+          ? 'Quick checkpoint , tap Continue when you are ready.'
           : footerReady
             ? 'Use Edit outline for details, pick depth, then Generate (header shortcut scrolls there).'
             : footerCoach && p
@@ -1121,7 +1121,7 @@ export function ModuleCreateChatExperience({
         <button
           type="button"
           aria-label="Back to course library"
-          title="Leave this flow — unsaved answers may prompt you to confirm"
+          title="Leave this flow , unsaved answers may prompt you to confirm"
           onClick={onCancel}
           className="flex size-9 shrink-0 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
         >
@@ -1251,7 +1251,7 @@ export function ModuleCreateChatExperience({
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">You are on Review and generate</p>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
                 Scroll to the outline, tap <span className="font-medium text-[color:var(--t1)]">Edit outline</span> for the
-                full editor, pick depth, then generate — or jump straight to the editor with the button.
+                full editor, pick depth, then generate , or jump straight to the editor with the button.
               </p>
               <button
                 type="button"
@@ -1291,7 +1291,7 @@ export function ModuleCreateChatExperience({
                     type="button"
                     className="text-[13px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
                     disabled={bootstrapLoading}
-                    onClick={() => void finalizePlanning('standard', 'Skip — default depth', composer.trim())}
+                    onClick={() => void finalizePlanning('standard', 'Skip , default depth', composer.trim())}
                   >
                     Skip
                   </button>
@@ -1315,7 +1315,7 @@ export function ModuleCreateChatExperience({
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Your move</p>
                   <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
                     {p.uiKind === 'interstitial'
-                      ? 'Checkpoint — open the full outline next. Use the blue button below or Continue in the bar.'
+                      ? 'Checkpoint , open the full outline next. Use the blue button below or Continue in the bar.'
                       : p.uiKind === 'multi_select'
                         ? `Select any answers that apply (up to ${p.maxSelections}${p.minSelections > 1 ? `, at least ${p.minSelections}` : ''}), or type below.`
                         : p.uiKind === 'scale'
@@ -1352,7 +1352,7 @@ export function ModuleCreateChatExperience({
                       Continue to review outline
                     </button>
                     <p className="mt-2 text-center text-[11px] text-[color:var(--t3)] sm:text-left">
-                      Same as Continue in the bar — opens the outline you can edit before generate.
+                      Same as Continue in the bar , opens the outline you can edit before generate.
                     </p>
                   </div>
                 ) : null}
@@ -1421,7 +1421,7 @@ export function ModuleCreateChatExperience({
                   <p className="text-[17px] font-semibold text-[color:var(--t1)]">Review before generate</p>
                   <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
                     Scan the overview, then open <span className="font-medium text-[color:var(--t1)]">Edit outline</span> for
-                    the full editor, coach refresh, and raw bullets. When it looks right, pick depth and generate — your draft
+                    the full editor, coach refresh, and raw bullets. When it looks right, pick depth and generate , your draft
                     appears in the <span className="font-medium text-[color:var(--t1)]">library</span> for assign & analytics.
                   </p>
                 </AssistantTurn>
@@ -1509,7 +1509,7 @@ export function ModuleCreateChatExperience({
                   className="mt-6 text-[14px] text-[color:var(--t3)] underline-offset-2 transition-colors hover:text-[color:var(--t2)]"
                   onClick={onCloseWhileBuilding}
                 >
-                  Close — notify me when done
+                  Close , notify me when done
                 </button>
               </motion.div>
             ) : surface === 'review' && courseReviewId ? (
@@ -1554,7 +1554,7 @@ export function ModuleCreateChatExperience({
         <footer className="w-full shrink-0 bg-[color:var(--s2)] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <div className={cn('w-full', COACH_GUTTER_X)}>
             <p className="mb-1.5 text-center text-[11px] leading-snug text-[color:var(--t3)]">
-              Coach uses your session context and Company DNA. It can make mistakes — verify anything business-critical.
+              Coach uses your session context and Company DNA. It can make mistakes , verify anything business-critical.
             </p>
             {footerHint ? (
               <p className="mb-2 text-[12px] leading-snug text-[color:var(--t2)]">{footerHint}</p>

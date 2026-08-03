@@ -6,17 +6,17 @@ const PERSONA_STATE_META: Record<
   string,
   { label: string; color: string; pulse?: boolean }
 > = {
-  warm:          { label: 'Warm',          color: '#22C55E' },
-  professional:  { label: 'Professional',  color: '#60A5FA' },
-  guarded:       { label: 'Guarded',       color: '#94A3B8' },
-  cold:          { label: 'Cold',          color: '#64748B' },
-  irritated:     { label: 'Irritated',     color: '#F97316', pulse: true },
+  warm:          { label: 'Warm', color: '#22C55E' },
+  professional:  { label: 'Professional', color: '#60A5FA' },
+  guarded:       { label: 'Guarded', color: '#94A3B8' },
+  cold:          { label: 'Cold', color: '#64748B' },
+  irritated:     { label: 'Irritated', color: '#F97316', pulse: true },
   shutting_down: { label: 'Shutting Down', color: '#EF4444', pulse: true },
-  curious:       { label: 'Curious',       color: '#818CF8' },
-  engaged:       { label: 'Engaged',       color: '#34D399' },
-  delighted:     { label: 'Delighted',     color: '#10B981' },
-  suspicious:    { label: 'Suspicious',    color: '#F59E0B' },
-  sarcastic:     { label: 'Sarcastic',     color: '#FB923C' },
+  curious:       { label: 'Curious', color: '#818CF8' },
+  engaged:       { label: 'Engaged', color: '#34D399' },
+  delighted:     { label: 'Delighted', color: '#10B981' },
+  suspicious:    { label: 'Suspicious', color: '#F59E0B' },
+  sarcastic:     { label: 'Sarcastic', color: '#FB923C' },
 };
 
 // ── User emotion colour / label maps ─────────────────────────────────────────
@@ -25,36 +25,36 @@ const USER_EMOTION_META: Record<
   string,
   { label: string; color: string; icon: string }
 > = {
-  neutral:       { label: 'Neutral',        color: '#94A3B8', icon: '💬' },
-  anger:         { label: 'Angry',          color: '#EF4444', icon: '😤' },
-  rudeness:      { label: 'Rude',           color: '#F97316', icon: '😠' },
-  impatience:    { label: 'Impatient',      color: '#F59E0B', icon: '⏱' },
-  doubt:         { label: 'Doubtful',       color: '#94A3B8', icon: '🤨' },
-  scepticism:    { label: 'Sceptical',      color: '#6366F1', icon: '🧐' },
-  nervousness:   { label: 'Nervous',        color: '#A78BFA', icon: '😟' },
-  pressure:      { label: 'Pressuring',     color: '#FB7185', icon: '🔻' },
-  condescension: { label: 'Condescending',  color: '#F97316', icon: '😏' },
-  resignation:   { label: 'Disengaging',    color: '#64748B', icon: '😑' },
-  confusion:     { label: 'Confused',       color: '#7DD3FC', icon: '😕' },
-  enthusiasm:    { label: 'Enthusiastic',   color: '#34D399', icon: '😊' },
-  excitement:    { label: 'Excited',        color: '#10B981', icon: '🤩' },
+  neutral:       { label: 'Neutral', color: '#94A3B8', icon: '💬' },
+  anger:         { label: 'Angry', color: '#EF4444', icon: '😤' },
+  rudeness:      { label: 'Rude', color: '#F97316', icon: '😠' },
+  impatience:    { label: 'Impatient', color: '#F59E0B', icon: '⏱' },
+  doubt:         { label: 'Doubtful', color: '#94A3B8', icon: '🤨' },
+  scepticism:    { label: 'Sceptical', color: '#6366F1', icon: '🧐' },
+  nervousness:   { label: 'Nervous', color: '#A78BFA', icon: '😟' },
+  pressure:      { label: 'Pressuring', color: '#FB7185', icon: '🔻' },
+  condescension: { label: 'Condescending', color: '#F97316', icon: '😏' },
+  resignation:   { label: 'Disengaging', color: '#64748B', icon: '😑' },
+  confusion:     { label: 'Confused', color: '#7DD3FC', icon: '😕' },
+  enthusiasm:    { label: 'Enthusiastic', color: '#34D399', icon: '😊' },
+  excitement:    { label: 'Excited', color: '#10B981', icon: '🤩' },
 };
 
 // ── Coaching hints triggered by combination ───────────────────────────────────
 
 const COACHING_HINTS: Record<string, string> = {
-  'anger-irritated':           'Acknowledge their frustration — name it before responding.',
+  'anger-irritated':           'Acknowledge their frustration , name it before responding.',
   'anger-cold':                'Stay calm. Apologise for the impact, not the price.',
-  'rudeness-shutting_down':    'They are leaving. Try: "I hear you — what would make this worth staying on?"',
+  'rudeness-shutting_down':    'They are leaving. Try: "I hear you , what would make this worth staying on?"',
   'impatience-irritated':      'Cut to the bottom line immediately. Lead with the number.',
   'doubt-suspicious':          'Share a specific comparable example. Data beats confidence here.',
   'scepticism-sarcastic':      'Agree with their scepticism first. "You\'re right to push back on that."',
   'pressure-cold':             'Drop the urgency tactic. It backfired. Refocus on their problem.',
-  'enthusiasm-engaged':        'They are leaning in — ask a discovery question now, don\'t pitch.',
+  'enthusiasm-engaged':        'They are leaning in , ask a discovery question now, don\'t pitch.',
   'excitement-delighted':      'Buying signal detected. Move to next steps before losing momentum.',
   'nervousness-guarded':       'Slow down. Ask: "What\'s the main thing you want to make sure we cover?"',
-  'confusion-professional':    'Stop and clarify. Ask: "What part wasn\'t clear — I want to make sure I explain it properly."',
-  'resignation-shutting_down': 'Critical: name the exit. "It sounds like something\'s giving you pause — what is it?"',
+  'confusion-professional':    'Stop and clarify. Ask: "What part wasn\'t clear , I want to make sure I explain it properly."',
+  'resignation-shutting_down': 'Critical: name the exit. "It sounds like something\'s giving you pause , what is it?"',
 };
 
 function getCoachingHint(
@@ -217,7 +217,7 @@ export function LiveEmotionPanel({
     return (
       <div className="flex flex-col gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
         <span className="text-[11px] text-muted-foreground">
-          Emotional radar — listening…
+          Emotional radar , listening…
         </span>
       </div>
     );

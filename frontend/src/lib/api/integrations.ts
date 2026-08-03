@@ -163,7 +163,7 @@ function buildMetrics(
         ? `${needsAttention.length} need attention`
         : 'None'
       : healthy.length === 1
-        ? `${healthyNames[0]} — active`
+        ? `${healthyNames[0]} , active`
         : `${healthyNames[0]} +${healthy.length - 1}`
 
   const activeConnections = connections.filter(
@@ -184,7 +184,7 @@ function buildMetrics(
   const pendingItems = [...needsAttention, ...disconnected]
   const pendingNames =
     pendingItems.length === 0
-      ? '—'
+      ? '·'
       : pendingItems
           .map((i) => i.name)
           .slice(0, 3)
@@ -259,7 +259,7 @@ function mapProviderToIntegration(
     features,
     syncWarning:
       stale && liveConnected
-        ? `Sync is stale — ${staleDays ?? 'several'} days old. Fresh data improves Hatch coaching quality. Run a sync now to update objections and pipeline data.`
+        ? `Sync is stale , ${staleDays ?? 'several'} days old. Fresh data improves Hatch coaching quality. Run a sync now to update objections and pipeline data.`
         : undefined,
     isStale: !!(liveConnected && stale),
     statsExplainer,

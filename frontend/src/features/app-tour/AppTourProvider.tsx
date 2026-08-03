@@ -63,7 +63,7 @@ export function AppTourProvider() {
   return <AppTourOverlay />;
 }
 
-/** Imperative restart — Settings → Help */
+/** Imperative restart , Settings → Help */
 export function restartAppTourForCurrentUser(): boolean {
   const { user, role } = useAuthStore.getState();
   if (!user?.id || user.is_anonymous || !role) return false;

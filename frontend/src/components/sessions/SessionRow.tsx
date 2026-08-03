@@ -61,7 +61,7 @@ export function SessionRow({
   session: Session
   isExpanded: boolean
   onToggle: () => void
-  /** Rep / module cell — opens straight-to-the-point analysis modal */
+  /** Rep / module cell , opens straight-to-the-point analysis modal */
   onOpenAnalysis: () => void
 }) {
   const score = session.score
@@ -131,7 +131,7 @@ export function SessionRow({
                 )}
                 style={hasScore ? { color: scoreColor } : undefined}
               >
-                {hasScore ? score : '—'}
+                {hasScore ? score : '·'}
               </span>
               {hasScore && delta !== 0 ? (
                 <span
@@ -149,7 +149,7 @@ export function SessionRow({
           </div>
         </div>
         <div role="gridcell" className="flex items-center text-[13px] tabular-nums text-[color:var(--t2)]">
-          {session.durationMins > 0 ? `${session.durationMins}m` : '—'}
+          {session.durationMins > 0 ? `${session.durationMins}m` : '·'}
         </div>
         <div role="gridcell" className="flex items-center">
           <TrendSparkline values={session.trendData} latestScore={score > 0 ? score : 0} />

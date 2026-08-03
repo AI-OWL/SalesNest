@@ -22,7 +22,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
       'Sign in to HubSpot with an account that can authorize apps (Super Admin or a user with App Marketplace access).',
       'On this page, click **+ Connect CRM** on the HubSpot card.',
       'When HubSpot opens, review the requested scopes (`crm.objects.contacts.read`, `crm.objects.deals.read`) and click **Connect app**.',
-      'You will return to SalesNest automatically. The connect flow runs a first **deal sync** — wait for it to finish.',
+      'You will return to SalesNest automatically. The connect flow runs a first **deal sync** , wait for it to finish.',
       'Open **Settings** to set how many days of deal history to pull (not just 90 days), then run **Sync now** anytime to refresh.',
     ],
     whatSyncs: [
@@ -44,7 +44,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
       'Use a Salesforce user with permission to authorize connected apps (typically System Administrator or Integration User).',
       'Click **+ Connect CRM** on the Salesforce card.',
       'Log in on the Salesforce screen and approve access (`api`, `refresh_token`).',
-      'After redirect, SalesNest starts the first **deal sync** — keep this tab open until complete.',
+      'After redirect, SalesNest starts the first **deal sync** , keep this tab open until complete.',
       'Use **Sync now** on the card to refresh opportunities and objections in Company DNA.',
     ],
     whatSyncs: [
@@ -53,7 +53,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
       'Lost reasons and competitive notes where available',
     ],
     tips: [
-      'Sandbox orgs work the same way — connect the org your reps actually sell from.',
+      'Sandbox orgs work the same way , connect the org your reps actually sell from.',
       'If OAuth fails, ask your Salesforce admin to allow the SalesNest connected app for your profile.',
     ],
   },
@@ -61,10 +61,10 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
     id: 'followupboss',
     title: 'Connect Follow Up Boss',
     summary:
-      'Follow Up Boss uses an API key instead of OAuth. Best for real-estate teams — syncs people and activity context (deal-style enrichment is limited compared to HubSpot/Salesforce).',
+      'Follow Up Boss uses an API key instead of OAuth. Best for real-estate teams , syncs people and activity context (deal-style enrichment is limited compared to HubSpot/Salesforce).',
     steps: [
       'In Follow Up Boss, go to **Admin → Settings → API** and copy your API key (admin access required).',
-      'On the Follow Up Boss card here, click **+ Connect CRM** — an API key field appears.',
+      'On the Follow Up Boss card here, click **+ Connect CRM** , an API key field appears.',
       'Paste the key (format `fub-…`) and click **Submit key**.',
       'After a successful connection, run **Sync now** to pull contacts into SalesNest.',
       'Review Company DNA onboarding steps to see FUB-sourced context alongside manual answers.',
@@ -75,7 +75,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
       'Team task patterns where available',
     ],
     tips: [
-      'Treat the API key like a password — rotate it in FUB if it is ever exposed.',
+      'Treat the API key like a password , rotate it in FUB if it is ever exposed.',
       'For full pipeline + objection enrichment, HubSpot or Salesforce is recommended.',
     ],
   },
@@ -94,7 +94,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
   pipedrive: {
     id: 'pipedrive',
     title: 'Pipedrive (coming soon)',
-    summary: 'Pipedrive support is planned — deals, stages, and lost reasons for rep coaching.',
+    summary: 'Pipedrive support is planned , deals, stages, and lost reasons for rep coaching.',
     steps: [
       'This connector is not available yet.',
       'Request Pipedrive via **Don\'t see your CRM?** so we can prioritize your workspace.',
@@ -122,7 +122,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
     steps: [
       'This connector is not available yet.',
       'Tell us you use Outreach via the integration request link below.',
-      'Connect your CRM first — most teams pair Outreach with HubSpot or Salesforce.',
+      'Connect your CRM first , most teams pair Outreach with HubSpot or Salesforce.',
     ],
     whatSyncs: ['Not available yet'],
     comingSoon: true,

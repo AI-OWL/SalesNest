@@ -30,7 +30,7 @@ import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 
 export type RepHomeLearningResumeStripProps = {
   className?: string;
-  /** `sidebar` — light card in the primary nav rail; `banner` — legacy full-width top bar. */
+  /** `sidebar` , light card in the primary nav rail; `banner` , legacy full-width top bar. */
   variant?: 'banner' | 'sidebar';
   collapsed?: boolean;
 };
@@ -121,7 +121,7 @@ export function RepHomeLearningResumeStrip({
 
   const stripHoverTitle = useMemo(() => {
     if (!resumeMod) return '';
-    const bits = [`Next step in your course — ${resumeMod.title}`];
+    const bits = [`Next step in your course , ${resumeMod.title}`];
     if (subtitle.trim()) bits.push(subtitle.trim());
     return bits.join('\n\n');
   }, [resumeMod, subtitle]);

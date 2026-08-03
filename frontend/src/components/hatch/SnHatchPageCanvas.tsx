@@ -8,12 +8,12 @@ export type SnHatchPageCanvasProps = {
   className?: string;
   /** Remove horizontal padding (immersive flows). */
   fullBleed?: boolean;
-  /** Tighter padding for Hatch learn (no hero bar — avoid “framed page” spacing). */
+  /** Tighter padding for Hatch learn (no hero bar , avoid “framed page” spacing). */
   compactContent?: boolean;
 };
 
 /**
- * Hatch content band: aligned with Sessions / home — max width + comfortable horizontal rhythm
+ * Hatch content band: aligned with Sessions / home , max width + comfortable horizontal rhythm
  * (avoids a wide empty gutter beside the Hatch sidebar).
  */
 export function SnHatchPageCanvas({

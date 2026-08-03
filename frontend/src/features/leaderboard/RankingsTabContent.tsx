@@ -31,7 +31,21 @@ import {
   hatchLearnTableBodyRowClass } from '@/components/hatch/hatchUiTokens'
 import { api } from '@/lib/api/authFetch'
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme'
+import {
+  LB_PROFILE_BODY,
+  LB_PROFILE_DESC,
+  LB_PROFILE_DIALOG,
+  LB_PROFILE_HEADER,
+  LB_PROFILE_MUTED,
+  LB_PROFILE_PANEL,
+  LB_PROFILE_SECTION_LABEL,
+  LB_PROFILE_STAT,
+  LB_PROFILE_STAT_LABEL,
+  LB_PROFILE_STAT_VALUE,
+  LB_PROFILE_TITLE,
+} from '@/features/leaderboard/leaderboardProfileDialogChrome'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
+import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
 import {
   Dialog,
   DialogContent,
@@ -90,7 +104,7 @@ type RangeKey = 'week' | 'month' | 'year'
 const mkInitials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((p) => p[0] ?? '').join('').toUpperCase() || 'U'
 
-/** Matches Hatch Learn leaderboard — blue scale only, no red/green. */
+/** Matches Hatch Learn leaderboard , blue scale only, no red/green. */
 function scoreHueClass(pct: number) {
   if (pct >= 75) return 'text-[color:var(--blue)]'
   if (pct >= 55) return 'text-[color:var(--blue-h)]'
@@ -226,7 +240,7 @@ function DualRadar({
 function MetricBars({ entry, caps }: { entry: Entry; caps: BoardCaps }) {
   const rows = [
     { label: 'Sessions', pct: caps.maxSess > 0 ? Math.min(100, (entry.sessions / caps.maxSess) * 100) : 0, raw: String(entry.sessions) },
-    { label: 'Avg score', pct: entry.avgScore >= 0 ? entry.avgScore : 0, raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '—' },
+    { label: 'Avg score', pct: entry.avgScore >= 0 ? entry.avgScore : 0, raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '·' },
     { label: 'Lifetime XP', pct: caps.maxXp > 0 ? Math.min(100, (entry.score / caps.maxXp) * 100) : 0, raw: entry.score.toLocaleString() },
     { label: 'Streak', pct: caps.maxStreak > 0 ? Math.min(100, (entry.streak / caps.maxStreak) * 100) : 0, raw: `${entry.streak}d` },
   ]
@@ -305,7 +319,7 @@ function PodiumCard({
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-[color:var(--t2)]">Avg score</span>
           <span className={cn('font-bold tabular-nums', entry.avgScore >= 0 ? scoreHueClass(avg) : 'text-[color:var(--t3)]')}>
-            {entry.avgScore >= 0 ? `${entry.avgScore}%` : '—'}
+            {entry.avgScore >= 0 ? `${entry.avgScore}%` : '·'}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -355,8 +369,8 @@ function InsightList({ title, items, accent, expanded }: {
 }) {
   const shown = expanded ? items : items.slice(0, 2)
   return (
-    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.08em]" style={{ color: accent ?? 'var(--t3)' }}>{title}</p>
+    <div className={LB_PROFILE_PANEL}>
+      <p className={LB_PROFILE_SECTION_LABEL} style={accent ? { color: accent } : undefined}>{title}</p>
       <ul className="mt-2 space-y-1">
         {shown.map((x, i) => (
           <li key={i} className="flex gap-2 text-[13px] leading-snug text-[color:var(--t1)]">
@@ -383,11 +397,14 @@ function rankingsCacheKey(userId: string, isOwner: boolean, range: RangeKey) {
 type RankingsTabContentProps = {
   focusUserId?: string | null
   onFocusConsumed?: () => void
+  /** False while keep-alive and hidden , skip holding the top bar. */
+  active?: boolean
 }
 
 export function RankingsTabContent({
   focusUserId = null,
-  onFocusConsumed }: RankingsTabContentProps) {
+  onFocusConsumed,
+  active = true }: RankingsTabContentProps) {
   const { user, getToken, role } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
   const isOwner = role === 'admin'
@@ -407,6 +424,7 @@ export function RankingsTabContent({
   const [peerInsight, setPeerInsight] = useState<PeerInsight | null>(null)
   const [coachInsight, setCoachInsight] = useState<CoachInsight | null>(null)
   const [insightLoading, setInsightLoading] = useState(false)
+  const [insightNotesMessage, setInsightNotesMessage] = useState<string | null>(null)
   const [analysisExpanded, setAnalysisExpanded] = useState(false)
   const [listsExpanded, setListsExpanded] = useState(false)
 
@@ -511,7 +529,7 @@ export function RankingsTabContent({
       ? Math.round(withAvg.reduce((s, e) => s + e.avgScore, 0) / withAvg.length)
       : null
     const top = [...data].sort((a, b) => a.rank - b.rank)[0]
-    return { count: data.length, avgTeam, topName: top?.name ?? '—', totalXp: data.reduce((s, e) => s + e.score, 0) }
+    return { count: data.length, avgTeam, topName: top?.name ?? '·', totalXp: data.reduce((s, e) => s + e.score, 0) }
   }, [isOwner, data])
 
   const toggleCompare = useCallback((id: string) => {
@@ -541,6 +559,7 @@ export function RankingsTabContent({
     setInsightRow(row)
     setPeerInsight(null)
     setCoachInsight(null)
+    setInsightNotesMessage(null)
     setAnalysisExpanded(false)
     setListsExpanded(false)
     setInsightOpen(true)
@@ -560,18 +579,69 @@ export function RankingsTabContent({
     let cancelled = false
     ;(async () => {
       setInsightLoading(true)
+      setInsightNotesMessage(null)
+
+      if (!isOwner && user?.id && insightRow.user_id === user.id) {
+        if (!cancelled) {
+          setPeerInsight(null)
+          setCoachInsight(null)
+          setInsightNotesMessage(
+            'This is your profile. Open another teammate to compare playbooks and find leverage points.',
+          )
+          setInsightLoading(false)
+        }
+        return
+      }
+
       if (isOwner) {
-        const res = await api.post<CoachInsight>('/api/gamification/leaderboard/insights/rep-coach', { target_user_id: insightRow.user_id })
-        if (!cancelled) { if (res.data) setCoachInsight(res.data); setInsightLoading(false) }
+        const res = await api.post<CoachInsight>('/api/gamification/leaderboard/insights/rep-coach', {
+          target_user_id: insightRow.user_id,
+        })
+        if (!cancelled) {
+          if (res.data) {
+            setCoachInsight(res.data)
+            setInsightNotesMessage(null)
+          } else {
+            setCoachInsight(null)
+            setInsightNotesMessage('Coaching notes are unavailable right now. Try again in a moment.')
+          }
+          setInsightLoading(false)
+        }
       } else {
-        const res = await api.post<PeerInsight>('/api/gamification/leaderboard/insights/peer', { target_user_id: insightRow.user_id })
-        if (!cancelled) { if (res.data) setPeerInsight(res.data); setInsightLoading(false) }
+        const res = await api.post<PeerInsight>('/api/gamification/leaderboard/insights/peer', {
+          target_user_id: insightRow.user_id,
+        })
+        if (!cancelled) {
+          if (res.data) {
+            setPeerInsight(res.data)
+            setInsightNotesMessage(null)
+          } else {
+            setPeerInsight(null)
+            setInsightNotesMessage(
+              'Notes for this teammate are unavailable right now. Try another name or refresh in a moment.',
+            )
+          }
+          setInsightLoading(false)
+        }
       }
     })()
-    return () => { cancelled = true }
-  }, [insightOpen, insightRow, isOwner])
+    return () => {
+      cancelled = true
+    }
+  }, [insightOpen, insightRow, isOwner, user?.id])
 
   const colCount = isOwner ? 8 : 7
+
+  // First open / cold fetch: top bar only , no empty podium chrome.
+  if (loading && data.length === 0) {
+    return (
+      <TeamPageTabLoading
+        active={active}
+        label="Loading leaderboard"
+        srDetail="fetching team rankings and podium"
+      />
+    )
+  }
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -594,7 +664,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Reps on board"
             valueDisplay={String(teamPulse.count)}
-            deltaDisplay="—"
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead="in your org"
             priorDisplay="Active on the board"
@@ -603,8 +673,8 @@ export function RankingsTabContent({
           />
           <WorkspaceKpiStatisticCard
             title="Team avg score"
-            valueDisplay={teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '—'}
-            deltaDisplay="—"
+            valueDisplay={teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '·'}
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
             priorDisplay="Session quality"
@@ -614,7 +684,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Team XP"
             valueDisplay={teamPulse.totalXp.toLocaleString()}
-            deltaDisplay="—"
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
             priorDisplay="Lifetime points"
@@ -624,7 +694,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Top rep"
             valueDisplay={teamPulse.topName}
-            deltaDisplay="—"
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead="by XP rank"
             priorDisplay="Current leader"
@@ -645,8 +715,8 @@ export function RankingsTabContent({
         >
           <WorkspaceKpiStatisticCard
             title="Your rank"
-            valueDisplay={`#${myEntry?.rank ?? summary?.rank ?? '—'}`}
-            deltaDisplay="—"
+            valueDisplay={`#${myEntry?.rank ?? summary?.rank ?? '·'}`}
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead="on the board"
             priorDisplay="Current position"
@@ -656,7 +726,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Lifetime XP"
             valueDisplay={(myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString()}
-            deltaDisplay="—"
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead="total earned"
             priorDisplay="All-time points"
@@ -670,9 +740,9 @@ export function RankingsTabContent({
                 ? String(myEntry.avgScore)
                 : summary?.average_score != null
                   ? String(summary.average_score)
-                  : '—'
+                  : '·'
             }
-            deltaDisplay="—"
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead="session quality"
             priorDisplay="Practice average"
@@ -682,7 +752,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Streak"
             valueDisplay={`${myEntry?.streak ?? summary?.streak_current ?? 0}`}
-            deltaDisplay="—"
+            deltaDisplay="·"
             tone="neutral"
             comparisonLead="days"
             priorDisplay="Daily practice"
@@ -898,7 +968,7 @@ export function RankingsTabContent({
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{row.sessions}</td>
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums')}>
                         <span className={cn('font-medium', row.avgScore >= 0 ? scoreHueClass(row.avgScore) : 'text-[color:var(--t3)]')}>
-                          {row.avgScore >= 0 ? `${row.avgScore}%` : '—'}
+                          {row.avgScore >= 0 ? `${row.avgScore}%` : '·'}
                         </span>
                       </td>
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right')}>
@@ -954,18 +1024,20 @@ export function RankingsTabContent({
         open={insightOpen}
         onOpenChange={(o) => {
           setInsightOpen(o)
-          if (!o) { setInsightRow(null); setPeerInsight(null); setCoachInsight(null) }
+          if (!o) {
+            setInsightRow(null)
+            setPeerInsight(null)
+            setCoachInsight(null)
+            setInsightNotesMessage(null)
+          }
         }}
       >
-        <DialogContent
-          style={{ width: 'min(92vw, 820px)', maxWidth: 'none' }}
-          className="max-h-[min(92vh,880px)] overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-lg"
-        >
-          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
-            <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+        <DialogContent className={LB_PROFILE_DIALOG}>
+          <DialogHeader className={LB_PROFILE_HEADER}>
+            <DialogTitle className={LB_PROFILE_TITLE}>
               {insightRow?.name ?? 'Rep profile'}
             </DialogTitle>
-            <DialogDescription className="text-[12px] text-[color:var(--t2)]">
+            <DialogDescription className={LB_PROFILE_DESC}>
               {insightLoading
                 ? 'Loading…'
                 : isOwner && coachInsight?.target_team_rank != null
@@ -976,17 +1048,17 @@ export function RankingsTabContent({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 px-6 py-5">
+          <div className={LB_PROFILE_BODY}>
             {insightLoading ? (
               <div className="flex flex-col items-center justify-center gap-3 py-14 text-[color:var(--t2)]">
-                <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--blue)' }} />
+                <Loader2 className="h-8 w-8 animate-spin text-[color:var(--blue)]" />
                 <p className="text-[12px]">Building profile…</p>
               </div>
             ) : insightRow ? (
               <>
                 <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
-                  <div className="min-w-0 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Skill shape</p>
+                  <div className={cn(LB_PROFILE_PANEL, 'min-w-0')}>
+                    <p className={cn(LB_PROFILE_SECTION_LABEL, 'mb-2')}>Skill shape</p>
                     {insightAxes ? (
                       <>
                         <DualRadar
@@ -994,13 +1066,13 @@ export function RankingsTabContent({
                           labelA={insightRow.name.split(' ')[0] ?? 'Rep'}
                           labelB={isOwner ? 'vs team' : 'vs board'}
                         />
-                        <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-[color:var(--t2)]">
+                        <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-[color:var(--t3)]">
                           <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm bg-[color:var(--blue)]" /> Rep</span>
-                          <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm border border-dashed border-[color:var(--t2)]" /> {isOwner ? 'Team' : 'Board'}</span>
+                          <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm border border-dashed border-[color:var(--t3)]" /> {isOwner ? 'Team' : 'Board'}</span>
                         </div>
                       </>
                     ) : (
-                      <p className="text-[11px] text-[color:var(--t2)]">Not enough data to plot.</p>
+                      <p className={cn(LB_PROFILE_MUTED, 'text-[11px]')}>Not enough data to plot.</p>
                     )}
                   </div>
                   <div className="min-w-0 space-y-3">
@@ -1008,17 +1080,17 @@ export function RankingsTabContent({
                       {[
                         { k: 'Rank', v: `#${insightRow.rank}` },
                         { k: 'Sessions', v: String(insightRow.sessions) },
-                        { k: 'Avg', v: insightRow.avgScore >= 0 ? `${insightRow.avgScore}%` : '—' },
+                        { k: 'Avg', v: insightRow.avgScore >= 0 ? `${insightRow.avgScore}%` : '·' },
                         { k: 'XP', v: insightRow.score.toLocaleString() },
                       ].map((c) => (
-                        <div key={c.k} className="min-w-0 overflow-hidden rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-                          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{c.k}</p>
-                          <p className="mt-0.5 text-[15px] font-bold tabular-nums text-[color:var(--t1)]">{c.v}</p>
+                        <div key={c.k} className={LB_PROFILE_STAT}>
+                          <p className={LB_PROFILE_STAT_LABEL}>{c.k}</p>
+                          <p className={LB_PROFILE_STAT_VALUE}>{c.v}</p>
                         </div>
                       ))}
                     </div>
-                    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Metric mix</p>
+                    <div className={LB_PROFILE_PANEL}>
+                      <p className={cn(LB_PROFILE_SECTION_LABEL, 'mb-3')}>Metric mix</p>
                       <MetricBars entry={insightRow} caps={caps} />
                     </div>
                   </div>
@@ -1026,10 +1098,10 @@ export function RankingsTabContent({
 
                 {isOwner && coachInsight ? (
                   <>
-                    {coachInsight.headline && <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{coachInsight.headline}</p>}
+                    {coachInsight.headline && <p className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">{coachInsight.headline}</p>}
                     {coachInsight.analysis && (
-                      <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Analysis</p>
+                      <div className={LB_PROFILE_PANEL}>
+                        <p className={cn(LB_PROFILE_SECTION_LABEL, 'mb-2')}>Analysis</p>
                         <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-4')}>{coachInsight.analysis}</p>
                         {coachInsight.analysis.length > 200 && (
                           <button type="button" onClick={() => setAnalysisExpanded((x) => !x)} className="mt-2 text-[11px] font-semibold text-[color:var(--blue)]">
@@ -1042,17 +1114,17 @@ export function RankingsTabContent({
                     <InsightList title="Focus areas" items={coachInsight.objections_focus} accent="var(--blue-h)" expanded={listsExpanded} />
                     <InsightList title="Coaching moves" items={coachInsight.coaching_actions} accent="var(--blue)" expanded={listsExpanded} />
                     {(coachInsight.doing_well.length > 2 || coachInsight.objections_focus.length > 2 || coachInsight.coaching_actions.length > 2) && (
-                      <button type="button" onClick={() => setListsExpanded((x) => !x)} className="w-full rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s2)] py-2 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]">
+                      <button type="button" onClick={() => setListsExpanded((x) => !x)} className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-2 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] dark:bg-[color:var(--s3)]/40">
                         {listsExpanded ? 'Show less' : 'Show all'}
                       </button>
                     )}
                   </>
                 ) : !isOwner && peerInsight ? (
                   <>
-                    {peerInsight.headline && <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{peerInsight.headline}</p>}
+                    {peerInsight.headline && <p className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">{peerInsight.headline}</p>}
                     <InsightList title="Their edge" items={peerInsight.their_edge} expanded={listsExpanded} />
-                    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Momentum</p>
+                    <div className={LB_PROFILE_PANEL}>
+                      <p className={cn(LB_PROFILE_SECTION_LABEL, 'mb-2')}>Momentum</p>
                       <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-3')}>{peerInsight.session_story}</p>
                       {peerInsight.session_story.length > 140 && (
                         <button type="button" onClick={() => setAnalysisExpanded((x) => !x)} className="mt-2 text-[11px] font-semibold text-[color:var(--blue)]">
@@ -1063,17 +1135,20 @@ export function RankingsTabContent({
                     <InsightList title="Your playbook" items={peerInsight.your_playbook} expanded={listsExpanded} />
                     <InsightList title="Bridge the gap" items={peerInsight.bridge_the_gap} expanded={listsExpanded} />
                     {(peerInsight.their_edge.length > 2 || peerInsight.your_playbook.length > 2 || peerInsight.bridge_the_gap.length > 2) && (
-                      <button type="button" onClick={() => setListsExpanded((x) => !x)} className="w-full rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s2)] py-2 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]">
+                      <button type="button" onClick={() => setListsExpanded((x) => !x)} className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-2 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] dark:bg-[color:var(--s3)]/40">
                         {listsExpanded ? 'Show less' : 'Show all'}
                       </button>
                     )}
                   </>
                 ) : (
-                  <p className="py-6 text-center text-[12px] text-[color:var(--t2)]">Couldn't load Hatch notes.</p>
+                  <p className={cn(LB_PROFILE_MUTED, 'py-6 text-center text-[12px]')}>
+                    {insightNotesMessage ??
+                      'Notes for this teammate are unavailable right now. Try another name or refresh in a moment.'}
+                  </p>
                 )}
               </>
             ) : (
-              <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">Couldn't open row.</p>
+              <p className={cn(LB_PROFILE_MUTED, 'py-8 text-center text-[12px]')}>Couldn't open row.</p>
             )}
           </div>
         </DialogContent>
@@ -1081,37 +1156,34 @@ export function RankingsTabContent({
 
       {/* ── Compare Dialog ── */}
       <Dialog open={compareOpen} onOpenChange={setCompareOpen}>
-        <DialogContent
-          style={{ width: 'min(92vw, 680px)', maxWidth: 'none' }}
-          className="max-h-[min(90vh,780px)] overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 shadow-lg"
-        >
-          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
-            <DialogTitle className="text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Compare reps</DialogTitle>
-            <DialogDescription className="text-[12px] text-[color:var(--t3)]">
-              Side-by-side skill shape — solid = first selected, dashed = second.
+        <DialogContent className={cn(LB_PROFILE_DIALOG, 'w-[min(92vw,680px)]')}>
+          <DialogHeader className={LB_PROFILE_HEADER}>
+            <DialogTitle className={LB_PROFILE_TITLE}>Compare reps</DialogTitle>
+            <DialogDescription className={LB_PROFILE_DESC}>
+              Side-by-side skill shape, solid = first selected, dashed = second.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-5 px-6 py-5">
+          <div className={cn(LB_PROFILE_BODY, 'space-y-5')}>
             {!comparePair || !compareAxes ? (
-              <p className="text-[12px] text-[color:var(--t3)]">Select two reps from the table to compare.</p>
+              <p className={LB_PROFILE_MUTED}>Select two reps from the table to compare.</p>
             ) : (
               <>
                 <p className="text-[13px] font-medium text-[color:var(--t1)]">
-                  <span style={{ color: 'var(--blue)' }}>{comparePair.a.name}</span>
+                  <span className="text-[color:var(--blue)]">{comparePair.a.name}</span>
                   <span className="mx-2 text-[color:var(--t3)]">vs</span>
                   <span className="text-[color:var(--t2)]">{comparePair.b.name}</span>
                 </p>
-                <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                <div className={LB_PROFILE_PANEL}>
                   <DualRadar
                     axes={compareAxes}
                     labelA={comparePair.a.name.split(' ')[0] ?? 'A'}
                     labelB={comparePair.b.name.split(' ')[0] ?? 'B'}
                   />
-                  <p className="mt-2 text-center text-[10px] text-[color:var(--t3)]">Shapes normalized to board caps.</p>
+                  <p className={cn(LB_PROFILE_MUTED, 'mt-2 text-center text-[10px]')}>Shapes normalized to board caps.</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {[{ label: comparePair.a.name, entry: comparePair.a }, { label: comparePair.b.name, entry: comparePair.b }].map(({ label, entry }) => (
-                    <div key={entry.user_id} className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                    <div key={entry.user_id} className={LB_PROFILE_PANEL}>
                       <p className="mb-3 text-[12px] font-semibold text-[color:var(--t1)]">{label}</p>
                       <MetricBars entry={entry} caps={caps} />
                     </div>

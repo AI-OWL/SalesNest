@@ -385,7 +385,7 @@ export function SettingsTeamInvitesSection() {
           </Link>
         </div>
 
-        {/* Fixed-height tab body — height stays constant when switching tabs */}
+        {/* Fixed-height tab body , height stays constant when switching tabs */}
         <div
           style={{ height: loading ? undefined : MEMBERS_LIST_MIN_HEIGHT_PX, minHeight: MEMBERS_LIST_MIN_HEIGHT_PX }}
           className="flex flex-col overflow-hidden"

@@ -18,7 +18,7 @@ export interface TeamSalesTeamStructureStepProps {
   onHeadcountChange: (v: string) => void;
   structure: string;
   onStructureChange: (v: string) => void;
-  /** Workspace size chosen at onboarding entry — shown for context, not re-asked. */
+  /** Workspace size chosen at onboarding entry , shown for context, not re-asked. */
   workspaceTeamSizeLabel?: string;
   suggestionContext: OnboardingSuggestionContext;
   onBack: () => void;
@@ -105,7 +105,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
             <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Geography</span>
             <h2 className={cn(onbWizardQuestionTitle, 'mt-1')}>Where do you sell?</h2>
             <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Regions, countries, or segments you focus on — not your ICP profile.
+              Regions, countries, or segments you focus on , not your ICP profile.
             </p>
             <div className="mt-3">
               <OnboardingSuggestionField
@@ -115,7 +115,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
                 value={geography}
                 onChange={onGeographyChange}
                 rows={2}
-                placeholder="e.g. US & Canada — mid-market commercial"
+                placeholder="e.g. US & Canada , mid-market commercial"
                 disabled={busy}
               />
             </div>
@@ -144,7 +144,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
             <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Structure</span>
             <h2 className={cn(onbWizardQuestionTitle, 'mt-1')}>How is your sales team structured?</h2>
             <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Roles, territories, SDR/AE split, managers — one short paragraph.
+              Roles, territories, SDR/AE split, managers , one short paragraph.
             </p>
             <div className="mt-3">
               <OnboardingSuggestionField

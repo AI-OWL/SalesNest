@@ -2,7 +2,7 @@
  * Client for the onboarding RAG autofill API (/api/onboarding/rag/*).
  *
  * Most calls are unauthenticated (pre-org onboarding); scoped by session_id.
- * GET /documents requires auth — session must belong to the signed-in user/org.
+ * GET /documents requires auth , session must belong to the signed-in user/org.
  */
 
 import { api } from '@/lib/api/authFetch';

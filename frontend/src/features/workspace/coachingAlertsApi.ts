@@ -1,5 +1,5 @@
 /**
- * Workspace coaching alerts API — admin review and course generation.
+ * Workspace coaching alerts API , admin review and course generation.
  */
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'

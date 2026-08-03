@@ -65,7 +65,7 @@ function appendManualAndCrm(
 
   const splitFn = mode === 'comma' ? splitCommaList : splitLinesOrBullets
   const { merged, addedFromCrm } = mergeUniqueOrdered(splitFn(m), splitFn(c))
-  const separator = mode === 'comma' ? ', ' : '\n'
+  const separator = mode === 'comma' ? '·' : '\n'
   return {
     value: merged.join(separator),
     crmContributed: addedFromCrm > 0,

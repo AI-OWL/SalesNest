@@ -116,12 +116,12 @@ type AddModuleGenerateState = {
   moduleTitle: string
   steps: CreationStep[]
   currentStepIndex: number
-  /** Single coherent 0–100 for the progress UI (not course-wide API %). */
+  /** Single coherent 0 to 100 for the progress UI (not course-wide API %). */
   progressPercent: number
   statusMessage: string
   error: string | null
   baselineReady: number
-  /** Wall-clock start of the long generate step — drives smooth progress. */
+  /** Wall-clock start of the long generate step , drives smooth progress. */
   generateStartedAt: number | null
 }
 
@@ -131,7 +131,7 @@ const ADD_MODULE_GEN_STEPS: CreationStep[] = [
   { label: 'Finish up', status: 'pending' },
 ]
 
-/** Expected wall time for one-module generation — used only for smooth UI progress. */
+/** Expected wall time for one-module generation , used only for smooth UI progress. */
 const MODULE_GEN_EXPECTED_MS = 70_000
 
 function withStepStatus(steps: CreationStep[], index: number, status: CreationStep['status']): CreationStep[] {
@@ -373,7 +373,7 @@ export function LibraryCourseCurriculum({
       const completed = await pollUntilComplete(
         courseId,
         () => {
-          // Progress is driven by elapsed time — ignore course-wide API percent.
+          // Progress is driven by elapsed time , ignore course-wide API percent.
         },
         undefined,
         (status) =>

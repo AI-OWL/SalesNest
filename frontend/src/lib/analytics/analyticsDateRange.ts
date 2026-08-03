@@ -43,7 +43,7 @@ export function analyticsRangeQueryString(range: AnalyticsDateRange): string {
   return params.toString();
 }
 
-/** Effective span in days — for labels and KPI comparison copy. */
+/** Effective span in days , for labels and KPI comparison copy. */
 export function effectiveRangeDays(range: AnalyticsDateRange): number {
   if (range.mode === 'preset') return range.days;
   const start = parseIsoDate(range.start);
@@ -54,7 +54,7 @@ export function effectiveRangeDays(range: AnalyticsDateRange): number {
 }
 
 /**
- * Map a day span to the best human unit: days (<7), weeks (7–27), months (28+).
+ * Map a day span to the best human unit: days (<7), weeks (7 to 27), months (28+).
  * Examples: 3 → 3 days, 14 → 2 weeks, 90 → 3 months.
  */
 export function analyticsRangePeriodDescriptor(days: number): AnalyticsPeriodDescriptor {

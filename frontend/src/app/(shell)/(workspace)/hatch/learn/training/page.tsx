@@ -8,7 +8,7 @@ import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { CourseRoomsOverview } from '@/features/hatch-course-rooms';
 import { hatchLearnModuleHref } from '@/lib/hatch/hatchLearnModuleHref';
 
-/** Assigned course modules — only what your org admin published and enrolled you in. */
+/** Assigned course modules , only what your org admin published and enrolled you in. */
 function HatchLearnTrainingInner() {
   const router = useRouter();
   const searchParams = useSearchParams();

@@ -50,7 +50,7 @@ export function TeamOnboardingSuccessStep({ email, onContinue }: Props) {
                 <p className="text-[14px] font-medium text-[color:var(--t1)]">Automated setup has started</p>
                 <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
                   Our system is automatically building your workspace from the information you shared. No
-                  further action is needed — we&apos;ll email{' '}
+                  further action is needed , we&apos;ll email{' '}
                   <span className="font-medium text-[color:var(--t1)]">{displayEmail}</span> when your
                   Company DNA is ready to review.
                 </p>
@@ -95,7 +95,7 @@ export function TeamOnboardingSuccessStep({ email, onContinue }: Props) {
 
           <p className="shrink-0 text-[12px] leading-relaxed text-[color:var(--t3)]">
             Didn&apos;t receive the email? Check your spam folder or contact your admin. You can safely
-            close this tab — our system will email you when automated processing finishes.
+            close this tab , our system will email you when automated processing finishes.
           </p>
         </div>
 

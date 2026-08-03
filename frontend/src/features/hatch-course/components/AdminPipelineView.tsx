@@ -296,7 +296,7 @@ export function AdminPipelineView({
             />
           ))}
 
-          {/* Module nodes (car or building — see PIPELINE_MODULE_VISUAL) */}
+          {/* Module nodes (car or building , see PIPELINE_MODULE_VISUAL) */}
           {sortedModules.map((module, index) => {
             const pos = positions[index];
             const isHovered = hoveredModule === index;
@@ -325,7 +325,7 @@ export function AdminPipelineView({
                   setConfirmDeleteId(null);
                 }}
               >
-                {/* Module graphic (K5 car by default — switch via PIPELINE_MODULE_VISUAL) */}
+                {/* Module graphic (K5 car by default , switch via PIPELINE_MODULE_VISUAL) */}
                 <motion.button
                   type="button"
                   onClick={() => onEnterModule(module.id)}
@@ -338,7 +338,7 @@ export function AdminPipelineView({
                     style={{ minHeight: BUILDING_RENDER_H }}
                   >
                     <ModulePipelineNodeGraphic variant={nodeVariant} size={BUILDING_SIZE} index={index} />
-                    {/* Ready puck — green checkmark badge to the left of the node */}
+                    {/* Ready puck , green checkmark badge to the left of the node */}
                     {module.status === 'ready' && (
                       <div className="absolute -left-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-7 h-7 rounded-full bg-success shadow-lg shadow-success/30 border-2 border-white">
                         <Check className="w-4 h-4 text-white" strokeWidth={3} />
@@ -445,7 +445,7 @@ export function AdminPipelineView({
                   </div>
                 </motion.button>
 
-                {/* Actions — appear on hover */}
+                {/* Actions , appear on hover */}
                 {isHovered && !isEditing && (
                   <div className="mt-2 flex items-center gap-2">
                     <motion.button

@@ -1,5 +1,6 @@
 import type { SkillSnapshot } from '@/components/analytics/SkillRadar'
 import type { DashboardSessionItem } from '@/features/training/DashboardRecentSessions'
+import { humanizeDisplayText } from '@/lib/copy/humanize'
 
 const AXIS_LABELS: Record<keyof Omit<SkillSnapshot, 'calls_analyzed' | 'computed_at'>, string> = {
   empathy: 'Empathy',
@@ -79,20 +80,20 @@ export function buildDashboardCoachingBrief(params: {
   let subhead: string
 
   if (callsAnalyzed === 0 || totalSessions < 1) {
-    headline = 'Your AI coaching layer is live — one scored call unlocks the full picture'
+    headline = 'Your AI coaching layer is live , one scored call unlocks the full picture'
     subhead =
-      'We will pinpoint weakest skills, tailor drills, and stack XP — start with any practice scenario or a lead you already imported.'
+      'We will pinpoint weakest skills, tailor drills, and stack XP , start with any practice scenario or a lead you already imported.'
   } else if (weakest && weakest.value < 45) {
     headline = `${weakest.label} is the fastest win on your profile right now`
     subhead = `At ~${weakest.value}% on that axis, short targeted reps beat random practice. Pair radar work with objection drills in Training Hub.`
   } else if (avgScore > 0 && avgScore < 55) {
-    headline = 'Volume with intent beats more guessing — anchor every rep to one skill'
+    headline = 'Volume with intent beats more guessing , anchor every rep to one skill'
     subhead = `Your blended average is ~${Math.round(avgScore)}%. Stack short sessions, review scores, and let the model tighten the next focus area automatically.`
   } else {
-    headline = 'Strong baseline — protect streaks and rotate personas so skills stay honest'
+    headline = 'Strong baseline , protect streaks and rotate personas so skills stay honest'
     subhead =
       skillAverage > 0
-        ? `Skill composite around ${skillAverage}% — keep mixing AI scenarios with real leads so strengths generalize.`
+        ? `Skill composite around ${skillAverage}% , keep mixing AI scenarios with real leads so strengths generalize.`
         : 'Keep logging scored calls so the radar stays calibrated to how you actually sell.'
   }
 
@@ -102,7 +103,7 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'advisory',
       bold: `${3 - totalSessions} more scored sessions`,
-      text: 'until your eight-axis profile fully stabilizes — variety of scenarios helps.',
+      text: 'until your eight-axis profile fully stabilizes , variety of scenarios helps.',
     })
   }
 
@@ -112,11 +113,11 @@ export function buildDashboardCoachingBrief(params: {
       bold: `Drill: ${weakest.label}`,
       text:
         weakest.key === 'objection_handling'
-          ? 'Run a session that forces price or timing pushback — pause, label, then answer.'
+          ? 'Run a session that forces price or timing pushback , pause, label, then answer.'
           : weakest.key === 'closing'
             ? 'End each practice with a clear next step ask, even if the bot hesitates.'
             : weakest.key === 'active_listening'
-              ? 'Echo one fact back before your next point — builds trust fast on voice.'
+              ? 'Echo one fact back before your next point , builds trust fast on voice.'
               : `Next rep: one micro-goal tied to ${weakest.label.toLowerCase()} only.`,
     })
   }
@@ -125,13 +126,13 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'positive',
       bold: 'Momentum',
-      text: 'Latest scores ticked up — keep the same prep ritual for the next session.',
+      text: 'Latest scores ticked up , keep the same prep ritual for the next session.',
     })
   } else if (trend === 'down') {
     bullets.push({
       kind: 'advisory',
       bold: 'Recalibrate',
-      text: 'Last sessions cooled slightly — shorten calls, slow pacing, and re-check objections.',
+      text: 'Last sessions cooled slightly , shorten calls, slow pacing, and re-check objections.',
     })
   }
 
@@ -139,7 +140,7 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'positive',
       bold: `${streak}-day streak`,
-      text: `Roughly ${streakMultiplierLabel(streak)} XP momentum today — don’t leave it on the table.`,
+      text: `Roughly ${streakMultiplierLabel(streak)} XP momentum today , don’t leave it on the table.`,
     })
   }
 
@@ -153,7 +154,7 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'positive',
       bold: 'You’re leading',
-      text: 'Defend the top with consistent scored practice — quiet weeks let the pack close in.',
+      text: 'Defend the top with consistent scored practice , quiet weeks let the pack close in.',
     })
   }
 
@@ -161,7 +162,7 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'advisory',
       bold: `~${Math.round(avgScore)}% average`,
-      text: 'Objection and closing scores often drag the mean — use the skill check report for proof.',
+      text: 'Objection and closing scores often drag the mean , use the skill check report for proof.',
     })
   }
 
@@ -169,13 +170,17 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'neutral',
       bold: 'Daily challenge',
-      text: 'is available — bonus XP and a focused scenario beat unfocused grinding.',
+      text: 'is available , bonus XP and a focused scenario beat unfocused grinding.',
     })
   }
 
   return {
-    headline,
-    subhead,
-    bullets: bullets.slice(0, 5),
+    headline: humanizeDisplayText(headline),
+    subhead: humanizeDisplayText(subhead),
+    bullets: bullets.slice(0, 5).map((b) => ({
+      ...b,
+      bold: humanizeDisplayText(b.bold),
+      text: humanizeDisplayText(b.text),
+    })),
   }
 }

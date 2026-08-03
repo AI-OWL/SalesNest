@@ -48,7 +48,7 @@ export function CreationProgress({
   const resolvedTimingHint =
     timingHint ??
     (isPlanningOnly
-      ? 'Planning your module sequence — this part usually takes under a minute.'
+      ? 'Planning your module sequence , this part usually takes under a minute.'
       : 'Each module can take several minutes while we generate lessons and practice screens. You can keep this tab open.');
 
   useEffect(() => {

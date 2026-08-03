@@ -69,7 +69,7 @@ export interface TrainingModule {
   track_id?: string
   /** ISO timestamp when module was generated from Company DNA (library mock / future API). */
   built_from_dna_at?: string
-  /** Draft module: DNA profile improved since generation — prompt to regenerate. */
+  /** Draft module: DNA profile improved since generation , prompt to regenerate. */
   dna_stale?: boolean
 }
 

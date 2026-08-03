@@ -190,7 +190,7 @@ function buildStudyTimeFromSessions(sessions: RepSkillSessionRow[]): StudyDay[] 
     const t = new Date(s.date).getTime();
     if (!Number.isFinite(t)) continue;
     const dow = (new Date(t).getDay() + 6) % 7;
-    // Sessions payload has scores, not duration — count ~8 mins per scored practice as a floor
+    // Sessions payload has scores, not duration , count ~8 mins per scored practice as a floor
     // only when backend study_time_by_day is unavailable.
     byDay.set(dow, (byDay.get(dow) ?? 0) + 8);
   }
@@ -454,11 +454,11 @@ type Props = {
   memberDetail?: HatchRepDetailedProgressPayload | null;
   memberSessions?: RepSkillSessionRow[];
   reps: HatchRepProgressRow[];
-  /** Headline enrolled count — matches Workspace / Team KPIs when provided. */
+  /** Headline enrolled count , matches Workspace / Team KPIs when provided. */
   totalEnrolled?: number;
   heatmap: HatchTeamHeatmapCell[];
   completion: { date: string; completion_pct: number }[];
-  /** Real Mon–Sun study minutes from backend (team or member). */
+  /** Real Mon, Sun study minutes from backend (team or member). */
   studyTimeByDay?: { day: string; minutes: number }[];
   /** Real login/activity density cells from backend. */
   loginActivity?: { dow: number; hour_slot: number; count: number }[];
@@ -466,7 +466,7 @@ type Props = {
   progressStatusOverTime?: { date: string; done: number; active: number; pending: number }[];
   rangeDays: number;
   detailLoading?: boolean;
-  /** Smaller layout for empty-state previews — first chart row only. */
+  /** Smaller layout for empty-state previews , first chart row only. */
   compact?: boolean;
   /** Taller chart area when `compact` (empty-state preview). */
   compactTall?: boolean;
@@ -601,9 +601,9 @@ export function MemberAnalyticsDashboard({
 
   const loginStats = useMemo(() => {
     const total = loginGrid.flat().reduce((a, b) => a + b, 0);
-    let peakDay = '—';
+    let peakDay = ', ';
     let peakDayCount = 0;
-    let peakSlot = '—';
+    let peakSlot = ', ';
     let peakSlotCount = 0;
     DAY_LABELS.forEach((day, di) => {
       const dayTotal = (loginGrid[di] ?? []).reduce((a, b) => a + b, 0);
@@ -672,7 +672,7 @@ export function MemberAnalyticsDashboard({
     const scored = reps.filter((r) => r.avg_score != null && Number.isFinite(r.avg_score));
     const bands = [
       { name: 'Strong · 70+', value: 0, fill: STATUS_COLORS.done },
-      { name: 'Developing · 40–69', value: 0, fill: STATUS_COLORS.stuck },
+      { name: 'Developing · 40 to 69', value: 0, fill: STATUS_COLORS.stuck },
       { name: 'Needs work · <40', value: 0, fill: '#ef4444' },
     ];
     for (const r of scored) {
@@ -977,12 +977,12 @@ export function MemberAnalyticsDashboard({
                 { label: 'Active days', value: `${loginStats.activeDays}/7` },
                 {
                   label: 'Peak day',
-                  value: loginStats.peakDayCount > 0 ? loginStats.peakDay : '—',
+                  value: loginStats.peakDayCount > 0 ? loginStats.peakDay : '·',
                 },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-2.5"
+                  className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-2.5 dark:bg-[color:var(--s3)]"
                 >
                   <p className="text-[10px] font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
                     {stat.label}
@@ -994,7 +994,7 @@ export function MemberAnalyticsDashboard({
               ))}
             </div>
 
-            <div className="min-w-0 flex-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-3">
+            <div className="min-w-0 flex-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3 dark:bg-[color:var(--s3)]">
               <div className="mb-2 grid grid-cols-[2rem_repeat(6,1fr)] gap-1 text-[9px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
                 <span />
                 {HOUR_SLOTS.map((h) => (
@@ -1011,7 +1011,11 @@ export function MemberAnalyticsDashboard({
                     </span>
                     {HOUR_SLOTS.map((_, hi) => {
                       const v = loginGrid[di]?.[hi] ?? 0;
-                      const intensity = v === 0 ? 0 : 0.22 + (v / maxHeat) * 0.78;
+                      // Light mode: --s2/--s3 are nearly white , mix against --t1 so empty
+                      // cells stay visible and heat levels read clearly.
+                      const emptyFill =
+                        'color-mix(in oklab, var(--t1) 7%, var(--s1))';
+                      const intensity = v === 0 ? 0 : 0.28 + (v / maxHeat) * 0.72;
                       const isPeak =
                         v > 0 &&
                         loginStats.peakSlotCount > 0 &&
@@ -1020,14 +1024,15 @@ export function MemberAnalyticsDashboard({
                         <div
                           key={`${day}-${hi}`}
                           className={cn(
-                            'aspect-square rounded-[5px] transition-transform',
-                            isPeak && 'ring-2 ring-[color:var(--blue)] ring-offset-1 ring-offset-[color:var(--s2)]',
+                            'aspect-square rounded-[5px] border border-[color:var(--line2)] transition-transform',
+                            isPeak &&
+                              'ring-2 ring-[color:var(--blue)] ring-offset-1 ring-offset-[color:var(--s1)] dark:ring-offset-[color:var(--s3)]',
                           )}
                           style={{
                             backgroundColor:
                               v === 0
-                                ? 'color-mix(in oklab, var(--s3) 70%, transparent)'
-                                : `color-mix(in oklab, var(--blue) ${Math.round(intensity * 100)}%, var(--s3))`,
+                                ? emptyFill
+                                : `color-mix(in oklab, var(--blue) ${Math.round(intensity * 100)}%, ${emptyFill})`,
                           }}
                           title={`${day} ${HOUR_SLOTS[hi]}: ${v} session${v === 1 ? '' : 's'}`}
                         />
@@ -1044,16 +1049,22 @@ export function MemberAnalyticsDashboard({
                   ? `Busiest window · ${loginStats.peakSlot}`
                   : 'No login sessions in this window yet'}
               </p>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="text-[9px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                  Less
+                </span>
                 {[0.2, 0.4, 0.6, 0.8, 1].map((level) => (
                   <span
                     key={level}
-                    className="size-2.5 rounded-[3px]"
+                    className="size-2.5 rounded-[3px] border border-[color:var(--line2)]"
                     style={{
-                      backgroundColor: `color-mix(in oklab, var(--blue) ${Math.round(level * 100)}%, var(--s3))`,
+                      backgroundColor: `color-mix(in oklab, var(--blue) ${Math.round(level * 100)}%, color-mix(in oklab, var(--t1) 7%, var(--s1)))`,
                     }}
                   />
                 ))}
+                <span className="text-[9px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                  More
+                </span>
               </div>
             </div>
           </div>
@@ -1181,7 +1192,7 @@ export function MemberAnalyticsDashboard({
           title="Practice score mix"
           subtitle={
             scoreBands.scoredCount
-              ? `Avg ${avgScore ?? '—'} · ${scoreBands.scoredCount} scored reps`
+              ? `Avg ${avgScore ?? '·'} · ${scoreBands.scoredCount} scored reps`
               : 'Scores from practice sessions'
           }
           icon={Target}

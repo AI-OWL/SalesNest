@@ -388,7 +388,7 @@ export function LocationIntelligencePanel({
                       : 'text-red-500'
                 }`}
               >
-                {intel.opportunity_score != null ? String(intel.opportunity_score) : '—'}
+                {intel.opportunity_score != null ? String(intel.opportunity_score) : '·'}
               </div>
               <div className="text-xs text-muted-foreground">opportunity score</div>
             </div>
@@ -405,7 +405,7 @@ export function LocationIntelligencePanel({
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <p className="text-sm text-foreground/90">
-                  Last scan did not complete fully (timeout or API). Retry to run a fresh Hatch pass — estimates will
+                  Last scan did not complete fully (timeout or API). Retry to run a fresh Hatch pass , estimates will
                   populate.
                 </p>
               </div>
@@ -456,7 +456,7 @@ export function LocationIntelligencePanel({
             Last updated:{' '}
             {activeLocation.last_updated
               ? new Date(activeLocation.last_updated).toLocaleString()
-              : String(intel.generated_at ?? '—')}
+              : String(intel.generated_at ?? '·')}
           </p>
         </>
       )}
@@ -466,21 +466,21 @@ export function LocationIntelligencePanel({
 
 function OverviewTab({ intel }: { intel: Intel }) {
   const stats = [
-    { label: 'Population', value: intel.population != null ? Number(intel.population).toLocaleString() : '—', icon: Users },
+    { label: 'Population', value: intel.population != null ? Number(intel.population).toLocaleString() : '·', icon: Users },
     {
       label: 'Avg HH income',
       value:
-        intel.avg_household_income != null ? `$${Math.round(Number(intel.avg_household_income) / 1000)}K` : '—',
+        intel.avg_household_income != null ? `$${Math.round(Number(intel.avg_household_income) / 1000)}K` : '·',
       icon: DollarSign,
     },
     {
       label: 'EV adoption',
-      value: intel.ev_adoption_rate_pct != null ? `${intel.ev_adoption_rate_pct}%` : '—',
+      value: intel.ev_adoption_rate_pct != null ? `${intel.ev_adoption_rate_pct}%` : '·',
       icon: Zap,
     },
     {
       label: 'KIA share',
-      value: intel.kia_market_share_pct != null ? `${intel.kia_market_share_pct}%` : '—',
+      value: intel.kia_market_share_pct != null ? `${intel.kia_market_share_pct}%` : '·',
       icon: TrendingUp,
     },
   ];
@@ -509,7 +509,7 @@ function OverviewTab({ intel }: { intel: Intel }) {
 
       {strategic.length > 0 && (
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-primary/25">
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Strategic read — your market</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Strategic read , your market</p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{strategic}</p>
         </div>
       )}
@@ -544,7 +544,7 @@ function OverviewTab({ intel }: { intel: Intel }) {
                 >
                   <span className="text-sm font-medium text-foreground">{String(b.range_label ?? '')}</span>
                   <span className="text-xs text-muted-foreground">
-                    ~{String(b.estimated_share_pct ?? '—')}% · {String(b.typical_vehicle_examples ?? '')}
+                    ~{String(b.estimated_share_pct ?? '·')}% · {String(b.typical_vehicle_examples ?? '')}
                   </span>
                 </div>
               ))}
@@ -678,7 +678,7 @@ function MarketTab({ intel }: { intel: Intel }) {
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Vehicle segments</p>
         <div className="space-y-2.5">
           {segments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No segment mix in this scan — retry or check Hatch response.</p>
+            <p className="text-sm text-muted-foreground">No segment mix in this scan , retry or check Hatch response.</p>
           ) : (
             segments.map((seg) => (
               <div key={String(seg.segment)}>
@@ -700,7 +700,7 @@ function MarketTab({ intel }: { intel: Intel }) {
 
       <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 shadow-sm">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">EV notes</p>
-        <p className="text-sm leading-relaxed text-foreground/80">{String(intel.ev_infrastructure_notes ?? '—')}</p>
+        <p className="text-sm leading-relaxed text-foreground/80">{String(intel.ev_infrastructure_notes ?? '·')}</p>
         {intel.federal_ev_incentive_eligible_pct != null && (
           <p className="mt-2 text-xs text-muted-foreground">
             ~{String(intel.federal_ev_incentive_eligible_pct)}% of buyers may align with federal EV credit scenarios
@@ -760,7 +760,7 @@ function CompetitionTab({ intel }: { intel: Intel }) {
               <div>
                 <p className="text-sm font-medium text-foreground">{String(comp.brand)}</p>
                 <p className="text-xs text-muted-foreground">
-                  {String(comp.dealers_count ?? comp.dealers ?? '—')} dealers · {String(comp.why ?? '')}
+                  {String(comp.dealers_count ?? comp.dealers ?? '·')} dealers · {String(comp.why ?? '')}
                 </p>
               </div>
               <span
@@ -772,7 +772,7 @@ function CompetitionTab({ intel }: { intel: Intel }) {
                       : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                 }`}
               >
-                {String(comp.threat_level ?? '—')}
+                {String(comp.threat_level ?? '·')}
               </span>
             </div>
           ))}
@@ -838,7 +838,7 @@ function MarketingTab({ intel }: { intel: Intel }) {
       )}
       <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-sm">
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Recommended monthly budget</p>
-        <p className="text-2xl font-bold text-foreground">{String(intel.marketing_budget_range ?? '—')}</p>
+        <p className="text-2xl font-bold text-foreground">{String(intel.marketing_budget_range ?? '·')}</p>
         <p className="mt-1 text-xs text-muted-foreground">Indicative range for a single-point dealer (estimates).</p>
       </div>
 
@@ -897,7 +897,7 @@ function TrainingTab({ intel, location }: { intel: Intel; location: SavedLocatio
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-card p-4">
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Training priorities — {location.city}
+          Training priorities , {location.city}
         </p>
         <ol className="space-y-3">
           {priorities.map((p, i) => (
@@ -933,11 +933,11 @@ function TrainingTab({ intel, location }: { intel: Intel; location: SavedLocatio
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-400">
           Cultural notes
         </p>
-        <p className="text-sm leading-relaxed text-foreground/80">{String(intel.cultural_notes ?? '—')}</p>
+        <p className="text-sm leading-relaxed text-foreground/80">{String(intel.cultural_notes ?? '·')}</p>
         <div className="mt-3 flex items-center gap-2">
           <span className="text-xs text-muted-foreground">Price sensitivity:</span>
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-            {String(intel.price_sensitivity ?? '—')}
+            {String(intel.price_sensitivity ?? '·')}
           </span>
         </div>
       </div>

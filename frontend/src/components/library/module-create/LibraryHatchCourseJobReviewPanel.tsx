@@ -115,7 +115,7 @@ export function LibraryHatchCourseJobReviewPanel({
               ))}
             </ol>
           ) : (
-            <p className="mt-2 text-[12px] text-[color:var(--t3)]">No modules listed yet — open Hatch to confirm structure.</p>
+            <p className="mt-2 text-[12px] text-[color:var(--t3)]">No modules listed yet , open Hatch to confirm structure.</p>
           )}
         </div>
       ) : null}
@@ -141,7 +141,7 @@ export function LibraryHatchCourseJobReviewPanel({
           className="inline-flex items-center justify-center rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"
           onClick={() => void onNavigateAway?.()}
         >
-          Open library — courses
+          Open library , courses
         </Link>
         <Link
           href={editHref}

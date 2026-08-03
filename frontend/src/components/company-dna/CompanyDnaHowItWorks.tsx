@@ -3,7 +3,7 @@
 import { BarChart3, Globe, Layers, RefreshCw, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-/** Minimal on-page explainer — no cards, bullets, or path crumbs; blue icons only */
+/** Minimal on-page explainer , no cards, bullets, or path crumbs; blue icons only */
 const STEPS: { Icon: LucideIcon; title: string; line: string }[] = [
   {
     Icon: Globe,
@@ -49,7 +49,7 @@ export function CompanyDnaHowItWorks({ className }: { className?: string }) {
           How it works
         </h2>
         <p className="mx-auto mt-3 max-w-[36ch] text-[13px] leading-[1.65] text-[color:var(--t2)] sm:mt-3.5 sm:text-[14px] sm:leading-[1.58]">
-          Four steps—nothing technical to set up.
+          Four steps, nothing technical to set up.
         </p>
       </header>
 

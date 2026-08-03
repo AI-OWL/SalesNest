@@ -44,6 +44,7 @@ import { useToast, Toast } from '@/app/(shell)/settings/settings-sections';
 import { useAdminTeams, type AdminTeam } from '@/hooks/useAdminTeams';
 import { useRepSkillDetail } from '@/hooks/useRepSkillDetail';
 import { useRepFlags } from '@/hooks/useRepFlags';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import {
   SKILL_RADAR_DIMENSIONS,
@@ -346,15 +347,15 @@ export default function TeamSkillsAnalyticsView({
       },
       {
         title: 'Strongest dimension',
-        valueDisplay: strongestScore != null ? String(strongestScore) : '—',
+        valueDisplay: strongestScore != null ? String(strongestScore) : '·',
         comparisonLead: 'team high',
-        priorDisplay: strongestDim ?? '—',
+        priorDisplay: strongestDim ?? '·',
         headerIcon: TrendingUp,
         headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.emerald,
       },
       {
         title: 'Coaching focus',
-        valueDisplay: focusPct != null ? String(focusPct) : '—',
+        valueDisplay: focusPct != null ? String(focusPct) : '·',
         comparisonLead: 'weakest area',
         priorDisplay: weakestDim ?? 'Run more sessions',
         headerIcon: Target,
@@ -377,6 +378,8 @@ export default function TeamSkillsAnalyticsView({
   const waitingForWorkspaceData = !workspaceDataLoaded && !hasSkillData;
   const isLoading = usingMockData ? false : !error && (!initialized || loading || waitingForWorkspaceData);
   const noTeamData = !error && !isLoading && filteredReps.length === 0;
+
+  useAppTopLoader(isLoading);
 
   const { phase: onboardingPhase, onboardingReady, hasTeam } = useWorkspaceOnboardingPhase({
     totalEnrolled: effectiveDashboard?.team_stats?.total_enrolled,
@@ -427,7 +430,7 @@ export default function TeamSkillsAnalyticsView({
     const ctx = resolveRepContext(rep, enrolledProgressReps);
     const userId = ctx.userId;
     if (!userId) {
-      showToast('Could not match this rep to a profile — enroll them on Team first.', 'error');
+      showToast('Could not match this rep to a profile , enroll them on Team first.', 'error');
       return;
     }
     if (flaggedRepIds.has(userId)) {
@@ -476,7 +479,7 @@ export default function TeamSkillsAnalyticsView({
           <Zap className="size-3.5 shrink-0 text-[color:var(--blue)]" />
           <span>
             <span className="font-semibold text-[color:var(--blue)]">Preview mode</span>
-            {' — '}sample skill profiles. Set{' '}
+            {' , '}sample skill profiles. Set{' '}
             <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-[11px] text-[color:var(--t1)]">USE_MOCK_TEAM_SKILL_ANALYTICS = false</code>
             {' '}in <code className="text-[11px] text-[color:var(--t1)]">teamSkillsAnalyticsMock.ts</code> when live.
           </span>
@@ -493,12 +496,7 @@ export default function TeamSkillsAnalyticsView({
         </div>
       )}
 
-      {isLoading && (
-        <div className="space-y-3 py-2" aria-busy="true" aria-label="Loading skill analytics">
-          <div className={cn(ANALYTICS_SURFACE_PANEL, 'h-[280px] animate-pulse')} />
-          <div className={cn(ANALYTICS_SURFACE_PANEL, 'h-[220px] animate-pulse')} />
-        </div>
-      )}
+      {isLoading && <span className="sr-only">Loading skill analytics</span>}
 
       {noTeamData && (
         <AnalyticsEmptyState
@@ -601,7 +599,7 @@ export default function TeamSkillsAnalyticsView({
                               <span className="max-w-[110px] truncate">{top.d}</span>
                               <span className="text-[color:var(--t3)]">({top.v})</span>
                             </span>
-                          ) : '—'}
+                          ) : '·'}
                         </td>
                         <td className="hidden py-3 pr-4 md:table-cell">
                           {low ? (
@@ -610,7 +608,7 @@ export default function TeamSkillsAnalyticsView({
                               <span className="max-w-[110px] truncate">{low.d}</span>
                               <span className="text-[color:var(--t3)]">({low.v})</span>
                             </span>
-                          ) : '—'}
+                          ) : '·'}
                         </td>
                         <td className="hidden py-3 pr-4 lg:table-cell">
                           <div className="flex w-28 items-center gap-2">
@@ -723,7 +721,7 @@ export default function TeamSkillsAnalyticsView({
                 <p className={ANALYTICS_SUBTITLE_CLASS}>
                   {noTeamData
                     ? 'Skill profiles and radar charts appear here once reps complete practice sessions.'
-                    : 'Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach from scored practice sessions.'}
+                    : 'Eight voice dimensions across enrolled reps , compare team shape, spot gaps, and coach from scored practice sessions.'}
                 </p>
               </div>
 
@@ -769,7 +767,7 @@ export default function TeamSkillsAnalyticsView({
                     key={card.title}
                     title={card.title}
                     valueDisplay={card.valueDisplay}
-                    deltaDisplay="—"
+                    deltaDisplay="·"
                     tone="neutral"
                     comparisonLead={card.comparisonLead}
                     priorDisplay={card.priorDisplay}

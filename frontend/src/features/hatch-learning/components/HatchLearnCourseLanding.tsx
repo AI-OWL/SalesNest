@@ -28,7 +28,7 @@ import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLess
 import { Button } from '@/components/ui/button';
 
 function formatPracticeTime(seconds: number): string {
-  if (!seconds || seconds < 1) return '—';
+  if (!seconds || seconds < 1) return '·';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   if (h >= 1) return `${h}h ${m}m`;
@@ -107,7 +107,7 @@ function lessonLabels(
   return { headline: raw, typeLabel };
 }
 
-/** Muted hierarchy — avoids harsh full `--t1` on large dark surfaces. */
+/** Muted hierarchy , avoids harsh full `--t1` on large dark surfaces. */
 const TXT = {
   title: 'text-[color:var(--t1)]',
   sectionTitle: 'text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]',
@@ -279,7 +279,7 @@ export function HatchLearnCourseLanding({
 
   const courseDesc = progress.course_description?.trim() ?? '';
   const practicedLabel = formatPracticeTime(progress.total_time_spent_seconds);
-  const hasPracticeTime = practicedLabel !== '—';
+  const hasPracticeTime = practicedLabel !== '·';
   const focusedModule = initialExpandedModuleId
     ? modules.find((m) => m.id === initialExpandedModuleId)
     : null;
@@ -428,7 +428,7 @@ export function HatchLearnCourseLanding({
         <p className="mt-6 text-[13px] text-[color:var(--t2)]">
           Viewing section{' '}
           <span className="font-semibold text-[color:var(--t1)]">{focusedModule.title}</span>
-          {' — '}open a lesson below or start practice when ready.
+          {' , '}open a lesson below or start practice when ready.
         </p>
       ) : null}
 

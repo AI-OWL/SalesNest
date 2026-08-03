@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Legacy animated blueprint hero removed — landing uses `NexusHero` from
+ * Legacy animated blueprint hero removed , landing uses `NexusHero` from
  * `hero-section-nexus.tsx`. This file keeps shared CTAs for reuse.
  */
 

@@ -207,7 +207,7 @@ export function DnaMetricDetailDrawer({
     body =
       inventory.items.length === 0 ? (
         <DrawerEmpty
-          message="No sources yet. Add your website or upload a file — we also collect these during onboarding."
+          message="No sources yet. Add your website or upload a file , we also collect these during onboarding."
           actionLabel="Add source"
           onAction={onAddSource ? () => { handleClose(); window.setTimeout(onAddSource, 300) } : undefined}
         />

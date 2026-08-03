@@ -1,6 +1,6 @@
 /**
  * Client-side search / filter / sort for the Team sales-rep table.
- * Pagination is client-side (useTeamTablePagination) — no server-side roster paging.
+ * Pagination is client-side (useTeamTablePagination) , no server-side roster paging.
  */
 
 import type { TeamMember } from '@/features/settings/api'
@@ -18,7 +18,7 @@ export type RepTableSort =
   | 'least_recent'
   | 'most_practice'
 // FLAG: 'most_improvement' needs a roster-level trend field.
-// Per-rep trend exists only via GET .../skill-analytics (opened in the drawer) —
+// Per-rep trend exists only via GET .../skill-analytics (opened in the drawer) , 
 // do not N+1 that endpoint to sort the table.
 
 export const REP_TABLE_SORT_OPTIONS: { value: RepTableSort; label: string }[] = [

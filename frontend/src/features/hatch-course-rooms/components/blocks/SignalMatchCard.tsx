@@ -109,7 +109,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                 Statement {Math.min(currentStep + 1, pairs.length)} of {pairs.length}
               </span>
               {allAnswered && (
-                <span className="text-sm font-medium text-hatchFlow-accent">All answered — check below</span>
+                <span className="text-sm font-medium text-hatchFlow-accent">All answered , check below</span>
               )}
             </div>
 
@@ -222,7 +222,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                     {pair.signal}
                   </p>
                   <p className="px-4 py-3 text-sm text-foreground/90">
-                    Your match: {selections[i] != null ? meaningOptions[selections[i]!] : '—'}
+                    Your match: {selections[i] != null ? meaningOptions[selections[i]!] : '·'}
                     {!results![i].correct && (
                       <span className="block mt-1 text-xs text-muted-foreground">
                         Correct: {pair.meaning}
@@ -249,7 +249,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
               <p className={cn('text-sm font-medium', allCorrect ? 'text-success' : 'text-muted-foreground')}>
                 {allCorrect
                   ? "You've got a sharp eye for patterns. Use this on real calls to read the room."
-                  : 'Review the meanings above — recognizing these signals helps you adapt on the call.'}
+                  : 'Review the meanings above , recognizing these signals helps you adapt on the call.'}
               </p>
             </div>
           </>

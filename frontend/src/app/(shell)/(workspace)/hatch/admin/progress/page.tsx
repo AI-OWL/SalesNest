@@ -196,18 +196,18 @@ export default function HatchAdminProgressPage() {
                         </td>
                         <td className="px-4 py-3 sm:px-5">
                           <span className="font-medium tabular-nums" style={{ color: scoreColor }}>
-                            {score > 0 ? score : '—'}
+                            {score > 0 ? score : '·'}
                           </span>
                         </td>
                         <td className="px-4 py-3 tabular-nums text-muted-foreground sm:px-5">
                           {voicePending > 0 ? (
                             <span className="font-medium text-amber-600 dark:text-amber-400">{voicePending}</span>
                           ) : (
-                            '—'
+                            '·'
                           )}
                         </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground sm:px-5">
-                          {rep.last_active_at ? new Date(rep.last_active_at).toLocaleDateString() : '—'}
+                          {rep.last_active_at ? new Date(rep.last_active_at).toLocaleDateString() : '·'}
                         </td>
                       </tr>
                     );

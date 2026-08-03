@@ -32,12 +32,12 @@ export default function CreateCoursePage() {
       <Suspense fallback={null}>
         <CourseAudienceContextBanner />
       </Suspense>
-      {/* Intro: no second background — inherits setup shell */}
+      {/* Intro: no second background , inherits setup shell */}
       <div className="space-y-4 text-center">
         <ChapterLabel>Step 2 of 2</ChapterLabel>
         <SetupHeroHeadline className="mt-1">Create your lesson</SetupHeroHeadline>
         <p className="mx-auto max-w-[560px] text-[13px] font-normal leading-snug text-muted-foreground">
-          Generate a tailored module path from Company DNA, or walk through a short guided wizard—then polish
+          Generate a tailored module path from Company DNA, or walk through a short guided wizard, then polish
           in the course editor.
         </p>
         <div className="mx-auto max-w-[560px] pt-3">
@@ -73,7 +73,7 @@ export default function CreateCoursePage() {
               <div>
                 <p className="text-sm font-semibold tracking-tight text-foreground">Guided wizard</p>
                 <p className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground">
-                  Answer a few questions—we&apos;ll draft your course structure from your replies.
+                  Answer a few questions, we&apos;ll draft your course structure from your replies.
                 </p>
               </div>
               <div className="border-t border-border/60 pt-4">

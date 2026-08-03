@@ -66,7 +66,7 @@ function friendlyGradeError(raw: string | null | undefined, kind: "feature" | "l
 
 function stripDashPunctuation(s: string): string {
   return s
-    .replace(/\s*[—–]\s*/g, ". ")
+    .replace(/\s*[\u2014\u2013]\s*/g, ". ")
     .replace(/\s+-\s+/g, ". ")
     .replace(/\.\s*\./g, ".")
     .trim();

@@ -51,7 +51,7 @@ export const MOBILE_SETTINGS_TABS: { id: TabId; label: string }[] = SETTINGS_MEN
       .map((r) => ({ id: r.id, label: r.label }))
 );
 
-/** Workspace tools page — connect, disconnect, and reconnect Gmail, Slack, etc. */
+/** Workspace tools page , connect, disconnect, and reconnect Gmail, Slack, etc. */
 export const SALES_REP_CONNECTED_APPS_PATH = '/settings/integrations';
 
 export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [

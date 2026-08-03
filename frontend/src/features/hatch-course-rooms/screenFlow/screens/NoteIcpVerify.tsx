@@ -119,7 +119,7 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
                 color: "hsl(var(--muted-foreground))",
               }}
             >
-              This is not scored — just anchor how you think before the next activities.
+              This is not scored , just anchor how you think before the next activities.
             </p>
           </div>
         </div>

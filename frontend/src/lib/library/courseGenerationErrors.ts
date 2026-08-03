@@ -1,7 +1,7 @@
 /** Map API / job errors to clear copy for course generation UI. */
 
 const DEFAULT_MESSAGE =
-  "Generation didn't complete. This is on our side, not your setup — try again, and contact support if it keeps failing."
+  "Generation didn't complete. This is on our side, not your setup , try again, and contact support if it keeps failing."
 
 export function humanizeCourseGenerationError(raw?: string | null): string {
   const msg = (raw ?? '').trim()
@@ -16,7 +16,7 @@ export function humanizeCourseGenerationError(raw?: string | null): string {
   ) {
     return (
       'Lesson content could not be generated because the AI content engine is not available. ' +
-      'Your course outline may still be in the Library — go back to courses to check, open the draft to retry lessons, or try again after restarting the API.'
+      'Your course outline may still be in the Library , go back to courses to check, open the draft to retry lessons, or try again after restarting the API.'
     )
   }
 

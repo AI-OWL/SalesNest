@@ -17,7 +17,7 @@ export type ModuleThroughputRow = {
   format?: 'live_sim' | 'async' | 'quiz' | 'milestone';
   status: ModulePerformanceStatus;
   orderIndex?: number;
-  /** Due / requirement copy — "Ongoing" until real due-date / requirement fields exist. */
+  /** Due / requirement copy , "Ongoing" until real due-date / requirement fields exist. */
   requirementLabel: string;
 };
 

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * CourseCreationWizard — renders inside the normal workspace layout.
+ * CourseCreationWizard , renders inside the normal workspace layout.
  * App sidebar remains visible. Steps shown via a horizontal top progress strip.
  * All colours from app CSS tokens (var(--bg), var(--s1)…) to match workspace theme.
  */
@@ -101,7 +101,7 @@ interface WizardState {
   successWeak: string
   successStrong: string
   generateFormat: GenerateFormat
-  /** Company context Q&A (optional — supplements Company DNA). */
+  /** Company context Q&A (optional , supplements Company DNA). */
   ctxProduct: string
   ctxProspect: string
   ctxObjections: string
@@ -174,21 +174,21 @@ const AUDIENCE_OPTIONS = [
   {
     id: 'new_hire',
     label: 'New hire',
-    desc: 'Brand new to the company and the role — needs complete onboarding from day one.',
+    desc: 'Brand new to the company and the role , needs complete onboarding from day one.',
     tag: 'Foundations + culture',
     icon: '🌱',
   },
   {
     id: 'experienced_new_hire',
     label: 'Experienced new hire',
-    desc: 'Industry veteran joining this company — skip generic basics, go straight to company depth.',
+    desc: 'Industry veteran joining this company , skip generic basics, go straight to company depth.',
     tag: 'Company-specific',
     icon: '⚡',
   },
   {
     id: 'existing_employee',
     label: 'Existing employee',
-    desc: 'Already on the team — needs upskilling, a new product, or a role transition.',
+    desc: 'Already on the team , needs upskilling, a new product, or a role transition.',
     tag: 'Upskill & grow',
     icon: '📈',
   },
@@ -198,7 +198,7 @@ const TEAM_OPTIONS = [
   {
     id: 'sales',
     label: 'Sales',
-    desc: 'Prospecting, discovery, objections, and closing — tailored to your sales team.',
+    desc: 'Prospecting, discovery, objections, and closing , tailored to your sales team.',
     icon: '💼',
   },
 ]
@@ -510,7 +510,7 @@ function ReviewRow({ label, value, onEdit }: { label: string; value: string; onE
       <div className="min-w-0 flex-1">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">{label}</p>
         <p className={cn('mt-0.5 text-[13px] leading-relaxed', value ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>
-          {value || '—'}
+          {value || '·'}
         </p>
       </div>
       <button
@@ -569,13 +569,13 @@ const OUTCOME_COPY: Record<
   },
   no_lessons: {
     eyebrow: 'Needs attention',
-    title: 'Outline saved — lessons missing',
+    title: 'Outline saved , lessons missing',
     body: (name, mc) =>
       `“${name}” has ${mc} module outline${mc === 1 ? '' : 's'}, but no lesson content was generated yet.`,
   },
   partial: {
     eyebrow: 'Needs attention',
-    title: 'Course saved — some lessons missing',
+    title: 'Course saved , some lessons missing',
     body: (name, mc, ml) =>
       `“${name}” has ${mc} modules; ${ml} have lesson content so far.`,
   },
@@ -781,7 +781,7 @@ function suggestedCourseName(companyName: string | undefined, audienceType: stri
     return company ? `${company} Upskill Course` : 'Team Upskill Course'
   }
   if (audienceCustom.trim()) {
-    return company ? `${company} — ${audienceCustom.trim().slice(0, 48)}` : audienceCustom.trim().slice(0, 80)
+    return company ? `${company} , ${audienceCustom.trim().slice(0, 48)}` : audienceCustom.trim().slice(0, 80)
   }
   return company ? `${company} Sales Training` : 'Sales Training Course'
 }
@@ -991,7 +991,7 @@ export function CourseCreationWizard({
       }
       if (ensured.contentQueued) {
         setOnboardingRampNote(
-          'Your Sales Ramp is generating in the background. Review or customize the outline below — you can continue without waiting.',
+          'Your Sales Ramp is generating in the background. Review or customize the outline below , you can continue without waiting.',
         )
       } else {
         setOnboardingRampNote(
@@ -1108,7 +1108,7 @@ export function CourseCreationWizard({
         setError(
           res.status === 403
             ? 'This course belongs to another workspace. Switch to the correct organization, or open it from the Library courses tab.'
-            : 'This course is not in your library yet. Return to the Library — it may still be generating.',
+            : 'This course is not in your library yet. Return to the Library , it may still be generating.',
         )
         return
       }
@@ -1444,7 +1444,7 @@ export function CourseCreationWizard({
       <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
           title="Who is this course for?"
-          sub="The content adapts to the learner — new hires get full foundations, existing reps get targeted depth."
+          sub="The content adapts to the learner , new hires get full foundations, existing reps get targeted depth."
         />
         {AUDIENCE_OPTIONS.map((o) => (
           <AudienceCard
@@ -1614,7 +1614,7 @@ export function CourseCreationWizard({
           <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <StepHeading
               title="Standard new hire program"
-              sub="Your org’s Sales Ramp — a fixed 13-module path from Company DNA through voice readiness."
+              sub="Your org’s Sales Ramp , a fixed 13-module path from Company DNA through voice readiness."
             />
             <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4">
               <p className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
@@ -1623,7 +1623,7 @@ export function CourseCreationWizard({
               <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-[color:var(--t2)]">
                 <li>Company DNA, role, ICP, product, objections, and methodology</li>
                 <li>Learning reads, examples, guided practice, and a voice check per module</li>
-                <li>Content generated from your Company DNA — edit any module after creation</li>
+                <li>Content generated from your Company DNA , edit any module after creation</li>
               </ul>
             </div>
             <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
@@ -1640,7 +1640,7 @@ export function CourseCreationWizard({
                 Optional adjustments
               </p>
               <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
-                Need something different? Pick an option below — each shows what changes before you continue.
+                Need something different? Pick an option below , each shows what changes before you continue.
               </p>
               <div className="mt-3 grid gap-2 sm:grid-cols-1">
                 {NEW_HIRE_SCOPE_ADJUSTMENTS.map((option) => (
@@ -1766,7 +1766,7 @@ export function CourseCreationWizard({
             )}
           </div>
 
-          {/* Topic chips — suggestions pre-selected, custom topics appended */}
+          {/* Topic chips , suggestions pre-selected, custom topics appended */}
           <div className="flex flex-col gap-3">
             {suggestions.length > 0 && (
               <div className="flex items-center gap-1.5 pb-0.5">
@@ -1790,7 +1790,7 @@ export function CourseCreationWizard({
                   />
                 )
               })}
-              {/* Custom topics inline — same row, visually distinct */}
+              {/* Custom topics inline , same row, visually distinct */}
               {customTopics.map((f) => (
                 <button
                   key={f}
@@ -1809,7 +1809,7 @@ export function CourseCreationWizard({
           {/* Divider */}
           <div className="border-t border-[color:var(--line)]" />
 
-          {/* Add custom topic — inline pill-style input */}
+          {/* Add custom topic , inline pill-style input */}
           <div className="flex flex-col gap-2">
             <FieldLabel>Add a custom topic</FieldLabel>
             <div className="flex gap-2">
@@ -1846,11 +1846,11 @@ export function CourseCreationWizard({
             </div>
           </div>
 
-          {/* Notes — low-key, clearly optional */}
+          {/* Notes , low-key, clearly optional */}
           <div className="flex flex-col gap-2">
             <FieldLabel>
               Additional notes{' '}
-              <span className="font-normal text-[color:var(--t3)]">— optional</span>
+              <span className="font-normal text-[color:var(--t3)]">, optional</span>
             </FieldLabel>
             <textarea
               value={state.extraNotes}
@@ -1864,11 +1864,11 @@ export function CourseCreationWizard({
 
           <div className="border-t border-[color:var(--line)]" />
 
-          {/* Company context — supplements Company DNA for this lesson */}
+          {/* Company context , supplements Company DNA for this lesson */}
           <div className="flex flex-col gap-3">
             <FieldLabel>
               Company context{' '}
-              <span className="font-normal text-[color:var(--t3)]">— optional, pulls from Company DNA otherwise</span>
+              <span className="font-normal text-[color:var(--t3)]">, optional, pulls from Company DNA otherwise</span>
             </FieldLabel>
             <div>
               <p className="mb-1 text-[11px] text-[color:var(--t3)]">What product, service, or offer should this reference?</p>
@@ -1916,11 +1916,11 @@ export function CourseCreationWizard({
 
           <div className="border-t border-[color:var(--line)]" />
 
-          {/* Success criteria — sharpens how the AI grades responses */}
+          {/* Success criteria , sharpens how the AI grades responses */}
           <div className="flex flex-col gap-3">
             <FieldLabel>
               Success criteria{' '}
-              <span className="font-normal text-[color:var(--t3)]">— optional, sharpens grading</span>
+              <span className="font-normal text-[color:var(--t3)]">, optional, sharpens grading</span>
             </FieldLabel>
             <div>
               <p className="mb-1 text-[11px] text-[color:var(--t3)]">What a STRONG response sounds like</p>
@@ -1972,17 +1972,17 @@ export function CourseCreationWizard({
       )
     }
 
-    // Step 5 — Review
+    // Step 5 , Review
     return (
       <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
           title="Review your course"
-          sub="Everything look good? Generate the course — or go back to edit any section."
+          sub="Everything look good? Generate the course , or go back to edit any section."
         />
 
         <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5">
           <ReviewRow label="Audience" value={audienceLabel} onEdit={() => setStep(0)} />
-          <ReviewRow label="Course name" value={state.courseName.trim() || '—'} onEdit={() => setStep(1)} />
+          <ReviewRow label="Course name" value={state.courseName.trim() || '·'} onEdit={() => setStep(1)} />
           <ReviewRow label="Goal" value={state.courseGoal} onEdit={() => setStep(1)} />
           {state.expectations.trim() ? (
             <ReviewRow label="Expected outcomes" value={state.expectations} onEdit={() => setStep(1)} />
@@ -2049,7 +2049,7 @@ export function CourseCreationWizard({
           <div className="flex items-start gap-3 rounded-[var(--r-xl)] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
             <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Lessons pull from your Company DNA — product, ICP, objections, competitors, and methodology — so content fits{' '}
+              Lessons pull from your Company DNA , product, ICP, objections, competitors, and methodology , so content fits{' '}
               <span className="font-semibold text-[color:var(--t1)]">{dna.company_name}</span>.
             </p>
           </div>
@@ -2067,7 +2067,7 @@ export function CourseCreationWizard({
   // ── Layout ────────────────────────────────────────────────────────────────
 
   return (
-    // Renders inside the workspace layout — app sidebar stays visible.
+    // Renders inside the workspace layout , app sidebar stays visible.
     // Header + scroll body + footer are siblings so the footer never overlays form fields
     // (sticky-in-scroll + wide max-width made the notes textarea read as sitting between Back / Continue).
     <div

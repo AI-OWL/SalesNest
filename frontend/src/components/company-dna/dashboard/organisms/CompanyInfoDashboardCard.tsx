@@ -29,9 +29,9 @@ export function CompanyInfoDashboardCard({
   const intel = (profile.intelSummary ?? '').trim()
   const summary =
     src.kind === 'none' && intel
-      ? `${profile.companyName} — ${intel}`
+      ? `${profile.companyName} , ${intel}`
       : src.kind === 'none'
-        ? `${profile.companyName} — add a primary source when ready`
+        ? `${profile.companyName} , add a primary source when ready`
         : `${profile.companyName} · ${src.label}`
 
   return (

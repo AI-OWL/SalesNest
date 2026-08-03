@@ -1,6 +1,7 @@
 'use client';
 
 import type { LoadingContext } from '@/lib/copy/loadingCopy';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 type InAppRouteLoadingProps = {
   label?: string;
@@ -11,9 +12,10 @@ type InAppRouteLoadingProps = {
 };
 
 /**
- * In-shell route / Suspense fallback — empty main only.
- * NextTopLoader already covers route navigations; do not start a second bar here.
+ * In-shell route / Suspense fallback — top blue bar only (no center morph).
+ * Always drives the top bar so page switches feel continuous.
  */
-export function InAppRouteLoading(_props: InAppRouteLoadingProps) {
-  return null;
+export function InAppRouteLoading({ label = 'Loading' }: InAppRouteLoadingProps) {
+  useAppTopLoader(true);
+  return <span className="sr-only">{label}</span>;
 }

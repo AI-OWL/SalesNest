@@ -20,9 +20,9 @@ export function formatDealEconomicsFromParts(input: {
   if (input.dealEconomicsNotes?.trim()) return input.dealEconomicsNotes.trim();
   const lines: string[] = [];
   const price = pricingModelLabel(input.pricingModel, input.pricingModelCustom);
-  if (price && price !== '—') lines.push(`Pricing: ${price}`);
+  if (price && price !== '·') lines.push(`Pricing: ${price}`);
   const t = input.acvRange.trim();
-  const parts = t.split(/\s*[–—-]\s*/);
+  const parts = t.split(/\s*[, -]\s*/);
   const low = parts[0]?.trim() ?? '';
   const high = parts.length >= 2 ? parts.slice(1).join('-').trim() : '';
   const range = formatAcvRange(low, high) || t;

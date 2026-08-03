@@ -14,15 +14,15 @@ export const LIBRARY_LESSON_EDITOR_OPEN_TITLE =
   'Open this lesson in Hatch AI to edit its content and blocks.'
 
 export function libraryCourseEditorAriaLabel(): string {
-  return `${LIBRARY_COURSE_EDITOR_LABEL} — ${LIBRARY_COURSE_EDITOR_TITLE}`
+  return `${LIBRARY_COURSE_EDITOR_LABEL} , ${LIBRARY_COURSE_EDITOR_TITLE}`
 }
 
 export function libraryCourseEditorOpenAriaLabel(): string {
-  return `${LIBRARY_COURSE_EDITOR_LABEL} — add, edit, and arrange this course's lessons`
+  return `${LIBRARY_COURSE_EDITOR_LABEL} , add, edit, and arrange this course's lessons`
 }
 
 export function libraryLessonEditorOpenAriaLabel(): string {
-  return `${LIBRARY_COURSE_EDITOR_LABEL} — edit this lesson's content and blocks`
+  return `${LIBRARY_COURSE_EDITOR_LABEL} , edit this lesson's content and blocks`
 }
 
 const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'for', 'of', 'in', 'on', 'to', 'vs'])
@@ -46,7 +46,7 @@ function titleCaseWord(word: string, index: number): string {
 }
 
 /**
- * Normalize course titles for display — fixes ALL CAPS / all lower from imports and AI,
+ * Normalize course titles for display , fixes ALL CAPS / all lower from imports and AI,
  * and turns underscore/hyphen slugs (e.g. `Salesnest_new_hire`) into readable titles.
  * Leaves already-mixed-case titles unchanged unless they use `_` / `-` word separators.
  */

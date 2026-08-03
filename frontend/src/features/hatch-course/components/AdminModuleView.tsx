@@ -167,7 +167,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [addPopoverOpen, setAddPopoverOpen] = useState(false);
   const [lessonDirty, setLessonDirty] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  /** Google Docs–style notepad — off until the user focuses the editor. */
+  /** Google Docs, style notepad , off until the user focuses the editor. */
   const [styleOpen, setStyleOpen] = useState(false);
   const [editorSplitPct, setEditorSplitPct] = useState(EDITOR_SPLIT_DEFAULT);
   const [draftContent, setDraftContent] = useState<Record<string, unknown> | null>(null);

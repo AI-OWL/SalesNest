@@ -54,7 +54,7 @@ const topicCards = [
   {
     title: 'Privacy & data',
     description:
-      'Retention, export requests, and security reviews — we can point you to the right documentation or owner.',
+      'Retention, export requests, and security reviews , we can point you to the right documentation or owner.',
     icon: Shield,
     accent: 'text-yellow-400',
     shell: 'bg-yellow-500/10 ring-yellow-400/20',
@@ -305,7 +305,7 @@ function ContactSupportForm({
       <div className="rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2.5 flex items-center justify-between gap-4">
         <p className="text-[11px] leading-snug text-[color:var(--t3)]">
           <Mail className="inline h-3 w-3 mr-1 -mt-px text-[color:var(--t2)]" />
-          Clicking <strong className="text-[color:var(--t2)]">Next</strong> will prepare your message — you&apos;ll then choose Gmail, Outlook, or your email app to send it.
+          Clicking <strong className="text-[color:var(--t2)]">Next</strong> will prepare your message , you&apos;ll then choose Gmail, Outlook, or your email app to send it.
         </p>
         <Button
           type="submit"
@@ -335,14 +335,14 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
   const buildLinks = () => {
     const topicLabel = TOPIC_OPTIONS.find((t) => t.value === topic)?.label ?? topic;
     const bodyLines = [
-      'Hatch — Help Center message',
+      'Hatch , Help Center message',
       `Topic: ${topicLabel}`,
       `Name: ${name || '(not provided)'}`,
       `Email: ${email || '(not provided)'}`,
       '',
       message || '(No message)',
     ].join('\n');
-    const subjectRaw = `[Help] ${topicLabel} — ${email || name || 'Hatch'}`;
+    const subjectRaw = `[Help] ${topicLabel} , ${email || name || 'Hatch'}`;
     const subjectEncoded = encodeURIComponent(subjectRaw);
     const bodyEncoded = encodeURIComponent(bodyLines);
     const toEncoded = encodeURIComponent(CONTACT_INBOX);
@@ -396,7 +396,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
           </h1>
           <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
             Guides for training, billing, integrations, and troubleshooting. Can&apos;t find what you
-            need? Send us a message — we typically reply within one business day.
+            need? Send us a message , we typically reply within one business day.
           </p>
         </div>
 
@@ -500,7 +500,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             </h2>
             {!submitted && (
               <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
-                Fill in the form and we&apos;ll pre-fill a draft in your email app — you review and hit send.
+                Fill in the form and we&apos;ll pre-fill a draft in your email app , you review and hit send.
               </p>
             )}
           </div>
@@ -551,7 +551,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             className="mt-4 text-[15px] leading-relaxed text-[color:var(--t2)]"
           >
             Guides for training, billing, integrations, and troubleshooting. If you don&apos;t see
-            what you need, send us a message — we typically reply within one business day.
+            what you need, send us a message , we typically reply within one business day.
           </motion.p>
 
           <motion.div
@@ -648,7 +648,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             </h2>
             {!submitted && (
               <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
-                Fill in the form and we&apos;ll pre-fill a draft in your email app — you review and hit send.
+                Fill in the form and we&apos;ll pre-fill a draft in your email app , you review and hit send.
               </p>
             )}
           </motion.div>

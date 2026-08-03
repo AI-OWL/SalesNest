@@ -15,7 +15,7 @@ type ProfileStepWideOptionsProps = {
 };
 
 /**
- * Full-width selectable rows (quiz-style) for onboarding — no “correct” answer,
+ * Full-width selectable rows (quiz-style) for onboarding , no “correct” answer,
  * just clear tap targets and focus rings for dark surfaces.
  */
 export function ProfileStepWideOptions({

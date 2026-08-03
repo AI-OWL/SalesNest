@@ -256,7 +256,7 @@ export default function DailyChallengePage() {
 
           {!leaderboard || leaderboard.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
-              No submissions yet — be the first!
+              No submissions yet , be the first!
             </div>
           ) : (
             <div>

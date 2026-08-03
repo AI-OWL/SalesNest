@@ -38,7 +38,7 @@ const INDUSTRIES = [
 ] as const;
 
 const dna = {
-  // Page root — dashboard width with comfortable reading gutter
+  // Page root , dashboard width with comfortable reading gutter
   pageRoot:
     'w-full max-w-[1400px] mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10 lg:px-8',
   inner: 'w-full',
@@ -207,7 +207,7 @@ function methodologyFulfilled(form: CompanyDnaInput, customNotes: string, custom
 
 function ConfidenceBadge({ level, fieldKey, ai }: { level: Confidence | null; fieldKey: string; ai: Record<string, unknown> | null | undefined }) {
   const resolved = level ?? readFieldConfidence(ai, fieldKey);
-  if (!resolved) return <span className="text-[10px] leading-none text-muted-foreground/50" title="Unrated">—</span>;
+  if (!resolved) return <span className="text-[10px] leading-none text-muted-foreground/50" title="Unrated">·</span>;
   if (resolved === 'high') return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))]" aria-hidden />High</span>;
   if (resolved === 'medium') return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--warning))]" aria-hidden />Medium</span>;
   return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--destructive))]" aria-hidden /><span>Low</span><span className="text-[10px] font-normal text-muted-foreground">Review</span></span>;
@@ -554,7 +554,7 @@ function DnaOptionalBoostCards({
               </div>
             </div>
             <p className="mt-2 px-0.5 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">
-              Playbook, one-pager, or doc — we extract text to enrich your DNA.
+              Playbook, one-pager, or doc , we extract text to enrich your DNA.
             </p>
             <div className="mt-2.5 min-h-0 w-full min-w-0 flex-1 sm:mt-3">
               <CompanyDocInput
@@ -783,7 +783,7 @@ export default function CompanyDnaPageClient() {
           contextEyebrow={isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}
           contextSubtitle={
             isSetup
-              ? 'Ground truth from your sources — refine each card below'
+              ? 'Ground truth from your sources , refine each card below'
               : 'Refine enrichment and approve before you publish training'
           }
           companyName={(form.company_name || '').trim() || 'Your workspace'}

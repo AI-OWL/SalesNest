@@ -24,11 +24,11 @@ export const PRIVACY_POLICY: LegalDocument = {
       title: 'Information we collect',
       lead: 'Only what we need to run the product.',
       bullets: [
-        'Account details — name, work email, organization, role, and profile settings.',
-        'Usage data — features you use, device/browser type, IP address, and cookies.',
-        'Training data — practice sessions, scores, progress, uploads, and team workspace content.',
-        'Support messages — when you email us or send feedback.',
-        'Payment details — processed by our payment partner; we do not store full card numbers.',
+        'Account details , name, work email, organization, role, and profile settings.',
+        'Usage data , features you use, device/browser type, IP address, and cookies.',
+        'Training data , practice sessions, scores, progress, uploads, and team workspace content.',
+        'Support messages , when you email us or send feedback.',
+        'Payment details , processed by our payment partner; we do not store full card numbers.',
       ],
     },
     {
@@ -52,10 +52,10 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: 'Who may see your data',
       bullets: [
-        'Your teammates and admins — based on role and workspace permissions.',
-        'Trusted vendors — hosting, login, email, analytics, support, and payments (under contract).',
-        'Authorities — only when required by law or to protect safety and security.',
-        'Business transfers — if SalesNest is acquired, with notice where required.',
+        'Your teammates and admins , based on role and workspace permissions.',
+        'Trusted vendors , hosting, login, email, analytics, support, and payments (under contract).',
+        'Authorities , only when required by law or to protect safety and security.',
+        'Business transfers , if SalesNest is acquired, with notice where required.',
       ],
     },
     {
@@ -70,14 +70,14 @@ export const PRIVACY_POLICY: LegalDocument = {
       title: 'How we protect it',
       bullets: [
         'Encryption in transit, access controls, and monitoring.',
-        'No online service is 100% secure — please use a strong password and report suspicious access.',
+        'No online service is 100% secure , please use a strong password and report suspicious access.',
       ],
     },
     {
       title: 'Your choices',
       bullets: [
         'Update profile details in settings where available.',
-        'Ask us to access, correct, export, or delete your data — email info@salesnest.org.',
+        'Ask us to access, correct, export, or delete your data , email info@salesnest.org.',
         'Opt out of marketing emails with the unsubscribe link.',
         'Limit cookies in your browser (some features may not work without them).',
       ],

@@ -103,7 +103,7 @@ export function TrainingCaseSelector({
       <SectionRule>Call difficulty</SectionRule>
       <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
         Worst case = red-team (faster frustration, less patience). Typical = balanced. Best case = more
-        cooperative client while keeping real objections — good for practicing structure and discovery.
+        cooperative client while keeping real objections , good for practicing structure and discovery.
       </p>
       <div
         className={cn(
@@ -125,7 +125,7 @@ export function TrainingCaseSelector({
           name={name}
           selected={value === 'typical'}
           title="Typical"
-          description="Standard realism — matches scenario difficulty and persona profile."
+          description="Standard realism , matches scenario difficulty and persona profile."
           icon={Scale}
           onSelect={() => onChange('typical')}
         />
@@ -134,7 +134,7 @@ export function TrainingCaseSelector({
           name={name}
           selected={value === 'best_case'}
           title="Best case"
-          description="More open counterpart; still raises real concerns — ideal for drilling talk tracks."
+          description="More open counterpart; still raises real concerns , ideal for drilling talk tracks."
           icon={Circle}
           onSelect={() => onChange('best_case')}
         />

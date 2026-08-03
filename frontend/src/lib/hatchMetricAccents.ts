@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 
 /**
- * Home-dashboard–style metric accents (see `app/home/page.tsx` coaching brief tiles).
+ * Home-dashboard, style metric accents (see `app/home/page.tsx` coaching brief tiles).
  * Used for Hatch admin stats, course hub snapshot tiles, and similar surfaces.
  *
  * **Dark mode:** `label` / `value` use high-contrast neutrals so copy stays readable on tinted

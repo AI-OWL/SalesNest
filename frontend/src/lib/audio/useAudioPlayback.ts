@@ -44,7 +44,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
   const gainNodeRef = useRef<GainNode | null>(null);
   const compressorRef = useRef<DynamicsCompressorNode | null>(null);
   const queueCountRef = useRef(0);
-  /** True while audio is scheduled or playing — for barge-in even if Zustand lags. */
+  /** True while audio is scheduled or playing , for barge-in even if Zustand lags. */
   const playbackBusyRef = useRef(false);
   const endTimerRef = useRef<number | null>(null);
   /**
@@ -58,7 +58,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
   useEffect(() => {
     const ctx = new AudioContext({ sampleRate });
     const gain = ctx.createGain();
-    // Slightly conservative output — less speaker bleed into the mic (acoustic echo).
+    // Slightly conservative output , less speaker bleed into the mic (acoustic echo).
     gain.gain.value = 0.84;
 
     const compressor = ctx.createDynamicsCompressor();
@@ -302,7 +302,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
 
   /**
    * Call from a user gesture (tap/click) so the AudioContext is allowed to play TTS
-   * (browser autoplay policies — especially Safari/iOS).
+   * (browser autoplay policies , especially Safari/iOS).
    */
   const resumeAudioFromUserGesture = useCallback(async () => {
     const ctx = audioContextRef.current;

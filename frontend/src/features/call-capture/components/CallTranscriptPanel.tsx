@@ -124,7 +124,7 @@ export function CallTranscriptPanel({
           <TranscriptLegend variant={variant} />
           {variant === 'rep' && !embedded ? (
             <p className={cn('mt-3 text-[12px]', REPORT_MUTED)}>
-              Scroll the conversation — green marks wins, red marks moments to revisit. Tap timestamps to orient in the call.
+              Scroll the conversation , green marks wins, red marks moments to revisit. Tap timestamps to orient in the call.
             </p>
           ) : null}
         </div>

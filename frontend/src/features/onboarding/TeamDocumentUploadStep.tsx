@@ -107,10 +107,10 @@ function sectionNotesPlaceholder(sectionId: TeamDocumentUploadSectionId): string
   const section = TEAM_DOCUMENT_UPLOAD_SECTIONS.find((s) => s.id === sectionId);
   const example = section?.examples[0];
   if (sectionId === 'anything-else') {
-    return 'Anything else we should know — positioning, regions, partner deals…';
+    return 'Anything else we should know , positioning, regions, partner deals…';
   }
   if (example) {
-    return `e.g. ${example} — or other context not in your files`;
+    return `e.g. ${example} , or other context not in your files`;
   }
   return 'Add context or details not covered in your files (optional)';
 }

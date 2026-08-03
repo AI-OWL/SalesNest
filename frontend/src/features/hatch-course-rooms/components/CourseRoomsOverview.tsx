@@ -173,7 +173,7 @@ export function CourseRoomsOverview({
                 </p>
                 <p className="mt-1 text-sm font-semibold text-foreground dark:text-zinc-100">
                   {capstone.eligible
-                    ? 'Voice exam unlocked — prove the playbook on a live customer call.'
+                    ? 'Voice exam unlocked , prove the playbook on a live customer call.'
                     : 'Voice certification (customer roleplay with curriculum-aware Hatch).'}
                 </p>
                 {!capstone.eligible && capstone.reason && (
@@ -204,7 +204,7 @@ export function CourseRoomsOverview({
         {/* ── MODULE PIPELINE ──────────────────────────────────────────── */}
         <div>
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground px-1">
-            {demoUnlockAllModules ? 'Demo mode — every module is open.' : 'Your modules'}
+            {demoUnlockAllModules ? 'Demo mode , every module is open.' : 'Your modules'}
           </p>
           <motion.div
             initial={{ opacity: 0 }}

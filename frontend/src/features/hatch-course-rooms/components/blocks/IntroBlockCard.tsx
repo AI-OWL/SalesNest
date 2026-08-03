@@ -15,9 +15,9 @@ interface IntroBlockCardProps {
 }
 
 const ACTIVITIES = [
-  { icon: BookOpen,   label: 'Read',     duration: '5 min'  },
-  { icon: Headphones, label: 'Listen',   duration: '8 min'  },
-  { icon: PenLine,    label: 'Practice', duration: '10 min' },
+  { icon: BookOpen, label: 'Read', duration: '5 min'  },
+  { icon: Headphones, label: 'Listen', duration: '8 min'  },
+  { icon: PenLine, label: 'Practice', duration: '10 min' },
 ] as const;
 
 export function IntroBlockCard({
@@ -45,7 +45,7 @@ export function IntroBlockCard({
       {/* Background radial glow */}
       <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[600px] h-72 bg-[radial-gradient(ellipse,hsl(var(--hatch-flow-accent)/0.07)_0%,transparent_70%)] pointer-events-none" />
 
-      {/* Slow scan-line sweep — add to tailwind.config: keyframes: { scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } }, animation: { scan: 'scan 6s linear infinite' } */}
+      {/* Slow scan-line sweep , add to tailwind.config: keyframes: { scan: { '0%': { top:'0%', opacity:'0' }, '5%': { opacity:'1' }, '95%': { opacity:'1' }, '100%': { top:'100%', opacity:'0' } } }, animation: { scan: 'scan 6s linear infinite' } */}
       <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent pointer-events-none animate-[scan_6s_linear_infinite]" />
 
       {/* ── Content ── */}
@@ -104,9 +104,9 @@ export function IntroBlockCard({
           className="font-extrabold leading-[1.08] tracking-tight mb-3"
           style={{ fontSize: 'clamp(36px, 5vw, 58px)' }}
         >
-          {/* Line 1 — white */}
+          {/* Line 1 , white */}
           <span className="block text-foreground">Know what</span>
-          {/* Line 2 — coral → red gradient matching screenshot */}
+          {/* Line 2 , coral → red gradient matching screenshot */}
           <span
             className="block"
             style={{
@@ -179,7 +179,7 @@ export function IntroBlockCard({
             transition={{ duration: 0.4, delay: 0.28 }}
             className="flex items-center gap-5"
           >
-            {/* Begin learning — solid red button */}
+            {/* Begin learning , solid red button */}
             <button
               type="button"
               onClick={onMarkComplete}

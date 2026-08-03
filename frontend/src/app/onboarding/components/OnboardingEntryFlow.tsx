@@ -82,7 +82,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
     if (additions.length) setDocFiles((prev) => [...prev, ...additions]);
   }, []);
 
-  // Silent background analysis while the user completes entry — no loading UI.
+  // Silent background analysis while the user completes entry , no loading UI.
   useEffect(() => {
     if (!sourcesReady) return;
     const gen = ++analysisGen.current;
@@ -189,7 +189,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
           Tell us about your company &amp; team
         </h1>
         <p className="text-pretty text-sm leading-relaxed text-[color:var(--t2)]">
-          One quick form — we read your sources once and pre-fill setup for you.
+          One quick form , we read your sources once and pre-fill setup for you.
         </p>
       </header>
 

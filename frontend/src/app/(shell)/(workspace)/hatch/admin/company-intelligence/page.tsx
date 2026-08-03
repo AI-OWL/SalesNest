@@ -193,7 +193,7 @@ export default function CompanyIntelligencePage() {
         id: i,
         brand: String(r.brand ?? `OEM ${i}`),
         share: num(r.est_us_market_share_pct),
-        yoy: String(r.yoy_direction ?? '—'),
+        yoy: String(r.yoy_direction ?? '·'),
         vsKia: String(r.vs_kia_summary ?? '') };
     });
   }, [report]);
@@ -240,12 +240,12 @@ export default function CompanyIntelligencePage() {
       return {
         id: i,
         modelName,
-        category: String(r.category ?? '—'),
+        category: String(r.category ?? '·'),
         annual: num(r.annual_us_sales),
         prior,
         yoy: num(r.yoy_change_pct),
         atp,
-        trend: String(r.trend ?? '—'),
+        trend: String(r.trend ?? '·'),
         competitivePosition: String(r.competitive_position ?? ''),
         strengths: Array.isArray(r.key_strengths) ? (r.key_strengths as string[]).join(' · ') : '',
         weaknesses: Array.isArray(r.key_weaknesses) ? (r.key_weaknesses as string[]).join(' · ') : '',
@@ -358,7 +358,7 @@ export default function CompanyIntelligencePage() {
                   Pinned market (Location tab)
                 </p>
                 <p className="text-sm font-semibold text-foreground">
-                  {marketCtx.label || 'No market pinned — open Location and add your showroom city.'}
+                  {marketCtx.label || 'No market pinned , open Location and add your showroom city.'}
                 </p>
                 {marketCtx.metro ? <p className="text-xs text-muted-foreground">{marketCtx.metro}</p> : null}
                 {marketCtx.topRivalBrands ? (
@@ -373,7 +373,7 @@ export default function CompanyIntelligencePage() {
               <p className="max-w-2xl text-sm leading-relaxed text-foreground/90">{marketCtx.opportunitySummary}</p>
             ) : (
               <p className="max-w-xl text-xs text-muted-foreground">
-                Add a saved location to tie national OEM insights to your turf — competitors, budgets, and conquest
+                Add a saved location to tie national OEM insights to your turf , competitors, budgets, and conquest
                 angles update in the Location tab.
               </p>
             )}
@@ -428,7 +428,7 @@ export default function CompanyIntelligencePage() {
             <TabsContent value="location" className="mt-4">
               <IntelCard eyebrow="Territory" title="Location intelligence">
                 <p className="mb-4 text-sm text-muted-foreground">
-                  Search a US city or ZIP. We synthesize local demand, budgets, shopper priorities, and competitors —
+                  Search a US city or ZIP. We synthesize local demand, budgets, shopper priorities, and competitors , 
                   scoped to your showroom. Markets cache for 48 hours (use Retry if a scan was partial).
                 </p>
                 <LocationIntelligencePanel companyId="kia" onMarketContextChange={setMarketCtx} />
@@ -512,7 +512,7 @@ export default function CompanyIntelligencePage() {
               )}
               {Array.isArray(report.dealer_implications) && report.dealer_implications.length > 0 && (
                 <section className="rounded-2xl border border-primary/25 bg-primary/5 p-5 dark:border-primary/35">
-                  <h2 className="text-lg font-semibold text-foreground">Dealer implications — U.S.</h2>
+                  <h2 className="text-lg font-semibold text-foreground">Dealer implications , U.S.</h2>
                   <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-foreground/90">
                     {(report.dealer_implications as string[]).map((item) => (
                       <li key={item}>{item}</li>
@@ -541,7 +541,7 @@ export default function CompanyIntelligencePage() {
                 <CompanyIntelOemTrajectoryChart
                   data={oemTrajectoryData}
                   title="KIA vs Toyota / Hyundai / Honda"
-                  subtitle="Pick a horizon to compare directional share paths. Model-generated for visualization — validate material decisions with OEM data."
+                  subtitle="Pick a horizon to compare directional share paths. Model-generated for visualization , validate material decisions with OEM data."
                 />
               </IntelCard>
 
@@ -554,7 +554,7 @@ export default function CompanyIntelligencePage() {
               )}
 
               {oemSnapshot.length > 0 && (
-                <IntelCard title="Cross-OEM snapshot — latest estimated share">
+                <IntelCard title="Cross-OEM snapshot , latest estimated share">
                   <p className="mb-4 text-xs text-muted-foreground">
                     Benchmark snapshot (model estimates). Compare KIA&apos;s position vs Toyota, Hyundai, Honda, and
                     others.
@@ -591,9 +591,9 @@ export default function CompanyIntelligencePage() {
                         {oemSnapshot.map((o) => (
                           <tr key={o.brand} className="border-b border-border/80 dark:border-white/5">
                             <td className="px-3 py-2 font-medium">{o.brand}</td>
-                            <td className="px-3 py-2">{o.share != null ? `${o.share}%` : '—'}</td>
+                            <td className="px-3 py-2">{o.share != null ? `${o.share}%` : '·'}</td>
                             <td className="px-3 py-2 text-muted-foreground">{o.yoy}</td>
-                            <td className="px-3 py-2 text-muted-foreground">{o.vsKia || '—'}</td>
+                            <td className="px-3 py-2 text-muted-foreground">{o.vsKia || '·'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -626,7 +626,7 @@ export default function CompanyIntelligencePage() {
                             </td>
                             <td className="max-w-[220px] px-3 py-2 align-top text-xs">{m.cross}</td>
                             <td className="px-3 py-2 align-top text-xs">
-                              {m.pressure != null ? `${m.pressure}/5` : '—'}
+                              {m.pressure != null ? `${m.pressure}/5` : '·'}
                             </td>
                             <td className="max-w-[280px] px-3 py-2 align-top text-xs text-foreground/90">{m.talk}</td>
                           </tr>
@@ -678,9 +678,9 @@ export default function CompanyIntelligencePage() {
 
               {gapDimensions.length > 0 && (
                 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
-                  <h2 className="mb-1 text-lg font-semibold">Where KIA may lag — multi-lens analysis</h2>
+                  <h2 className="mb-1 text-lg font-semibold">Where KIA may lag , multi-lens analysis</h2>
                   <p className="mb-4 text-sm text-muted-foreground">
-                    Severity 1 = minor gap, 5 = urgent. Fixes emphasize ethical, sustainable retail practices — not
+                    Severity 1 = minor gap, 5 = urgent. Fixes emphasize ethical, sustainable retail practices , not
                     predatory tactics.
                   </p>
                   <div className="space-y-4">
@@ -725,7 +725,7 @@ export default function CompanyIntelligencePage() {
                 <section className="rounded-2xl border border-primary/20 bg-primary/5 p-5 dark:border-primary/25">
                   <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-foreground">
                     <Users className="h-5 w-5 text-primary" />
-                    Sales floor &amp; motion — benchmark vs rivals
+                    Sales floor &amp; motion , benchmark vs rivals
                   </h2>
                   <div className="grid gap-4 md:grid-cols-2">
                     {[
@@ -838,7 +838,7 @@ export default function CompanyIntelligencePage() {
               )}
 
               {Array.isArray(report.competitive_battle_cards) && report.competitive_battle_cards.length > 0 && (
-                <IntelCard eyebrow="Battle cards" title="Rivals — models, volume logic, and your counter">
+                <IntelCard eyebrow="Battle cards" title="Rivals , models, volume logic, and your counter">
                   <div className="grid gap-4 md:grid-cols-2">
                     {(report.competitive_battle_cards as Record<string, unknown>[]).map((bc, i) => {
                       const flagship = Array.isArray(bc.competitor_flagship_models)
@@ -957,7 +957,7 @@ export default function CompanyIntelligencePage() {
               {typeof report.products_narrative === 'string' && report.products_narrative.length > 0 && (
                 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    Hatch commentary — lineup &amp; mix
+                    Hatch commentary , lineup &amp; mix
                   </h2>
                   <p className="mt-3 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
                     {report.products_narrative}
@@ -1011,15 +1011,15 @@ export default function CompanyIntelligencePage() {
                           <tr key={row.id} className="border-b border-border/80 dark:border-white/5">
                             <td className="sticky left-0 z-[1] bg-card px-3 py-2 font-medium">{row.modelName}</td>
                             <td className="px-3 py-2 text-muted-foreground">{row.category}</td>
-                            <td className="px-3 py-2">{row.annual != null ? row.annual.toLocaleString() : '—'}</td>
-                            <td className="px-3 py-2">{row.prior != null ? row.prior.toLocaleString() : '—'}</td>
-                            <td className="px-3 py-2">{row.yoy != null ? `${row.yoy > 0 ? '+' : ''}${row.yoy}%` : '—'}</td>
-                            <td className="px-3 py-2">{row.atp != null ? `$${row.atp.toLocaleString()}` : '—'}</td>
+                            <td className="px-3 py-2">{row.annual != null ? row.annual.toLocaleString() : '·'}</td>
+                            <td className="px-3 py-2">{row.prior != null ? row.prior.toLocaleString() : '·'}</td>
+                            <td className="px-3 py-2">{row.yoy != null ? `${row.yoy > 0 ? '+' : ''}${row.yoy}%` : '·'}</td>
+                            <td className="px-3 py-2">{row.atp != null ? `$${row.atp.toLocaleString()}` : '·'}</td>
                             <td className="max-w-[140px] px-3 py-2 text-xs text-muted-foreground">{row.trend}</td>
-                            <td className="max-w-[220px] px-3 py-2 text-xs">{row.outlook || '—'}</td>
-                            <td className="px-3 py-2">{row.confidence != null ? `${row.confidence}/5` : '—'}</td>
+                            <td className="max-w-[220px] px-3 py-2 text-xs">{row.outlook || '·'}</td>
+                            <td className="px-3 py-2">{row.confidence != null ? `${row.confidence}/5` : '·'}</td>
                             <td className="max-w-[200px] px-3 py-2 text-xs text-muted-foreground">
-                              {[row.priceBand, row.colSens].filter(Boolean).join(' · ') || '—'}
+                              {[row.priceBand, row.colSens].filter(Boolean).join(' · ') || '·'}
                             </td>
                           </tr>
                         ))}
@@ -1075,7 +1075,7 @@ export default function CompanyIntelligencePage() {
 
             <TabsContent value="market" className="mt-4 space-y-4">
               {typeof report.us_share_narrative === 'string' && report.us_share_narrative.length > 0 && (
-                <IntelCard eyebrow="Narrative" title="U.S. share — Hatch read">
+                <IntelCard eyebrow="Narrative" title="U.S. share , Hatch read">
                   <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
                     {report.us_share_narrative}
                   </p>
@@ -1104,7 +1104,7 @@ export default function CompanyIntelligencePage() {
                 />
               </IntelCard>
 
-              <IntelCard title="KIA U.S. share — annual trend (report series)">
+              <IntelCard title="KIA U.S. share , annual trend (report series)">
                 {shareHistory.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No us_market_share_history rows.</p>
                 ) : (

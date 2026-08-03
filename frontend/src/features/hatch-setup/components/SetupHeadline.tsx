@@ -21,7 +21,7 @@ export function SetupHeadline({
   );
 }
 
-/** Slightly larger than page title — aligns with home dashboard stat / emphasis scale (~28–30px) */
+/** Slightly larger than page title , aligns with home dashboard stat / emphasis scale (~28 to 30px) */
 export function SetupHeroHeadline({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <h1

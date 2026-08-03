@@ -1,13 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import UniqueLoading from '@/components/ui/morph-loading';
 import {
   loadingHintFor,
   loadingLinesFor,
   type LoadingContext,
 } from '@/lib/copy/loadingCopy';
-import { cn } from '@/lib/utils';
 
 type RepLoadingBannerProps = {
   context?: LoadingContext;
@@ -16,46 +13,21 @@ type RepLoadingBannerProps = {
   className?: string;
 };
 
+/**
+ * Legacy banner API — no center morph.
+ * Does not drive the global top bar (callers are often left mounted on rep pages).
+ */
 export function RepLoadingBanner({
   context = 'generic',
   label,
-  className,
 }: RepLoadingBannerProps) {
   const lines = loadingLinesFor(context);
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    if (lines.length <= 1) return undefined;
-    const id = window.setInterval(() => {
-      setIndex((current) => (current + 1) % lines.length);
-    }, 2800);
-    return () => window.clearInterval(id);
-  }, [lines.length]);
-
-  const headline = lines[index] ?? label ?? 'Loading…';
+  const headline = lines[0] ?? label ?? 'Loading…';
   const hint = loadingHintFor(context);
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3.5 rounded-2xl border border-[color:color-mix(in_oklab,var(--blue)_24%,var(--line2))]',
-        'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-4 py-3.5 shadow-[0_12px_40px_-32px_rgba(0,0,0,0.85)]',
-        'sm:px-5',
-        className,
-      )}
-      role="status"
-      aria-live="polite"
-      aria-label={label ?? headline}
-    >
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
-        <UniqueLoading variant="morph" size="sm" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
-          {headline}
-        </p>
-        <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t3)]">{hint}</p>
-      </div>
-    </div>
+    <span className="sr-only">
+      {headline}. {hint}
+    </span>
   );
 }

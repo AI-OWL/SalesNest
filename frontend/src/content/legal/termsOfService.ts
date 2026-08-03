@@ -3,11 +3,11 @@ import type { LegalDocument } from './types'
 export const TERMS_OF_SERVICE: LegalDocument = {
   id: 'terms',
   title: 'Terms of Service',
-  summary: 'The rules for using SalesNest — written in plain language.',
+  summary: 'The rules for using SalesNest , written in plain language.',
   highlights: [
     'SalesNest is a sales training platform with AI-powered practice.',
     'Your company keeps ownership of the content you upload.',
-    'AI coaching is for practice only — not legal or financial advice.',
+    'AI coaching is for practice only , not legal or financial advice.',
     'Use the platform responsibly and keep your login secure.',
   ],
   lastUpdated: 'July 8, 2026',
@@ -33,11 +33,11 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     },
     {
       title: 'What SalesNest is for',
-      lead: 'Training and coaching — not professional advice.',
+      lead: 'Training and coaching , not professional advice.',
       bullets: [
         'Practice calls, scores, and AI feedback are for skill development.',
         'SalesNest does not replace lawyers, accountants, doctors, or other professionals.',
-        'AI answers can be wrong or incomplete — review before using them with real customers.',
+        'AI answers can be wrong or incomplete , review before using them with real customers.',
         'You are responsible for following your company policies and applicable laws.',
       ],
     },
@@ -61,7 +61,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       title: 'Plans and billing',
       bullets: [
-        'Some features require a paid plan — pricing is shown before you buy.',
+        'Some features require a paid plan , pricing is shown before you buy.',
         'Plans may renew automatically until you cancel.',
         'Taxes may apply based on your location.',
       ],

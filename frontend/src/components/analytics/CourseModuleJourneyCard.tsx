@@ -66,7 +66,7 @@ export function CourseModuleJourneyCard({
             <p className="text-[12px] leading-snug text-[color:var(--t1)]">
               <span className="font-semibold text-[color:var(--r)]">Needs attention:</span>{' '}
               <span className="text-[color:var(--t2)]">{frictionMod.title}</span>
-              <span className="text-[color:var(--t3)]"> — review content length, prerequisites, or assessments.</span>
+              <span className="text-[color:var(--t3)]"> , review content length, prerequisites, or assessments.</span>
             </p>
           </div>
         ) : null}

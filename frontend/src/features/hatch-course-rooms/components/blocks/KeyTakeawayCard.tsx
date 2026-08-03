@@ -53,10 +53,10 @@ export function KeyTakeawayCard({
           style={{ fontSize: "clamp(22px, 3vw, 34px)" }}
         >
           {" "}
-          {/* First word(s) white, rest coral — mirrors module intro style */}{" "}
+          {/* First word(s) white, rest coral , mirrors module intro style */}{" "}
           <span className="text-foreground">{renderInlineMarkup(headline)}</span>{" "}
         </motion.h2>{" "}
-        {/* ── FIRST POINT — teal lightbulb card ── */}{" "}
+        {/* ── FIRST POINT , teal lightbulb card ── */}{" "}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -77,7 +77,7 @@ export function KeyTakeawayCard({
             {renderStyledBlock(firstPoint ?? "")}{" "}
           </div>{" "}
         </motion.div>{" "}
-        {/* ── REST POINTS — styled bullet list ── */}{" "}
+        {/* ── REST POINTS , styled bullet list ── */}{" "}
         {restPoints.length > 0 && (
           <ul className="flex flex-col gap-3 mb-2">
             {" "}

@@ -75,7 +75,7 @@ export function IcpProfileHighlightCard({
           </div>
         </div>
 
-        {/* Profile card — reference: dark card, glowing teal border, icon + name + quote + bullets */}
+        {/* Profile card , reference: dark card, glowing teal border, icon + name + quote + bullets */}
         <div
           className={cn(
             'rounded-2xl border-2 p-6 sm:p-8 mb-6',
@@ -140,7 +140,7 @@ export function IcpProfileHighlightCard({
           )}
         </div>
 
-        {/* Task: key points — below profile, clear separation */}
+        {/* Task: key points , below profile, clear separation */}
         <div
           className={cn(
             'rounded-xl border p-5',

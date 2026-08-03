@@ -21,10 +21,10 @@ import {
 } from '@/app/onboarding/onboardingBlockTheme';
 
 const WIZARD_STEPS = [
-  { title: 'How does your team sell?', hint: 'Primary motion — outbound, inbound, field, channel, etc.' },
+  { title: 'How does your team sell?', hint: 'Primary motion , outbound, inbound, field, channel, etc.' },
   {
     title: 'Scripts, talk tracks & closing techniques',
-    hint: 'Optional — specific scripts or closing approaches you want reps to practice.',
+    hint: 'Optional , specific scripts or closing approaches you want reps to practice.',
   },
 ] as const;
 
@@ -150,7 +150,7 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
         </button>
         <h1 className="mt-1.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Sales process</h1>
         <p className="mt-3 text-[13px] text-[color:var(--t2)]">
-          How your team sells and closes — deal size and cycle are captured in Products &amp; services.
+          How your team sells and closes , deal size and cycle are captured in Products &amp; services.
         </p>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]">
@@ -202,7 +202,7 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
           ) : (
             <div className="space-y-3">
               <TeamBlockReviewRow sectionLabel="Motion" valueDisplay={salesMotion} onEdit={() => setWizardIndex(0)} />
-              <TeamBlockReviewRow sectionLabel="Scripts" valueDisplay={scriptsClosing || '—'} onEdit={() => setWizardIndex(1)} />
+              <TeamBlockReviewRow sectionLabel="Scripts" valueDisplay={scriptsClosing || '·'} onEdit={() => setWizardIndex(1)} />
             </div>
           )}
         </div>

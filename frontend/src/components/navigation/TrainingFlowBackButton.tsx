@@ -10,8 +10,8 @@ export type TrainingFlowBackButtonProps = {
   /** Defaults to "Back". */
   ariaLabel?: string;
   /**
-   * `primary` — full accent circle (training flows).
-   * `subtle` — quiet control for admin / dashboard-style headers (less visual weight than the title).
+   * `primary` , full accent circle (training flows).
+   * `subtle` , quiet control for admin / dashboard-style headers (less visual weight than the title).
    */
   tone?: 'primary' | 'subtle';
 } & (

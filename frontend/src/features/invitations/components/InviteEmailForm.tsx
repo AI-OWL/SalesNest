@@ -15,7 +15,7 @@ interface InviteEmailFormProps {
   disabled?: boolean;
   initialEmail?: string | null;
   embedded?: boolean;
-  /** Standalone invite page — no outer panel or duplicate heading. */
+  /** Standalone invite page , no outer panel or duplicate heading. */
   plain?: boolean;
   /** Stretch form to fill a flex parent (invite page two-column layout). */
   fillHeight?: boolean;
@@ -365,7 +365,7 @@ export function InviteEmailForm({
         <div>
           <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Invite by email</h3>
           <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
-            We email login credentials — teammates join your roster after they accept.
+            We email login credentials , teammates join your roster after they accept.
           </p>
         </div>
         <Mail className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />

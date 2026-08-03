@@ -3,7 +3,7 @@
 import { LoadingStatus, SkRect, SnLoadingBar } from '@/components/ui/SalesNestSkeleton';
 import { SkPageHeader, SkTable } from '@/components/ui/SalesNestSkeletonSections';
 
-/** Learn / placement routes — padded content column; same top bar + status as Command Center. */
+/** Learn / placement routes , padded content column; same top bar + status as Command Center. */
 export function HatchLearnPageSkeleton() {
   return (
     <>
@@ -23,7 +23,7 @@ export function HatchLearnPageSkeleton() {
   );
 }
 
-/** Setup wizard–style narrow column. */
+/** Setup wizard, style narrow column. */
 export function HatchSetupPageSkeleton() {
   return (
     <>

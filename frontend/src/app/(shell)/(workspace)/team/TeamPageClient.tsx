@@ -60,9 +60,50 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     parseTeamManagerTab(searchParams.get('tab')),
   );
 
+  /** Lazy-mount tabs on first visit, then keep them alive for instant switches. */
+  const [mountedTabs, setMountedTabs] = useState<Set<TeamManagerTabId>>(
+    () => new Set([parseTeamManagerTab(searchParams.get('tab'))]),
+  );
+
   const [rankingsFocusUserId, setRankingsFocusUserId] = useState<string | null>(() =>
     searchParams.get('rep'),
   );
+
+  useEffect(() => {
+    setMountedTabs((prev) => {
+      if (prev.has(managerTab)) return prev;
+      const next = new Set(prev);
+      next.add(managerTab);
+      return next;
+    });
+  }, [managerTab]);
+
+  // Warm other tabs in the background after Members paints so first switches feel instant.
+  useEffect(() => {
+    if (!isManagerView) return;
+    const warmRankings = window.setTimeout(() => {
+      setMountedTabs((prev) => {
+        if (prev.has('rankings')) return prev;
+        const next = new Set(prev);
+        next.add('rankings');
+        return next;
+      });
+    }, 1_400);
+    const warmConnections = isAdmin
+      ? window.setTimeout(() => {
+          setMountedTabs((prev) => {
+            if (prev.has('connections')) return prev;
+            const next = new Set(prev);
+            next.add('connections');
+            return next;
+          });
+        }, 2_400)
+      : null;
+    return () => {
+      window.clearTimeout(warmRankings);
+      if (warmConnections) window.clearTimeout(warmConnections);
+    };
+  }, [isManagerView, isAdmin]);
 
   const switchManagerTab = useCallback(
     (tab: TeamManagerTabId, repId?: string | null) => {
@@ -138,7 +179,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
-            className="border-b-0"
+            className="border-b-0 transition-[opacity] duration-200"
             overline="Team"
             title={isManagerView ? managerHeader.title : 'Practice sessions'}
             description={
@@ -148,7 +189,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             }
             actions={
               isManagerView ? (
-                // Roster tables render inline on the Members tab — no separate "View reps/roster" CTA.
+                // Roster tables render inline on the Members tab , no separate "View reps/roster" CTA.
                 <Link
                   href="/team/invite"
                   className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
@@ -188,22 +229,54 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
           ) : null}
 
           {isManagerView ? (
-            <>
-              <div className={cn(managerTab !== 'team' && 'hidden')} aria-hidden={managerTab !== 'team'}>
-                <TeamTabContent onViewRankings={handleViewRankings} />
-              </div>
-              <div className={cn(managerTab !== 'rankings' && 'hidden')} aria-hidden={managerTab !== 'rankings'}>
-                <RankingsTabContent
-                  focusUserId={rankingsFocusUserId}
-                  onFocusConsumed={() => setRankingsFocusUserId(null)}
-                />
-              </div>
-              {isAdmin ? (
-                <div className={cn(managerTab !== 'connections' && 'hidden')} aria-hidden={managerTab !== 'connections'}>
-                  <TeamConnectionsTabContent />
+            <div className="relative">
+              {mountedTabs.has('team') ? (
+                <div
+                  role="tabpanel"
+                  aria-hidden={managerTab !== 'team'}
+                  hidden={managerTab !== 'team'}
+                  className={cn(
+                    managerTab === 'team' &&
+                      'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200',
+                  )}
+                >
+                  <TeamTabContent
+                    active={managerTab === 'team'}
+                    onViewRankings={handleViewRankings}
+                  />
                 </div>
               ) : null}
-            </>
+              {mountedTabs.has('rankings') ? (
+                <div
+                  role="tabpanel"
+                  aria-hidden={managerTab !== 'rankings'}
+                  hidden={managerTab !== 'rankings'}
+                  className={cn(
+                    managerTab === 'rankings' &&
+                      'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200',
+                  )}
+                >
+                  <RankingsTabContent
+                    active={managerTab === 'rankings'}
+                    focusUserId={rankingsFocusUserId}
+                    onFocusConsumed={() => setRankingsFocusUserId(null)}
+                  />
+                </div>
+              ) : null}
+              {isAdmin && mountedTabs.has('connections') ? (
+                <div
+                  role="tabpanel"
+                  aria-hidden={managerTab !== 'connections'}
+                  hidden={managerTab !== 'connections'}
+                  className={cn(
+                    managerTab === 'connections' &&
+                      'motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200',
+                  )}
+                >
+                  <TeamConnectionsTabContent active={managerTab === 'connections'} />
+                </div>
+              ) : null}
+            </div>
           ) : (
             <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-10 pt-2">
               <SessionsMetrics

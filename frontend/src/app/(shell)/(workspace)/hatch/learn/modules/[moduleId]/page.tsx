@@ -159,7 +159,7 @@ function ModuleLearningInner() {
     setJustCompletedModuleId(moduleId);
     clearModuleAssessmentSessionId(moduleId);
 
-    // Course finished — celebrate / graduate; do not invent a next module from stale lists.
+    // Course finished , celebrate / graduate; do not invent a next module from stale lists.
     if (out.courseCompleted) {
       router.push(`/hatch/learn/complete${courseQ}`);
       return;
@@ -167,7 +167,7 @@ function ModuleLearningInner() {
 
     let resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
 
-    // Course list in the store can be incomplete — resolve next from enrollment.
+    // Course list in the store can be incomplete , resolve next from enrollment.
     if (!resolvedNextModuleId) {
       const enr = await getEnrollment({
         courseId: scopedCourseId || undefined,
@@ -263,7 +263,7 @@ function ModuleLearningInner() {
         <div className="sticky top-0 z-20 border-b border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-2.5">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
             <p className="text-[13px] font-medium text-[color:var(--blue)]">
-              Reviewing as learner — progress is not saved
+              Reviewing as learner , progress is not saved
             </p>
             {previewBackHref ? (
               <Link

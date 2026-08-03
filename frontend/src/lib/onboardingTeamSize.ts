@@ -20,7 +20,7 @@ const PRESET_BY_ID = Object.fromEntries(TEAM_SIZE_PRESETS.map((p) => [p.id, p.va
   number
 >;
 
-/** Legacy representative sizes from older onboarding UI (1–5 / 6–15 / …). */
+/** Legacy representative sizes from older onboarding UI (1 to 5 / 6 to 15 / …). */
 const LEGACY_REP_TO_PRESET_ID: Record<number, TeamSizePresetId> = {
   4: 'under-10',
   10: '10-24',

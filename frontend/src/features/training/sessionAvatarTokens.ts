@@ -1,5 +1,5 @@
 /**
- * Session list avatars — align with lead library (LeadRow: bg-cyan-700).
+ * Session list avatars , align with lead library (LeadRow: bg-cyan-700).
  * AI-backed sessions use warm amber so they read clearly vs lead teal (cyan).
  */
 export type SessionAvatarKind = 'ai' | 'lead'

@@ -126,7 +126,7 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
             <p className="text-sm font-medium text-foreground">
               {isPerfect
                 ? feedbackRight ?? "You picked the right phrases. Use these on real calls."
-                : feedbackWrong ?? "Some strong options were missed, and some weak ones chosen. Review the green phrases — those are the ones to use."}
+                : feedbackWrong ?? "Some strong options were missed, and some weak ones chosen. Review the green phrases , those are the ones to use."}
             </p>
           </div>
         )}

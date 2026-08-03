@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Calm guidance strip — matches form surfaces (no competing violet “AI box”).
+ * Calm guidance strip , matches form surfaces (no competing violet “AI box”).
  */
 export function SetupAiCoachBanner({ children, className }: { children: ReactNode; className?: string }) {
   return (

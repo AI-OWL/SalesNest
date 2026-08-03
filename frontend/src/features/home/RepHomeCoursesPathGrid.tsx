@@ -21,7 +21,7 @@ import { useAuthStore } from '@/store/authStore';
 
 function resolveCoursePathStatus(item: RepHomeEnrolledCourse): RepHomeProgramCardPathStatus {
   if (isEnrollmentCompleted(item)) return 'completed';
-  // Legacy reassignment rows only — not a cross-course lock on other assigned programs.
+  // Legacy reassignment rows only , not a cross-course lock on other assigned programs.
   if (isEnrollmentPreviousProgram(item)) return 'previous';
   // Each assigned course is independently startable / continuable.
   return 'active';

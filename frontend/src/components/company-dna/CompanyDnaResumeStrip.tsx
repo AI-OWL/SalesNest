@@ -61,7 +61,7 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
   }
   if (src.total < 2) {
     return {
-      headline: 'Almost there — add one more source',
+      headline: 'Almost there , add one more source',
       detail: 'Two sources unlock clearer module ideas and drills.',
     }
   }
@@ -72,7 +72,7 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
     if (score < 48) {
       return {
         headline: `Focus next: ${profileStrengthDimensionLabel(w)}`,
-        detail: `This area is at ${score}% — Continue opens it so you can finish what reps need.`,
+        detail: `This area is at ${score}% , Continue opens it so you can finish what reps need.`,
       }
     }
   }
@@ -126,7 +126,7 @@ export function companyDnaContinueHref(dna: CompanyDnaWire, _suggestions: Module
 
 export type CompanyDnaResumeStripProps = {
   className?: string
-  /** `sidebar` — light card in the primary nav rail; `banner` — legacy full-width top bar. */
+  /** `sidebar` , light card in the primary nav rail; `banner` , legacy full-width top bar. */
   variant?: 'banner' | 'sidebar'
   collapsed?: boolean
 }
@@ -135,7 +135,7 @@ export type CompanyDnaResumeStripProps = {
  * Slim status row: live DNA health %, backend-driven “what’s left”, link into Company DNA at the right anchor.
  * Rendered at the top of the shell scroll column so it remains reachable on long pages (workspace, library, etc.).
  */
-/** Creation / editor flows — DNA strip is distracting here; use Settings or Company DNA nav instead. */
+/** Creation / editor flows , DNA strip is distracting here; use Settings or Company DNA nav instead. */
 function isFocusedCreationRoute(pathname: string): boolean {
   if (pathname.startsWith('/library/create') || pathname.startsWith('/library/new')) return true
   if (pathname.startsWith('/hatch/admin/course/create')) return true

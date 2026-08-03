@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────
-   ISOMETRIC BUILDING — colors from globals.css (--pipeline-building-*)
+   ISOMETRIC BUILDING , colors from globals.css (--pipeline-building-*)
    ───────────────────────────────────────────── */
 export function IsometricBuilding({
   variant,

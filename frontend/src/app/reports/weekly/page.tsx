@@ -184,7 +184,7 @@ function WeeklyReportInner() {
 
   const loading = loadingSessions || loadingDash;
 
-  const weekLabel = `${fmtDate(weekStart, { month: 'short', day: 'numeric' })} — ${fmtDate(now, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  const weekLabel = `${fmtDate(weekStart, { month: 'short', day: 'numeric' })} , ${fmtDate(now, { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
   return (
     <AppShell enterpriseFrame>
@@ -280,7 +280,7 @@ function WeeklyReportInner() {
                 />
                 <StatCard
                   label="Avg score"
-                  value={avgScore || '—'}
+                  value={avgScore || '·'}
                   suffix={avgScore ? '/100' : undefined}
                   sub="across all sessions"
                   icon={BarChart2}
@@ -288,7 +288,7 @@ function WeeklyReportInner() {
                 />
                 <StatCard
                   label="Best score"
-                  value={bestScore || '—'}
+                  value={bestScore || '·'}
                   suffix={bestScore ? '/100' : undefined}
                   sub={`${streak} day streak`}
                   icon={Star}
@@ -320,7 +320,7 @@ function WeeklyReportInner() {
                         {streak}-day practice streak
                       </p>
                       <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
-                        Keep going — consistency compounds your skill growth.
+                        Keep going , consistency compounds your skill growth.
                       </p>
                     </div>
                     <Flame className="ml-auto size-5 shrink-0 text-[color:var(--blue)] opacity-60" />
@@ -355,7 +355,7 @@ function WeeklyReportInner() {
                     </span>
                     <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
                       {weeklySessions.length === 0
-                        ? 'No practice yet this week — start a short session to build momentum.'
+                        ? 'No practice yet this week , start a short session to build momentum.'
                         : `You logged ${weeklySessions.length} practice ${weeklySessions.length === 1 ? 'session' : 'sessions'} this week. Keep stacking reps for compounding gains.`}
                     </p>
                   </li>
@@ -387,10 +387,10 @@ function WeeklyReportInner() {
                       <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
                         Your average score is <span className="font-semibold text-[color:var(--t1)]">{avgScore}/100</span>.
                         {avgScore >= 75
-                          ? ' Strong performance — aim for consistency.'
+                          ? ' Strong performance , aim for consistency.'
                           : avgScore >= 50
-                            ? ' Good baseline — focus on objection handling and pacing to push higher.'
-                            : ' Focus on fundamentals — empathy and active listening are quickest to improve.'}
+                            ? ' Good baseline , focus on objection handling and pacing to push higher.'
+                            : ' Focus on fundamentals , empathy and active listening are quickest to improve.'}
                       </p>
                     </li>
                   )}

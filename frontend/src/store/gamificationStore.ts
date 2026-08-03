@@ -138,7 +138,7 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
         }, 1200)
       }
 
-      // Enrich sidebar stats in the background — never block shell render on these.
+      // Enrich sidebar stats in the background , never block shell render on these.
       void Promise.allSettled([
         gamificationApi.xpTimeseries(30),
         gamificationApi.achievements(),

@@ -114,17 +114,17 @@ interface TranscriptMessage {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] = [
-  { key: 'tonality',          label: 'Tonality',            color: '#3B82F6' },
-  { key: 'pacing',            label: 'Pacing',                color: '#0D9488' },
-  { key: 'objection_handling',label: 'Objection handling',  color: '#E53935' },
+  { key: 'tonality', label: 'Tonality', color: '#3B82F6' },
+  { key: 'pacing', label: 'Pacing', color: '#0D9488' },
+  { key: 'objection_handling',label: 'Objection handling', color: '#E53935' },
   { key: 'talk_listen_ratio', label: 'Talk listen balance', color: '#22C55E' },
-  { key: 'overall',           label: 'Overall score',       color: '#F59E0B' },
+  { key: 'overall', label: 'Overall score', color: '#F59E0B' },
 ];
 
 function scoreTier(s: number) {
-  if (s >= 80) return { label: 'Crushing it',     color: '#22C55E' };
-  if (s >= 65) return { label: 'Solid work',      color: '#3B82F6' };
-  if (s >= 50) return { label: 'Getting there',   color: '#F59E0B' };
+  if (s >= 80) return { label: 'Crushing it', color: '#22C55E' };
+  if (s >= 65) return { label: 'Solid work', color: '#3B82F6' };
+  if (s >= 50) return { label: 'Getting there', color: '#F59E0B' };
   return           { label: 'Keep practicing', color: '#E53935' };
 }
 
@@ -201,7 +201,7 @@ function computeSkillSpread(scores: SessionScores) {
   return { strongest: dims[0]!, stretch: dims[dims.length - 1]!, dims };
 }
 
-/** Plain-language AI debrief from scored dimensions + narrative lists — no extra research required. */
+/** Plain-language AI debrief from scored dimensions + narrative lists , no extra research required. */
 function buildDebriefNarrative(
   overall: number,
   tier: { label: string; color: string },
@@ -614,7 +614,7 @@ function appendSessionIdToReturnPath(pathWithQuery: string, sessionId: string): 
   return `${path}?${sp.toString()}`;
 }
 
-// ── Main component (parent must wrap in Suspense — useSearchParams) ───────────
+// ── Main component (parent must wrap in Suspense , useSearchParams) ───────────
 
 function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const router        = useRouter();
@@ -623,7 +623,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const { getToken }  = useAuthStore();
   const { refresh: refreshGamification } = useGamificationStore();
 
-  /** Client pages must read dynamic segments from useParams — props.params is often empty here. */
+  /** Client pages must read dynamic segments from useParams , props.params is often empty here. */
   const routeSessionId = routeParams?.sessionId;
   const sessionIdFromRoute =
     typeof routeSessionId === 'string'
@@ -643,19 +643,19 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const urlMode = searchParams.get('mode');
   const urlHatchModuleAssessment = urlMode === 'hatch_module_assessment';
 
-  const [session,           setSession]           = useState<SessionData | null>(null);
-  const [lead,              setLead]              = useState<LeadData | null>(null);
-  const [persona,           setPersona]           = useState<PersonaData | null>(null);
-  const [scoreData,         setScoreData]         = useState<ScoreData | null>(null);
-  const [transcript,        setTranscript]        = useState<TranscriptMessage[]>([]);
-  const [isLoading,         setIsLoading]         = useState(true);
-  const [isGenerating,      setIsGenerating]      = useState(false);
-  const [scoringError,      setScoringError]      = useState<string | null>(null);
-  const [loadError,         setLoadError]         = useState<string | null>(null);
+  const [session, setSession]           = useState<SessionData | null>(null);
+  const [lead, setLead]              = useState<LeadData | null>(null);
+  const [persona, setPersona]           = useState<PersonaData | null>(null);
+  const [scoreData, setScoreData]         = useState<ScoreData | null>(null);
+  const [transcript, setTranscript]        = useState<TranscriptMessage[]>([]);
+  const [isLoading, setIsLoading]         = useState(true);
+  const [isGenerating, setIsGenerating]      = useState(false);
+  const [scoringError, setScoringError]      = useState<string | null>(null);
+  const [loadError, setLoadError]         = useState<string | null>(null);
 
   const scoreTriggeredRef = useRef(false);
 
-  /** Hatch module assessment: never show Training Hub results — send rep back into the module flow. */
+  /** Hatch module assessment: never show Training Hub results , send rep back into the module flow. */
   useLayoutEffect(() => {
     if (!urlHatchModuleAssessment || !sessionId) return;
     const base =
@@ -715,9 +715,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           low.includes('too short')
             ? 'Your call was too short to grade. Try a longer conversation next time.'
             : low.includes('transcript unavailable') || low.includes('session not found')
-              ? "Analysis isn't ready yet — wait a few seconds and tap Retry."
+              ? "Analysis isn't ready yet , wait a few seconds and tap Retry."
               : low.includes('timed out') || low.includes('cancelled')
-                ? 'Analysis is taking longer than usual. Tap Retry — your transcript is saved.'
+                ? 'Analysis is taking longer than usual. Tap Retry , your transcript is saved.'
                 : err
         );
       } else if (res.data) {

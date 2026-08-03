@@ -10,7 +10,7 @@ interface HatchLearnLayoutProps {
   children: React.ReactNode;
 }
 
-/** Rep dashboard routes already scroll via {@link HatchLearnDashboardShell} — skip SnHatchPageCanvas to avoid double bg/flex clipping. */
+/** Rep dashboard routes already scroll via {@link HatchLearnDashboardShell} , skip SnHatchPageCanvas to avoid double bg/flex clipping. */
 function hatchLearnUsesRepDashboardShell(pathname: string): boolean {
   if (hatchLearnIsImmersivePathname(pathname)) return false;
   return (

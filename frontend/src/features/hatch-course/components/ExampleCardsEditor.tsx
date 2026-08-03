@@ -87,7 +87,7 @@ export function ExampleCardsEditor({ cards, onChange }: ExampleCardsEditorProps)
     <div className="space-y-1">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-[12px] text-[color:var(--t3)]">
-          {cards.length} {cards.length === 1 ? 'example' : 'examples'} — edit inline below
+          {cards.length} {cards.length === 1 ? 'example' : 'examples'} , edit inline below
         </p>
         <button type="button" onClick={addCard} className={editorGhostBtnClass}>
           <Plus className="size-3.5" aria-hidden />

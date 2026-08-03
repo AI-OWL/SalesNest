@@ -65,7 +65,7 @@ export function DataTablePagination({
     1,
     Math.floor(Number.isFinite(totalPages) ? totalPages : 1)
   )
-  // Respect caller `totalPages` but cap by item-derived count so we never show e.g. "11–10"
+  // Respect caller `totalPages` but cap by item-derived count so we never show e.g. "11 to 10"
   // when `currentPage` or `totalPages` is briefly stale after async updates.
   const effectiveTotalPages = Math.min(pagesFromProps, pagesFromItems)
 
@@ -75,7 +75,7 @@ export function DataTablePagination({
   const startItem = (clampedPage - 1) * safeItemsPerPage + 1
   const endItem = Math.min(clampedPage * safeItemsPerPage, totalItems)
 
-  // All records fit on one page — hide Previous/Next/page-count chrome entirely.
+  // All records fit on one page , hide Previous/Next/page-count chrome entirely.
   const fitsOnePage = effectiveTotalPages <= 1
   if (fitsOnePage) {
     return null
@@ -84,7 +84,7 @@ export function DataTablePagination({
   const rangeLabel =
     startItem === endItem
       ? String(startItem)
-      : `${startItem}–${endItem}`
+      : `${startItem}, ${endItem}`
 
   return (
     <div

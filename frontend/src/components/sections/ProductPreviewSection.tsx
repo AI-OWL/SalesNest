@@ -6,7 +6,7 @@ import { BookDemoButton } from '@/components/landing/BookDemoButton'
 import { cn } from '@/lib/utils'
 
 type ProductPreviewSectionProps = {
-  /** Optional product screenshot — leave empty for the placeholder. */
+  /** Optional product screenshot , leave empty for the placeholder. */
   imageSrc?: string | null
   imageAlt?: string
   subtitle?: string
@@ -20,7 +20,7 @@ const AVATARS = [
 ]
 
 const DEFAULT_SUBTITLE =
-  'Turn Company DNA into Hatch practice modules, voice role-plays, and manager-ready proof — so every new hire rehearses before pipeline is on the line.'
+  'Turn Company DNA into Hatch practice modules, voice role-plays, and manager-ready proof , so every new hire rehearses before pipeline is on the line.'
 
 export function ProductPreviewSection({
   imageSrc = null,
@@ -37,7 +37,7 @@ export function ProductPreviewSection({
       )}
     >
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-12 xl:gap-14">
-        {/* Left — copy */}
+        {/* Left , copy */}
         <div className="flex max-w-xl flex-col items-start text-left lg:max-w-none">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-[color:var(--border)] bg-[color:var(--bg2)] py-1.5 pl-1.5 pr-3.5">
             <div className="flex -space-x-2">
@@ -77,7 +77,7 @@ export function ProductPreviewSection({
           </p>
         </div>
 
-        {/* Right — product screenshot + hover CTA */}
+        {/* Right , product screenshot + hover CTA */}
         <div className="group relative w-full min-w-0 lg:-mr-2 xl:-mr-4">
           <div
             className={cn(
@@ -101,7 +101,7 @@ export function ProductPreviewSection({
                     Product screenshot
                   </p>
                   <p className="mt-1.5 max-w-[16rem] text-xs leading-relaxed text-[color:var(--text-40)]">
-                    Drop your image here — pass <code className="text-[color:var(--brand)]">imageSrc</code> to this section.
+                    Drop your image here , pass <code className="text-[color:var(--brand)]">imageSrc</code> to this section.
                   </p>
                 </div>
               </div>

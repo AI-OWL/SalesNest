@@ -120,7 +120,7 @@ export function CallDirectionSelector({
           name={name}
           selected={value === 'outbound'}
           title="Outbound"
-          description="You dial the persona in this scenario — they pick up (brief hello, who is this)."
+          description="You dial the persona in this scenario , they pick up (brief hello, who is this)."
           icon={PhoneOutgoing}
           onSelect={() => onChange('outbound')}
         />
@@ -129,7 +129,7 @@ export function CallDirectionSelector({
           name={name}
           selected={value === 'inbound'}
           title="Inbound"
-          description="The persona in this scenario calls you — they open with why they reached out."
+          description="The persona in this scenario calls you , they open with why they reached out."
           icon={PhoneIncoming}
           onSelect={() => onChange('inbound')}
         />

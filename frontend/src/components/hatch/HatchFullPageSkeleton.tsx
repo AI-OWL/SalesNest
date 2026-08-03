@@ -1,6 +1,5 @@
 'use client';
 
-import UniqueLoading from '@/components/ui/morph-loading';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 function morph(label: string) {
@@ -56,11 +55,7 @@ export function HatchLearnModuleRoomSkeleton() {
 }
 
 export function HatchDialogDetailSkeleton() {
-  return (
-    <div className="flex min-h-[200px] items-center justify-center py-6">
-      <UniqueLoading size="sm" />
-    </div>
-  );
+  return <RouteMorphLoading label="Loading details" variant="embedded" />;
 }
 
 export function HatchPlacementBootstrapSkeleton() {
@@ -76,10 +71,5 @@ export function HatchCelebrationSkeleton() {
 }
 
 export function HatchInlineQuerySkeleton({ message }: { message: string }) {
-  return (
-    <div className="mt-6 flex items-center gap-3 rounded-lg border border-[color:var(--sn-border)] bg-[var(--sn-bg-card)]/60 px-3 py-2.5">
-      <UniqueLoading size="sm" />
-      <span className="text-xs text-muted-foreground">{message}</span>
-    </div>
-  );
+  return <RouteMorphLoading label={message} variant="embedded" />;
 }

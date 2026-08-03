@@ -74,7 +74,7 @@ export function getLearnerOutlineLessonAccess(opts: {
   const flowIdx = Math.max(0, Math.min(opts.flowIndex, Math.max(0, opts.lessons.length - 1)))
   const hasLocalProgress = opts.flowIndex > 0 || opts.completedBlockIds.size > 0
 
-  // No local learn progress — fall back to API completed-block count.
+  // No local learn progress , fall back to API completed-block count.
   if (!hasLocalProgress && opts.apiBlocksCompleted > 0) {
     return getOutlineLessonAccess({
       lessonIndex: opts.lessonIndex,

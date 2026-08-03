@@ -310,7 +310,7 @@ export default function SessionDetailPage() {
                 <div>
                   <p className="text-[11px] text-muted-foreground font-medium">Duration</p>
                   <p className="text-sm font-bold text-foreground">
-                    {session.duration_seconds ? formatDuration(session.duration_seconds) : '—'}
+                    {session.duration_seconds ? formatDuration(session.duration_seconds) : '·'}
                   </p>
                 </div>
               </div>

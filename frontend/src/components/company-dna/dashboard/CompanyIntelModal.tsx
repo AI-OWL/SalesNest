@@ -64,7 +64,7 @@ export function CompanyIntelModal({ open, onOpenChange, profile }: CompanyIntelM
             </h3>
             <div className="mt-2 flex flex-wrap gap-2">
               {profile.keywords.length === 0 ? (
-                <span className="text-[13px] text-slate-500">No keywords yet — add sources.</span>
+                <span className="text-[13px] text-slate-500">No keywords yet , add sources.</span>
               ) : (
                 profile.keywords.map((k) => (
                   <span

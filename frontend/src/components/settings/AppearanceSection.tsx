@@ -156,7 +156,7 @@ export function SettingsAppearanceSection({
       <Card className="border-border shadow-soft">
         <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight">Table Density</CardTitle>
-          <CardDescription>Row padding in lists and tables — 1× default, 2× more spacious</CardDescription>
+          <CardDescription>Row padding in lists and tables , 1× default, 2× more spacious</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">

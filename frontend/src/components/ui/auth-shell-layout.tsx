@@ -31,7 +31,7 @@ interface AuthShellLayoutProps {
 }
 
 /**
- * Shared obsidian auth shell — split layout matching the login page.
+ * Shared obsidian auth shell , split layout matching the login page.
  */
 export function AuthShellLayout({ children, className }: AuthShellLayoutProps) {
   return (
@@ -48,7 +48,7 @@ export function AuthShellLayout({ children, className }: AuthShellLayoutProps) {
           <div className="relative z-20 mt-auto shrink-0 pb-1 pt-4">
             <blockquote className="max-w-md space-y-1.5 text-pretty">
               <p className="text-sm font-medium leading-snug text-[color:var(--text)] lg:text-base">
-                &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
+                &ldquo;Ramp programs finally feel repeatable , managers see readiness without living in spreadsheets.&rdquo;
               </p>
               <p className="font-mono text-[11px] font-semibold text-[color:var(--text-subhead)]">
                 <span className="text-[color:var(--brand)]">Enablement lead</span> · GTM org

@@ -54,7 +54,7 @@ assert.equal(
 assert.equal(
   modulePassRatePct(0, 0),
   null,
-  'zero completed attempts → null pass rate (UI shows —, never 0%)',
+  'zero completed attempts → null pass rate (UI shows , never 0%)',
 )
 assert.equal(
   MODULE_PERFORMANCE_STATUS_LABELS.not_started,

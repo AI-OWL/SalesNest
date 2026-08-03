@@ -30,7 +30,7 @@ const DEAL_CRM_ROWS: CrmDnaMappingRow[] = [
     id: 'competitors',
     crmSource: 'Competitive mentions on deals',
     companyDnaTarget: 'Competitors profile',
-    detail: 'Who you lose to and why — surfaced in DNA cards.',
+    detail: 'Who you lose to and why , surfaced in DNA cards.',
   },
   {
     id: 'cycle',
@@ -50,7 +50,7 @@ const PROFILES: Record<CRMProvider, CrmDnaMappingProfile> = {
   salesforce: {
     title: 'Salesforce → Company DNA',
     summary:
-      'Opportunities, stages, and loss reasons map into the same DNA surfaces — pipeline, objections, and competitive context.',
+      'Opportunities, stages, and loss reasons map into the same DNA surfaces , pipeline, objections, and competitive context.',
     rows: DEAL_CRM_ROWS.map((r) =>
       r.id === 'deals'
         ? {

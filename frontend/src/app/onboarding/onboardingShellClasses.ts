@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  */
 export const ONBOARDING_SHELL_MAX_W = 'max-w-[1600px]';
 export const ONBOARDING_SHELL_PAD_X = 'px-4 sm:px-6 md:px-8';
-/** Reserves space for the fixed right coach rail — keep in sync with onboarding flows. */
+/** Reserves space for the fixed right coach rail , keep in sync with onboarding flows. */
 export const ONBOARDING_SHELL_RAIL_RESERVE = 'lg:pr-[min(400px,33vw)] xl:pr-[420px]';
 
 export function onboardingShellRowClass(options?: { reserveRail?: boolean }) {

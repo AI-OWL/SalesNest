@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 
-/** Shell + auth live in `app/(workspace)/layout.tsx` — this segment only enforces library roles. */
+/** Shell + auth live in `app/(workspace)/layout.tsx` , this segment only enforces library roles. */
 export function LibraryLayoutClient({ children }: { children: ReactNode }) {
   return (
     <RoleProtectedRoute requiredRoles={['admin']} fallbackPath="/workspace">

@@ -119,7 +119,7 @@ export type FlowFinishAction = 'draft' | 'live' | 'edit'
 
 type Base = {
   onCancel: () => void
-  /** Close during async build — no abandon confirm; parent shows toast and dismisses. */
+  /** Close during async build , no abandon confirm; parent shows toast and dismisses. */
   onCloseWhileBuilding: () => void
   onBuildingPhaseChange: (building: boolean) => void
   onDirty: (v: boolean) => void
@@ -223,13 +223,13 @@ export function DnaCreateFlow({
         setGenerated(m)
         setTitleEdit(m.title)
         setStep(3)
-        pushToast('Module ready — review and save.', 'info')
+        pushToast('Module ready , review and save.', 'info')
       },
       [pushToast],
     ),
     useCallback(() => {
       setJobFailed(true)
-      pushToast('Something went wrong — please try again.', 'error')
+      pushToast('Something went wrong , please try again.', 'error')
     }, [pushToast]),
   )
 
@@ -324,7 +324,7 @@ export function DnaCreateFlow({
   }
 
   if (step === 2) {
-    const label = skills[0] && audience ? `${skills[0]} — ${audience.replace(/_/g, ' ')}` : 'your module'
+    const label = skills[0] && audience ? `${skills[0]} , ${audience.replace(/_/g, ' ')}` : 'your module'
     return (
       <div className="text-[color:var(--t1)]">
         <DnaHorizontalStepper current={2} />
@@ -356,7 +356,7 @@ export function DnaCreateFlow({
           </ol>
         </div>
         <div className="mt-4 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-5 py-3.5 text-[12px] leading-snug text-[color:var(--t2)]">
-          You can close this window — the module will appear in your Library as a draft when ready.
+          You can close this window , the module will appear in your Library as a draft when ready.
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
@@ -364,7 +364,7 @@ export function DnaCreateFlow({
             className="text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             onClick={onCloseWhileBuilding}
           >
-            Close — notify me when done
+            Close , notify me when done
           </button>
           <span className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
             <Loader2 className="size-3.5 animate-spin text-[color:var(--blue)]" aria-hidden />
@@ -380,7 +380,7 @@ export function DnaCreateFlow({
     <div className="text-[color:var(--t1)]">
       <DnaHorizontalStepper current={3} />
       <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[26px]">
-        Your module is ready — review it
+        Your module is ready , review it
       </h2>
       <p className="mt-2 text-[14px] text-[color:var(--t2)]">Edit the title, then save or publish.</p>
       <div className="mt-6 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
@@ -484,7 +484,7 @@ function HatchCoachDnaPreview({
   if (!wire) {
     return (
       <p className="rounded-xl border border-dashed border-[color:var(--line)] bg-[color:var(--s3)]/35 px-3 py-3 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
-        Company DNA isn&apos;t available yet. You can still add notes below — the coach will use your upload and answers.
+        Company DNA isn&apos;t available yet. You can still add notes below , the coach will use your upload and answers.
       </p>
     )
   }
@@ -508,7 +508,7 @@ function HatchCoachDnaPreview({
         </div>
         <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/45 p-3">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Offer snapshot</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t1)]">{product ? clipText(product, 200) : '—'}</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t1)]">{product ? clipText(product, 200) : '·'}</p>
         </div>
       </div>
       {(icp || vps.length > 0) && (
@@ -731,7 +731,7 @@ export function WizardCreateFlow({
         const n = j.module_count ?? 0
         const ready = j.modules_with_lessons ?? 0
         if (n > 0 && ready === 0) {
-          pushToast(j.content_warning || 'Course outline saved — open the course to finish lesson content.', 'info')
+          pushToast(j.content_warning || 'Course outline saved , open the course to finish lesson content.', 'info')
         } else {
           pushToast(`Hatch course ready with ${n} draft module${n === 1 ? '' : 's'}.`, 'success')
         }
@@ -820,7 +820,7 @@ export function WizardCreateFlow({
     setGenerationBrief('')
     setPrepNotes('')
     setPhase('dialogue')
-    pushToast('Document ready — answer a few follow-ups.', 'success')
+    pushToast('Document ready , answer a few follow-ups.', 'success')
   }
 
   const handleAttach = async (file: File | undefined) => {
@@ -833,7 +833,7 @@ export function WizardCreateFlow({
       return
     }
     mergeExcerpt(r.data.file_name || file.name, r.data.excerpt)
-    pushToast('Attached — your next answer can reference it.', 'info')
+    pushToast('Attached , your next answer can reference it.', 'info')
     if (attachRef.current) attachRef.current.value = ''
   }
 
@@ -886,7 +886,7 @@ export function WizardCreateFlow({
     }
     const d = r.data
     if (d.sufficient) {
-      setMessages([...nextMsgs, { role: 'assistant', content: d.assistant_message || 'Great — ready to generate your module.' }])
+      setMessages([...nextMsgs, { role: 'assistant', content: d.assistant_message || 'Great , ready to generate your module.' }])
       setGenerationBrief(d.generation_brief || '')
       setSufficient(true)
       setPendingUi(null)
@@ -997,7 +997,7 @@ export function WizardCreateFlow({
           <h2 className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)]">How should we capture your playbook?</h2>
           <p className="max-w-[56ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
             SalesNest compresses onboarding for new hires, ramping reps, and product launches into realistic drills. Start
-            with intent, or drop in a brief — we only ask the signals Company DNA does not already cover (up to{' '}
+            with intent, or drop in a brief , we only ask the signals Company DNA does not already cover (up to{' '}
             {HATCH_MAX_STEPS} beats).
           </p>
         </div>
@@ -1012,7 +1012,7 @@ export function WizardCreateFlow({
             </span>
             <span className="text-[15px] font-semibold text-[color:var(--t1)]">Guided signals</span>
             <span className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Tap cards, rate readiness, or type — the coach adapts each question to your team and DNA.
+              Tap cards, rate readiness, or type , the coach adapts each question to your team and DNA.
             </span>
           </button>
           <button
@@ -1025,7 +1025,7 @@ export function WizardCreateFlow({
             </span>
             <span className="text-[15px] font-semibold text-[color:var(--t1)]">Source file first</span>
             <span className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Upload talk tracks, ethics memos, or SKU notes — we extract on the server, then ask only what is missing.
+              Upload talk tracks, ethics memos, or SKU notes , we extract on the server, then ask only what is missing.
             </span>
           </button>
         </div>
@@ -1044,7 +1044,7 @@ export function WizardCreateFlow({
         <div className="space-y-1">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Document</p>
           <h2 className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)]">Upload your source material</h2>
-          <p className="max-w-[56ch] text-[14px] text-[color:var(--t2)]">PDF or Word (.docx) — we extract text on the backend (same pipeline as course generation).</p>
+          <p className="max-w-[56ch] text-[14px] text-[color:var(--t2)]">PDF or Word (.docx) , we extract text on the backend (same pipeline as course generation).</p>
         </div>
         <input ref={docInputRef} type="file" accept=".pdf,.docx" className="hidden" onChange={(e) => void handleDocFile(e.target.files?.[0])} />
         <button
@@ -1178,7 +1178,7 @@ export function WizardCreateFlow({
                         Ground the coach in Company DNA
                       </h3>
                       <p className="mx-auto mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                        Below is what we send with your first turn. Add anything this module should emphasise — optional, but
+                        Below is what we send with your first turn. Add anything this module should emphasise , optional, but
                         it sharpens signal 1.
                       </p>
                     </div>
@@ -1196,7 +1196,7 @@ export function WizardCreateFlow({
                       <FlowTextarea
                         rows={4}
                         maxLen={2000}
-                        placeholder="e.g. This team is SDRs in APAC — stress objection handling more than pricing."
+                        placeholder="e.g. This team is SDRs in APAC , stress objection handling more than pricing."
                         value={prepNotes}
                         onChange={(e) => setPrepNotes(e.target.value)}
                         className="min-h-[100px]"
@@ -1318,8 +1318,8 @@ export function WizardCreateFlow({
                     {p.uiKind === 'multi_select' ? (
                       <div className="space-y-2">
                         <p className="text-center text-[12px] text-[color:var(--t3)]">
-                          Select {p.minSelections === p.maxSelections ? `${p.minSelections}` : `${p.minSelections}–${p.maxSelections}`}{' '}
-                          — stack rank what slows the team.
+                          Select {p.minSelections === p.maxSelections ? `${p.minSelections}` : `${p.minSelections}, ${p.maxSelections}`}{' '}
+                          , stack rank what slows the team.
                         </p>
                         <div className="flex flex-col gap-2">
                           {p.options.map((opt) => {
@@ -1434,7 +1434,7 @@ export function WizardCreateFlow({
                             ) : null}
                           </>
                         ) : (
-                          <span className="text-[11px] text-[color:var(--t3)]">Quick alignment — no upload needed.</span>
+                          <span className="text-[11px] text-[color:var(--t3)]">Quick alignment , no upload needed.</span>
                         )}
                       </div>
                       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-end">
@@ -1472,7 +1472,7 @@ export function WizardCreateFlow({
                 <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] px-5 py-5">
                   <p className="text-center text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">You&apos;re set</p>
                   <p className="mt-1.5 text-center text-[12px] leading-relaxed text-[color:var(--t2)]">
-                    A light recap — the builder gets the full thread separately.
+                    A light recap , the builder gets the full thread separately.
                   </p>
                   <ul className="mt-4 space-y-2.5 text-[13px] leading-snug text-[color:var(--t1)]">
                     {(showFullBrief ? briefLines : briefLines.slice(0, HATCH_BRIEF_PREVIEW)).map((line, i) => (
@@ -1570,7 +1570,7 @@ export function WizardCreateFlow({
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Building</p>
           <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Creating your Hatch course…</h2>
           <p className="text-[13px] text-[color:var(--t2)]">
-            Designing the outline with Hatch, then saving draft modules. Usually under two minutes — you can close this view.
+            Designing the outline with Hatch, then saving draft modules. Usually under two minutes , you can close this view.
           </p>
         </div>
         <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
@@ -1585,10 +1585,10 @@ export function WizardCreateFlow({
           steps={LIBRARY_COURSE_BUILD_STEPS}
           activeStepIndex={libCourseProgress.checklistIndex}
         />
-        <InfoBanner>You can close this window — the course is saved on the server when the job finishes.</InfoBanner>
+        <InfoBanner>You can close this window , the course is saved on the server when the job finishes.</InfoBanner>
         <div className="flex items-center justify-between gap-3">
           <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
-            Close — notify me when done
+            Close , notify me when done
           </button>
           <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
             <Loader2 className="size-3.5 animate-spin" aria-hidden />
@@ -1627,7 +1627,7 @@ export function WizardCreateFlow({
 
   return (
     <div className="space-y-4 rounded-lg border border-dashed border-[color:var(--line)] p-4 text-[13px] text-[color:var(--t3)]">
-      Something went wrong — go back and try again.
+      Something went wrong , go back and try again.
       <button type="button" className="mt-2 block text-[color:var(--blue)] underline" onClick={resetToPick}>
         Start over
       </button>
@@ -1695,7 +1695,7 @@ export function UploadCreateFlow({
     }, []),
     useCallback(() => {
       setJobFailed(true)
-      pushToast('Something went wrong — please try again.', 'error')
+      pushToast('Something went wrong , please try again.', 'error')
     }, [pushToast]),
   )
 
@@ -1865,7 +1865,7 @@ export function UploadCreateFlow({
           <RadioOption
             selected={method === 'file'}
             onSelect={() => setMethod('file')}
-            title="Upload a file — Hatch processes it"
+            title="Upload a file , Hatch processes it"
             sub="PDF or Word (.docx)."
           />
           {method === 'file' ? (
@@ -2044,16 +2044,16 @@ export function UploadCreateFlow({
         <div className="mt-3">
           <InfoBanner>
             {libraryCourseJobId
-              ? 'This runs on the server. You can leave this page — when it finishes, open Hatch from the review step or from the admin course editor.'
+              ? 'This runs on the server. You can leave this page , when it finishes, open Hatch from the review step or from the admin course editor.'
               : jobId
-                ? 'You can close this window — the module will appear in your Library as a draft when ready.'
+                ? 'You can close this window , the module will appear in your Library as a draft when ready.'
                 : 'Working…'}
           </InfoBanner>
         </div>
         <div className="mt-4 flex items-center justify-between gap-3">
           {jobId ? (
             <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
-              Close — notify me when done
+              Close , notify me when done
             </button>
           ) : (
             <p className="max-w-[36ch] text-[11px] leading-snug text-[color:var(--t3)]">Stay on this page until generation finishes.</p>

@@ -21,7 +21,7 @@ export type SectionScoreRow = {
 }
 
 /**
- * Heuristic completeness 0–100 per DNA card step and overall average.
+ * Heuristic completeness 0 to 100 per DNA card step and overall average.
  */
 export function computeCompanyDnaSectionScores(
   form: CompanyDnaInput,

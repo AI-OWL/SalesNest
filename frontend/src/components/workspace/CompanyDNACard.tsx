@@ -45,8 +45,8 @@ const PILLAR_ICONS: Record<PillarScoreKey, JSX.Element> = {
 
 export type CompanyDNACardProps = {
   /**
-   * `column` — workspace hero column (e.g. beside Pulse intelligence).
-   * `default` — wide horizontal strip for other surfaces.
+   * `column` , workspace hero column (e.g. beside Pulse intelligence).
+   * `default` , wide horizontal strip for other surfaces.
    */
   variant?: 'default' | 'column';
 };
@@ -243,7 +243,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
           <div className="flex min-w-0 items-center gap-[7px]">
             <span className="size-[5px] shrink-0 rounded-full bg-[color:var(--a)]" aria-hidden />
             <p className="text-[11px] leading-snug text-[rgba(255,159,10,0.65)]">
-              {zeroCount} {zeroCount === 1 ? 'section' : 'sections'} missing — add them so generated training matches how you sell
+              {zeroCount} {zeroCount === 1 ? 'section' : 'sections'} missing , add them so generated training matches how you sell
             </p>
           </div>
           <button

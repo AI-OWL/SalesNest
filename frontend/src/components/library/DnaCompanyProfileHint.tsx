@@ -80,7 +80,7 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
   return (
     <aside
       className={cn(
-        /* Match hero vertical rhythm — same eyebrow scale as left “Modules” strip */
+        /* Match hero vertical rhythm , same eyebrow scale as left “Modules” strip */
         'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)]',
         className,
       )}
@@ -113,7 +113,7 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
           <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">Couldn&apos;t load DNA signals.</p>
         ) : !dna || !dna.company_name?.trim() ? (
           <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Add Company DNA once—lesson scripts and drills will anchor to objections, buyer context, and your value props.
+            Add Company DNA once, lesson scripts and drills will anchor to objections, buyer context, and your value props.
           </p>
         ) : (
           <>
@@ -146,7 +146,7 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
               {statTile({
                 icon: Target,
                 label: 'ICP',
-                value: icpSignals ? 'Ready' : '—',
+                value: icpSignals ? 'Ready' : '·',
                 sub: icpBuyerShort ?? 'Define buyer role & pains',
                 highlight: !!icpBuyer && icpPains.length > 0,
               })}

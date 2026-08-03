@@ -7,6 +7,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight, Clock, ListChecks, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { humanizeDisplayText } from '@/lib/copy/humanize'
 import { HATCH_COMMAND_SOLID_TILE_CLASS } from '@/components/hatch/hatchUiTokens'
 import type { Session } from '@/lib/types/sessions'
 import { getScoreColor } from './scoreColor'
@@ -85,7 +86,7 @@ function AnalysisColumn({
   title: string
   subtitle: string
   highlight?: boolean
-  /** Primary column — blue rail consistent with SalesNest chrome */
+  /** Primary column , blue rail consistent with SalesNest chrome */
   accent?: 'brand' | 'none'
   icon?: 'skills' | 'coach' | 'moments'
   children: ReactNode
@@ -160,7 +161,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
         <div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
           <AnalysisColumn
             title="Skill scores"
-            subtitle="Five-dimension rubric — where this rep is strongest vs developing."
+            subtitle="Five-dimension rubric , where this rep is strongest vs developing."
             accent="brand"
             icon="skills"
           >
@@ -201,7 +202,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
 
           <AnalysisColumn
             title="Hatch coaching notes"
-            subtitle="Prioritized takeaways — reinforce wins, then tighten one behavior."
+            subtitle="Prioritized takeaways , reinforce wins, then tighten one behavior."
             highlight={highlightCoaching}
             icon="coach"
           >
@@ -216,7 +217,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
                   >
                     {ins.type === 'strength' ? 'Strength ✓' : 'Coaching note ⚠'}
                   </p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]">{ins.text}</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]">{humanizeDisplayText(ins.text)}</p>
                 </div>
               ))}
             </div>
@@ -232,7 +233,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
             ) : null}
           </AnalysisColumn>
 
-          <AnalysisColumn title="Key moments" subtitle="Timestamped beats — coaching anchors for your next 1:1." icon="moments">
+          <AnalysisColumn title="Key moments" subtitle="Timestamped beats , coaching anchors for your next 1:1." icon="moments">
             <ul className="divide-y divide-[color:var(--line)]">
               {moments.map((m) => (
                 <li
@@ -250,7 +251,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
                     {m.type === 'strength' ? 'Strength' : 'Improve'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{m.text}</p>
+                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{humanizeDisplayText(m.text)}</p>
                   </div>
                   <span className="shrink-0 pt-0.5 text-[11px] font-medium tabular-nums text-[color:var(--t3)]">
                     {m.timestamp}

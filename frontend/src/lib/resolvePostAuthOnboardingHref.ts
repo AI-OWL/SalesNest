@@ -33,8 +33,8 @@ function isOnboardingPathPicker(path: string): boolean {
 }
 
 /**
- * Where incomplete onboarding should start — resumes team draft when present.
- * Admins/owners only — callers must not use this for sales reps.
+ * Where incomplete onboarding should start , resumes team draft when present.
+ * Admins/owners only , callers must not use this for sales reps.
  */
 export function resolveIncompleteOnboardingEntryHref(
   profile: unknown,
@@ -61,7 +61,7 @@ export function resolveIncompleteOnboardingEntryHref(
 /**
  * Default navigation after login / OAuth when onboarding is still incomplete.
  * Respects an explicit `redirect` query from the login URL when safe.
- * Completed users never return to onboarding — even if login URL still has
+ * Completed users never return to onboarding , even if login URL still has
  * `?redirect=/onboarding/team` from an earlier session.
  * Sales reps are invited into an existing org and never complete team onboarding.
  */

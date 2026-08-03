@@ -1,6 +1,6 @@
 export type PipelineGraphicVariant = 'completed' | 'active' | 'locked';
 
-/** Same HSL tokens as isometric buildings — reused for K5 car silhouettes. */
+/** Same HSL tokens as isometric buildings , reused for K5 car silhouettes. */
 export function getPipelineBuildingTokens(variant: PipelineGraphicVariant) {
   const pre = '--pipeline-building-' + variant;
   return {

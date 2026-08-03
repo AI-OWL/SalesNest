@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/lib/utils'
+import { humanizeDisplayList, humanizeDisplayText } from '@/lib/copy/humanize'
 import { HATCH_COMMAND_FLAT_PANEL_CLASS, HATCH_COMMAND_SOLID_TILE_CLASS } from '@/components/hatch/hatchUiTokens'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
@@ -29,6 +30,23 @@ import { SkeletonLeaderboard } from '@/components/ui/skeletons'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 import { api } from '@/lib/api/authFetch'
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme'
+import {
+  LB_PROFILE_ACCENT_POSITIVE,
+  LB_PROFILE_ACCENT_WARN,
+  LB_PROFILE_BODY,
+  LB_PROFILE_DESC,
+  LB_PROFILE_DIALOG,
+  LB_PROFILE_HEADER,
+  LB_PROFILE_MUTED,
+  LB_PROFILE_PANEL,
+  LB_PROFILE_PANEL_POSITIVE,
+  LB_PROFILE_PANEL_WARN,
+  LB_PROFILE_SECTION_LABEL,
+  LB_PROFILE_STAT,
+  LB_PROFILE_STAT_LABEL,
+  LB_PROFILE_STAT_VALUE,
+  LB_PROFILE_TITLE,
+} from '@/features/leaderboard/leaderboardProfileDialogChrome'
 import {
   Dialog,
   DialogContent,
@@ -217,15 +235,15 @@ function repDeploymentHints(e: LeaderboardEntry): string[] {
   const hints: string[] = []
   const avg = e.avgScore >= 0 ? e.avgScore : null
   if (avg != null && avg >= 65 && e.streak >= 5) {
-    hints.push('Strong consistency — good fit for high-stakes demos and late-stage calls.')
+    hints.push('Strong consistency , good fit for high-stakes demos and late-stage calls.')
   } else if (avg != null && avg >= 55) {
-    hints.push('Solid quality — pair on complex deals; use for live shadowing.')
+    hints.push('Solid quality , pair on complex deals; use for live shadowing.')
   }
   if (e.sessions >= 40 && (avg == null || avg < 55)) {
-    hints.push('High repetition — ideal for drill blocks and objection refreshers before blitz days.')
+    hints.push('High repetition , ideal for drill blocks and objection refreshers before blitz days.')
   }
   if (e.streak >= 10 && (avg == null || avg < 50)) {
-    hints.push('Daily habit locked — short morning warm-ups will lift scores fastest.')
+    hints.push('Daily habit locked , short morning warm-ups will lift scores fastest.')
   }
   if (hints.length === 0) {
     hints.push('Use for standard pipeline coverage; coach on score gaps between live calls.')
@@ -239,7 +257,7 @@ function ProfileMetricBars({ entry, caps }: { entry: LeaderboardEntry; caps: Boa
     {
       label: 'Avg score',
       pct: entry.avgScore >= 0 ? entry.avgScore : 0,
-      raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '—' },
+      raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '·' },
     { label: 'Lifetime XP', pct: caps.maxXp > 0 ? Math.min(100, (entry.score / caps.maxXp) * 100) : 0, raw: entry.score.toLocaleString() },
     { label: 'Streak', pct: caps.maxStreak > 0 ? Math.min(100, (entry.streak / caps.maxStreak) * 100) : 0, raw: `${entry.streak}d` },
   ]
@@ -401,7 +419,7 @@ function PodiumCard({
   onOpen }: {
   p: LeaderboardEntry
   isMe: boolean
-  /** When false (e.g. owner viewing team board), never show the "You" chip — owners are not ranked here. */
+  /** When false (e.g. owner viewing team board), never show the "You" chip , owners are not ranked here. */
   showYouBadge: boolean
   podiumPlace: 1 | 2 | 3
   onOpen: () => void
@@ -461,13 +479,13 @@ function PodiumCard({
           <span
             className={`font-bold tabular-nums ${p.avgScore >= 0 ? scoreHueClass(p.avgScore) : 'text-muted-foreground'}`}
           >
-            {p.avgScore >= 0 ? `${p.avgScore}%` : '—'}
+            {p.avgScore >= 0 ? `${p.avgScore}%` : '·'}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-muted-foreground">Best session</span>
           <span className="font-bold tabular-nums text-foreground">
-            {p.bestScore >= 0 ? `${p.bestScore}%` : '—'}
+            {p.bestScore >= 0 ? `${p.bestScore}%` : '·'}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -660,7 +678,7 @@ export function LeaderboardClient({
       : null
     const top = [...leaderboardData].sort((a, b) => a.rank - b.rank)[0]
     const totalXp = leaderboardData.reduce((s, e) => s + e.score, 0)
-    return { count: leaderboardData.length, avgTeam, topName: top?.name ?? '—', totalXp }
+    return { count: leaderboardData.length, avgTeam, topName: top?.name ?? '·', totalXp }
   }, [isOwnerLeaderboard, leaderboardData])
 
   const [peerOpen, setPeerOpen] = useState(false)
@@ -669,6 +687,7 @@ export function LeaderboardClient({
   const [peerInsight, setPeerInsight] = useState<PeerInsightResponse | null>(null)
   const [coachInsight, setCoachInsight] = useState<RepCoachInsightResponse | null>(null)
   const [peerLoading, setPeerLoading] = useState(false)
+  const [peerNotesMessage, setPeerNotesMessage] = useState<string | null>(null)
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [compareOpen, setCompareOpen] = useState(false)
   const [analysisExpanded, setAnalysisExpanded] = useState(false)
@@ -707,20 +726,52 @@ export function LeaderboardClient({
     let cancelled = false
     ;(async () => {
       setPeerLoading(true)
+      setPeerNotesMessage(null)
+
+      if (!isOwnerLeaderboard && user?.id && peerTargetId === user.id) {
+        if (!cancelled) {
+          setPeerInsight(null)
+          setCoachInsight(null)
+          setPeerNotesMessage(
+            'This is your profile. Open another teammate to compare playbooks and find leverage points.',
+          )
+          setPeerLoading(false)
+        }
+        return
+      }
+
       if (isOwnerLeaderboard) {
         setPeerInsight(null)
         const res = await api.post<RepCoachInsightResponse>('/api/gamification/leaderboard/insights/rep-coach', {
-          target_user_id: peerTargetId })
+          target_user_id: peerTargetId,
+        })
         if (!cancelled) {
-          if (res.data) setCoachInsight(res.data)
+          if (res.data) {
+            setCoachInsight(res.data)
+            setPeerNotesMessage(null)
+          } else {
+            setCoachInsight(null)
+            setPeerNotesMessage(
+              'Coaching notes are unavailable right now. Try again in a moment.',
+            )
+          }
           setPeerLoading(false)
         }
       } else {
         setCoachInsight(null)
         const res = await api.post<PeerInsightResponse>('/api/gamification/leaderboard/insights/peer', {
-          target_user_id: peerTargetId })
+          target_user_id: peerTargetId,
+        })
         if (!cancelled) {
-          if (res.data) setPeerInsight(res.data)
+          if (res.data) {
+            setPeerInsight(res.data)
+            setPeerNotesMessage(null)
+          } else {
+            setPeerInsight(null)
+            setPeerNotesMessage(
+              'Notes for this teammate are unavailable right now. Try another name or refresh in a moment.',
+            )
+          }
           setPeerLoading(false)
         }
       }
@@ -728,13 +779,14 @@ export function LeaderboardClient({
     return () => {
       cancelled = true
     }
-  }, [peerOpen, peerTargetId, isOwnerLeaderboard])
+  }, [peerOpen, peerTargetId, isOwnerLeaderboard, user?.id])
 
   const openPeerProfile = useCallback((row: LeaderboardEntry) => {
     setProfileRow(row)
     setPeerTargetId(row.user_id)
     setPeerInsight(null)
     setCoachInsight(null)
+    setPeerNotesMessage(null)
     setAnalysisExpanded(false)
     setProfileListsExpanded(false)
     setPeerOpen(true)
@@ -751,7 +803,7 @@ export function LeaderboardClient({
           description={
             isOwnerLeaderboard
               ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
-              : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short Hatch profile — no essays, just leverage points.'
+              : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short Hatch profile , no essays, just leverage points.'
           }
           backHref={pageLayout === 'learn' ? '/hatch/learn' : '/workspace'}
           backLabel={pageLayout === 'learn' ? 'Back to course' : 'Back to workspace'}
@@ -776,7 +828,7 @@ export function LeaderboardClient({
                       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--t2)]">Your team</p>
                       <p className="mt-0.5 text-lg font-semibold tracking-tight text-foreground">Sales rep board</p>
                       <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
-                        Org reps only, ranked by XP. You are not listed — use this to coach and prioritize.
+                        Org reps only, ranked by XP. You are not listed , use this to coach and prioritize.
                       </p>
                     </div>
                   </div>
@@ -795,7 +847,7 @@ export function LeaderboardClient({
                         icon: Users },
                       {
                         label: 'Team avg score',
-                        value: teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '—',
+                        value: teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '·',
                         sub: 'Scored sessions',
                         accent: teamPulse.avgTeam != null ? scoreHueClass(teamPulse.avgTeam) : 'text-muted-foreground',
                         icon: Gauge },
@@ -869,7 +921,7 @@ export function LeaderboardClient({
                   {[
                     {
                       label: 'Rank',
-                      value: `#${myEntry?.rank ?? summary?.rank ?? '—'}`,
+                      value: `#${myEntry?.rank ?? summary?.rank ?? '·'}`,
                       sub: 'Board',
                       accent: 'text-primary',
                       icon: Trophy },
@@ -882,7 +934,7 @@ export function LeaderboardClient({
                     {
                       label: 'Avg score',
                       value:
-                        myEntry && myEntry.avgScore >= 0 ? `${myEntry.avgScore}%` : summary?.average_score != null ? `${summary.average_score}%` : '—',
+                        myEntry && myEntry.avgScore >= 0 ? `${myEntry.avgScore}%` : summary?.average_score != null ? `${summary.average_score}%` : '·',
                       sub: 'Quality',
                       accent:
                         myEntry && myEntry.avgScore >= 0
@@ -1023,7 +1075,7 @@ export function LeaderboardClient({
                 <UserCircle className="mr-1 inline h-3.5 w-3.5 align-text-bottom opacity-70" />
                 {isOwnerLeaderboard
                   ? 'Row opens a coaching brief. Check two reps, then Compare for a side-by-side skill map.'
-                  : 'Row opens a short peer profile — radar vs team mix, then Hatch bullets.'}
+                  : 'Row opens a short peer profile , radar vs team mix, then Hatch bullets.'}
               </p>
             </div>
 
@@ -1130,7 +1182,7 @@ export function LeaderboardClient({
                               {row.avgScore >= 0 ? (
                                 <span className="font-medium text-foreground">{row.avgScore}%</span>
                               ) : (
-                                <span className="text-muted-foreground">—</span>
+                                <span className="text-muted-foreground">, </span>
                               )}
                             </td>
                             <td className="px-4 py-3 align-middle text-right">
@@ -1149,7 +1201,7 @@ export function LeaderboardClient({
                               {row.bestScore >= 0 ? (
                                 <span className="font-medium text-foreground">{row.bestScore}%</span>
                               ) : (
-                                <span className="text-muted-foreground">—</span>
+                                <span className="text-muted-foreground">, </span>
                               )}
                             </td>
                           </tr>
@@ -1213,19 +1265,18 @@ export function LeaderboardClient({
                 setPeerTargetId(null)
                 setPeerInsight(null)
                 setCoachInsight(null)
+                setPeerNotesMessage(null)
               }
             }}
           >
-            <DialogContent
-              className="max-h-[min(92vh,920px)] max-w-3xl overflow-y-auto border border-border/85 bg-card p-0 text-foreground shadow-lg dark:border-white/[0.08] dark:bg-card dark:shadow-none"
-            >
-              <DialogHeader className="border-b border-border/60 px-6 py-4 text-left dark:border-white/[0.08]">
-                <DialogTitle className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
+            <DialogContent className={LB_PROFILE_DIALOG}>
+              <DialogHeader className={LB_PROFILE_HEADER}>
+                <DialogTitle className={LB_PROFILE_TITLE}>
                   {profileRow?.name ??
                     (isOwnerLeaderboard ? coachInsight?.target_name : peerInsight?.target_name) ??
                     'Rep profile'}
                 </DialogTitle>
-                <DialogDescription className="text-[13px] text-muted-foreground">
+                <DialogDescription className={LB_PROFILE_DESC}>
                   {peerLoading
                     ? 'Loading…'
                     : isOwnerLeaderboard && coachInsight?.target_team_rank != null
@@ -1236,19 +1287,17 @@ export function LeaderboardClient({
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-5 px-6 py-5">
+              <div className={cn(LB_PROFILE_BODY, 'space-y-5')}>
                 {peerLoading ? (
-                  <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-                    <Loader2 className="h-10 w-10 animate-spin text-emerald-500/80" />
+                  <div className="flex flex-col items-center justify-center gap-3 py-16 text-[color:var(--t2)]">
+                    <Loader2 className="h-9 w-9 animate-spin text-[color:var(--blue)]" />
                     <p className="text-sm">Building profile…</p>
                   </div>
                 ) : profileRow ? (
                   <>
                     <div className="grid gap-5 lg:grid-cols-[minmax(220px,280px)_1fr]">
-                      <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'space-y-3 p-4')}>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
-                          Skill radar
-                        </p>
+                      <div className={cn(LB_PROFILE_PANEL, 'space-y-3')}>
+                        <p className={LB_PROFILE_SECTION_LABEL}>Skill radar</p>
                         {profileRadarAxes ? (
                           <>
                             <LeaderboardDualRadar
@@ -1256,15 +1305,15 @@ export function LeaderboardClient({
                               centerTop={profileRow.name.trim().split(/\s+/)[0] ?? 'Rep'}
                               centerBottom={isOwnerLeaderboard ? 'vs team' : 'vs board'}
                             />
-                            <p className="text-center text-[10px] text-muted-foreground">
-                              <span className="mr-2 inline-block h-2 w-2 rounded-sm bg-emerald-500/85 align-middle" />{' '}
+                            <p className={cn(LB_PROFILE_MUTED, 'text-center text-[10px]')}>
+                              <span className="mr-2 inline-block h-2 w-2 rounded-sm bg-[color:var(--blue)] align-middle" />{' '}
                               Rep ·{' '}
-                              <span className="ml-2 inline-block h-2 w-2 rounded-sm border border-dashed border-muted-foreground/50 bg-muted/40 align-middle" />{' '}
+                              <span className="ml-2 inline-block h-2 w-2 rounded-sm border border-dashed border-[color:var(--t3)] bg-[color:var(--s3)]/40 align-middle" />{' '}
                               {isOwnerLeaderboard ? 'Team mix' : 'Board mix'}
                             </p>
                           </>
                         ) : (
-                          <p className="text-xs text-muted-foreground">Not enough peers on the board to plot a team mix.</p>
+                          <p className={cn(LB_PROFILE_MUTED, 'text-xs')}>Not enough peers on the board to plot a team mix.</p>
                         )}
                       </div>
                       <div className="space-y-4">
@@ -1274,32 +1323,28 @@ export function LeaderboardClient({
                             { k: 'Sessions', v: String(profileRow.sessions) },
                             {
                               k: 'Avg',
-                              v: profileRow.avgScore >= 0 ? `${profileRow.avgScore}%` : '—' },
+                              v: profileRow.avgScore >= 0 ? `${profileRow.avgScore}%` : '·' },
                             { k: 'XP', v: profileRow.score.toLocaleString() },
                           ].map((c) => (
-                            <div key={c.k} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'px-3 py-2.5')}>
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">{c.k}</p>
-                              <p className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{c.v}</p>
+                            <div key={c.k} className={LB_PROFILE_STAT}>
+                              <p className={LB_PROFILE_STAT_LABEL}>{c.k}</p>
+                              <p className={LB_PROFILE_STAT_VALUE}>{c.v}</p>
                             </div>
                           ))}
                         </div>
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
-                            Where to use them
-                          </p>
-                          <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-foreground/90">
+                        <div className={LB_PROFILE_PANEL}>
+                          <p className={LB_PROFILE_SECTION_LABEL}>Where to use them</p>
+                          <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-[color:var(--t1)]">
                             {repDeploymentHints(profileRow).map((line, i) => (
                               <li key={i} className="flex gap-2">
-                                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-emerald-500/80" aria-hidden />
+                                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
                                 <span>{line}</span>
                               </li>
                             ))}
                           </ul>
                         </div>
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
-                            Metric mix
-                          </p>
+                        <div className={LB_PROFILE_PANEL}>
+                          <p className={LB_PROFILE_SECTION_LABEL}>Metric mix</p>
                           <div className="mt-3">
                             <ProfileMetricBars entry={profileRow} caps={boardCaps} />
                           </div>
@@ -1310,26 +1355,26 @@ export function LeaderboardClient({
                     {isOwnerLeaderboard && coachInsight ? (
                       <>
                         {coachInsight.headline ? (
-                          <p className="text-base font-semibold leading-snug text-foreground">{coachInsight.headline}</p>
+                          <p className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">{humanizeDisplayText(coachInsight.headline)}</p>
                         ) : null}
 
                         {coachInsight.analysis ? (
-                          <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                            <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Analysis</h4>
+                          <div className={LB_PROFILE_PANEL}>
+                            <h4 className={LB_PROFILE_SECTION_LABEL}>Analysis</h4>
                             <p
                               className={cn(
-                                'mt-2 text-[13px] leading-relaxed text-foreground/90',
+                                'mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]',
                                 !analysisExpanded && 'line-clamp-4',
                               )}
                             >
-                              {coachInsight.analysis}
+                              {humanizeDisplayText(coachInsight.analysis)}
                             </p>
                             {coachInsight.analysis.length > 220 && (
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="mt-2 h-auto px-0 text-xs font-semibold text-primary"
+                                className="mt-2 h-auto px-0 text-xs font-semibold text-[color:var(--blue)]"
                                 onClick={() => setAnalysisExpanded((x) => !x)}
                               >
                                 {analysisExpanded ? 'Show less' : 'Show full'}
@@ -1338,23 +1383,20 @@ export function LeaderboardClient({
                           </div>
                         ) : null}
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'border-emerald-500/20 p-4 dark:border-emerald-500/15')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300/90">
-                            Doing well
-                          </h4>
-                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
-                            {(profileListsExpanded ? coachInsight.doing_well : coachInsight.doing_well.slice(0, 2)).map((x, i) => (
+                        <div className={LB_PROFILE_PANEL_POSITIVE}>
+                          <h4 className={LB_PROFILE_ACCENT_POSITIVE}>Doing well</h4>
+                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-[color:var(--t1)]">
+                            {(profileListsExpanded ? humanizeDisplayList(coachInsight.doing_well) : humanizeDisplayList(coachInsight.doing_well.slice(0, 2))).map(
+                              (x, i) => (
                               <li key={i}>{x}</li>
                             ))}
                           </ul>
                         </div>
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'border-amber-500/20 p-4 dark:border-amber-500/15')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-200/90">
-                            Gaps
-                          </h4>
-                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
-                            {(profileListsExpanded ? coachInsight.objections_focus : coachInsight.objections_focus.slice(0, 2)).map(
+                        <div className={LB_PROFILE_PANEL_WARN}>
+                          <h4 className={LB_PROFILE_ACCENT_WARN}>Gaps</h4>
+                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-[color:var(--t1)]">
+                            {(profileListsExpanded ? humanizeDisplayList(coachInsight.objections_focus) : humanizeDisplayList(coachInsight.objections_focus.slice(0, 2))).map(
                               (x, i) => (
                                 <li key={i}>{x}</li>
                               ),
@@ -1362,10 +1404,10 @@ export function LeaderboardClient({
                           </ul>
                         </div>
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Playbook</h4>
-                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
-                            {(profileListsExpanded ? coachInsight.playbook_coaching : coachInsight.playbook_coaching.slice(0, 2)).map(
+                        <div className={LB_PROFILE_PANEL}>
+                          <h4 className={LB_PROFILE_SECTION_LABEL}>Playbook</h4>
+                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-[color:var(--t1)]">
+                            {(profileListsExpanded ? humanizeDisplayList(coachInsight.playbook_coaching) : humanizeDisplayList(coachInsight.playbook_coaching.slice(0, 2))).map(
                               (x, i) => (
                                 <li key={i}>{x}</li>
                               ),
@@ -1373,10 +1415,10 @@ export function LeaderboardClient({
                           </ul>
                         </div>
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Your moves</h4>
-                          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-foreground/90">
-                            {(profileListsExpanded ? coachInsight.coaching_actions : coachInsight.coaching_actions.slice(0, 2)).map(
+                        <div className={LB_PROFILE_PANEL}>
+                          <h4 className={LB_PROFILE_SECTION_LABEL}>Your moves</h4>
+                          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-[color:var(--t1)]">
+                            {(profileListsExpanded ? humanizeDisplayList(coachInsight.coaching_actions) : humanizeDisplayList(coachInsight.coaching_actions.slice(0, 2))).map(
                               (x, i) => (
                                 <li key={i}>{x}</li>
                               ),
@@ -1392,7 +1434,7 @@ export function LeaderboardClient({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="w-full border-border/80 font-semibold dark:bg-white/[0.03]"
+                            className="w-full border-[color:var(--line2)] font-semibold"
                             onClick={() => setProfileListsExpanded((x) => !x)}
                           >
                             {profileListsExpanded ? 'Show shorter lists' : 'Show full lists'}
@@ -1402,34 +1444,34 @@ export function LeaderboardClient({
                     ) : !isOwnerLeaderboard && peerInsight ? (
                       <>
                         {peerInsight.headline ? (
-                          <p className="text-base font-semibold leading-snug text-foreground">{peerInsight.headline}</p>
+                          <p className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">{humanizeDisplayText(peerInsight.headline)}</p>
                         ) : null}
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Their edge</h4>
-                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
-                            {(profileListsExpanded ? peerInsight.their_edge : peerInsight.their_edge.slice(0, 2)).map((x, i) => (
+                        <div className={LB_PROFILE_PANEL}>
+                          <h4 className={LB_PROFILE_SECTION_LABEL}>Their edge</h4>
+                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-[color:var(--t1)]">
+                            {(profileListsExpanded ? humanizeDisplayList(peerInsight.their_edge) : humanizeDisplayList(peerInsight.their_edge.slice(0, 2))).map((x, i) => (
                               <li key={i}>{x}</li>
                             ))}
                           </ul>
                         </div>
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Momentum</h4>
+                        <div className={LB_PROFILE_PANEL}>
+                          <h4 className={LB_PROFILE_SECTION_LABEL}>Momentum</h4>
                           <p
                             className={cn(
-                              'mt-2 text-[13px] leading-relaxed text-foreground/90',
+                              'mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]',
                               !analysisExpanded && 'line-clamp-3',
                             )}
                           >
-                            {peerInsight.session_story}
+                            {humanizeDisplayText(peerInsight.session_story)}
                           </p>
                           {peerInsight.session_story.length > 160 && (
                             <Button
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="mt-2 h-auto px-0 text-xs font-semibold text-primary"
+                              className="mt-2 h-auto px-0 text-xs font-semibold text-[color:var(--blue)]"
                               onClick={() => setAnalysisExpanded((x) => !x)}
                             >
                               {analysisExpanded ? 'Less' : 'More'}
@@ -1437,19 +1479,19 @@ export function LeaderboardClient({
                           )}
                         </div>
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Your playbook</h4>
-                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
-                            {(profileListsExpanded ? peerInsight.your_playbook : peerInsight.your_playbook.slice(0, 2)).map((x, i) => (
+                        <div className={LB_PROFILE_PANEL}>
+                          <h4 className={LB_PROFILE_SECTION_LABEL}>Your playbook</h4>
+                          <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-[color:var(--t1)]">
+                            {(profileListsExpanded ? humanizeDisplayList(peerInsight.your_playbook) : humanizeDisplayList(peerInsight.your_playbook.slice(0, 2))).map((x, i) => (
                               <li key={i}>{x}</li>
                             ))}
                           </ul>
                         </div>
 
-                        <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Bridge</h4>
-                          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-foreground/90">
-                            {(profileListsExpanded ? peerInsight.bridge_the_gap : peerInsight.bridge_the_gap.slice(0, 2)).map((x, i) => (
+                        <div className={LB_PROFILE_PANEL}>
+                          <h4 className={LB_PROFILE_SECTION_LABEL}>Bridge</h4>
+                          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-[color:var(--t1)]">
+                            {(profileListsExpanded ? humanizeDisplayList(peerInsight.bridge_the_gap) : humanizeDisplayList(peerInsight.bridge_the_gap.slice(0, 2))).map((x, i) => (
                               <li key={i}>{x}</li>
                             ))}
                           </ol>
@@ -1462,7 +1504,7 @@ export function LeaderboardClient({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="w-full border-border/80 font-semibold dark:bg-white/[0.03]"
+                            className="w-full border-[color:var(--line2)] font-semibold"
                             onClick={() => setProfileListsExpanded((x) => !x)}
                           >
                             {profileListsExpanded ? 'Shorter lists' : 'Full lists'}
@@ -1470,55 +1512,58 @@ export function LeaderboardClient({
                         )}
                       </>
                     ) : (
-                      <p className="py-6 text-center text-sm text-muted-foreground">Couldn&apos;t load Hatch notes.</p>
+                      <p className={cn(LB_PROFILE_MUTED, 'py-6 text-center')}>
+                        {peerNotesMessage ??
+                          'Notes for this teammate are unavailable right now. Try another name or refresh in a moment.'}
+                      </p>
                     )}
                   </>
                 ) : (
-                  <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t open row.</p>
+                  <p className={cn(LB_PROFILE_MUTED, 'py-8 text-center')}>Couldn&apos;t open row.</p>
                 )}
               </div>
             </DialogContent>
           </Dialog>
 
           <Dialog open={compareOpen} onOpenChange={setCompareOpen}>
-            <DialogContent className="max-h-[min(90vh,840px)] max-w-3xl overflow-y-auto border border-border/85 bg-card p-0 dark:border-white/[0.08] dark:bg-card">
-              <DialogHeader className="border-b border-border/60 px-6 py-4 text-left dark:border-white/[0.08]">
-                <DialogTitle className="text-lg font-semibold tracking-tight">Compare reps</DialogTitle>
-                <DialogDescription className="text-[13px] text-muted-foreground">
-                  Two-rep skill map — solid = first selected, dashed = second.
+            <DialogContent className={LB_PROFILE_DIALOG}>
+              <DialogHeader className={LB_PROFILE_HEADER}>
+                <DialogTitle className={LB_PROFILE_TITLE}>Compare reps</DialogTitle>
+                <DialogDescription className={LB_PROFILE_DESC}>
+                  Two-rep skill map, solid = first selected, dashed = second.
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-6 px-6 py-5">
+              <div className={cn(LB_PROFILE_BODY, 'space-y-6')}>
                 {!comparePair || !compareRadarAxes ? (
-                  <p className="text-sm text-muted-foreground">Pick two reps from the table and try again.</p>
+                  <p className={LB_PROFILE_MUTED}>Pick two reps from the table and try again.</p>
                 ) : (
                   <>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-medium text-foreground">
-                        <span className="text-emerald-600 dark:text-emerald-400">{comparePair.a.name}</span>
-                        <span className="mx-2 text-muted-foreground">vs</span>
-                        <span className="text-foreground/90">{comparePair.b.name}</span>
+                      <p className="text-sm font-medium text-[color:var(--t1)]">
+                        <span className="text-[color:var(--blue)]">{comparePair.a.name}</span>
+                        <span className="mx-2 text-[color:var(--t3)]">vs</span>
+                        <span className="text-[color:var(--t1)]">{comparePair.b.name}</span>
                       </p>
                     </div>
-                    <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
+                    <div className={LB_PROFILE_PANEL}>
                       <LeaderboardDualRadar
                         axes={compareRadarAxes}
                         centerTop={comparePair.a.name.trim().split(/\s+/)[0] ?? 'A'}
                         centerBottom={comparePair.b.name.trim().split(/\s+/)[0] ?? 'B'}
                       />
-                      <p className="mt-2 text-center text-[10px] text-muted-foreground">
+                      <p className={cn(LB_PROFILE_MUTED, 'mt-2 text-center text-[10px]')}>
                         Normalized to your board caps so shapes are comparable.
                       </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                        <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{comparePair.a.name}</p>
+                      <div className={LB_PROFILE_PANEL}>
+                        <p className="text-xs font-semibold text-[color:var(--blue)]">{comparePair.a.name}</p>
                         <div className="mt-3">
                           <ProfileMetricBars entry={comparePair.a} caps={boardCaps} />
                         </div>
                       </div>
-                      <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                        <p className="text-xs font-semibold text-foreground">{comparePair.b.name}</p>
+                      <div className={LB_PROFILE_PANEL}>
+                        <p className="text-xs font-semibold text-[color:var(--t1)]">{comparePair.b.name}</p>
                         <div className="mt-3">
                           <ProfileMetricBars entry={comparePair.b} caps={boardCaps} />
                         </div>

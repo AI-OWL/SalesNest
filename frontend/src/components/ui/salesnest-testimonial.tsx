@@ -139,7 +139,7 @@ export function SalesNestTestimonial() {
       className="relative overflow-hidden"
       style={{ background: "#141416", padding: "120px 0 140px" }}
     >
-      {/* Top gradient — blends from the section above */}
+      {/* Top gradient , blends from the section above */}
       <div
         aria-hidden
         style={{
@@ -527,7 +527,7 @@ export function SalesNestTestimonial() {
                     >
                       {/* Line + name/role */}
                       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                        {/* Animated teal horizontal rule — scaleX 0 → 1 */}
+                        {/* Animated teal horizontal rule , scaleX 0 → 1 */}
                         <motion.div
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: 1 }}
@@ -557,7 +557,7 @@ export function SalesNestTestimonial() {
                         </div>
                       </div>
 
-                      {/* Metric chip — per-testimonial colour */}
+                      {/* Metric chip , per-testimonial colour */}
                       <div
                         style={{
                           display: "inline-flex",
@@ -774,7 +774,7 @@ export function SalesNestTestimonial() {
         </motion.div>
       </div>
 
-      {/* Bottom gradient — blends into pricing section below */}
+      {/* Bottom gradient , blends into pricing section below */}
       <div
         aria-hidden
         style={{

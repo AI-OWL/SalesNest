@@ -13,7 +13,7 @@ interface CallModalProps {
   sessionId: string;
   personaName: string;
   objectives: string[];
-  /** Minimum score (0–100) to count as passed; defaults to 70. */
+  /** Minimum score (0 to 100) to count as passed; defaults to 70. */
   passThreshold?: number;
   /** Header title for the modal shell. */
   title?: string;

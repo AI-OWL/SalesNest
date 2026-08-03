@@ -47,7 +47,7 @@ export function TracksSection({ tracks, onEditTrack }: TracksSectionProps) {
           </span>
           <h2 className="text-[18px] font-bold tracking-tight text-[color:var(--t1)]">Tracks</h2>
           <p className="mt-1 max-w-lg text-[15px] leading-relaxed text-[color:var(--t1)]/[0.68]">
-            Completion rolls up by track — open one to edit structure or assignments.
+            Completion rolls up by track , open one to edit structure or assignments.
           </p>
         </div>
         <button

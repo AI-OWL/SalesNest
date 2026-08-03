@@ -36,7 +36,7 @@ export function CourseWizard({
   const [currentAnswer, setCurrentAnswer] = useState('');
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
 
-  // Start the wizard on mount — ref guard prevents double-invocation in React StrictMode
+  // Start the wizard on mount , ref guard prevents double-invocation in React StrictMode
   const startedRef = useRef(false);
   useEffect(() => {
     if (startedRef.current) return;

@@ -21,11 +21,11 @@ export type ModuleAssessmentUiPhase = "brief" | "mic" | "session" | "complete";
 /** Strip dash punctuation from assessment copy; keep compound words like AI-powered. */
 function cleanAssessmentCopy(text: string): string {
   return text
-    .replace(/\s*[\u2014\u2013\u2212]\s*/g, ", ") // em / en / minus
-    .replace(/\s+-\s+/g, ", ")
+    .replace(/\s*[\u2014\u2013\u2212]\s*/g, "·") // em / en / minus
+    .replace(/\s+-\s+/g, "·")
     .replace(/,{2,}/g, ",")
     .replace(/\s+,/g, ",")
-    .replace(/,\s*/g, ", ")
+    .replace(/,\s*/g, "·")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
@@ -62,7 +62,7 @@ interface VoiceSessionRes {
 export interface ModuleAssessmentProps {
   screen: ModuleAssessmentScreen;
   onComplete: () => void;
-  /** Hatch module UUID — pass from flow so start works when URL path does not include `/hatch/learn/modules/...`. */
+  /** Hatch module UUID , pass from flow so start works when URL path does not include `/hatch/learn/modules/...`. */
   moduleId?: string;
   /**
    * When the in-module voice call ends, parent stores session id and advances to the report screen
@@ -78,7 +78,7 @@ export interface ModuleAssessmentProps {
    * can hangUp + return to briefing instead of only changing the flow index.
    */
   onRegisterAbort?: (abort: (() => void) | null) => void;
-  /** Brief / mic / live / done — parent hides Continue during mic allow. */
+  /** Brief / mic / live / done , parent hides Continue during mic allow. */
   onUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
 }
 
@@ -109,7 +109,7 @@ function ModuleAssessmentInner({
     if (preview) return;
     if (!assessmentDone || !sessionIdFromUrl || autoAdvancedRef.current) return;
     autoAdvancedRef.current = true;
-    // Advance to the report with the session id — never via footer Continue (that
+    // Advance to the report with the session id , never via footer Continue (that
     // would still see phase "brief" and restart the call).
     if (onAssessmentCallFinished) {
       onAssessmentCallFinished(sessionIdFromUrl);
@@ -152,7 +152,7 @@ function ModuleAssessmentInner({
 
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** In-module voice (same engine as /training) — no navigation to Training Hub. */
+  /** In-module voice (same engine as /training) , no navigation to Training Hub. */
   const [voicePhase, setVoicePhase] = useState<"brief" | "voice">("brief");
   const [voiceSessionId, setVoiceSessionId] = useState<string | null>(null);
   const voiceSessionIdRef = useRef<string | null>(null);

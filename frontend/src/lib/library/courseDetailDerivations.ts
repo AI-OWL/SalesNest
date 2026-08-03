@@ -78,9 +78,9 @@ export function formatEstimatedDuration(totalMinutes: number): string {
 export type CourseDurationInfo = {
   minutes: number
   isEstimate: boolean
-  /** Compact header chip — hidden when null. */
+  /** Compact header chip , hidden when null. */
   chipLabel: string | null
-  /** Stat card value — hidden when null. */
+  /** Stat card value , hidden when null. */
   statValue: string | null
   statLabel: string
 }
@@ -171,7 +171,7 @@ export function deriveLearningOutcomes(modules: CourseDetailModule[]): string[] 
       lines.push(desc.length > 160 ? `${desc.slice(0, 157)}…` : desc)
       continue
     }
-    lines.push(`Complete ${m.title} — lessons, practice, and certification checkpoints.`)
+    lines.push(`Complete ${m.title} , lessons, practice, and certification checkpoints.`)
   }
   return lines.slice(0, 12)
 }

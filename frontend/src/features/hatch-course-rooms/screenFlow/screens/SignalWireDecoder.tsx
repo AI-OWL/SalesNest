@@ -9,7 +9,7 @@ export interface SignalWireDecoderProps {
   onComplete: () => void;
 }
 
-// Uses global design tokens — single page background, card for content
+// Uses global design tokens , single page background, card for content
 const fontApp = "var(--font-app)";
 
 export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps) {
@@ -22,8 +22,8 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
   );
 
   const [leftSelected, setLeftSelected] = useState<number | null>(null);
-  const [matches,      setMatches]      = useState<Map<number, number>>(new Map());
-  const [wrongPair,    setWrongPair]    = useState<[number, number] | null>(null);
+  const [matches, setMatches]      = useState<Map<number, number>>(new Map());
+  const [wrongPair, setWrongPair]    = useState<[number, number] | null>(null);
 
   const arenaRef  = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -133,7 +133,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
           padding: "8px 0",
         }}
       >
-        {/* canvas — bezier wire lines */}
+        {/* canvas , bezier wire lines */}
         <canvas
         ref={canvasRef}
         style={{
@@ -147,7 +147,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, columnGap: 80, position: "relative", zIndex: 1, minWidth: 0 }}>
 
-          {/* LEFT — signals */}
+          {/* LEFT , signals */}
           <div style={{ minWidth: 0 }}>
             <ColLabel text="// PROSPECT SIGNAL" />
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -165,7 +165,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
             </div>
           </div>
 
-          {/* RIGHT — meanings */}
+          {/* RIGHT , meanings */}
           <div style={{ minWidth: 0 }}>
             <ColLabel text="// WHAT IT MEANS" />
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -201,7 +201,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
               letterSpacing: "0.06em",
             }}
           >
-            ✓ ALL PAIRS MATCHED — you can continue
+            ✓ ALL PAIRS MATCHED , you can continue
           </motion.div>
         )}
       </div>

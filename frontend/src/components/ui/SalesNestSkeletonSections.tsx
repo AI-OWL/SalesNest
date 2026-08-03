@@ -222,13 +222,13 @@ export function CommandCenterRouteSkeletonContent() {
   );
 }
 
-/** Full route loading — prefer `CommandCenterRouteSkeletonContent` inside AppShell; this keeps a compact spinner. */
+/** Full route loading , prefer `CommandCenterRouteSkeletonContent` inside AppShell; this keeps a compact spinner. */
 export function CommandCenterRouteSkeleton() {
   return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
 }
 
 /**
- * Lightweight route transition — top sweep + centered spinner. Avoids dashboard-style chrome
+ * Lightweight route transition , top sweep + centered spinner. Avoids dashboard-style chrome
  * when navigating from marketing/auth into the app (or between public routes).
  */
 export function SalesNestMinimalRouteLoading() {
@@ -237,8 +237,8 @@ export function SalesNestMinimalRouteLoading() {
 
 /**
  * Route transition shell for `loading.tsx`.
- * - `variant="minimal"` (default): spinner only — use for most routes.
- * - `variant="workspace"`: metric strip + table — reserve for true dashboard first paint (e.g. `/home`).
+ * - `variant="minimal"` (default): spinner only , use for most routes.
+ * - `variant="workspace"`: metric strip + table , reserve for true dashboard first paint (e.g. `/home`).
  */
 export function SalesNestGenericRouteSkeleton({
   page,
@@ -255,7 +255,7 @@ export function SalesNestGenericRouteSkeleton({
     return (
       <>
         <span className="sr-only">
-          Loading {page} — {detail}
+          Loading {page} , {detail}
         </span>
         <SalesNestMinimalRouteLoading />
       </>

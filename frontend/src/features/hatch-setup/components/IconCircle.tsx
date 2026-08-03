@@ -18,7 +18,7 @@ export function IconCircle({
   children: React.ReactNode;
   size?: Size;
   className?: string;
-  /** Filled circle (e.g. active / on state) — emerald accent instead of flat white-on-ink */
+  /** Filled circle (e.g. active / on state) , emerald accent instead of flat white-on-ink */
   filled?: boolean;
 }) {
   return (

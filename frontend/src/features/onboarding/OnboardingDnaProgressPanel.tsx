@@ -154,7 +154,7 @@ export function OnboardingDnaProgressPanel({
           ) : null}
         </div>
 
-        {/* Errors — always visible when setup fails */}
+        {/* Errors , always visible when setup fails */}
         {setupError || (failed && !analyzing) ? (
           <p className="rounded-xl border border-[hsl(var(--destructive)/0.25)] bg-[hsl(var(--destructive)/0.06)] px-4 py-3 text-[13px] text-[hsl(var(--destructive))]" role="alert">
             {setupError ?? 'Document analysis failed. Try again or upload a different file.'}
@@ -171,14 +171,14 @@ export function OnboardingDnaProgressPanel({
               {enhancementFields.length > 0 ? (
                 <>
                   {' '}
-                  You can also add optional details below — or finish them later on your Company DNA page.
+                  You can also add optional details below , or finish them later on your Company DNA page.
                 </>
               ) : null}
             </p>
           </div>
         ) : null}
 
-        {/* Required gaps — below 80% */}
+        {/* Required gaps , below 80% */}
         {!analyzing && belowThreshold && gapFields.length > 0 ? (
           <div className="space-y-3 border-t border-[color:var(--line2)] pt-5">
             <p className="text-[14px] font-medium text-[color:var(--t1)]">What&apos;s still missing</p>
@@ -201,7 +201,7 @@ export function OnboardingDnaProgressPanel({
           </div>
         ) : null}
 
-        {/* Optional enhancements — at 80%+ */}
+        {/* Optional enhancements , at 80%+ */}
         {!analyzing && ready && enhancementFields.length > 0 ? (
           <div className="space-y-3 border-t border-[color:var(--line2)] pt-5">
             <div className="space-y-1">
@@ -209,7 +209,7 @@ export function OnboardingDnaProgressPanel({
                 Strengthen your DNA <span className="font-normal text-[color:var(--t3)]">(optional)</span>
               </p>
               <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-                Add more context for sharper courses. Skip anytime — unanswered items stay on your Company DNA
+                Add more context for sharper courses. Skip anytime , unanswered items stay on your Company DNA
                 page for later.
               </p>
             </div>

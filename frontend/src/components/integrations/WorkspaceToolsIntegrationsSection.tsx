@@ -21,7 +21,7 @@ type WorkspaceToolsIntegrationsSectionProps = {
   returnTo?: string | null
   variant?: 'default' | 'onboarding'
   subheading?: string
-  /** Sales rep view — only their own connections; never org/admin state. */
+  /** Sales rep view , only their own connections; never org/admin state. */
   repView?: boolean
 }
 
@@ -245,7 +245,7 @@ export function WorkspaceToolsIntegrationsSection({
           subheading ??
           (isOnboarding
             ? undefined
-            : 'Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.')
+            : 'Connect workspace tools and CRMs , Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.')
         }
         items={items}
         gridLabel={isOnboarding ? '' : 'Workspace apps'}

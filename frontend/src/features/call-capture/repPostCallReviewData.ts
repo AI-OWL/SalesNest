@@ -44,7 +44,7 @@ export function repScoreKpiTone(score: number | null | undefined): StatCardKpiTo
 }
 
 export function repScoreDeltaLabel(score: number | null | undefined): string {
-  if (score == null || Number.isNaN(score)) return '—'
+  if (score == null || Number.isNaN(score)) return '·'
   if (score >= 75) return 'Strong'
   if (score >= 55) return 'Mixed'
   return 'Needs work'
@@ -58,7 +58,7 @@ export function talkRatioTone(repPct: number | null): StatCardKpiTone {
 }
 
 export function talkRatioDeltaLabel(repPct: number | null): string {
-  if (repPct == null) return '—'
+  if (repPct == null) return '·'
   if (repPct > 70) return 'Too high'
   if (repPct > 60) return 'A bit high'
   return 'Balanced'
@@ -66,7 +66,7 @@ export function talkRatioDeltaLabel(repPct: number | null): string {
 
 export function talkRatioSubLabel(repPct: number | null): string {
   if (repPct == null) return 'Talk ratio unavailable'
-  if (repPct > 70) return 'You spoke too much — leave more space'
+  if (repPct > 70) return 'You spoke too much , leave more space'
   if (repPct > 60) return 'You spoke a bit too much'
   return 'Good balance of talk and listen'
 }
@@ -232,7 +232,7 @@ export function buildRepHeaderStatCards(session: UnifiedSession, dimensions: Per
     kpiTone: talkRatioTone(talkPct),
     deltaLabel: talkRatioDeltaLabel(talkPct),
     iconShellClass: talkRatioIconShellClass(talkPct),
-    valueDisplay: talkPct != null ? `${talkPct}%` : '—',
+    valueDisplay: talkPct != null ? `${talkPct}%` : '·',
   })
 
   if (worst) {
@@ -305,11 +305,11 @@ export function repTrendCoachingNote(
 ): string {
   if (trend === 'improving') return "Keep doing what you're doing"
   if (trend === 'declining') {
-    if (decliningStreak && decliningStreak >= 3) return `${decliningStreak} calls in a row — this needs focus`
-    return 'Trending down — worth extra practice'
+    if (decliningStreak && decliningStreak >= 3) return `${decliningStreak} calls in a row , this needs focus`
+    return 'Trending down , worth extra practice'
   }
-  if (trend === 'inconsistent') return 'Inconsistent — pick one habit to lock in'
-  return 'Holding steady — small tweaks can unlock the next level'
+  if (trend === 'inconsistent') return 'Inconsistent , pick one habit to lock in'
+  return 'Holding steady , small tweaks can unlock the next level'
 }
 
 export function skillTagClass(skillKey: PostCallDimensionKey, severity: 'high' | 'medium'): string {

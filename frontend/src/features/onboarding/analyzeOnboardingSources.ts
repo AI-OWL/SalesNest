@@ -91,7 +91,7 @@ export async function analyzeOnboardingSources(
   if (error || !data) {
     return {
       ok: true,
-      errorMessage: error ?? 'Could not analyze sources — you can still continue and type answers manually.',
+      errorMessage: error ?? 'Could not analyze sources , you can still continue and type answers manually.',
       enrichment: baseEnrichment,
       patch: {},
       mergedPitch: '',
@@ -112,7 +112,7 @@ export async function analyzeOnboardingSources(
   };
 
   const patch = buildProfileEnrichmentPatch(data, snapshot);
-  const pitch = [data.core_value_proposition, data.company_description].filter(Boolean).join(' — ');
+  const pitch = [data.core_value_proposition, data.company_description].filter(Boolean).join(' , ');
   const mergedPitch = (patch.whatSelling ?? (pitch ? pitch.slice(0, 7800) : '')).trim();
 
   const icp = [data.icp_description, (data.prospect_roles || []).join(', ')].filter(Boolean).join('\n');
@@ -167,7 +167,7 @@ export function analyzeSuccessMessage(enrichment: Record<string, unknown>): stri
     : 0;
 
   if (enrichment.sources_analyzed !== true) {
-    return 'Saved your sources — continue and we will still suggest answers when we can.';
+    return 'Saved your sources , continue and we will still suggest answers when we can.';
   }
 
   const parts: string[] = [];
@@ -176,6 +176,6 @@ export function analyzeSuccessMessage(enrichment: Record<string, unknown>): stri
   const detail = parts.length ? ` (${parts.join(', ')})` : '';
 
   return ai?.website_scraped
-    ? `Sources analyzed${detail} — suggested answers are ready for the next steps.`
-    : `Profile hints loaded from your sources${detail} — edit any suggestion that looks off.`;
+    ? `Sources analyzed${detail} , suggested answers are ready for the next steps.`
+    : `Profile hints loaded from your sources${detail} , edit any suggestion that looks off.`;
 }

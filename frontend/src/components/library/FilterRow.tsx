@@ -98,7 +98,7 @@ export function FilterRow({
               {(
                 [
                   ['recent', 'Recently edited'],
-                  ['name', 'Name A–Z'],
+                  ['name', 'Name A, Z'],
                   ['status', 'By status'],
                 ] as const
               ).map(([k, label]) => {

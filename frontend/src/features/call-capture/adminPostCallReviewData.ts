@@ -134,7 +134,7 @@ export function skillIconShellClass(skillKey?: PostCallDimensionKey): string {
   return SKILL_ICON_SHELL_CLASS[skillKey]
 }
 
-/** Skill row bar + score — green / blue / red (no amber). */
+/** Skill row bar + score , green / blue / red (no amber). */
 export function skillRowScoreColor(score: number | null | undefined): string {
   if (score == null || Number.isNaN(score)) return 'var(--t2)'
   if (score >= 80) return 'var(--g)'
@@ -181,7 +181,7 @@ export function statCardDeltaLabel(score: number | null | undefined, variant: St
     if (score != null && score < 50) return 'At risk'
     return 'Low'
   }
-  if (score == null || Number.isNaN(score)) return '—'
+  if (score == null || Number.isNaN(score)) return '·'
   if (score >= 80) return 'Excellent'
   if (score >= 65) return 'Strong'
   if (score >= 50) return 'Mixed'
@@ -305,7 +305,7 @@ export function detectDecliningPattern(
         skillKey: row.key,
         skillLabel: SKILL_SHORT_LABELS[row.key] ?? row.label,
         description: `${SKILL_SHORT_LABELS[row.key] ?? row.label} has declined across the last ${row.points.length} reviewed calls.`,
-        reason: `Scores moved from ${scores[0]} to ${scores[scores.length - 1]} — consider targeted coaching.` }
+        reason: `Scores moved from ${scores[0]} to ${scores[scores.length - 1]} , consider targeted coaching.` }
     }
   }
   return null
@@ -440,7 +440,7 @@ export function trendBarLabel(index: number, total: number, isCurrent: boolean):
 
 export function trendNote(trend: 'improving' | 'declining' | 'stable' | 'inconsistent'): string {
   if (trend === 'improving') return 'Trending up over recent calls'
-  if (trend === 'declining') return 'Trending down — worth a 1:1 focus'
+  if (trend === 'declining') return 'Trending down , worth a 1:1 focus'
   if (trend === 'inconsistent') return 'Inconsistent across recent calls'
   return 'Holding steady across recent calls'
 }

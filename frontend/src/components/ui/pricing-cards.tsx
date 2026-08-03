@@ -31,7 +31,7 @@ export interface PricingPlan {
   yearlyPerMonth: number
   features: PricingFeature[]
   button: { text: string; href: string }
-  /** Featured plan — teal ring + slight lift */
+  /** Featured plan , teal ring + slight lift */
   featured?: boolean
   badge?: string
 }
@@ -90,7 +90,7 @@ function formatUsd(n: number) {
 
 /**
  * Shadcn-style pricing section with canvas particles + grid accents.
- * Styles are scoped to `[data-pricing-cards]` — does not mutate global html/body.
+ * Styles are scoped to `[data-pricing-cards]` , does not mutate global html/body.
  */
 function Pricing2({
   id = "pricing",
@@ -151,7 +151,7 @@ function Pricing2({
           p.v = Math.random() * 0.22 + 0.06
           p.o = Math.random() * 0.22 + 0.08
         }
-        // Teal-tinted particles — SalesNest accent
+        // Teal-tinted particles , SalesNest accent
         ctx.fillStyle = `rgba(79,142,247,${p.o})`
         ctx.fillRect(p.x, p.y, 0.8, 2.4)
       })
@@ -183,7 +183,7 @@ function Pricing2({
         className,
       )}
     >
-      {/* Scoped keyframes — never touch global html/body */}
+      {/* Scoped keyframes , never touch global html/body */}
       <style>{`
         [data-pricing-cards] .sn-pr-accent-lines{position:absolute;inset:0;pointer-events:none;opacity:.55}
         [data-pricing-cards] .sn-pr-hline,[data-pricing-cards] .sn-pr-vline{position:absolute;background:var(--border)}
@@ -286,7 +286,7 @@ function Pricing2({
                           Billed {formatUsd(annualTotal)} annually · same features, lower effective rate
                         </>
                       ) : (
-                        <>Or {formatUsd(plan.yearlyPerMonth)}/mo billed annually — save 17%</>
+                        <>Or {formatUsd(plan.yearlyPerMonth)}/mo billed annually , save 17%</>
                       )}
                     </p>
                   </CardHeader>

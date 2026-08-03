@@ -85,7 +85,7 @@ export function PulseIntelligence({
               What changed this week
             </h2>
             <p className="mt-1 max-w-[42ch] text-[11px] leading-snug text-[color:var(--t3)]">
-              Highlights from your program — act on these first.
+              Highlights from your program , act on these first.
             </p>
           </div>
           <button

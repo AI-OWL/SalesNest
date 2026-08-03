@@ -1,5 +1,5 @@
 /**
- * Dashboard "Team training progress" stages — derived from {@link getRepStatus}
+ * Dashboard "Team training progress" stages , derived from {@link getRepStatus}
  * (not session-count buckets). Maps Team roster statuses into four manager-facing cards.
  */
 
@@ -44,7 +44,7 @@ export const TEAM_TRAINING_PROGRESS_LABELS: Record<TeamTrainingProgressStage, st
  * - Hatch module / voice certification `passingScore` defaults to **65**
  *   (`block_registry`, company-DNA / role-impact / new-hire lesson generators).
  * - Other pass bars exist (arena 75, hatch_config.min_passing_score default 80,
- *   call_integration 70) — 65 is the most consistent module-certification default.
+ *   call_integration 70) , 65 is the most consistent module-certification default.
  *
  * Coaching “needs attention” stays at 60; certification readiness is intentionally higher.
  */
@@ -53,7 +53,7 @@ export const TEAM_CERTIFICATION_SCORE_THRESHOLD = 65
 /**
  * Map a Team-page {@link RepStatus} into a dashboard progress stage.
  *
- * FLAG — naming collision: "Getting started" / "Certified" labels match getRepStatus(),
+ * FLAG , naming collision: "Getting started" / "Certified" labels match getRepStatus(),
  * but stages are buckets of multiple statuses. Logic is derived from getRepStatus output,
  * then Ready vs Developing further splits `on_track` by {@link TEAM_CERTIFICATION_SCORE_THRESHOLD}.
  */

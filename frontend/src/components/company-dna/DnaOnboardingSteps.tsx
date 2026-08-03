@@ -141,14 +141,14 @@ const STEPS: StepDef[] = [
     accentColor: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
     blockKey: 'company_identity',
     fields: [
-      { key: 'organization_name',    label: 'Company name',       placeholder: 'Acme Corp' },
-      { key: 'industry_subvertical', label: 'Sub-vertical',       placeholder: 'e.g. Outbound SaaS for logistics' },
-      { key: 'company_stage',        label: 'Company stage',      placeholder: 'e.g. Series A, Growth' },
-      { key: 'geography_markets',    label: 'Target markets',     placeholder: 'e.g. North America, UK' },
-      { key: 'headcount_total',      label: 'Company headcount',  placeholder: 'e.g. 50–200' },
-      { key: 'onboarding_team_size', label: 'Sales team size',    placeholder: 'e.g. 12 reps' },
-      { key: 'company_website',      label: 'Website',            placeholder: 'https://yourcompany.com' },
-      { key: 'context_notes',        label: 'Additional context', placeholder: 'Anything else you want us to know (optional)', multiline: true },
+      { key: 'organization_name', label: 'Company name', placeholder: 'Acme Corp' },
+      { key: 'industry_subvertical', label: 'Sub-vertical', placeholder: 'e.g. Outbound SaaS for logistics' },
+      { key: 'company_stage', label: 'Company stage', placeholder: 'e.g. Series A, Growth' },
+      { key: 'geography_markets', label: 'Target markets', placeholder: 'e.g. North America, UK' },
+      { key: 'headcount_total', label: 'Company headcount', placeholder: 'e.g. 50 to 200' },
+      { key: 'onboarding_team_size', label: 'Sales team size', placeholder: 'e.g. 12 reps' },
+      { key: 'company_website', label: 'Website', placeholder: 'https://yourcompany.com' },
+      { key: 'context_notes', label: 'Additional context', placeholder: 'Anything else you want us to know (optional)', multiline: true },
     ],
     getValues: (draft) => {
       const b = isRecord(draft.company_identity) ? draft.company_identity : {}
@@ -200,13 +200,13 @@ const STEPS: StepDef[] = [
     accentColor: 'bg-[color:color-mix(in_oklab,#a855f7_14%,var(--s3))]',
     blockKey: 'what_you_sell_block',
     fields: [
-      { key: 'one_line_pitch',                  label: 'One-line pitch',              placeholder: 'We help X do Y so they can Z', multiline: true },
-      { key: 'core_product_service',             label: 'Core product / service',      placeholder: 'What exactly do you sell?' },
-      { key: 'key_features_or_differentiators',  label: 'Key features / differentiators', placeholder: 'What makes you different?', multiline: true },
-      { key: 'pricing_model',                    label: 'Pricing model',               placeholder: 'e.g. SaaS subscription, per seat' },
-      { key: 'acv_deal_size',                    label: 'Avg deal size / ACV',         placeholder: 'e.g. $15k–$80k ACV' },
-      { key: 'sales_cycle_length',               label: 'Sales cycle length',          placeholder: 'e.g. 30–90 days' },
-      { key: 'top_competitors',                  label: 'Top competitors',             placeholder: 'e.g. Competitor A, Competitor B', multiline: true },
+      { key: 'one_line_pitch', label: 'One-line pitch', placeholder: 'We help X do Y so they can Z', multiline: true },
+      { key: 'core_product_service', label: 'Core product / service', placeholder: 'What exactly do you sell?' },
+      { key: 'key_features_or_differentiators', label: 'Key features / differentiators', placeholder: 'What makes you different?', multiline: true },
+      { key: 'pricing_model', label: 'Pricing model', placeholder: 'e.g. SaaS subscription, per seat' },
+      { key: 'acv_deal_size', label: 'Avg deal size / ACV', placeholder: 'e.g. $15k, $80k ACV' },
+      { key: 'sales_cycle_length', label: 'Sales cycle length', placeholder: 'e.g. 30 to 90 days' },
+      { key: 'top_competitors', label: 'Top competitors', placeholder: 'e.g. Competitor A, Competitor B', multiline: true },
     ],
     getValues: (draft) => {
       const b = isRecord(draft.what_you_sell_block) ? draft.what_you_sell_block : {}
@@ -253,12 +253,12 @@ const STEPS: StepDef[] = [
     accentColor: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
     blockKey: 'icp_block',
     fields: [
-      { key: 'ideal_customer_profile', label: 'Ideal customer profile',   placeholder: 'Describe your best-fit customer', multiline: true },
-      { key: 'primary_buyer_persona',  label: 'Primary buyer persona',    placeholder: 'e.g. VP of Sales at a 100–500 person SaaS company' },
-      { key: 'secondary_personas',     label: 'Secondary personas',       placeholder: 'e.g. CFO, RevOps lead', multiline: true },
-      { key: 'pain_points',            label: 'Pain points',              placeholder: 'What problems are they solving?', multiline: true },
-      { key: 'common_objections',      label: 'Common objections',        placeholder: 'e.g. "We already have a solution"', multiline: true },
-      { key: 'trigger_events',         label: 'Trigger events',           placeholder: 'e.g. New CRO hire, funding round', multiline: true },
+      { key: 'ideal_customer_profile', label: 'Ideal customer profile', placeholder: 'Describe your best-fit customer', multiline: true },
+      { key: 'primary_buyer_persona', label: 'Primary buyer persona', placeholder: 'e.g. VP of Sales at a 100 to 500 person SaaS company' },
+      { key: 'secondary_personas', label: 'Secondary personas', placeholder: 'e.g. CFO, RevOps lead', multiline: true },
+      { key: 'pain_points', label: 'Pain points', placeholder: 'What problems are they solving?', multiline: true },
+      { key: 'common_objections', label: 'Common objections', placeholder: 'e.g. "We already have a solution"', multiline: true },
+      { key: 'trigger_events', label: 'Trigger events', placeholder: 'e.g. New CRO hire, funding round', multiline: true },
     ],
     getValues: (draft) => {
       const b = isRecord(draft.icp_block) ? draft.icp_block : {}
@@ -305,10 +305,10 @@ const STEPS: StepDef[] = [
     blockKey: 'great_looks_block',
     fields: [
       { key: 'top_performer_description', label: 'Top performer description', placeholder: 'What separates your best reps?', multiline: true },
-      { key: 'key_metrics',               label: 'Key metrics',               placeholder: 'e.g. 120% quota, 40% win rate', multiline: true },
-      { key: 'new_hire_failure_reasons',  label: 'New hire failure reasons',  placeholder: 'Why do new reps typically struggle?', multiline: true },
-      { key: 'win_story_example',         label: 'Win story',                 placeholder: 'A recent deal you won and why', multiline: true },
-      { key: 'loss_story_example',        label: 'Loss story',                placeholder: 'A recent deal you lost and why', multiline: true },
+      { key: 'key_metrics', label: 'Key metrics', placeholder: 'e.g. 120% quota, 40% win rate', multiline: true },
+      { key: 'new_hire_failure_reasons', label: 'New hire failure reasons', placeholder: 'Why do new reps typically struggle?', multiline: true },
+      { key: 'win_story_example', label: 'Win story', placeholder: 'A recent deal you won and why', multiline: true },
+      { key: 'loss_story_example', label: 'Loss story', placeholder: 'A recent deal you lost and why', multiline: true },
     ],
     getValues: (draft) => {
       const b = isRecord(draft.great_looks_block) ? draft.great_looks_block : {}
@@ -353,10 +353,10 @@ const STEPS: StepDef[] = [
     accentColor: 'bg-[color:color-mix(in_oklab,#ec4899_12%,var(--s3))]',
     blockKey: 'culture_block',
     fields: [
-      { key: 'core_values',     label: 'Core values',          placeholder: 'e.g. Transparency, accountability', multiline: true },
-      { key: 'day_one_pride',   label: 'Day-one pride',        placeholder: 'What should new hires be proud of on day one?', multiline: true },
-      { key: 'off_limits',      label: 'Off-limits topics',    placeholder: 'Topics or language to avoid', multiline: true },
-      { key: 'voice_style_ids', label: 'Communication style',  placeholder: 'e.g. Direct, consultative, challenger' },
+      { key: 'core_values', label: 'Core values', placeholder: 'e.g. Transparency, accountability', multiline: true },
+      { key: 'day_one_pride', label: 'Day-one pride', placeholder: 'What should new hires be proud of on day one?', multiline: true },
+      { key: 'off_limits', label: 'Off-limits topics', placeholder: 'Topics or language to avoid', multiline: true },
+      { key: 'voice_style_ids', label: 'Communication style', placeholder: 'e.g. Direct, consultative, challenger' },
     ],
     getValues: (draft) => {
       const b = isRecord(draft.culture_block) ? draft.culture_block : {}
@@ -403,7 +403,7 @@ function formatSourceAddedAt(iso: string | null | undefined): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NEW: Smart text formatter — parses raw draft text into readable structure
+// NEW: Smart text formatter , parses raw draft text into readable structure
 // ─────────────────────────────────────────────────────────────────────────────
 
 type ParsedBlock =
@@ -415,11 +415,11 @@ type ParsedBlock =
 
 /**
  * Detects whether a position in text looks like a list-item boundary.
- * A valid list boundary is:  (non-digit)(whitespace or start)(1–2 digits)(". ")(uppercase letter)
+ * A valid list boundary is:  (non-digit)(whitespace or start)(1 to 2 digits)(". ")(uppercase letter)
  * This avoids splitting on years like "2026" mid-sentence, or "10 hours" etc.
  *
  * Requirements for a REAL numbered-list transition:
- *   - The digit sequence is 1–2 digits (list items 1–99, not years like 2026)
+ *   - The digit sequence is 1 to 2 digits (list items 1 to 99, not years like 2026)
  *   - Followed by ". " and then an uppercase letter or quote
  *   - NOT preceded by another digit (rules out "1,200. Something" or "2026. foo")
  */
@@ -432,7 +432,7 @@ function isListBoundary(text: string, pos: number): boolean {
 }
 
 /**
- * Splits a wall of text at true numbered-list boundaries (1–99),
+ * Splits a wall of text at true numbered-list boundaries (1 to 99),
  * leaving mid-sentence numbers like "2026", "10 hours", "12 employees" intact.
  */
 function splitAtListBoundaries(raw: string): string[] {
@@ -462,7 +462,7 @@ function splitAtListBoundaries(raw: string): string[] {
  *   3. Otherwise use the inline boundary splitter (handles AI-generated walls of text)
  *   4. Each segment is then classified: numbered / bullet / keyvalue / heading / paragraph
  *
- * Key rule: only treat N. as a list item when N is 1–2 digits AND not preceded by a digit.
+ * Key rule: only treat N. as a list item when N is 1 to 2 digits AND not preceded by a digit.
  * This prevents "2026.", "1,200.", "10 hours" from becoming false list items.
  */
 function parseDraftText(raw: string): ParsedBlock[] {
@@ -481,7 +481,7 @@ function parseDraftText(raw: string): ParsedBlock[] {
   let segments: string[]
 
   if (isNewlineList) {
-    // Already line-broken — group lines belonging to each numbered item
+    // Already line-broken , group lines belonging to each numbered item
     segments = []
     let current = ''
     for (const line of lines) {
@@ -494,12 +494,12 @@ function parseDraftText(raw: string): ParsedBlock[] {
     }
     if (current) segments.push(current.trim())
   } else {
-    // Inline wall of text — split at true list boundaries
+    // Inline wall of text , split at true list boundaries
     const hasInlineList = /(?<!\d)\d{1,2}\.\s+[A-Z"'(]/.test(normalised)
     if (hasInlineList) {
       segments = splitAtListBoundaries(normalised.replace(/\n/g, ' '))
     } else {
-      // Plain text — just use lines
+      // Plain text , just use lines
       segments = lines
     }
   }
@@ -514,7 +514,7 @@ function parseDraftText(raw: string): ParsedBlock[] {
       continue
     }
 
-    // ── Numbered item: starts with 1–2 digits followed by ". "
+    // ── Numbered item: starts with 1 to 2 digits followed by ". "
     const numMatch = seg.match(/^(\d{1,2})\.\s+([\s\S]+)$/)
     if (numMatch) {
       blocks.push({ kind: 'numbered', index: parseInt(numMatch[1], 10), body: numMatch[2].trim() })
@@ -528,23 +528,23 @@ function parseDraftText(raw: string): ParsedBlock[] {
       continue
     }
 
-    // ── Lettered items: "A. text" "a) text" — only single letters, not words
+    // ── Lettered items: "A. text" "a) text" , only single letters, not words
     const letteredMatch = seg.match(/^[A-Za-z][.)]\s+([\s\S]+)$/)
     if (letteredMatch) {
       blocks.push({ kind: 'bullet', text: letteredMatch[1].trim() })
       continue
     }
 
-    // ── Em dash / en dash key — value (e.g. "Empowerment — make AI accessible…")
-    const emDashMatch = seg.match(/^([^—–\n]+?)\s*[—–]\s+([\s\S]+)$/)
+    // Key/value separated by em or en dash (or comma fallback)
+    const emDashMatch = seg.match(/^([^\u2014\u2013,\n]+?)\s*[\u2014\u2013,]\s+([\s\S]+)$/)
     if (emDashMatch && emDashMatch[1].trim().length <= 48) {
       blocks.push({ kind: 'keyvalue', key: emDashMatch[1].trim(), value: emDashMatch[2].trim() })
       continue
     }
 
-    // ── Key: value — "Pitch Drill: ..." "The Problem: ..."
-    // Key must be 2–35 chars, no digits, no sentence punctuation before colon
-    const kvMatch = seg.match(/^([A-Za-z][A-Za-z\s]{1,33}[A-Za-z]):\s+([\s\S]{4 })$/)
+    // ── Key: value , "Pitch Drill: ..." "The Problem: ..."
+    // Key must be 2 to 35 chars, no digits, no sentence punctuation before colon
+    const kvMatch = seg.match(/^([A-Za-z][A-Za-z\s]{1,33}[A-Za-z]):\s+([\s\S]{4,})$/)
     if (kvMatch && !kvMatch[1].includes('.') && kvMatch[1].split(' ').length <= 5) {
       blocks.push({ kind: 'keyvalue', key: kvMatch[1].trim(), value: kvMatch[2].trim() })
       continue
@@ -709,7 +709,7 @@ function FormatDraftText({ text, label, showLabel = true, compact = false }: { t
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UPDATED: MergedReadOnlySegmented — now uses FormatDraftText instead of <pre>
+// UPDATED: MergedReadOnlySegmented , now uses FormatDraftText instead of <pre>
 // ─────────────────────────────────────────────────────────────────────────────
 
 function MergedReadOnlySegmented({ text }: { text: string }) {
@@ -823,7 +823,7 @@ function DrawerEmptyState({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Rest of file — unchanged from original
+// Rest of file , unchanged from original
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaWorkspaceSourceRow({ raw }: { raw: Record<string, unknown> }) {
@@ -1196,7 +1196,7 @@ function DrawerDnaLibraryActionStrip({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Auto-Resizing Textarea — unchanged
+// Auto-Resizing Textarea , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function AutoResizeTextarea({
@@ -1235,7 +1235,7 @@ function AutoResizeTextarea({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Edit Drawer — unchanged
+// Edit Drawer , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function EditDrawer({
@@ -1520,7 +1520,7 @@ function EditDrawer({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Step card — unchanged
+// Step card , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function StepCard({
@@ -1653,7 +1653,7 @@ function StepCard({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Main export — unchanged
+// Main export , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function wrapDrawerSourceActionsForModal(

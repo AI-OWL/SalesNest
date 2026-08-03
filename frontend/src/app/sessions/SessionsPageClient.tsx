@@ -67,8 +67,8 @@ export default function SessionsPageClient({
             }
             description={
               listContext === 'team'
-                ? 'Who practiced, how they did, and what needs attention — scan team metrics, then open any row for Hatch coaching detail.'
-                : 'Which reps practiced, how they did, and what needs your attention — scan metrics, then open any row for Hatch coaching detail.'
+                ? 'Who practiced, how they did, and what needs attention , scan team metrics, then open any row for Hatch coaching detail.'
+                : 'Which reps practiced, how they did, and what needs your attention , scan metrics, then open any row for Hatch coaching detail.'
             }
             backHref="/workspace"
             backLabel="Back to workspace"

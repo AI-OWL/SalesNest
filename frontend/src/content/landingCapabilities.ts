@@ -1,5 +1,5 @@
 /**
- * Landing page capability carousel copy — single source for SSR + client hydration.
+ * Landing page capability carousel copy , single source for SSR + client hydration.
  * Use Hatch branding in labels (not legacy "AI …" strings).
  */
 export type LandingCapabilityIconKey =

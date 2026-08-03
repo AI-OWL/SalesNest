@@ -18,9 +18,9 @@ export interface AudioRecorderOptions {
    * Client-side speech detection for barge-in. Called with peak amplitude in this chunk.
    */
   onSpeechStart?: (maxAmplitude: number) => void;
-  /** Normalized 0–1 mic level for UI meters (derived from peak amplitude per flush). */
+  /** Normalized 0 to 1 mic level for UI meters (derived from peak amplitude per flush). */
   onMicLevel?: (level: number) => void;
-  speechStartThreshold?: number; // default 0.048 — above typical room noise for barge-in hints
+  speechStartThreshold?: number; // default 0.048 , above typical room noise for barge-in hints
 }
 
 export interface AudioRecorderState {

@@ -20,7 +20,7 @@ export function normalizeCalLink(raw: string): string | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
 
-  // Path-style input (no protocol) — treat as a Cal link path.
+  // Path-style input (no protocol) , treat as a Cal link path.
   if (!/^https?:\/\//i.test(trimmed)) {
     return trimmed.replace(/^\/+/, '') || null
   }
@@ -42,7 +42,7 @@ export function normalizeCalLink(raw: string): string | null {
       return path || null
     }
 
-    // Not a Cal.com host (e.g. Calendly) — not embeddable as a Cal link.
+    // Not a Cal.com host (e.g. Calendly) , not embeddable as a Cal link.
     return null
   } catch {
     return null

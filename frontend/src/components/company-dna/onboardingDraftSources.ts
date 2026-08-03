@@ -174,7 +174,7 @@ export function filterDnaSourcesCrmPipeline(files: Record<string, unknown>[] | u
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Split merged onboarding text (e.g. `— Web draft —`, `— AI (docs + web) —`) by source
+// Split merged onboarding text (e.g. `, Web draft , `, `, AI (docs + web) , `) by source
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Normalized bucket for a merge marker segment */
@@ -204,7 +204,7 @@ function classifyMergeHeader(header: string): MergeResourceChannel {
 }
 
 /**
- * Split field text on `\n\n— Label —\n` markers used when onboarding merges
+ * Split field text on `\n\n, Label , \n` markers used when onboarding merges
  * website, analyzer, and wizard snippets into one string.
  */
 export function parseMergedOnboardingField(text: string): {
@@ -212,7 +212,8 @@ export function parseMergedOnboardingField(text: string): {
   segments: ParsedMergeSegment[]
 } {
   const s = String(text ?? '').replace(/\r\n/g, '\n')
-  const re = /\n\n—\s*([^—\n][^—]*?)\s*—\s*\n/g
+  // Markers may be em dashes (legacy) or commas (current copy).
+  const re = /\n\n[\u2014,]\s*([^\u2014,\n][^\u2014,]*?)\s*[\u2014,]\s*\n/g
   const matches = [...s.matchAll(re)]
   if (matches.length === 0) return { preamble: s.trim(), segments: [] }
 

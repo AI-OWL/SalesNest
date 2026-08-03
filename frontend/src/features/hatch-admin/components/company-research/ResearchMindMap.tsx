@@ -37,7 +37,7 @@ function childrenOf(nodes: MindNode[], parent: string | null): MindNode[] {
   return kids;
 }
 
-/** Nested items under a branch — tight tree lines, no full-width “pills”. */
+/** Nested items under a branch , tight tree lines, no full-width “pills”. */
 function SubBranch({
   nodes,
   parentId,

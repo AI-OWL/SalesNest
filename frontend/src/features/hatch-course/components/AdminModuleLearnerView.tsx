@@ -139,7 +139,7 @@ export function AdminModuleLearnerView({
               <span className="font-semibold">Learner preview</span>
               <span className="text-muted-foreground">
                 {' '}
-                — Add blocks in <span className="font-medium text-foreground">Editor</span> to build the lesson
+                , Add blocks in <span className="font-medium text-foreground">Editor</span> to build the lesson
                 flow.
               </span>
             </p>
@@ -179,7 +179,7 @@ export function AdminModuleLearnerView({
             <span className="font-semibold">Learner preview</span>
             <span className="text-muted-foreground">
               {' '}
-              — You&apos;re seeing the rep experience. Switch to{' '}
+              , You&apos;re seeing the rep experience. Switch to{' '}
               <span className="font-medium text-foreground">Editor</span> in the header to add, reorder, or edit
               blocks.
             </span>

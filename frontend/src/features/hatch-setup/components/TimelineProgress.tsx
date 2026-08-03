@@ -7,7 +7,7 @@ export interface TimelineStep {
   key: string;
   /** Full label (tooltip / accessibility) */
   label: string;
-  /** Compact label for horizontal stepper — avoids truncation */
+  /** Compact label for horizontal stepper , avoids truncation */
   shortLabel?: string;
   variant: 'success' | 'current' | 'pending';
 }
@@ -42,7 +42,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
               <ArrowRight className="h-5 w-5 shrink-0 text-[var(--sn-red)]" strokeWidth={2.5} aria-hidden />
             ) : (
               <span className="text-xs font-semibold tabular-nums opacity-60" aria-hidden>
-                —
+                , 
               </span>
             )}
             <span className="line-clamp-3 w-full text-balance text-[10px] font-semibold uppercase leading-snug tracking-wide">

@@ -133,7 +133,7 @@ export function ScreenFlowRenderer({
       const id = screens[i]?.id?.trim();
       if (id) onBlockComplete(id);
     }
-    // Only when entering / restoring a module — not on every index tick.
+    // Only when entering / restoring a module , not on every index tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-shot backfill per module
   }, [flow.moduleId]);
 
@@ -248,7 +248,7 @@ export function ScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
-    // Assessment briefing: start the call — unless this block was already completed
+    // Assessment briefing: start the call , unless this block was already completed
     // (back/revisit), or the call just finished (phase "complete" / URL done).
     if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
       const assessmentId = screens[currentIndex]?.id?.trim();
@@ -272,7 +272,7 @@ export function ScreenFlowRenderer({
       if (sid) {
         if (!liveSid) setModuleAssessmentSessionId(sid);
       } else {
-        // No session to debrief — start (or re-start) the assessment call instead of
+        // No session to debrief , start (or re-start) the assessment call instead of
         // advancing into an empty "No assessment session found" report.
         assessmentStartCallRef.current?.();
         return;
@@ -321,7 +321,7 @@ export function ScreenFlowRenderer({
   ]);
 
   const handleStepBack = useCallback(() => {
-    // Live assessment: hang up + return to briefing — do not change flow index
+    // Live assessment: hang up + return to briefing , do not change flow index
     // (that unmounts the voice surface with disconnect-only and orphans the session).
     if (
       screens[currentIndex]?.type === "module_assessment" &&

@@ -5,7 +5,7 @@ import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTok
 import { cn } from '@/lib/utils';
 
 /**
- * Learner dashboard shell — same scroll/flex contract as admin `WorkspaceDashboard`
+ * Learner dashboard shell , same scroll/flex contract as admin `WorkspaceDashboard`
  * (requires AppShell `enterpriseFrame` on rep routes).
  */
 export function HatchLearnDashboardShell({

@@ -101,7 +101,7 @@ function GapCarouselCard({
   )
 }
 
-/** Horizontal, paginated cards — what is still needed for 100% profile strength. */
+/** Horizontal, paginated cards , what is still needed for 100% profile strength. */
 export function ProfileStrengthGapPanel({
   gaps,
   onGapClick,
@@ -164,7 +164,7 @@ export function ProfileStrengthGapPanel({
         )}
       >
         <p className="text-[13px] font-semibold text-[color:var(--t1)]">Profile is complete</p>
-        <p className={cn('mt-0.5 text-[12px]', DNA_CARD_MUTED)}>You are at 100% — ready to build training.</p>
+        <p className={cn('mt-0.5 text-[12px]', DNA_CARD_MUTED)}>You are at 100% , ready to build training.</p>
       </div>
     )
   }
@@ -181,7 +181,7 @@ export function ProfileStrengthGapPanel({
             {gaps.remaining}% left to finish your profile
           </p>
           <p className={cn('mt-0.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>
-            Tap a card below — we will ask a few quick questions and save your answers.
+            Tap a card below , we will ask a few quick questions and save your answers.
           </p>
         </div>
         <button

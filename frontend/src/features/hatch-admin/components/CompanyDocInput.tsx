@@ -154,7 +154,7 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
                   ))}
                 </ul>
                 <p className="mt-3 text-xs text-muted-foreground/80">
-                  Formats: PDF, DOCX — Max 25MB per file (server may enforce a lower cap).
+                  Formats: PDF, DOCX , Max 25MB per file (server may enforce a lower cap).
                 </p>
               </div>
             )}

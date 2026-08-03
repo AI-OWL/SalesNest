@@ -119,7 +119,7 @@ export function InviteWrongWorkspaceCard({
         ) : (
           <>
             <p className="px-1 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
-              Your sign-in email matches this invite — you can join without signing out.
+              Your sign-in email matches this invite , you can join without signing out.
             </p>
             <button
               type="button"

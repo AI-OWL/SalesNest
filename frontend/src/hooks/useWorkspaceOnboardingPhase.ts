@@ -68,7 +68,7 @@ export function useWorkspaceOnboardingPhase(overrides: WorkspaceOnboardingOverri
 
   const repProgressActionPhase = repProgressEmptyActionPhase(signals);
 
-  /** True once background refresh finished — buttons render immediately regardless. */
+  /** True once background refresh finished , buttons render immediately regardless. */
   const onboardingReady = !rosterFetching && invitationsInitialized;
 
   return {

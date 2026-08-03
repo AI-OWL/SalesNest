@@ -167,7 +167,7 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
-      {/* Immersive ambient background — matches brief/mentor */}
+      {/* Immersive ambient background , matches brief/mentor */}
       <div
         aria-hidden
         className="absolute inset-0 pointer-events-none"

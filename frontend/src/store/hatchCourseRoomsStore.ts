@@ -202,7 +202,7 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
         }
 
         // Update the course's module entry with the full blocks data.
-        // Do not invent a one-module course when enrollment hasn't loaded yet —
+        // Do not invent a one-module course when enrollment hasn't loaded yet , 
         // that makes the footer claim "Finish course" while completion can still
         // resolve a next module from enrollment.
         if (course) {

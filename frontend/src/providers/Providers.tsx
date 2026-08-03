@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { ReactNode, useEffect, useLayoutEffect, useState } from 'react'
+import { ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { AppearanceRootSync } from '@/components/providers/AppearanceRootSync'
@@ -10,6 +10,7 @@ import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
 import { AuthLoginSplashHost } from '@/components/ui/auth-login-splash'
+import { AppTopLoaderNavBridge } from '@/components/layout/AppTopLoaderNavBridge'
 import { resetLoginSplash } from '@/store/loginSplashStore'
 import { useRepHomeEnrollmentsSync } from '@/features/home/useRepHomeEnrollmentsSync'
 
@@ -76,6 +77,9 @@ export function Providers({ children }: { children: ReactNode }) {
       >
         <AppearanceRootSync />
         <RepHomeQuerySync />
+        <Suspense fallback={null}>
+          <AppTopLoaderNavBridge />
+        </Suspense>
         {children}
         <AuthLoginSplashHost />
         <NotificationPopupHost />

@@ -17,9 +17,21 @@ type Bubble = {
 }
 
 const NESTOR_WELCOME =
-  "Ready to close more deals? I'm Nestor, your SalesNest Support Specialist. I can help you streamline your team's workflow in a flash — from voice practice to assigning training modules.\n\nWhat are we tackling first?"
+  "Ready to close more deals? I'm Nestor, your SalesNest Support Specialist. I can help you streamline your team's workflow in a flash, from voice practice to assigning training modules.\n\nWhat are we tackling first?"
 
-const PRIORITIES: SupportPriority[] = ['P0', 'P1', 'P2', 'P3']
+const PRIORITIES: { value: SupportPriority; label: string }[] = [
+  { value: 'P0', label: 'Critical, blocking work' },
+  { value: 'P1', label: 'High, needs attention soon' },
+  { value: 'P2', label: 'Normal, when you can' },
+  { value: 'P3', label: 'Low, nice to have' },
+]
+
+const PRIORITY_LABEL: Record<SupportPriority, string> = {
+  P0: 'Critical',
+  P1: 'High',
+  P2: 'Normal',
+  P3: 'Low',
+}
 
 export function SupportChatWidget() {
   const user = useAuthStore((s) => s.user)
@@ -117,7 +129,7 @@ export function SupportChatWidget() {
         content: m.content,
         meta: m.ticket ? (
           <div className="border-t border-current/15 pt-2 text-[11px] opacity-90">
-            Ticket {m.ticket.priority}
+            Ticket · {PRIORITY_LABEL[m.ticket.priority] ?? m.ticket.priority}
             {m.ticket.jira_key ? ` · ${m.ticket.jira_key}` : ''}
             {m.ticket.jira_url ? (
               <>
@@ -150,12 +162,12 @@ export function SupportChatWidget() {
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as SupportPriority)}
-              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t1)]"
+              className="max-w-[min(100%,220px)] rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t1)] shadow-sm dark:bg-[color:var(--s3)]"
               aria-label="Ticket priority"
             >
               {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+                <option key={p.value} value={p.value}>
+                  {p.label}
                 </option>
               ))}
             </select>

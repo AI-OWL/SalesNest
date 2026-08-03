@@ -693,7 +693,7 @@ export function ContentBlockEditor({
   ]);
 
   useEffect(() => {
-    // Catalog structured forms own draft/dirty via onDraftChange — don't overwrite them.
+    // Catalog structured forms own draft/dirty via onDraftChange , don't overwrite them.
     if (hasCatalogForm) return;
     const next = buildDraftContent();
     onDraftChange?.(next);
@@ -1187,7 +1187,7 @@ export function ContentBlockEditor({
             {blockType === 'activity_objection_autopsy' && (
               <div className="space-y-4">
                 <p className="text-xs leading-relaxed text-[color:var(--t3)]">
-                  Call analysis — learners read the transcript and tap the killer line where the rep went wrong.
+                  Call analysis , learners read the transcript and tap the killer line where the rep went wrong.
                 </p>
 
                 <div className="space-y-1.5">
@@ -1305,7 +1305,7 @@ export function ContentBlockEditor({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Verdict — finding</Label>
+                  <Label className={fieldLabelClass}>Verdict , finding</Label>
                   <EditorExpandableTextarea
                     modalTitle="Finding"
                     className={textareaClass}
@@ -1316,7 +1316,7 @@ export function ContentBlockEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Verdict — fix</Label>
+                  <Label className={fieldLabelClass}>Verdict , fix</Label>
                   <EditorExpandableTextarea
                     modalTitle="Fix"
                     className={textareaClass}
@@ -1335,7 +1335,7 @@ export function ContentBlockEditor({
               <div className="space-y-4">
                 <p className="text-xs leading-relaxed text-[color:var(--t3)]">
                   Each profile is a <span className="font-medium text-[color:var(--t1)]">person</span>: their need, how they
-                  buy, and what is at stake for them. Learners qualify from human fit — not company size or tech stack
+                  buy, and what is at stake for them. Learners qualify from human fit , not company size or tech stack
                   alone.
                 </p>
                 <div className="space-y-1.5">
@@ -1346,7 +1346,7 @@ export function ContentBlockEditor({
                     rows={3}
                     value={qfInstruction}
                     onChange={(e) => setQfInstruction(e.target.value)}
-                    placeholder="e.g. Qualify from what you know about the person — need, how they buy, and what’s at stake."
+                    placeholder="e.g. Qualify from what you know about the person , need, how they buy, and what’s at stake."
                   />
                 </div>
                 <div className="space-y-1.5">

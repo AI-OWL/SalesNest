@@ -167,7 +167,7 @@ export function libraryCreateFromDna(): TrainingModule {
   const m: TrainingModule = {
     id: newId('m'),
     title: 'DNA-generated practice module',
-    description: 'Built from your saved company profile — refine lessons in the editor.',
+    description: 'Built from your saved company profile , refine lessons in the editor.',
     type_label: 'Hatch · DNA',
     category: 'custom',
     status: 'draft',
@@ -183,18 +183,18 @@ export function libraryCreateFromDna(): TrainingModule {
   return clone(m)
 }
 
-/** Async job completion — builds a draft module with sample lessons from flow payloads. */
+/** Async job completion , builds a draft module with sample lessons from flow payloads. */
 export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'; payload: unknown }): TrainingModule {
   const p = (opts.payload ?? {}) as Record<string, unknown>
   let title = 'Generated module'
-  let description = 'Hatch drafted this module — review lessons and publish when ready.'
+  let description = 'Hatch drafted this module , review lessons and publish when ready.'
   let type_label = 'Hatch · Generated'
 
   if (opts.source === 'dna') {
     const skills = Array.isArray(p.skills) ? (p.skills as string[]) : []
     const audience = String(p.audience ?? 'reps')
     const skill0 = skills[0] ?? 'Core skills'
-    title = `${skill0} — ${audience.replace(/_/g, ' ')}`
+    title = `${skill0} , ${audience.replace(/_/g, ' ')}`
     if (typeof p.extra_context === 'string' && p.extra_context.trim()) {
       description = `${description} ${p.extra_context.trim().slice(0, 200)}`
     }

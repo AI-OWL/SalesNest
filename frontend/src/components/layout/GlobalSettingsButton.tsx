@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** Same chrome as {@link GlobalNotificationButton} — links to app settings. */
+/** Same chrome as {@link GlobalNotificationButton} , links to app settings. */
 export function GlobalSettingsButton({ className }: { className?: string }) {
   return (
     <Link

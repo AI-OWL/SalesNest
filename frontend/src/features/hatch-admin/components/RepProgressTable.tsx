@@ -211,7 +211,7 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                   </div>
                 </td>
                 <td className="px-[18px] py-2.5">
-                  <span className="text-[12px]" style={{ color: 'var(--t2)' }}>{rep.email || '—'}</span>
+                  <span className="text-[12px]" style={{ color: 'var(--t2)' }}>{rep.email || '·'}</span>
                 </td>
                 <td className="px-[18px] py-2.5">
                   <span

@@ -91,7 +91,7 @@ const CARDS: CardDef[] = [
 
 const KPI_NO_PRIOR_PERIOD = 'No prior-period data';
 
-/** "the previous day" / "the previous 30 days" — matches dashboard comparison copy. */
+/** "the previous day" / "the previous 30 days" , matches dashboard comparison copy. */
 function analyticsRangePreviousPeriodPhrase(range: AnalyticsDateRange): string {
   const days = effectiveRangeDays(range);
   if (days === 1) return 'the previous day';

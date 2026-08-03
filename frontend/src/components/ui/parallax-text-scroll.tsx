@@ -74,7 +74,7 @@ export function ParallaxText({ children, baseVelocity = 100, className, innerCla
   )
 }
 
-/** Full-viewport demo from the integration spec — use on isolated pages only. */
+/** Full-viewport demo from the integration spec , use on isolated pages only. */
 export function ParallaxTextScrollDemo() {
   return (
     <div

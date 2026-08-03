@@ -19,7 +19,7 @@ const ACTIVE = new Set(['pending', 'extracting', 'indexing', 'extracting_fields'
 /**
  * Floating progress card for document-grounded autofill. Appears while the RAG pipeline
  * runs and briefly after it completes. Reads {@link RagIngestState} from
- * `useOnboardingRagIngest` — no network of its own.
+ * `useOnboardingRagIngest` , no network of its own.
  */
 export function OnboardingRagProgress({ state }: { state: RagIngestState }) {
   const [dismissed, setDismissed] = useState(false);

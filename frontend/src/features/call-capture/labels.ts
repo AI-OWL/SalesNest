@@ -4,7 +4,7 @@ export const CALL_CAPTURE_LINK = {
   navLabel: 'Connect calls',
   pageTitle: 'Connect your calls',
   pageSubtitle:
-    'Connect how you talk to customers — video meetings or your phone. We join your calls, take notes, and help you get better after each conversation.',
+    'Connect how you talk to customers , video meetings or your phone. We join your calls, take notes, and help you get better after each conversation.',
   scheduleTitle: 'Send the bot to a meeting',
   scheduleSubtitle:
     'Paste your Google Meet, Zoom, or Webex link. Our AI Insights Agent will join the call, take notes, and your summary will appear in Call coaching when the meeting ends.',
@@ -20,7 +20,7 @@ export const CALL_CAPTURE_LINK = {
   scheduleSuccessBody:
     'The AI Insights Agent will join when the meeting starts. After the call ends, we fetch the transcript and generate your summary automatically.',
   waitingForCallEnd: 'Bot is in the meeting. When you hang up, we will generate your insights here.',
-  generatingInsights: 'Call ended — generating your insights…',
+  generatingInsights: 'Call ended , generating your insights…',
   insightsReady: 'Your call coaching summary is ready.',
   viewInsights: 'Open call coaching',
 } as const
@@ -31,7 +31,7 @@ export const CALL_CAPTURE_REVIEW = {
   pageTitle: 'Your review queue',
   pageTitleConnections: 'Team connections',
   pageSubtitle:
-    'AI summaries from your recorded calls — review what went well, note improvements, and release to your manager when ready.',
+    'AI summaries from your recorded calls , review what went well, note improvements, and release to your manager when ready.',
   pageSubtitleConnections:
     'See which reps have linked Gmail, Slack, Google Calendar, and other workspace tools. Nudge anyone who still needs to connect.',
   emptyTitle: 'No calls in your queue yet',
@@ -47,23 +47,23 @@ export const FRIENDLY_PROVIDER_COPY: Record<
   { tagline: string; group: 'video' | 'phone' }
 > = {
   google_meet: {
-    tagline: 'Google Calendar & Meet — we join your scheduled video calls.',
+    tagline: 'Google Calendar & Meet , we join your scheduled video calls.',
     group: 'video',
   },
   zoom: {
-    tagline: 'Zoom meetings — we join and take notes for you.',
+    tagline: 'Zoom meetings , we join and take notes for you.',
     group: 'video',
   },
   webex: {
-    tagline: 'Webex meetings — we join and take notes for you.',
+    tagline: 'Webex meetings , we join and take notes for you.',
     group: 'video',
   },
   twilio_voice: {
-    tagline: 'Your work mobile or landline — calls saved for review.',
+    tagline: 'Your work mobile or landline , calls saved for review.',
     group: 'phone',
   },
   whatsapp: {
-    tagline: 'WhatsApp voice calls — coming soon.',
+    tagline: 'WhatsApp voice calls , coming soon.',
     group: 'phone',
   },
 }

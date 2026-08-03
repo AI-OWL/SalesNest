@@ -110,7 +110,7 @@ export function CompanyWhoWeAreLesson({
               ) : null}
               {variant === "admin" && (adminCustomizationArea || col.adminCustomizationArea) ? (
                 <p className="mt-4 text-xs font-medium text-red-500/90">
-                  Admin customization area — edit in the lesson builder after generation.
+                  Admin customization area , edit in the lesson builder after generation.
                 </p>
               ) : null}
             </motion.article>

@@ -1,15 +1,8 @@
 'use client';
 
-import UniqueLoading from '@/components/ui/morph-loading';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
-/** In-route loader for /training/[sessionId]/results (already inside AppShell). */
+/** In-route loader for /training/[sessionId]/results , top bar only (no center morph). */
 export function TrainingResultsRouteLoading() {
-  return (
-    <div className="flex w-full min-h-[70dvh] flex-1 items-center justify-center bg-[color:var(--bg)]">
-      <div className="flex flex-col items-center gap-4">
-        <UniqueLoading variant="morph" size="md" />
-        <p className="text-xs font-medium tracking-wide text-[color:var(--t2)]">Loading results</p>
-      </div>
-    </div>
-  );
+  return <RouteMorphLoading label="Loading results" variant="embedded" />;
 }

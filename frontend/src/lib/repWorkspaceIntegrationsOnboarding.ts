@@ -1,4 +1,4 @@
-/** Rep workspace tools onboarding — optional after accepting a team invite. */
+/** Rep workspace tools onboarding , optional after accepting a team invite. */
 
 export const REP_WORKSPACE_INTEGRATIONS_PATH = '/onboarding/workspace-integrations'
 
@@ -21,7 +21,7 @@ export function shouldSkipAdminTeamOnboarding(
   )
 }
 
-/** @deprecated Use shouldSkipAdminTeamOnboarding — kept for call sites during migration. */
+/** @deprecated Use shouldSkipAdminTeamOnboarding , kept for call sites during migration. */
 export function shouldSkipProductOnboarding(
   profile: unknown,
   role?: string | null,

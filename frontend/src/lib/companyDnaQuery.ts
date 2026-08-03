@@ -4,14 +4,14 @@ import type { CompanyDnaWire, ModuleSuggestion } from '@/types/companyDna'
 
 export const companyDnaQueryKeys = {
   all: ['company-dna'] as const,
-  /** Single workspace DNA payload — shared by the DNA page and workspace cards. */
+  /** Single workspace DNA payload , shared by the DNA page and workspace cards. */
   workspace: ['company-dna', 'workspace'] as const,
   suggestions: ['company-dna', 'suggestions'] as const,
 }
 
 export const companyDnaStaleMs = queryStale.reference
 
-/** Shared React Query options — one cache entry for sidebar, DNA page, and prefetch. */
+/** Shared React Query options , one cache entry for sidebar, DNA page, and prefetch. */
 export function companyDnaWorkspaceQueryOptions() {
   return {
     queryKey: companyDnaQueryKeys.workspace,
@@ -47,7 +47,7 @@ export async function loadCompanyDnaWire(): Promise<CompanyDnaWire> {
   return r.data
 }
 
-/** Module ideas + readiness (same source as Company DNA dashboard) — server derives blockers from health scores. */
+/** Module ideas + readiness (same source as Company DNA dashboard) , server derives blockers from health scores. */
 export async function loadModuleSuggestions(): Promise<ModuleSuggestion[]> {
   const r = await fetchModuleSuggestions()
   if (r.error || !r.data) throw new Error(r.error || 'Failed to load module suggestions')

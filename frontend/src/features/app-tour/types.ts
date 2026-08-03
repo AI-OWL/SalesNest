@@ -1,6 +1,6 @@
 import type { UserRole } from '@/store/authStore';
 
-/** Tour variant — admins/owners/managers share the operator tour. */
+/** Tour variant , admins/owners/managers share the operator tour. */
 export type AppTourKind = 'salesrep' | 'admin';
 
 export type TourStepPlacement = 'center' | 'right' | 'left' | 'bottom';

@@ -343,7 +343,7 @@ export function LibraryCoursesSection({
     libraryCourseView === 'catalog' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
         A <span className="font-semibold text-[color:var(--t1)]">program</span> is the container (e.g. “New hire week 1”).
-        These are your live <span className="font-semibold text-[color:var(--t1)]">training courses</span> — open one to
+        These are your live <span className="font-semibold text-[color:var(--t1)]">training courses</span> , open one to
         edit modules, or use Team to assign reps.
       </p>
     ) : libraryCourseView === 'published' ? (
@@ -522,7 +522,7 @@ export function LibraryCoursesSection({
       ) : visibleCourses.length > 0 && searchedCourses.length === 0 ? (
         <LibraryCoursesEmptyPanel
           title="No courses match your search"
-          description={`${visibleCourses.length} course${visibleCourses.length === 1 ? '' : 's'} in this view — try another term or reset search.`}
+          description={`${visibleCourses.length} course${visibleCourses.length === 1 ? '' : 's'} in this view , try another term or reset search.`}
           actionLabel="Clear search"
           onAction={() => setSearchQuery('')}
         />

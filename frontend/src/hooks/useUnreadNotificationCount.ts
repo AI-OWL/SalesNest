@@ -7,7 +7,7 @@ import { api } from '@/lib/api/authFetch';
 import { NOTIFICATION_POLL_EVENT } from '@/lib/notifications/inboxEvents';
 import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 
-/** React Query cache key — invalidate or setData when inbox changes. */
+/** React Query cache key , invalidate or setData when inbox changes. */
 export const notificationsUnreadCountQueryKey = ['notifications', 'unread-count'] as const;
 
 const POLL_MS = 30_000;

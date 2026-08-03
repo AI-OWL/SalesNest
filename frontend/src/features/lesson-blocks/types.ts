@@ -1,5 +1,5 @@
 /**
- * Lesson Block Library — data contract for AI-generated lesson content.
+ * Lesson Block Library , data contract for AI-generated lesson content.
  *
  * Supports: read (content), quiz (single question), call_practice (interactive call).
  */
@@ -13,7 +13,7 @@ export type LessonBlockType = 'read' | 'quiz' | 'call_practice' | 'reflection';
 export type SectionKey = 'learn' | 'coach' | 'quick_check' | 'practice_time' | 'reflect';
 
 // ---------------------------------------------------------------------------
-// ReadBlock — title + body (markdown) + optional key takeaways
+// ReadBlock , title + body (markdown) + optional key takeaways
 // ---------------------------------------------------------------------------
 
 export interface ReadBlock {
@@ -27,13 +27,13 @@ export interface ReadBlock {
 }
 
 // ---------------------------------------------------------------------------
-// QuizBlock — single question, choices, correct answer, explanation
+// QuizBlock , single question, choices, correct answer, explanation
 // ---------------------------------------------------------------------------
 
 export interface QuizBlock {
   type: 'quiz';
   id?: string;
-  /** Optional short coach note (e.g. "Quick check — what would you do?") */
+  /** Optional short coach note (e.g. "Quick check , what would you do?") */
   coachNote?: string;
   question: string;
   choices: string[];
@@ -42,7 +42,7 @@ export interface QuizBlock {
 }
 
 // ---------------------------------------------------------------------------
-// CallPracticeBlock — scenario/persona/objective + CTA to start call
+// CallPracticeBlock , scenario/persona/objective + CTA to start call
 // ---------------------------------------------------------------------------
 
 export interface CallPracticeBlock {
@@ -58,7 +58,7 @@ export interface CallPracticeBlock {
 }
 
 // ---------------------------------------------------------------------------
-// ReflectionBlock — prompt + text response (local state)
+// ReflectionBlock , prompt + text response (local state)
 // ---------------------------------------------------------------------------
 
 export interface ReflectionBlock {

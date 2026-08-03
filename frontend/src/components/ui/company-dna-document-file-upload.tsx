@@ -40,7 +40,7 @@ export function rejectionSummary(rejections: FileUploadFileRejection[]): string 
   return `"${name}" could not be added. Use PDF or Word (.pdf, .doc, .docx).`
 }
 
-/** PDF / Word queue for Company DNA — dropzone + list, matches modal tokens. */
+/** PDF / Word queue for Company DNA , dropzone + list, matches modal tokens. */
 export function CompanyDnaDocumentFileUpload({
   disabled,
   acceptedFiles,

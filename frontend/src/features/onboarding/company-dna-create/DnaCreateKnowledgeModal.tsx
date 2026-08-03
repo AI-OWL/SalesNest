@@ -95,7 +95,7 @@ export function DnaCreateKnowledgeModal({
               Add sources
             </h2>
             <p className="mt-1" style={{ fontSize: 11, color: 'var(--t3)' }}>
-              PDFs, extra pages, and a short note — all optional. We merge them into your profile.
+              PDFs, extra pages, and a short note , all optional. We merge them into your profile.
             </p>
           </div>
           <button
@@ -265,7 +265,7 @@ export function DnaCreateKnowledgeModal({
                 rows={6}
                 value={extraNotes}
                 onChange={(e) => onExtraNotesChange(e.target.value)}
-                placeholder="Positioning, ICP, objections — optional."
+                placeholder="Positioning, ICP, objections , optional."
                 className="box-border min-h-[120px] w-full resize-none rounded-lg border border-solid border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2.5 text-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none focus-visible:border-[color:var(--line2)] focus-visible:ring-1 focus-visible:ring-[color:var(--line2)]"
                 style={{ scrollbarColor: 'var(--t3) var(--s2)' }}
               />

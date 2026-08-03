@@ -392,7 +392,7 @@ export function ModuleBreakdownCard({
   }
 
   // Backend returns completed modules with an overall score even when quiz/activity/voice
-  // breakdown columns are still null — include those so the board isn't empty.
+  // breakdown columns are still null , include those so the board isn't empty.
   const withScores = (modules ?? []).filter((m) => {
     const hasBreakdown =
       m.breakdown.quiz_score != null ||

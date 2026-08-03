@@ -11,12 +11,12 @@ import {
 } from '@/features/team/getRepStatus';
 
 export type RepRowMetrics = {
-  /** Average assessed score 0–100 (Hatch milestone/quiz avg, else leaderboard avg). */
+  /** Average assessed score 0 to 100 (Hatch milestone/quiz avg, else leaderboard avg). */
   averageScore: number | null;
   sessionCount: number | null;
   lastActiveAt: string | null;
   /**
-   * Modules completed / modules on the preferred enrollment course (0–100).
+   * Modules completed / modules on the preferred enrollment course (0 to 100).
    * Already returned by GET /api/hatch/admin/progress as progress_percent.
    */
   progressPercent: number | null;
@@ -34,7 +34,7 @@ export type RepRowMetrics = {
    */
   graduatedAt: string | null;
   /**
-   * @deprecated Prefer averageScore — kept so older call sites keep compiling.
+   * @deprecated Prefer averageScore , kept so older call sites keep compiling.
    */
   skillScore: number | null;
 };
@@ -44,7 +44,7 @@ export type RepAttentionFlags = {
   lowSkill: boolean;
   /** Inactive (or Overdue when due_date is available). */
   inactive14d: boolean;
-  /** Row/banner attention state — not the same as "no sessions yet". */
+  /** Row/banner attention state , not the same as "no sessions yet". */
   needsAttention: boolean;
   status: RepStatus;
 };
@@ -52,7 +52,7 @@ export type RepAttentionFlags = {
 export type TrainingProgressDisplay = {
   percent: number;
   label: string;
-  /** Certified/graduated but module completion data is not 100% — show actual %. */
+  /** Certified/graduated but module completion data is not 100% , show actual %. */
   disagreesWithCertified: boolean;
 };
 
@@ -96,7 +96,7 @@ function enrollmentRank(status: string | null | undefined): number {
 
 /**
  * Builds per-person metrics keyed by user_id.
- * count: unique members (people) — if a member has multiple enrollments, later rows
+ * count: unique members (people) , if a member has multiple enrollments, later rows
  * overwrite earlier ones for the same user_id (not an enrollment tally).
  */
 function buildMetricsMap(
@@ -193,7 +193,7 @@ function buildMetricsMap(
 export function useTeamRepMetrics(enabled: boolean) {
   const [metrics, setMetrics] = useState<Record<string, RepRowMetrics>>({});
   const [loading, setLoading] = useState(enabled);
-  // count: enrollments (member→program assignments), not unique members —
+  // count: enrollments (member→program assignments), not unique members , 
   // mirrors API `total_enrolled` from GET /api/hatch/admin/progress
   // (`_count_total_enrolled` / `_build_all_reps_from_bundle` in monitoring_service.py).
   const [hatchEnrollmentCount, setHatchEnrollmentCount] = useState(0);
@@ -204,7 +204,7 @@ export function useTeamRepMetrics(enabled: boolean) {
       setLoading(false);
       return;
     }
-    // Only show the full-page loading gate on the first fetch — refetches must not
+    // Only show the full-page loading gate on the first fetch , refetches must not
     // remount the roster (that caused the Team page to "tweak" / flicker).
     if (!hasLoadedRef.current) {
       setLoading(true);
@@ -234,7 +234,7 @@ export function useTeamRepMetrics(enabled: boolean) {
 
 /**
  * Training progress display for the Team roster.
- * Uses hatch admin progress_percent / completed_modules / total_modules — no new query.
+ * Uses hatch admin progress_percent / completed_modules / total_modules , no new query.
  * Certified → 100% only when module completion data agrees; otherwise show actual %.
  */
 export function resolveTrainingProgressDisplay(input: {
@@ -263,14 +263,14 @@ export function resolveTrainingProgressDisplay(input: {
     if (modulesComplete || raw >= 100) {
       return { percent: 100, label: '100%', disagreesWithCertified: false };
     }
-    // Graduated status but module math is not complete — do not invent 100%
+    // Graduated status but module math is not complete , do not invent 100%
     return { percent: raw, label: `${raw}%`, disagreesWithCertified: true };
   }
 
   return { percent: raw, label: `${raw}%`, disagreesWithCertified: false };
 }
 
-/** Humanized "Last practiced …" — returns null when there is no activity timestamp. */
+/** Humanized "Last practiced …" , returns null when there is no activity timestamp. */
 export function formatLastPracticed(iso: string | null | undefined): string | null {
   if (!iso) return null;
   try {
@@ -300,7 +300,7 @@ export function formatGraduatedAt(iso: string | null | undefined): string | null
   }
 }
 
-/** @deprecated Prefer formatLastPracticed — kept for older call sites. */
+/** @deprecated Prefer formatLastPracticed , kept for older call sites. */
 export function formatLastActive(iso: string | null | undefined): string {
   return formatLastPracticed(iso) ?? 'No practice yet';
 }
@@ -322,7 +322,7 @@ export function getRepAttentionFlags(
     enrolledAt: m?.enrolledAt ?? null,
     joinedAt,
     enrollmentStatus: m?.enrollmentStatus ?? null,
-    // dueDate intentionally omitted — not on team progress payload / enrollment model
+    // dueDate intentionally omitted , not on team progress payload / enrollment model
   });
   const buckets = attentionBucketsFromStatus(result.status);
   return {
@@ -332,7 +332,7 @@ export function getRepAttentionFlags(
   };
 }
 
-/** @deprecated Prefer getRepAttentionFlags — kept for call-site compatibility. */
+/** @deprecated Prefer getRepAttentionFlags , kept for call-site compatibility. */
 export function repNeedsCoaching(
   userId: string,
   metrics: Record<string, RepRowMetrics>,
@@ -342,7 +342,7 @@ export function repNeedsCoaching(
   return getRepAttentionFlags(userId, metrics, flaggedIds, joinedAt).needsAttention;
 }
 
-/** Detail copy for the attention banner — pluralizes from live X/Y counts. */
+/** Detail copy for the attention banner , pluralizes from live X/Y counts. */
 export function formatAttentionDetailLine(lowSkillCount: number, inactiveCount: number): string {
   const parts: string[] = [];
   if (lowSkillCount > 0) {

@@ -46,34 +46,34 @@ function oneLineInsight(
   switch (key) {
     case 'companyResearch':
       return d.has_company_dna
-        ? `Company DNA at ${d.dna_overall_pct ?? 0}% — refresh ICP notes before the next campaign push.`
+        ? `Company DNA at ${d.dna_overall_pct ?? 0}% , refresh ICP notes before the next campaign push.`
         : 'Add buyer context so research and scenarios stay aligned with deals.';
     case 'course':
       return modules > 0
-        ? `${d.new_hire_course_title || d.course_summary.title?.trim() || 'New hire course'} — ${modules}/${d.new_hire_module_target ?? 13} modules with DNA-backed content.`
+        ? `${d.new_hire_course_title || d.course_summary.title?.trim() || 'New hire course'} , ${modules}/${d.new_hire_module_target ?? 13} modules with DNA-backed content.`
         : `Building ${d.new_hire_course_title || `${d.organization_name || 'client'} new hire course`} (${d.new_hire_module_target ?? 13} modules) from Company DNA.`;
     case 'teamProgress':
       return t.total_enrolled > 0
-        ? `${t.in_progress} active learners—spot stalls before week-end reviews.`
-        : 'Enrollment is empty—open invites once your first path is published.';
+        ? `${t.in_progress} active learners, spot stalls before week-end reviews.`
+        : 'Enrollment is empty, open invites once your first path is published.';
     case 'programTeam':
       return d.invited_count > 0
-        ? `${d.invited_count} invite${d.invited_count === 1 ? '' : 's'} outstanding—close the loop on pending seats.`
-        : 'Roster and roles live here—keep admins aligned with the rollout plan.';
+        ? `${d.invited_count} invite${d.invited_count === 1 ? '' : 's'} outstanding, close the loop on pending seats.`
+        : 'Roster and roles live here, keep admins aligned with the rollout plan.';
     case 'setup':
       return d.setup_completed
-        ? 'Checklist complete—use this only when you change program defaults.'
-        : `Setup ${setupPct}% done—finish remaining steps so learners see a clean path.`;
+        ? 'Checklist complete, use this only when you change program defaults.'
+        : `Setup ${setupPct}% done, finish remaining steps so learners see a clean path.`;
     case 'settings':
-      return 'Thresholds and program defaults—small edits here prevent support noise later.';
+      return 'Thresholds and program defaults, small edits here prevent support noise later.';
     case 'integrations':
-      return 'CRM sync health drives attribution—verify tokens before quarter close.';
+      return 'CRM sync health drives attribution, verify tokens before quarter close.';
     case 'sessions':
-      return 'Recent practice sessions—use filters to coach the noisiest skill gaps first.';
+      return 'Recent practice sessions, use filters to coach the noisiest skill gaps first.';
     case 'leaderboard':
-      return 'Momentum signal for reps—reward streaks, not only top score.';
+      return 'Momentum signal for reps, reward streaks, not only top score.';
     case 'trainingHub':
-      return 'Scenario library for live reps—pair hub drills with assigned modules.';
+      return 'Scenario library for live reps, pair hub drills with assigned modules.';
     default:
       return 'Open this area to keep the program aligned with revenue priorities.';
   }

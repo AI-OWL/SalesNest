@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api/authFetch'
 import { cn } from '@/lib/utils'
+import { humanizeDisplayList, humanizeDisplayText } from '@/lib/copy/humanize'
 
 // --- Types (aligned with backend JSON) ---
 
@@ -95,6 +96,26 @@ export interface WeeklyIntelligenceReport {
 }
 
 type TabId = 'overview' | 'sessions' | 'skills' | 'timing'
+
+function humanizeWeeklyNarrative(n: WeeklyNarrative | null | undefined): WeeklyNarrative | null {
+  if (!n) return null
+  return {
+    ...n,
+    headline: humanizeDisplayText(n.headline),
+    summary: humanizeDisplayText(n.summary),
+    what_went_well: humanizeDisplayList(n.what_went_well),
+    what_needs_work: humanizeDisplayList(n.what_needs_work),
+    biggest_win: humanizeDisplayText(n.biggest_win),
+    biggest_opportunity: humanizeDisplayText(n.biggest_opportunity),
+    momentum_label: humanizeDisplayText(n.momentum_label),
+    one_thing_to_do: humanizeDisplayText(n.one_thing_to_do),
+    encouragement: humanizeDisplayText(n.encouragement),
+    detailed_analysis: n.detailed_analysis ? humanizeDisplayText(n.detailed_analysis) : n.detailed_analysis,
+    skill_coaching: humanizeDisplayList(n.skill_coaching),
+    cross_call_patterns: humanizeDisplayList(n.cross_call_patterns),
+    next_week_playbook: humanizeDisplayList(n.next_week_playbook),
+  }
+}
 
 export interface WeeklyIntelligencePanelProps {
   isOpen: boolean
@@ -202,7 +223,7 @@ export function WeeklyIntelligencePanel({ isOpen, onClose }: WeeklyIntelligenceP
                 ? 'Loading…'
                 : loadError
                   ? 'Report unavailable'
-                  : (report?.week_label ?? '')}
+                  : humanizeDisplayText(report?.week_label ?? '')}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -228,7 +249,7 @@ export function WeeklyIntelligencePanel({ isOpen, onClose }: WeeklyIntelligenceP
 
         {loadError && (
           <div className="mx-6 mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {loadError}
+            {humanizeDisplayText(loadError)}
           </div>
         )}
 
@@ -238,7 +259,7 @@ export function WeeklyIntelligencePanel({ isOpen, onClose }: WeeklyIntelligenceP
           <div className="px-6 pb-12">
             {report.narrative_pending && !report.narrative && (
               <p className="mt-4 text-center text-sm text-muted-foreground">
-                Analysis is still generating — check back shortly. Stats below are up to date.
+                Analysis is still generating , check back shortly. Stats below are up to date.
               </p>
             )}
 
@@ -280,7 +301,8 @@ function MomentumBanner({
   narrative: WeeklyNarrative | null
   scoreDelta: number
 }) {
-  const label = narrative?.momentum_label ?? 'Steady 💪'
+  const hn = humanizeWeeklyNarrative(narrative)
+  const label = hn?.momentum_label ?? 'Steady 💪'
   const colorMap: Record<string, string> = {
     'On a Roll 🔥':
       'bg-gradient-to-br from-primary/25 via-card to-muted/40 border-primary/35',
@@ -303,11 +325,11 @@ function MomentumBanner({
             {label}
           </span>
           <h3 className="mt-1 text-base font-semibold leading-snug text-foreground">
-            {narrative?.headline ?? 'Your weekly snapshot'}
+            {hn?.headline ?? 'Your weekly snapshot'}
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {narrative?.summary ??
-              'We are still generating your personalized narrative — your session stats are ready below.'}
+            {hn?.summary ??
+              'We are still generating your personalized narrative , your session stats are ready below.'}
           </p>
         </div>
         <div
@@ -389,7 +411,7 @@ function TabNav({
 }
 
 function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
-  const n = report.narrative
+  const n = humanizeWeeklyNarrative(report.narrative)
   const well = n?.what_went_well ?? []
   const needs = n?.what_needs_work ?? []
   const deepDive = (n?.detailed_analysis ?? '').trim()
@@ -462,7 +484,7 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
           Focus areas
         </h4>
         <ul className="space-y-3">
-          {(needs.length ? needs : ['Keep practicing — patterns will emerge.']).map((item, i) => (
+          {(needs.length ? needs : ['Keep practicing , patterns will emerge.']).map((item, i) => (
             <li key={i} className="flex gap-3">
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-400">
                 {i + 1}
@@ -497,13 +519,13 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
             Biggest win
           </div>
-          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_win ?? '—'}</p>
+          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_win ?? '·'}</p>
         </div>
         <div className="rounded-2xl border border-amber-500/20 bg-amber-900/20 p-4">
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-amber-400">
             Biggest opportunity
           </div>
-          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_opportunity ?? '—'}</p>
+          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_opportunity ?? '·'}</p>
         </div>
       </div>
 
@@ -529,7 +551,7 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
         <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-red-400">
           One thing to do next week
         </div>
-        <p className="text-sm font-medium leading-relaxed text-foreground">{n?.one_thing_to_do ?? '—'}</p>
+        <p className="text-sm font-medium leading-relaxed text-foreground">{n?.one_thing_to_do ?? '·'}</p>
       </div>
 
       <div className="py-3 text-center">
@@ -558,7 +580,7 @@ function SessionsTab({ sessions }: { sessions: SessionSummary[] }) {
         <div key={session.session_id} className="rounded-2xl bg-muted/50 p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{session.title}</p>
+              <p className="truncate text-sm font-medium text-foreground">{humanizeDisplayText(session.title)}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {session.day_of_week} · {session.time_of_day} · {session.duration_minutes}m
               </p>
@@ -593,10 +615,10 @@ function SessionsTab({ sessions }: { sessions: SessionSummary[] }) {
 
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] text-emerald-400">
-              ✓ {session.top_strength_this_call}
+              ✓ {humanizeDisplayText(session.top_strength_this_call)}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-400">
-              ↑ {session.top_weakness_this_call}
+              ↑ {humanizeDisplayText(session.top_weakness_this_call)}
             </span>
           </div>
         </div>
@@ -618,7 +640,7 @@ function SkillsTab({ trends }: { trends: SkillTrend[] }) {
         <div key={trend.skill_name} className="rounded-2xl bg-muted/50 p-4">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-sm font-medium capitalize text-foreground">
-              {trend.skill_name.replace(/_/g, ' ')}
+              {humanizeDisplayText(trend.skill_name.replace(/_/g, ' '))}
             </span>
             <div className="flex items-center gap-1.5">
               {trend.trend === 'improving' && <TrendingUp size={13} className="text-emerald-400" />}
@@ -706,8 +728,8 @@ function TimingTab({
         <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-400">
           Your peak performance window
         </div>
-        <p className="text-base font-semibold text-foreground">{timePattern.best_hour_range}</p>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{timePattern.pattern_note}</p>
+        <p className="text-base font-semibold text-foreground">{humanizeDisplayText(timePattern.best_hour_range)}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{humanizeDisplayText(timePattern.pattern_note)}</p>
       </div>
 
       <div className="rounded-2xl bg-muted/50 p-5">
@@ -716,9 +738,9 @@ function TimingTab({
         </h4>
         <div className="grid grid-cols-3 gap-3">
           {[
-            { label: 'Morning', sub: '6am – 12pm', score: m },
-            { label: 'Afternoon', sub: '12pm – 5pm', score: a },
-            { label: 'Evening', sub: '5pm – 9pm', score: e },
+            { label: 'Morning', sub: '6am , 12pm', score: m },
+            { label: 'Afternoon', sub: '12pm , 5pm', score: a },
+            { label: 'Evening', sub: '5pm , 9pm', score: e },
           ].map(({ label, sub, score }) => (
             <div
               key={label}
@@ -735,7 +757,7 @@ function TimingTab({
                   score >= 70 ? 'text-emerald-400' : score >= 50 ? 'text-amber-400' : 'text-red-400',
                 )}
               >
-                {score > 0 ? score.toFixed(0) : '—'}
+                {score > 0 ? score.toFixed(0) : '·'}
               </div>
               <div className="mt-1 text-xs font-medium text-muted-foreground">{label}</div>
               <div className="text-[10px] text-muted-foreground/90">{sub}</div>
@@ -768,13 +790,13 @@ function TimingTab({
 
       <div className="flex items-center gap-4 rounded-2xl bg-muted/50 p-4">
         <div className="text-3xl font-bold text-primary">
-          {timePattern.best_day && timePattern.best_day !== '—'
+          {timePattern.best_day && timePattern.best_day !== ', '
             ? timePattern.best_day.slice(0, 3)
-            : '—'}
+            : '·'}
         </div>
         <div>
           <div className="text-sm font-medium text-foreground">
-            {timePattern.best_day && timePattern.best_day !== '—'
+            {timePattern.best_day && timePattern.best_day !== ', '
               ? `${timePattern.best_day} is your best practice day`
               : 'Complete more sessions to find your best day'}
           </div>
@@ -858,7 +880,9 @@ function EmptyWeekState({
       <div className="mb-4 text-5xl">📞</div>
       <h3 className="text-lg font-semibold text-foreground">No sessions this week yet</h3>
       <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
-        {narrative?.summary ?? 'Start your first call this week to unlock your performance analysis.'}
+        {humanizeDisplayText(
+          narrative?.summary ?? 'Start your first call this week to unlock your performance analysis.',
+        )}
       </p>
       <button
         type="button"

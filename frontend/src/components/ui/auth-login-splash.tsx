@@ -36,7 +36,7 @@ function LoginSplashOverlay() {
   );
 }
 
-/** Global login splash — only visible while `useLoginSplashStore.active` is true. */
+/** Global login splash , only visible while `useLoginSplashStore.active` is true. */
 export function AuthLoginSplashHost() {
   const active = useLoginSplashStore((s) => s.active);
 

@@ -62,7 +62,7 @@ export function useAssignableReps(externalReps?: AssignedRep[]): AssignableRepsS
 
   return {
     reps,
-    // Initial load only — background refetch after enroll must not flash the assign modal.
+    // Initial load only , background refetch after enroll must not flash the assign modal.
     loading: useExternal ? false : isPending || isLoading,
     error: useExternal ? null : error instanceof Error ? error.message : error ? String(error) : null,
     pendingInviteCount,

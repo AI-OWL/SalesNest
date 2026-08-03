@@ -186,7 +186,7 @@ export function ManageCRMModal({
                     Deal history window
                   </h3>
                   <p className="mb-4 text-xs leading-relaxed text-[color:var(--t2)]">
-                    How far back to pull deals, stages, and objections on each sync. Default was 90 days — set a
+                    How far back to pull deals, stages, and objections on each sync. Default was 90 days , set a
                     custom range if you need more pipeline context.
                   </p>
                   <div className="mb-3 flex flex-wrap gap-2">
@@ -239,7 +239,7 @@ export function ManageCRMModal({
                     </button>
                   </div>
                   <p className="mt-2 text-[11px] text-[color:var(--t3)]">
-                    {CRM_SYNC_TIMELINE_MIN_DAYS}–{CRM_SYNC_TIMELINE_MAX_DAYS} days · next sync uses{' '}
+                    {CRM_SYNC_TIMELINE_MIN_DAYS}, {CRM_SYNC_TIMELINE_MAX_DAYS} days · next sync uses{' '}
                     <span className="font-semibold text-[color:var(--t2)]">{formatSyncTimelineLabel(syncTimelineDays)}</span>
                   </p>
                 </div>

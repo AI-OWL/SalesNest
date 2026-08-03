@@ -46,12 +46,12 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
   const contactAvatar  = payload.contactAvatar  ?? "👩‍💼";
   const successMessage = payload.successMessage ?? "Meeting booked!";
 
-  const [viewPhase,     setViewPhase]     = useState<ViewPhase>("brief");
-  const [messages,      setMessages]      = useState<Message[]>([]);
-  const [stepIndex,     setStepIndex]     = useState(0);
-  const [callPhase,     setCallPhase]     = useState<CallPhase>("active");
-  const [deadReason,    setDeadReason]    = useState("");
-  const [seconds,       setSeconds]       = useState(0);
+  const [viewPhase, setViewPhase]     = useState<ViewPhase>("brief");
+  const [messages, setMessages]      = useState<Message[]>([]);
+  const [stepIndex, setStepIndex]     = useState(0);
+  const [callPhase, setCallPhase]     = useState<CallPhase>("active");
+  const [deadReason, setDeadReason]    = useState("");
+  const [seconds, setSeconds]       = useState(0);
   const [choicesVisible,setChoicesVisible]= useState(false);
 
   const chatRef     = useRef<HTMLDivElement>(null);
@@ -237,7 +237,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
                 lineHeight: 1.6,
               }}
             >
-              Choose carefully — one weak reply ends the call, with a clear explanation of
+              Choose carefully , one weak reply ends the call, with a clear explanation of
               what went wrong.
             </p>
           </div>
@@ -384,7 +384,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
           </span>
         </div>
 
-        {/* Chat — scrollable, fixed height */}
+        {/* Chat , scrollable, fixed height */}
         <div
           ref={chatRef}
           style={{
@@ -411,7 +411,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
           </AnimatePresence>
         </div>
 
-        {/* Choices — fixed height panel */}
+        {/* Choices , fixed height panel */}
         {callPhase === "active" && (
           <div
             style={{
@@ -524,7 +524,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
             <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1rem", letterSpacing: "0.05em", color: "hsl(var(--success))", marginBottom: 4 }}>
               🎉 {successMessage}
             </div>
-            <div style={{ fontFamily: fontApp, fontSize: "0.8rem", color: "hsl(var(--muted-foreground))" }}>Call complete — well handled.</div>
+            <div style={{ fontFamily: fontApp, fontSize: "0.8rem", color: "hsl(var(--muted-foreground))" }}>Call complete , well handled.</div>
           </div>
         )}
       </div>

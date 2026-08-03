@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * CallLoadingModal — outbound ringing voice call UI (LiveKit WebRTC).
+ * CallLoadingModal , outbound ringing voice call UI (LiveKit WebRTC).
  *
  * Flow:
  *  1. Modal opens → startRinging() connects LiveKit with deferred greeting
@@ -233,7 +233,7 @@ export function CallLoadingModal({
           {phase === 'connecting' && 'Setting up secure channel…'}
           {phase === 'ringing' && 'Waiting for prospect to answer…'}
           {phase === 'active' &&
-            (isMuted ? 'Microphone muted' : 'Speak naturally — Hatch is listening')}
+            (isMuted ? 'Microphone muted' : 'Speak naturally , Hatch is listening')}
         </p>
 
         <div className="flex items-center justify-center gap-4 py-6 px-8 border-t border-[color:var(--line2)]">

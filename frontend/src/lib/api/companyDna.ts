@@ -57,7 +57,7 @@ export async function fetchModuleSuggestions() {
   return authFetch<ModuleSuggestion[]>(`${BASE}/module-suggestions`)
 }
 
-/** Multipart: starts async job — poll with {@link fetchLibraryCourseJob}. */
+/** Multipart: starts async job , poll with {@link fetchLibraryCourseJob}. */
 export async function postStartLibraryCourseJob(formData: FormData) {
   return authFetch<{ job_id: string; course_id: string }>(
     `${BASE}/generate-library-course/start`,

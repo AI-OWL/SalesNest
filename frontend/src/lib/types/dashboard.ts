@@ -1,5 +1,5 @@
 /**
- * Enterprise dashboard domain types (v3 spec §10.2) — extend as APIs grow.
+ * Enterprise dashboard domain types (v3 spec §10.2) , extend as APIs grow.
  * Runtime data still comes from hatch admin APIs; this file anchors shared shapes.
  */
 

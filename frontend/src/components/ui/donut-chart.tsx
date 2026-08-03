@@ -29,7 +29,7 @@ interface DonutChartProps extends React.HTMLAttributes<HTMLDivElement> {
   highlightOnHover?: boolean;
   centerContent?: React.ReactNode;
   onSegmentHover?: (segment: DonutChartSegment | null) => void;
-  /** Highlights the matching arc when legend (or parent) hovers — keeps ring in sync with list. */
+  /** Highlights the matching arc when legend (or parent) hovers , keeps ring in sync with list. */
   peerHoveredLabel?: string | null;
 }
 

@@ -12,14 +12,14 @@ export function TeamBlockReviewRow({
   valueClassName,
 }: {
   sectionLabel: string;
-  /** Wizard step title — shown as the question so review matches what the user answered. */
+  /** Wizard step title , shown as the question so review matches what the user answered. */
   questionTitle?: string;
   valueDisplay: string;
   onEdit: () => void;
   /** e.g. whitespace-pre-wrap for long text */
   valueClassName?: string;
 }) {
-  const text = valueDisplay.trim() || '—';
+  const text = valueDisplay.trim() || '·';
   const q = questionTitle?.trim();
   const editName = q ? `${sectionLabel}: ${q}` : sectionLabel;
 

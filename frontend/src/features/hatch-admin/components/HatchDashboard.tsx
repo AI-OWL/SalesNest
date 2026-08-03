@@ -11,6 +11,7 @@ import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatch
 import { DashboardSetupBanner } from '@/components/dashboard/DashboardSetupBanner';
 import { Button } from '@/components/ui/button';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 
 export type HatchDashboardVariant = 'legacy' | 'enterprise';
@@ -37,7 +38,9 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
   const waitingForWorkspace = loading && !enhancedDashboard && !dashboard;
   const workspaceFailed = Boolean(error && !enhancedDashboard && !dashboard);
 
-  // Dismiss login splash once workspace paints (or errors) — seamless login → shell handoff.
+  useAppTopLoader(waitingForWorkspace);
+
+  // Dismiss login splash once workspace paints (or errors) , seamless login → shell handoff.
   // Top bar is driven by AuthLoginSplashHost while splash is active.
   useEffect(() => {
     if (waitingForWorkspace) return;
@@ -45,7 +48,11 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
   }, [waitingForWorkspace, hideLoginSplash]);
 
   if (waitingForWorkspace) {
-    return null;
+    return (
+      <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true">
+        <span className="sr-only">Loading workspace</span>
+      </div>
+    );
   }
 
   if (workspaceFailed) {
@@ -54,7 +61,7 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
         <div className="py-20 text-center">
           <p className="text-amber-600 dark:text-amber-400">{error}</p>
           <p className="mt-2 text-sm text-[color:var(--t2)]">
-            We&apos;re still waking up your workspace — try again in a moment.
+            We&apos;re still waking up your workspace , try again in a moment.
           </p>
           <Button variant="outline" className="mt-4 rounded-xl" onClick={() => void fetchEnhancedDashboard()}>
             Retry

@@ -185,7 +185,7 @@ export function ProfileStrengthGuidedModal({
               Quick questions
             </h2>
             <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
-              Short answers — we save them to your profile automatically.
+              Short answers , we save them to your profile automatically.
             </p>
             <div className="mt-3">
               <div className="mb-1.5 flex items-center justify-between text-[11px] tabular-nums">

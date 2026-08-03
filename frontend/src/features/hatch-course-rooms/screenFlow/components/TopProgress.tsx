@@ -11,12 +11,12 @@ export interface TopProgressProps {
   title?: string;
   /** Optional right-side content (e.g. theme toggle when this is the only nav). */
   rightAction?: ReactNode;
-  /** When true, hide step count and progress bar — immersive mode (e.g. arena). */
+  /** When true, hide step count and progress bar , immersive mode (e.g. arena). */
   minimal?: boolean;
   className?: string;
   /** Override back button label (e.g. admin embedded preview: "Back to editor"). */
   backLabel?: string;
-  /** When true, screen title wraps (up to 2 lines) instead of truncating — e.g. admin embedded preview. */
+  /** When true, screen title wraps (up to 2 lines) instead of truncating , e.g. admin embedded preview. */
   titleMultiline?: boolean;
 }
 

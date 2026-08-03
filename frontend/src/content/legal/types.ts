@@ -11,7 +11,7 @@ export type LegalDocument = {
   title: string
   /** One sentence shown under the title. */
   summary: string
-  /** Scannable bullets shown at the top — "the short version". */
+  /** Scannable bullets shown at the top , "the short version". */
   highlights: string[]
   lastUpdated: string
   sections: LegalSection[]

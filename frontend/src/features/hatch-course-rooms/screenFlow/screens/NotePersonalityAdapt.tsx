@@ -29,7 +29,7 @@ const PERSONALITY_META: Record<
     Icon: Circle },
   analytical: {
     tagline: "Data-driven. Process first.",
-    reminder: "Proof, patience, no hype — let them verify.",
+    reminder: "Proof, patience, no hype , let them verify.",
     Icon: Microscope },
   amiable: {
     tagline: "Relationship-led. Consensus needed.",
@@ -104,7 +104,7 @@ export function NotePersonalityAdapt({ screen, onComplete }: NotePersonalityAdap
               {promptText}
             </p>
             <p className="mt-2 text-[0.72rem] leading-relaxed text-[color:var(--t2)]">
-              Not scored — pick who this prospect feels like so the next blocks match your read.
+              Not scored , pick who this prospect feels like so the next blocks match your read.
             </p>
           </div>
         </div>

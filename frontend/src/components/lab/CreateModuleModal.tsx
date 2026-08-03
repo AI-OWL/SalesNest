@@ -77,8 +77,8 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
   const [track, setTrack] = useState<ModuleTrack>(init.track);
   const [source, setSource] = useState<ModuleSource>(init.source);
   const [outline, setOutline] = useState<{ title: string; type: string }[]>([
-    { title: 'Theory — positioning recap', type: 'Theory' },
-    { title: 'Voice practice — objection loop', type: 'Voice Practice' },
+    { title: 'Theory , positioning recap', type: 'Theory' },
+    { title: 'Voice practice , objection loop', type: 'Voice Practice' },
     { title: 'Knowledge check', type: 'Quiz' },
   ]);
   const [generating, setGenerating] = useState(false);
@@ -179,7 +179,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
         <DialogHeader className="space-y-1 border-b border-border px-5 pb-4 pt-5">
           <DialogTitle className="font-[family-name:var(--font-display)] text-lg">New module</DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            Four quick steps — Hatch drafts structure you can refine in the editor.
+            Four quick steps , Hatch drafts structure you can refine in the editor.
           </DialogDescription>
         </DialogHeader>
 
@@ -300,7 +300,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
                   id="lab-mod-title"
                   {...form.register('title')}
                   className="min-h-11"
-                  placeholder="e.g. Price objection — monthly payment"
+                  placeholder="e.g. Price objection , monthly payment"
                 />
                 {form.formState.errors.title ? (
                   <p className="text-xs text-destructive">{form.formState.errors.title.message}</p>

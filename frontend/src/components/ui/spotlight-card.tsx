@@ -8,7 +8,7 @@ export interface SpotlightCardProps extends HTMLAttributes<HTMLDivElement> {
   /** Radial highlight color when `interactive` is true. */
   spotlightColor?: string;
   /**
-   * When false (default), renders a flat slab — no cursor-follow gradient (recommended for workspace).
+   * When false (default), renders a flat slab , no cursor-follow gradient (recommended for workspace).
    */
   interactive?: boolean;
 }

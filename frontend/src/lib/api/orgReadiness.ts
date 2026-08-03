@@ -6,7 +6,7 @@ export interface OrgTrainingReadiness {
   has_published_course: boolean;
   published_course_count: number;
   ready: boolean;
-  /** Legacy field — always false; reps are never blocked from the app. */
+  /** Legacy field , always false; reps are never blocked from the app. */
   blocked: boolean;
   is_admin: boolean;
   thresholds: { dna_pct_min: number };

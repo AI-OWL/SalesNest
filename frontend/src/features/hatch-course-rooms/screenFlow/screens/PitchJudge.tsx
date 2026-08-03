@@ -11,10 +11,10 @@ export interface PitchJudgeProps {
   onCorrect?: () => void;
 }
 
-// Uses global design tokens (dashboard/home) — no hex codes
+// Uses global design tokens (dashboard/home) , no hex codes
 const fontApp = "var(--font-app)";
 
-/** Strong = theme blue; weak = theme amber — no green/red. */
+/** Strong = theme blue; weak = theme amber , no green/red. */
 const STRONG_THEME = {
   color: "var(--blue)",
   border: "var(--bb)",
@@ -41,15 +41,15 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
   const rawPitches = screen.payload?.pitches;
   const pitches = Array.isArray(rawPitches) ? rawPitches : [];
 
-  const [idx,      setIdx]      = useState(0);
-  const [correct,  setCorrect]  = useState(0);
-  const [stamp,    setStamp]    = useState<"fire" | "weak" | null>(null);
-  const [flyDir,   setFlyDir]   = useState<"fire" | "weak" | null>(null);
-  const [verdict,  setVerdict]  = useState<PitchJudgeScreen["payload"]["pitches"][number] | null>(null);
+  const [idx, setIdx]      = useState(0);
+  const [correct, setCorrect]  = useState(0);
+  const [stamp, setStamp]    = useState<"fire" | "weak" | null>(null);
+  const [flyDir, setFlyDir]   = useState<"fire" | "weak" | null>(null);
+  const [verdict, setVerdict]  = useState<PitchJudgeScreen["payload"]["pitches"][number] | null>(null);
   const [scorePct, setScorePct] = useState(0);
   const [displayScorePct, setDisplayScorePct] = useState(0);
-  const [done,     setDone]     = useState(false);
-  const [busy,     setBusy]     = useState(false);
+  const [done, setDone]     = useState(false);
+  const [busy, setBusy]     = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const total = pitches.length;
@@ -144,7 +144,7 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
           <span style={{ color: "hsl(var(--muted-foreground))" }}>{total}</span>
         </div>
 
-        {/* .pj-stack — card stage with cinematic stack */}
+        {/* .pj-stack , card stage with cinematic stack */}
         <div
           style={{
             width: "100%",
@@ -159,7 +159,7 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
           }}
         >
 
-          {/* Ghost card 2 — back of stack */}
+          {/* Ghost card 2 , back of stack */}
           <motion.div
             initial={false}
             animate={{
@@ -182,7 +182,7 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
             }}
           />
 
-          {/* Ghost card 1 — middle of stack */}
+          {/* Ghost card 1 , middle of stack */}
           <motion.div
             initial={false}
             animate={{
@@ -205,7 +205,7 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
             }}
           />
 
-          {/* Active card — cinematic enter one after the other */}
+          {/* Active card , cinematic enter one after the other */}
           <AnimatePresence mode="wait">
             {!done && pitch && (
               <motion.div
@@ -399,7 +399,7 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
             }} />
           </div>
           <span style={{ fontFamily: fontApp, fontSize: "0.65rem", color: "hsl(var(--muted-foreground))", minWidth: 28, whiteSpace: "nowrap" }}>
-            {displayScorePct > 0 ? `${displayScorePct}%` : "—"}
+            {displayScorePct > 0 ? `${displayScorePct}%` : "·"}
           </span>
         </div>
       </div>
@@ -558,8 +558,8 @@ function DoneBanner({ pct }: { pct: number }) {
         letterSpacing: "0.08em",
       }}>
         {pct >= 75
-          ? "// INSTINCT SHARP — YOU'RE READY TO JUDGE LIVE CALLS"
-          : "// KEEP TRAINING — REVIEW THE VERDICTS ABOVE"}
+          ? "// INSTINCT SHARP , YOU'RE READY TO JUDGE LIVE CALLS"
+          : "// KEEP TRAINING , REVIEW THE VERDICTS ABOVE"}
       </div>
     </motion.div>
   );

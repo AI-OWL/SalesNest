@@ -39,7 +39,7 @@ export function CompanyIntelOemTrajectoryChart({
   if (!data.length) {
     return (
       <p className="text-sm text-muted-foreground">
-        No trajectory points for this range — run <strong>Refresh national data</strong> after upgrading the report
+        No trajectory points for this range , run <strong>Refresh national data</strong> after upgrading the report
         schema.
       </p>
     );

@@ -83,7 +83,7 @@ function ManagerStatCard({ card, index }: { card: StatCardModel; index: number }
   return (
     <WorkspaceKpiStatisticCard
       title={card.label}
-      valueDisplay={card.score != null ? String(card.score) : '—'}
+      valueDisplay={card.score != null ? String(card.score) : '·'}
       deltaDisplay={deltaLabel}
       tone={tone}
       comparisonLead=""
@@ -172,7 +172,7 @@ function PerformanceTabContent({
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Left — Skill scores */}
+        {/* Left , Skill scores */}
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
           <div className="mb-5 flex items-center gap-2 border-b border-[color:var(--line2)] pb-4">
             <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]">
@@ -231,7 +231,7 @@ function PerformanceTabContent({
           </div>
         </section>
 
-        {/* Right — What happened */}
+        {/* Right , What happened */}
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line2)] pb-4">
             <div className="flex items-center gap-2">
@@ -489,7 +489,7 @@ function TeamWeekTabContent({
                       className="block text-[18px] font-bold tabular-nums leading-none"
                       style={{ color: managerScoreColor(row.score) }}
                     >
-                      {row.score ?? '—'}
+                      {row.score ?? '·'}
                     </span>
                     <span
                       className={cn(

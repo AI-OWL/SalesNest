@@ -252,7 +252,7 @@ export function CommandPalette() {
 
   return (
     <>
-      {/* Trigger button (shown in header — exported separately) */}
+      {/* Trigger button (shown in header , exported separately) */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -378,7 +378,7 @@ export function CommandPalette() {
   )
 }
 
-// ─── Trigger button — embed in any header ────────────────────────────────────
+// ─── Trigger button , embed in any header ────────────────────────────────────
 export function CommandPaletteTrigger({ className }: { className?: string }) {
   return (
     <button

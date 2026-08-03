@@ -50,8 +50,8 @@ function objectionsHints(wire: CompanyDnaWire): string[] {
   const obs = wire.objections ?? []
   const hints: string[] = []
   if (obs.length === 0) hints.push('List the top objections reps hear on calls')
-  else if (obs.length < 3) hints.push(`Add ${3 - obs.length} more common objections (aim for 3–5)`)
-  else if (obs.length < 5) hints.push('Add 1–2 more objections for fuller drill coverage')
+  else if (obs.length < 3) hints.push(`Add ${3 - obs.length} more common objections (aim for 3 to 5)`)
+  else if (obs.length < 5) hints.push('Add 1 to 2 more objections for fuller drill coverage')
   const emptyRebuttals = obs.filter((o) => !(o.ai_response || '').trim()).length
   if (emptyRebuttals > 0) hints.push(`Add talk-track responses for ${emptyRebuttals} objection(s)`)
   return hints.slice(0, 5)
@@ -72,7 +72,7 @@ function icpHints(wire: CompanyDnaWire): string[] {
 
 function competitorsHints(wire: CompanyDnaWire): string[] {
   const comps = wire.competitors ?? []
-  if (comps.length === 0) return ['Name your top 2–3 competitors']
+  if (comps.length === 0) return ['Name your top 2 to 3 competitors']
   const hints: string[] = []
   const thin = comps.filter(
     (c) => !(c.our_differentiator || '').trim() || (c.intel_score ?? 0) < 60,
@@ -97,7 +97,7 @@ const HINT_BUILDERS: Record<ProfileStrengthDimension, (w: CompanyDnaWire) => str
   pricing: pricingHints,
 }
 
-/** Client-side mirror of backend gap analysis — instant UI without an extra round trip. */
+/** Client-side mirror of backend gap analysis , instant UI without an extra round trip. */
 export function buildProfileStrengthGaps(wire: CompanyDnaWire): ProfileStrengthGapsWire {
   const hs = wire.health_scores ?? ({} as HealthScores)
   const overall = Math.min(100, Math.max(0, Math.round(Number(hs.overall) || 0)))

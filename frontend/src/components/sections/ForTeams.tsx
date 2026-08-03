@@ -93,7 +93,7 @@ export function ForTeams() {
             variants={fadeUp}
             className="mx-auto mt-3 max-w-2xl text-[clamp(0.94rem,1.2vw,1.05rem)] leading-relaxed text-[color:var(--text-40)]"
           >
-            Readiness signals, not vanity charts — so you know who is sharp before they hit the dialer.
+            Readiness signals, not vanity charts , so you know who is sharp before they hit the dialer.
           </motion.p>
         </motion.div>
 

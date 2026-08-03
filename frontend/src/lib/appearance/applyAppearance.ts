@@ -51,7 +51,7 @@ type AccentMode = {
 const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
   red: {
     light: {
-      /* Default brand teal (#2dd4bf) — key id kept for saved prefs */
+      /* Default brand teal (#2dd4bf) , key id kept for saved prefs */
       primary: '168 56% 50%',
       primaryHover: '172 58% 42%',
       ring: '168 56% 50%',
@@ -122,7 +122,7 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
       shadowHue: 142,
     },
   },
-  /* Legacy id "purple" — same default teal for saved preferences */
+  /* Legacy id "purple" , same default teal for saved preferences */
   purple: {
     light: {
       primary: '168 56% 50%',
@@ -244,7 +244,7 @@ function applyDensityScale(p: SnAppearancePrefs) {
 export function applyAppearanceDocument(colorMode: 'light' | 'dark') {
   if (typeof document === 'undefined') return;
   const p = readAppearancePrefs();
-  /** SalesNest workspace brand blue — matches hatch / dashboards (see `globals.css`). */
+  /** SalesNest workspace brand blue , matches hatch / dashboards (see `globals.css`). */
   applyAccent('blue', colorMode);
   applyFontScale(p);
   applyDensityScale(p);

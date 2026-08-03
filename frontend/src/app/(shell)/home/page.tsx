@@ -18,7 +18,7 @@ export default function Home() {
     }
   }, [role, router])
 
-  // Rep / manager home is ready — dismiss login splash for seamless handoff.
+  // Rep / manager home is ready , dismiss login splash for seamless handoff.
   // Admin keeps splash until command center paints (HatchDashboard).
   useEffect(() => {
     if (role == null || role === 'admin') return

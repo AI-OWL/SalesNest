@@ -254,8 +254,8 @@ async function safeApiFetch(
  * Single in-flight token refresh, shared across all callers.
  *
  * Supabase rotates the refresh token on every `refreshSession()`. If two API
- * calls hit a 401 (or an expiring token) at the same time — common when a page
- * loads many widgets at once — they must NOT both call `refreshSession()`, or the
+ * calls hit a 401 (or an expiring token) at the same time , common when a page
+ * loads many widgets at once , they must NOT both call `refreshSession()`, or the
  * second call sends an already-rotated (stale) refresh token and fails with
  * "Invalid Refresh Token". That failure previously triggered a full sign-out,
  * dropping the user's session mid-use. Coalescing into one promise fixes that.
@@ -272,7 +272,7 @@ function currentValidAccessToken(session: Session | null): string | null {
       return token;
     }
   } catch {
-    /* unparseable — treat as not usable without a refresh */
+    /* unparseable , treat as not usable without a refresh */
   }
   return null;
 }
@@ -451,7 +451,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             'Content-Type': 'application/json',
           };
 
-          // Permissions are non-blocking — never tie profile load to their network outcome.
+          // Permissions are non-blocking , never tie profile load to their network outcome.
           void get().fetchPermissions();
 
           const meRes = await safeApiFetch(`${API_BASE}/api/auth/me?fields=session`, headers);
@@ -508,7 +508,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
           row = mergeInviteMustChangePasswordIntoProfile(row, user) ?? row;
 
-          // /api/auth/me already includes onboarding_completed — set profile immediately.
+          // /api/auth/me already includes onboarding_completed , set profile immediately.
           set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
           lastProfileFetchAt = Date.now();
 
@@ -859,7 +859,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         initialized: true,
       });
 
-      // One profile fetch — do not serialize a second force-fetch on the hot login path.
+      // One profile fetch , do not serialize a second force-fetch on the hot login path.
       await get().fetchProfile({ force: true });
 
       return { error: null };
@@ -984,7 +984,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     try {
-      // Use backend admin API to convert — bypasses email confirmation
+      // Use backend admin API to convert , bypasses email confirmation
       const token = get().session?.access_token;
       if (!token) return { error: { message: 'No session token' } };
 
@@ -1364,7 +1364,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
 
         // Refresh failed. This is expected when a parallel call already rotated
-        // the refresh token — Supabase persists the new session, so re-read it
+        // the refresh token , Supabase persists the new session, so re-read it
         // before concluding the session is actually gone.
         const { data: latest } = await supabase.auth.getSession();
         if (latest.session) {

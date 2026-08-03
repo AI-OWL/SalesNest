@@ -275,7 +275,7 @@ function ShinyText({ text, className = '' }: { text: string; className?: string 
   )
 }
 
-/** Slack mark — four brand quadrants */
+/** Slack mark , four brand quadrants */
 function SlackGlyph({ className }: { className?: string }) {
   return (
     <span
@@ -559,7 +559,7 @@ export function NexusHero({ className, footer }: NexusHeroProps) {
         <div className="mx-auto w-full max-w-[min(100%,144rem)] xl:max-w-[min(100%,160rem)] 2xl:max-w-[min(100%,180rem)]">
           <motion.div variants={bannerVariants} initial="hidden" animate="visible" className="mb-7">
             <ShinyText
-              text="Automated onboarding — milestones, handoffs, and calm ops"
+              text="Automated onboarding , milestones, handoffs, and calm ops"
               className="cursor-default rounded-full border border-gray-700/80 bg-[#151922] px-5 py-1.5 text-sm font-medium text-[#2DD4BF] sm:text-base"
             />
           </motion.div>
@@ -604,7 +604,7 @@ export function NexusHero({ className, footer }: NexusHeroProps) {
             animate="visible"
             className="mx-auto mb-10 max-w-4xl text-sm font-normal leading-relaxed text-gray-500 sm:text-base md:text-lg lg:max-w-6xl lg:text-xl"
           >
-            Pre-training, go-live, and post-training in one place — exec-ready visibility without the spreadsheet
+            Pre-training, go-live, and post-training in one place , exec-ready visibility without the spreadsheet
             sprawl.
           </motion.p>
 

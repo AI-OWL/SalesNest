@@ -32,7 +32,7 @@ export type HorizontalBarBigStat = {
 };
 
 const LINE_STROKE = '#4C86FF';
-/** SVG ticks cannot rely on CSS `var()` in all environments — mid read on dark surfaces (~WCAG-friendly vs `--t2`). */
+/** SVG ticks cannot rely on CSS `var()` in all environments , mid read on dark surfaces (~WCAG-friendly vs `--t2`). */
 const GRID_STROKE = 'rgba(255, 255, 255, 0.1)';
 const AXIS_TICK_FILL = '#b4b4be';
 

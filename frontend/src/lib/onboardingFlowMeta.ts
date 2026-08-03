@@ -31,7 +31,7 @@ export function formatOnboardingStepLabel(flowStep: number, blockStepIndex: numb
   return title ? `${base}: ${title}` : base;
 }
 
-/** Map team flow step (0–8) to block title index for progress UI. */
+/** Map team flow step (0 to 8) to block title index for progress UI. */
 export function teamFlowStepToBlockIndex(teamFlowStep: number): number {
   if (teamFlowStep <= 0) return 0;
   if (teamFlowStep >= 8) return 8;

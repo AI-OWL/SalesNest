@@ -279,12 +279,12 @@ export function CrmEnrichmentPage() {
               {connecting === 'salesforce' ? <Loader2 className="h-4 w-4 animate-spin" /> : <span>☁️</span>}Salesforce
             </Button>
             <Button type="button" variant="outline" className="h-12 w-full justify-center gap-2 rounded-xl text-sm font-medium" onClick={() => router.push('/settings/integrations')}>
-              <span>🔵</span>Pipedrive <span className="text-xs font-normal text-muted-foreground">— more in Integrations</span>
+              <span>🔵</span>Pipedrive <span className="text-xs font-normal text-muted-foreground">, more in Integrations</span>
             </Button>
           </div>
           {needsCrmReconnect && hasCrmConnection ? (
             <button type="button" className="mt-4 text-xs font-medium text-muted-foreground hover:text-foreground hover:underline" onClick={() => { setNeedsCrmReconnect(false); setStartError(null); }}>
-              I already reconnected — try the analyze step again
+              I already reconnected , try the analyze step again
             </button>
           ) : null}
           <div className="mt-8 border-t border-border/60 pt-5">
@@ -390,7 +390,7 @@ export function CrmEnrichmentPage() {
         <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
           <p className="mt-5 text-lg font-semibold text-foreground">Analyzing your last {tdays} days of deals&hellip;</p>
-          <p className="mt-2 text-sm text-muted-foreground">This takes 20–40 seconds</p>
+          <p className="mt-2 text-sm text-muted-foreground">This takes 20 to 40 seconds</p>
           {(crmStatus?.deals_analyzed ?? 0) > 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">Found {crmStatus?.deals_analyzed} deals so far&hellip;</p>
           ) : null}
@@ -409,7 +409,7 @@ export function CrmEnrichmentPage() {
     const winNum = win != null && !Number.isNaN(Number(win)) ? Number(win) : null;
     const hasWin = winNum !== null;
     const pipelineInsightLines: string[] = [];
-    if (hasWin && winNum === 0) pipelineInsightLines.push('All analyzed deals were closed-lost — pricing or timing may be the primary blocker');
+    if (hasWin && winNum === 0) pipelineInsightLines.push('All analyzed deals were closed-lost , pricing or timing may be the primary blocker');
     else if (hasWin && winNum > 0) pipelineInsightLines.push(`Win rate of ${winNum.toFixed(1)}% across analyzed deals`);
     pipelineInsightLines.push('These objections have been added to your Company DNA automatically');
 
@@ -431,12 +431,12 @@ export function CrmEnrichmentPage() {
           </div>
         </div>
 
-        {/* Stats row — single bordered container */}
+        {/* Stats row , single bordered container */}
         <div className="flex w-full overflow-hidden rounded-2xl border border-border/80">
           {[
             { label: 'Deals analyzed', value: String(crmStatus?.deals_analyzed ?? 0), sub: `Last ${timelineN} days` },
             { label: 'Objections found', value: String(crmStatus?.objections_found ?? 0), sub: 'From closed-lost reasons' },
-            { label: 'Win rate', value: hasWin && winNum !== null ? `${winNum.toFixed(1)}%` : '—', sub: 'Across analyzed deals' },
+            { label: 'Win rate', value: hasWin && winNum !== null ? `${winNum.toFixed(1)}%` : '·', sub: 'Across analyzed deals' },
           ].map((stat, i, arr) => (
             <div key={stat.label} className={cn('flex-1 px-5 py-5 text-center', i < arr.length - 1 && 'border-r border-border/80')}>
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{stat.label}</p>

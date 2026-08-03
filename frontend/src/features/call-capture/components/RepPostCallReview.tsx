@@ -210,8 +210,8 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
                 <div className="bg-[color:var(--g)] transition-all" style={{ width: `${talk.clientPct}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-[11px] font-medium">
-                <span className="text-[color:var(--blue)]">You — {talk.repPct}%</span>
-                <span className="text-[color:var(--g)]">{meta.clientName} — {talk.clientPct}%</span>
+                <span className="text-[color:var(--blue)]">You , {talk.repPct}%</span>
+                <span className="text-[color:var(--g)]">{meta.clientName} , {talk.clientPct}%</span>
               </div>
             </>
           ) : (
@@ -332,7 +332,7 @@ function MyMomentsTab({ session }: { session: UnifiedSession }) {
           <ul className="space-y-3">{wins.map((m, i) => renderMoment(m, i, 'win'))}</ul>
         ) : (
           <p className={cn('py-8 text-center text-[13px]', REPORT_MUTED)}>
-            Wins from this call will show up here — keep an eye out for strong discovery and clear next steps.
+            Wins from this call will show up here , keep an eye out for strong discovery and clear next steps.
           </p>
         )}
       </section>
@@ -348,7 +348,7 @@ function MyMomentsTab({ session }: { session: UnifiedSession }) {
           <ul className="space-y-3">{misses.map((m, i) => renderMoment(m, i, 'miss'))}</ul>
         ) : (
           <p className={cn('py-8 text-center text-[13px]', REPORT_MUTED)}>
-            No major misses flagged — nice work staying on track.
+            No major misses flagged , nice work staying on track.
           </p>
         )}
       </section>
@@ -452,7 +452,7 @@ function ProgressTab({ session, recentSessions }: { session: UnifiedSession; rec
         <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]">
           <TrendingUp className="size-4 text-[color:var(--blue)]" aria-hidden />
         </span>
-        <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Your skill progress — last 5 calls</h2>
+        <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Your skill progress , last 5 calls</h2>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

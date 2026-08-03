@@ -1,5 +1,5 @@
 /**
- * Owner/admin empty states: one primary next step — invite team, create course, or assign course.
+ * Owner/admin empty states: one primary next step , invite team, create course, or assign course.
  */
 
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
@@ -110,7 +110,7 @@ export function shouldShowCourseCompletionAttention(signals: CourseCompletionAtt
   return activeDays != null && activeDays >= COURSE_COMPLETION_ATTENTION_MIN_ACTIVE_DAYS;
 }
 
-/** Setup CTAs for new workspaces — replaces premature completion alerts. */
+/** Setup CTAs for new workspaces , replaces premature completion alerts. */
 export function buildWorkspaceSetupAttentionItems(
   onboardingPhase: WorkspaceOnboardingPhase | undefined,
   moduleCount: number,
@@ -142,7 +142,7 @@ export function buildWorkspaceSetupAttentionItems(
     items.push({
       id: 'setup-assign-course',
       title: 'Assign a course to your team',
-      detail: 'Your reps have joined — assign a course from Library to start practice.',
+      detail: 'Your reps have joined , assign a course from Library to start practice.',
       href: '/library?tab=courses',
     });
   }
@@ -170,7 +170,7 @@ export function resolveWorkspaceOnboardingPhase(
 
   if (hasLearnerData) return 'active';
 
-  // Pending email invites ≠ joined teammates — wait for accept before assign/create flows.
+  // Pending email invites ≠ joined teammates , wait for accept before assign/create flows.
   if (roster === 0) return 'invite_team';
   if (modules === 0) return 'create_course';
   return 'assign_course';
@@ -208,7 +208,7 @@ export function workspaceEmptyStateCopy(
       if (pending > 0) {
         return {
           title: 'Waiting for teammates to join',
-          description: `You have ${pending} pending invite${pending !== 1 ? 's' : ''}. Reps will appear on Team once they accept — then assign a course to start practice.`,
+          description: `You have ${pending} pending invite${pending !== 1 ? 's' : ''}. Reps will appear on Team once they accept , then assign a course to start practice.`,
         };
       }
       return {

@@ -180,7 +180,7 @@ export const PerformanceBenchmarkCard = React.forwardRef<HTMLDivElement, Perform
                 )}
               >
                 {trendNeutral ? (
-                  <span className="text-muted-foreground">—</span>
+                  <span className="text-muted-foreground">·</span>
                 ) : (
                   <>
                     {trendPositive ? '▲' : '▼'} {Math.abs(percentageChange).toLocaleString()}

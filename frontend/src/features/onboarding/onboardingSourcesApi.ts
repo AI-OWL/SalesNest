@@ -1,5 +1,5 @@
 /**
- * Onboarding source APIs — no admin org required (anonymous onboarding OK).
+ * Onboarding source APIs , no admin org required (anonymous onboarding OK).
  * Scrapes primary + extra URLs, extracts documents, runs enrichment LLM.
  */
 

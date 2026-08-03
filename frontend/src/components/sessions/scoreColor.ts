@@ -1,5 +1,5 @@
 /**
- * Score colours — SalesNest blue scale + one warm band for “needs attention”.
+ * Score colours , SalesNest blue scale + one warm band for “needs attention”.
  * Avoids emerald/teal so Sessions matches workspace / Company DNA chrome.
  */
 export function getScoreColor(score: number): string {

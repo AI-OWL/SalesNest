@@ -29,7 +29,7 @@ import {
   HATCH_LEARN_LIST_PANEL_CLASS,
   REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
-/** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
+/** Subtle row / section rules , `--line` (5% white) reads grey, not bright. */
 const LINE = 'border-[color:var(--line)]';
 
 /** Same KPI shell as Performance Report / leaderboard. */
@@ -208,7 +208,7 @@ export default function HatchLearnHistoryPage() {
         cta: 'Course hub' },
       {
         name: 'Average score',
-        value: avgScore == null ? '—' : String(avgScore),
+        value: avgScore == null ? '·' : String(avgScore),
         change:
           avgScore == null
             ? 'Unscored runs'
@@ -231,7 +231,7 @@ export default function HatchLearnHistoryPage() {
         cta: 'Analytics' },
       {
         name: 'Personal best',
-        value: bestScore == null ? '—' : String(bestScore),
+        value: bestScore == null ? '·' : String(bestScore),
         change: bestScore == null ? 'Set a scored run' : 'Top result so far',
         deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
         Icon: Trophy,
@@ -435,7 +435,7 @@ export default function HatchLearnHistoryPage() {
                 <div className="min-w-0">
                   <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">All sessions</h2>
                   <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-                    Filter by date, score band, or coaching readiness — then open transcript or debrief.
+                    Filter by date, score band, or coaching readiness , then open transcript or debrief.
                   </p>
                 </div>
               </div>
@@ -484,7 +484,7 @@ export default function HatchLearnHistoryPage() {
                 >
                   <option value="all">All scores</option>
                   <option value="strong">Strong (80+)</option>
-                  <option value="mid">On track (60–79)</option>
+                  <option value="mid">On track (60 to 79)</option>
                   <option value="low">Needs work (&lt;60)</option>
                   <option value="unscored">Unscored</option>
                 </select>
@@ -528,7 +528,7 @@ export default function HatchLearnHistoryPage() {
                 className="grid min-w-[720px] items-center gap-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40"
                 style={{ gridTemplateColumns: HISTORY_GRID_COLS }}
               >
-                {/* # header — empty, just padding */}
+                {/* # header , empty, just padding */}
                 <div className="px-4 py-2.5" />
                 <div className="px-3 py-2.5">
                   <SortBtn col="title" current={sortKey} dir={sortDir} onSort={handleSort}>Session</SortBtn>
@@ -633,7 +633,7 @@ export default function HatchLearnHistoryPage() {
                               scoreBadgeClass(session.score),
                             )}>
                               <span className="text-[13px] font-semibold tabular-nums leading-none">
-                                {session.score ?? '—'}
+                                {session.score ?? '·'}
                               </span>
                               <span className="text-[10px] font-medium leading-none opacity-70 whitespace-nowrap">
                                 {scoreBadgeLabel(session.score)}
@@ -649,7 +649,7 @@ export default function HatchLearnHistoryPage() {
                             </div>
                           </div>
 
-                          {/* Actions — wide column + nowrap so Coaching never clips */}
+                          {/* Actions , wide column + nowrap so Coaching never clips */}
                           <div className="flex min-w-0 items-center justify-end gap-2 px-3 py-3 sm:px-4">
                             <Link
                               href={session.transcriptHref}
@@ -691,7 +691,7 @@ export default function HatchLearnHistoryPage() {
             {filtered.length > 0 && (
               <div className="flex items-center justify-between border-t border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-3 sm:px-6">
                 <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
-                  {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
+                  {(safePage - 1) * pageSize + 1}, {Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
                 </p>
                 <div className="flex items-center gap-1">
                   <button

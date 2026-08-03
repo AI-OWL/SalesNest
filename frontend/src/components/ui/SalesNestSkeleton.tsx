@@ -98,7 +98,7 @@ export function LoadingStatus({ page, detail }: LoadingStatusProps) {
     <div className="sn-loading-status">
       <div className="sn-loading-dot" aria-hidden />
       <span className="sn-loading-label">
-        Loading <strong>{page}</strong> — {detail}
+        Loading <strong>{page}</strong> , {detail}
       </span>
     </div>
   );

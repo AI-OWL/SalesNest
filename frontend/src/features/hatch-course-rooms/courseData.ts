@@ -1,5 +1,5 @@
 /**
- * Course data access — single place to swap mock for AI/API.
+ * Course data access , single place to swap mock for AI/API.
  *
  * Contract: callers expect Course (id, title, description, modules[]).
  * Each Module: id, title, description, difficulty, estMinutes, blocks[].

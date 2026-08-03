@@ -103,7 +103,7 @@ export function WorkspaceKpiChartsRow({ dashboard, cc, dateRange }: WorkspaceKpi
           </h2>
         </div>
         <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-          Skill trends on the left; team skill mix on the right — both use the same date range.
+          Skill trends on the left; team skill mix on the right , both use the same date range.
         </p>
       </div>
 

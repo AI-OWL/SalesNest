@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { rangeParam, requireSessionUser } from '@/lib/workspace/workspaceRouteAuth';
 
-/** Stub — honors `range` for cache alignment; workspace UI falls back to command-center reps when empty. */
+/** Stub , honors `range` for cache alignment; workspace UI falls back to command-center reps when empty. */
 export async function GET(req: Request) {
   const auth = await requireSessionUser();
   if ('response' in auth) return auth.response;

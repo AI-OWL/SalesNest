@@ -291,7 +291,7 @@ export function PersonalityJukeboxForm({
               >
                 {round.tracks.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.id} — {t.name || '(unnamed)'}
+                    {t.id} , {t.name || '(unnamed)'}
                   </option>
                 ))}
               </select>

@@ -31,7 +31,7 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
       <WorkspaceKpiStatisticCard
         title="Ready to review"
         valueDisplay={String(readyCount)}
-        deltaDisplay="—"
+        deltaDisplay="·"
         tone="neutral"
         comparisonLead="finished calls waiting for you"
         priorDisplay={readyCount > 0 ? 'Open a summary to release to your manager' : 'Nothing pending right now'}
@@ -41,7 +41,7 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
       <WorkspaceKpiStatisticCard
         title="In progress"
         valueDisplay={String(activeCount)}
-        deltaDisplay="—"
+        deltaDisplay="·"
         tone="neutral"
         comparisonLead="live or processing into a summary"
         priorDisplay={activeCount > 0 ? 'Refreshes automatically' : 'No active captures'}
@@ -50,8 +50,8 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
       />
       <WorkspaceKpiStatisticCard
         title="Avg. coaching score"
-        valueDisplay={avgScore != null ? `${avgScore}` : '—'}
-        deltaDisplay="—"
+        valueDisplay={avgScore != null ? `${avgScore}` : '·'}
+        deltaDisplay="·"
         tone="neutral"
         comparisonLead="across calls ready to review"
         priorDisplay={avgScore != null ? 'Out of 100 · AI-generated' : 'Scores appear after processing'}

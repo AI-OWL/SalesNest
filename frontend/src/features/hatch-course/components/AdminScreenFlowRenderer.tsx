@@ -26,7 +26,7 @@ export interface AdminScreenFlowRendererProps {
  * Thin wrapper around the learner ScreenFlowRenderer logic that additionally
  * reports the currently active screen to the caller so the admin UI can show
  * contextual editing tools for that screen. Unlike the learner arena intro
- * flow, this renderer never goes full-screen — it stays within the admin
+ * flow, this renderer never goes full-screen , it stays within the admin
  * layout so editor tools remain visible.
  */
 export function AdminScreenFlowRenderer({

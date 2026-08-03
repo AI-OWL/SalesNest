@@ -39,7 +39,7 @@ export interface Session {
   scoreDelta: number
   trendData: number[]
   durationMins: number
-  /** ISO 8601 — serializable from RSC */
+  /** ISO 8601 , serializable from RSC */
   completedAt: string
   status: SessionStatus
   skills: SkillScores

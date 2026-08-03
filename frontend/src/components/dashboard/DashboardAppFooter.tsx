@@ -9,7 +9,7 @@ type DashboardAppFooterProps = {
 };
 
 /**
- * Full-width program footer — border-top only, no card (Section 16).
+ * Full-width program footer , border-top only, no card (Section 16).
  */
 export function DashboardAppFooter({ className }: DashboardAppFooterProps) {
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * First-time Company DNA onboarding — “Create Company DNA” screen (profile + sources),
+ * First-time Company DNA onboarding , “Create Company DNA” screen (profile + sources),
  * then analyst digest → CRM → follow-ups → finish. See `firstTimeCompanyDnaOnboarding.ts`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -271,7 +271,7 @@ export function CompanyDnaOnboardingWizard() {
       const analyzePayload = analysisRes[1] as { data: AnalyzeCompanyResult | null; error: string | null };
       const { data: analysis, error: aErr } = analyzePayload;
       if (aErr || !analysis) {
-        setSubmitError(aErr || 'Quick analysis did not return data — you can still continue.');
+        setSubmitError(aErr || 'Quick analysis did not return data , you can still continue.');
       } else {
         setQuickAnalysis(analysis);
       }
@@ -576,7 +576,7 @@ export function CompanyDnaOnboardingWizard() {
                 </div>
                 <ul className="max-w-sm space-y-2 text-left text-sm text-[color:var(--t2)]">
                   <li className="flex items-center gap-2">
-                    <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Workspace live — you&apos;re the owner
+                    <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Workspace live , you&apos;re the owner
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Public web & site scrape
@@ -593,7 +593,7 @@ export function CompanyDnaOnboardingWizard() {
                 <div className="space-y-2">
                   <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Your analyst-grade snapshot</h2>
                   <p className="text-sm text-[color:var(--t2)]">
-                    Curated for clarity — we keep enriching in the background as you use SalesNest.
+                    Curated for clarity , we keep enriching in the background as you use SalesNest.
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -728,7 +728,7 @@ export function CompanyDnaOnboardingWizard() {
                 <div className="space-y-2">
                   <h2 className="text-2xl font-bold text-black dark:text-[color:var(--t1)]">You&apos;re set</h2>
                   <p className="max-w-md text-sm text-[color:var(--t2)]">
-                    We merged quick analysis, deep enrichment, and your notes into Company DNA. Next we&apos;ll generate objection cards — then you land on your live DNA workspace.
+                    We merged quick analysis, deep enrichment, and your notes into Company DNA. Next we&apos;ll generate objection cards , then you land on your live DNA workspace.
                   </p>
                 </div>
                 <Button

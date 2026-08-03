@@ -36,7 +36,7 @@ export function scoreTextTone(score: number): string {
   return 'text-[color:var(--t1)]';
 }
 
-/** Visible score bar — fill width matches score out of 100. */
+/** Visible score bar , fill width matches score out of 100. */
 export function RepScoreBar({
   score,
   className,

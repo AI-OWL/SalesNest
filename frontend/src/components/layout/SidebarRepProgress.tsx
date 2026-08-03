@@ -13,7 +13,7 @@ type SidebarRepProgressProps = {
 };
 
 /**
- * Persistent XP + streak for sales reps — lives above the profile footer
+ * Persistent XP + streak for sales reps , lives above the profile footer
  * so the home header stays focused on what to do next.
  */
 export function SidebarRepProgress({ collapsed }: SidebarRepProgressProps) {

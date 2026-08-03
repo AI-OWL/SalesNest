@@ -77,7 +77,7 @@ export default function FastTrackClient() {
                   >
                     <div>
                       <p className="text-sm font-medium text-foreground">Session {id.slice(0, 8)}…</p>
-                      <p className="text-xs text-muted-foreground capitalize">{s.status ?? '—'}</p>
+                      <p className="text-xs text-muted-foreground capitalize">{s.status ?? '·'}</p>
                     </div>
                     <Button size="sm" variant="outline" onClick={() => router.push(`/sessions/${id}`)}>
                       Open

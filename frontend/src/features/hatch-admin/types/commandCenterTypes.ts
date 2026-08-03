@@ -47,7 +47,7 @@ export type SkillRadarRepSeries = {
   team_id?: string;
   /** Observed average from Hatch progress / leaderboard when available. */
   observed_skill_score?: number;
-  /** subject -> score 0–100 */
+  /** subject -> score 0 to 100 */
   dimensions: Record<SkillRadarDimension, number>;
 };
 

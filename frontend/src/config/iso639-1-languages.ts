@@ -1,7 +1,7 @@
 /**
  * ISO 639-1 language codes with English display names.
  * Generated from the iso-639-1 package (aligned with ISO 639-1 / BCP 47 primary language tags).
- * Do not edit by hand — run: node scripts/gen-iso639-languages.cjs
+ * Do not edit by hand , run: node scripts/gen-iso639-languages.cjs
  */
 export const ISO639_1_LANGUAGES = [
   { code: "ab", name: "Abkhaz" },

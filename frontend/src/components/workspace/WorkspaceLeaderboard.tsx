@@ -109,7 +109,7 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
                 </span>
                 <span className="w-9 shrink-0 text-right text-[11px] font-semibold tabular-nums">
                   {deltaNeutral ? (
-                    <span className="text-[color:var(--t3)]">—</span>
+                    <span className="text-[color:var(--t3)]">·</span>
                   ) : r.week_delta! > 0 ? (
                     <span className="text-[color:var(--g)]">+{r.week_delta}</span>
                   ) : (

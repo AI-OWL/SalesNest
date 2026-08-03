@@ -48,7 +48,7 @@ function getChecklist(course: Course): ChecklistItemResult[] {
       passed: hasModules && allModulesHaveBlocks,
       hint:
         hasModules && !allModulesHaveBlocks
-          ? `${draftWithoutContent.length || 'Some'} module(s) still need lessons — open the curriculum to finish.`
+          ? `${draftWithoutContent.length || 'Some'} module(s) still need lessons , open the curriculum to finish.`
           : undefined,
     },
     {

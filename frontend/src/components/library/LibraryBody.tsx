@@ -16,6 +16,7 @@ import {
 } from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
 import { useResumeLibraryCourseJob } from '@/lib/library/useResumeLibraryCourseJob'
+import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 
 type LibraryBodyProps = {
   initialModules: TrainingModule[]
@@ -172,7 +173,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
       setGenerationToast(
         detail?.success
           ? 'Your course finished generating. It is in your library now.'
-          : 'Course outline is in your library — open it to finish lesson generation.',
+          : 'Course outline is in your library , open it to finish lesson generation.',
       )
     }
     window.addEventListener('library-course-generation-complete', onComplete)
@@ -210,6 +211,17 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           ? ('archived' as const)
           : ('catalog' as const)
 
+  const initialCoursesPending = coursesLoading && courses.length === 0
+  useAppTopLoader(initialCoursesPending)
+
+  if (initialCoursesPending) {
+    return (
+      <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true">
+        <span className="sr-only">Loading library</span>
+      </div>
+    )
+  }
+
   return (
     <div className="sn-library-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
       <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
@@ -218,7 +230,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           relaxedTitleSpacing
           overline="Library"
           title="Training Library"
-          description="Create lessons for onboarding or programs, attach multiple modules to each lesson, pull context from Company DNA when it’s ready, and track how reps progress — all in one place."
+          description="Create lessons for onboarding or programs, attach multiple modules to each lesson, pull context from Company DNA when it’s ready, and track how reps progress , all in one place."
           backHref="/workspace"
           backLabel="Back to workspace"
           actions={
@@ -276,7 +288,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
             <div className="px-7 pt-1">
               <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13px] leading-snug text-[color:var(--t1)]">
-                  <span className="font-semibold">Coach in progress</span> — continue your new course session where you left off.
+                  <span className="font-semibold">Coach in progress</span> , continue your new course session where you left off.
                 </p>
                 <Link
                   href="/library/create?resume=1"

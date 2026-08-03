@@ -1,4 +1,4 @@
-/** Domains we treat as personal / consumer — pricing form expects a work address. */
+/** Domains we treat as personal / consumer , pricing form expects a work address. */
 const PERSONAL_EMAIL_DOMAINS = new Set([
   'gmail.com',
   'googlemail.com',

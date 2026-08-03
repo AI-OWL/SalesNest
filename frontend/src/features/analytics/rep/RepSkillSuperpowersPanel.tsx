@@ -1,6 +1,6 @@
 'use client';
 
-/** Skill snapshot panel — KPI row + skill breakdown / focus cards. */
+/** Skill snapshot panel , KPI row + skill breakdown / focus cards. */
 import { useEffect, useMemo, useState } from 'react';
 import { Award, Loader2, Phone, Target, TrendingUp } from 'lucide-react';
 import {
@@ -107,14 +107,14 @@ export function RepSkillSuperpowersPanel({
       <dl className={repAnalyticsUi.kpiGrid}>
         <RepKpiCard
           label="Overall average"
-          value={String(avgScore ?? '—')}
+          value={String(avgScore ?? '·')}
           change={`${calls} call${calls === 1 ? '' : 's'} scored`}
           icon={Award}
           iconShell={REP_KPI_ICON_SHELL.violet}
         />
         <RepKpiCard
           label="Focus today"
-          value={weakest ? String(weakest.score) : '—'}
+          value={weakest ? String(weakest.score) : '·'}
           change={weakest ? plainSkillLabel(weakest.key) : 'No data yet'}
           changeClassName="text-amber-300/90"
           icon={Target}
@@ -122,7 +122,7 @@ export function RepSkillSuperpowersPanel({
         />
         <RepKpiCard
           label="Strongest skill"
-          value={strongest ? String(strongest.score) : '—'}
+          value={strongest ? String(strongest.score) : '·'}
           change={strongest ? plainSkillLabel(strongest.key) : 'No data yet'}
           changeClassName="text-emerald-400"
           icon={TrendingUp}

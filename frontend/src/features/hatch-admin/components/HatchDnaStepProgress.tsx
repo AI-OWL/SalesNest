@@ -1,6 +1,6 @@
 'use client';
 
-// NOTE: This component is no longer used as a standalone — the step tabs
+// NOTE: This component is no longer used as a standalone , the step tabs
 // are now built directly into CompanyDnaPage. This file is kept as a
 // stub to avoid import errors from any other consumers.
 

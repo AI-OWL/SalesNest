@@ -1,6 +1,6 @@
 /**
  * Canonical brand asset paths under `frontend/public/brand/`.
- * Replace `logo-mark.png` — no code changes needed.
+ * Replace `logo-mark.png` , no code changes needed.
  * (`full` variant composes icon + wordmark in `SalesNestLogo`.)
  */
 export const BRAND_ASSETS = {

@@ -5,7 +5,7 @@ import { Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount';
 
-/** Icon-button link to `/notifications` — pairs with `WorkspaceSettingsIconLink`. */
+/** Icon-button link to `/notifications` , pairs with `WorkspaceSettingsIconLink`. */
 export function WorkspaceNotificationsIconLink({ className }: { className?: string }) {
   const unread = useUnreadNotificationCount();
   const label =

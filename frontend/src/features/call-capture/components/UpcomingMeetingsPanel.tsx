@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 function formatMeetingWhen(startIso: string, endIso: string) {
   const start = new Date(startIso)
   const end = new Date(endIso)
-  if (Number.isNaN(start.getTime())) return '—'
+  if (Number.isNaN(start.getTime())) return '·'
   const datePart = start.toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',
@@ -22,7 +22,7 @@ function formatMeetingWhen(startIso: string, endIso: string) {
   const timePart = start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
   const endPart = Number.isNaN(end.getTime())
     ? ''
-    : ` – ${end.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
+    : ` , ${end.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
   return `${datePart} · ${timePart}${endPart}`
 }
 
@@ -131,7 +131,7 @@ export function UpcomingMeetingsPanel({
             Upcoming meetings
           </h3>
           <p className="mt-1 text-[12px] text-[color:var(--t2)]">
-            From today through the next {days} days on your primary Google Calendar — including overlapping
+            From today through the next {days} days on your primary Google Calendar , including overlapping
             events.
           </p>
         </div>

@@ -1,6 +1,6 @@
 /**
  * Module-level performance status for the workspace Module performance table.
- * Distinct from per-rep {@link getRepStatus} — aggregates assignment / attempt / score signals.
+ * Distinct from per-rep {@link getRepStatus} , aggregates assignment / attempt / score signals.
  */
 
 import { TEAM_COACHING_SCORE_THRESHOLD } from '@/features/team/getRepStatus'
@@ -8,7 +8,7 @@ import { TEAM_CERTIFICATION_SCORE_THRESHOLD } from '@/features/team/teamTraining
 
 /**
  * Reachable statuses today. "Overdue" is intentionally omitted until HatchModule
- * exposes a real due-date field — do not re-add a never-triggering branch.
+ * exposes a real due-date field , do not re-add a never-triggering branch.
  */
 export type ModulePerformanceStatus =
   | 'not_started'
@@ -34,7 +34,7 @@ export type ModulePerformanceStatusInput = {
   passedCount: number
   /** Reps actively in progress (attempted, not finished). */
   inProgressCount: number
-  /** Average score among completed attempts with a measured score — null if none. */
+  /** Average score among completed attempts with a measured score , null if none. */
   avgScore: number | null
 }
 
@@ -59,7 +59,7 @@ export function modulePassRatePct(passedCount: number, completedCount: number): 
  * P0: zero completed AND zero in-progress → Not started
  * (never “Behind” / “0%” from empty attempts).
  *
- * Overdue: not in the status set — HatchModule has no due_date today.
+ * Overdue: not in the status set , HatchModule has no due_date today.
  * When due dates ship, add `'overdue'` back and gate it on a real dueDate input.
  */
 export function getModulePerformanceStatus(input: ModulePerformanceStatusInput): ModulePerformanceStatus {
@@ -115,12 +115,12 @@ const NEEDS_ATTENTION_STATUS_RANK: Record<ModulePerformanceStatus, number> = {
 }
 
 export type ModulePerformanceSortable = {
-  /** Display sequence string, e.g. "01" — used for training-order sort. */
+  /** Display sequence string, e.g. "01" , used for training-order sort. */
   number: string
   status: ModulePerformanceStatus
-  /** Null when no completed attempts — sorts after measured rates. */
+  /** Null when no completed attempts , sorts after measured rates. */
   passRate: number | null
-  /** Null when no scored completions — sorts after measured scores. */
+  /** Null when no scored completions , sorts after measured scores. */
   avgScore: number | null
 }
 

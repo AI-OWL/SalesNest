@@ -89,13 +89,13 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* Avoid light/dark flash — must run before first paint */}
+        {/* Avoid light/dark flash , must run before first paint */}
         <Script
           id="salesnest-theme-init"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: SALESNEST_THEME_INIT_SCRIPT }}
         />
-        {/* Preconnect to Spline CDN — reduces scene load latency */}
+        {/* Preconnect to Spline CDN , reduces scene load latency */}
         <link rel="preconnect" href="https://prod.spline.design" />
         <link rel="dns-prefetch" href="https://prod.spline.design" />
       </head>

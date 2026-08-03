@@ -1,6 +1,6 @@
 /**
  * Unified canvas for all /training/* routes (hub, prep, live call, results, transcript).
- * Dark: #161c2d and aligned HSL tokens — see `.sn-training-canvas` in globals.css.
+ * Dark: #161c2d and aligned HSL tokens , see `.sn-training-canvas` in globals.css.
  */
 export default function TrainingLayout({ children }: { children: React.ReactNode }) {
   return (

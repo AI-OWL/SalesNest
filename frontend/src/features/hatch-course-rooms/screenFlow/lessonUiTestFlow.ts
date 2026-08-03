@@ -1,5 +1,5 @@
 /**
- * Mock-only flow for /library/lesson-ui-test — one screen per block type for UI review.
+ * Mock-only flow for /library/lesson-ui-test , one screen per block type for UI review.
  * Uses the same ScreenFlowRenderer + LessonShell + ActionBar as the sales-rep learner path.
  */
 
@@ -45,7 +45,7 @@ const mockExampleCards = [
     prospectQuestion: "So what does your company actually do?",
     goodResponse: "We help RevOps leaders cut forecast prep from days to one honest view.",
     goodWhyItems: ["Names a role", "States a concrete outcome"],
-    badResponse: "We have AI, analytics, and integrations — want a demo?",
+    badResponse: "We have AI, analytics, and integrations , want a demo?",
     badWhyItems: ["Feature dump", "No permission ask"],
   },
 ];
@@ -81,7 +81,7 @@ function mockPersonalityProfile(
     traits: ["Direct", "Time-boxed", "Outcome-focused"],
     oftenPrioritizes: ["Speed to decision", "Clear ROI", "Minimal fluff"],
     whatThisSoundsLike: [
-      "“Bottom line — what changes for us?”",
+      "“Bottom line , what changes for us?”",
       "“I've got five minutes.”",
     ],
     communicationTips: [
@@ -91,7 +91,7 @@ function mockPersonalityProfile(
   };
 }
 
-/** Full catalog of block types with mock payloads — for UI testing only. */
+/** Full catalog of block types with mock payloads , for UI testing only. */
 export const lessonUiTestFlow: ModuleFlowConfig = {
   moduleId: LESSON_UI_TEST_MODULE_ID,
   screens: [
@@ -100,7 +100,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
       id: "test-intro",
       payload: {
         title: "Lesson block UI test",
-        body: "Walk through every Hatch lesson block type with mock data. Use Skip in the footer to move on without finishing activities — same shell as the sales-rep course experience.",
+        body: "Walk through every Hatch lesson block type with mock data. Use Skip in the footer to move on without finishing activities , same shell as the sales-rep course experience.",
         whatYoullDo: [
           "Read blocks (standard + Company DNA layouts)",
           "Quizzes, notes, and interactive activities",
@@ -118,7 +118,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
           { type: "paragraph", content: "Basic read card with paragraph, steps, rule, and example pair." },
           {
             type: "steps",
-            steps: ["Step one — who you help", "Step two — what they get", "Step three — why you"],
+            steps: ["Step one , who you help", "Step two , what they get", "Step three , why you"],
           },
           { type: "rule", ruleLabel: "Rule", content: "Lead with the buyer, not the product." },
           {
@@ -138,7 +138,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
         blocks: [
           {
             type: "paragraph",
-            content: "Adapt to how someone processes trust — not just what they say.",
+            content: "Adapt to how someone processes trust , not just what they say.",
           },
           {
             type: "steps",
@@ -374,7 +374,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
         ],
         meanings: [
           "Multiple stakeholders involved",
-          "Past skepticism — explore what went wrong",
+          "Past skepticism , explore what went wrong",
           "Analytical buyer wants proof",
         ],
         pairs: [
@@ -388,7 +388,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
       type: "activity_call_kill",
       id: "test-activity-call-kill",
       payload: {
-        successMessage: "Meeting booked — you clarified the real objection.",
+        successMessage: "Meeting booked , you clarified the real objection.",
         steps: [
           {
             prospectMessage: "This is more than we planned to spend.",
@@ -410,8 +410,8 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
         ],
         killerLineIndex: 2,
         verdict: {
-          finding: "Vague budget objection — the rep didn't clarify or reframe. Many reps walk away here.",
-          fix: "\"I hear you. What would need to be true for this to fit your plan?\" — reframes the objection and uncovers the real blocker.",
+          finding: "Vague budget objection , the rep didn't clarify or reframe. Many reps walk away here.",
+          fix: "\"I hear you. What would need to be true for this to fit your plan?\" , reframes the objection and uncovers the real blocker.",
         },
       },
     },
@@ -419,7 +419,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
       type: "activity_qualification_funnel",
       id: "test-activity-qualification-funnel",
       payload: {
-        instruction: "Qualify or disqualify from human signals — not headcount alone.",
+        instruction: "Qualify or disqualify from human signals , not headcount alone.",
         prospects: [
           {
             displayName: "Sarah Martinez",
@@ -430,7 +430,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
           },
           {
             displayName: "David Chen",
-            painOrGoal: "No concrete problem — just exploring",
+            painOrGoal: "No concrete problem , just exploring",
             styleCue: "Won't name decision process",
             personalStake: "Low urgency",
             correctVerdict: "disqualify",
@@ -455,7 +455,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
           {
             title: "Experience",
             content:
-              "VP Sales, Momentum Corp — 3 years\nLooking for ways to improve pipeline visibility without another big implementation.",
+              "VP Sales, Momentum Corp , 3 years\nLooking for ways to improve pipeline visibility without another big implementation.",
           },
         ],
         signalIndices: [1, 4],
@@ -540,7 +540,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
         scenarioTitle: "Discovery call with Riley Park",
         prospectName: "Riley Park",
         prospectRole: "Director, Revenue Operations",
-        scenarioBrief: "Run a tight discovery — uncover pain, timeline, and stakeholders.",
+        scenarioBrief: "Run a tight discovery , uncover pain, timeline, and stakeholders.",
         objectives: ["Name one pain in their words", "Ask one consequence question", "Land a next step"],
         passingScore: 70,
         durationSeconds: 300,

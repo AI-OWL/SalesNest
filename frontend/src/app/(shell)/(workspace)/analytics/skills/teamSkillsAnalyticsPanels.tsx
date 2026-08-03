@@ -18,6 +18,7 @@ import {
   type TeamFocusArea,
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { cn } from '@/lib/utils';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import type { RepStatus } from '@/features/team/getRepStatus';
 import { REP_STATUS_LABELS, managerActionForStatus } from '@/features/team/getRepStatus';
@@ -55,7 +56,7 @@ export type RepSkillDrawerRec = {
   iconShell: string;
 };
 
-/** Optional Team-page training payload — reuse table progress metrics, no new API. */
+/** Optional Team-page training payload , reuse table progress metrics, no new API. */
 export type RepDrawerTrainingProgress = {
   percent: number;
   label: string;
@@ -157,7 +158,7 @@ export function TeamInsightBanner({
               Team insight · last {rangeLabel}
             </p>
             <p className="mt-1 text-[13px] leading-relaxed tracking-[-0.01em] text-[color:var(--t1)]">
-              {focus.description}
+              {humanizeDisplayText(focus.description)}
             </p>
           </div>
         </div>
@@ -174,7 +175,7 @@ export function TeamInsightBanner({
                   className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-1 text-[11px] font-medium text-[color:var(--t1)]"
                 >
                   <Target className="size-3 text-orange-400" aria-hidden />
-                  <span className="max-w-[140px] truncate">{item.name}</span>
+                  <span className="max-w-[140px] truncate">{humanizeDisplayText(item.name)}</span>
                   <span className="rounded-full bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-orange-300">
                     {item.pct}
                   </span>
@@ -229,7 +230,7 @@ export function RepProfileDrawer({
     ? courseRecs
     : dims.slice(-3).map((d, i) => ({
         title: i === 0 ? `Mastering ${d.d}` : `${d.d} Fundamentals`,
-        reason: `Scored ${d.v} — below team average`,
+        reason: `Scored ${d.v} , below team average`,
         course_id: '',
         iconShell: REC_ICON_SHELLS[i] ?? REC_ICON_SHELLS[0],
       }));
@@ -406,7 +407,7 @@ export function RepProfileDrawer({
 
               {/*
                 FLAG: discrete objection-category taxonomy is not on the skill-analytics
-                payload — "Objection Handling" surfaces only as a skill-radar dimension.
+                payload , "Objection Handling" surfaces only as a skill-radar dimension.
               */}
               {(strengths.length > 0 || skillGaps.length > 0) ? (
                 <DrawerSection
@@ -477,7 +478,7 @@ export function RepProfileDrawer({
                             delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
                           )}
                         >
-                          {delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '—'}
+                          {delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '·'}
                         </span>
                       </div>
                     );
@@ -531,8 +532,8 @@ export function RepProfileDrawer({
                         <BookOpen className="size-[18px]" strokeWidth={2} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[12px] font-semibold text-[color:var(--t1)]">{r.title}</p>
-                        <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{r.reason}</p>
+                        <p className="text-[12px] font-semibold text-[color:var(--t1)]">{humanizeDisplayText(r.title)}</p>
+                        <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{humanizeDisplayText(r.reason)}</p>
                       </div>
                       <button
                         type="button"
@@ -547,7 +548,7 @@ export function RepProfileDrawer({
               </DrawerSection>
 
               {/*
-                FLAG — Manager notes / documented coaching actions:
+                FLAG , Manager notes / documented coaching actions:
                 - Call-capture sessions have `manager_coaching_notes` per session, not a team-profile feed.
                 - Gamification report cards expose AI `coaching_actions`, not manager-authored notes.
                 - RepFlag stores only flagged_rep_ids + reason, not a notes timeline.

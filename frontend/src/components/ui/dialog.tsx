@@ -55,7 +55,7 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  /** Merged onto `DialogOverlay` — use for stronger blur/dim (e.g. `bg-black/50 backdrop-blur-md`). */
+  /** Merged onto `DialogOverlay` , use for stronger blur/dim (e.g. `bg-black/50 backdrop-blur-md`). */
   overlayClassName?: string
 }) {
   return (

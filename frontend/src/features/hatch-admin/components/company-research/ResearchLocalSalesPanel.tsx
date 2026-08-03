@@ -36,7 +36,7 @@ export function ResearchLocalSalesPanel({
           <p className="font-semibold">Local intelligence layer incomplete</p>
           <p className="mt-1 text-amber-950/90 dark:text-amber-100/90">{str(local.error)}</p>
           <p className="mt-2 text-xs opacity-90">
-            Try again — large models can time out. Ensure <code className="rounded bg-black/5 px-1">OPENAI_API_KEY</code>{' '}
+            Try again , large models can time out. Ensure <code className="rounded bg-black/5 px-1">OPENAI_API_KEY</code>{' '}
             is set and consider retrying &quot;Run intelligence&quot;.
           </p>
         </div>
@@ -63,7 +63,7 @@ export function ResearchLocalSalesPanel({
           )}
         >
           <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-sky-800 dark:text-sky-300">
-            Local market — how demand works here
+            Local market , how demand works here
           </h3>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{str(local.local_market_summary)}</p>
         </div>
@@ -155,7 +155,7 @@ export function ResearchLocalSalesPanel({
             {arrObj(local.operational_improvements).map((row, i) => (
               <li key={i} className="rounded-lg border border-cyan-500/20 bg-background/50 px-3 py-2 text-sm dark:bg-background/15">
                 <span className="font-semibold">{str(row.area)}</span>
-                <span className="text-muted-foreground"> — {str(row.observation)}</span>
+                <span className="text-muted-foreground"> , {str(row.observation)}</span>
                 <p className="mt-1 text-xs">
                   <span className="font-medium text-foreground">Fix:</span> {str(row.recommended_fix)}
                 </p>

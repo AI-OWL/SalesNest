@@ -75,9 +75,9 @@ export const mockCourseSalesFundamentals = {
           content: {
             instruction: 'Match what the prospect says or signals to what it often means.',
             pairs: [
-              { signal: '"We’ve looked at a few tools already"', meaning: 'Comparing options — ask what’s been missing so far' },
-              { signal: '"What does this cost?" before context', meaning: 'Price sensitivity or gatekeeping — clarify need before numbers' },
-              { signal: '"Tell me more about your product"', meaning: 'Open to value — give one problem, one outcome, one differentiator' },
+              { signal: '"We’ve looked at a few tools already"', meaning: 'Comparing options , ask what’s been missing so far' },
+              { signal: '"What does this cost?" before context', meaning: 'Price sensitivity or gatekeeping , clarify need before numbers' },
+              { signal: '"Tell me more about your product"', meaning: 'Open to value , give one problem, one outcome, one differentiator' },
             ],
           },
         },
@@ -126,9 +126,9 @@ export const mockCourseSalesFundamentals = {
               },
               {
                 prospectLine: '"What do you sell?"',
-                weakReply: 'We have Hatch, roleplay, and analytics — want a demo?',
+                weakReply: 'We have Hatch, roleplay, and analytics , want a demo?',
                 strongReply: 'We help [role] get [one outcome]. We’re different because [differentiator]. What’s going on with [their area] for you right now?',
-                why: 'One problem, one outcome, one differentiator — then one question about them.',
+                why: 'One problem, one outcome, one differentiator , then one question about them.',
               },
             ],
           },
@@ -138,7 +138,7 @@ export const mockCourseSalesFundamentals = {
           id: 'sf-m1-reflect',
           title: 'One commitment',
           content: {
-            prompt: 'What one thing will you do differently when you talk about your product on your next call? Your cold attempt, call quality, and game plan are above — use them to reflect.',
+            prompt: 'What one thing will you do differently when you talk about your product on your next call? Your cold attempt, call quality, and game plan are above , use them to reflect.',
             placeholder: 'e.g. I will state the one problem we solve before listing features.',
           },
         },
@@ -226,9 +226,9 @@ export const mockCourseSalesFundamentals = {
               'Signal: asks about implementation time',
             ],
             suggestedKeys: [
-              'Pain: past rollout issues — explore what went wrong.',
-              'Fear: avoid another heavy implementation — lead with ease and quick wins.',
-              'Signal: "tried before" — ask what they\'d want to see different this time.',
+              'Pain: past rollout issues , explore what went wrong.',
+              'Fear: avoid another heavy implementation , lead with ease and quick wins.',
+              'Signal: "tried before" , ask what they\'d want to see different this time.',
             ],
           },
         },
@@ -237,7 +237,7 @@ export const mockCourseSalesFundamentals = {
           id: 'sf-m2-takeaway',
           title: 'One thing to remember',
           content: {
-            headline: 'Know who you’re selling to — tendencies, worries, what they’ve tried.',
+            headline: 'Know who you’re selling to , tendencies, worries, what they’ve tried.',
             body: 'The whole value of Hatch is understanding who you’re selling to. Use that to ask better questions and avoid one-size-fits-all pitch. Read this; then practice on the phone.',
           },
         },
@@ -248,11 +248,11 @@ export const mockCourseSalesFundamentals = {
           content: {
             instruction: 'Match each signal (something you might hear or see) to what it often means. This helps you read the room and adapt.',
             pairs: [
-              { signal: 'Asks for case studies and ROI early', meaning: 'Analytical buyer — wants proof before trust' },
-              { signal: 'Says "I need to run this by my team"', meaning: 'Multiple stakeholders — not the only decision-maker' },
-              { signal: 'Mentions "we\'ve tried something like this before"', meaning: 'Past failure or skepticism — explore what went wrong' },
-              { signal: 'Asks about implementation time or resources', meaning: 'Evaluating feasibility — address how, not just what' },
-              { signal: 'Compares to current tool by name', meaning: 'Incumbent bias — ask what\'s been missing so far' },
+              { signal: 'Asks for case studies and ROI early', meaning: 'Analytical buyer , wants proof before trust' },
+              { signal: 'Says "I need to run this by my team"', meaning: 'Multiple stakeholders , not the only decision-maker' },
+              { signal: 'Mentions "we\'ve tried something like this before"', meaning: 'Past failure or skepticism , explore what went wrong' },
+              { signal: 'Asks about implementation time or resources', meaning: 'Evaluating feasibility , address how, not just what' },
+              { signal: 'Compares to current tool by name', meaning: 'Incumbent bias , ask what\'s been missing so far' },
             ],
           },
         },
@@ -281,11 +281,11 @@ export const mockCourseSalesFundamentals = {
           id: 'sf-m2-roleplay',
           title: 'Practice: Ask an ICP-informed question',
           content: {
-            scenario: 'Based on the prospect profile you saw (Jordan Chen, VP Sales, CRM adoption issues), ask one discovery question that shows you understand their situation. Don’t pitch — just one question.',
+            scenario: 'Based on the prospect profile you saw (Jordan Chen, VP Sales, CRM adoption issues), ask one discovery question that shows you understand their situation. Don’t pitch , just one question.',
             persona: 'VP Sales, mid-market, rolled out CRM 18 months ago',
             coachingHints: [
               'Reference something from their context (e.g. adoption, pipeline visibility).',
-              'Ask open-ended — what they’ve tried, what would need to be true, or what happens if nothing changes.',
+              'Ask open-ended , what they’ve tried, what would need to be true, or what happens if nothing changes.',
             ],
           },
         },
@@ -312,7 +312,7 @@ export const mockCourseSalesFundamentals = {
           id: 'sf-m3-intro',
           title: 'Welcome to Objection Handling',
           content: {
-            body: 'Objections are normal. The goal isn’t to "win" — it’s to understand and then reframe. You’ll see weak vs strong replies, then check your understanding.',
+            body: 'Objections are normal. The goal isn’t to "win" , it’s to understand and then reframe. You’ll see weak vs strong replies, then check your understanding.',
             whatYoullDo: [
               'Learn common objection patterns and how to reframe',
               'Compare weak vs strong replies (good vs bad)',
@@ -345,7 +345,7 @@ export const mockCourseSalesFundamentals = {
                 weakReply: 'We’re worth every penny. Our ROI is 3x.',
                 consequence: 'They shut down. "I’ll need to think about it."',
                 strongReply: 'What would need to be true for this to fit your budget or approval process?',
-                why: 'Asking uncovers whether it’s value, timing, or authority — then you can reframe.',
+                why: 'Asking uncovers whether it’s value, timing, or authority , then you can reframe.',
               },
               {
                 weakReply: 'Our product is better than [competitor]. Let me show you.',
@@ -362,7 +362,7 @@ export const mockCourseSalesFundamentals = {
           content: {
             tip: 'Flashcards are especially effective for objection handling. Practice saying the response out loud so it’s ready on a real call.',
             cards: [
-              { front: 'Prospect says: "This is more than we planned to spend."', back: 'What would need to be true for this to fit your plan? (Opens the conversation — value, timing, or authority.)' },
+              { front: 'Prospect says: "This is more than we planned to spend."', back: 'What would need to be true for this to fit your plan? (Opens the conversation , value, timing, or authority.)' },
               { front: 'Prospect says: "We need to think about it."', back: 'What part would you want to think about? (Probe instead of walking away.)' },
               { front: 'Prospect says: "We’re already using [competitor]."', back: 'What’s been missing so far with [what they’re using]? I want to see if we’re a fit. (Explore the gap before positioning.)' },
             ],
@@ -376,7 +376,7 @@ export const mockCourseSalesFundamentals = {
             scenario: 'Prospect says: "We need to think about it."',
             instruction: 'Select all the phrases you’d use. (There may be more than one good option.)',
             phrases: [
-              'No problem — I’ll send some info and follow up next week.',
+              'No problem , I’ll send some info and follow up next week.',
               'What part would you want to think about?',
               'Is there a specific part you’re unsure about, or who else you’d want to loop in?',
               'Our trial is 14 days so you can try before committing.',
@@ -393,11 +393,11 @@ export const mockCourseSalesFundamentals = {
           content: {
             instruction: 'Match what the prospect says to what it often means. This helps you respond with the right pattern instead of defensively.',
             pairs: [
-              { signal: '"This is more than we planned to spend"', meaning: 'Value not clear yet, or need buy-in — ask what would need to be true' },
-              { signal: '"Not the right time"', meaning: 'Timing or priority — clarify what would need to happen for "now"' },
-              { signal: '"We’re already using [competitor]"', meaning: 'Incumbent — explore what\'s been missing, don’t badmouth' },
-              { signal: '"I need to talk to my boss"', meaning: 'Authority or process — who else, what do they care about?' },
-              { signal: '"We need to think about it"', meaning: 'Vague objection — probe: what part, who else, what would need to be true?' },
+              { signal: '"This is more than we planned to spend"', meaning: 'Value not clear yet, or need buy-in , ask what would need to be true' },
+              { signal: '"Not the right time"', meaning: 'Timing or priority , clarify what would need to happen for "now"' },
+              { signal: '"We’re already using [competitor]"', meaning: 'Incumbent , explore what\'s been missing, don’t badmouth' },
+              { signal: '"I need to talk to my boss"', meaning: 'Authority or process , who else, what do they care about?' },
+              { signal: '"We need to think about it"', meaning: 'Vague objection , probe: what part, who else, what would need to be true?' },
             ],
           },
         },
@@ -458,7 +458,7 @@ export const mockCourseSalesFundamentals = {
           id: 'arena-intro',
           title: 'Conversation Arena',
           content: {
-            body: 'Practice the full sales process with a voice bot. For each stage — Opening, Discovery, Overcoming objections, Closing — you’ll get a scenario, run a practice call, then receive Hatch mentor feedback. You need a passing grade to unlock the next stage.',
+            body: 'Practice the full sales process with a voice bot. For each stage , Opening, Discovery, Overcoming objections, Closing , you’ll get a scenario, run a practice call, then receive Hatch mentor feedback. You need a passing grade to unlock the next stage.',
             whatYoullDo: [
               'Read the scenario for the current stage',
               'Practice the call with a voice bot (Hatch prospect)',
@@ -488,7 +488,7 @@ export const mockCourseDealSimulation = {
     {
       id: 'ds-phase-flow',
       title: 'The TechFlow Deal',
-      description: 'Phase 1–5: intro + cold attempt → flashcards + takeaway → signal match + phrase picker → roleplay → game plan + debrief.',
+      description: 'Phase 1 to 5: intro + cold attempt → flashcards + takeaway → signal match + phrase picker → roleplay → game plan + debrief.',
       difficulty: 'medium',
       estMinutes: 35,
       blocks: [
@@ -524,7 +524,7 @@ export const mockCourseDealSimulation = {
           content: {
             tip: 'See all cards to unlock the key takeaway. Say the answer out loud before you flip.',
             cards: [
-              { front: 'What one problem does your product solve for TechFlow?', back: 'Uneven CRM adoption and pipeline visibility — reps need to get productive faster.' },
+              { front: 'What one problem does your product solve for TechFlow?', back: 'Uneven CRM adoption and pipeline visibility , reps need to get productive faster.' },
               { front: 'What\'s the one outcome you deliver?', back: 'Consistent onboarding and Hatch roleplay so they don\'t mess up with real leads.' },
               { front: 'What makes you different from doing nothing (or alternatives)?', back: 'Training built around their actual product and their real objections.' },
             ],
@@ -535,7 +535,7 @@ export const mockCourseDealSimulation = {
           id: 'ds-pf-takeaway',
           title: 'One thing to remember',
           content: {
-            headline: 'One problem, one outcome, one differentiator — and why TechFlow fits.',
+            headline: 'One problem, one outcome, one differentiator , and why TechFlow fits.',
             body: `Before you roleplay with ${DEAL_PROSPECT}, you should be able to say it in one sentence.`,
           },
         },
@@ -546,9 +546,9 @@ export const mockCourseDealSimulation = {
           content: {
             instruction: 'Match what the prospect says or signals to what it often means.',
             pairs: [
-              { signal: '"This is more than we planned to spend"', meaning: 'Value not clear yet, or need buy-in — ask what would need to be true' },
-              { signal: '"We\'ve tried something like this before"', meaning: 'Past failure or skepticism — explore what went wrong' },
-              { signal: 'Asks about implementation time', meaning: 'Evaluating feasibility — address how, not just what' },
+              { signal: '"This is more than we planned to spend"', meaning: 'Value not clear yet, or need buy-in , ask what would need to be true' },
+              { signal: '"We\'ve tried something like this before"', meaning: 'Past failure or skepticism , explore what went wrong' },
+              { signal: 'Asks about implementation time', meaning: 'Evaluating feasibility , address how, not just what' },
             ],
           },
         },
@@ -560,7 +560,7 @@ export const mockCourseDealSimulation = {
             scenario: `Jordan says: "We need to think about it."`,
             instruction: 'Select all the phrases you\'d use. (There may be more than one good option.)',
             phrases: [
-              'No problem — I\'ll send some info and follow up next week.',
+              'No problem , I\'ll send some info and follow up next week.',
               'What part would you want to think about?',
               'Is there a specific part you\'re unsure about, or who else you\'d want to loop in?',
               'Our trial is 14 days so you can try before committing.',
@@ -598,7 +598,7 @@ export const mockCourseDealSimulation = {
               },
               {
                 prospectLine: 'We need to think about it.',
-                weakReply: 'No problem — I\'ll send some info and follow up.',
+                weakReply: 'No problem , I\'ll send some info and follow up.',
                 strongReply: 'What part would you want to think about? Is there a specific part or who else you\'d want to loop in?',
                 why: 'Probe instead of leaving it vague.',
               },
@@ -610,7 +610,7 @@ export const mockCourseDealSimulation = {
           id: 'ds-pf-debrief',
           title: 'Lock learning',
           content: {
-            prompt: 'What one thing will you do differently on your next call with this account? Your cold attempt, call quality, and game plan are above — use them to reflect.',
+            prompt: 'What one thing will you do differently on your next call with this account? Your cold attempt, call quality, and game plan are above , use them to reflect.',
             placeholder: 'e.g. I will ask "What would need to be true?" before giving price or ROI.',
           },
         },
@@ -626,10 +626,10 @@ export const mockCourseDealSimulation = {
 export const mockCourseFullCurriculum: Course = {
   id: 'course-full-curriculum',
   title: 'Sales Curriculum',
-  description: 'Knowledge modules (Product, ICP, Objections) you read and learn — then skill modules (Pitch, Discovery, Objections, Closing) you practice through roleplay.',
+  description: 'Knowledge modules (Product, ICP, Objections) you read and learn , then skill modules (Pitch, Discovery, Objections, Closing) you practice through roleplay.',
   modules: [
     // ═══════════════════════════════════════════════════════════════════════
-    // MODULE 1: Understanding Your Product (Knowledge — multiple explanation blocks + quizzes)
+    // MODULE 1: Understanding Your Product (Knowledge , multiple explanation blocks + quizzes)
     // ═══════════════════════════════════════════════════════════════════════
     {
       id: 'mod-k-product',
@@ -647,7 +647,7 @@ export const mockCourseFullCurriculum: Course = {
             whatYoullDo: [
               'Read what it is, why it matters, how it works',
               'Quiz to test understanding',
-              'Deep dive on 3–5 key features',
+              'Deep dive on 3 to 5 key features',
               'Common use cases and the 30-second explainer',
               'Final checkpoint and commitment',
             ],
@@ -689,7 +689,7 @@ export const mockCourseFullCurriculum: Course = {
         {
           type: 'read',
           id: 'k1-feature-1',
-          title: 'Key feature deep dive — #1',
+          title: 'Key feature deep dive , #1',
           content: {
             body: 'First key feature: what it does, why it matters to the prospect, and when to mention it.',
             concepts: [
@@ -702,9 +702,9 @@ export const mockCourseFullCurriculum: Course = {
         {
           type: 'read',
           id: 'k1-feature-2',
-          title: 'Key feature deep dive — #2',
+          title: 'Key feature deep dive , #2',
           content: {
-            body: 'Second key feature: same pattern — what, why they care, when to use it.',
+            body: 'Second key feature: same pattern , what, why they care, when to use it.',
             concepts: [
               'What this feature does.',
               'Why it matters to them.',
@@ -715,7 +715,7 @@ export const mockCourseFullCurriculum: Course = {
         {
           type: 'read',
           id: 'k1-feature-3',
-          title: 'Key feature deep dive — #3',
+          title: 'Key feature deep dive , #3',
           content: {
             body: 'Third key feature: what, why, when.',
             concepts: [
@@ -734,7 +734,7 @@ export const mockCourseFullCurriculum: Course = {
               {
                 scenario: 'They say: "We’ve tried training before and it didn’t stick." Which response is strongest?',
                 options: [
-                  'Our training is different — we use Hatch.',
+                  'Our training is different , we use Hatch.',
                   'What made it not stick last time? That’ll help me see if we’re a fit.',
                   'We have a 90% completion rate.',
                 ],
@@ -750,11 +750,11 @@ export const mockCourseFullCurriculum: Course = {
           id: 'k1-use-cases',
           title: 'Common use cases',
           content: {
-            body: 'Where your product fits best: the 3–5 most common situations. Know these so you can recognize them on a call and position accordingly.',
+            body: 'Where your product fits best: the 3 to 5 most common situations. Know these so you can recognize them on a call and position accordingly.',
             concepts: [
-              'Use case 1: e.g. New rep onboarding — getting reps productive faster.',
-              'Use case 2: e.g. Objection handling — practicing before live calls.',
-              'Use case 3: e.g. Consistency — same message and pitch across the team.',
+              'Use case 1: e.g. New rep onboarding , getting reps productive faster.',
+              'Use case 2: e.g. Objection handling , practicing before live calls.',
+              'Use case 3: e.g. Consistency , same message and pitch across the team.',
             ],
           },
         },
@@ -776,7 +776,7 @@ export const mockCourseFullCurriculum: Course = {
               {
                 scenario: 'You have 30 seconds. What do you say?',
                 options: [
-                  'We have Hatch, roleplay, and analytics — want a demo?',
+                  'We have Hatch, roleplay, and analytics , want a demo?',
                   'We help [role] solve [problem] so they get [outcome]. We’re different because [differentiator].',
                   'We’re the leading solution in the space.',
                 ],
@@ -797,7 +797,7 @@ export const mockCourseFullCurriculum: Course = {
             coachingHints: [
               'Lead with problem and who it’s for.',
               'One outcome, one differentiator.',
-              'No feature list — one clear value statement.',
+              'No feature list , one clear value statement.',
             ],
           },
         },
@@ -875,7 +875,7 @@ export const mockCourseFullCurriculum: Course = {
               name: 'Jordan Chen',
               role: 'VP Sales',
               company: 'Mid-market SaaS (150 reps)',
-              quote: "We've tried training before — it didn't stick. I need something that actually moves the needle on ramp and consistency.",
+              quote: "We've tried training before , it didn't stick. I need something that actually moves the needle on ramp and consistency.",
               bullets: [
                 'Mentioned budget was approved for Q2 but wants to see ROI early.',
                 'Asked for case studies from similar-sized companies.',
@@ -892,10 +892,10 @@ export const mockCourseFullCurriculum: Course = {
               'Timing: Q2 budget',
             ],
             suggestedKeys: [
-              'Pain: past training failed — explore what went wrong.',
-              'Fear: needs ROI proof — offer data and case studies.',
-              'Tendency: analytical — lead with evidence, not just rapport.',
-              'Multiple stakeholders — ask who else needs to be involved.',
+              'Pain: past training failed , explore what went wrong.',
+              'Fear: needs ROI proof , offer data and case studies.',
+              'Tendency: analytical , lead with evidence, not just rapport.',
+              'Multiple stakeholders , ask who else needs to be involved.',
             ],
           },
         },
@@ -906,8 +906,8 @@ export const mockCourseFullCurriculum: Course = {
           content: {
             body: 'How they buy and communicate: analytical (data, proof) or relationship-focused (trust, rapport). Adapt your style.',
             concepts: [
-              'Analytical: want data, ROI, comparisons — give them proof and structure.',
-              'Relationship-focused: want to like you and feel heard — ask, listen, summarize.',
+              'Analytical: want data, ROI, comparisons , give them proof and structure.',
+              'Relationship-focused: want to like you and feel heard , ask, listen, summarize.',
               'Some mix both; read the room.',
             ],
           },
@@ -934,11 +934,11 @@ export const mockCourseFullCurriculum: Course = {
             pairs: [
               {
                 signal: 'Asks for case studies and ROI data early',
-                meaning: 'Analytical buyer — wants proof before trust',
+                meaning: 'Analytical buyer , wants proof before trust',
               },
               {
                 signal: 'Says "I need to run this by my team"',
-                meaning: 'Multiple stakeholders — not the only decision-maker',
+                meaning: 'Multiple stakeholders , not the only decision-maker',
               },
               {
                 signal: 'Mentions budget or "we\'ve already allocated"',
@@ -946,7 +946,7 @@ export const mockCourseFullCurriculum: Course = {
               },
               {
                 signal: 'Talks about past failed initiatives',
-                meaning: 'Fear of repeating failure — need to acknowledge and address',
+                meaning: 'Fear of repeating failure , need to acknowledge and address',
               },
               {
                 signal: 'Asks "who else have you worked with like us?"',
@@ -962,9 +962,9 @@ export const mockCourseFullCurriculum: Course = {
           content: {
             body: 'The objections you hear most from this ICP. Knowing them in advance lets you prepare patterns (not scripts) for responding.',
             concepts: [
-              'Price / budget — often "I don’t see value yet" or "I need buy-in."',
-              'Timing — "not now" — clarify what would need to be true.',
-              'Competition — "we use X" — ask what’s been missing.',
+              'Price / budget , often "I don’t see value yet" or "I need buy-in."',
+              'Timing , "not now" , clarify what would need to be true.',
+              'Competition , "we use X" , ask what’s been missing.',
             ],
           },
         },
@@ -1013,12 +1013,12 @@ export const mockCourseFullCurriculum: Course = {
       ],
     },
     // ═══════════════════════════════════════════════════════════════════════
-    // MODULE 3: Common Objections (Knowledge — framework + flashcards, then practice)
+    // MODULE 3: Common Objections (Knowledge , framework + flashcards, then practice)
     // ═══════════════════════════════════════════════════════════════════════
     {
       id: 'mod-k-objections',
       title: 'Common Objections',
-      description: 'The 5–7 most common objections, why each happens, framework for responding (patterns not scripts), flashcards, then practice.',
+      description: 'The 5 to 7 most common objections, why each happens, framework for responding (patterns not scripts), flashcards, then practice.',
       difficulty: 'medium',
       estMinutes: 28,
       blocks: [
@@ -1027,9 +1027,9 @@ export const mockCourseFullCurriculum: Course = {
           id: 'k3-intro',
           title: 'Welcome to Common Objections',
           content: {
-            body: 'Objections are normal. You’ll learn the 5–7 most common ones, why they happen, and a framework for responding (patterns, not scripts). Then flashcards to memorize responses, then practice handling them.',
+            body: 'Objections are normal. You’ll learn the 5 to 7 most common ones, why they happen, and a framework for responding (patterns, not scripts). Then flashcards to memorize responses, then practice handling them.',
             whatYoullDo: [
-              'The 5–7 most common objections and why they happen',
+              'The 5 to 7 most common objections and why they happen',
               'Framework for responding (patterns)',
               'Flashcards to memorize responses',
               'Match objection phrases to what they mean',
@@ -1041,15 +1041,15 @@ export const mockCourseFullCurriculum: Course = {
         {
           type: 'read',
           id: 'k3-common',
-          title: 'The 5–7 most common objections',
+          title: 'The 5 to 7 most common objections',
           content: {
             body: 'Price ("too expensive"), timing ("not now"), competition ("we use X"), need to talk to boss, need to think about it, we’re not interested, we don’t have budget. Know why each shows up so you can respond with a pattern, not a script.',
             concepts: [
-              'Price — often "I don’t see value yet" or "I need buy-in."',
-              'Timing — "not now" — what would need to be true for "now"?',
-              'Competition — "we use X" — what’s been missing?',
-              'Talk to boss — who else is involved? What do they care about?',
-              'Think about it — what part do they want to think about?',
+              'Price , often "I don’t see value yet" or "I need buy-in."',
+              'Timing , "not now" , what would need to be true for "now"?',
+              'Competition , "we use X" , what’s been missing?',
+              'Talk to boss , who else is involved? What do they care about?',
+              'Think about it , what part do they want to think about?',
             ],
           },
         },
@@ -1073,7 +1073,7 @@ export const mockCourseFullCurriculum: Course = {
           content: {
             tip: 'Practice saying the response out loud. Patterns beat scripts.',
             cards: [
-              { front: '"Too expensive."', back: 'What would need to be true for this to fit your plan? (Opens the conversation — value, timing, or authority.)' },
+              { front: '"Too expensive."', back: 'What would need to be true for this to fit your plan? (Opens the conversation , value, timing, or authority.)' },
               { front: '"Not the right time."', back: 'What would need to happen for you to know in the next 2 weeks whether this is worth doing?' },
               { front: '"We’re already using [competitor]."', back: 'What’s been missing so far with [X]? I want to see if we’re a fit.' },
               { front: '"I need to talk to my boss."', back: 'Who else would be involved? What would they care about most?' },
@@ -1108,11 +1108,11 @@ export const mockCourseFullCurriculum: Course = {
           content: {
             instruction: 'Match what the prospect says to what it often means. This helps you respond with the right pattern instead of defensively.',
             pairs: [
-              { signal: '"This is more than we planned to spend"', meaning: 'Value not clear yet, or need buy-in — ask what would need to be true' },
-              { signal: '"Not the right time"', meaning: 'Timing or priority — clarify what would need to happen for "now"' },
-              { signal: '"We’re already using [competitor]"', meaning: 'Incumbent — explore what\'s been missing, don’t badmouth' },
-              { signal: '"I need to talk to my boss"', meaning: 'Authority or process — who else, what do they care about?' },
-              { signal: '"We need to think about it"', meaning: 'Vague objection — probe: what part, who else, what would need to be true?' },
+              { signal: '"This is more than we planned to spend"', meaning: 'Value not clear yet, or need buy-in , ask what would need to be true' },
+              { signal: '"Not the right time"', meaning: 'Timing or priority , clarify what would need to happen for "now"' },
+              { signal: '"We’re already using [competitor]"', meaning: 'Incumbent , explore what\'s been missing, don’t badmouth' },
+              { signal: '"I need to talk to my boss"', meaning: 'Authority or process , who else, what do they care about?' },
+              { signal: '"We need to think about it"', meaning: 'Vague objection , probe: what part, who else, what would need to be true?' },
             ],
           },
         },
@@ -1142,12 +1142,12 @@ export const mockCourseFullCurriculum: Course = {
       ],
     },
     // ═══════════════════════════════════════════════════════════════════════
-    // MODULE 4: Your Pitch/Opener (Skill — brief explanation, then 5–7 practice calls)
+    // MODULE 4: Your Pitch/Opener (Skill , brief explanation, then 5 to 7 practice calls)
     // ═══════════════════════════════════════════════════════════════════════
     {
       id: 'mod-s-pitch',
       title: 'Your Pitch/Opener',
-      description: 'Brief explanation and good vs bad examples — then 5–7 practice calls with different personas (friendly, skeptical, busy).',
+      description: 'Brief explanation and good vs bad examples , then 5 to 7 practice calls with different personas (friendly, skeptical, busy).',
       difficulty: 'medium',
       estMinutes: 35,
       blocks: [
@@ -1156,7 +1156,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 's4-intro',
           title: 'Welcome to Your Pitch/Opener',
           content: {
-            body: 'This is a skill module. You’ll get a brief explanation of what makes a good opener and examples of good vs bad — then 5–7 practice calls with different personas. Keep practicing until you nail it.',
+            body: 'This is a skill module. You’ll get a brief explanation of what makes a good opener and examples of good vs bad , then 5 to 7 practice calls with different personas. Keep practicing until you nail it.',
             whatYoullDo: [
               'What makes a good opener',
               'Good vs bad opener examples',
@@ -1193,15 +1193,15 @@ export const mockCourseFullCurriculum: Course = {
               },
               {
                 weakReply: 'We have a limited-time offer. I’d love to get you on a demo.',
-                strongReply: 'What’s going on with [relevant area] for you right now — is that a priority or more of a back-burner?',
+                strongReply: 'What’s going on with [relevant area] for you right now , is that a priority or more of a back-burner?',
                 why: 'One question about their world gauges interest without pressure.',
               },
             ],
           },
         },
         { type: 'interactive_call', id: 's4-rp-1', title: 'Practice: Friendly prospect', content: { scenario: 'You’re opening a call. The prospect is friendly and has 15 minutes. Nail your opener: who you are, why you’re calling, ask for permission, one question to gauge interest.', persona: 'Friendly prospect, has time', coachingHints: ['One sentence intro.', 'Ask for 15 minutes.', 'One open-ended question about their situation.'] } },
-        { type: 'interactive_call', id: 's4-rp-2', title: 'Practice: Skeptical prospect', content: { scenario: 'The prospect sounds skeptical: "I get a lot of these calls." Open the call and ask for a short window without sounding pushy.', persona: 'Skeptical, gets many cold calls', coachingHints: ['Acknowledge their time. One sentence on why you’re calling.', 'Ask for 10–15 minutes to see if it’s relevant.', 'One question about their current situation.'] } },
-        { type: 'interactive_call', id: 's4-rp-3', title: 'Practice: Busy prospect who cuts you off', content: { scenario: 'They say: "I’m busy. What is this about?" You have 10 seconds. State who you are and why you’re calling in one sentence, then ask for a short window later.', persona: 'Busy, cuts you off', coachingHints: ['One sentence only: who you are, what you help with.', 'Ask for 10 minutes later this week.', 'Don’t pitch — just get permission.'] } },
+        { type: 'interactive_call', id: 's4-rp-2', title: 'Practice: Skeptical prospect', content: { scenario: 'The prospect sounds skeptical: "I get a lot of these calls." Open the call and ask for a short window without sounding pushy.', persona: 'Skeptical, gets many cold calls', coachingHints: ['Acknowledge their time. One sentence on why you’re calling.', 'Ask for 10 to 15 minutes to see if it’s relevant.', 'One question about their current situation.'] } },
+        { type: 'interactive_call', id: 's4-rp-3', title: 'Practice: Busy prospect who cuts you off', content: { scenario: 'They say: "I’m busy. What is this about?" You have 10 seconds. State who you are and why you’re calling in one sentence, then ask for a short window later.', persona: 'Busy, cuts you off', coachingHints: ['One sentence only: who you are, what you help with.', 'Ask for 10 minutes later this week.', 'Don’t pitch , just get permission.'] } },
         { type: 'interactive_call', id: 's4-rp-4', title: 'Practice: Opener call #4', content: { scenario: 'Open the call. State who you are and why you’re calling. Ask for 15 minutes. One question to gauge interest.', persona: 'Neutral, mid-level manager', coachingHints: ['Clear intro, permission, one question.'] } },
         { type: 'interactive_call', id: 's4-rp-5', title: 'Practice: Opener call #5', content: { scenario: 'Same drill: opener, permission, one question. Focus on clarity and brevity.', persona: 'VP, time-conscious', coachingHints: ['Respect their time. One sentence, one ask, one question.'] } },
         {
@@ -1216,12 +1216,12 @@ export const mockCourseFullCurriculum: Course = {
       ],
     },
     // ═══════════════════════════════════════════════════════════════════════
-    // MODULE 5: Discovery Process (Skill — brief explanation, then 5–7 practice calls)
+    // MODULE 5: Discovery Process (Skill , brief explanation, then 5 to 7 practice calls)
     // ═══════════════════════════════════════════════════════════════════════
     {
       id: 'mod-s-discovery',
       title: 'Discovery Process',
-      description: 'Brief explanation: questions that uncover emotional pain. Pattern: Current state → Emotional why → Timeline → Alternative. Then 5–7 practice calls (discovery only).',
+      description: 'Brief explanation: questions that uncover emotional pain. Pattern: Current state → Emotional why → Timeline → Alternative. Then 5 to 7 practice calls (discovery only).',
       difficulty: 'medium',
       estMinutes: 40,
       blocks: [
@@ -1230,12 +1230,12 @@ export const mockCourseFullCurriculum: Course = {
           id: 's5-intro',
           title: 'Welcome to Discovery',
           content: {
-            body: 'Discovery is about asking questions that uncover emotional pain and get them to sell themselves. Brief explanation and examples first — then 5–7 practice calls focused only on discovery. Don’t pitch; make them feel the pain.',
+            body: 'Discovery is about asking questions that uncover emotional pain and get them to sell themselves. Brief explanation and examples first , then 5 to 7 practice calls focused only on discovery. Don’t pitch; make them feel the pain.',
             whatYoullDo: [
               'Questions that uncover emotional pain',
               'Pattern: Current state → Emotional why → Timeline → Alternative',
               'Good discovery question examples',
-              '5–7 practice calls (discovery only)',
+              '5 to 7 practice calls (discovery only)',
             ],
           },
         },
@@ -1260,10 +1260,10 @@ export const mockCourseFullCurriculum: Course = {
           content: {
             body: 'Use this sequence: where they are now, why it matters to them, what’s driving the timeline, and what happens if they do nothing. Then summarize back before you propose.',
             concepts: [
-              'Current state — what’s going on today.',
-              'Emotional why — why it matters to them.',
-              'Timeline — what’s driving "now."',
-              'Alternative — cost of inaction. Then summarize.',
+              'Current state , what’s going on today.',
+              'Emotional why , why it matters to them.',
+              'Timeline , what’s driving "now."',
+              'Alternative , cost of inaction. Then summarize.',
             ],
           },
         },
@@ -1272,7 +1272,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 's5-questions',
           title: 'Examples of good discovery questions',
           content: {
-            headline: 'Don’t pitch — ask. Make them feel the pain; get them to sell themselves.',
+            headline: 'Don’t pitch , ask. Make them feel the pain; get them to sell themselves.',
             body: '"What got you thinking about this?" "How’s that been weighing on you?" "What happens if you don’t solve this?" "What would need to be true for you to move on this in the next few weeks?" Summarize back: "So it sounds like the main pain is X. Is that right?"',
           },
         },
@@ -1293,12 +1293,12 @@ export const mockCourseFullCurriculum: Course = {
       ],
     },
     // ═══════════════════════════════════════════════════════════════════════
-    // MODULE 6: Handling Objections (Skill — brief reminder, then 10–15 practice calls)
+    // MODULE 6: Handling Objections (Skill , brief reminder, then 10 to 15 practice calls)
     // ═══════════════════════════════════════════════════════════════════════
     {
       id: 'mod-s-objections',
       title: 'Handling Objections',
-      description: 'Brief reminder of common objections — then mix of choose/write exercises and a few live roleplays so new reps don’t burn out.',
+      description: 'Brief reminder of common objections , then mix of choose/write exercises and a few live roleplays so new reps don’t burn out.',
       difficulty: 'medium',
       estMinutes: 35,
       blocks: [
@@ -1307,11 +1307,11 @@ export const mockCourseFullCurriculum: Course = {
           id: 's6-intro',
           title: 'Welcome to Handling Objections',
           content: {
-            body: 'Quick reminder of common objections and the pattern (acknowledge, clarify, reframe). You’ll choose the best response, type what you’d say, then do a few live roleplays — so new reps can build confidence without back-to-back speaking.',
+            body: 'Quick reminder of common objections and the pattern (acknowledge, clarify, reframe). You’ll choose the best response, type what you’d say, then do a few live roleplays , so new reps can build confidence without back-to-back speaking.',
             whatYoullDo: [
               'Brief reminder: common objections and framework',
               'Choose the best response (checkpoints)',
-              'Write your reply (quick answer — no speaking)',
+              'Write your reply (quick answer , no speaking)',
               'Practice: "Too expensive" and "Not the right time" (live)',
               'Practice: "Need to talk to boss" and "Already using competitor"',
               'One commitment',
@@ -1323,7 +1323,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 's6-reminder',
           title: 'Brief reminder: common objections and framework',
           content: {
-            body: 'Acknowledge → Clarify (ask a question) → Reframe. Don’t lead with features or defensiveness. Price, timing, competition, boss, "think about it" — same pattern.',
+            body: 'Acknowledge → Clarify (ask a question) → Reframe. Don’t lead with features or defensiveness. Price, timing, competition, boss, "think about it" , same pattern.',
             concepts: [
               'Price: "What would need to be true for this to fit your plan?"',
               'Timing: "What would need to happen for you to know in 2 weeks?"',
@@ -1365,7 +1365,7 @@ export const mockCourseFullCurriculum: Course = {
                   'Let me send you a case study that shows the ROI.',
                 ],
                 correctIndex: 1,
-                feedbackRight: 'Asking opens the conversation — you learn if it’s value, timing, or authority.',
+                feedbackRight: 'Asking opens the conversation , you learn if it’s value, timing, or authority.',
                 feedbackWrong: 'Leading with payment or ROI can feel defensive. Ask first, then tailor.',
               },
             ],
@@ -1377,12 +1377,12 @@ export const mockCourseFullCurriculum: Course = {
           title: 'Write your reply: "Too expensive"',
           content: {
             scenario: 'They say: "This is more than we planned to spend." In one or two sentences, type what you’d say. (Acknowledge, then ask a clarifying question.)',
-            placeholder: 'e.g. I get that — budget is always a factor. What would need to be true for this to fit your plan or approval process?',
+            placeholder: 'e.g. I get that , budget is always a factor. What would need to be true for this to fit your plan or approval process?',
             instruction: 'Type exactly what you’d say next:',
             exampleGood: 'I get that budget matters. What would need to be true for this to fit your plan or approval process?',
           },
         },
-        { type: 'interactive_call', id: 's6-rp-price-1', title: 'Practice: "Too expensive" — live', content: { scenario: 'They say: "This is more than we planned to spend." Use the pattern: acknowledge, clarify, reframe.', persona: 'Budget holder, value-focused', coachingHints: ['Acknowledge. Ask what would need to be true for it to fit.'] } },
+        { type: 'interactive_call', id: 's6-rp-price-1', title: 'Practice: "Too expensive" , live', content: { scenario: 'They say: "This is more than we planned to spend." Use the pattern: acknowledge, clarify, reframe.', persona: 'Budget holder, value-focused', coachingHints: ['Acknowledge. Ask what would need to be true for it to fit.'] } },
         {
           type: 'quiz',
           id: 's6-check-time',
@@ -1414,7 +1414,7 @@ export const mockCourseFullCurriculum: Course = {
             exampleGood: 'What would need to happen for you to know in the next 2 weeks whether this is worth doing?',
           },
         },
-        { type: 'interactive_call', id: 's6-rp-time-1', title: 'Practice: "Not the right time" — live', content: { scenario: 'They say: "Not the right time." Acknowledge, clarify (what would need to happen?), reframe.', persona: 'Busy, pushing out', coachingHints: ['What would need to happen for "now" to be right?'] } },
+        { type: 'interactive_call', id: 's6-rp-time-1', title: 'Practice: "Not the right time" , live', content: { scenario: 'They say: "Not the right time." Acknowledge, clarify (what would need to happen?), reframe.', persona: 'Busy, pushing out', coachingHints: ['What would need to happen for "now" to be right?'] } },
         { type: 'interactive_call', id: 's6-rp-boss', title: 'Practice: "Need to talk to my boss"', content: { scenario: 'They say: "I need to talk to my boss." Use the pattern. Who else? What do they care about?', persona: 'Champion, not decision-maker', coachingHints: ['Who’s involved? What would they care about most?'] } },
         { type: 'interactive_call', id: 's6-rp-competitor', title: 'Practice: "Already using competitor"', content: { scenario: '"We’re already using [competitor]." What’s been missing? Explore the gap.', persona: 'Uses competitor, open to change', coachingHints: ['What’s been missing so far? Don’t badmouth.'] } },
         {
@@ -1428,7 +1428,7 @@ export const mockCourseFullCurriculum: Course = {
                 options: [
                   'Send them more information to review.',
                   'What part would you want to think about?',
-                  'Our trial is only 14 days — you can try before committing.',
+                  'Our trial is only 14 days , you can try before committing.',
                 ],
                 correctIndex: 1,
                 feedbackRight: 'Probing uncovers the real objection instead of leaving it vague.',
@@ -1449,12 +1449,12 @@ export const mockCourseFullCurriculum: Course = {
       ],
     },
     // ═══════════════════════════════════════════════════════════════════════
-    // MODULE 7: Closing (Skill — brief explanation, then 5–7 practice calls)
+    // MODULE 7: Closing (Skill , brief explanation, then 5 to 7 practice calls)
     // ═══════════════════════════════════════════════════════════════════════
     {
       id: 'mod-s-closing',
       title: 'Closing',
-      description: 'Resurface pain, attach solution. Examples of good closes. Then 5–7 practice calls focused on closing.',
+      description: 'Resurface pain, attach solution. Examples of good closes. Then 5 to 7 practice calls focused on closing.',
       difficulty: 'medium',
       estMinutes: 35,
       blocks: [
@@ -1463,11 +1463,11 @@ export const mockCourseFullCurriculum: Course = {
           id: 's7-intro',
           title: 'Welcome to Closing',
           content: {
-            body: 'Closing: resurface the pain they said, attach your product as the solution, get one clear next step (what, who, by when). Brief explanation and examples — then 5–7 practice calls focused on closing.',
+            body: 'Closing: resurface the pain they said, attach your product as the solution, get one clear next step (what, who, by when). Brief explanation and examples , then 5 to 7 practice calls focused on closing.',
             whatYoullDo: [
               'Resurface pain, attach solution',
               'Examples of good closes',
-              '5–7 practice calls (closing only)',
+              '5 to 7 practice calls (closing only)',
             ],
           },
         },

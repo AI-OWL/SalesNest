@@ -69,7 +69,7 @@ export function saveCourseWizardDraft(draft: CourseWizardDraft): void {
   try {
     sessionStorage.setItem(COURSE_WIZARD_DRAFT_KEY, JSON.stringify(draft))
   } catch {
-    // Quota or private mode — wizard still works without persistence.
+    // Quota or private mode , wizard still works without persistence.
   }
 }
 

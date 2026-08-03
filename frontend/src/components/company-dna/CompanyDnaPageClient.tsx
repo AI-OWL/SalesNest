@@ -142,7 +142,7 @@ function delay(ms: number): Promise<void> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Page header — unchanged
+// Page header , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaPageHeader({
@@ -233,7 +233,7 @@ function DnaPageHeader({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DocSection — unchanged
+// DocSection , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DocSection({
@@ -284,7 +284,7 @@ function DocDivider() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared atoms — unchanged
+// Shared atoms , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function Chip({ children, color = 'default' }: { children: ReactNode; color?: 'default' | 'amber' | 'blue' }) {
@@ -529,7 +529,7 @@ function SourcesEmptyState({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// REDESIGNED: SourcesList — responsive card grid
+// REDESIGNED: SourcesList , responsive card grid
 // ─────────────────────────────────────────────────────────────────────────────
 
 const SOURCES_PAGE_SIZE = 12
@@ -558,10 +558,10 @@ function SourcesList({
   useEffect(() => { setPage(0) }, [filter])
 
   const tabs: { key: SourceLibraryFilter; label: string; count: number }[] = [
-    { key: 'all',      label: 'All',       count: files.length },
-    { key: 'url',      label: 'URLs',      count: sourceKinds.urls },
+    { key: 'all', label: 'All', count: files.length },
+    { key: 'url', label: 'URLs', count: sourceKinds.urls },
     { key: 'document', label: 'Documents', count: sourceKinds.docs },
-    { key: 'crm',      label: 'CRM',       count: sourceKinds.crm },
+    { key: 'crm', label: 'CRM', count: sourceKinds.crm },
   ]
 
   if (files.length === 0) {
@@ -722,7 +722,7 @@ function DnaCanvas({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Toast — unchanged
+// Toast , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function ToastStack({ items, onDismiss }: {
@@ -751,7 +751,7 @@ function ToastStack({ items, onDismiss }: {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Main page — unchanged
+// Main page , unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function CompanyDnaPageClient() {

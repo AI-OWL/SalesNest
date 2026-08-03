@@ -13,7 +13,7 @@ import type { UserRole } from '@/store/authStore';
 const MANAGER_ROLES = new Set<UserRole>(['admin']);
 
 /**
- * Workspace “Skill mix” + “Distribution / Where reps lean” charts — shared data path with the workspace
+ * Workspace “Skill mix” + “Distribution / Where reps lean” charts , shared data path with the workspace
  * dashboard, rendered on Analytics for managers who track cohort shape off the main workspace.
  */
 export function AnalyticsWorkspaceSkillMixSection() {

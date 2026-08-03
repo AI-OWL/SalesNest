@@ -9,7 +9,7 @@ async function getModuleId(ctx: Ctx): Promise<string> {
 }
 
 /**
- * Document navigations to this API path (e.g. mistaken link) should not 404 —
+ * Document navigations to this API path (e.g. mistaken link) should not 404 , 
  * send the learner back into the module player.
  */
 export async function GET(req: NextRequest, ctx: Ctx) {

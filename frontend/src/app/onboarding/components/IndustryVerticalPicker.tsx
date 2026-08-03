@@ -15,7 +15,7 @@ type Props = {
 
 /**
  * Single vertical selection aligned with platform Training Hub / industry_context IDs.
- * "Other" captures free text — backend AI maps it to a canonical id at signup.
+ * "Other" captures free text , backend AI maps it to a canonical id at signup.
  */
 export function IndustryVerticalPicker({
   valueId,
@@ -70,7 +70,7 @@ export function IndustryVerticalPicker({
           </span>
           <span className="mt-2 text-sm font-semibold text-black dark:text-foreground">Other</span>
           <span className="mt-1 text-xs text-muted-foreground">
-            Tell us your niche — we&apos;ll classify it with Hatch to match our training tracks.
+            Tell us your niche , we&apos;ll classify it with Hatch to match our training tracks.
           </span>
         </button>
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Shared Meet-style voice call chrome — full-stage layout (not a small card).
+ * Shared Meet-style voice call chrome , full-stage layout (not a small card).
  * Uses app theme tokens so it matches Hatch. Training Hub can reuse this surface.
  *
  * Sits inside the lesson shell; pass onExit for Leave (assessment + Training Hub).
@@ -225,7 +225,7 @@ export function MeetStyleCallSurface({
         ) : null}
       </div>
 
-      {/* Floating controls — no banner; Mute/End center, You bottom-right */}
+      {/* Floating controls , no banner; Mute/End center, You bottom-right */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto_1fr] items-end gap-2 px-3 pb-2 pt-1 sm:px-4 sm:pb-3">
         <div aria-hidden />
 

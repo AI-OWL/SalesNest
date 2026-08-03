@@ -167,7 +167,7 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
                 ))}
               </div>
               <p className="max-w-sm text-center text-xs leading-snug text-[color:var(--text-40)]">
-                Partner marks will appear here — same layout, your customers&apos; brands.
+                Partner marks will appear here , same layout, your customers&apos; brands.
               </p>
             </div>
           ) : avatars.length > 0 ? (

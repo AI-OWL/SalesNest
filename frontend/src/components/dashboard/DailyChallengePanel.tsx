@@ -51,7 +51,7 @@ function formatReset(iso: string) {
       hour: 'numeric',
       minute: '2-digit' })
   } catch {
-    return '—'
+    return '·'
   }
 }
 
@@ -231,7 +231,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
           </div>
           <div className="space-y-1.5">
             {data.leaderboard.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground py-2">No scores yet — be first.</p>
+              <p className="text-[11px] text-muted-foreground py-2">No scores yet , be first.</p>
             ) : (
               data.leaderboard.slice(0, 3).map((e) => (
                 <div

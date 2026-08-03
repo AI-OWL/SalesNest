@@ -20,9 +20,9 @@ type HeatCell = {
 /**
  * Aggregate heatmap cells into module performance rows.
  *
- * FLAG — unattempted vs attempted-and-failed:
+ * FLAG , unattempted vs attempted-and-failed:
  * Backend heatmap emits `passed` | `in_progress` | `not_started` only.
- * `completed` progress always maps to `passed` — there is no native `failed` status.
+ * `completed` progress always maps to `passed` , there is no native `failed` status.
  * We treat a completed attempt with score &lt; {@link MODULE_PASS_SCORE_THRESHOLD} as
  * failed-for-pass-rate (counts in completed denominator, not in passed numerator).
  * In-progress is attempted-but-incomplete and is excluded from pass-rate denominator.
@@ -76,10 +76,10 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
         cur.scoreN += 1;
         if (score >= MODULE_PASS_SCORE_THRESHOLD) cur.passed += 1;
       }
-      // Completed without a measured score — counts as completed, not as passed.
+      // Completed without a measured score , counts as completed, not as passed.
     } else if (st === 'in_progress' || st === 'failed') {
       // `failed` reserved if the API ever emits it; today it does not.
-      // In-progress = attempted but incomplete — excluded from pass-rate denominator.
+      // In-progress = attempted but incomplete , excluded from pass-rate denominator.
       cur.inProgress += 1;
     } else {
       cur.notStarted += 1;
@@ -91,7 +91,7 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
   const rows: ModuleThroughputRow[] = [...byModule.entries()].map(([moduleId, v]) => {
     const assigned = v.completed + v.inProgress + v.notStarted;
     const avgScore = v.scoreN > 0 ? Math.round(v.scoreSum / v.scoreN) : null;
-    // Pass rate: passed ÷ completed valid attempts — never ÷ assigned (excludes unattempted)
+    // Pass rate: passed ÷ completed valid attempts , never ÷ assigned (excludes unattempted)
     const passRate = modulePassRatePct(v.passed, v.completed);
 
     const status = getModulePerformanceStatus({
@@ -112,14 +112,14 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
       passedCount: v.passed,
       inProgressCount: v.inProgress,
       notStartedCount: v.notStarted,
-      /** @deprecated use assignedCount — kept for older overview cards */
+      /** @deprecated use assignedCount , kept for older overview cards */
       repCount: assigned,
       format: v.format,
       status,
       orderIndex: v.orderIndex,
       /**
        * Requirement label: heatmap has no due date / sessions-required field.
-       * "Rolling" was a hardcoded mask — surface "Ongoing" until real due/requirement data exists.
+       * "Rolling" was a hardcoded mask , surface "Ongoing" until real due/requirement data exists.
        */
       requirementLabel: 'Ongoing',
     };

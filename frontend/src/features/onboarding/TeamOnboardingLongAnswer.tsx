@@ -15,7 +15,7 @@ type Props = {
   disabled?: boolean;
 };
 
-/** Long-answer field for team onboarding — compact preview, full editor in modal. */
+/** Long-answer field for team onboarding , compact preview, full editor in modal. */
 export function TeamOnboardingLongAnswer({
   id,
   value,

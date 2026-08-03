@@ -153,7 +153,7 @@ export function ActivityPersonalityJukebox({ screen, onComplete }: ActivityPerso
   const howItWorks = [
     { title: "Read the buyer cue", detail: "Notice tone, pace, and what they ask for." },
     { title: "Pick a style", detail: "Choose the selling approach that matches their energy." },
-    { title: "Learn from feedback", detail: "See why that style fits — then move to the next round." },
+    { title: "Learn from feedback", detail: "See why that style fits , then move to the next round." },
   ];
 
   useEffect(() => {
@@ -303,7 +303,7 @@ export function ActivityPersonalityJukebox({ screen, onComplete }: ActivityPerso
                 lineHeight: 1.6,
               }}
             >
-              Each round gives you a quote and four style options — listen for tempo, not just words.
+              Each round gives you a quote and four style options , listen for tempo, not just words.
             </p>
           </div>
 

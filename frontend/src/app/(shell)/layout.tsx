@@ -34,7 +34,7 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
 
   return (
     <ProtectedRoute
-      // Session/profile wait: NextTopLoader (blue top bar) only — no center morph under the shell.
+      // Session/profile wait: NextTopLoader (blue top bar) only , no center morph under the shell.
       loadingFallback={<AppShell enterpriseFrame={enterpriseFrame}>{null}</AppShell>}
     >
       <AppShell enterpriseFrame={enterpriseFrame}>{children}</AppShell>

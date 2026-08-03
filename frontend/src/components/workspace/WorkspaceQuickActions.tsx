@@ -16,7 +16,7 @@ function IconLines({ className }: { className?: string }) {
   );
 }
 
-/** Card header: title left, optional right slot — aligns with Activity + Pulse. */
+/** Card header: title left, optional right slot , aligns with Activity + Pulse. */
 function WorkspaceCardHeader({ title }: { title: string }) {
   return (
     <header className="flex h-[46px] shrink-0 items-center border-b border-[color:var(--line)] px-5">

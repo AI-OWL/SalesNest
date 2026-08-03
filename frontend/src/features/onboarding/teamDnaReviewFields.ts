@@ -511,7 +511,7 @@ export function isFieldFlaggedMissing(
   return def.gapLabels.some((label) => flaggedLabels.has(label));
 }
 
-/** Local review completeness: filled fields / total fields (0–100). */
+/** Local review completeness: filled fields / total fields (0 to 100). */
 export function computeReviewCompletenessPct(values: DnaReviewValues): number {
   const total = DNA_REVIEW_FIELD_DEFS.length;
   if (total === 0) return 0;
@@ -627,7 +627,7 @@ export function testDnaReviewGapReport(): RagGapReport {
   };
 }
 
-/** Sample values for `?test=1` review UI preview — no API calls. */
+/** Sample values for `?test=1` review UI preview , no API calls. */
 export function testDnaReviewValues(): DnaReviewValues {
   return {
     company_name: 'Acme Corp',
@@ -636,8 +636,8 @@ export function testDnaReviewValues(): DnaReviewValues {
     product_description:
       'Sales enablement platform that turns company knowledge into practice-ready training and coaching.',
     key_features: '',
-    pricing_context: 'Seat-based annual contracts; typical ACV $24k–$80k',
-    icp_description: 'VP Sales and RevOps leaders at companies with 20–200 reps',
+    pricing_context: 'Seat-based annual contracts; typical ACV $24k, $80k',
+    icp_description: 'VP Sales and RevOps leaders at companies with 20 to 200 reps',
     buyer_role: 'VP Sales / Chief Revenue Officer',
     pain_points: 'Slow ramp time\nInconsistent messaging\nLow win rates on discovery calls',
     objections: 'Too expensive\nWe already have an LMS\nImplementation timeline concerns',

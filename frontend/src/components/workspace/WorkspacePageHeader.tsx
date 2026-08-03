@@ -9,7 +9,7 @@ export type WorkspacePageHeaderProps = {
   displayFirstName: string;
   company: string;
   industryLine?: string | null;
-  /** Client context line — DNA %, new-hire course, module count. */
+  /** Client context line , DNA %, new-hire course, module count. */
   contextLine?: string | null;
   dateRange: AnalyticsDateRange;
   onDateRangeChange: (range: AnalyticsDateRange) => void;

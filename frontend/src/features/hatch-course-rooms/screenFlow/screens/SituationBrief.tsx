@@ -13,7 +13,7 @@ export interface SituationBriefProps {
 
 const fontApp = "var(--font-app)";
 
-/** Shared immersive arena background — matches ArenaIntro/ArenaCall/ArenaMentor */
+/** Shared immersive arena background , matches ArenaIntro/ArenaCall/ArenaMentor */
 function ArenaAmbientBg() {
   return (
     <div
@@ -43,7 +43,7 @@ function wordsWithPauses(text: string): ScriptItem[] {
     items.push(w);
     if (w.endsWith(".") || w.endsWith("?") || w.endsWith("!")) {
       items.push({ ms: i === words.length - 1 ? 500 : 380 });
-    } else if (w.endsWith(",") || w.endsWith("—") || w.endsWith("–")) {
+    } else if (w.endsWith(",") || w.endsWith("·") || w.endsWith("·")) {
       items.push({ ms: 190 });
     } else if ((i + 1) % 8 === 0) {
       items.push({ ms: 100 });
@@ -55,14 +55,14 @@ function wordsWithPauses(text: string): ScriptItem[] {
 function buildScript(firstName: string, about: string, trigger: string): ScriptItem[] {
   return [
     "Hey", { ms: 260 },
-    "—", { ms: 160 },
+    "·", { ms: 160 },
     "so,", { ms: 300 },
     `${firstName}.`, { ms: 480 },
     "Listen,", { ms: 180 },
     ...wordsWithPauses(about),
     { ms: 580 },
     "And", { ms: 100 },
-    "—", { ms: 160 },
+    "·", { ms: 160 },
     "heads", "up:", { ms: 240 },
     ...wordsWithPauses(trigger),
     { ms: 600 },
@@ -149,7 +149,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
     >
       <ArenaAmbientBg />
       <div className="relative z-10 flex flex-col flex-1 min-h-0 px-4 sm:px-6 pt-8 pb-8 overflow-hidden gap-5 max-w-xl mx-auto w-full">
-      {/* Caller row — floating pill */}
+      {/* Caller row , floating pill */}
       <div className="flex items-center gap-3 flex-shrink-0 px-4 py-3 rounded-2xl border shadow-sm" style={{ background: "var(--s1)", borderColor: "var(--line2)" }}>
         <div className="relative w-10 h-10 rounded-full flex items-center justify-center text-xl flex-shrink-0" style={{ background: "var(--s2)", border: "1px solid var(--line2)" }}>
           🧑‍💼
@@ -165,7 +165,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
         </div>
       </div>
 
-      {/* Player bar — glass */}
+      {/* Player bar , glass */}
       <div className="rounded-2xl p-4 flex flex-col gap-3 flex-shrink-0 shadow-sm" style={{ background: "var(--s1)", border: "1px solid var(--line2)" }}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-hatchFlow-accent flex items-center justify-center flex-shrink-0 shadow-[0_0_14px_hsl(var(--hatch-flow-accent)/0.35)]">
@@ -205,7 +205,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
         </div>
       </div>
 
-      {/* Transcript — glass */}
+      {/* Transcript , glass */}
       <div className="flex-1 rounded-2xl p-4 flex flex-col min-h-0 overflow-hidden shadow-sm" style={{ background: "var(--s1)", border: "1px solid var(--line2)" }}>
         <div className="flex items-center justify-between mb-3 flex-shrink-0">
           <span className="text-[9px] font-black tracking-[0.25em] uppercase text-muted-foreground">

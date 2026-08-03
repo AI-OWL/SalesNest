@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
 
-/** In-card counter — distinct from top bar “Step X of Y: Section”. */
+/** In-card counter , distinct from top bar “Step X of Y: Section”. */
 export function OnboardingQuestionCounter({
   questionIndex,
   questionTotal,

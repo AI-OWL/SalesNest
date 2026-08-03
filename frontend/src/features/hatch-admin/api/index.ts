@@ -246,7 +246,7 @@ export async function getChecklist() {
   return api.get<ChecklistData>('/api/hatch/admin/checklist');
 }
 
-/** CRM deal enrichment job (org settings) — on-demand from admin. */
+/** CRM deal enrichment job (org settings) , on-demand from admin. */
 export type CrmEnrichmentStatusApi = {
   status: 'not_started' | 'pending' | 'complete' | 'failed';
   timeline_days: number;
@@ -386,7 +386,7 @@ export interface HatchRepProgressRow {
   email: string | null;
   enrollment_status: string;
   enrolled_at: string;
-  /** Set when enrollment_status is graduated — Team provenance only. */
+  /** Set when enrollment_status is graduated , Team provenance only. */
   graduated_at?: string | null;
   completed_modules: number;
   total_modules: number;

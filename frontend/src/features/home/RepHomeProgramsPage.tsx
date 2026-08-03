@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { RepHomeCoursesPathGrid } from '@/features/home/RepHomeCoursesPathGrid';
 import { LibraryModulePagination } from '@/components/library/LibraryModulePagination';
@@ -189,14 +189,19 @@ export function RepHomeProgramsPage() {
   };
 
   const pending = coursesQuery.isLoading && !coursesQuery.isFetched;
+  useAppTopLoader(pending);
+
+  if (pending) {
+    return (
+      <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true">
+        <span className="sr-only">Loading your courses</span>
+      </div>
+    );
+  }
 
   return (
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
-        {pending ? (
-          <RouteMorphLoading label="Loading your courses" variant="embedded" />
-        ) : (
-          <>
         <RepPageHeader
           roleLabel={summary.total > 0 ? `${summary.total} enrolled program${summary.total === 1 ? '' : 's'}` : 'Rep'}
           pageTitle="Your courses"
@@ -381,8 +386,6 @@ export function RepHomeProgramsPage() {
                 </div>
               )}
             </section>
-          </>
-        )}
           </>
         )}
       </div>

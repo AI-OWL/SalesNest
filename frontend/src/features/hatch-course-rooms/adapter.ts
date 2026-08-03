@@ -148,7 +148,7 @@ const LEGACY_TO_SCREEN: Record<string, ScreenType> = {
   activity_bridge_builder: 'read',
   activity_prospect_newspaper: 'read',
   activity_discovery_call_scanner: 'read',
-  /** Renamed activity — same payload, new UI. */
+  /** Renamed activity , same payload, new UI. */
   activity_dressing_room: 'activity_conversation_mix',
   reading: 'read',
   inline_quiz: 'quiz',

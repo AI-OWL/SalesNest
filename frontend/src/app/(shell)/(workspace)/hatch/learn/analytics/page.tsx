@@ -51,6 +51,7 @@ import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { cn } from '@/lib/utils';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
@@ -227,7 +228,7 @@ function PracticeVolumeChart({ data, timeframeLabel }: { data: PracticeVolPoint[
   if (!data.length || sum === 0) {
     return (
       <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
-        Welcome — once you complete scored practice in {timeframeLabel.toLowerCase()}, you will see how often you are training here. Try a run from the practice hub anytime.
+        Welcome , once you complete scored practice in {timeframeLabel.toLowerCase()}, you will see how often you are training here. Try a run from the practice hub anytime.
       </p>
     );
   }
@@ -406,7 +407,7 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
         ))}
       </div>
       <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-        Phrases that appeared more often when scores were lower — useful cues for your next practice focus.
+        Phrases that appeared more often when scores were lower , useful cues for your next practice focus.
       </p>
     </div>
   );
@@ -484,7 +485,7 @@ function AiWeakThemesList({ themes }: { themes: InsightAiWeakTheme[] }) {
           className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.label}</p>
+            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{humanizeDisplayText(t.label)}</p>
             <span
               className={cn(
                 'shrink-0 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-medium',
@@ -495,7 +496,7 @@ function AiWeakThemesList({ themes }: { themes: InsightAiWeakTheme[] }) {
             </span>
           </div>
           {t.why ? (
-            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.why}</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{humanizeDisplayText(t.why)}</p>
           ) : null}
         </li>
       ))}
@@ -512,15 +513,15 @@ function AiStrengthThemesList({ themes }: { themes: InsightAiStrengthTheme[] }) 
           className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.title}</p>
+            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{humanizeDisplayText(t.title)}</p>
             {t.badge ? (
               <span className="shrink-0 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10px] font-medium text-emerald-300/90">
-                {t.badge}
+                {humanizeDisplayText(t.badge)}
               </span>
             ) : null}
           </div>
           {t.body ? (
-            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.body}</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{humanizeDisplayText(t.body)}</p>
           ) : null}
         </li>
       ))}
@@ -572,7 +573,7 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
       : kind === 'strengths'
         ? {
             title: 'Gathering your wins…',
-            body: 'We’re reading your saved debriefs for the strengths you repeat — the things you already bring to the table on calls.' }
+            body: 'We’re reading your saved debriefs for the strengths you repeat , the things you already bring to the table on calls.' }
         : {
             title: 'Quick read…',
             body: 'Pulling your strongest and weakest buyer styles.' };
@@ -614,11 +615,11 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
     <div className="rounded-xl border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/5 px-4 py-3.5">
       {insight.headline ? (
         <p className="text-[15px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-          {insight.headline}
+          {humanizeDisplayText(insight.headline)}
         </p>
       ) : null}
       {insight.summary ? (
-        <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">{insight.summary}</p>
+        <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">{humanizeDisplayText(insight.summary)}</p>
       ) : null}
       {actions.length > 0 ? (
         <div className="mt-3 space-y-2">
@@ -629,7 +630,7 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
             {actions.map((action, i) => (
               <li key={`${i}-${action.slice(0, 24)}`} className="flex items-start gap-2 text-[13px] leading-snug text-[color:var(--t1)]">
                 <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
-                <span>{action}</span>
+                <span>{humanizeDisplayText(action)}</span>
               </li>
             ))}
           </ul>
@@ -642,7 +643,7 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyInsight({ message }: { message: string }) {
-  return <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">{message}</p>;
+  return <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">{humanizeDisplayText(message)}</p>;
 }
 
 type InsightAiResponse = {
@@ -962,7 +963,7 @@ export default function HatchLearnAnalyticsPage() {
                   Your performance report fills in as you practice
                 </h2>
                 <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  You do not have scored simulations yet, so charts and averages stay quiet. That is normal on day one — run a short practice or finish a module quiz, then come back to see trends and coaching tailored to you.
+                  You do not have scored simulations yet, so charts and averages stay quiet. That is normal on day one , run a short practice or finish a module quiz, then come back to see trends and coaching tailored to you.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link
@@ -1102,7 +1103,7 @@ export default function HatchLearnAnalyticsPage() {
                           Growth areas
                         </DialogTitle>
                         <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
-                          Where your practice scores tend to slip, and which objections often show up alongside them —
+                          Where your practice scores tend to slip, and which objections often show up alongside them , 
                           so you know what to work on next.
                         </DialogDescription>
                       </div>
@@ -1115,7 +1116,7 @@ export default function HatchLearnAnalyticsPage() {
                           Your strengths
                         </DialogTitle>
                         <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
-                          What your debriefs say you do well, again and again — patterns you can lean on with confidence on
+                          What your debriefs say you do well, again and again , patterns you can lean on with confidence on
                           your next calls.
                         </DialogDescription>
                       </div>
@@ -1126,7 +1127,7 @@ export default function HatchLearnAnalyticsPage() {
                         How you show up by buyer style
                       </DialogTitle>
                       <DialogDescription className="text-left text-[13px] leading-snug text-[color:var(--t2)]">
-                        Your DISC averages — plus a quick tip on where to add reps.
+                        Your DISC averages , plus a quick tip on where to add reps.
                       </DialogDescription>
                     </>
                   )}
@@ -1221,7 +1222,7 @@ export default function HatchLearnAnalyticsPage() {
                           ) : null}
                           {insightAi.error === 'llm_failed' ? (
                             <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
-                              We couldn’t tailor this view just now. The practice details below are still yours to use — try opening this again in a little bit.
+                              We couldn’t tailor this view just now. The practice details below are still yours to use , try opening this again in a little bit.
                             </p>
                           ) : null}
                         </div>
@@ -1270,7 +1271,7 @@ export default function HatchLearnAnalyticsPage() {
                           </div>
                         ) : null
                       ) : (
-                        <EmptyInsight message="Keep practicing with scoring turned on — as the same strengths show up in your debriefs, they’ll appear here so you can build on what already works for you." />
+                        <EmptyInsight message="Keep practicing with scoring turned on , as the same strengths show up in your debriefs, they’ll appear here so you can build on what already works for you." />
                       )}
                     </div>
                   )}
@@ -1306,7 +1307,7 @@ export default function HatchLearnAnalyticsPage() {
                     </div>
                     <div className="min-w-0">
                       <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Practice rhythm</h2>
-                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">How often you ran simulations — consistency matters as much as peak scores.</p>
+                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">How often you ran simulations , consistency matters as much as peak scores.</p>
                     </div>
                   </div>
                   <div className="relative min-h-0 flex-1 -mx-5 sm:-mx-6">

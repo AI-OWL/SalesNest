@@ -7,10 +7,10 @@ import { normalizeReadPayload } from './normalizeReadPayload';
 
 const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
   {
-    name: '1 — COLUMNS (read_company_who_we_are)',
+    name: '1 , COLUMNS (read_company_who_we_are)',
     blockType: 'read_company_who_we_are',
     raw: {
-      title: 'Lesson 1 — Who We Are',
+      title: 'Lesson 1 , Who We Are',
       columns: [
         {
           body: 'Ultimately, our commitment to B2B sales environments and practical training solutions positions SalesNest as an industry leader.',
@@ -35,7 +35,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '2 — Legacy good/bad pair (read_company_examples)',
+    name: '2 , Legacy good/bad pair (read_company_examples)',
     blockType: 'read_company_examples',
     raw: {
       title: 'Effective Communication Examples',
@@ -52,7 +52,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '3 — Dialogue cards (read_icp_motivation_examples)',
+    name: '3 , Dialogue cards (read_icp_motivation_examples)',
     blockType: 'read_icp_motivation_examples',
     raw: {
       cards: [
@@ -73,7 +73,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '4 — Heading/body cards (read_pitch_customer_examples)',
+    name: '4 , Heading/body cards (read_pitch_customer_examples)',
     blockType: 'read_pitch_customer_examples',
     raw: {
       cards: [
@@ -90,10 +90,10 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '5 — Sections only (read_company_mission_values)',
+    name: '5 , Sections only (read_company_mission_values)',
     blockType: 'read_company_mission_values',
     raw: {
-      title: 'Lesson 2 — Our Mission and Values',
+      title: 'Lesson 2 , Our Mission and Values',
       sections: [
         {
           body: 'At SalesNest, our mission is clear: we aim to streamline the onboarding processes for B2B sales teams.',
@@ -107,7 +107,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '6 — Guided practice drift (read_pitch_practice_intro)',
+    name: '6 , Guided practice drift (read_pitch_practice_intro)',
     blockType: 'read_pitch_practice_intro',
     raw: {
       title: 'Pitch Practice: Real Scenarios for Real Impact',
@@ -125,7 +125,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '7 — Personality (read_icp_personality_steady)',
+    name: '7 , Personality (read_icp_personality_steady)',
     blockType: 'read_icp_personality_steady',
     raw: {
       title: 'The Steady Customer',
@@ -146,7 +146,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '8 — Blocks[] (read with blocks array)',
+    name: '8 , Blocks[] (read with blocks array)',
     blockType: 'read',
     raw: {
       label: 'Read',
@@ -180,12 +180,12 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '9 — Empty {} scaffold',
+    name: '9 , Empty {} scaffold',
     blockType: 'read_discovery_purpose',
     raw: {},
   },
   {
-    name: '10 — guided_practice() shape',
+    name: '10 , guided_practice() shape',
     blockType: 'read_pitch_practice_intro',
     raw: {
       title: 'Guided Practice',
@@ -199,10 +199,10 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '11 — Role columns (read_role_understanding)',
+    name: '11 , Role columns (read_role_understanding)',
     blockType: 'read_role_understanding',
     raw: {
-      title: 'Lesson 1 — Understanding Your Role',
+      title: 'Lesson 1 , Understanding Your Role',
       columns: [
         {
           role: 'B2B Sales Representative',
@@ -229,7 +229,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '12 — Content-only text cards (read_role_examples)',
+    name: '12 , Content-only text cards (read_role_examples)',
     blockType: 'read_role_examples',
     raw: {
       cards: [
@@ -268,7 +268,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '13 — Header/content cards (read_role_kpi_examples)',
+    name: '13 , Header/content cards (read_role_kpi_examples)',
     blockType: 'read_role_kpi_examples',
     raw: {
       cards: [
@@ -292,15 +292,15 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '14 — Markdown (reading)',
+    name: '14 , Markdown (reading)',
     blockType: 'reading',
     raw: {
       markdown:
-        '## Spencer: Mission, ICP, and How We Win\n\nSpencer is a SaaS company building yep — a practical, owner-focused platform.\n\n## Who we sell to\n\nSolo founders and small executive owners who make purchase decisions daily.',
+        '## Spencer: Mission, ICP, and How We Win\n\nSpencer is a SaaS company building yep , a practical, owner-focused platform.\n\n## Who we sell to\n\nSolo founders and small executive owners who make purchase decisions daily.',
     },
   },
   {
-    name: '15 — Screen wrapper (read_discovery_questions)',
+    name: '15 , Screen wrapper (read_discovery_questions)',
     blockType: 'read_discovery_questions',
     raw: {
       screen: {
@@ -317,7 +317,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '16 — Content wrapper + screen_id (read_discovery_purpose)',
+    name: '16 , Content wrapper + screen_id (read_discovery_purpose)',
     blockType: 'read_discovery_purpose',
     raw: {
       content: {
@@ -333,7 +333,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '17 — Concepts shape (read with concepts/examples)',
+    name: '17 , Concepts shape (read with concepts/examples)',
     blockType: 'read',
     raw: {
       body: 'In MEDDIC, two pillars matter most for L&D deals early on: Metrics and Economic Buyer.',
@@ -354,7 +354,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '18 — Cards situation/good_response/bad_response (read_icp_pain_examples)',
+    name: '18 , Cards situation/good_response/bad_response (read_icp_pain_examples)',
     blockType: 'read_icp_pain_examples',
     raw: {
       cards: [
@@ -370,7 +370,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '19 — Nested card content {title, script} (read_pitch_examples)',
+    name: '19 , Nested card content {title, script} (read_pitch_examples)',
     blockType: 'read_pitch_examples',
     raw: {
       cards: [
@@ -395,7 +395,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '20 — Nested card content {body, label} (read_pitch_delivery_examples)',
+    name: '20 , Nested card content {body, label} (read_pitch_delivery_examples)',
     blockType: 'read_pitch_delivery_examples',
     raw: {
       cards: [
@@ -418,11 +418,11 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '21 — learningContentItems content alias (read_icp_communication)',
+    name: '21 , learningContentItems content alias (read_icp_communication)',
     blockType: 'read_icp_communication',
     raw: {
       body: 'Adapting your communication style for different buyer personas is key to successful engagements.',
-      title: 'Lesson 4 — Communication Adaptability',
+      title: 'Lesson 4 , Communication Adaptability',
       learningContentItems: [
         {
           content:
@@ -433,7 +433,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '22 — learningContentItems type/content strings (read_pitch_delivery_practice)',
+    name: '22 , learningContentItems type/content strings (read_pitch_delivery_practice)',
     blockType: 'read_pitch_delivery_practice',
     raw: {
       title: 'Guided Practice',
@@ -447,7 +447,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '23 — Canonical moments passthrough (native generation shape)',
+    name: '23 , Canonical moments passthrough (native generation shape)',
     blockType: 'read',
     raw: {
       title: 'The Role of AI in SalesNest',

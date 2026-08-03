@@ -9,7 +9,7 @@ type Props = {
   className?: string;
 };
 
-/** Slim DNA progress strip — no gap lists (used on review step). */
+/** Slim DNA progress strip , no gap lists (used on review step). */
 export function OnboardingDnaCompactBar({ dnaPct, className }: Props) {
   const pct = Math.min(100, Math.max(0, Math.round(dnaPct)));
   const ready = pct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;

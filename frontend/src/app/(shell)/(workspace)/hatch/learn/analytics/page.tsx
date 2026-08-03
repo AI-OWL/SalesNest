@@ -271,7 +271,7 @@ function PracticeVolumeChart({ data, timeframeLabel }: { data: PracticeVolPoint[
             ticks={yTicks}
             tickFormatter={(v) => String(v)}
           />
-          <Tooltip content={<PracticeVolTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+          <Tooltip content={<PracticeVolTooltip />} cursor={{ fill: 'var(--chart-cursor-fill)' }} />
           <Bar dataKey="count" name="Sessions" fill="var(--blue)" fillOpacity={0.4} radius={[4, 4, 0, 0]} maxBarSize={56} />
         </BarChart>
       </ResponsiveContainer>
@@ -326,8 +326,8 @@ function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
             ticks={[0, 50, 75, 100]}
           />
           <Tooltip content={<ScoreTrendTooltip />} />
-          <ReferenceLine y={75} stroke="rgba(255,255,255,0.12)" strokeWidth={1} />
-          <Bar dataKey="raw" name="Score" fill="color-mix(in oklab, var(--t2) 45%, transparent)" radius={[4, 4, 0, 0]} barSize={series.length > 20 ? 6 : 12} />
+          <ReferenceLine y={75} stroke="var(--chart-grid)" strokeWidth={1} />
+          <Bar dataKey="raw" name="Score" fill="var(--chart-bar-muted)" radius={[4, 4, 0, 0]} barSize={series.length > 20 ? 6 : 12} />
           <Line type="monotone" dataKey="roll" name="Rolling avg" stroke="var(--blue)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--blue)', strokeWidth: 2, stroke: 'var(--s1)' }} />
         </ComposedChart>
       </ResponsiveContainer>

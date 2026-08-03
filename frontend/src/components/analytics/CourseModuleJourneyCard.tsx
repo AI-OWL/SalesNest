@@ -103,7 +103,7 @@ export function CourseModuleJourneyCard({
                         'rounded-[14px] border px-4 py-4 transition-[border-color,box-shadow] duration-200 sm:px-5 sm:py-4',
                         isHigh
                           ? 'border-[color:color-mix(in_oklab,var(--r)_38%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_6%,var(--s2))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--r)_12%,transparent)]'
-                          : 'border-[color:color-mix(in_oklab,white_8%,var(--line2))] bg-[color:var(--s2)] hover:border-[color:rgba(255,255,255,0.12)]',
+                          : 'border-[color:var(--line2)] bg-[color:var(--s1)] hover:border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] hover:bg-[color:var(--s2)]',
                       )}
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">

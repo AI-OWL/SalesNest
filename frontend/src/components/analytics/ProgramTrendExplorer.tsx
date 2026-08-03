@@ -203,7 +203,7 @@ export function ProgramTrendExplorer({
               strokeDasharray="3 6"
               vertical
               horizontal
-              stroke="rgba(255,255,255,0.08)"
+              stroke="var(--chart-grid)"
               strokeOpacity={1}
             />
 
@@ -229,7 +229,7 @@ export function ProgramTrendExplorer({
 
             <ReferenceLine
               y={periodAvg}
-              stroke="rgba(148,163,184,0.35)"
+              stroke="var(--chart-ref-line)"
               strokeDasharray="5 5"
               strokeWidth={1}
               ifOverflow="extendDomain"
@@ -288,13 +288,13 @@ export function ProgramTrendExplorer({
               dot={{
                 r: 4,
                 fill: stroke,
-                stroke: 'rgba(255,255,255,0.92)',
+                stroke: 'var(--chart-dot-ring)',
                 strokeWidth: 2,
               }}
               activeDot={{
                 r: 7,
                 fill: stroke,
-                stroke: '#fff',
+                stroke: 'var(--chart-dot-ring)',
                 strokeWidth: 2.5,
               }}
               isAnimationActive={false}

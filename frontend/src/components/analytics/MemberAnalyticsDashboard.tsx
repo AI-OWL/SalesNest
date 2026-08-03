@@ -776,7 +776,7 @@ export function MemberAnalyticsDashboard({
             <YAxis tick={{ fontSize: 10, fill: 'var(--t3)' }} tickLine={false} axisLine={false} width={28} />
             <ReferenceLine y={STUDY_TARGET_MINS} stroke="var(--t3)" strokeDasharray="4 4" />
             <Tooltip content={<ChartTooltip formatter={(v) => `${v} mins`} />} />
-            <Bar dataKey="minutes" fill="#94a3b8" radius={[4, 4, 0, 0]} maxBarSize={32} />
+            <Bar dataKey="minutes" fill="var(--blue)" radius={[4, 4, 0, 0]} maxBarSize={32} />
           </BarChart>
         </ResponsiveContainer>
       </div>

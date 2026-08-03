@@ -112,6 +112,16 @@
   --dna-url-chip-bg: rgba(79, 140, 255, 0.08);
   --dna-url-chip-bg-hover: rgba(79, 140, 255, 0.12);
   --dna-url-chip-border-accent: rgba(79, 140, 255, 0.22);
+
+  /* Analytics charts , light-mode greys (readable on pale canvas) */
+  --chart-grid: rgba(15, 23, 42, 0.1);
+  --chart-grid-soft: rgba(15, 23, 42, 0.06);
+  --chart-area-muted: rgba(15, 23, 42, 0.05);
+  --chart-ref-line: rgba(100, 116, 139, 0.5);
+  --chart-hover-guide: rgba(15, 23, 42, 0.2);
+  --chart-cursor-fill: rgba(15, 23, 42, 0.05);
+  --chart-bar-muted: #64748b;
+  --chart-dot-ring: #ffffff;
 }
 
 html.dark {
@@ -167,6 +177,16 @@ html.dark {
   --dna-url-chip-bg: rgba(12, 74, 70, 0.32);
   --dna-url-chip-bg-hover: rgba(12, 90, 85, 0.42);
   --dna-url-chip-border-accent: rgba(255, 255, 255, 0.38);
+
+  /* Analytics charts , preserve existing dark greys */
+  --chart-grid: rgba(255, 255, 255, 0.08);
+  --chart-grid-soft: rgba(255, 255, 255, 0.04);
+  --chart-area-muted: rgba(255, 255, 255, 0.04);
+  --chart-ref-line: rgba(148, 163, 184, 0.35);
+  --chart-hover-guide: rgba(255, 255, 255, 0.22);
+  --chart-cursor-fill: rgba(255, 255, 255, 0.04);
+  --chart-bar-muted: color-mix(in oklab, var(--t2) 45%, transparent);
+  --chart-dot-ring: #ffffff;
 }
 
 /* Rep course map — light-only blue/green (dark keeps html.dark tokens above) */

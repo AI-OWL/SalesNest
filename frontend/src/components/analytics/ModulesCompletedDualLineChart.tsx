@@ -176,7 +176,7 @@ export function ModulesCompletedDualLineChart({
               <path
                 d="M 40 0 L 0 0 0 30"
                 fill="none"
-                stroke="rgba(255,255,255,0.04)"
+                stroke="var(--chart-grid-soft)"
                 strokeWidth={1}
               />
             </pattern>
@@ -186,7 +186,7 @@ export function ModulesCompletedDualLineChart({
           {/* Areas */}
           <path
             d={areaBench}
-            fill="rgba(255,255,255,0.04)"
+            fill="var(--chart-area-muted)"
             className={cn('transition-opacity duration-500', ready ? 'opacity-100' : 'opacity-0')}
           />
           <path
@@ -244,7 +244,7 @@ export function ModulesCompletedDualLineChart({
                   cy={yc}
                   r={hovered === index ? 6 : 3.5}
                   fill="var(--blue)"
-                  stroke="#fff"
+                  stroke="var(--chart-dot-ring)"
                   strokeWidth={hovered === index ? 2 : 1.25}
                   className="pointer-events-none transition-all duration-150"
                 />
@@ -297,7 +297,7 @@ export function ModulesCompletedDualLineChart({
               x2={hoverX}
               y1={PAD - 4}
               y2={PLOT_BOTTOM}
-              stroke="rgba(255,255,255,0.22)"
+              stroke="var(--chart-hover-guide)"
               strokeWidth={1}
               className="pointer-events-none"
             />

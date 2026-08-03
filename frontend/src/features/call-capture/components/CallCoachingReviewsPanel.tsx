@@ -9,7 +9,6 @@ import {
   Phone,
   RefreshCw,
   Search,
-  Sparkles,
 } from 'lucide-react'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
 import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
@@ -19,8 +18,7 @@ import {
   TeamTableHeadRow,
   TeamTablePanel,
   teamTableDataRowClass,
-  useTeamTablePagination,
-} from '@/features/team/TeamTablePanel'
+  useTeamTablePagination } from '@/features/team/TeamTablePanel'
 import { CallCoachingStatsStrip } from '@/features/call-capture/components/CallCoachingStatsStrip'
 import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
 import { syncMyRecallCalls } from '@/features/call-capture/api'
@@ -33,8 +31,7 @@ import {
   callInsightTitle,
   filterActionableCallInsights,
   formatCallWhen,
-  sortCallInsightsNewestFirst,
-} from '@/features/call-capture/sessionUtils'
+  sortCallInsightsNewestFirst } from '@/features/call-capture/sessionUtils'
 import { listPendingReviewSessions, type UnifiedSession } from '@/features/call-capture/sessionsApi'
 import { useAuthStore } from '@/store/authStore'
 import { Button } from '@/components/ui/button'
@@ -91,8 +88,7 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
   return (
     <tr
       className={teamTableDataRowClass({
-        emphasis: session.state === 'PENDING_REP_REVIEW' || session.state === 'RELEASED_TO_ADMIN',
-      })}
+        emphasis: session.state === 'PENDING_REP_REVIEW' || session.state === 'RELEASED_TO_ADMIN' })}
     >
       {showRep ? (
         <TeamTableCell>
@@ -132,7 +128,6 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
       <TeamTableCell className="text-center">
         {score != null && !isActive ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[color:var(--t1)]">
-            <Sparkles className="size-3 text-violet-300" aria-hidden />
             {score}
           </span>
         ) : (

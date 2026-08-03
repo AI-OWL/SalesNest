@@ -8,7 +8,7 @@ export type HatchPageHeaderProps = {
   title: string;
   description?: string;
   badge?: string;
-  /** Optional icon inside the badge pill (e.g. Sparkles). */
+  /** Optional icon inside the badge pill. */
   badgeIcon?: ReactNode;
   badgeClassName?: string;
   /**
@@ -40,8 +40,7 @@ export function HatchPageHeader({
   backLabel = 'Back',
   backTone = 'subtle',
   actions,
-  className,
-}: HatchPageHeaderProps) {
+  className }: HatchPageHeaderProps) {
   const showBack = backHref !== undefined || onBack !== undefined;
   return (
     <header

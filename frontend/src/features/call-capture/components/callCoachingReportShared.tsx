@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Sparkles, ThumbsDown, ThumbsUp, Lightbulb, User } from 'lucide-react'
+import { ThumbsDown, ThumbsUp, Lightbulb, User } from 'lucide-react'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { cn } from '@/lib/utils'
 import type { CallCoachingKeyMoment } from '@/features/call-capture/callCoachingAnalysis'
@@ -22,21 +22,18 @@ export function momentStyles(type: CallCoachingKeyMoment['type']) {
     return {
       border: 'border-l-[color:var(--g)]',
       badge: 'bg-[color:var(--gt)] text-[color:var(--g)]',
-      icon: ThumbsUp,
-    }
+      icon: ThumbsUp }
   }
   if (type === 'miss') {
     return {
       border: 'border-l-[color:var(--r)]',
       badge: 'bg-[color:var(--rt)] text-[color:var(--r)]',
-      icon: ThumbsDown,
-    }
+      icon: ThumbsDown }
   }
   return {
     border: 'border-l-[color:var(--blue)]',
     badge: 'bg-[color:var(--bt)] text-[color:var(--blue)]',
-    icon: Lightbulb,
-  }
+    icon: Lightbulb }
 }
 
 export function momentTypeLabel(type: CallCoachingKeyMoment['type']) {
@@ -48,15 +45,13 @@ export function momentTypeLabel(type: CallCoachingKeyMoment['type']) {
 export function InsightBullets({
   title,
   items,
-  tone,
-}: {
+  tone: _tone }: {
   title: string
   items: string[]
   tone: 'success' | 'warning' | 'neutral'
 }) {
+  void _tone
   if (!items.length) return null
-  const iconClass =
-    tone === 'success' ? 'text-[color:var(--g)]' : tone === 'warning' ? 'text-[color:var(--a)]' : 'text-[color:var(--blue)]'
 
   return (
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
@@ -64,7 +59,6 @@ export function InsightBullets({
       <ul className="mt-3 space-y-2.5">
         {items.map((item) => (
           <li key={item} className={cn('flex items-start gap-2.5 text-[13px] leading-relaxed', REPORT_BODY)}>
-            <Sparkles className={cn('mt-0.5 size-3.5 shrink-0', iconClass)} aria-hidden />
             {item}
           </li>
         ))}
@@ -76,8 +70,7 @@ export function InsightBullets({
 export function ParticipantChip({
   name,
   role,
-  repName,
-}: {
+  repName }: {
   name: string
   role?: string
   repName: string
@@ -101,8 +94,7 @@ export function ParticipantChip({
 
 export function ReportEmptyState({
   message,
-  icon,
-}: {
+  icon }: {
   message: string
   icon?: ReactNode
 }) {

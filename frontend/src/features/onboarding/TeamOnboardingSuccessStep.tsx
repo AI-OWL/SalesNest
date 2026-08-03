@@ -1,14 +1,13 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, FileText, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileText, Mail, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { onbCardShell } from '@/app/onboarding/onboardingBlockTheme';
 import {
   ONBOARDING_CONTENT_MAX_W,
   OnboardingCardFooter,
-  OnboardingPageHeader,
-} from '@/features/onboarding/onboardingStepChrome';
+  OnboardingPageHeader } from '@/features/onboarding/onboardingStepChrome';
 
 type Props = {
   email?: string | null;
@@ -19,18 +18,15 @@ const NEXT_STEPS = [
   {
     icon: FileText,
     title: 'Documents received',
-    body: 'Your uploads are queued for automated analysis into Company DNA.',
-  },
+    body: 'Your uploads are queued for automated analysis into Company DNA.' },
   {
     icon: Mail,
     title: 'Check your inbox',
-    body: 'A verification email is on its way with a link to confirm your account.',
-  },
+    body: 'A verification email is on its way with a link to confirm your account.' },
   {
-    icon: Sparkles,
+    icon: Circle,
     title: 'Workspace ready',
-    body: "Our system will email you automatically when your Company DNA is ready to review.",
-  },
+    body: "Our system will email you automatically when your Company DNA is ready to review." },
 ];
 
 export function TeamOnboardingSuccessStep({ email, onContinue }: Props) {

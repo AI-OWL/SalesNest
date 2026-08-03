@@ -3,15 +3,13 @@ import {
   MessageSquareWarning,
   Mic,
   Search,
-  Sparkles,
+  Circle,
   Target,
-  Volume2,
-} from 'lucide-react'
+  Volume2 } from 'lucide-react'
 import {
   normalizeCoachingScore,
   resolveCallCoachingReportView,
-  transcriptTalkStats,
-} from '@/features/call-capture/callCoachingAnalysis'
+  transcriptTalkStats } from '@/features/call-capture/callCoachingAnalysis'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 import {
   buildDimensionTrends,
@@ -22,8 +20,7 @@ import {
   resolveKeyMomentCards,
   resolvePerformanceDimensions,
   type PerformanceDimension,
-  type PostCallDimensionKey,
-} from '@/features/call-capture/postCallReviewData'
+  type PostCallDimensionKey } from '@/features/call-capture/postCallReviewData'
 import { callDurationLabel } from '@/features/call-capture/sessionUtils'
 import type { CoachingContext } from '@/features/call-capture/sessionsApi'
 
@@ -71,8 +68,7 @@ export function callStatusLabel(tier: CallStatusTier): string {
     excellent: 'Excellent',
     strong: 'Strong',
     needs_attention: 'Needs attention',
-    at_risk: 'At risk',
-  }
+    at_risk: 'At risk' }
   return map[tier]
 }
 
@@ -97,17 +93,15 @@ export const SKILL_SHORT_LABELS: Record<PostCallDimensionKey, string> = {
   objection_handling: 'Objections',
   pitch_clarity: 'Pitch clarity',
   closing: 'Closing',
-  filler_words: 'Filler words',
-}
+  filler_words: 'Filler words' }
 
 export const SKILL_ICONS: Record<PostCallDimensionKey, LucideIcon> = {
   discovery: Search,
   talk_listen: Mic,
   objection_handling: MessageSquareWarning,
-  pitch_clarity: Sparkles,
+  pitch_clarity: Circle,
   closing: Target,
-  filler_words: Volume2,
-}
+  filler_words: Volume2 }
 
 /** Distinct accent per skill dimension (icons, trend charts). */
 export const SKILL_ACCENT_COLORS: Record<PostCallDimensionKey, string> = {
@@ -116,8 +110,7 @@ export const SKILL_ACCENT_COLORS: Record<PostCallDimensionKey, string> = {
   objection_handling: 'var(--r)',
   pitch_clarity: 'color-mix(in oklab, var(--pu) 62%, var(--blue))',
   closing: 'var(--g)',
-  filler_words: 'color-mix(in oklab, var(--blue) 48%, var(--g))',
-}
+  filler_words: 'color-mix(in oklab, var(--blue) 48%, var(--g))' }
 
 export const SKILL_ICON_SHELL_CLASS: Record<PostCallDimensionKey, string> = {
   discovery:
@@ -131,8 +124,7 @@ export const SKILL_ICON_SHELL_CLASS: Record<PostCallDimensionKey, string> = {
   closing:
     'bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s2))] text-[color:var(--g)] ring-[color:color-mix(in_oklab,var(--g)_22%,var(--line2))]',
   filler_words:
-    'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--g)_8%,var(--s2))] text-[color:color-mix(in_oklab,var(--blue)_48%,var(--g))] ring-[color:color-mix(in_oklab,var(--g)_16%,var(--line2))]',
-}
+    'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--g)_8%,var(--s2))] text-[color:color-mix(in_oklab,var(--blue)_48%,var(--g))] ring-[color:color-mix(in_oklab,var(--g)_16%,var(--line2))]' }
 
 const OVERALL_ICON_SHELL_CLASS =
   'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]'
@@ -157,8 +149,7 @@ export function skillAccentStyle(skillKey: PostCallDimensionKey): {
   const accent = SKILL_ACCENT_COLORS[skillKey]
   return {
     color: accent,
-    background: `color-mix(in oklab, ${accent} 14%, var(--s2))`,
-  }
+    background: `color-mix(in oklab, ${accent} 14%, var(--s2))` }
 }
 
 export type StatCardVariant = 'neutral' | 'bad' | 'good'
@@ -233,8 +224,7 @@ export function buildHeaderStatCards(session: UnifiedSession, dimensions: Perfor
       label: 'Overall score',
       score: overall,
       subLabel: overallSub,
-      variant: 'neutral',
-    },
+      variant: 'neutral' },
   ]
 
   if (worst) {
@@ -244,8 +234,7 @@ export function buildHeaderStatCards(session: UnifiedSession, dimensions: Perfor
       score: worst.score,
       subLabel: truncateInsight(worst.insight || 'Lowest dimension on this call'),
       variant: 'bad',
-      skillKey: worst.key,
-    })
+      skillKey: worst.key })
   }
 
   if (secondWorst && secondWorst.key !== worst?.key) {
@@ -255,8 +244,7 @@ export function buildHeaderStatCards(session: UnifiedSession, dimensions: Perfor
       score: secondWorst.score,
       subLabel: truncateInsight(secondWorst.insight || 'Second-lowest dimension'),
       variant: 'bad',
-      skillKey: secondWorst.key,
-    })
+      skillKey: secondWorst.key })
   } else if (worst) {
     cards.push({
       key: `worst2-fallback`,
@@ -264,8 +252,7 @@ export function buildHeaderStatCards(session: UnifiedSession, dimensions: Perfor
       score: worst.score,
       subLabel: 'Review skill breakdown for additional gaps',
       variant: 'bad',
-      skillKey: worst.key,
-    })
+      skillKey: worst.key })
   }
 
   if (best) {
@@ -275,8 +262,7 @@ export function buildHeaderStatCards(session: UnifiedSession, dimensions: Perfor
       score: best.score,
       subLabel: truncateInsight(best.insight || 'Strongest dimension on this call'),
       variant: 'good',
-      skillKey: best.key,
-    })
+      skillKey: best.key })
   }
 
   return cards.slice(0, 4)
@@ -319,8 +305,7 @@ export function detectDecliningPattern(
         skillKey: row.key,
         skillLabel: SKILL_SHORT_LABELS[row.key] ?? row.label,
         description: `${SKILL_SHORT_LABELS[row.key] ?? row.label} has declined across the last ${row.points.length} reviewed calls.`,
-        reason: `Scores moved from ${scores[0]} to ${scores[scores.length - 1]} — consider targeted coaching.`,
-      }
+        reason: `Scores moved from ${scores[0]} to ${scores[scores.length - 1]} — consider targeted coaching.` }
     }
   }
   return null
@@ -365,8 +350,7 @@ export function buildTeamWeekRows(
         score,
         status: callStatusTier(score),
         isCurrent: s.id === currentSessionId,
-        when: formatCallDateTime(s.started_at || s.ended_at),
-      }
+        when: formatCallDateTime(s.started_at || s.ended_at) }
     })
     .sort((a, b) => {
       if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1
@@ -382,8 +366,7 @@ export function buildVsTeamRows(
     key: row.key,
     label: row.label,
     repAvg: row.rep_average ?? 0,
-    teamAvg: row.team_average ?? 0,
-  }))
+    teamAvg: row.team_average ?? 0 }))
 }
 
 export const REP_TREND_SKILLS: Array<{ key: PostCallDimensionKey; label: string; color: string }> = [
@@ -404,8 +387,7 @@ export function sessionHeaderMeta(session: UnifiedSession) {
     when: formatCallDateTime(session.started_at || session.ended_at),
     duration: callDurationLabel(session),
     subtitle: postCallReviewSubtitle(session),
-    repViewed: Boolean(session.rep_viewed_at),
-  }
+    repViewed: Boolean(session.rep_viewed_at) }
 }
 
 export function effectiveOverallScore(session: UnifiedSession): number | null {
@@ -442,8 +424,7 @@ export function talkDistribution(session: UnifiedSession) {
   if (!view) return { repPct: null as number | null, clientPct: null as number | null }
   const talk = transcriptTalkStats(session, {
     repName: view.repName,
-    repSpeakerLabels: view.repSpeakerLabels,
-  })
+    repSpeakerLabels: view.repSpeakerLabels })
   const repPct = talk.talkPercent
   const clientPct = repPct != null ? Math.max(0, 100 - repPct) : null
   return { repPct, clientPct }

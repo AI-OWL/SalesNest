@@ -546,6 +546,9 @@ export type AnalyticsOverviewPayload = {
     graduated: number;
     graduated_delta: number | null;
   } | null;
+  study_time_by_day?: { day: string; minutes: number }[];
+  login_activity?: { dow: number; hour_slot: number; count: number }[];
+  progress_status_over_time?: { date: string; done: number; active: number; pending: number }[];
   range_days: number;
   start_date?: string | null;
   end_date?: string | null;
@@ -554,6 +557,9 @@ export type AnalyticsOverviewPayload = {
 export type MemberAnalyticsSlicePayload = {
   detail: HatchRepDetailedProgressPayload | null;
   sessions: RepSkillSessionRow[];
+  study_time_by_day?: { day: string; minutes: number }[];
+  login_activity?: { dow: number; hour_slot: number; count: number }[];
+  progress_status_over_time?: { date: string; done: number; active: number; pending: number }[];
   range_days: number;
   start_date?: string | null;
   end_date?: string | null;

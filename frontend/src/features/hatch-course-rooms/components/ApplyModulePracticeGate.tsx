@@ -2,13 +2,12 @@
 
 import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Loader2, Phone, Sparkles, Target } from 'lucide-react';
+import { Loader2, Phone, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   completeModulePracticeApi,
   startModulePractice,
-  type CallStartResult,
-} from '@/features/hatch-learning/api';
+  type CallStartResult } from '@/features/hatch-learning/api';
 import { CallModal } from '@/features/hatch-learning/components/CallModal';
 import type { EndOfModulePracticeConfig, ModulePracticeProgress } from '../types';
 
@@ -31,8 +30,7 @@ export function ApplyModulePracticeGate({
   progress,
   onAfterAttempt,
   onPassed,
-  onSkip,
-}: ApplyModulePracticeGateProps) {
+  onSkip }: ApplyModulePracticeGateProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [callSession, setCallSession] = useState<CallStartResult | null>(null);
@@ -85,8 +83,7 @@ export function ApplyModulePracticeGate({
       const passed = result.score >= requiredScore;
       const apiRes = await completeModulePracticeApi(moduleId, {
         score: result.score,
-        passed,
-      });
+        passed });
       if (apiRes.error) {
         setError(apiRes.error);
         return;
@@ -119,9 +116,7 @@ export function ApplyModulePracticeGate({
         className="mx-auto max-w-lg rounded-2xl border border-hatchFlow-accent/25 bg-gradient-to-b from-card to-muted/40 p-6 shadow-lg"
       >
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-hatchFlow-accent/15">
-            <Sparkles className="h-5 w-5 text-hatchFlow-accent" />
-          </div>
+          
           <div>
             <h2 className="text-lg font-semibold text-foreground">Apply what you learned</h2>
             <p className="mt-1 text-sm text-muted-foreground">

@@ -1,5 +1,3 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function LibraryLoading() {
-  return <RouteMorphLoading label="Loading courses" variant="embedded" />
-}
+export default ShellRouteLoading;

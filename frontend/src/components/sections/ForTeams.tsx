@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Users, BarChart3, Shield, Sparkles, Link2, Gauge } from 'lucide-react'
+import { Users, BarChart3, Shield, Circle, Link2, Gauge } from 'lucide-react'
 import { fadeUp, staggerContainer, viewportOnce } from '@/lib/animations'
 import RadialOrbitalTimeline, { type TimelineItem } from '@/components/ui/radial-orbital-timeline'
 
@@ -15,8 +15,7 @@ const teamTimelineData: TimelineItem[] = [
     content: 'See rep practice streaks, skill progression, and completion rates. Coach with evidence instead of gut feel.',
     relatedIds: [2, 3],
     status: 'completed',
-    energy: 92,
-  },
+    energy: 92 },
   {
     id: 2,
     date: 'Live',
@@ -26,8 +25,7 @@ const teamTimelineData: TimelineItem[] = [
     content: 'Track performance by module, difficulty, and talk track to focus coaching where it improves pipeline outcomes.',
     relatedIds: [1, 4, 5],
     status: 'in-progress',
-    energy: 84,
-  },
+    energy: 84 },
   {
     id: 3,
     date: 'Secure',
@@ -37,19 +35,17 @@ const teamTimelineData: TimelineItem[] = [
     content: 'Enterprise controls and export-friendly summaries for RevOps, compliance, and security reviews.',
     relatedIds: [1, 6],
     status: 'completed',
-    energy: 78,
-  },
+    energy: 78 },
   {
     id: 4,
     date: 'Adaptive',
     category: 'Coaching',
-    icon: Sparkles,
+    icon: Circle,
     title: 'Adaptive coaching loops',
     content: 'Use Hatch-guided feedback loops to tighten weak talk tracks before they become missed opportunities.',
     relatedIds: [2, 5],
     status: 'in-progress',
-    energy: 68,
-  },
+    energy: 68 },
   {
     id: 5,
     date: 'Forecast',
@@ -59,8 +55,7 @@ const teamTimelineData: TimelineItem[] = [
     content: 'Expose who is ready to carry quota with confidence scoring that leadership can trust.',
     relatedIds: [2, 4, 6],
     status: 'pending',
-    energy: 56,
-  },
+    energy: 56 },
   {
     id: 6,
     date: 'Ops',
@@ -70,8 +65,7 @@ const teamTimelineData: TimelineItem[] = [
     content: 'Map content, behavior, and outcomes in one orbit so teams can make faster enablement decisions.',
     relatedIds: [3, 5],
     status: 'pending',
-    energy: 46,
-  },
+    energy: 46 },
 ]
 
 export function ForTeams() {

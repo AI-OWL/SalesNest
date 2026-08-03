@@ -1,6 +1,6 @@
 'use client'
 
-import { ClipboardList, Loader2, Sparkles } from 'lucide-react'
+import { ClipboardList, Loader2, BarChart2 } from 'lucide-react'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
@@ -55,7 +55,7 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
         tone="neutral"
         comparisonLead="across calls ready to review"
         priorDisplay={avgScore != null ? 'Out of 100 · AI-generated' : 'Scores appear after processing'}
-        headerIcon={Sparkles}
+        headerIcon={BarChart2}
         headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
       />
     </section>

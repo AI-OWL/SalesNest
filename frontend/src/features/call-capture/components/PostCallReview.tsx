@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { FileText, Sparkles, Target } from 'lucide-react'
+import { FileText, Circle, Target } from 'lucide-react'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 import {
   normalizeCoachingScore,
-  resolveCallCoachingReportView,
-} from '@/features/call-capture/callCoachingAnalysis'
+  resolveCallCoachingReportView } from '@/features/call-capture/callCoachingAnalysis'
 import { callDurationLabel } from '@/features/call-capture/sessionUtils'
 import { listHatchEnrollments } from '@/features/hatch-learning/api'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
@@ -20,25 +19,22 @@ import {
   postCallReviewTitle,
   resolvePerformanceDimensions,
   suggestHatchModule,
-  type HatchModuleSuggestion,
-} from '@/features/call-capture/postCallReviewData'
+  type HatchModuleSuggestion } from '@/features/call-capture/postCallReviewData'
 import {
   ImprovementsTab,
   PerformanceTab,
-  TranscriptTab,
-} from '@/features/call-capture/components/postCallReviewTabs'
+  TranscriptTab } from '@/features/call-capture/components/postCallReviewTabs'
 import {
   REPORT_CAPTION,
   REPORT_MUTED,
   ReportEmptyState,
-  TranscriptRetryButton,
-} from '@/features/call-capture/components/callCoachingReportShared'
+  TranscriptRetryButton } from '@/features/call-capture/components/callCoachingReportShared'
 import { Clock } from 'lucide-react'
 
 type ReviewTab = 'performance' | 'transcript' | 'improvements'
 
 const REVIEW_TABS = [
-  { id: 'performance' as const, label: 'Performance', icon: Sparkles },
+  { id: 'performance' as const, label: 'Performance', icon: Circle },
   { id: 'transcript' as const, label: 'Transcript', icon: FileText },
   { id: 'improvements' as const, label: 'Improvements', icon: Target },
 ]
@@ -46,8 +42,7 @@ const REVIEW_TABS = [
 function ReviewHeader({
   session,
   score,
-  verdict,
-}: {
+  verdict }: {
   session: UnifiedSession
   score: number | null
   verdict: string | null
@@ -121,8 +116,7 @@ export function PostCallReview({
   session,
   recentSessions = [],
   onRetryTranscript,
-  showTranscriptRetry = false,
-}: PostCallReviewProps) {
+  showTranscriptRetry = false }: PostCallReviewProps) {
   const [tab, setTab] = useState<ReviewTab>('performance')
   const [moduleSuggestion, setModuleSuggestion] = useState<HatchModuleSuggestion | null>(null)
 
@@ -167,7 +161,7 @@ export function PostCallReview({
     return (
       <ReportEmptyState
         message="Your post-call review is not ready yet."
-        icon={<Sparkles className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
+        icon={<Circle className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
       />
     )
   }

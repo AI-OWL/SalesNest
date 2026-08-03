@@ -4,6 +4,7 @@ import { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 export { LOGIN_SPLASH_STORAGE_KEY } from '@/store/loginSplashStore';
 
@@ -28,7 +29,7 @@ function LoginSplashOverlay() {
     >
       <SalesNestLogo variant="full" priority className="text-4xl sm:text-5xl" />
 
-      <div className="sn-login-splash-track">
+      <div className="sn-login-splash-track" aria-hidden>
         <div className="sn-login-splash-progress" />
       </div>
     </div>
@@ -38,6 +39,9 @@ function LoginSplashOverlay() {
 /** Global login splash — only visible while `useLoginSplashStore.active` is true. */
 export function AuthLoginSplashHost() {
   const active = useLoginSplashStore((s) => s.active);
+
+  // Keep the blue top bar running for the full splash (login → workspace handoff).
+  useAppTopLoader(active);
 
   useLayoutEffect(() => {
     if (!active) {

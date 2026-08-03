@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Sparkles, Target } from 'lucide-react';
+import { ChevronRight, Target } from 'lucide-react';
 import { CreateModuleModal } from '@/components/lab/CreateModuleModal';
 import type { LabModalEntry } from '@/components/lab/LabHeader';
 
@@ -80,9 +80,7 @@ export function WorkspaceQuickActions() {
           onClick={() => setModalOpen(true)}
           className="grid w-full min-h-0 flex-1 cursor-pointer grid-cols-[28px_1fr_12px] items-center gap-3 px-5 py-3 text-left transition-[background-color] duration-150 hover:bg-[color:var(--s3)]"
         >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-[7px] border border-[color:var(--bb)] bg-[color:var(--bt)]">
-            <Sparkles className="size-[13px] text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
-          </span>
+          
           <span className="min-w-0">
             <span className="block truncate text-[12px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
               Create custom module

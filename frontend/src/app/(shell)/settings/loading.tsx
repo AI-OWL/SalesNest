@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function SettingsLoading() {
-  return <InAppRouteLoading label="Loading settings" embedded />;
-}
+export default ShellRouteLoading;

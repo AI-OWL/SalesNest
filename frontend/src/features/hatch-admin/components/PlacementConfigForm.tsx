@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Loader2,
   Lock,
-  Sparkles,
   ToggleLeft,
   ToggleRight,
 } from 'lucide-react';
@@ -20,8 +19,7 @@ import {
   getPlacementConfig,
   savePlacementConfig,
   generatePlacementContent,
-  setNeverSkipModules,
-} from '@/features/hatch-placement/api';
+  setNeverSkipModules } from '@/features/hatch-placement/api';
 
 interface PlacementConfigFormProps {
   className?: string;
@@ -66,8 +64,7 @@ export function PlacementConfigForm({ className }: PlacementConfigFormProps) {
     setError(null);
     const data: PlacementConfigInput = {
       enabled,
-      placement_threshold: threshold / 100,
-    };
+      placement_threshold: threshold / 100 };
     const result = await savePlacementConfig(data);
     if (result.error) {
       setError(result.error);
@@ -184,9 +181,7 @@ export function PlacementConfigForm({ className }: PlacementConfigFormProps) {
             >
               {generating ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Sparkles className="w-4 h-4 mr-2" />
-              )}
+              ) : null}
               {generating ? 'Generating...' : 'Generate Content'}
             </Button>
           </div>

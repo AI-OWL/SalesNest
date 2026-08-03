@@ -1,24 +1,7 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import {
-  Activity,
-  BookOpen,
-  ChevronRight,
-  ClipboardCheck,
-  Mic,
-  Pause,
-  Play,
-  Power,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Target,
-  TrendingUp,
-  Users,
-  Loader2,
-  type LucideIcon,
-} from 'lucide-react';
+import { Activity, BookOpen, ChevronRight, ClipboardCheck, Mic, Pause, Play, Power, RotateCcw, Search, Target, TrendingUp, Users, Loader2, type LucideIcon, Flag } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -28,20 +11,17 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  DialogTitle } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  SelectValue } from '@/components/ui/select';
 import {
   fetchModuleAnalytics,
   patchModuleHealth,
-  type ModuleAnalyticsPayload,
-} from '@/features/hatch-admin/api';
+  type ModuleAnalyticsPayload } from '@/features/hatch-admin/api';
 import {
   getModulePerformanceStatus,
   MODULE_PERFORMANCE_SORT_OPTIONS,
@@ -49,8 +29,7 @@ import {
   modulePassRatePct,
   sortModulePerformanceRows,
   type ModulePerformanceSort,
-  type ModulePerformanceStatus,
-} from '@/features/team/getModulePerformanceStatus';
+  type ModulePerformanceStatus } from '@/features/team/getModulePerformanceStatus';
 import { cn } from '@/lib/utils';
 
 export type ModuleFormat = 'live_sim' | 'async' | 'quiz' | 'milestone';
@@ -121,8 +100,7 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     requirementLabel: 'Ongoing',
     avgScore: 81,
     passRate: 93,
-    status: 'on_track',
-  },
+    status: 'on_track' },
   {
     id: 'demo-2',
     number: '02',
@@ -139,8 +117,7 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     requirementLabel: 'Ongoing',
     avgScore: null,
     passRate: null,
-    status: 'not_started',
-  },
+    status: 'not_started' },
   {
     id: 'demo-3',
     number: '03',
@@ -157,8 +134,7 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     requirementLabel: 'Ongoing',
     avgScore: 88,
     passRate: 89,
-    status: 'completed',
-  },
+    status: 'completed' },
   {
     id: 'demo-4',
     number: '04',
@@ -175,8 +151,7 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     requirementLabel: 'Ongoing',
     avgScore: 48,
     passRate: 40,
-    status: 'needs_coaching',
-  },
+    status: 'needs_coaching' },
   {
     id: 'demo-5',
     number: '05',
@@ -193,16 +168,14 @@ const DEFAULT_MODULES: ModulePerformanceRow[] = [
     requirementLabel: 'Ongoing',
     avgScore: 62,
     passRate: 60,
-    status: 'in_progress',
-  },
+    status: 'in_progress' },
 ];
 
 const FORMAT_GLYPH: Record<ModuleFormat, LucideIcon> = {
   live_sim: Mic,
   async: BookOpen,
   quiz: ClipboardCheck,
-  milestone: Sparkles,
-};
+  milestone: Flag };
 
 function formatIcon(fmt: ModuleFormat) {
   const Glyph = FORMAT_GLYPH[fmt];
@@ -220,8 +193,7 @@ const FORMAT_LABELS: Record<ModuleFormat, string> = {
   live_sim: 'Live simulation',
   async: 'Async / self-paced',
   quiz: 'Quiz & validation',
-  milestone: 'Milestone gate',
-};
+  milestone: 'Milestone gate' };
 
 function scoreBandLabel(pct: number | null): string {
   if (pct == null) return 'No score yet';
@@ -249,22 +221,19 @@ function cohortSlices(view: ModulePerformanceRow): CohortSlice[] {
       label: 'Below pass mark',
       count: belowBar,
       bar: 'bg-amber-500/85',
-      dot: 'bg-amber-500',
-    },
+      dot: 'bg-amber-500' },
     {
       key: 'in_progress',
       label: 'In progress',
       count: inProgress,
       bar: 'bg-[color:color-mix(in_oklab,var(--blue)_85%,transparent)]',
-      dot: 'bg-[color:var(--blue)]',
-    },
+      dot: 'bg-[color:var(--blue)]' },
     {
       key: 'not_started',
       label: 'Not started',
       count: notStarted,
       bar: 'bg-[color:var(--s4)]',
-      dot: 'bg-[color:var(--t3)]',
-    },
+      dot: 'bg-[color:var(--t3)]' },
   ];
 }
 
@@ -295,22 +264,19 @@ const HEALTH_ACTIONS: {
     label: 'On track',
     icon: Play,
     activeClass:
-      'border-emerald-500/45 bg-emerald-500/15 text-emerald-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-emerald-300',
-  },
+      'border-emerald-500/45 bg-emerald-500/15 text-emerald-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-emerald-300' },
   {
     value: 'at_risk',
     label: 'At risk',
     icon: Pause,
     activeClass:
-      'border-amber-500/45 bg-amber-500/15 text-amber-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-amber-200',
-  },
+      'border-amber-500/45 bg-amber-500/15 text-amber-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-amber-200' },
   {
     value: 'behind',
     label: 'Behind',
     icon: Power,
     activeClass:
-      'border-rose-500/45 bg-rose-500/15 text-rose-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-rose-200',
-  },
+      'border-rose-500/45 bg-rose-500/15 text-rose-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:text-rose-200' },
 ];
 
 const ACTIVITY_CHIP: Record<string, string> = {
@@ -319,8 +285,7 @@ const ACTIVITY_CHIP: Record<string, string> = {
   coaching:
     'border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] text-[color:var(--blue)]',
   operations: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200',
-  system: 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
-};
+  system: 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]' };
 
 function activityLabel(category: string): string {
   if (category === 'simulation') return 'Simulation';
@@ -355,8 +320,7 @@ function analyticsToRow(detail: ModuleAnalyticsPayload, fallback: ModulePerforma
     completedCount: completed,
     passedCount: passed,
     inProgressCount: inProgress,
-    avgScore,
-  });
+    avgScore });
 
   return {
     ...fallback,
@@ -374,8 +338,7 @@ function analyticsToRow(detail: ModuleAnalyticsPayload, fallback: ModulePerforma
     avgScore,
     passRate,
     status,
-    number: String(detail.order_index + 1).padStart(2, '0'),
-  };
+    number: String(detail.order_index + 1).padStart(2, '0') };
 }
 
 function activityWhenLabel(iso: string): string {
@@ -452,8 +415,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
       t: activityLabel(row.category),
       b: row.body,
       when: activityWhenLabel(row.occurred_at),
-      chip: ACTIVITY_CHIP[row.category] ?? ACTIVITY_CHIP.system!,
-    }));
+      chip: ACTIVITY_CHIP[row.category] ?? ACTIVITY_CHIP.system! }));
   }, [detail?.activity]);
 
   const activityFiltered = useMemo(() => {
@@ -540,18 +502,15 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                   view.completedCount > 0
                     ? `${view.passedCount} of ${view.completedCount} completed`
                     : 'No completions yet',
-                accent: true,
-              },
+                accent: true },
               {
                 label: 'Average score',
                 value: view.avgScore != null ? `${Math.round(view.avgScore)}` : '—',
-                caption: band,
-              },
+                caption: band },
               {
                 label: 'Completion',
                 value: `${completedPct}%`,
-                caption: `${view.completedCount} of ${reps} rep${reps === 1 ? '' : 's'}`,
-              },
+                caption: `${view.completedCount} of ${reps} rep${reps === 1 ? '' : 's'}` },
             ].map((kpi) => (
               <div key={kpi.label} className={cn(PANEL, 'px-4 py-3.5')}>
                 <p className={SECTION_LABEL}>{kpi.label}</p>
@@ -851,8 +810,7 @@ export function ModulePerformanceTable({
   onStatusChange,
   className,
   bare = false,
-  rangeDays = 30,
-}: ModulePerformanceTableProps) {
+  rangeDays = 30 }: ModulePerformanceTableProps) {
   const resolvedInitial = initialModules ?? DEFAULT_MODULES;
   const [modules, setModules] = useState<ModulePerformanceRow[]>(resolvedInitial);
   const [selected, setSelected] = useState<ModulePerformanceRow | null>(null);
@@ -885,8 +843,7 @@ export function ModulePerformanceTable({
       in_progress: 0,
       on_track: 0,
       needs_coaching: 0,
-      completed: 0,
-    };
+      completed: 0 };
     for (const m of modules) tally[m.status] += 1;
     return tally;
   }, [modules]);
@@ -899,9 +856,7 @@ export function ModulePerformanceTable({
           opacity: 1,
           x: 0,
           scale: 1,
-          transition: { type: 'spring' as const, stiffness: 420, damping: 28, mass: 0.55 },
-        },
-      };
+          transition: { type: 'spring' as const, stiffness: 420, damping: 28, mass: 0.55 } } };
 
   const sortControl = (
     <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>

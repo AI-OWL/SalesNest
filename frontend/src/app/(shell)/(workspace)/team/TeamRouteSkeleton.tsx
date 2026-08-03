@@ -1,6 +1,4 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-
-/** Shared loading for `/team` — same morph animation as analytics routes. */
+/** Shared loading for `/team` — top bar only (sidebar stays mounted). */
 export function TeamRouteSkeleton() {
-  return <RouteMorphLoading label="Loading team & rankings" variant="embedded" />
+  return null;
 }

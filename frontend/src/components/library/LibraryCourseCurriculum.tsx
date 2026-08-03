@@ -10,15 +10,13 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core'
+  type DragEndEvent } from '@dnd-kit/core'
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
+  verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
   CheckCircle2,
@@ -34,40 +32,34 @@ import {
   Play,
   Plus,
   Trash2,
-  Wand2,
 } from 'lucide-react'
 import type { ModuleSummary } from '@/features/hatch-learning/api'
 import {
   getLearnerOutlineLessonAccess,
   isModuleUnlocked,
-  type LessonAccess,
-} from '@/features/hatch-learning/sequentialAccess'
+  type LessonAccess } from '@/features/hatch-learning/sequentialAccess'
 import {
   getCompletedBlocks,
-  getModuleFlowIndex,
-} from '@/features/hatch-course-rooms/progressStorage'
+  getModuleFlowIndex } from '@/features/hatch-course-rooms/progressStorage'
 import { motion } from 'framer-motion'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+  DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import {
   addHatchModule,
   generateHatchModuleContent,
   pollHatchGenerationStatus,
-  waitForHatchGeneration,
-} from '@/lib/library/courseAdminApi'
+  waitForHatchGeneration } from '@/lib/library/courseAdminApi'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
@@ -75,8 +67,7 @@ import { cn } from '@/lib/utils'
 import {
   pollUntilComplete,
   useHatchCourseStore,
-  type CreationStep,
-} from '@/store/hatchCourseStore'
+  type CreationStep } from '@/store/hatchCourseStore'
 import { HairlineField, hairlineTextarea } from '@/features/hatch-course/components/HairlineField'
 import { EditorField } from '@/features/hatch-course/components/EditorField'
 
@@ -248,8 +239,7 @@ export function LibraryCourseCurriculum({
   learnerMode = false,
   progressModules = [],
   onOpenModule,
-  lessonHref,
-}: LibraryCourseCurriculumProps) {
+  lessonHref }: LibraryCourseCurriculumProps) {
   const router = useRouter()
   const canEdit = editable && !learnerMode
   const progressById = useMemo(
@@ -363,8 +353,7 @@ export function LibraryCourseCurriculum({
         statusMessage: 'Writing lessons from your description…',
         error: null,
         baselineReady,
-        generateStartedAt: startedAt,
-      })
+        generateStartedAt: startedAt })
 
       const started = await generateHatchModuleContent(courseId, moduleId)
       if (started.error) {
@@ -375,8 +364,7 @@ export function LibraryCourseCurriculum({
                 steps: withStepStatus(prev.steps, 1, 'pending'),
                 statusMessage: 'Generation could not start.',
                 error: started.error ?? 'Could not start generation.',
-                generateStartedAt: null,
-              }
+                generateStartedAt: null }
             : null,
         )
         return
@@ -403,8 +391,7 @@ export function LibraryCourseCurriculum({
                 statusMessage: 'Still waiting on generation.',
                 error:
                   'Generation is taking longer than expected. Your draft module is still here. Retry when you are ready.',
-                generateStartedAt: null,
-              }
+                generateStartedAt: null }
             : null,
         )
         onChanged()
@@ -420,8 +407,7 @@ export function LibraryCourseCurriculum({
               progressPercent: 100,
               statusMessage: 'Lessons ready.',
               error: null,
-              generateStartedAt: null,
-            }
+              generateStartedAt: null }
           : null,
       )
       setExpandedModuleId(moduleId)
@@ -436,8 +422,7 @@ export function LibraryCourseCurriculum({
     async (nextTitle: string, nextDescription: string) => {
       const { module, error } = await addHatchModule(courseId, {
         title: nextTitle,
-        description: nextDescription,
-      })
+        description: nextDescription })
       if (!module || error) {
         return { module: null as null, error: error ?? 'Could not add the module.' }
       }
@@ -467,8 +452,7 @@ export function LibraryCourseCurriculum({
       statusMessage: 'Saving this module to the course…',
       error: null,
       baselineReady,
-      generateStartedAt: null,
-    })
+      generateStartedAt: null })
 
     const { module, error } = await createModuleShell(nextTitle, nextDescription)
     if (!module || error) {
@@ -486,8 +470,7 @@ export function LibraryCourseCurriculum({
             steps: advanceSteps(ADD_MODULE_GEN_STEPS, 1),
             currentStepIndex: 1,
             progressPercent: 18,
-            statusMessage: 'Writing lessons from your description…',
-          }
+            statusMessage: 'Writing lessons from your description…' }
         : null,
     )
     onChanged()
@@ -531,8 +514,7 @@ export function LibraryCourseCurriculum({
       const previous = displayModules
       const next = arrayMove(displayModules, from, to).map((module, index) => ({
         ...module,
-        order_index: index + 1,
-      }))
+        order_index: index + 1 }))
       setDisplayModules(next)
       setBusy('reorder')
       const ok = await reorderModules(
@@ -586,8 +568,7 @@ export function LibraryCourseCurriculum({
       block_flow: module.content_blocks
         .slice()
         .sort((a, b) => a.order_index - b.order_index)
-        .map((block) => block.block_type),
-    })
+        .map((block) => block.block_type) })
     if (!created.module) {
       setMessage(created.error ?? 'Could not duplicate the module.')
       setBusy(null)
@@ -599,8 +580,7 @@ export function LibraryCourseCurriculum({
         block_type: block.block_type,
         order_index: index,
         ...(block.title ? { title: block.title } : {}),
-        content: block.content && typeof block.content === 'object' ? block.content : {},
-      })
+        content: block.content && typeof block.content === 'object' ? block.content : {} })
       if (!ok) {
         setMessage('The module was created, but some lessons could not be copied.')
         break
@@ -648,9 +628,7 @@ export function LibraryCourseCurriculum({
           >
             {busy === 'generate' ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : (
-              <Wand2 className="size-4" aria-hidden />
-            )}
+            ) : null}
             {busy === 'generate' ? 'Generating lessons…' : 'Generate missing lessons'}
             {busy !== 'generate' ? (
               <span className="ml-0.5 rounded-md bg-[color:var(--s1)]/80 px-1.5 py-0.5 text-[11px] leading-none text-[color:var(--t2)]">
@@ -949,8 +927,7 @@ export function LibraryCourseCurriculum({
 function AddModuleProgressPanel({
   state,
   onClose,
-  onRetry,
-}: {
+  onRetry }: {
   state: AddModuleGenerateState
   onClose: () => void
   onRetry: () => void
@@ -1077,8 +1054,7 @@ function SortableModuleRow({
   onToggle,
   onDuplicate,
   onRename,
-  onDelete,
-}: {
+  onDelete }: {
   courseId: string
   module: CurriculumModule
   index: number
@@ -1102,8 +1078,7 @@ function SortableModuleRow({
     transform,
     transition,
     isDragging,
-    isOver,
-  } = useSortable({ id: module.id, disabled })
+    isOver } = useSortable({ id: module.id, disabled })
   const lessons = useMemo(
     () => [...module.content_blocks].sort((a, b) => a.order_index - b.order_index),
     [module.content_blocks],
@@ -1121,8 +1096,7 @@ function SortableModuleRow({
       ref={setNodeRef}
       style={{
         transform: CSS.Transform.toString(transform),
-        transition,
-      }}
+        transition }}
       className={cn(
         'group overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] transition-[background-color,box-shadow,border-color] duration-200',
         expanded
@@ -1298,8 +1272,7 @@ function SortableModuleRow({
                         flowIndex: getModuleFlowIndex(module.id),
                         apiBlocksCompleted: learnerProgress?.blocks_completed ?? 0,
                         moduleProgressStatus: learnerProgress?.progress_status,
-                        moduleUnlocked: !moduleLocked,
-                      })
+                        moduleUnlocked: !moduleLocked })
                     : 'current'
                   const lessonLocked = learnerMode && lessonAccess === 'locked'
                   const rowClass =

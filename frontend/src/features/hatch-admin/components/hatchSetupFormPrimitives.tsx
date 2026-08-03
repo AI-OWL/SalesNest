@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 /** Shared with Company DNA and Product & Messaging setup steps */
 export const HATCH_SETUP_INPUT_CLASS =
@@ -17,8 +17,7 @@ export function HatchSetupAiActionButton({
   onClick,
   disabled,
   label,
-  loadingLabel,
-}: {
+  loadingLabel }: {
   loading: boolean;
   onClick: () => void;
   disabled?: boolean;
@@ -32,11 +31,7 @@ export function HatchSetupAiActionButton({
       disabled={disabled || loading}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-violet-500/35 bg-gradient-to-r from-violet-600/15 to-fuchsia-600/10 px-3 py-1.5 text-[13px] font-semibold text-violet-900 shadow-sm ring-1 ring-inset ring-black/5 transition-colors hover:from-violet-600/25 hover:to-fuchsia-600/18 hover:text-violet-950 disabled:opacity-40 dark:text-violet-50 dark:ring-white/10 dark:hover:text-white"
     >
-      {loading ? (
-        <Loader2 className="h-3 w-3 animate-spin" />
-      ) : (
-        <Sparkles className="h-3 w-3" />
-      )}
+      {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
       {loading ? loadingLabel ?? '…' : label}
     </button>
   );

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Check, HeartHandshake, Microscope, Sparkles, Zap } from "lucide-react";
+import { Brain, Check, HeartHandshake, Microscope, Circle, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { NotePersonalityAdaptScreen, WardrobePersonality } from "../screenFlowTypes";
 import { mockNotePersonalityAdaptPayload } from "../screenFlowMockData";
@@ -22,24 +22,19 @@ const PERSONALITY_META: Record<
   driver: {
     tagline: "Results-focused. No fluff.",
     reminder: "Outcomes first, respect their time, clear next step.",
-    Icon: Zap,
-  },
+    Icon: Zap },
   expressive: {
     tagline: "Energetic. Needs the big picture.",
     reminder: "Energy and story before dense detail; paint the picture.",
-    Icon: Sparkles,
-  },
+    Icon: Circle },
   analytical: {
     tagline: "Data-driven. Process first.",
     reminder: "Proof, patience, no hype — let them verify.",
-    Icon: Microscope,
-  },
+    Icon: Microscope },
   amiable: {
     tagline: "Relationship-led. Consensus needed.",
     reminder: "Warmth and safety; no pressure, include their people.",
-    Icon: HeartHandshake,
-  },
-};
+    Icon: HeartHandshake } };
 
 function inferKey(label: string, index: number): WardrobePersonality {
   const n = label.trim().toLowerCase();

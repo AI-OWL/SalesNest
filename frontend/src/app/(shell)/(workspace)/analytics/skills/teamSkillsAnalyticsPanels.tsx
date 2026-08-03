@@ -23,7 +23,7 @@ import type { RepStatus } from '@/features/team/getRepStatus';
 import { REP_STATUS_LABELS, managerActionForStatus } from '@/features/team/getRepStatus';
 
 export const PANEL_SURFACE =
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
+  'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none';
 
 import { analyticsRangeLabel, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
@@ -149,16 +149,14 @@ export function TeamInsightBanner({
       transition={{ duration: 0.28, ease: 'easeOut' }}
       className={PANEL_SURFACE}
     >
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 gap-3">
-          <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', WORKSPACE_KPI_ICON_SHELL.sky)}>
-            <Zap className="size-[18px]" strokeWidth={2} />
-          </span>
+      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 gap-2.5">
+          <Zap className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Team insight · last {rangeLabel}
             </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed tracking-[-0.01em] text-[color:var(--t1)]">
+            <p className="mt-1 text-[13px] leading-relaxed tracking-[-0.01em] text-[color:var(--t1)]">
               {focus.description}
             </p>
           </div>
@@ -166,14 +164,14 @@ export function TeamInsightBanner({
 
         {focus.weakest.length > 0 ? (
           <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-            <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Focus dimensions
             </p>
-            <div className="flex flex-wrap gap-2 sm:justify-end">
+            <div className="flex flex-wrap gap-1.5 sm:justify-end">
               {focus.weakest.map((item) => (
                 <span
                   key={item.name}
-                  className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-medium text-[color:var(--t1)]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-1 text-[11px] font-medium text-[color:var(--t1)]"
                 >
                   <Target className="size-3 text-orange-400" aria-hidden />
                   <span className="max-w-[140px] truncate">{item.name}</span>

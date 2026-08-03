@@ -20,7 +20,6 @@ import {
   BookmarkCheck,
   ArrowRight,
   SlidersHorizontal,
-  Sparkles,
   Clock,
   ExternalLink,
 } from 'lucide-react';
@@ -81,8 +80,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-muted/40',
     text: 'text-foreground',
     description: 'Everything in your library',
-    emptyHint: '',
-  },
+    emptyHint: '' },
   {
     slug: 'talk-tracks',
     label: 'Talk tracks',
@@ -91,8 +89,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Reusable scripts for openers, value pitches, and follow-ups',
-    emptyHint: 'Talk tracks from completed modules will appear here.',
-  },
+    emptyHint: 'Talk tracks from completed modules will appear here.' },
   {
     slug: 'objections',
     label: 'Objection responses',
@@ -101,8 +98,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Proven responses for pushback on price, timing, fit, and more',
-    emptyHint: 'Save objection-handling tracks as you complete the Guardian module.',
-  },
+    emptyHint: 'Save objection-handling tracks as you complete the Guardian module.' },
   {
     slug: 'battlecards',
     label: 'Battlecards',
@@ -111,8 +107,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Per-ICP and per-competitor cheat sheets you can scan before a call',
-    emptyHint: 'Battlecards your manager pins or you create will live here.',
-  },
+    emptyHint: 'Battlecards your manager pins or you create will live here.' },
   {
     slug: 'discovery',
     label: 'Discovery questions',
@@ -121,8 +116,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Question banks for first calls, problem identification, and qualifying',
-    emptyHint: 'Discovery question sets unlock as you progress through Detective.',
-  },
+    emptyHint: 'Discovery question sets unlock as you progress through Detective.' },
   {
     slug: 'closing',
     label: 'Closing scripts',
@@ -131,8 +125,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Closing sequences, signature pushes, and contract conversation tracks',
-    emptyHint: 'Complete the Closer module to populate this section.',
-  },
+    emptyHint: 'Complete the Closer module to populate this section.' },
   {
     slug: 'manager-pins',
     label: 'Manager pins',
@@ -141,8 +134,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Resources your manager has flagged as required reading',
-    emptyHint: 'When your manager pins something, it shows up here.',
-  },
+    emptyHint: 'When your manager pins something, it shows up here.' },
   {
     slug: 'my-notes',
     label: 'My notes',
@@ -151,8 +143,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-slate-500/10',
     text: 'text-slate-500 dark:text-slate-400',
     description: 'Notes you write for yourself during modules and practice',
-    emptyHint: 'Click + Add note to capture thoughts you want to revisit.',
-  },
+    emptyHint: 'Click + Add note to capture thoughts you want to revisit.' },
 ];
 
 /* ─────────────────────────────────────────────────────────────────────── */
@@ -192,8 +183,7 @@ WHEN NOT TO USE
     tags: ['cold call', 'opener', 'pattern interrupt'],
     source: { kind: 'module', label: 'Module 02 · Diplomat — Your Role & Impact' },
     updatedAt: '3 days ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'tt-2',
     category: 'talk-tracks',
@@ -217,8 +207,7 @@ DELIVERY NOTES
     tags: ['pitch', 'value prop', 'narrative'],
     source: { kind: 'module', label: 'Module 04 · Detective — Your Pitch' },
     updatedAt: '1 week ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
   {
     id: 'tt-3',
     category: 'talk-tracks',
@@ -243,8 +232,7 @@ THE 3 RULES
     tags: ['voicemail', 'follow-up', 'cold outreach'],
     source: { kind: 'module', label: 'Module 09 · Closer — Follow Up' },
     updatedAt: '2 weeks ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'tt-4',
     category: 'talk-tracks',
@@ -266,8 +254,7 @@ WHY IT WORKS
     tags: ['competitive', 'reframe', 'objection'],
     source: { kind: 'module', label: 'Module 06 · Guardian — Pain Killers' },
     updatedAt: '4 days ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
 
   // ── Objection responses ─────────────────────────────────────────────────
   {
@@ -302,8 +289,7 @@ Never drop the price without getting something in return: longer term, faster de
     tags: ['price', 'pushback', 'negotiation'],
     source: { kind: 'module', label: 'Module 06 · Guardian — Objections' },
     updatedAt: '5 days ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'obj-2',
     category: 'objections',
@@ -331,8 +317,7 @@ WHAT NOT TO DO
     tags: ['stall', 'follow-up', 'multi-stakeholder'],
     source: { kind: 'module', label: 'Module 06 · Guardian — Objections' },
     updatedAt: '1 week ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
   {
     id: 'obj-3',
     category: 'objections',
@@ -363,8 +348,7 @@ Then: send it. Send a tight 2-day follow-up. Move on.`,
     tags: ['stall', 'qualification', 'follow-up'],
     source: { kind: 'module', label: 'Module 06 · Guardian — Objections' },
     updatedAt: '2 weeks ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
   {
     id: 'obj-4',
     category: 'objections',
@@ -394,8 +378,7 @@ The "I'll tell you where we're worse too" line makes you instantly more credible
     tags: ['competitive', 'incumbent', 'displacement'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '3 days ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
 
   // ── Battlecards ─────────────────────────────────────────────────────────
   {
@@ -441,8 +424,7 @@ LANGUAGE TO AVOID
     tags: ['ICP', 'RevOps', 'mid-market', 'persona'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '1 day ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'bc-2',
     category: 'battlecards',
@@ -480,8 +462,7 @@ Sounds humble, lands as confidence.`,
     tags: ['competitor', 'Salesforce', 'comparison'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '5 days ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'bc-3',
     category: 'battlecards',
@@ -514,8 +495,7 @@ WATCH-OUTS
     tags: ['vertical', 'SaaS', 'post-Series-B'],
     source: { kind: 'module', label: 'Module 03 · Marksman — Company ICP' },
     updatedAt: '1 week ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
 
   // ── Discovery questions ─────────────────────────────────────────────────
   {
@@ -557,8 +537,7 @@ Asking budget too early. They'll think you're a vendor, not a partner.`,
     tags: ['discovery', 'first call', 'qualification'],
     source: { kind: 'module', label: 'Module 04 · Detective — Discovery' },
     updatedAt: '1 week ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'dq-2',
     category: 'discovery',
@@ -590,8 +569,7 @@ If they say "this is fine, we'll just keep doing it" at layer 5 — they're not 
     tags: ['discovery', 'pain', 'qualification'],
     source: { kind: 'module', label: 'Module 04 · Detective — Discovery' },
     updatedAt: '2 weeks ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
   {
     id: 'dq-3',
     category: 'discovery',
@@ -622,8 +600,7 @@ Real champions ask YOU questions about how to get the deal done. Contacts wait f
     tags: ['champion', 'multi-thread', 'enterprise'],
     source: { kind: 'module', label: 'Module 04 · Detective — Discovery' },
     updatedAt: '4 days ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
 
   // ── Closing scripts ─────────────────────────────────────────────────────
   {
@@ -662,8 +639,7 @@ Don't ask this 5 minutes into the call. Earn the right.`,
     tags: ['closing', 'trial close', 'commitment'],
     source: { kind: 'module', label: 'Module 09 · Closer — Closing' },
     updatedAt: '6 days ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'cl-2',
     category: 'closing',
@@ -706,8 +682,7 @@ If you don't hear back after the break-up — they were never closing.`,
     tags: ['closing', 'follow-up', 'signature', 'break-up'],
     source: { kind: 'module', label: 'Module 09 · Closer — Closing' },
     updatedAt: '3 days ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
   {
     id: 'cl-3',
     category: 'closing',
@@ -745,8 +720,7 @@ If even one is fuzzy — don't push paper. Fix the gate first.`,
     tags: ['closing', 'enterprise', 'multi-stakeholder', 'procurement'],
     source: { kind: 'module', label: 'Module 09 · Closer — Closing' },
     updatedAt: '1 week ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
 
   // ── Manager pins ────────────────────────────────────────────────────────
   {
@@ -780,8 +754,7 @@ QUESTIONS? Hit me on Slack.
     tags: ['Q4', 'messaging', 'pricing'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '2 days ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'mp-2',
     category: 'manager-pins',
@@ -819,8 +792,7 @@ Record yourself doing it once. Send it to me, I'll give 5 min of feedback.
     tags: ['demo', 'product update', 'required'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '5 days ago',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'mp-3',
     category: 'manager-pins',
@@ -863,8 +835,7 @@ ASK ME for the full case study PDF if a prospect wants more detail.
     tags: ['case study', 'forecasting', 'mid-market'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
     updatedAt: '1 week ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
 
   // ── My notes ────────────────────────────────────────────────────────────
   {
@@ -896,8 +867,7 @@ WORKING ON
     tags: ['personal', 'discovery'],
     source: { kind: 'self', label: 'Created by you' },
     updatedAt: 'Yesterday',
-    bookmarked: true,
-  },
+    bookmarked: true },
   {
     id: 'mn-2',
     category: 'my-notes',
@@ -926,8 +896,7 @@ BRING TO 1:1
     tags: ['personal', 'reflection', 'coaching'],
     source: { kind: 'self', label: 'Created by you' },
     updatedAt: '3 days ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
   {
     id: 'mn-3',
     category: 'my-notes',
@@ -957,8 +926,7 @@ GOAL: 15% by end of month.`,
     tags: ['personal', 'voicemail', 'experiment'],
     source: { kind: 'self', label: 'Created by you' },
     updatedAt: '1 week ago',
-    bookmarked: false,
-  },
+    bookmarked: false },
 ];
 
 /* ─────────────────────────────────────────────────────────────────────── */
@@ -1121,12 +1089,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
         {libraryTab === 'resources' && !query && activeCategory === 'all' && !bookmarkedOnly && (
           <div className="mb-6 overflow-hidden rounded-2xl border bg-gradient-to-r from-card via-card to-card/50 p-4" style={{ borderColor: BRAND_BORDER }}>
             <div className="flex items-start gap-3">
-              <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                style={{ backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT }}
-              >
-                <Sparkles className="h-4 w-4" />
-              </div>
+              
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-foreground">Smart suggestions</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
@@ -1324,8 +1287,7 @@ function EmptyState({
   hasQuery,
   bookmarkedOnly,
   onClearQuery,
-  onClearBookmark,
-}: {
+  onClearBookmark }: {
   category: CategoryDef;
   hasQuery: boolean;
   bookmarkedOnly: boolean;

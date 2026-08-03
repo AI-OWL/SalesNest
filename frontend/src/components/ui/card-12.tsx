@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import Image from 'next/image'
-import { CalendarDays, CheckCircle2, Dna, Sparkles } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Dna } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 
 import { cn } from '@/lib/utils'
@@ -45,8 +45,7 @@ const statusBadgeClass: Record<CompanyDnaHeroCardProps['statusTone'], string> = 
   progress:
     'border-amber-500/35 bg-amber-500/10 text-amber-100 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200',
   attention:
-    'border-red-500/35 bg-red-500/10 text-red-200 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300',
-}
+    'border-red-500/35 bg-red-500/10 text-red-200 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300' }
 
 export const CompanyDnaHeroCard = React.forwardRef<HTMLDivElement, CompanyDnaHeroCardProps>(
   (
@@ -63,21 +62,18 @@ export const CompanyDnaHeroCard = React.forwardRef<HTMLDivElement, CompanyDnaHer
       steward,
       onAddContent,
       onRegenerate,
-      className,
-    },
+      className },
     ref,
   ) => {
     const reduceMotion = useReducedMotion()
     const stewardResolved = steward ?? {
       name: 'Workspace team',
       subtitle: 'Curate DNA in SalesNest',
-      avatarUrl: COMPANY_DNA_DEFAULT_STEWARD_AVATAR,
-    }
+      avatarUrl: COMPANY_DNA_DEFAULT_STEWARD_AVATAR }
 
     const cardVariants = {
       hidden: { opacity: 0, y: 16 },
-      visible: { opacity: 1, y: 0, transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] as const } },
-    }
+      visible: { opacity: 1, y: 0, transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] as const } } }
 
     const surface = cn(
       'w-full max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-6 text-[color:var(--t1)] shadow-[0_2px_14px_rgba(0,0,0,0.2)]',
@@ -134,7 +130,7 @@ export const CompanyDnaHeroCard = React.forwardRef<HTMLDivElement, CompanyDnaHer
               variant="secondary"
               className="border-0 bg-[color:color-mix(in_oklab\,var(--blue)_16%\,transparent)] text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab\,var(--blue)_22%\,transparent)]"
             >
-              <Sparkles className="mr-1 size-3.5" aria-hidden />
+              
               Hatch-ready
             </Badge>
             {tags.slice(0, 5).map((tag) => (

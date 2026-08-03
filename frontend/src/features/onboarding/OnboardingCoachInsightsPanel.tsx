@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Sparkles } from 'lucide-react';
+
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -13,8 +13,7 @@ import type { CoachHints } from '@/features/onboarding/fetchCoachHints';
  */
 export const onboardingCoachRailLayout = {
   top: 'top-[7.5rem]',
-  height: 'h-[calc(100vh-7.5rem)]',
-} as const;
+  height: 'h-[calc(100vh-7.5rem)]' } as const;
 
 function CoachSkeleton({ rail }: { rail?: boolean }) {
   const reduced = usePrefersReducedMotion();
@@ -85,8 +84,7 @@ export function OnboardingCoachInsightsPanel({
   hints,
   hintsLoading,
   footnoteVariant = 'individual',
-  variant = 'stack',
-}: Props) {
+  variant = 'stack' }: Props) {
   const reduced = usePrefersReducedMotion();
   const rail = variant === 'rail';
   const headingId = useId();
@@ -107,7 +105,7 @@ export function OnboardingCoachInsightsPanel({
         aria-live="polite"
       >
         <div className={cn('mb-3 flex flex-wrap items-center gap-2 text-primary', rail && 'mb-2.5')}>
-          <Sparkles className={cn('shrink-0 text-primary', rail ? 'h-4 w-4' : 'h-5 w-5')} aria-hidden />
+          
           <p
             id={headingId}
             className={cn(

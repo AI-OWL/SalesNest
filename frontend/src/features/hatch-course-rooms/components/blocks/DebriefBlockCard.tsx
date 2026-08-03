@@ -3,7 +3,6 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   MessageCircle,
-  Sparkles,
   TrendingUp,
   Target,
   Rocket,
@@ -26,8 +25,7 @@ export function DebriefBlockCard({
   isCompleted,
   onMarkComplete,
   darkMode = false,
-  phaseFlowState,
-}: DebriefBlockCardProps) {
+  phaseFlowState }: DebriefBlockCardProps) {
   const [value, setValue] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const ready = value.trim().length > 10;
@@ -43,18 +41,15 @@ export function DebriefBlockCard({
     {
       label: "Strength",
       icon: TrendingUp,
-      text: "Shows good awareness of prospect needs",
-    },
+      text: "Shows good awareness of prospect needs" },
     {
       label: "Improvement",
       icon: Target,
-      text: "Try addressing the timeline concern directly",
-    },
+      text: "Try addressing the timeline concern directly" },
     {
       label: "Next Action",
       icon: Rocket,
-      text: "Practice reframing budget objections",
-    },
+      text: "Practice reframing budget objections" },
   ];
   return (
     <div
@@ -195,7 +190,7 @@ export function DebriefBlockCard({
                 )}
               >
                 {" "}
-                <Sparkles className="w-5 h-5 text-hatchFlow-accent" />{" "}
+                {" "}
               </div>{" "}
               <div>
                 {" "}

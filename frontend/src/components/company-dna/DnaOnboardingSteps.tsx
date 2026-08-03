@@ -27,7 +27,6 @@ import {
   Pencil,
   Plug,
   Save,
-  Sparkles,
   Upload,
   Trophy,
   X,
@@ -57,16 +56,14 @@ import {
   getWebDerivedAnalyzerSnippets,
   mergeChannelUiTitle,
   onboardingDraftSuggestsCrmContext,
-  parseMergedOnboardingField,
-} from '@/components/company-dna/onboardingDraftSources'
+  parseMergedOnboardingField } from '@/components/company-dna/onboardingDraftSources'
 import {
   crmPipelineHasContent,
   crmPipelineHighlights,
   effectiveBadges,
   effectiveStats,
   getEffectiveStepStatus,
-  mergeStepValuesForDisplay,
-} from '@/components/company-dna/dnaCrmStepOverlay'
+  mergeStepValuesForDisplay } from '@/components/company-dna/dnaCrmStepOverlay'
 import type { CompanyDnaWire, ProfileStrengthDimension } from '@/types/companyDna'
 import { DNA_FOCUS_QUERY_KEY, isProfileStrengthDimension } from '@/lib/companyDna/dnaGuidance'
 
@@ -163,8 +160,7 @@ const STEPS: StepDef[] = [
         headcount_total:      String(b.headcount_total      ?? ''),
         onboarding_team_size: String(b.onboarding_team_size ?? ''),
         company_website:      String(b.company_website      ?? ''),
-        context_notes:        String(b.context_notes        ?? ''),
-      }
+        context_notes:        String(b.context_notes        ?? '') }
     },
     getSummary: (draft) => {
       const b = isRecord(draft.company_identity) ? draft.company_identity : {}
@@ -193,16 +189,14 @@ const STEPS: StepDef[] = [
       company_stage: v.company_stage, company_stage_preset: v.company_stage,
       geography_markets: v.geography_markets, headcount_total: v.headcount_total,
       onboarding_team_size: v.onboarding_team_size, company_website: v.company_website,
-      context_notes: v.context_notes,
-    }),
-    getDraftPayload: (block) => ({ company_identity: block }),
-  },
+      context_notes: v.context_notes }),
+    getDraftPayload: (block) => ({ company_identity: block }) },
 
   {
     id: 'what_you_sell',
     title: 'What you sell',
     subtitle: 'Pitch, product, pricing model, deal size, and competitors.',
-    icon: Sparkles,
+    icon: Circle,
     accentColor: 'bg-[color:color-mix(in_oklab,#a855f7_14%,var(--s3))]',
     blockKey: 'what_you_sell_block',
     fields: [
@@ -223,8 +217,7 @@ const STEPS: StepDef[] = [
         pricing_model:                    String(b.pricing_model                    ?? ''),
         acv_deal_size:                    String(b.acv_deal_size                    ?? ''),
         sales_cycle_length:               String(b.sales_cycle_length               ?? ''),
-        top_competitors:                  String(b.top_competitors                  ?? ''),
-      }
+        top_competitors:                  String(b.top_competitors                  ?? '') }
     },
     getSummary: (draft) => {
       const b = isRecord(draft.what_you_sell_block) ? draft.what_you_sell_block : {}
@@ -249,10 +242,8 @@ const STEPS: StepDef[] = [
       one_line_pitch: v.one_line_pitch, core_product_service: v.core_product_service,
       key_features_or_differentiators: v.key_features_or_differentiators,
       pricing_model: v.pricing_model, acv_deal_size: v.acv_deal_size,
-      sales_cycle_length: v.sales_cycle_length, top_competitors: v.top_competitors,
-    }),
-    getDraftPayload: (block) => ({ what_you_sell_block: block }),
-  },
+      sales_cycle_length: v.sales_cycle_length, top_competitors: v.top_competitors }),
+    getDraftPayload: (block) => ({ what_you_sell_block: block }) },
 
   {
     id: 'icp',
@@ -277,8 +268,7 @@ const STEPS: StepDef[] = [
         secondary_personas:     String(b.secondary_personas     ?? ''),
         pain_points:            String(b.pain_points            ?? ''),
         common_objections:      String(b.common_objections      ?? ''),
-        trigger_events:         String(b.trigger_events         ?? ''),
-      }
+        trigger_events:         String(b.trigger_events         ?? '') }
     },
     getSummary: (draft) => {
       const b = isRecord(draft.icp_block) ? draft.icp_block : {}
@@ -303,10 +293,8 @@ const STEPS: StepDef[] = [
     buildBlock: (v) => ({
       ideal_customer_profile: v.ideal_customer_profile, primary_buyer_persona: v.primary_buyer_persona,
       secondary_personas: v.secondary_personas, pain_points: v.pain_points,
-      common_objections: v.common_objections, trigger_events: v.trigger_events,
-    }),
-    getDraftPayload: (block) => ({ icp_block: block }),
-  },
+      common_objections: v.common_objections, trigger_events: v.trigger_events }),
+    getDraftPayload: (block) => ({ icp_block: block }) },
 
   {
     id: 'great_looks',
@@ -329,8 +317,7 @@ const STEPS: StepDef[] = [
         key_metrics:               String(b.key_metrics               ?? ''),
         new_hire_failure_reasons:  String(b.new_hire_failure_reasons  ?? ''),
         win_story_example:         String(b.win_story_example         ?? ''),
-        loss_story_example:        String(b.loss_story_example        ?? ''),
-      }
+        loss_story_example:        String(b.loss_story_example        ?? '') }
     },
     getSummary: (draft) => {
       const b = isRecord(draft.great_looks_block) ? draft.great_looks_block : {}
@@ -355,10 +342,8 @@ const STEPS: StepDef[] = [
     buildBlock: (v) => ({
       top_performer_description: v.top_performer_description, key_metrics: v.key_metrics,
       new_hire_failure_reasons: v.new_hire_failure_reasons,
-      win_story_example: v.win_story_example, loss_story_example: v.loss_story_example,
-    }),
-    getDraftPayload: (block) => ({ great_looks_block: block }),
-  },
+      win_story_example: v.win_story_example, loss_story_example: v.loss_story_example }),
+    getDraftPayload: (block) => ({ great_looks_block: block }) },
 
   {
     id: 'culture',
@@ -379,8 +364,7 @@ const STEPS: StepDef[] = [
         core_values:     String(b.core_values     ?? ''),
         day_one_pride:   String(b.day_one_pride   ?? ''),
         off_limits:      String(b.off_limits      ?? ''),
-        voice_style_ids: String(b.voice_style_ids ?? b.voice_style_label ?? ''),
-      }
+        voice_style_ids: String(b.voice_style_ids ?? b.voice_style_label ?? '') }
     },
     getSummary: (draft) => {
       const b = isRecord(draft.culture_block) ? draft.culture_block : {}
@@ -403,10 +387,8 @@ const STEPS: StepDef[] = [
     },
     buildBlock: (v) => ({
       core_values: v.core_values, day_one_pride: v.day_one_pride,
-      off_limits: v.off_limits, voice_style_ids: v.voice_style_ids,
-    }),
-    getDraftPayload: (block) => ({ culture_block: block }),
-  },
+      off_limits: v.off_limits, voice_style_ids: v.voice_style_ids }),
+    getDraftPayload: (block) => ({ culture_block: block }) },
 ]
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -562,7 +544,7 @@ function parseDraftText(raw: string): ParsedBlock[] {
 
     // ── Key: value — "Pitch Drill: ..." "The Problem: ..."
     // Key must be 2–35 chars, no digits, no sentence punctuation before colon
-    const kvMatch = seg.match(/^([A-Za-z][A-Za-z\s]{1,33}[A-Za-z]):\s+([\s\S]{4,})$/)
+    const kvMatch = seg.match(/^([A-Za-z][A-Za-z\s]{1,33}[A-Za-z]):\s+([\s\S]{4 })$/)
     if (kvMatch && !kvMatch[1].includes('.') && kvMatch[1].split(' ').length <= 5) {
       blocks.push({ kind: 'keyvalue', key: kvMatch[1].trim(), value: kvMatch[2].trim() })
       continue
@@ -805,8 +787,7 @@ function DrawerTabBar({ active, onChange }: { active: TabType; onChange: (tab: T
 function DrawerFieldCard({
   label,
   badge,
-  children,
-}: {
+  children }: {
   label: string
   badge?: ReactNode
   children: ReactNode
@@ -825,8 +806,7 @@ function DrawerFieldCard({
 function DrawerEmptyState({
   icon: Icon,
   title,
-  description,
-}: {
+  description }: {
   icon: typeof Link2
   title: string
   description: string
@@ -1170,8 +1150,7 @@ function OnboardingCrmTab({ dna }: { dna?: CompanyDnaWire | null }) {
 }
 
 function DrawerDnaLibraryActionStrip({
-  variant, actions,
-}: {
+  variant, actions }: {
   variant: 'docs' | 'urls' | 'crm'
   actions: DnaOnboardingDrawerSourceActions
 }) {
@@ -1221,8 +1200,7 @@ function DrawerDnaLibraryActionStrip({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function AutoResizeTextarea({
-  value, onChange, editable, placeholder, id,
-}: {
+  value, onChange, editable, placeholder, id }: {
   value: string
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void
   editable: boolean
@@ -1262,8 +1240,7 @@ function AutoResizeTextarea({
 
 function EditDrawer({
   step, stepIndex, draft, lastUpdatedAt, dnaSourceFiles, dna,
-  drawerSourceActions, onClose, onSaved,
-}: {
+  drawerSourceActions, onClose, onSaved }: {
   step: StepDef
   stepIndex: number
   draft: Record<string, unknown>
@@ -1547,8 +1524,7 @@ function EditDrawer({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function StepCard({
-  step, stepIndex, draft, dna, onClick,
-}: {
+  step, stepIndex, draft, dna, onClick }: {
   step: StepDef
   stepIndex: number
   draft: Record<string, unknown>
@@ -1559,8 +1535,7 @@ function StepCard({
     blockKey: step.blockKey,
     fieldCount: step.fields.length,
     getValues: step.getValues,
-    getSummary: step.getSummary,
-  })
+    getSummary: step.getSummary })
   const Icon = step.icon
   const totalFields = step.fields.length
   const mergedForCount = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
@@ -1691,14 +1666,12 @@ function wrapDrawerSourceActionsForModal(
   return {
     onAddDocument: wrap(actions.onAddDocument),
     onAddWebsite: wrap(actions.onAddWebsite),
-    onConnectCrm: wrap(actions.onConnectCrm),
-  }
+    onConnectCrm: wrap(actions.onConnectCrm) }
 }
 
 export function DnaOnboardingSteps({
   profile, dna, dnaLastUpdatedAt, dnaSourceFiles, drawerSourceActions,
-  onNotify, onDnaUpdated, onAddSource, onRegisterGuidedOpen,
-}: {
+  onNotify, onDnaUpdated, onAddSource, onRegisterGuidedOpen }: {
   profile: Record<string, unknown> | null | undefined
   dna?: CompanyDnaWire | null
   dnaLastUpdatedAt?: string | null
@@ -1780,8 +1753,7 @@ export function DnaOnboardingSteps({
         blockKey: s.blockKey,
         fieldCount: s.fields.length,
         getValues: s.getValues,
-        getSummary: s.getSummary,
-      }) === 'complete',
+        getSummary: s.getSummary }) === 'complete',
   ).length
 
   return (

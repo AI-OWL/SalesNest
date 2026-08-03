@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface CustomScenarioInputProps {
@@ -46,12 +46,7 @@ export function CustomScenarioInput({ onSubmit, className }: CustomScenarioInput
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/10"
-            aria-hidden
-          >
-            <Sparkles className="h-5 w-5 text-primary" />
-          </div>
+          
           <input
             type="text"
             value={prompt}

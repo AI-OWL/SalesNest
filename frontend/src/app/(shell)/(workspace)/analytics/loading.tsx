@@ -1,4 +1,3 @@
-/** Route shell stays mounted; page client renders its own skeleton. */
-export default function AnalyticsLoading() {
-  return null;
-}
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
+
+export default ShellRouteLoading;

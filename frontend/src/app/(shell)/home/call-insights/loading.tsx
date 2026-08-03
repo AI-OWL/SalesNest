@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading'
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function CallInsightsLoading() {
-  return <InAppRouteLoading label="Loading call coaching" />
-}
+export default ShellRouteLoading;

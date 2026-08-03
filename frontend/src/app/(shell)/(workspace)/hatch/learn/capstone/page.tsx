@@ -3,12 +3,11 @@
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Mic, Sparkles, Target, BookOpen, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Mic, Target, BookOpen, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   getCapstoneEligibility,
-  startCapstoneVoiceSession,
-} from '@/features/hatch-learning/api';
+  startCapstoneVoiceSession } from '@/features/hatch-learning/api';
 import { cn } from '@/lib/utils';
 import { HatchInlineQuerySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
@@ -25,8 +24,7 @@ function HatchCapstoneInner() {
       const r = await getCapstoneEligibility(scope);
       if (r.error || !r.data) throw new Error(r.error || 'Failed to load');
       return r.data;
-    },
-  });
+    } });
 
   const startCall = useMutation({
     mutationFn: async () => {
@@ -36,8 +34,7 @@ function HatchCapstoneInner() {
     },
     onSuccess: (res) => {
       router.push(`/training/${res.session_id}?mode=hatch_capstone`);
-    },
-  });
+    } });
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 pb-16 pt-2">
@@ -59,7 +56,7 @@ function HatchCapstoneInner() {
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--sn-red)]">
-            <Sparkles className="h-3.5 w-3.5" />
+            
             Final certification
           </span>
         </div>

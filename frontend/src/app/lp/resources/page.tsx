@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Layers, HelpCircle, BookOpen, Sparkles } from 'lucide-react';
+import { Layers, HelpCircle, BookOpen, Circle } from 'lucide-react';
 
 const cards = [
   {
@@ -9,29 +9,25 @@ const cards = [
     title: 'Product tour',
     body: 'See Hatch roleplay, scoring, and team practice in the overview above — or start a free account to try it live.',
     href: '/lp/product',
-    cta: 'Explore features',
-  },
+    cta: 'Explore features' },
   {
     icon: HelpCircle,
     title: 'Help center',
     body: 'Guides for training, billing, integrations, and troubleshooting.',
     href: 'mailto:sales@salesnest.com?subject=Help%20center',
-    cta: 'Visit help',
-  },
+    cta: 'Visit help' },
   {
     icon: BookOpen,
     title: 'For revenue teams',
     body: 'Rollout playbooks, admin reporting, and security for B2B orgs.',
     href: '/lp/company',
-    cta: 'Teams & enterprise',
-  },
+    cta: 'Teams & enterprise' },
   {
-    icon: Sparkles,
+    icon: Circle,
     title: "What's next",
     body: 'We ship improvements weekly. Request a demo to see the roadmap and upcoming releases.',
     href: '/lp/request-demo',
-    cta: 'Request a demo',
-  },
+    cta: 'Request a demo' },
 ] as const;
 
 export default function MarketingResourcesPage() {

@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function HomeLoading() {
-  return <InAppRouteLoading label="Loading your workspace" embedded skeleton="home" />;
-}
+export default ShellRouteLoading;

@@ -4,10 +4,24 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Search, LayoutDashboard, Users, Phone, Trophy,
-  Settings, Bell, GraduationCap, Zap, Swords,
-  Award, MessageSquare, Mic, BarChart2,
-  ChevronRight, Clock, X, ArrowRight
+  Search,
+  LayoutDashboard,
+  Users,
+  Phone,
+  Trophy,
+  Settings,
+  Bell,
+  GraduationCap,
+  Zap,
+  Swords,
+  Award,
+  MessageSquare,
+  Mic,
+  BarChart2,
+  ChevronRight,
+  Clock,
+  X,
+  ArrowRight,
 } from 'lucide-react'
 import { useAuthStore, type UserRole } from '@/store/authStore'
 

@@ -162,7 +162,6 @@ export function AuthPage() {
   const loginHint = loginHintFromSearchParams(searchParams)
   const showLoginSplash = useLoginSplashStore((s) => s.show)
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
-  const splashActive = useLoginSplashStore((s) => s.active)
   const { signIn, signInWithGoogle, beginCredentialLogin } = useAuthStore()
   const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(isLocalMode)
   const queryClient = useQueryClient()
@@ -175,7 +174,7 @@ export function AuthPage() {
   const [showPw, setShowPw] = React.useState(false)
   const [authOriginMismatch, setAuthOriginMismatch] = React.useState<string | null>(null)
 
-  useAppTopLoader(loading || googleLoading || splashActive)
+  useAppTopLoader(loading || googleLoading)
 
   React.useEffect(() => {
     hideLoginSplash()
@@ -262,6 +261,7 @@ export function AuthPage() {
         user: st.user,
       })
       if (inviteBlock) {
+        hideLoginSplash()
         router.replace(inviteLandingHref(inviteBlock.inviteToken))
         return
       }

@@ -3,9 +3,20 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent } from 'react'
 import {
-  TrendingUp, TrendingDown, Minus, Flame,
-  Search, Sparkles, Zap, Loader2, UserCircle,
-  Trophy, BarChart3, Gauge, Crown, Users, GitCompareArrows,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Flame,
+  Search,
+  Zap,
+  Loader2,
+  UserCircle,
+  Trophy,
+  BarChart3,
+  Gauge,
+  Crown,
+  Users,
+  GitCompareArrows,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -23,8 +34,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog'
+  DialogDescription } from '@/components/ui/dialog'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -122,43 +132,37 @@ function buildInsightAxes(
       label: 'Practice volume',
       short: 'Vol',
       you: n(me.sessions, caps.maxSess),
-      cohort: cohortVol,
-    },
+      cohort: cohortVol },
     {
       key: 'avg',
       label: 'Average session score',
       short: 'Avg',
       you: Math.min(100, safeAvgScore(me)),
-      cohort: Math.min(100, cohortAvg),
-    },
+      cohort: Math.min(100, cohortAvg) },
     {
       key: 'peak',
       label: 'Peak performance',
       short: 'Peak',
       you: Math.min(100, safeBestScore(me)),
-      cohort: Math.min(100, cohortBest),
-    },
+      cohort: Math.min(100, cohortBest) },
     {
       key: 'xp',
       label: 'Total XP',
       short: 'XP',
       you: n(me.score, caps.maxXp),
-      cohort: cohortXp,
-    },
+      cohort: cohortXp },
     {
       key: 'streak',
       label: 'Streak discipline',
       short: 'Streak',
       you: n(me.streak, caps.maxStreak),
-      cohort: cohortStreak,
-    },
+      cohort: cohortStreak },
     {
       key: 'eff',
       label: 'XP per session',
       short: 'Eff / sess',
       you: n(xpPerSession(me), caps.maxEff),
-      cohort: cohortEff,
-    },
+      cohort: cohortEff },
   ]
 }
 
@@ -175,43 +179,37 @@ function buildDualRepAxes(
       label: 'Practice volume',
       short: 'Vol',
       you: n(a.sessions, caps.maxSess),
-      cohort: n(b.sessions, caps.maxSess),
-    },
+      cohort: n(b.sessions, caps.maxSess) },
     {
       key: 'avg',
       label: 'Average session score',
       short: 'Avg',
       you: Math.min(100, safeAvgScore(a)),
-      cohort: Math.min(100, safeAvgScore(b)),
-    },
+      cohort: Math.min(100, safeAvgScore(b)) },
     {
       key: 'peak',
       label: 'Peak performance',
       short: 'Peak',
       you: Math.min(100, safeBestScore(a)),
-      cohort: Math.min(100, safeBestScore(b)),
-    },
+      cohort: Math.min(100, safeBestScore(b)) },
     {
       key: 'xp',
       label: 'Total XP',
       short: 'XP',
       you: n(a.score, caps.maxXp),
-      cohort: n(b.score, caps.maxXp),
-    },
+      cohort: n(b.score, caps.maxXp) },
     {
       key: 'streak',
       label: 'Streak discipline',
       short: 'Streak',
       you: n(a.streak, caps.maxStreak),
-      cohort: n(b.streak, caps.maxStreak),
-    },
+      cohort: n(b.streak, caps.maxStreak) },
     {
       key: 'eff',
       label: 'XP per session',
       short: 'Eff / sess',
       you: n(xpPerSession(a), caps.maxEff),
-      cohort: n(xpPerSession(b), caps.maxEff),
-    },
+      cohort: n(xpPerSession(b), caps.maxEff) },
   ]
 }
 
@@ -241,8 +239,7 @@ function ProfileMetricBars({ entry, caps }: { entry: LeaderboardEntry; caps: Boa
     {
       label: 'Avg score',
       pct: entry.avgScore >= 0 ? entry.avgScore : 0,
-      raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '—',
-    },
+      raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '—' },
     { label: 'Lifetime XP', pct: caps.maxXp > 0 ? Math.min(100, (entry.score / caps.maxXp) * 100) : 0, raw: entry.score.toLocaleString() },
     { label: 'Streak', pct: caps.maxStreak > 0 ? Math.min(100, (entry.streak / caps.maxStreak) * 100) : 0, raw: `${entry.streak}d` },
   ]
@@ -269,8 +266,7 @@ function ProfileMetricBars({ entry, caps }: { entry: LeaderboardEntry; caps: Boa
 function LeaderboardDualRadar({
   axes,
   centerTop = 'YOU',
-  centerBottom = 'vs board',
-}: {
+  centerBottom = 'vs board' }: {
   axes: InsightAxis[]
   centerTop?: string
   centerBottom?: string
@@ -284,8 +280,7 @@ function LeaderboardDualRadar({
   const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2
   const pt = (i: number, r: number) => ({
     x: cx + r * Math.cos(angle(i)),
-    y: cy + r * Math.sin(angle(i)),
-  })
+    y: cy + r * Math.sin(angle(i)) })
 
   const poly = (vals: number[]) =>
     vals
@@ -403,8 +398,7 @@ function PodiumCard({
   isMe,
   showYouBadge,
   podiumPlace,
-  onOpen,
-}: {
+  onOpen }: {
   p: LeaderboardEntry
   isMe: boolean
   /** When false (e.g. owner viewing team board), never show the "You" chip — owners are not ranked here. */
@@ -540,8 +534,7 @@ export type LeaderboardClientLayout = 'app' | 'learn'
 
 export function LeaderboardClient({
   pageLayout,
-  embedded = false,
-}: {
+  embedded = false }: {
   pageLayout: LeaderboardClientLayout
   embedded?: boolean
 }) {
@@ -576,8 +569,7 @@ export function LeaderboardClient({
           ? '/api/gamification/leaderboard/team'
           : '/api/gamification/leaderboard'
         const res = await fetch(`${apiUrl}${path}`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        })
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })
         if (!res.ok) throw new Error('Failed to fetch leaderboard')
         const data = await res.json()
         setLeaderboardData(data.map((entry: any, index: number) => ({
@@ -591,8 +583,7 @@ export function LeaderboardClient({
           bestScore: entry.best_score > 0 ? Math.round(entry.best_score) : -1,
           streak:  entry.streak_current || entry.streak || 0,
           sessions: entry.total_sessions || 0,
-          change:  entry.previous_rank != null ? (entry.previous_rank - (entry.rank || index + 1)) : 0,
-        })))
+          change:  entry.previous_rank != null ? (entry.previous_rank - (entry.rank || index + 1)) : 0 })))
       } catch {
         setLeaderboardData([])
       } finally {
@@ -719,8 +710,7 @@ export function LeaderboardClient({
       if (isOwnerLeaderboard) {
         setPeerInsight(null)
         const res = await api.post<RepCoachInsightResponse>('/api/gamification/leaderboard/insights/rep-coach', {
-          target_user_id: peerTargetId,
-        })
+          target_user_id: peerTargetId })
         if (!cancelled) {
           if (res.data) setCoachInsight(res.data)
           setPeerLoading(false)
@@ -728,8 +718,7 @@ export function LeaderboardClient({
       } else {
         setCoachInsight(null)
         const res = await api.post<PeerInsightResponse>('/api/gamification/leaderboard/insights/peer', {
-          target_user_id: peerTargetId,
-        })
+          target_user_id: peerTargetId })
         if (!cancelled) {
           if (res.data) setPeerInsight(res.data)
           setPeerLoading(false)
@@ -803,29 +792,25 @@ export function LeaderboardClient({
                         value: String(teamPulse.count),
                         sub: 'In your org',
                         accent: 'text-primary',
-                        icon: Users,
-                      },
+                        icon: Users },
                       {
                         label: 'Team avg score',
                         value: teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '—',
                         sub: 'Scored sessions',
                         accent: teamPulse.avgTeam != null ? scoreHueClass(teamPulse.avgTeam) : 'text-muted-foreground',
-                        icon: Gauge,
-                      },
+                        icon: Gauge },
                       {
                         label: 'Team XP (sum)',
                         value: teamPulse.totalXp.toLocaleString(),
                         sub: 'Lifetime XP',
                         accent: 'text-foreground',
-                        icon: Zap,
-                      },
+                        icon: Zap },
                       {
                         label: 'Top rep',
                         value: teamPulse.topName,
                         sub: 'By XP rank',
                         accent: 'text-amber-700 dark:text-amber-300',
-                        icon: Trophy,
-                      },
+                        icon: Trophy },
                     ].map((cell) => (
                       <div key={cell.label} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
                         <div className="flex items-center justify-between gap-2">
@@ -887,15 +872,13 @@ export function LeaderboardClient({
                       value: `#${myEntry?.rank ?? summary?.rank ?? '—'}`,
                       sub: 'Board',
                       accent: 'text-primary',
-                      icon: Trophy,
-                    },
+                      icon: Trophy },
                     {
                       label: 'Lifetime XP',
                       value: (myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString(),
                       sub: 'Scored sessions',
                       accent: 'text-foreground',
-                      icon: Zap,
-                    },
+                      icon: Zap },
                     {
                       label: 'Avg score',
                       value:
@@ -905,15 +888,13 @@ export function LeaderboardClient({
                         myEntry && myEntry.avgScore >= 0
                           ? scoreHueClass(myEntry.avgScore)
                           : 'text-muted-foreground',
-                      icon: Gauge,
-                    },
+                      icon: Gauge },
                     {
                       label: 'Streak',
                       value: `${myEntry?.streak ?? summary?.streak_current ?? 0}d`,
                       sub: 'Daily practice',
                       accent: 'text-orange-600 dark:text-orange-400',
-                      icon: Flame,
-                    },
+                      icon: Flame },
                   ].map((cell) => (
                     <div key={cell.label} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
                       <div className="flex items-center justify-between gap-2">
@@ -1240,7 +1221,6 @@ export function LeaderboardClient({
             >
               <DialogHeader className="border-b border-border/60 px-6 py-4 text-left dark:border-white/[0.08]">
                 <DialogTitle className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
-                  <Sparkles className="h-5 w-5 text-emerald-500/90" aria-hidden />
                   {profileRow?.name ??
                     (isOwnerLeaderboard ? coachInsight?.target_name : peerInsight?.target_name) ??
                     'Rep profile'}
@@ -1294,8 +1274,7 @@ export function LeaderboardClient({
                             { k: 'Sessions', v: String(profileRow.sessions) },
                             {
                               k: 'Avg',
-                              v: profileRow.avgScore >= 0 ? `${profileRow.avgScore}%` : '—',
-                            },
+                              v: profileRow.avgScore >= 0 ? `${profileRow.avgScore}%` : '—' },
                             { k: 'XP', v: profileRow.score.toLocaleString() },
                           ].map((c) => (
                             <div key={c.k} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'px-3 py-2.5')}>

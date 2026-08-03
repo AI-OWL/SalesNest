@@ -13,7 +13,6 @@ import {
   TrendingUp,
   Crown,
   CalendarDays,
-  Sparkles,
   Lightbulb,
   BookOpen,
 } from 'lucide-react'
@@ -32,26 +31,22 @@ import type { SkillRadarData } from '@/components/analytics/SkillRadar'
 import {
   mapRawTrainingSessionToDashboardItem,
   DashboardSessionRow,
-  type DashboardSessionItem,
-} from '@/features/training/DashboardRecentSessions'
+  type DashboardSessionItem } from '@/features/training/DashboardRecentSessions'
 import { getTrainingDashboard } from '@/features/training/api'
 import {
   trainingDashboardQueryKey,
-  TRAINING_DASHBOARD_STALE_MS,
-} from '@/features/training/dashboardQuery'
+  TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
   buildDashboardCoachingBrief,
-  getWeakestSkill,
-} from '@/features/home/homeDashboardInsights'
+  getWeakestSkill } from '@/features/home/homeDashboardInsights'
 import { DASHBOARD_CARD_HEADER_CLASS } from '@/lib/dashboardCardChrome'
 import {
   getUserActivity,
   getLeaderboard,
   type ActivityData,
-  type LeaderboardEntry,
-} from '@/features/gamification/api'
+  type LeaderboardEntry } from '@/features/gamification/api'
 
 /** API returns global top N plus the current user when they are outside that window. */
 const DASHBOARD_LEADERBOARD_FETCH_LIMIT = 3
@@ -84,8 +79,7 @@ function homeLbRowFromEntry(e: LeaderboardEntry): {
     name: e.name || e.user_id || 'User',
     xp: e.xp_total ?? 0,
     rank: e.rank ?? 0,
-    user_id: e.user_id != null ? String(e.user_id) : undefined,
-  }
+    user_id: e.user_id != null ? String(e.user_id) : undefined }
 }
 
 function initialsFromName(name: string): string {
@@ -103,8 +97,7 @@ function initialsFromName(name: string): string {
 // ── Level names ──────────────────────────────────────────────────────────────
 const LEVEL_NAMES: Record<number, string> = {
   1: 'Rookie', 2: 'Prospector', 3: 'Qualifier', 4: 'Sales Specialist',
-  5: 'Account Executive', 6: 'Sales Pro', 7: 'Enterprise Closer', 8: 'Sales Legend',
-}
+  5: 'Account Executive', 6: 'Sales Pro', 7: 'Enterprise Closer', 8: 'Sales Legend' }
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -254,8 +247,7 @@ export function ManagerHomeContent() {
   const {
     summary,
     leaderboard: storeLeaderboard,
-    initialized: gamInitialized,
-  } = useGamificationStore()
+    initialized: gamInitialized } = useGamificationStore()
   const { session, initialized: authInitialized } = useAuthStore()
 
   const [homeLeadsMap, setHomeLeadsMap] = useState<Map<string, Record<string, unknown>>>(() => new Map())
@@ -266,8 +258,7 @@ export function ManagerHomeContent() {
     queryKey: ['gamification-activity', 'home-streak-widget'],
     queryFn: () => getUserActivity(400),
     staleTime: TRAINING_DASHBOARD_STALE_MS,
-    enabled: !!user,
-  })
+    enabled: !!user })
 
   const { data: skillRadar, isLoading: skillRadarLoading } = useQuery<SkillRadarData | null>({
     queryKey: ['skill-radar', 'home'],
@@ -276,15 +267,13 @@ export function ManagerHomeContent() {
       if (r.error || !r.data) return null
       return r.data
     },
-    staleTime: TRAINING_DASHBOARD_STALE_MS,
-  })
+    staleTime: TRAINING_DASHBOARD_STALE_MS })
 
   const { data: trainingDash, isPending: trainingDashPending } = useQuery({
     queryKey: trainingDashboardQueryKey(user?.id),
     queryFn: ({ signal }) => getTrainingDashboard(signal),
     staleTime: TRAINING_DASHBOARD_STALE_MS,
-    enabled: Boolean(user?.id && authInitialized),
-  })
+    enabled: Boolean(user?.id && authInitialized) })
 
   const rawHomeSessions = useMemo(() => {
     const arr = trainingDash?.recent_sessions
@@ -337,15 +326,13 @@ export function ManagerHomeContent() {
     queryKey: ['gamification-leaderboard', user?.id, DASHBOARD_LEADERBOARD_FETCH_LIMIT],
     queryFn: () => getLeaderboard(DASHBOARD_LEADERBOARD_FETCH_LIMIT),
     enabled: leaderboardQueryEnabled,
-    staleTime: TRAINING_DASHBOARD_STALE_MS,
-  })
+    staleTime: TRAINING_DASHBOARD_STALE_MS })
   const leaderboardQueryReady = leaderboardQueryEnabled && !leaderboardPending
 
   const leaderboardTop = useMemo(
     () => leaderboardEntries.map(homeLbRowFromEntry),
     [leaderboardEntries],
   )
-
 
   // ── Derived values ──
   const authDisplay = user != null ? greetingFirstNameFromAuth(user, profile) : 'there'
@@ -553,8 +540,7 @@ export function ManagerHomeContent() {
         name: displayName,
         xp: youXp,
         rank: globalRank,
-        user_id: currentUserId,
-      },
+        user_id: currentUserId },
     ]
   }, [leaderboardSourceRows, storeLeaderboard, currentUserId, summary?.rank, totalXP, displayName])
 
@@ -574,13 +560,11 @@ export function ManagerHomeContent() {
       if (second && me.xp >= second.xp) {
         lines.push({
           kicker: 'In the lead',
-          text: `You’re ${(me.xp - second.xp).toLocaleString()} XP ahead of #2 — daily challenge + streak multipliers make the gap hard to close.`,
-        })
+          text: `You’re ${(me.xp - second.xp).toLocaleString()} XP ahead of #2 — daily challenge + streak multipliers make the gap hard to close.` })
       } else {
         lines.push({
           kicker: '#1 right now',
-          text: 'Defend the top with scored practice; one quiet week and the pack catches up.',
-        })
+          text: 'Defend the top with scored practice; one quiet week and the pack catches up.' })
       }
     } else {
       const directAbove = byRank.get(me.rank - 1)
@@ -588,38 +572,33 @@ export function ManagerHomeContent() {
         const gap = directAbove.xp - me.xp
         lines.push({
           kicker: 'Next rank up',
-          text: `${gap.toLocaleString()} XP behind ${shortName(directAbove.name)} — extra sessions with solid scores move you fastest.`,
-        })
+          text: `${gap.toLocaleString()} XP behind ${shortName(directAbove.name)} — extra sessions with solid scores move you fastest.` })
       } else if (me.rank > 3) {
         const third = byRank.get(3)
         if (third && me.xp < third.xp) {
           const gap = third.xp - me.xp
           lines.push({
             kicker: 'Top 3 snapshot',
-            text: `Roughly ${gap.toLocaleString()} XP to join the podium strip — prioritize completion XP and your streak.`,
-          })
+            text: `Roughly ${gap.toLocaleString()} XP to join the podium strip — prioritize completion XP and your streak.` })
         }
       }
       if (first && me.rank > 1) {
         const pct = first.xp > 0 ? Math.min(100, Math.round((me.xp / first.xp) * 100)) : 0
         lines.push({
           kicker: 'Vs leader',
-          text: `You’re at about ${pct}% of ${shortName(first.name)}’s XP — small daily gains compound.`,
-        })
+          text: `You’re at about ${pct}% of ${shortName(first.name)}’s XP — small daily gains compound.` })
       }
     }
 
     if (lines.length < 2) {
       lines.push({
         kicker: 'Why XP moves',
-        text: 'Scored calls, daily challenge, and login streaks all feed XP — variety beats grinding one path.',
-      })
+        text: 'Scored calls, daily challenge, and login streaks all feed XP — variety beats grinding one path.' })
     }
     if (lines.length < 3 && avgScore > 0 && avgScore < 70) {
       lines.push({
         kicker: 'Score lever',
-        text: `Avg score ~${Math.round(avgScore)}% — higher session scores tend to award more XP per minute of effort.`,
-      })
+        text: `Avg score ~${Math.round(avgScore)}% — higher session scores tend to award more XP per minute of effort.` })
     }
     return lines.slice(0, 3)
   }, [leaderboardDisplayRows, currentUserId, avgScore])
@@ -639,8 +618,7 @@ export function ManagerHomeContent() {
         avgScore,
         rank,
         streak,
-        recentSessions,
-      }),
+        recentSessions }),
     [callsAnalyzed, skillAverage, weakestSkill, totalSessions, avgScore, rank, streak, recentSessions],
   )
 
@@ -678,7 +656,7 @@ export function ManagerHomeContent() {
                 {welcomeHeading}
               </h1>
               <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-primary/35 bg-primary/12 px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-primary sm:text-[13px]">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
+                
                 AI coaching
               </span>
               <p className="max-w-2xl text-pretty font-normal leading-relaxed" style={{ color: 'var(--sn-text-2)', fontSize: 'clamp(0.9375rem, 0.88rem + 0.2vw, 1.0625rem)' }}>
@@ -695,8 +673,7 @@ export function ManagerHomeContent() {
                     borderColor: 'var(--sn-dash-streak-border)',
                     color: 'var(--sn-dash-streak)',
                     background: 'var(--sn-dash-streak-bg)',
-                    transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-                  }}
+                    transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)' }}
                 >
                   <Flame className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]" aria-hidden />
                   <span>
@@ -708,8 +685,7 @@ export function ManagerHomeContent() {
                   style={{
                     borderColor: 'var(--sn-dash-gold-border)',
                     color: 'var(--sn-dash-text-xp)',
-                    background: 'var(--sn-dash-gold-bg)',
-                  }}
+                    background: 'var(--sn-dash-gold-bg)' }}
                 >
                   <Zap className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]" style={{ color: 'var(--sn-dash-text-xp)' }} aria-hidden />
                   {totalXP.toLocaleString()} XP
@@ -815,7 +791,7 @@ export function ManagerHomeContent() {
                 </div>
                 <div>
                   <p className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                    
                     Signals we are watching
                   </p>
                   <ul className="space-y-3">
@@ -829,8 +805,7 @@ export function ManagerHomeContent() {
                                 ? 'var(--sn-dash-insight-positive)'
                                 : ins.kind === 'advisory'
                                   ? 'var(--sn-dash-insight-advisory)'
-                                  : 'hsl(var(--muted-foreground) / 0.55)',
-                          }}
+                                  : 'hsl(var(--muted-foreground) / 0.55)' }}
                           aria-hidden
                         />
                         <span className="min-w-0 flex-1" style={{ color: 'var(--sn-text-2)' }}>
@@ -899,8 +874,7 @@ export function ManagerHomeContent() {
                         style={{
                           background: 'var(--sn-dash-gold-bg)',
                           borderColor: 'rgba(245, 166, 35, 0.25)',
-                          color: 'var(--sn-dash-gold)',
-                        }}
+                          color: 'var(--sn-dash-gold)' }}
                       >
                         Live rank
                       </span>
@@ -941,8 +915,7 @@ export function ManagerHomeContent() {
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border"
                         style={{
                           background: 'var(--sn-dash-brand-subtle)',
-                          borderColor: 'var(--sn-dash-brand-border)',
-                        }}
+                          borderColor: 'var(--sn-dash-brand-border)' }}
                       >
                         <Target className="h-4 w-4" style={{ color: 'var(--sn-red)' }} aria-hidden />
                       </div>
@@ -1056,8 +1029,7 @@ export function ManagerHomeContent() {
                             : isYou
                               ? '1px solid var(--sn-dash-brand-border)'
                               : '1px solid transparent',
-                          background: isYou ? 'var(--sn-dash-brand-subtle)' : 'transparent',
-                        }}
+                          background: isYou ? 'var(--sn-dash-brand-subtle)' : 'transparent' }}
                       >
                         {isFirst ? (
                           <Crown className="h-4 w-4 shrink-0" style={{ color: 'var(--sn-dash-gold)' }} aria-hidden />
@@ -1076,8 +1048,7 @@ export function ManagerHomeContent() {
                               ? 'linear-gradient(135deg, var(--sn-dash-brand) 0%, #ff8c69 100%)'
                               : 'hsl(var(--muted))',
                             color: isYou ? '#fff' : 'var(--sn-text-2)',
-                            border: !isYou && !isFirst ? '1px solid hsl(var(--border))' : undefined,
-                          }}
+                            border: !isYou && !isFirst ? '1px solid hsl(var(--border))' : undefined }}
                         >
                           {initialsFromName(p.name)}
                         </div>
@@ -1090,8 +1061,7 @@ export function ManagerHomeContent() {
                                 verticalAlign: 'middle',
                                 background: 'var(--sn-dash-brand-subtle)',
                                 borderColor: 'var(--sn-dash-brand-border)',
-                                color: 'var(--sn-dash-text-brand)',
-                              }}
+                                color: 'var(--sn-dash-text-brand)' }}
                             >
                               YOU
                             </span>
@@ -1251,7 +1221,7 @@ export function ManagerHomeContent() {
 
                 <div className="mb-3 space-y-2 rounded-xl border border-fuchsia-500/25 bg-gradient-to-br from-fuchsia-500/8 via-primary/[0.03] to-transparent px-3 py-2.5 dark:border-fuchsia-500/30 dark:from-fuchsia-500/10 dark:via-primary/5">
                   <div className="flex gap-2">
-                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden />
+                    
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-fuchsia-900/90 dark:text-fuchsia-200/90">
                         AI rhythm note

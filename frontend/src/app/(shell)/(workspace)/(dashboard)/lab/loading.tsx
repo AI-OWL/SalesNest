@@ -1,5 +1,3 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function LabLoading() {
-  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
-}
+export default ShellRouteLoading;

@@ -16,7 +16,7 @@ import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 import { SalesNestInboxNotificationRow } from '@/components/ui/notifications-menu';
 import {
   Trophy,
@@ -120,7 +120,7 @@ import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
 const INBOX_POLL_MS = 15_000;
 
 function NotificationsLoadingState() {
-  return <RouteMorphLoading label="Loading notifications" variant="embedded" />;
+  return <InAppRouteLoading label="Loading notifications" embedded />;
 }
 
 function UndoToast({

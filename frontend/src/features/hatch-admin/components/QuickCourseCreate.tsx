@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Sparkles, Dna } from 'lucide-react';
+import { AlertTriangle, Dna } from 'lucide-react';
 import { HATCH_COMMAND_DEEP_TILE_CLASS, HATCH_COMMAND_LIGHT_PANEL_CLASS } from '@/components/hatch/hatchUiTokens';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -23,7 +23,7 @@ export function QuickCourseCreate({ company_dna_ready, panelClassName }: QuickCo
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className={HATCH_COMMAND_DEEP_TILE_CLASS}>
             <div className="flex items-center gap-2 text-nestAccent">
-              <Sparkles className="h-5 w-5 shrink-0" aria-hidden />
+              
               <span className="text-sm font-bold text-zinc-50">Hatch Course Wizard</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-zinc-400">

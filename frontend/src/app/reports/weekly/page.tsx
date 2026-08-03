@@ -15,7 +15,6 @@ import {
   Flame,
   Mic,
   RefreshCw,
-  Sparkles,
   Star,
   TrendingUp,
   Zap,
@@ -29,8 +28,7 @@ import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_PANEL,
-  ENTERPRISE_SURFACE_STATIC,
-} from '@/components/layout/enterprisePageChrome';
+  ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -74,8 +72,7 @@ function StatCard({
   sub,
   icon: Icon,
   delay = 0,
-  suffix,
-}: {
+  suffix }: {
   label: string;
   value: string | number;
   sub?: string;
@@ -101,8 +98,7 @@ function StatCard({
           className="flex size-7 items-center justify-center rounded-[8px]"
           style={{
             background: 'color-mix(in oklab, var(--blue) 14%, transparent)',
-            outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)',
-          }}
+            outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)' }}
         >
           <Icon className="size-3.5 text-[color:var(--blue)]" />
         </span>
@@ -153,15 +149,13 @@ function WeeklyReportInner() {
       return r.data;
     },
     staleTime: TRAINING_DASHBOARD_STALE_MS,
-    gcTime: 15 * 60_000,
-  });
+    gcTime: 15 * 60_000 });
 
   const { data: dashboard, isLoading: loadingDash } = useQuery({
     queryKey: ['weekly-report-dashboard'],
     queryFn: () => getTrainingDashboard(),
     staleTime: TRAINING_DASHBOARD_STALE_MS,
-    gcTime: 15 * 60_000,
-  });
+    gcTime: 15 * 60_000 });
 
   const weeklySessions = useMemo(() => {
     if (!sessions) return [];
@@ -216,8 +210,7 @@ function WeeklyReportInner() {
                   className="flex size-10 shrink-0 items-center justify-center rounded-[10px]"
                   style={{
                     background: 'color-mix(in oklab, var(--blue) 14%, transparent)',
-                    outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)',
-                  }}
+                    outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)' }}
                 >
                   <CalendarDays className="size-5 text-[color:var(--blue)]" />
                 </span>
@@ -318,8 +311,7 @@ function WeeklyReportInner() {
                       style={{
                         background: 'color-mix(in oklab, var(--blue) 12%, transparent)',
                         outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)',
-                        color: 'var(--blue)',
-                      }}
+                        color: 'var(--blue)' }}
                     >
                       🔥
                     </span>
@@ -344,15 +336,7 @@ function WeeklyReportInner() {
                 className={cn(ENTERPRISE_SURFACE_PANEL, 'p-6')}
               >
                 <div className="mb-4 flex items-center gap-2">
-                  <span
-                    className="flex size-6 items-center justify-center rounded-[6px]"
-                    style={{
-                      background: 'var(--s4)',
-                      outline: '1px solid var(--line2)',
-                    }}
-                  >
-                    <Sparkles className="size-3.5 text-[color:var(--t2)]" />
-                  </span>
+                  
                   <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">
                     This week&apos;s focus
                   </h2>
@@ -365,8 +349,7 @@ function WeeklyReportInner() {
                       style={{
                         background: 'var(--s4)',
                         outline: '1px solid var(--line2)',
-                        color: 'var(--t2)',
-                      }}
+                        color: 'var(--t2)' }}
                     >
                       1
                     </span>
@@ -382,8 +365,7 @@ function WeeklyReportInner() {
                       style={{
                         background: 'var(--s4)',
                         outline: '1px solid var(--line2)',
-                        color: 'var(--t2)',
-                      }}
+                        color: 'var(--t2)' }}
                     >
                       2
                     </span>
@@ -398,8 +380,7 @@ function WeeklyReportInner() {
                         style={{
                           background: 'var(--s4)',
                           outline: '1px solid var(--line2)',
-                          color: 'var(--t2)',
-                        }}
+                          color: 'var(--t2)' }}
                       >
                         3
                       </span>
@@ -459,8 +440,7 @@ function WeeklyReportInner() {
                         ? new Date(s.created_at).toLocaleDateString(undefined, {
                             weekday: 'short',
                             month: 'short',
-                            day: 'numeric',
-                          })
+                            day: 'numeric' })
                         : '';
                       const dur = typeof s.duration_seconds === 'number' && s.duration_seconds > 0
                         ? fmtDuration(s.duration_seconds)
@@ -482,8 +462,7 @@ function WeeklyReportInner() {
                             style={{
                               background: isCompleted
                                 ? 'var(--blue)'
-                                : 'color-mix(in oklab, var(--t3) 60%, transparent)',
-                            }}
+                                : 'color-mix(in oklab, var(--t3) 60%, transparent)' }}
                           />
 
                           <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[color:var(--t1)]">
@@ -514,8 +493,7 @@ function WeeklyReportInner() {
                     className="mb-5 flex size-14 items-center justify-center rounded-[14px]"
                     style={{
                       background: 'color-mix(in oklab, var(--blue) 10%, transparent)',
-                      outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)',
-                    }}
+                      outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)' }}
                   >
                     <Mic className="size-7 text-[color:var(--blue)]" />
                   </div>

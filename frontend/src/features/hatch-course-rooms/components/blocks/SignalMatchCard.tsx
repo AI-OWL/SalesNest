@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, RotateCcw, Check, Layers, ArrowRight } from 'lucide-react';
+import { RotateCcw, Check, Layers, ArrowRight } from 'lucide-react';
 import type { SignalMatchBlock } from '../../types';
 import { cn } from '@/lib/utils';
 
@@ -36,8 +36,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
     () =>
       submitted
         ? pairs.map((p, i) => ({
-            correct: selections[i] != null && meaningOptions[selections[i]!] === p.meaning,
-          }))
+            correct: selections[i] != null && meaningOptions[selections[i]!] === p.meaning }))
         : null,
     [submitted, pairs, selections, meaningOptions]
   );
@@ -246,9 +245,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                     : 'bg-muted/30 border-border'
               )}
             >
-              <Sparkles
-                className={cn('w-5 h-5 shrink-0 mt-0.5', allCorrect ? 'text-success' : 'text-muted-foreground')}
-              />
+              
               <p className={cn('text-sm font-medium', allCorrect ? 'text-success' : 'text-muted-foreground')}>
                 {allCorrect
                   ? "You've got a sharp eye for patterns. Use this on real calls to read the room."

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import type { Session } from '@/lib/types/sessions'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,8 +9,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { getScoreColor } from './scoreColor'
 import { formatSessionWhen } from './sessionDates'
@@ -124,7 +123,7 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
           {topInsights.length > 0 ? (
             <section>
               <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[color:var(--t3)]">
-                <Sparkles className="size-3 text-[color:var(--blue)]" aria-hidden />
+                
                 Coaching focus
               </p>
               <ul className="mt-2 space-y-2">

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowRight, Check, Mail, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, Check, Mail, ShieldCheck, Circle, Users } from 'lucide-react'
 import {
   Field,
   FieldContent,
@@ -12,8 +12,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldSet,
-} from '@/components/ui/interfaces-field'
+  FieldSet } from '@/components/ui/interfaces-field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -21,8 +20,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
 const COMPANY_SIZES = [
@@ -49,16 +47,13 @@ const FREE_EMAIL_DOMAINS = [
 const pricingNotes = [
   {
     title: 'How does SalesNest pricing work?',
-    body: 'Pricing is based on rep seats, voice roleplay volume, Company DNA sources, CRM integrations, and launch support.',
-  },
+    body: 'Pricing is based on rep seats, voice roleplay volume, Company DNA sources, CRM integrations, and launch support.' },
   {
     title: 'Why request pricing after a demo?',
-    body: 'Teams use SalesNest differently. A short walkthrough helps us scope onboarding, modules, integrations, and success support before quoting.',
-  },
+    body: 'Teams use SalesNest differently. A short walkthrough helps us scope onboarding, modules, integrations, and success support before quoting.' },
   {
     title: 'What do we need from you?',
-    body: 'A company email, team size, and the training problem you want to solve. We use that context to recommend the right rollout path.',
-  },
+    body: 'A company email, team size, and the training problem you want to solve. We use that context to recommend the right rollout path.' },
 ]
 
 const pricingControlClass =
@@ -91,8 +86,7 @@ export default function MarketingPricingPage() {
     companySize: '',
     location: '',
     phone: '',
-    challenges: '',
-  })
+    challenges: '' })
   const [touchedEmail, setTouchedEmail] = useState(false)
   const validEmail = useMemo(() => isCompanyEmail(form.email), [form.email])
   const showEmailError = touchedEmail && form.email.length > 0 && !validEmail
@@ -110,8 +104,7 @@ export default function MarketingPricingPage() {
       email: form.email.trim(),
       companySize: form.companySize,
       firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-    })
+      lastName: form.lastName.trim() })
     router.push(`/lp/request-demo?${params.toString()}`)
   }
 
@@ -149,7 +142,7 @@ export default function MarketingPricingPage() {
 
             <div className="mt-9 grid gap-4 sm:grid-cols-3">
               {[
-                { icon: Sparkles, title: 'Ramp faster' },
+                { icon: Circle, title: 'Ramp faster' },
                 { icon: Users, title: 'Train with clarity' },
                 { icon: ShieldCheck, title: 'Close more' },
               ].map(({ icon: Icon, title }) => (

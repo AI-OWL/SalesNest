@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Sparkles } from 'lucide-react'
+
 import { cn } from '@/lib/utils'
 
 interface PupilProps {
@@ -52,8 +52,7 @@ const Pupil = ({ size = 12, maxDistance = 5, pupilColor = '#0f172a', forceLookX,
         height: `${size}px`,
         backgroundColor: pupilColor,
         transform: `translate(${pupilPosition.x}px, ${pupilPosition.y}px)`,
-        transition: 'transform 0.1s ease-out',
-      }}
+        transition: 'transform 0.1s ease-out' }}
     />
   )
 }
@@ -77,8 +76,7 @@ const EyeBall = ({
   pupilColor = '#0f172a',
   isBlinking = false,
   forceLookX,
-  forceLookY,
-}: EyeBallProps) => {
+  forceLookY }: EyeBallProps) => {
   const [mouseX, setMouseX] = useState(0)
   const [mouseY, setMouseY] = useState(0)
   const eyeRef = useRef<HTMLDivElement>(null)
@@ -116,8 +114,7 @@ const EyeBall = ({
         width: `${size}px`,
         height: isBlinking ? '2px' : `${size}px`,
         backgroundColor: eyeColor,
-        overflow: 'hidden',
-      }}
+        overflow: 'hidden' }}
     >
       {!isBlinking ? (
         <div
@@ -127,8 +124,7 @@ const EyeBall = ({
             height: `${pupilSize}px`,
             backgroundColor: pupilColor,
             transform: `translate(${pupilPosition.x}px, ${pupilPosition.y}px)`,
-            transition: 'transform 0.1s ease-out',
-          }}
+            transition: 'transform 0.1s ease-out' }}
         />
       ) : null}
     </div>
@@ -138,8 +134,7 @@ const EyeBall = ({
 function CharacterShowcase({
   isTyping,
   showPassword,
-  passwordLength,
-}: {
+  passwordLength }: {
   isTyping: boolean
   showPassword: boolean
   passwordLength: number
@@ -254,8 +249,7 @@ function CharacterShowcase({
               : isTyping || (passwordLength > 0 && !showPassword)
                 ? `skewX(${(purplePos.bodySkew || 0) - 12}deg) translateX(32px)`
                 : `skewX(${purplePos.bodySkew || 0}deg)`,
-          transformOrigin: 'bottom center',
-        }}
+          transformOrigin: 'bottom center' }}
       >
         <div
           className="absolute flex gap-8 transition-all duration-700 ease-in-out"
@@ -263,8 +257,7 @@ function CharacterShowcase({
             left:
               passwordLength > 0 && showPassword ? '20px' : isLookingAtEachOther ? '55px' : `${45 + purplePos.faceX}px`,
             top:
-              passwordLength > 0 && showPassword ? '35px' : isLookingAtEachOther ? '65px' : `${40 + purplePos.faceY}px`,
-          }}
+              passwordLength > 0 && showPassword ? '35px' : isLookingAtEachOther ? '65px' : `${40 + purplePos.faceY}px` }}
         >
           <EyeBall
             size={18}
@@ -307,8 +300,7 @@ function CharacterShowcase({
                 : isTyping || (passwordLength > 0 && !showPassword)
                   ? `skewX(${(blackPos.bodySkew || 0) * 1.5}deg)`
                   : `skewX(${blackPos.bodySkew || 0}deg)`,
-          transformOrigin: 'bottom center',
-        }}
+          transformOrigin: 'bottom center' }}
       >
         <div
           className="absolute flex gap-6 transition-all duration-700 ease-in-out"
@@ -316,8 +308,7 @@ function CharacterShowcase({
             left:
               passwordLength > 0 && showPassword ? '10px' : isLookingAtEachOther ? '32px' : `${26 + blackPos.faceX}px`,
             top:
-              passwordLength > 0 && showPassword ? '28px' : isLookingAtEachOther ? '12px' : `${32 + blackPos.faceY}px`,
-          }}
+              passwordLength > 0 && showPassword ? '28px' : isLookingAtEachOther ? '12px' : `${32 + blackPos.faceY}px` }}
         >
           <EyeBall
             size={16}
@@ -353,15 +344,13 @@ function CharacterShowcase({
           backgroundColor: '#fb923c',
           borderRadius: '98px 98px 0 0',
           transform: passwordLength > 0 && showPassword ? 'skewX(0deg)' : `skewX(${orangePos.bodySkew || 0}deg)`,
-          transformOrigin: 'bottom center',
-        }}
+          transformOrigin: 'bottom center' }}
       >
         <div
           className="absolute flex gap-8 transition-all duration-200 ease-out"
           style={{
             left: passwordLength > 0 && showPassword ? '42px' : `${68 + (orangePos.faceX || 0)}px`,
-            top: passwordLength > 0 && showPassword ? '70px' : `${74 + (orangePos.faceY || 0)}px`,
-          }}
+            top: passwordLength > 0 && showPassword ? '70px' : `${74 + (orangePos.faceY || 0)}px` }}
         >
           <Pupil size={12} maxDistance={5} pupilColor="#111827" forceLookX={passwordLength > 0 && showPassword ? -5 : undefined} forceLookY={passwordLength > 0 && showPassword ? -4 : undefined} />
           <Pupil size={12} maxDistance={5} pupilColor="#111827" forceLookX={passwordLength > 0 && showPassword ? -5 : undefined} forceLookY={passwordLength > 0 && showPassword ? -4 : undefined} />
@@ -379,15 +368,13 @@ function CharacterShowcase({
           borderRadius: '57px 57px 0 0',
           zIndex: 4,
           transform: passwordLength > 0 && showPassword ? 'skewX(0deg)' : `skewX(${yellowPos.bodySkew || 0}deg)`,
-          transformOrigin: 'bottom center',
-        }}
+          transformOrigin: 'bottom center' }}
       >
         <div
           className="absolute flex gap-6 transition-all duration-200 ease-out"
           style={{
             left: passwordLength > 0 && showPassword ? '16px' : `${42 + (yellowPos.faceX || 0)}px`,
-            top: passwordLength > 0 && showPassword ? '28px' : `${33 + (yellowPos.faceY || 0)}px`,
-          }}
+            top: passwordLength > 0 && showPassword ? '28px' : `${33 + (yellowPos.faceY || 0)}px` }}
         >
           <Pupil size={12} maxDistance={5} pupilColor="#111827" forceLookX={passwordLength > 0 && showPassword ? -5 : undefined} forceLookY={passwordLength > 0 && showPassword ? -4 : undefined} />
           <Pupil size={12} maxDistance={5} pupilColor="#111827" forceLookX={passwordLength > 0 && showPassword ? -5 : undefined} forceLookY={passwordLength > 0 && showPassword ? -4 : undefined} />
@@ -396,8 +383,7 @@ function CharacterShowcase({
           className="absolute h-[4px] w-20 rounded-full bg-[#111827] transition-all duration-200 ease-out"
           style={{
             left: passwordLength > 0 && showPassword ? '8px' : `${33 + (yellowPos.faceX || 0)}px`,
-            top: passwordLength > 0 && showPassword ? '72px' : `${72 + (yellowPos.faceY || 0)}px`,
-          }}
+            top: passwordLength > 0 && showPassword ? '72px' : `${72 + (yellowPos.faceY || 0)}px` }}
         />
       </div>
     </div>
@@ -419,15 +405,12 @@ export function AnimatedCharactersLoginPage({
   brandLabel = 'SalesNest',
   isTyping = false,
   showPassword = false,
-  passwordLength = 0,
-}: AnimatedCharactersLoginPageProps) {
+  passwordLength = 0 }: AnimatedCharactersLoginPageProps) {
   return (
     <div className={cn('grid h-[100dvh] max-h-[100dvh] overflow-hidden lg:grid-cols-2', className)}>
       <div className="relative hidden min-h-0 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#111827] via-[#0f172a] to-[#1f2937] p-6 text-white lg:flex lg:p-8">
         <div className="relative z-20 flex shrink-0 items-center gap-2 text-base font-semibold">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm">
-            <Sparkles className="size-4 text-[#2dd4bf]" />
-          </div>
+          
           <span>{brandLabel}</span>
         </div>
 

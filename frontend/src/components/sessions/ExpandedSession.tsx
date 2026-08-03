@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ArrowRight, Clock, ListChecks, Sparkles } from 'lucide-react'
+import { ArrowRight, Clock, ListChecks, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { HATCH_COMMAND_SOLID_TILE_CLASS } from '@/components/hatch/hatchUiTokens'
@@ -81,8 +81,7 @@ function AnalysisColumn({
   highlight,
   accent,
   icon,
-  children,
-}: {
+  children }: {
   title: string
   subtitle: string
   highlight?: boolean
@@ -91,7 +90,7 @@ function AnalysisColumn({
   icon?: 'skills' | 'coach' | 'moments'
   children: ReactNode
 }) {
-  const Icon = icon === 'skills' ? ListChecks : icon === 'coach' ? Sparkles : Clock
+  const Icon = icon === 'skills' ? ListChecks : icon === 'coach' ? MessageSquare : Clock
 
   return (
     <div

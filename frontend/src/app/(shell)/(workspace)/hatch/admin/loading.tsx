@@ -1,5 +1,3 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function HatchAdminLoading() {
-  return <RouteMorphLoading label="Loading admin" variant="embedded" />;
-}
+export default ShellRouteLoading;

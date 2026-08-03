@@ -1,5 +1,3 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function HatchSetupLoading() {
-  return <RouteMorphLoading label="Loading setup" />;
-}
+export default ShellRouteLoading;

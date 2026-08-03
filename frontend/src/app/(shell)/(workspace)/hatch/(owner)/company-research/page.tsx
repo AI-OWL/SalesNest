@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, RefreshCw, Sparkles, MapPin, Building2, Network } from 'lucide-react';
+import { Loader2, RefreshCw, MapPin, Building2, Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,19 +15,16 @@ import {
   loadHatchResearchTarget,
   saveHatchResearchTarget,
   slugifyCompanyId,
-  type HatchResearchTarget,
-} from '@/lib/hatchResearchTarget';
+  type HatchResearchTarget } from '@/lib/hatchResearchTarget';
 import { getCompanyDna } from '@/features/hatch-admin/api';
 import { INDUSTRY_CONTEXTS } from '@/store/industryContextStore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ResearchLocalSalesPanel } from '@/features/hatch-admin/components/company-research/ResearchLocalSalesPanel';
 import {
   ResearchOwnerBrief,
-  type ResearchContextMeta,
-} from '@/features/hatch-admin/components/company-research/ResearchOwnerBrief';
+  type ResearchContextMeta } from '@/features/hatch-admin/components/company-research/ResearchOwnerBrief';
 
 type Brief = Record<string, unknown>;
-
 
 function defaultResearchTarget(): HatchResearchTarget {
   if (typeof window === 'undefined') return { companyLabel: '', companyId: 'company', location: '' };
@@ -145,8 +142,7 @@ export default function CompanyResearchPage() {
     const next: HatchResearchTarget = {
       companyLabel: label,
       companyId: id,
-      location: target.location.trim(),
-    };
+      location: target.location.trim() };
     setTarget(next);
     saveHatchResearchTarget(next);
     setBrief(null);
@@ -164,8 +160,7 @@ export default function CompanyResearchPage() {
     const next: HatchResearchTarget = {
       companyLabel: label,
       companyId: id,
-      location: target.location.trim(),
-    };
+      location: target.location.trim() };
     setTarget(next);
     saveHatchResearchTarget(next);
 
@@ -176,10 +171,8 @@ export default function CompanyResearchPage() {
       body: JSON.stringify({
         company_id: id,
         force_refresh: true,
-        location: next.location || null,
-      }),
-      headers: { 'Content-Type': 'application/json' },
-    });
+        location: next.location || null }),
+      headers: { 'Content-Type': 'application/json' } });
     if (start.error || !start.data?.task_id) {
       setError(start.error || 'Could not start intelligence generation');
       setIntelRunning(false);
@@ -232,8 +225,7 @@ export default function CompanyResearchPage() {
     const res = await authFetch<{ brief?: Brief; status?: string }>('/api/hatch/admin/company-intelligence/research-brief', {
       method: 'POST',
       body: JSON.stringify({ company_id: companyId, force_refresh: force }),
-      headers: { 'Content-Type': 'application/json' },
-    });
+      headers: { 'Content-Type': 'application/json' } });
     if (res.error || !res.data?.brief) {
       setError(res.error || 'Could not generate research brief. Ensure company intelligence exists.');
       setGenerating(false);
@@ -285,7 +277,6 @@ export default function CompanyResearchPage() {
     <HatchLeadLibraryPageChrome>
       <HatchPageHeader
         badge={industryBadge ?? undefined}
-        badgeIcon={<Sparkles className="h-3 w-3" />}
         title="Company research"
         description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the Hatch brief: overview, senior sales analyst brain, marketing lab, and manager-ready priorities. Owner-only."
         backHref="/workspace"
@@ -369,7 +360,7 @@ export default function CompanyResearchPage() {
               disabled={intelRunning || !target.companyLabel.trim()}
               onClick={() => void runIntelligencePipeline()}
             >
-              {intelRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {intelRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               <span className="ml-2">{intelRunning ? 'Generating…' : 'Run intelligence'}</span>
             </Button>
           </div>
@@ -399,7 +390,7 @@ export default function CompanyResearchPage() {
               disabled={intelRunning || !target.companyLabel.trim()}
               onClick={() => void runIntelligencePipeline()}
             >
-              {intelRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {intelRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               <span className="ml-2">Run intelligence</span>
             </Button>
             <Button type="button" variant="outline" className="min-h-9 rounded-xl" asChild>
@@ -528,9 +519,7 @@ export default function CompanyResearchPage() {
 
       {!loading && report && !brief && (
         <div className={cn('relative z-0 overflow-hidden p-10 text-center', HATCH_DEEP_PANEL_CLASS, 'ring-1 ring-black/[0.03] dark:ring-white/[0.05]')}>
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--sn-red-border)]/40 bg-[var(--sn-red-soft)] shadow-sm ring-1 ring-[var(--sn-red)]/10">
-            <Sparkles className="h-7 w-7 text-[var(--sn-red)]" />
-          </div>
+          
           <p className="text-lg font-bold text-foreground">Generate your owner brief</p>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
             We&apos;ll combine the cached intelligence snapshot for {target.companyLabel || 'your company'} with your
@@ -543,7 +532,7 @@ export default function CompanyResearchPage() {
             disabled={generating}
             onClick={() => void generateBrief(false)}
           >
-            {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             <span className="ml-2">Generate Hatch research brief</span>
           </Button>
         </div>

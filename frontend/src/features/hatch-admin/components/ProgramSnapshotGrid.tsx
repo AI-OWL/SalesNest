@@ -11,8 +11,7 @@ import {
   Telescope,
   Trophy,
   Users,
-  Wand2,
-} from 'lucide-react';
+  Pencil } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { HATCH_PROGRAM_ADMIN_NAV } from '@/lib/hatchSidebarNav';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
@@ -30,9 +29,8 @@ const PROGRAM_ICONS: Record<string, LucideIcon> = {
   course: BookOpen,
   teamProgress: BarChart3,
   programTeam: Users,
-  setup: Wand2,
-  settings: Settings,
-};
+  setup: Pencil,
+  settings: Settings };
 
 function oneLineInsight(
   key: string,
@@ -86,8 +84,7 @@ export function ProgramSnapshotGrid({ dashboard }: { dashboard: EnhancedDashboar
     key: i.key,
     label: i.label,
     href: i.href,
-    icon: PROGRAM_ICONS[i.key] ?? BookOpen,
-  }));
+    icon: PROGRAM_ICONS[i.key] ?? BookOpen }));
 
   const items = [...navItems, ...EXTRA_SNAPSHOTS];
 

@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading'
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function TeamLoading() {
-  return <InAppRouteLoading label="Loading team & rankings" embedded />
-}
+export default ShellRouteLoading;

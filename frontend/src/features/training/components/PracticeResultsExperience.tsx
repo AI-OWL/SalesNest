@@ -1,13 +1,12 @@
 'use client';
 
-import { ArrowLeft, Download, RotateCw, Sparkles } from 'lucide-react';
+import { ArrowLeft, Download, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PracticePersonaCard } from '@/features/training/components/PracticePersonaCard';
 import {
   PracticeConversationTranscript,
-  type UserTurnCoaching,
-} from '@/features/training/components/PracticeConversationTranscript';
+  type UserTurnCoaching } from '@/features/training/components/PracticeConversationTranscript';
 import type { SessionScores } from '@/types';
 
 type TranscriptMessage = {
@@ -54,8 +53,7 @@ export function PracticeResultsExperience({
   onPracticeAgain,
   onDownloadTranscript,
   onRetryScoring,
-  onRerunAnalysis,
-}: {
+  onRerunAnalysis }: {
   customerName: string;
   scenario?: string;
   industry?: string;
@@ -144,7 +142,7 @@ export function PracticeResultsExperience({
                 ) : null}
                 {userTurns > 0 ? (
                   <Button type="button" variant="outline" disabled={isGenerating} onClick={onRerunAnalysis} className="rounded-lg border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:bg-[color:var(--s2)] dark:border-transparent dark:bg-transparent dark:hover:bg-[color:var(--s2)]">
-                    <Sparkles className="mr-2 h-4 w-4 text-[color:var(--blue)]" /> Re-run analysis
+                     Re-run analysis
                   </Button>
                 ) : null}
               </div>

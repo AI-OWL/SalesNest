@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Zap, Trophy, ChevronRight, Sparkles, Users } from 'lucide-react'
+import { Zap, Trophy, ChevronRight, Users } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn } from '@/lib/utils'
@@ -49,8 +49,7 @@ function formatReset(iso: string) {
     return d.toLocaleString(undefined, {
       weekday: 'short',
       hour: 'numeric',
-      minute: '2-digit',
-    })
+      minute: '2-digit' })
   } catch {
     return '—'
   }
@@ -67,8 +66,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       return r.data ?? null
     },
     staleTime: 30_000,
-    refetchInterval: 60_000,
-  })
+    refetchInterval: 60_000 })
 
   const done = !!data?.challenge.user_attempt
   const progressPct = useMemo(() => {
@@ -89,8 +87,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
             className="h-7 w-7 shrink-0 rounded-full border"
             style={{
               background: 'rgba(232, 58, 58, 0.12)',
-              borderColor: 'rgba(232, 58, 58, 0.25)',
-            }}
+              borderColor: 'rgba(232, 58, 58, 0.25)' }}
           />
           <div className="sn-skeleton h-4 w-32 rounded" />
         </div>
@@ -115,8 +112,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border"
             style={{
               background: 'rgba(232, 58, 58, 0.12)',
-              borderColor: 'rgba(232, 58, 58, 0.25)',
-            }}
+              borderColor: 'rgba(232, 58, 58, 0.25)' }}
           >
             <Zap className="w-3.5 h-3.5" style={{ color: 'var(--sn-red)' }} aria-hidden />
           </div>
@@ -151,8 +147,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border"
           style={{
             background: 'rgba(232, 58, 58, 0.12)',
-            borderColor: 'rgba(232, 58, 58, 0.25)',
-          }}
+            borderColor: 'rgba(232, 58, 58, 0.25)' }}
         >
           <Zap className="w-3.5 h-3.5" style={{ color: 'var(--sn-red)' }} aria-hidden />
         </div>
@@ -173,8 +168,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
             style={{
               background: 'var(--sn-dash-gold-bg, rgba(245, 166, 35, 0.12))',
               borderColor: 'var(--sn-dash-gold-border, rgba(245, 166, 35, 0.25))',
-              color: 'var(--sn-dash-gold, var(--sn-gold))',
-            }}
+              color: 'var(--sn-dash-gold, var(--sn-gold))' }}
           >
             +{ch.xp_reward} XP
           </span>
@@ -209,8 +203,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
           className="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-[10px] text-sm font-semibold text-white transition-colors"
           style={{
             background: 'var(--sn-red)',
-            transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
-          }}
+            transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)' }}
           onMouseEnter={(e) => {
             e.currentTarget.style.background = 'var(--sn-red-hover)';
           }}
@@ -225,7 +218,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
 
       <div className="mt-3 pt-3">
         <div className="flex items-center gap-1.5 mb-1.5">
-          <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sn-dash-gold, var(--sn-gold))' }} aria-hidden />
+          
           <span className="text-[13px] font-semibold text-foreground">Learn from the board</span>
         </div>
         <p className="text-xs leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
@@ -249,8 +242,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
                   )}
                   style={{
                     background: e.is_you ? 'rgba(45,212,191,0.12)' : 'transparent',
-                    border: e.is_you ? '1px solid var(--sn-red-border)' : '1px solid transparent',
-                  }}
+                    border: e.is_you ? '1px solid var(--sn-red-border)' : '1px solid transparent' }}
                 >
                   <span className="w-6 text-center font-mono text-muted-foreground">
                     {e.rank <= 3 ? ['🥇', '🥈', '🥉'][e.rank - 1] : `#${e.rank}`}

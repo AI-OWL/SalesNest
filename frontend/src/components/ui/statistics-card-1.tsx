@@ -42,6 +42,11 @@ export type WorkspaceKpiStatisticCardProps = {
   comparisonLead?: string;
   priorDisplay: string;
   className?: string;
+  /**
+   * `flat` = Grafana-style analytics tiles (hairline border, no shadow / lift).
+   * Default keeps the workspace elevated KPI surface.
+   */
+  variant?: 'default' | 'flat';
   /** Staggered entrance delay (ms) for row polish. */
   motionDelayMs?: number;
   /** Category glyph in the top-right (replaces the old overflow menu). */
@@ -122,6 +127,9 @@ export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }:
 const KPI_TILE_SURFACE =
   'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
 
+const KPI_TILE_SURFACE_FLAT =
+  'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none';
+
 export function WorkspaceKpiStatisticCard({
   title,
   valueDisplay,
@@ -130,6 +138,7 @@ export function WorkspaceKpiStatisticCard({
   comparisonLead = '',
   priorDisplay,
   className,
+  variant = 'default',
   motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
   headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
@@ -139,6 +148,7 @@ export function WorkspaceKpiStatisticCard({
 }: WorkspaceKpiStatisticCardProps) {
   const showDelta = Boolean(deltaDisplay?.trim());
   const interactive = typeof onClick === 'function';
+  const flat = variant === 'flat';
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!interactive) return;
@@ -158,30 +168,41 @@ export function WorkspaceKpiStatisticCard({
       onClick={interactive ? onClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
-        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden',
-        KPI_TILE_SURFACE,
+        'isolate flex min-w-0 flex-col overflow-hidden',
+        flat ? 'min-h-[132px]' : 'min-h-[156px]',
+        flat ? KPI_TILE_SURFACE_FLAT : KPI_TILE_SURFACE,
         'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:fill-mode-both motion-safe:duration-300',
-        'motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-px',
-        'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
+        !flat &&
+          'motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-px hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
+        flat && 'motion-safe:transition-colors motion-safe:duration-150 hover:bg-[color:var(--s3)]',
         '[contain:layout]',
         interactive && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--bg)]',
-        selected && 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]',
+        selected &&
+          (flat
+            ? 'border-[color:var(--blue)] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_35%,transparent)]'
+            : 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]'),
         className,
       )}
     >
-      <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
+      <div className={cn('flex min-w-0 flex-col justify-between gap-3', flat ? 'min-h-[132px] p-4' : 'min-h-[156px] p-5')}>
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+          <h3
+            className={cn(
+              'min-w-0 flex-1 font-medium leading-snug tracking-[-0.02em]',
+              flat ? 'text-[12px] text-[color:var(--t3)]' : 'text-[13px] text-[color:var(--t2)]',
+            )}
+          >
             {title}
           </h3>
           <div
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+              'flex shrink-0 items-center justify-center ring-1 ring-inset',
+              flat ? 'size-8 rounded-md' : 'size-9 rounded-xl',
               headerIconShellClassName,
             )}
             aria-hidden
           >
-            <HeaderIcon className="size-[18px]" strokeWidth={2} />
+            <HeaderIcon className={flat ? 'size-4' : 'size-[18px]'} strokeWidth={2} />
           </div>
         </div>
 

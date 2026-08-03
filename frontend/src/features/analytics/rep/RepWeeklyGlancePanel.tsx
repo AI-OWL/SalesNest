@@ -8,7 +8,6 @@ import {
   Clock,
   Flame,
   Loader2,
-  Sparkles,
   Star,
   TrendingDown,
   TrendingUp,
@@ -25,8 +24,7 @@ import {
   skillMeta,
   skillTrendPlain,
   weeklyScoreInsight,
-  weeklyStreakInsight,
-} from './repAnalyticsCopy';
+  weeklyStreakInsight } from './repAnalyticsCopy';
 import { repAnalyticsUi, repSectionTitle } from './repAnalyticsUi';
 import { RepKpiCard } from './RepKpiCard';
 
@@ -60,8 +58,7 @@ const WEEKLY_KPI: Record<
     getChange: (r, delta) =>
       delta !== 0 ? `${delta > 0 ? '+' : ''}${delta} pts vs last week` : 'Same as last week',
     getChangeClass: (_r, delta) =>
-      delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-amber-400' : undefined,
-  },
+      delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-amber-400' : undefined },
   streak: {
     label: 'Streak',
     icon: Flame,
@@ -69,25 +66,21 @@ const WEEKLY_KPI: Record<
     getValue: (r) => String(r.streak_days),
     getChange: (r) =>
       r.streak_days === 1 ? '1 day in a row' : `${r.streak_days} days in a row`,
-    getChangeClass: () => undefined,
-  },
+    getChangeClass: () => undefined },
   timing: {
     label: 'Best time',
     icon: Clock,
     iconShell: REP_KPI_ICON_SHELL.sky,
     getValue: (r) => r.time_pattern.best_day.slice(0, 3),
     getChange: (r) => formatDisplayRange(r.time_pattern.best_hour_range),
-    getChangeClass: () => undefined,
-  },
+    getChangeClass: () => undefined },
   xp: {
     label: 'XP earned',
     icon: Star,
     iconShell: REP_KPI_ICON_SHELL.emerald,
     getValue: (r) => String(r.xp_earned_this_week),
     getChange: () => 'from practice',
-    getChangeClass: () => undefined,
-  },
-};
+    getChangeClass: () => undefined } };
 
 function WeekActivityStrip({ report }: { report: WeeklyIntelligenceReport }) {
   const days = report.heatmap?.slice(-7) ?? [];
@@ -136,8 +129,7 @@ function WeekActivityStrip({ report }: { report: WeeklyIntelligenceReport }) {
 
 function MetricDetail({
   metric,
-  report,
-}: {
+  report }: {
   metric: MetricId;
   report: WeeklyIntelligenceReport;
 }) {
@@ -237,8 +229,7 @@ function SkillTrendRow({
   trend,
   expanded,
   onToggle,
-  tone,
-}: {
+  tone }: {
   trend: WeeklyIntelligenceReport['skill_trends'][number];
   expanded: boolean;
   onToggle: () => void;
@@ -302,8 +293,7 @@ function SkillTrendRow({
 
 export function RepWeeklyGlancePanel({
   report,
-  loading,
-}: {
+  loading }: {
   report: WeeklyIntelligenceReport | null;
   loading: boolean;
 }) {
@@ -375,7 +365,7 @@ export function RepWeeklyGlancePanel({
 
       {headline ? (
         <div className="flex items-start gap-2.5 rounded-xl bg-[color:var(--blue)]/[0.08] px-4 py-3.5">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+          
           <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{headline}</p>
         </div>
       ) : null}

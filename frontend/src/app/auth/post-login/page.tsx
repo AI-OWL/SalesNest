@@ -8,21 +8,17 @@ import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHr
 import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate';
 import { inviteLandingHref } from '@/lib/auth/inviteAuth';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
-import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 const SPLASH_MIN_MS = 150;
 
 /**
  * OAuth / SSO return: show the same Instagram-style splash as email login, then route.
- * Splash is rendered by AuthLoginSplashHost (session flag + mark on mount).
+ * Splash + top bar are owned by AuthLoginSplashHost.
  */
 export default function AuthPostLoginPage() {
   const router = useRouter();
   const showLoginSplash = useLoginSplashStore((s) => s.show);
-  const splashActive = useLoginSplashStore((s) => s.active);
   const { initialize } = useAuthStore();
-
-  useAppTopLoader(splashActive);
 
   useEffect(() => {
     showLoginSplash();
@@ -53,6 +49,7 @@ export default function AuthPostLoginPage() {
         user: st.user,
       });
       if (block) {
+        useLoginSplashStore.getState().hide();
         router.replace(inviteLandingHref(block.inviteToken));
         return;
       }

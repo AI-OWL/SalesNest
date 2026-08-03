@@ -16,9 +16,8 @@ import {
   Globe,
   Loader2,
   PlugZap,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+  Circle,
+  Users } from 'lucide-react';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { CompanyDnaCreateScreen } from '@/features/onboarding/company-dna-create/CompanyDnaCreateScreen';
 import { isValidCompanyWebsiteUrl } from '@/features/onboarding/company-dna-create/dnaCreateUrl';
@@ -36,8 +35,7 @@ import {
   completeTeamOnboarding,
   selectOnboardingPath,
   teamCompleteRedirectPath,
-  withCompanyDnaReadyQuery,
-} from '@/lib/onboardingComplete';
+  withCompanyDnaReadyQuery } from '@/lib/onboardingComplete';
 import { analyzeCompany, type AnalyzeCompanyResult } from '@/features/hatch-admin/api/companyAnalyzer';
 import {
   generateInsights,
@@ -45,13 +43,11 @@ import {
   getDnaEnrichmentStatus,
   saveCompanyDna,
   uploadCompanyDocument,
-  type CompanyDna,
-} from '@/features/hatch-admin/api';
+  type CompanyDna } from '@/features/hatch-admin/api';
 import { clearReturnToForOAuthState } from '@/lib/crmOAuthReturnTo';
 import {
   TEAM_SIZE_PRESET_CUSTOM_ID,
-  resolveTeamSizeFromPickerState,
-} from '@/lib/onboardingTeamSize';
+  resolveTeamSizeFromPickerState } from '@/lib/onboardingTeamSize';
 import type { CRMProvider } from '@/types';
 
 const STEPS = 6;
@@ -75,11 +71,10 @@ function sleep(ms: number) {
 function AnalystCard({
   title,
   body,
-  icon: Icon,
-}: {
+  icon: Icon }: {
   title: string;
   body: string;
-  icon: typeof Sparkles;
+  icon: typeof Circle;
 }) {
   if (!body?.trim()) return null;
   return (
@@ -254,8 +249,7 @@ export function CompanyDnaOnboardingWizard() {
         connection_method: 'manual' as const,
         team_comparison_enabled: false,
         hatch_enabled: true,
-        ...(site ? { company_website: site } : {}),
-      };
+        ...(site ? { company_website: site } : {}) };
 
       const result = await completeTeamOnboarding(payload);
       teamCompleteRedirectPath(result);
@@ -272,8 +266,7 @@ export function CompanyDnaOnboardingWizard() {
           product_description: extraUrlBlock
             ? `Additional public URLs to consider:\n${extraUrlBlock}`
             : undefined,
-          value_proposition: ws,
-        }),
+          value_proposition: ws }),
       ]);
       const analyzePayload = analysisRes[1] as { data: AnalyzeCompanyResult | null; error: string | null };
       const { data: analysis, error: aErr } = analyzePayload;
@@ -303,8 +296,7 @@ export function CompanyDnaOnboardingWizard() {
               analysis.competitive_context && `Competitive context: ${analysis.competitive_context}`,
             ]
               .filter(Boolean)
-              .join('\n\n'),
-          });
+              .join('\n\n') });
         }
         const refreshed = await getCompanyDna();
         let working = refreshed.data ?? dnaRow;
@@ -329,8 +321,7 @@ export function CompanyDnaOnboardingWizard() {
           if (pager && pager !== (working.company_one_pager || '').trim()) {
             await saveCompanyDna({
               company_name: working.company_name,
-              company_one_pager: pager,
-            });
+              company_one_pager: pager });
             const r3 = await getCompanyDna();
             if (r3.data) working = r3.data;
           }
@@ -423,8 +414,7 @@ export function CompanyDnaOnboardingWizard() {
         await saveCompanyDna({
           company_name: companyDna.company_name,
           company_one_pager: merged,
-          icp_description: icpRefine.trim() || companyDna.icp_description || undefined,
-        });
+          icp_description: icpRefine.trim() || companyDna.icp_description || undefined });
       }
       setStep(5);
     } finally {
@@ -607,7 +597,7 @@ export function CompanyDnaOnboardingWizard() {
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <AnalystCard title="Snapshot" body={quickAnalysis?.analyst_snapshot || companyDna?.company_description || ''} icon={Sparkles} />
+                  <AnalystCard title="Snapshot" body={quickAnalysis?.analyst_snapshot || companyDna?.company_description || ''} icon={Circle} />
                   <AnalystCard title="Market signals" body={quickAnalysis?.market_signals || ''} icon={Globe} />
                   <AnalystCard title="Competitive context" body={quickAnalysis?.competitive_context || ''} icon={Users} />
                   <AnalystCard title="Culture & ethics signals" body={quickAnalysis?.org_culture_ethics || ''} icon={Building2} />
@@ -734,9 +724,7 @@ export function CompanyDnaOnboardingWizard() {
 
             {step === 5 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 flex flex-1 flex-col items-center justify-center space-y-6 py-10 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--t2)]">
-                  <Sparkles className="h-8 w-8" />
-                </div>
+                
                 <div className="space-y-2">
                   <h2 className="text-2xl font-bold text-black dark:text-[color:var(--t1)]">You&apos;re set</h2>
                   <p className="max-w-md text-sm text-[color:var(--t2)]">

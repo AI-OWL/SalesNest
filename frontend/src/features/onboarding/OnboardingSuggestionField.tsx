@@ -1,22 +1,20 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Sparkles } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   onbChoiceChip,
   onbChoiceChipInactive,
   onbPrefillBadge,
-  onbQuizInputCls,
-} from '@/app/onboarding/onboardingBlockTheme';
+  onbQuizInputCls } from '@/app/onboarding/onboardingBlockTheme';
 import { OnboardingExpandableTextField } from '@/features/onboarding/OnboardingExpandableTextField';
 import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
 import { heuristicOnboardingSuggestions } from '@/features/onboarding/heuristicOnboardingSuggestions';
 import {
   ensureOnboardingSuggestionCached,
   getCachedOnboardingSuggestions,
-  subscribeOnboardingSuggestionCache,
-} from '@/features/onboarding/onboardingSuggestionCache';
+  subscribeOnboardingSuggestionCache } from '@/features/onboarding/onboardingSuggestionCache';
 import { pickBestSuggestion } from '@/features/onboarding/onboardingSuggestionUtils';
 import { isOnboardingEnrichmentReady } from '@/features/onboarding/onboardingEnrichmentReady';
 
@@ -58,8 +56,7 @@ export function OnboardingSuggestionField({
   disabled,
   autoApplyFirst = true,
   expandTitle = 'Edit answer',
-  expandDescription,
-}: Props) {
+  expandDescription }: Props) {
   const [suggestions, setSuggestions] = useState<string[]>(() => {
     const cached = getCachedOnboardingSuggestions(stepKey, questionKey);
     if (cached?.suggestions.length) return cached.suggestions;
@@ -180,7 +177,6 @@ export function OnboardingSuggestionField({
       {showPrefillBadge ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={onbPrefillBadge}>
-            <Sparkles className="size-2.5 text-[color:var(--onb-blue)]" aria-hidden />
             From your sources
           </span>
           {alternateOptions.length > 0 ? (

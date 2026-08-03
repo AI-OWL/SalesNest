@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useAuthRole } from '@/lib/auth/useAuthRole'
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard'
 import { ManagerHomeContent } from '@/features/home/ManagerHomeContent'
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-import { useAppTopLoader } from '@/hooks/useAppTopLoader'
+import { useLoginSplashStore } from '@/store/loginSplashStore'
 
 export default function Home() {
   const router = useRouter()
   const role = useAuthRole()
+  const hideLoginSplash = useLoginSplashStore((s) => s.hide)
 
   useEffect(() => {
     if (role === 'admin') {
@@ -18,15 +18,15 @@ export default function Home() {
     }
   }, [role, router])
 
-  useAppTopLoader(role == null || role === 'admin')
+  // Rep / manager home is ready — dismiss login splash for seamless handoff.
+  // Admin keeps splash until command center paints (HatchDashboard).
+  useEffect(() => {
+    if (role == null || role === 'admin') return
+    hideLoginSplash()
+  }, [role, hideLoginSplash])
 
   if (role == null || role === 'admin') {
-    return (
-      <RouteMorphLoading
-        label={role === 'admin' ? 'Loading command center' : 'Loading your workspace'}
-        variant="embedded"
-      />
-    )
+    return null
   }
 
   if (role === 'salesrep') {

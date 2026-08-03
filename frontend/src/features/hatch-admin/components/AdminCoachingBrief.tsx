@@ -1,12 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Layers, Sparkles } from 'lucide-react';
+import { ArrowRight, Layers } from 'lucide-react';
 import {
   HATCH_COMMAND_KPI_TILE_CLASS,
   HATCH_COURSE_HUB_SHELF_CLASS,
-  HATCH_NESTED_INSET_TILE_CLASS,
-} from '@/components/hatch/hatchUiTokens';
+  HATCH_NESTED_INSET_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import type { CoachingBriefBlock, CoachingSignal } from '@/features/hatch-admin/types/commandCenterTypes';
 import { cn } from '@/lib/utils';
 
@@ -24,8 +23,7 @@ export function AdminCoachingBrief({
   cohort_course_progress_pct,
   sessions_this_week,
   published_modules,
-  signals,
-}: AdminCoachingBriefProps) {
+  signals }: AdminCoachingBriefProps) {
   const router = useRouter();
   const kpiTile = HATCH_COMMAND_KPI_TILE_CLASS;
 
@@ -63,7 +61,7 @@ export function AdminCoachingBrief({
 
         <div>
           <p className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-nestAccent" aria-hidden />
+            
             Signals
           </p>
           <ul className="space-y-2.5">

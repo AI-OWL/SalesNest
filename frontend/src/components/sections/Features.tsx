@@ -11,15 +11,13 @@ import {
   ChevronRight,
   FileText,
   Mic2,
-  Sparkles,
   Target,
   Users,
 } from 'lucide-react'
 import {
   LANDING_CAPABILITIES,
   type LandingCapabilityData,
-  type LandingCapabilityIconKey,
-} from '@/content/landingCapabilities'
+  type LandingCapabilityIconKey } from '@/content/landingCapabilities'
 
 const CAPABILITY_ICONS: Record<
   LandingCapabilityIconKey,
@@ -29,15 +27,13 @@ const CAPABILITY_ICONS: Record<
   mic2: Mic2,
   barChart3: BarChart3,
   fileText: FileText,
-  bot: Bot,
-}
+  bot: Bot }
 
 type Capability = LandingCapabilityData & { icon: typeof Users }
 
 const capabilities: Capability[] = LANDING_CAPABILITIES.map((item) => ({
   ...item,
-  icon: CAPABILITY_ICONS[item.iconKey],
-}))
+  icon: CAPABILITY_ICONS[item.iconKey] }))
 
 export function Features() {
   const [mounted, setMounted] = useState(false)
@@ -150,8 +146,7 @@ export function Features() {
                   className="h-1.5 rounded-full transition-all duration-300"
                   style={{
                     width: index === activeIndex ? 24 : 7,
-                    background: index === activeIndex ? active.accent : 'var(--border-hover)',
-                  }}
+                    background: index === activeIndex ? active.accent : 'var(--border-hover)' }}
                 />
               ))}
             </div>
@@ -173,8 +168,7 @@ export function Features() {
                     <div
                       className="absolute inset-0 opacity-25"
                       style={{
-                        background: `radial-gradient(circle at 30% 18%, ${active.accent} 0, transparent 32%), linear-gradient(135deg, color-mix(in oklab, var(--bg2) 42%, transparent), transparent 48%)`,
-                      }}
+                        background: `radial-gradient(circle at 30% 18%, ${active.accent} 0, transparent 32%), linear-gradient(135deg, color-mix(in oklab, var(--bg2) 42%, transparent), transparent 48%)` }}
                       aria-hidden
                     />
                     <div className="relative flex h-full min-h-[166px] flex-col justify-between">
@@ -226,7 +220,7 @@ export function Features() {
                     <div className="rounded-2xl bg-[#F7F7FB] p-4 text-[#21174F]">
                       <div className="mb-4 flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6297]">Report card</span>
-                        <Sparkles className="size-4 text-[#4F8EF7]" aria-hidden />
+                        
                       </div>
                       <p className="text-base font-extrabold leading-tight tracking-[-0.03em]">{active.label}</p>
                       <div className="mt-4 space-y-2.5">
@@ -241,8 +235,7 @@ export function Features() {
                                 className="h-full rounded-full transition-[width] duration-500"
                                 style={{
                                   width: `${82 - index * 14}%`,
-                                  background: index === 0 ? active.accent : index === 1 ? '#6FA3FF' : '#8E8E9A',
-                                }}
+                                  background: index === 0 ? active.accent : index === 1 ? '#6FA3FF' : '#8E8E9A' }}
                               />
                             </div>
                           </div>
@@ -310,8 +303,7 @@ export function Features() {
 function ArrowButton({
   label,
   children,
-  onClick,
-}: {
+  onClick }: {
   label: string
   children: ReactNode
   onClick: () => void
@@ -352,8 +344,7 @@ function FeatureScoreCard({ active }: { active: Capability }) {
                   className="h-full rounded-full transition-[width] duration-500"
                   style={{
                     width: `${item.value}%`,
-                    background: index === 0 ? active.accent : index === 1 ? '#6FA3FF' : '#8E8E9A',
-                  }}
+                    background: index === 0 ? active.accent : index === 1 ? '#6FA3FF' : '#8E8E9A' }}
                 />
               </div>
             </div>

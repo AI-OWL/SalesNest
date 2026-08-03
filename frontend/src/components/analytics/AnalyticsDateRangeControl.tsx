@@ -94,7 +94,7 @@ export function AnalyticsDateRangeControl({
       <div
         role="group"
         aria-label={ariaLabel}
-        className="inline-flex items-center gap-1 rounded-[18px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:border-[color:color-mix(in_oklab,var(--line)_72%,transparent)] dark:bg-[color:color-mix(in_oklab,var(--s1)_90%,black_10%)] dark:shadow-[inset_0_1px_0_color-mix(in_oklab,var(--line)_24%,transparent)]"
+        className="inline-flex items-center gap-0.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] p-0.5"
       >
         {ANALYTICS_PRESET_OPTIONS.map((opt) => {
           const active = presetActive === opt.days;
@@ -105,10 +105,10 @@ export function AnalyticsDateRangeControl({
               aria-pressed={active}
               onClick={() => onChange(presetRange(opt.days as AnalyticsPresetDays))}
               className={cn(
-                'min-w-[52px] rounded-[12px] px-3 py-2.5 text-[13px] font-semibold leading-none tracking-[-0.02em] transition-colors duration-150',
+                'min-w-[40px] rounded px-2.5 py-1.5 text-[12px] font-medium leading-none tracking-[-0.01em] transition-colors duration-150',
                 active
-                  ? 'bg-[color:var(--bt)] text-[color:var(--blue)] dark:bg-[color:color-mix(in_oklab,var(--blue)_30%,var(--s1)_70%)] dark:text-[color:var(--blue)]'
-                  : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] dark:hover:bg-[color:var(--s2)]',
+                  ? 'bg-[color:var(--s3)] text-[color:var(--t1)]'
+                  : 'text-[color:var(--t3)] hover:bg-[color:var(--s3)]/60 hover:text-[color:var(--t2)]',
               )}
             >
               {opt.label}
@@ -123,10 +123,10 @@ export function AnalyticsDateRangeControl({
           aria-pressed={customActive}
           onClick={openCustom}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-[12px] px-3 py-2.5 text-[13px] font-semibold leading-none tracking-[-0.02em] transition-colors duration-150',
+            'inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-[12px] font-medium leading-none tracking-[-0.01em] transition-colors duration-150',
             customActive
-              ? 'bg-[color:var(--bt)] text-[color:var(--blue)] dark:bg-[color:color-mix(in_oklab,var(--blue)_30%,var(--s1)_70%)] dark:text-[color:var(--blue)]'
-              : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] dark:hover:bg-[color:var(--s2)]',
+              ? 'bg-[color:var(--s3)] text-[color:var(--t1)]'
+              : 'text-[color:var(--t3)] hover:bg-[color:var(--s3)]/60 hover:text-[color:var(--t2)]',
           )}
         >
           <CalendarRange className="size-3.5 shrink-0" aria-hidden />

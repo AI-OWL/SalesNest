@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function SkillsAnalyticsLoading() {
-  return <InAppRouteLoading label="Loading team skill analytics" embedded />;
-}
+export default ShellRouteLoading;

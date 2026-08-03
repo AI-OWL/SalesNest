@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart2, Check, ChevronLeft, Database, FileText, LineChart, Loader2, MessageSquare, Sparkles } from 'lucide-react';
+import { BarChart2, Check, ChevronLeft, Database, FileText, LineChart, Loader2, MessageSquare } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useCRMStore } from '@/store/crmStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -22,8 +22,7 @@ const CONNECTIONS_FETCH_TIMEOUT_MS = 2500;
 const PROVIDER_LABEL: Record<string, string> = {
   hubspot: 'HubSpot',
   salesforce: 'Salesforce',
-  followupboss: 'Follow Up Boss',
-};
+  followupboss: 'Follow Up Boss' };
 
 const STATE2_BENEFIT_ROWS: { Icon: typeof MessageSquare; label: string }[] = [
   { Icon: MessageSquare, label: 'Objections extracted from closed-lost deal reasons' },
@@ -372,7 +371,7 @@ export function CrmEnrichmentPage() {
           {/* CTA */}
           <div className="mt-8 flex flex-col gap-3">
             <Button type="button" className="h-12 w-full rounded-xl shadow-btn-3d text-sm" onClick={() => void onAnalyze()} disabled={startLoading}>
-              {startLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Starting&hellip;</> : <>Analyze last {timelineDays} days of deals <Sparkles className="ml-2 h-4 w-4" /></>}
+              {startLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Starting&hellip;</> : <>Analyze last {timelineDays} days of deals </>}
             </Button>
             <button type="button" onClick={markSkipped} className="text-sm font-medium text-muted-foreground hover:text-foreground">Skip for now →</button>
           </div>

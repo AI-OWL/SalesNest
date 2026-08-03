@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Sparkles, Target } from 'lucide-react';
+import { ChevronRight, Target } from 'lucide-react';
 import { CreateModuleModal } from '@/components/lab/CreateModuleModal';
 import type { LabModalEntry } from '@/components/lab/LabHeader';
 
@@ -77,9 +77,7 @@ export function QuickActions() {
             onClick={() => setModalOpen(true)}
             className="flex min-w-0 cursor-pointer items-center gap-3 px-[18px] py-3 text-left transition-[background-color] duration-150 hover:bg-[color:var(--s3)]"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-[7px] border border-[color:var(--bb)] bg-[color:var(--bt)]">
-              <Sparkles className="size-[13px] text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
-            </span>
+            
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="text-[10px] font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--blue)]">
                 AI-assisted

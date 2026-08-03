@@ -11,7 +11,6 @@ import {
   MessageSquare,
   Plug,
   Shield,
-  Sparkles,
 } from 'lucide-react'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { Button } from '@/components/ui/button'
@@ -30,26 +29,22 @@ const HIGHLIGHTS = [
     icon: Mail,
     label: 'Gmail',
     tone: 'text-amber-400',
-    wrap: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_14%,var(--s3))]',
-  },
+    wrap: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_14%,var(--s3))]' },
   {
     icon: MessageSquare,
     label: 'Slack',
     tone: 'text-emerald-400',
-    wrap: 'bg-[color:color-mix(in_oklab,rgb(52,211,153)_14%,var(--s3))]',
-  },
+    wrap: 'bg-[color:color-mix(in_oklab,rgb(52,211,153)_14%,var(--s3))]' },
   {
     icon: Calendar,
     label: 'Calendar',
     tone: 'text-sky-400',
-    wrap: 'bg-[color:color-mix(in_oklab,rgb(96,165,250)_14%,var(--s3))]',
-  },
+    wrap: 'bg-[color:color-mix(in_oklab,rgb(96,165,250)_14%,var(--s3))]' },
   {
     icon: Plug,
     label: 'Drive & more',
     tone: 'text-[color:var(--blue)]',
-    wrap: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
-  },
+    wrap: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]' },
 ] as const
 
 function RepWorkspaceIntegrationsContent() {
@@ -82,15 +77,13 @@ function RepWorkspaceIntegrationsContent() {
         await useWorkspaceStore.getState().initialize(token, {
           force: true,
           repView: true,
-          ownerId: useAuthStore.getState().user?.id,
-        })
+          ownerId: useAuthStore.getState().user?.id })
         setToast({ message: 'Connected successfully — your coach can use this context.', kind: 'success' })
         window.history.replaceState({}, '', REP_WORKSPACE_INTEGRATIONS_PATH)
       } catch {
         setToast({
           message: 'Connection failed. Try again or skip and connect later in Settings.',
-          kind: 'error',
-        })
+          kind: 'error' })
       }
     })()
     return () => {
@@ -176,7 +169,7 @@ function RepWorkspaceIntegrationsContent() {
               </>
             ) : (
               <>
-                <Sparkles className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                
                 <span>Optional — connect one or more, or skip for now</span>
               </>
             )}

@@ -157,12 +157,16 @@ export function ProtectedRoute({
   useAppTopLoader(sessionLoading);
 
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
+  const splashActive = useLoginSplashStore((s) => s.active);
 
+  // Keep login splash until destination pages dismiss it (seamless handoff).
+  // Safety net so splash never sticks on non-workspace routes / failures.
   useEffect(() => {
+    if (!splashActive) return;
     if (authState !== "authenticated" || waitingForProfile || checkingOnboarding) return;
-    const id = window.setTimeout(() => hideLoginSplash(), 120);
+    const id = window.setTimeout(() => hideLoginSplash(), 8_000);
     return () => window.clearTimeout(id);
-  }, [authState, waitingForProfile, checkingOnboarding, hideLoginSplash]);
+  }, [splashActive, authState, waitingForProfile, checkingOnboarding, hideLoginSplash]);
 
   if (sessionLoading) {
     if (loadingFallback) return <>{loadingFallback}</>;

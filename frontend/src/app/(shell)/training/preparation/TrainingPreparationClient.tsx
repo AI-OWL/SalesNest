@@ -9,7 +9,6 @@ import {
   Clock,
   Lightbulb,
   Mic,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { CallLoadingModal } from "@/features/training/components/CallLoadingModal";
@@ -18,12 +17,10 @@ import { useAuthStore } from "@/store/authStore";
 import { TrainingFlowBackButton } from "@/components/navigation/TrainingFlowBackButton";
 import {
   CallDirectionSelector,
-  type CallDirection,
-} from "@/features/training/components/CallDirectionSelector";
+  type CallDirection } from "@/features/training/components/CallDirectionSelector";
 import {
   TrainingCaseSelector,
-  type TrainingCallCase,
-} from "@/features/training/components/TrainingCaseSelector";
+  type TrainingCallCase } from "@/features/training/components/TrainingCaseSelector";
 import type { Persona, CreateTrainingSessionInput } from "@/types";
 import { normalizeBig5To100 } from "@/lib/big5Display";
 import { Button } from "@/components/ui/button";
@@ -53,15 +50,13 @@ const OCEAN_LABELS: Record<string, { label: string; desc: string; color: string 
   conscientiousness: { label: "Conscientiousness",  desc: "Discipline & reliability",  color: "#3B82F6" },
   extraversion:      { label: "Extraversion",       desc: "Sociability & energy",      color: "#F59E0B" },
   agreeableness:     { label: "Agreeableness",      desc: "Cooperativeness & empathy", color: "#22C55E" },
-  neuroticism:       { label: "Neuroticism",        desc: "Emotional sensitivity",     color: "#2dd4bf" },
-};
+  neuroticism:       { label: "Neuroticism",        desc: "Emotional sensitivity",     color: "#2dd4bf" } };
 
 const DISC_LABELS: Record<string, { label: string; color: string; bg: string }> = {
   D: { label: "Dominant",       color: "#2dd4bf", bg: "rgba(45,212,191,0.12)"  },
   I: { label: "Influential",    color: "#F59E0B", bg: "rgba(245,158,11,0.12)" },
   S: { label: "Steady",         color: "#22C55E", bg: "rgba(34,197,94,0.12)"  },
-  C: { label: "Conscientious",  color: "#3B82F6", bg: "rgba(59,130,246,0.12)" },
-};
+  C: { label: "Conscientious",  color: "#3B82F6", bg: "rgba(59,130,246,0.12)" } };
 
 const MOCK_SCENARIO: Scenario = {
   customer: {
@@ -69,8 +64,7 @@ const MOCK_SCENARIO: Scenario = {
     company: "TechCorp Inc.",
     role: "VP of Operations",
     product: "Enterprise Software",
-    aiFindings: "Data-driven decision maker who values concrete ROI. Responds well to case studies and measurable outcomes.",
-  },
+    aiFindings: "Data-driven decision maker who values concrete ROI. Responds well to case studies and measurable outcomes." },
   insights: [
     "Looking to reduce operational costs by 30%",
     "Team recently scaled from 5 to 20 members",
@@ -83,9 +77,7 @@ const MOCK_SCENARIO: Scenario = {
       "Emphasise automation and time recapture",
       "Share case studies from similar company sizes",
     ],
-    objections: ["price-sensitivity", "implementation-timeline", "team-training"],
-  },
-};
+    objections: ["price-sensitivity", "implementation-timeline", "team-training"] } };
 
 const PREP_STEPS = [
   { n: 1, label: "Prep", active: true },
@@ -141,8 +133,7 @@ function PrepStepper() {
 function PrepTimer({
   timeLeft,
   timerLow,
-  onAddTime,
-}: {
+  onAddTime }: {
   timeLeft: number;
   timerLow: boolean;
   onAddTime: () => void;
@@ -180,8 +171,7 @@ function BriefingColumn({
   icon: Icon,
   title,
   subtitle,
-  children,
-}: {
+  children }: {
   icon: typeof UserRound;
   title: string;
   subtitle: string;
@@ -289,9 +279,7 @@ export default function TrainingPreparationPage() {
         lead_id: undefined,
         metadata: {
           call_direction: callPracticeDirection,
-          training_case: trainingPracticeCase,
-        },
-      };
+          training_case: trainingPracticeCase } };
 
       const session = await createTrainingSession(sessionData, { token });
       setSessionId(session.id);
@@ -374,7 +362,7 @@ export default function TrainingPreparationPage() {
               <TrainingFlowBackButton href={preparationBackHref} ariaLabel="Back to Practice Hub" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+                  
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
                     Preparation
                   </p>
@@ -446,7 +434,7 @@ export default function TrainingPreparationPage() {
                 </dl>
                 <div className="mt-4 border-t border-white/[0.06] pt-4">
                   <div className="mb-2 flex items-center gap-2">
-                    <Sparkles className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+                    
                     <p className="text-[12px] font-semibold text-[color:var(--t1)]">Hatch findings</p>
                   </div>
                   <p className="rounded-xl bg-[color:var(--s3)]/55 px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t2)]">

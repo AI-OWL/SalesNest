@@ -1,5 +1,3 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function ModuleEditorRouteLoading() {
-  return <RouteMorphLoading label="Loading module editor" variant="embedded" />;
-}
+export default ShellRouteLoading;

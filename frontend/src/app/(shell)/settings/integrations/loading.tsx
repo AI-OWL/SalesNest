@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading'
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function IntegrationsLoading() {
-  return <InAppRouteLoading label="Loading integrations" />
-}
+export default ShellRouteLoading;

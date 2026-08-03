@@ -37,12 +37,14 @@ from .monitoring_schemas import (
     AnalyticsSearchableMembersResponse,
     CompletionPoint,
     HeatmapCell,
+    LoginActivityCell,
     MemberAnalyticsSliceResponse,
     ModuleActivityRow,
     ModuleAnalyticsResponse,
     ModuleCoachingBullet,
     ModuleProgressSummary,
     ModuleScoreTrendPoint,
+    ProgressStatusPoint,
     RepCourseRecRow,
     RepDetailedProgress,
     RepFlagsListResponse,
@@ -50,11 +52,166 @@ from .monitoring_schemas import (
     RepSkillAnalyticsResponse,
     RepSkillSessionRow,
     ScoreBucket,
+    StudyTimeDayPoint,
     TeamAnalyticsResponse,
     WorkspaceKpiSnapshot,
 )
 
 logger = logging.getLogger(__name__)
+
+_DAY_LABELS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _hour_slot(hour: int) -> int:
+    if hour < 9:
+        return 0
+    if hour < 12:
+        return 1
+    if hour < 15:
+        return 2
+    if hour < 18:
+        return 3
+    if hour < 21:
+        return 4
+    return 5
+
+
+def _session_duration_seconds(row: TrainingSession) -> int:
+    if row.duration_seconds and row.duration_seconds > 0:
+        return int(row.duration_seconds)
+    started = _normalize_utc(row.started_at) or _normalize_utc(row.created_at)
+    ended = _normalize_utc(row.completed_at)
+    if started and ended and ended >= started:
+        return max(0, int((ended - started).total_seconds()))
+    return 0
+
+
+def _compute_study_time_by_day(
+    db,
+    user_ids: set[UUID],
+    window: AnalyticsWindow,
+) -> list[StudyTimeDayPoint]:
+    """Real practice minutes by weekday from training_sessions in the window."""
+    buckets = {label: 0 for label in _DAY_LABELS}
+    if not user_ids:
+        return [StudyTimeDayPoint(day=d, minutes=0) for d in _DAY_LABELS]
+
+    rows = (
+        db.query(TrainingSession)
+        .filter(
+            TrainingSession.user_id.in_(user_ids),
+            TrainingSession.created_at >= window.start_dt,
+            TrainingSession.created_at <= window.end_dt,
+        )
+        .all()
+    )
+    for row in rows:
+        ts = _normalize_utc(row.started_at) or _normalize_utc(row.created_at)
+        if ts is None:
+            continue
+        label = _DAY_LABELS[ts.weekday()]
+        buckets[label] = buckets.get(label, 0) + max(0, _session_duration_seconds(row) // 60)
+
+    return [StudyTimeDayPoint(day=d, minutes=buckets[d]) for d in _DAY_LABELS]
+
+
+def _compute_login_activity(
+    db,
+    user_ids: set[UUID],
+    *,
+    lookback_days: int = 7,
+) -> list[LoginActivityCell]:
+    """Real activity density from training sessions + module progress updates (last N days)."""
+    grid = [[0 for _ in range(6)] for _ in range(7)]
+    if not user_ids:
+        return []
+
+    now = datetime.now(timezone.utc)
+    start = now - timedelta(days=max(1, lookback_days))
+
+    sessions = (
+        db.query(TrainingSession.started_at, TrainingSession.created_at)
+        .filter(
+            TrainingSession.user_id.in_(user_ids),
+            TrainingSession.created_at >= start,
+            TrainingSession.created_at <= now,
+        )
+        .all()
+    )
+    for started_at, created_at in sessions:
+        ts = _normalize_utc(started_at) or _normalize_utc(created_at)
+        if ts is None:
+            continue
+        grid[ts.weekday()][_hour_slot(ts.hour)] += 1
+
+    progress_ts = (
+        db.query(HatchModuleProgress.updated_at, HatchModuleProgress.started_at)
+        .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
+        .filter(
+            HatchEnrollment.user_id.in_(user_ids),
+            HatchModuleProgress.updated_at >= start,
+            HatchModuleProgress.updated_at <= now,
+        )
+        .all()
+    )
+    for updated_at, started_at in progress_ts:
+        ts = _normalize_utc(updated_at) or _normalize_utc(started_at)
+        if ts is None:
+            continue
+        grid[ts.weekday()][_hour_slot(ts.hour)] += 1
+
+    out: list[LoginActivityCell] = []
+    for dow in range(7):
+        for slot in range(6):
+            count = grid[dow][slot]
+            if count > 0:
+                out.append(LoginActivityCell(dow=dow, hour_slot=slot, count=count))
+    return out
+
+
+def _compute_progress_status_over_time(
+    bundle: "_OrgMonitoringBundle",
+    allowed_user_ids: Optional[set[UUID]],
+    window: AnalyticsWindow,
+) -> list[ProgressStatusPoint]:
+    """
+    Daily as-of module counts from real started_at / completed_at stamps.
+    pending = assigned modules not yet started by that day.
+    """
+    module_events: list[tuple[Optional[datetime], Optional[datetime]]] = []
+    for enrollment, _ in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        modules = bundle.modules_by_course.get(enrollment.course_id, [])
+        prog_rows = bundle.progress_by_enrollment.get(enrollment.id, [])
+        pmap = {str(p.module_id): p for p in prog_rows}
+        for module in modules:
+            progress = pmap.get(str(module.id))
+            started = _normalize_utc(progress.started_at) if progress else None
+            completed = _normalize_utc(progress.completed_at) if progress else None
+            module_events.append((started, completed))
+
+    total = len(module_events)
+    points: list[ProgressStatusPoint] = []
+    for i in range(window.days):
+        d = window.start + timedelta(days=i)
+        done = 0
+        active = 0
+        for started, completed in module_events:
+            completed_by = completed is not None and completed.date() <= d
+            started_by = started is not None and started.date() <= d
+            if completed_by:
+                done += 1
+            elif started_by:
+                active += 1
+        pending = max(0, total - done - active)
+        points.append(
+            ProgressStatusPoint(
+                date=d.isoformat(),
+                done=done,
+                active=active,
+                pending=pending,
+            )
+        )
+    return points
 
 
 def _end_of_module_voice_enabled(module_metadata: object) -> bool:
@@ -591,13 +748,25 @@ def _build_team_analytics_from_bundle(
 def _derive_module_format(m: HatchModule) -> str:
     if m.has_milestone_call or getattr(m, "archetype", None) == "arena":
         return "live_sim"
-    if m.has_assessment_quiz:
-        return "quiz"
     meta = getattr(m, "module_metadata", None) or {}
+    flow = m.block_flow if isinstance(m.block_flow, list) else []
+    flow_l = [str(x).lower() for x in flow]
+    # Voice certification (module_assessment) — includes Company DNA overview modules
+    # that intentionally disable end_of_module_practice but still end with a mic call.
+    if "module_assessment" in flow_l or meta.get("company_dna_module") is True:
+        return "live_sim"
     if _end_of_module_voice_enabled(meta):
         return "live_sim"
-    flow = m.block_flow if isinstance(m.block_flow, list) else []
-    if m.is_required and any(str(x).lower() in ("milestone", "complete") for x in flow):
+    try:
+        from app.features.company_dna.company_overview_module import is_company_overview_module
+
+        if is_company_overview_module(getattr(m, "title", None) or ""):
+            return "live_sim"
+    except Exception:
+        pass
+    if m.has_assessment_quiz:
+        return "quiz"
+    if m.is_required and any(x in ("milestone", "complete") for x in flow_l):
         return "milestone"
     return "async"
 
@@ -1048,6 +1217,10 @@ class HatchMonitoringService:
             reps_resp = _build_all_reps_from_bundle(bundle, allowed)
             team = _build_team_analytics_from_bundle(bundle, reps_resp.reps, window, allowed)
             kpis = _compute_workspace_kpis(db, bundle, window, allowed)
+            user_ids = _scoped_salesrep_user_ids(bundle, allowed)
+            study_time = _compute_study_time_by_day(db, user_ids, window)
+            login_activity = _compute_login_activity(db, user_ids, lookback_days=7)
+            progress_status = _compute_progress_status_over_time(bundle, allowed, window)
             return AnalyticsOverviewResponse(
                 reps=reps_resp.reps,
                 total_enrolled=reps_resp.total_enrolled,
@@ -1058,6 +1231,9 @@ class HatchMonitoringService:
                 heatmap=team.heatmap,
                 modules_published=team.modules_published,
                 workspace_kpis=kpis,
+                study_time_by_day=study_time,
+                login_activity=login_activity,
+                progress_status_over_time=progress_status,
                 range_days=window.days,
                 start_date=window.start.isoformat(),
                 end_date=window.end.isoformat(),
@@ -1161,6 +1337,37 @@ class HatchMonitoringService:
                 total_time_spent_seconds=total_time,
             )
 
+            member_ids = {target_uuid}
+            study_time = _compute_study_time_by_day(db, member_ids, window)
+            login_activity = _compute_login_activity(db, member_ids, lookback_days=7)
+            # Member progress stack: as-of counts from this enrollment's modules only.
+            member_bundle_events = []
+            for m in modules:
+                p = progress_map.get(str(m.id))
+                started = _normalize_utc(p.started_at) if p else None
+                completed = _normalize_utc(p.completed_at) if p else None
+                member_bundle_events.append((started, completed))
+            progress_status: list[ProgressStatusPoint] = []
+            for i in range(window.days):
+                d = window.start + timedelta(days=i)
+                done = 0
+                active = 0
+                for started, completed in member_bundle_events:
+                    completed_by = completed is not None and completed.date() <= d
+                    started_by = started is not None and started.date() <= d
+                    if completed_by:
+                        done += 1
+                    elif started_by:
+                        active += 1
+                progress_status.append(
+                    ProgressStatusPoint(
+                        date=d.isoformat(),
+                        done=done,
+                        active=active,
+                        pending=max(0, len(member_bundle_events) - done - active),
+                    )
+                )
+
         skill = self.get_rep_skill_analytics(
             organization_id,
             user_id,
@@ -1171,6 +1378,9 @@ class HatchMonitoringService:
         return MemberAnalyticsSliceResponse(
             detail=detail,
             sessions=skill.sessions,
+            study_time_by_day=study_time,
+            login_activity=login_activity,
+            progress_status_over_time=progress_status,
             range_days=range_days,
             start_date=window.start.isoformat(),
             end_date=window.end.isoformat(),

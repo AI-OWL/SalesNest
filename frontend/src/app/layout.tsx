@@ -110,7 +110,13 @@ export default function RootLayout({
             dangerouslySetInnerHTML={{ __html: CANONICAL_HOST_REDIRECT_JS }}
           />
         ) : null}
-        <NextTopLoader color="var(--blue)" showSpinner={false} height={3} shadow={false} />
+        <NextTopLoader
+          color="var(--blue)"
+          showSpinner={false}
+          height={3}
+          shadow={false}
+          zIndex={2147483647}
+        />
         <Providers>
           <div className="sn-headings-consistent flex h-[100dvh] min-h-0 flex-col overflow-hidden">
             <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">{children}</div>

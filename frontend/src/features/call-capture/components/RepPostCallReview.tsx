@@ -10,11 +10,10 @@ import {
   FileText,
   Lightbulb,
   Mic,
-  Sparkles,
+  Circle,
   ThumbsUp,
   TrendingDown,
-  TrendingUp,
-} from 'lucide-react'
+  TrendingUp } from 'lucide-react'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 import { resolveCallCoachingReportView } from '@/features/call-capture/callCoachingAnalysis'
 import {
@@ -33,12 +32,10 @@ import {
   skillsForRep,
   SKILL_SHORT_LABELS,
   trendBarLabel,
-  type RepStatCardModel,
-} from '@/features/call-capture/repPostCallReviewData'
+  type RepStatCardModel } from '@/features/call-capture/repPostCallReviewData'
 import {
   SKILL_ICONS,
-  talkDistribution,
-} from '@/features/call-capture/adminPostCallReviewData'
+  talkDistribution } from '@/features/call-capture/adminPostCallReviewData'
 import { trendLabel, type PostCallDimensionKey } from '@/features/call-capture/postCallReviewData'
 import {
   momentStyles,
@@ -47,8 +44,7 @@ import {
   REPORT_CAPTION,
   REPORT_MUTED,
   ReportEmptyState,
-  TranscriptRetryButton,
-} from '@/features/call-capture/components/callCoachingReportShared'
+  TranscriptRetryButton } from '@/features/call-capture/components/callCoachingReportShared'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { CallTranscriptPanel } from '@/features/call-capture/components/CallTranscriptPanel'
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar'
@@ -71,8 +67,8 @@ function RepStatCard({ card, index }: { card: RepStatCardModel; index: number })
     card.cardType === 'talk_ratio'
       ? Mic
       : card.skillKey
-        ? (SKILL_ICONS[card.skillKey] ?? Sparkles)
-        : Sparkles
+        ? (SKILL_ICONS[card.skillKey] ?? Circle)
+        : Circle
 
   return (
     <WorkspaceKpiStatisticCard
@@ -90,15 +86,14 @@ function RepStatCard({ card, index }: { card: RepStatCardModel; index: number })
 }
 
 function RepSkillIcon({ skillKey, score }: { skillKey: PostCallDimensionKey; score: number }) {
-  const Icon = SKILL_ICONS[skillKey] ?? Sparkles
+  const Icon = SKILL_ICONS[skillKey] ?? Circle
   const color = repScoreColor(score)
   return (
     <span
       className="flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-[color:var(--line2)]"
       style={{
         background: `color-mix(in oklab, ${color} 14%, var(--s2))`,
-        color,
-      }}
+        color }}
     >
       <Icon className="size-4" aria-hidden />
     </span>
@@ -145,7 +140,7 @@ function HeroHeader({ session, summary }: { session: UnifiedSession; summary: st
       {summary ? (
         <div className="border-t border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))] bg-[color:var(--s1)] px-6 py-5 sm:px-8">
           <div className="flex gap-3">
-            <Sparkles className="mt-0.5 size-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
+            <Circle className="mt-0.5 size-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <div>
               <p className="text-[12px] font-semibold text-[color:var(--t1)]">How did your call go?</p>
               <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{summary}</p>
@@ -193,8 +188,7 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
                   className="h-full rounded-full transition-all duration-500"
                   style={{
                     width: `${Math.min(100, skill.score)}%`,
-                    background: repScoreColor(skill.score),
-                  }}
+                    background: repScoreColor(skill.score) }}
                 />
               </div>
               <span
@@ -514,8 +508,7 @@ function ProgressTab({ session, recentSessions }: { session: UnifiedSession; rec
                         style={{
                           height: `${Math.max(12, (point.score / max) * 56)}px`,
                           background: point.isCurrent ? chart.color : 'color-mix(in oklab, var(--t3) 35%, var(--s2))',
-                          opacity: point.isCurrent ? 1 : 0.85,
-                        }}
+                          opacity: point.isCurrent ? 1 : 0.85 }}
                       />
                       <span className="text-[10px] font-bold tabular-nums text-[color:var(--t1)]">{point.score}</span>
                       <span className={cn('text-[9px] font-medium', REPORT_CAPTION)}>{label}</span>
@@ -542,8 +535,7 @@ export function RepPostCallReview({
   session,
   recentSessions = [],
   onRetryTranscript,
-  showTranscriptRetry = false,
-}: RepPostCallReviewProps) {
+  showTranscriptRetry = false }: RepPostCallReviewProps) {
   const [tab, setTab] = useState<RepTab>('skills')
 
   const view = resolveCallCoachingReportView(session)
@@ -560,7 +552,7 @@ export function RepPostCallReview({
     return (
       <ReportEmptyState
         message="Your call review is not ready yet."
-        icon={<Sparkles className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
+        icon={<Circle className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
       />
     )
   }

@@ -8,10 +8,9 @@ import {
   Lightbulb,
   Mic,
   Play,
-  Sparkles,
+  MessageSquare,
   Target,
-  Trophy,
-} from 'lucide-react';
+  Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { capSkillScore } from '@/components/analytics/SkillRadar';
@@ -59,8 +58,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
         title: `Level up: ${meta.name}`,
         body: `${meta.fix} Your ${meta.name.toLowerCase()} sits at ${weakest.score} right now.`,
         action: 'Practice this skill',
-        href: '/training',
-      });
+        href: '/training' });
     }
     const strongest = rows[rows.length - 1];
     if (strongest && strongest.score >= 60) {
@@ -72,8 +70,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
         title: `Weapon: ${meta.name}`,
         body: meta.win,
         action: 'Use it on your next call',
-        href: '/training',
-      });
+        href: '/training' });
     }
   }
 
@@ -86,8 +83,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
       title: 'Deal blocker spotted',
       body: `"${topObj.text.slice(0, 80)}${topObj.text.length > 80 ? '…' : ''}" keeps showing up when scores dip. Drill it.`,
       action: 'Run objection reps',
-      href: '/training',
-    });
+      href: '/training' });
   }
 
   const voice = input.callProfile?.voice;
@@ -100,21 +96,19 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
       title: 'Voice upgrade',
       body: voiceFix,
       action: 'Jump into voice practice',
-      href: '/training',
-    });
+      href: '/training' });
   }
 
   const tp = input.weekly?.time_pattern;
   if (tp?.best_day && tp.best_day !== '—') {
     items.push({
       id: 'timing',
-      icon: Sparkles,
+      icon: MessageSquare,
       accent: 'border-[color:var(--blue)]/25 bg-[color:var(--blue)]/6',
       title: `Power hour: ${tp.best_day}`,
       body: `You score best around ${tp.best_hour_range}. Block practice then and ride the momentum.`,
       action: 'Schedule a rep now',
-      href: '/training',
-    });
+      href: '/training' });
   }
 
   const declining = input.weekly?.skill_trends?.find((t) => t.trend === 'declining');
@@ -127,8 +121,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
       title: `${meta.name} slipped`,
       body: `${meta.fix} Down ${Math.abs(Math.round(declining.delta))} pts vs last week.`,
       action: 'Get it back',
-      href: '/training',
-    });
+      href: '/training' });
   }
 
   const topStrength = input.strengths?.[0];
@@ -140,8 +133,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
       title: 'Keep doing this',
       body: topStrength.title,
       action: 'Double down',
-      href: '/training',
-    });
+      href: '/training' });
   }
 
   if (items.length === 0) {
@@ -152,8 +144,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
       title: 'Your playbook is loading…',
       body: 'Run one scored practice call and we will tell you exactly what to fix and what to flex.',
       action: 'Start first session',
-      href: '/training',
-    });
+      href: '/training' });
   }
 
   return items.slice(0, 5);

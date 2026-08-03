@@ -11,18 +11,15 @@ import {
   Flag,
   Loader2,
   MessageSquare,
-  Sparkles,
-} from 'lucide-react'
+  Circle } from 'lucide-react'
 import type { UnifiedSession } from '@/features/call-capture/sessionsApi'
 import {
   getCoachingContext,
   updateManagerReview,
-  type CoachingContext,
-} from '@/features/call-capture/sessionsApi'
+  type CoachingContext } from '@/features/call-capture/sessionsApi'
 import {
   normalizeCoachingScore,
-  resolveCallCoachingReportView,
-} from '@/features/call-capture/callCoachingAnalysis'
+  resolveCallCoachingReportView } from '@/features/call-capture/callCoachingAnalysis'
 import { callDurationLabel } from '@/features/call-capture/sessionUtils'
 import { useAuthStore } from '@/store/authStore'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
@@ -38,23 +35,20 @@ import {
   rankHatchModules,
   repInitials,
   resolvePerformanceDimensions,
-  type HatchModuleSuggestion,
-} from '@/features/call-capture/postCallReviewData'
+  type HatchModuleSuggestion } from '@/features/call-capture/postCallReviewData'
 import {
   PerformanceTab,
-  TranscriptTab,
-} from '@/features/call-capture/components/postCallReviewTabs'
+  TranscriptTab } from '@/features/call-capture/components/postCallReviewTabs'
 import {
   REPORT_BODY,
   REPORT_MUTED,
   ReportEmptyState,
-  TranscriptRetryButton,
-} from '@/features/call-capture/components/callCoachingReportShared'
+  TranscriptRetryButton } from '@/features/call-capture/components/callCoachingReportShared'
 
 type ManagerTab = 'performance' | 'transcript'
 
 const MANAGER_TABS = [
-  { id: 'performance' as const, label: 'Performance', icon: Sparkles },
+  { id: 'performance' as const, label: 'Performance', icon: Circle },
   { id: 'transcript' as const, label: 'Transcript', icon: FileText },
 ]
 
@@ -69,8 +63,7 @@ function SidebarSection({
   title,
   description,
   children,
-  className,
-}: {
+  className }: {
   title: string
   description?: string
   children: ReactNode
@@ -92,8 +85,7 @@ function ManagerReviewHeader({
   onManagerScoreChange,
   flagged,
   onToggleFlag,
-  flagBusy,
-}: {
+  flagBusy }: {
   session: UnifiedSession
   aiScore: number | null
   managerScoreInput: string
@@ -228,8 +220,7 @@ function CoachingSidebar({
   onAssign,
   assigning,
   assignFlash,
-  teamContext,
-}: {
+  teamContext }: {
   session: UnifiedSession
   notes: string
   onNotesChange: (v: string) => void
@@ -393,8 +384,7 @@ export function ManagerPostCallReview({
   orgSessions = [],
   onSessionUpdate,
   onRetryTranscript,
-  showTranscriptRetry = false,
-}: ManagerPostCallReviewProps) {
+  showTranscriptRetry = false }: ManagerPostCallReviewProps) {
   const { getToken } = useAuthStore()
   const [tab, setTab] = useState<ManagerTab>('performance')
   const [notes, setNotes] = useState(session.manager_coaching_notes || '')
@@ -490,8 +480,7 @@ export function ManagerPostCallReview({
       await persistReview({
         manager_coaching_notes: notes,
         manager_score: scoreRaw !== '' ? Number(scoreRaw) : undefined,
-        clear_manager_score: scoreRaw === '',
-      })
+        clear_manager_score: scoreRaw === '' })
       setSavedFlash(true)
       window.setTimeout(() => setSavedFlash(false), 2500)
     } finally {
@@ -520,9 +509,7 @@ export function ManagerPostCallReview({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           rep_ids: [session.sales_rep_id],
-          module_title: mod?.title ?? 'Module',
-        }),
-      })
+          module_title: mod?.title ?? 'Module' }) })
       if (res.ok) {
         setAssignFlash(true)
         window.setTimeout(() => setAssignFlash(false), 2500)
@@ -539,7 +526,7 @@ export function ManagerPostCallReview({
     return (
       <ReportEmptyState
         message="Review is not ready yet."
-        icon={<Sparkles className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
+        icon={<Circle className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
       />
     )
   }

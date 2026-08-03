@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Sparkles } from 'lucide-react'
 
 export type CompanyDnaAdminGapsStripProps = {
   gaps: string[]
@@ -20,7 +19,7 @@ export function CompanyDnaAdminGapsStrip({ gaps, onAddUrl, onAddFile }: CompanyD
       aria-label="Suggested evidence to strengthen training"
     >
       <div className="flex items-start gap-2">
-        <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+        
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">Suggested adds for sharper training</p>
           <p className="mt-0.5 text-[12px] leading-snug text-[color:var(--t2)]">

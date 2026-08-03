@@ -8,7 +8,6 @@ import {
   Clock3,
   MessageSquare,
   Mic,
-  Sparkles,
   Target,
   TrendingUp,
   Trophy,
@@ -16,8 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   ENTERPRISE_SURFACE_PANEL,
-  ENTERPRISE_SURFACE_STATIC,
-} from '@/components/layout/enterprisePageChrome';
+  ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
 import { PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
 import type { TranscriptLine } from './SessionTranscriptView';
@@ -74,8 +72,7 @@ function scoreBarColor(score: number): string {
 function MetricRow({
   label,
   score,
-  icon: Icon,
-}: {
+  icon: Icon }: {
   label: string;
   score: number;
   icon: typeof MessageSquare;
@@ -102,9 +99,7 @@ function MetricRow({
 function CoachingPendingState() {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-[color:var(--bb)] bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
-        <Sparkles className="size-7" strokeWidth={1.75} aria-hidden />
-      </div>
+      
       <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
         Coaching is still processing
       </h2>
@@ -136,8 +131,7 @@ function CoachingEmptyState() {
 function InsightList({
   title,
   items,
-  variant,
-}: {
+  variant }: {
   title: string;
   items: string[];
   variant: 'strength' | 'growth';
@@ -183,8 +177,7 @@ function CoachingSection({
   ready,
   coaching,
   overall,
-  onPracticeAgain,
-}: {
+  onPracticeAgain }: {
   isLoading: boolean;
   pending: boolean;
   ready: boolean;
@@ -325,8 +318,7 @@ export function SessionReviewView({
   durationSeconds = 0,
   isLoading = false,
   coaching,
-  onPracticeAgain,
-}: SessionReviewViewProps) {
+  onPracticeAgain }: SessionReviewViewProps) {
   const ready = coaching?.status === 'ready' && coaching.scores;
   const pending = coaching?.status === 'pending';
   const overall = ready ? coaching.scores!.overall : null;
@@ -374,7 +366,7 @@ export function SessionReviewView({
               </span>
             ) : pending ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--bb)] bg-[color:var(--blue)]/10 px-3 py-1 text-[11px] font-semibold text-[color:var(--blue)]">
-                <Sparkles className="size-3 w-3 animate-pulse" aria-hidden />
+                
                 Analysing…
               </span>
             ) : null}

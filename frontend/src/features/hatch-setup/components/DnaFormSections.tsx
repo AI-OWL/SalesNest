@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Lightbulb, Sparkles } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const VARIANT_RING: Record<'attention' | 'optional' | 'ai', string> = {
@@ -9,8 +9,7 @@ const VARIANT_RING: Record<'attention' | 'optional' | 'ai', string> = {
     'border-l-[3px] border-l-amber-500/85 bg-gradient-to-br from-amber-500/[0.07] via-transparent to-transparent dark:border-amber-400/70 dark:from-amber-500/12',
   optional:
     'border-l-[3px] border-l-sky-500/75 bg-gradient-to-br from-sky-500/[0.06] via-transparent to-transparent dark:border-sky-400/60 dark:from-sky-500/10',
-  ai: 'border-l-[3px] border-l-violet-500/70 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-transparent dark:border-violet-400/55 dark:from-violet-500/11',
-};
+  ai: 'border-l-[3px] border-l-violet-500/70 bg-gradient-to-br from-violet-500/[0.07] via-transparent to-transparent dark:border-violet-400/55 dark:from-violet-500/11' };
 
 /**
  * Groups fields with a clear visual “why this block matters” — reduces scan time vs one flat card.
@@ -21,8 +20,7 @@ export function DnaFormSection({
   variant = 'attention',
   icon = 'none',
   children,
-  className,
-}: {
+  className }: {
   title: string;
   subtitle?: string;
   variant?: keyof typeof VARIANT_RING;
@@ -30,7 +28,8 @@ export function DnaFormSection({
   children: ReactNode;
   className?: string;
 }) {
-  const Icon = icon === 'sparkles' ? Sparkles : icon === 'lightbulb' ? Lightbulb : null;
+  // 'sparkles' treated as none — sparkle icons removed from UI
+  const Icon = icon === 'lightbulb' ? Lightbulb : null;
   return (
     <section
       className={cn(
@@ -69,8 +68,7 @@ export function DnaFormSection({
 export function DnaLiveAiTips({
   title = 'Suggestions for this step',
   lines,
-  className,
-}: {
+  className }: {
   title?: string;
   lines: string[];
   className?: string;
@@ -85,7 +83,6 @@ export function DnaLiveAiTips({
       role="status"
     >
       <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-violet-900 dark:text-violet-100">
-        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {title}
       </div>
       <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-foreground/90">

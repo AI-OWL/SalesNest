@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading'
 import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent'
 import { CallCoachingReviewsPanel } from '@/features/call-capture/components/CallCoachingReviewsPanel'
 import {
@@ -89,7 +89,7 @@ function CallCoachingPageInner() {
 
 export default function CallInsightsPage() {
   return (
-    <Suspense fallback={<RouteMorphLoading label="Loading call coaching" variant="embedded" />}>
+    <Suspense fallback={<InAppRouteLoading label="Loading call coaching" embedded />}>
       <CallCoachingPageInner />
     </Suspense>
   )

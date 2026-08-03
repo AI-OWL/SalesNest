@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   Search,
-  Sparkles,
   Zap,
   Loader2,
   Trophy,
@@ -31,8 +30,7 @@ import {
   HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
   HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
   REP_KPI_ICON_SHELL,
-  hatchLearnTableBodyRowClass,
-} from '@/components/hatch/hatchUiTokens';
+  hatchLearnTableBodyRowClass } from '@/components/hatch/hatchUiTokens';
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 
@@ -117,8 +115,7 @@ function PodiumCard({
   entry,
   isMe,
   place,
-  onOpen,
-}: {
+  onOpen }: {
   entry: HatchLeaderboardEntry;
   isMe: boolean;
   place: 1 | 2 | 3;
@@ -251,8 +248,7 @@ export default function HatchLeaderboardPage() {
               rank: row.rank || index + 1,
               name: row.name || 'Unknown',
               total_modules: Math.max(1, row.total_modules ?? 1),
-              days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1),
-            })),
+              days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1) })),
           );
         } else {
           setLeaderboardData([]);
@@ -349,8 +345,7 @@ export default function HatchLeaderboardPage() {
         hintClass: rankClass,
         isEmpty: !e,
         Icon: Trophy,
-        iconShell: REP_KPI_ICON_SHELL.orange,
-      },
+        iconShell: REP_KPI_ICON_SHELL.orange },
       {
         name: 'Hatch XP',
         value: xpVal,
@@ -358,8 +353,7 @@ export default function HatchLeaderboardPage() {
         hintClass: xpClass,
         isEmpty: !e,
         Icon: Zap,
-        iconShell: REP_KPI_ICON_SHELL.sky,
-      },
+        iconShell: REP_KPI_ICON_SHELL.sky },
       {
         name: 'Readiness',
         value: readVal,
@@ -367,8 +361,7 @@ export default function HatchLeaderboardPage() {
         hintClass: readClass,
         isEmpty: !e,
         Icon: Gauge,
-        iconShell: REP_KPI_ICON_SHELL.violet,
-      },
+        iconShell: REP_KPI_ICON_SHELL.violet },
       {
         name: 'Scenarios done',
         value: scenVal,
@@ -376,8 +369,7 @@ export default function HatchLeaderboardPage() {
         hintClass: scenClass,
         isEmpty: !e,
         Icon: BookOpen,
-        iconShell: REP_KPI_ICON_SHELL.neutral,
-      },
+        iconShell: REP_KPI_ICON_SHELL.neutral },
     ];
   }, [myEntry]);
 
@@ -682,7 +674,6 @@ export default function HatchLeaderboardPage() {
         <DialogContent className="max-h-[min(92vh,920px)] max-w-3xl overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] p-0 text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
           <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
             <DialogTitle className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
-              <Sparkles className="h-5 w-5 text-[color:var(--blue)]" />
               {selectedRow?.name ?? peerInsight?.target_name ?? 'Learner profile'}
             </DialogTitle>
           </DialogHeader>

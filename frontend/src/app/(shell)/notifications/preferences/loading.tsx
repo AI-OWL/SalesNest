@@ -1,7 +1,3 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function NotificationPreferencesLoading() {
-  return (
-    <SalesNestGenericRouteSkeleton page="Notification preferences" detail="loading delivery settings" maxWidthClassName="max-w-[720px]" />
-  );
-}
+export default ShellRouteLoading;

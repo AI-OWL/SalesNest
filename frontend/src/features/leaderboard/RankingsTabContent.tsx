@@ -2,8 +2,18 @@
 
 import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent } from 'react'
 import {
-  Flame, Search, Sparkles, Zap, Loader2, Crown,
-  Trophy, Gauge, Users, GitCompareArrows, TrendingUp, TrendingDown, Minus,
+  Flame,
+  Search,
+  Zap,
+  Loader2,
+  Crown,
+  Trophy,
+  Gauge,
+  Users,
+  GitCompareArrows,
+  TrendingUp,
+  TrendingDown,
+  Minus,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
@@ -18,8 +28,7 @@ import {
   HATCH_LEARN_TABLE_CELL_PAD_CLASS,
   HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
   HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
-  hatchLearnTableBodyRowClass,
-} from '@/components/hatch/hatchUiTokens'
+  hatchLearnTableBodyRowClass } from '@/components/hatch/hatchUiTokens'
 import { api } from '@/lib/api/authFetch'
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
@@ -28,8 +37,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog'
+  DialogDescription } from '@/components/ui/dialog'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -121,8 +129,7 @@ const RANGE_PILL_GROUP =
 const RANGE_PILL_LABELS: Record<RangeKey, string> = {
   week: 'Week',
   month: 'Month',
-  year: 'Year',
-}
+  year: 'Year' }
 
 function rangePillClass(active: boolean) {
   return cn(
@@ -169,8 +176,7 @@ function buildDualAxes(a: Entry, b: Entry, caps: BoardCaps): InsightAxis[] {
 function DualRadar({
   axes,
   labelA = 'YOU',
-  labelB = 'vs team',
-}: {
+  labelB = 'vs team' }: {
   axes: InsightAxis[]
   labelA?: string
   labelB?: string
@@ -248,8 +254,7 @@ function PodiumCard({
   place,
   isMe,
   isOwner,
-  onOpen,
-}: {
+  onOpen }: {
   entry: Entry
   place: 1 | 2 | 3
   isMe: boolean
@@ -343,7 +348,6 @@ function PodiumSkeleton() {
   )
 }
 
-
 // ── Insight block ─────────────────────────────────────────────────────────────
 
 function InsightList({ title, items, accent, expanded }: {
@@ -383,8 +387,7 @@ type RankingsTabContentProps = {
 
 export function RankingsTabContent({
   focusUserId = null,
-  onFocusConsumed,
-}: RankingsTabContentProps) {
+  onFocusConsumed }: RankingsTabContentProps) {
   const { user, getToken, role } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
   const isOwner = role === 'admin'
@@ -433,8 +436,7 @@ export function RankingsTabContent({
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
         const base = isOwner ? '/api/gamification/leaderboard/team' : '/api/gamification/leaderboard'
         const res = await fetch(`${apiUrl}${base}?range=${uiRange}`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        })
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })
         if (!res.ok) throw new Error()
         const raw = await res.json()
         const nextData = raw.map((e: any, idx: number) => ({
@@ -446,8 +448,7 @@ export function RankingsTabContent({
           bestScore: e.best_score > 0 ? Math.round(e.best_score) : -1,
           streak: e.streak_current || e.streak || 0,
           sessions: e.total_sessions || 0,
-          change: e.previous_rank != null ? (e.previous_rank - (e.rank || idx + 1)) : 0,
-        }))
+          change: e.previous_rank != null ? (e.previous_rank - (e.rank || idx + 1)) : 0 }))
         rankingsCache.set(key, { data: nextData, fetchedAt: Date.now() })
         if (!cancelled) setData(nextData)
       } catch {
@@ -500,8 +501,7 @@ export function RankingsTabContent({
       maxXp: Math.max(1, ...data.map((e) => e.score)),
       maxSess: Math.max(1, ...data.map((e) => e.sessions)),
       maxStreak: Math.max(1, ...data.map((e) => e.streak)),
-      maxEff: Math.max(1, ...data.map(xpPerSess)),
-    }
+      maxEff: Math.max(1, ...data.map(xpPerSess)) }
   }, [data])
 
   const teamPulse = useMemo(() => {
@@ -963,7 +963,6 @@ export function RankingsTabContent({
         >
           <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
             <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
-              <Sparkles className="h-4 w-4" style={{ color: 'var(--blue)' }} />
               {insightRow?.name ?? 'Rep profile'}
             </DialogTitle>
             <DialogDescription className="text-[12px] text-[color:var(--t2)]">

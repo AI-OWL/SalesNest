@@ -6,11 +6,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+  DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Crown, Sparkles, X } from 'lucide-react';
+import { Crown, X } from 'lucide-react';
 import { STRIPE_PLANS, PlanType } from '@/config/stripe-config';
 
 interface UpgradeModalProps {
@@ -26,8 +25,7 @@ export function UpgradeModal({
   onClose,
   requiredPlan = 'PRO',
   feature,
-  message,
-}: UpgradeModalProps) {
+  message }: UpgradeModalProps) {
   const router = useRouter();
   const plan = STRIPE_PLANS[requiredPlan];
 
@@ -67,7 +65,7 @@ export function UpgradeModal({
         {/* Features Highlight */}
         <div className="bg-gradient-to-br from-surface to-surface-alt rounded-xl p-4 my-4 border border-border">
           <div className="flex items-center gap-2 mb-3">
-            <Sparkles className="w-5 h-5 text-primary" />
+            
             <h4 className="font-semibold text-foreground">What you&apos;ll get:</h4>
           </div>
 

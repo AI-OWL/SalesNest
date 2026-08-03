@@ -1,5 +1,3 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function TrainingPreparationLoading() {
-  return <SalesNestGenericRouteSkeleton page="Preparation" detail="loading session setup" maxWidthClassName="max-w-[960px]" />;
-}
+export default ShellRouteLoading;

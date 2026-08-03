@@ -12,7 +12,6 @@ import {
   Phone,
   Star,
   Flame,
-  Sparkles,
   ListChecks,
   Route,
 } from 'lucide-react'
@@ -277,8 +276,7 @@ export function WeeklyIntelligencePanel({ isOpen, onClose }: WeeklyIntelligenceP
 
 function MomentumBanner({
   narrative,
-  scoreDelta,
-}: {
+  scoreDelta }: {
   narrative: WeeklyNarrative | null
   scoreDelta: number
 }) {
@@ -290,8 +288,7 @@ function MomentumBanner({
       'bg-gradient-to-br from-emerald-500/15 via-card to-muted/40 border-emerald-500/30',
     'Steady 💪': 'bg-gradient-to-br from-primary/10 via-card to-muted/50 border-border',
     'Needs Push ⚠️':
-      'bg-gradient-to-br from-amber-500/15 via-card to-muted/40 border-amber-500/35',
-  }
+      'bg-gradient-to-br from-amber-500/15 via-card to-muted/40 border-amber-500/35' }
 
   return (
     <div
@@ -340,8 +337,7 @@ function QuickStatsRow({ report }: { report: WeeklyIntelligenceReport }) {
     {
       label: 'Avg score',
       value: `${report.overall_score_this_week.toFixed(0)}`,
-      icon: Star,
-    },
+      icon: Star },
     { label: 'XP earned', value: `+${report.xp_earned_this_week}`, icon: Flame },
   ]
 
@@ -360,8 +356,7 @@ function QuickStatsRow({ report }: { report: WeeklyIntelligenceReport }) {
 
 function TabNav({
   activeTab,
-  onChange,
-}: {
+  onChange }: {
   activeTab: TabId
   onChange: (t: TabId) => void
 }) {
@@ -410,7 +405,7 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
       {deepDiveParagraphs.length > 0 && (
         <section className="rounded-2xl border border-primary/20 bg-gradient-to-b from-primary/10 via-card to-card p-5">
           <div className="mb-4 flex items-center gap-2">
-            <Sparkles size={16} className="text-primary" aria-hidden />
+            
             <h4 className="text-xs font-semibold uppercase tracking-widest text-primary">
               Weekly coach brief
             </h4>
@@ -678,8 +673,7 @@ function SkillsTab({ trends }: { trends: SkillTrend[] }) {
 
 function TimingTab({
   timePattern,
-  sessions,
-}: {
+  sessions }: {
   timePattern: TimePatternInsight
   sessions: SessionSummary[]
 }) {
@@ -698,8 +692,7 @@ function TimingTab({
       const hourSessions = sessions.filter((s) => s.hour_of_day === i)
       if (!hourSessions.length) return 0
       return hourSessions.reduce((a, b) => a + b.overall_score, 0) / hourSessions.length
-    })(),
-  })).filter((b) => b.hour >= 6 && b.hour <= 22)
+    })() })).filter((b) => b.hour >= 6 && b.hour <= 22)
 
   const maxSessions = Math.max(...hourBuckets.map((b) => b.sessions), 1)
   const m = timePattern.avg_score_morning
@@ -762,8 +755,7 @@ function TimingTab({
                 className="w-full rounded-t-sm bg-primary/70 transition-all"
                 style={{
                   height: bucket.sessions ? `${(bucket.sessions / maxSessions) * 100}%` : '2px',
-                  opacity: bucket.sessions ? 1 : 0.2,
-                }}
+                  opacity: bucket.sessions ? 1 : 0.2 }}
                 title={`${bucket.label}: ${bucket.sessions} session(s)`}
               />
               {[6, 9, 12, 15, 18, 21].includes(bucket.hour) && (
@@ -794,8 +786,7 @@ function TimingTab({
 }
 
 function HeatmapStrip({
-  heatmap,
-}: {
+  heatmap }: {
   heatmap: Array<{ date: string; minutes: number; sessions: number }>
 }) {
   return (
@@ -858,8 +849,7 @@ function WeeklyPanelSkeleton() {
 
 function EmptyWeekState({
   narrative,
-  onStart,
-}: {
+  onStart }: {
   narrative: WeeklyNarrative | null
   onStart: () => void
 }) {

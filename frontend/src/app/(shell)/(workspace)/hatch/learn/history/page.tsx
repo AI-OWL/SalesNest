@@ -6,7 +6,6 @@ import {
   Clock,
   FileText,
   Search,
-  Sparkles,
   BarChart2,
   BarChart3,
   Trophy,
@@ -28,8 +27,7 @@ import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import {
   HATCH_ERROR_ALERT_BANNER_CLASS,
   HATCH_LEARN_LIST_PANEL_CLASS,
-  REP_KPI_ICON_SHELL,
-} from '@/components/hatch/hatchUiTokens';
+  REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
 const LINE = 'border-[color:var(--line)]';
@@ -115,8 +113,7 @@ function toSessionRecord(row: Record<string, unknown>, index: number): SessionRe
     feedbackSnippet:
       (typeof row.ai_headline === 'string' && row.ai_headline) ||
       (typeof row.summary === 'string' && row.summary) ||
-      '',
-  };
+      '' };
 }
 
 /* ── SORT BUTTON ── */
@@ -125,8 +122,7 @@ function SortBtn({
   current,
   dir,
   onSort,
-  children,
-}: {
+  children }: {
   col: SortKey;
   current: SortKey;
   dir: SortDir;
@@ -209,8 +205,7 @@ export default function HatchLearnHistoryPage() {
         Icon: Layers,
         iconShell: REP_KPI_ICON_SHELL.sky,
         href: '/home/programs',
-        cta: 'Course hub',
-      },
+        cta: 'Course hub' },
       {
         name: 'Average score',
         value: avgScore == null ? '—' : String(avgScore),
@@ -233,8 +228,7 @@ export default function HatchLearnHistoryPage() {
         Icon: BarChart2,
         iconShell: REP_KPI_ICON_SHELL.violet,
         href: '/hatch/learn/analytics',
-        cta: 'Analytics',
-      },
+        cta: 'Analytics' },
       {
         name: 'Personal best',
         value: bestScore == null ? '—' : String(bestScore),
@@ -243,8 +237,7 @@ export default function HatchLearnHistoryPage() {
         Icon: Trophy,
         iconShell: REP_KPI_ICON_SHELL.orange,
         href: '/hatch/learn/leaderboard',
-        cta: 'Leaderboard',
-      },
+        cta: 'Leaderboard' },
     ],
     [sessions.length, avgScore, bestScore],
   );
@@ -410,9 +403,7 @@ export default function HatchLearnHistoryPage() {
         {/* ── EMPTY STATE ── */}
         {sessions.length === 0 && !pageError ? (
           <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line2)]', 'px-8 py-20 text-center')}>
-            <div className={cn('mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border bg-[color:var(--s3)]', LINE)}>
-              <Sparkles className="h-5 w-5 text-[color:var(--t2)]" />
-            </div>
+            
             <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">No practice history yet</h2>
             <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
               Complete a voice exercise or start a practice call to see your sessions here.

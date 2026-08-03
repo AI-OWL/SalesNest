@@ -1,5 +1,3 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function ProgramTeamLoading() {
-  return <RouteMorphLoading label="Loading program team" />;
-}
+export default ShellRouteLoading;

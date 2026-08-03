@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 /** Operator / learner routes share one AppShell so the sidebar stays mounted on client navigations. */
 function pathUsesEnterpriseFrame(pathname: string): boolean {
@@ -29,38 +28,14 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
   );
 }
 
-function loadingLabelForPath(pathname: string): string {
-  if (pathname.startsWith('/library')) return 'Loading courses';
-  if (pathname.startsWith('/companydna') || pathname.startsWith('/company-dna')) {
-    return 'Loading Company DNA';
-  }
-  if (pathname.startsWith('/hatch/admin')) return 'Loading admin';
-  if (pathname.startsWith('/dashboard') || pathname.startsWith('/workspace')) {
-    return 'Loading command center';
-  }
-  if (pathname.startsWith('/training')) return 'Loading practice hub';
-  if (pathname.startsWith('/settings')) return 'Loading settings';
-  if (pathname.startsWith('/team')) return 'Loading team & rankings';
-  if (pathname.startsWith('/analytics')) return 'Loading analytics';
-  if (pathname.startsWith('/notifications')) return 'Loading notifications';
-  if (pathname.startsWith('/profile')) return 'Loading profile';
-  if (pathname.startsWith('/hatch/learn')) return 'Loading learning program';
-  if (pathname.startsWith('/home/programs')) return 'Loading your courses';
-  if (pathname.startsWith('/home')) return 'Loading your workspace';
-  return 'Loading your workspace';
-}
-
 export default function AppShellLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const enterpriseFrame = pathUsesEnterpriseFrame(pathname);
 
   return (
     <ProtectedRoute
-      loadingFallback={
-        <AppShell enterpriseFrame={enterpriseFrame}>
-          <RouteMorphLoading label={loadingLabelForPath(pathname)} variant="embedded" />
-        </AppShell>
-      }
+      // Session/profile wait: NextTopLoader (blue top bar) only — no center morph under the shell.
+      loadingFallback={<AppShell enterpriseFrame={enterpriseFrame}>{null}</AppShell>}
     >
       <AppShell enterpriseFrame={enterpriseFrame}>{children}</AppShell>
     </ProtectedRoute>

@@ -5,10 +5,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+  DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { GraduationCap, Sparkles, Users, BarChart3, Target, BookOpen } from 'lucide-react';
+import { GraduationCap, Users, BarChart3, Target, BookOpen } from 'lucide-react';
 
 interface HatchLearnMoreModalProps {
   open: boolean;
@@ -43,9 +42,7 @@ export function HatchLearnMoreModal({ open, onClose }: HatchLearnMoreModalProps)
         {/* Feature Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
           <div className="flex gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Sparkles className="h-4 w-4" />
-            </div>
+            
             <div>
               <p className="text-sm font-medium">Hatch Coaching</p>
               <p className="text-xs text-muted-foreground">

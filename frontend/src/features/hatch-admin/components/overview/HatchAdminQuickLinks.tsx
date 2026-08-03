@@ -1,33 +1,29 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight, ClipboardList, Settings, Sparkles, Users } from 'lucide-react';
+import { ArrowUpRight, ClipboardList, Settings, Circle, Users } from 'lucide-react';
 
 const LINKS = [
   {
     href: '/hatch/admin/team',
     label: 'Team roster',
     hint: 'Seats & invites',
-    icon: Users,
-  },
+    icon: Users },
   {
     href: '/hatch/admin/progress',
     label: 'Rep progress',
     hint: 'Module-by-module',
-    icon: ClipboardList,
-  },
+    icon: ClipboardList },
   {
     href: '/hatch/admin/company-dna',
     label: 'Company DNA',
     hint: 'Buyer & pitch context',
-    icon: Sparkles,
-  },
+    icon: Circle },
   {
     href: '/hatch/admin/settings',
     label: 'Hatch settings',
     hint: 'Thresholds & rules',
-    icon: Settings,
-  },
+    icon: Settings },
 ] as const;
 
 export function HatchAdminQuickLinks() {

@@ -28,7 +28,7 @@ export function AnalyticsPageQuickLinks({ variant = 'overview', className }: Ana
         </Link>
         {variant === 'overview' ? (
           <Link
-            href="/analytics/skills"
+            href="/analytics?tab=skills"
             className="inline-flex items-center gap-1 font-semibold text-[color:var(--t1)] transition-colors hover:text-[color:var(--blue)]"
           >
             <GraduationCap className="size-4" aria-hidden />

@@ -11,21 +11,18 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
-  YAxis,
-} from 'recharts';
-import { Loader2, RefreshCw, AlertCircle, TrendingDown, Users, MapPin, Sparkles } from 'lucide-react';
+  YAxis } from 'recharts';
+import { Loader2, RefreshCw, AlertCircle, TrendingDown, Users, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { authFetch } from '@/lib/api/authFetch';
 import {
   LocationIntelligencePanel,
-  type MarketContextPayload,
-} from '@/components/intelligence/LocationIntelligencePanel';
+  type MarketContextPayload } from '@/components/intelligence/LocationIntelligencePanel';
 import {
   CompanyIntelOemTrajectoryChart,
-  type TrajectoryRow,
-} from '@/components/intelligence/CompanyIntelOemTrajectoryChart';
+  type TrajectoryRow } from '@/components/intelligence/CompanyIntelOemTrajectoryChart';
 import { hatchElevatedCard } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
@@ -53,8 +50,7 @@ function IntelCard({
   eyebrow,
   children,
   className,
-  noPadding,
-}: {
+  noPadding }: {
   title?: string;
   eyebrow?: string;
   children: ReactNode;
@@ -92,8 +88,7 @@ export default function CompanyIntelligencePage() {
     metro: '',
     opportunitySummary: '',
     topRivalBrands: '',
-    opportunityScore: '',
-  });
+    opportunityScore: '' });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,8 +118,7 @@ export default function CompanyIntelligencePage() {
     const start = await authFetch<{ task_id: string }>('/api/hatch/admin/company-intelligence/generate', {
       method: 'POST',
       body: JSON.stringify({ company_id: 'kia', force_refresh: true }),
-      headers: { 'Content-Type': 'application/json' },
-    });
+      headers: { 'Content-Type': 'application/json' } });
     if (start.error || !start.data?.task_id) {
       setError(start.error || 'Could not start');
       setGenerating(false);
@@ -161,8 +155,7 @@ export default function CompanyIntelligencePage() {
         revenue: num(r.revenue_usd_billions),
         opProfit: num(r.operating_profit_usd_billions),
         net: num(r.net_income_usd_billions),
-        usUnits: num(r.us_sales_units),
-      };
+        usUnits: num(r.us_sales_units) };
     });
   }, [report]);
 
@@ -175,8 +168,7 @@ export default function CompanyIntelligencePage() {
         id: i,
         name: String(r.model_name ?? r.name ?? `Model ${i + 1}`),
         sales: num(r.annual_us_sales),
-        yoy: num(r.yoy_change_pct),
-      };
+        yoy: num(r.yoy_change_pct) };
     });
   }, [report]);
 
@@ -188,8 +180,7 @@ export default function CompanyIntelligencePage() {
       return {
         id: i,
         year: String(r.year ?? r.period ?? i),
-        share: num(r.share_pct ?? r.pct),
-      };
+        share: num(r.share_pct ?? r.pct) };
     });
   }, [report]);
 
@@ -203,8 +194,7 @@ export default function CompanyIntelligencePage() {
         brand: String(r.brand ?? `OEM ${i}`),
         share: num(r.est_us_market_share_pct),
         yoy: String(r.yoy_direction ?? '—'),
-        vsKia: String(r.vs_kia_summary ?? ''),
-      };
+        vsKia: String(r.vs_kia_summary ?? '') };
     });
   }, [report]);
 
@@ -220,8 +210,7 @@ export default function CompanyIntelligencePage() {
         kiaVs: String(r.kia_vs_competitors ?? ''),
         whyLag: String(r.why_kia_may_lag ?? ''),
         severity: num(r.severity_1_5),
-        fixes,
-      };
+        fixes };
     });
   }, [report]);
 
@@ -269,8 +258,7 @@ export default function CompanyIntelligencePage() {
         managerActions: Array.isArray(fc?.showroom_manager_actions)
           ? (fc!.showroom_manager_actions as string[])
           : [],
-        riskWatch: fc ? String(fc.risk_watchouts ?? '') : '',
-      };
+        riskWatch: fc ? String(fc.risk_watchouts ?? '') : '' };
     });
   }, [report, modelForecastsByName]);
 
@@ -289,8 +277,7 @@ export default function CompanyIntelligencePage() {
         kia: num(r.kia_share_pct ?? r.kia),
         toyota: num(r.toyota_share_pct ?? r.toyota),
         hyundai: num(r.hyundai_share_pct ?? r.hyundai),
-        honda: num(r.honda_share_pct ?? r.honda),
-      };
+        honda: num(r.honda_share_pct ?? r.honda) };
     });
   }, [report, timeline]);
 
@@ -309,8 +296,7 @@ export default function CompanyIntelligencePage() {
         kiaAdv: String(r.kia_advantage ?? ''),
         rivalAdv: String(r.rival_advantage ?? ''),
         pressure: num(r.pressure_level_1_5),
-        talk: String(r.showroom_talking_points ?? ''),
-      };
+        talk: String(r.showroom_talking_points ?? '') };
     });
   }, [report]);
 
@@ -325,8 +311,7 @@ export default function CompanyIntelligencePage() {
         drivers: String(r.growth_drivers ?? ''),
         strategy: String(r.us_sales_strategy_themes ?? ''),
         whyGrow: String(r.why_growing_vs_kia ?? ''),
-        counter: String(r.kia_counter_moves ?? ''),
-      };
+        counter: String(r.kia_counter_moves ?? '') };
     });
   }, [report]);
 
@@ -490,7 +475,7 @@ export default function CompanyIntelligencePage() {
               {typeof report.external_research_pulse === 'string' && report.external_research_pulse.length > 0 && (
                 <IntelCard eyebrow="Outside-in" title="Recent market pulse (web-grounded)">
                   <div className="flex items-start gap-2">
-                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                    
                     <div>
                       <p className="text-sm leading-relaxed whitespace-pre-wrap">{report.external_research_pulse}</p>
                       <p className="mt-2 text-xs text-muted-foreground">

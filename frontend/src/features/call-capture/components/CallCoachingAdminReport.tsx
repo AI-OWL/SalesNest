@@ -7,7 +7,6 @@ import {
   ClipboardList,
   FileText,
   MessageSquare,
-  Sparkles,
   Target,
   ThumbsUp,
   TrendingUp,
@@ -25,8 +24,7 @@ import {
   resolveAdminReportView,
   transcriptTalkStats,
   type CallAdminReportView,
-  type CallCoachingKeyMoment,
-} from '@/features/call-capture/callCoachingAnalysis'
+  type CallCoachingKeyMoment } from '@/features/call-capture/callCoachingAnalysis'
 import { callDurationLabel } from '@/features/call-capture/sessionUtils'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar'
@@ -41,8 +39,7 @@ import {
   REPORT_CAPTION,
   REPORT_MUTED,
   ReportEmptyState,
-  TranscriptRetryButton,
-} from '@/features/call-capture/components/callCoachingReportShared'
+  TranscriptRetryButton } from '@/features/call-capture/components/callCoachingReportShared'
 
 type AdminTab = 'overview' | 'rep-performance' | 'coaching-plan' | 'transcript'
 
@@ -56,8 +53,7 @@ const ADMIN_TABS = [
 function OverviewTab({
   view,
   session,
-  duration,
-}: {
+  duration }: {
   view: CallAdminReportView
   session: UnifiedSession
   duration: string | null
@@ -173,8 +169,7 @@ function OverviewTab({
 function RepPerformanceTab({
   view,
   duration,
-  talk,
-}: {
+  talk }: {
   view: CallAdminReportView
   duration: string | null
   talk: ReturnType<typeof transcriptTalkStats>
@@ -456,8 +451,7 @@ type CallCoachingAdminReportProps = {
 export function CallCoachingAdminReport({
   session,
   onRetryTranscript,
-  showTranscriptRetry = false,
-}: CallCoachingAdminReportProps) {
+  showTranscriptRetry = false }: CallCoachingAdminReportProps) {
   const [tab, setTab] = useState<AdminTab>('overview')
   const view = resolveAdminReportView(session)
   const duration = callDurationLabel(session)
@@ -478,7 +472,7 @@ export function CallCoachingAdminReport({
     <div className="space-y-5">
       <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3">
         <p className="flex items-center gap-2 text-[12px] font-semibold text-[color:var(--blue)]">
-          <Sparkles className="size-3.5" aria-hidden />
+          
           Manager coaching report
         </p>
         <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>

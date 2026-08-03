@@ -8,7 +8,6 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
 import { cn } from '@/lib/utils';
 
@@ -58,7 +57,7 @@ export default function TeamInvitePage() {
     <RoleProtectedRoute
       requiredRoles={['admin']}
       fallbackPath="/home"
-      loadingFallback={<RouteMorphLoading variant="embedded" label="Loading invites" />}
+      loadingFallback={null}
     >
       <InvitePageContent />
     </RoleProtectedRoute>

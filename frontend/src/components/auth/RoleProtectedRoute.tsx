@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { useAuthStore, type UserRole } from '@/store/authStore';
 
 interface RoleProtectedRouteProps {
@@ -20,6 +19,7 @@ export function RoleProtectedRoute({
 }: RoleProtectedRouteProps) {
   const router = useRouter();
   const { profile, role, initialized, loading } = useAuthStore();
+  const waiting = !initialized || loading || !profile;
 
   useEffect(() => {
     if (!profile) return;
@@ -28,9 +28,9 @@ export function RoleProtectedRoute({
     }
   }, [profile, role, requiredRoles, fallbackPath, router]);
 
-  if (!initialized || loading || !profile) {
+  if (waiting) {
     if (loadingFallback) return <>{loadingFallback}</>;
-    return <RouteMorphLoading variant="embedded" label="Loading" />;
+    return null;
   }
 
   if (!requiredRoles.includes(role)) {

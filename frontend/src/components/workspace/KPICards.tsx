@@ -12,6 +12,7 @@ import {
   effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
+import { cn } from '@/lib/utils';
 
 export interface KPIData {
   enrolled: number;
@@ -215,18 +216,27 @@ export type KpiMetricsStripProps = {
   kpi: KPIData;
   /** When true, the Practice sessions card title includes the selected range label. */
   rangeScoped?: boolean;
+  /** Flat Grafana-style tiles for analytics pages. */
+  variant?: 'default' | 'flat';
+  className?: string;
 };
 
-export function KpiMetricsStrip({ dateRange, kpi, rangeScoped = true }: KpiMetricsStripProps) {
+export function KpiMetricsStrip({
+  dateRange,
+  kpi,
+  rangeScoped = true,
+  variant = 'default',
+  className,
+}: KpiMetricsStripProps) {
   const previousPeriod = analyticsRangePreviousPeriodPhrase(dateRange);
   const metricsCaption = analyticsRangeMetricsCaption(dateRange);
 
   return (
-    <section aria-label="Key metrics" className="shrink-0">
-      <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+    <section aria-label="Key metrics" className={cn('shrink-0', className)}>
+      <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
         Key metrics · {metricsCaption}
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
         {CARDS.map((card, index) => {
           const raw = kpi.deltas[card.deltaKey];
           const comparisonText = formatKpiComparisonSentence(raw, card.deltaAsPercent, previousPeriod);
@@ -241,6 +251,7 @@ export function KpiMetricsStrip({ dateRange, kpi, rangeScoped = true }: KpiMetri
               motionDelayMs={index * 55}
               headerIcon={card.headerIcon}
               headerIconShellClassName={card.headerIconShellClassName}
+              variant={variant}
             />
           );
         })}

@@ -8,19 +8,16 @@ import {
   FileStack,
   Headphones,
   LineChart,
-  Sparkles,
   Target,
   UserPlus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   HATCH_DEEP_PANEL_CLASS,
-  HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS,
-} from '@/components/hatch/hatchUiTokens';
+  HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
   hatchMetricAccentClasses,
-  type HatchMetricAccent,
-} from '@/lib/hatchMetricAccents';
+  type HatchMetricAccent } from '@/lib/hatchMetricAccents';
 
 const FLOW = [
   { step: 1, label: 'Theory', detail: 'Modules & checkpoints', icon: BookOpen },
@@ -56,12 +53,7 @@ function InsightBanner({ insight }: { insight: string }) {
   const { headline, detail } = splitInsightLine(insight);
   return (
     <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mb-6')} role="status">
-      <div
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(45,212,191,0.45)] dark:bg-[var(--sn-red)]/22"
-        aria-hidden
-      >
-        <Sparkles className="h-4 w-4" />
-      </div>
+      
       <div className="min-w-0 flex-1">
         {headline ? (
           <>
@@ -80,12 +72,7 @@ function FooterInsightCallout() {
   const { headline, detail } = splitInsightLine(FOOTER_VOICE_INSIGHT);
   return (
     <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mt-5 text-xs leading-relaxed sm:text-sm sm:leading-relaxed')} role="note">
-      <div
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(45,212,191,0.45)] dark:bg-[var(--sn-red)]/22 sm:mt-1"
-        aria-hidden
-      >
-        <Sparkles className="h-4 w-4" />
-      </div>
+      
       <div className="min-w-0 flex-1">
         {headline ? (
           <>
@@ -224,8 +211,7 @@ const PATH_CARD_CTA: Record<PathCardAccent, string> = {
     'text-emerald-700 group-hover:text-emerald-600 dark:text-emerald-300 dark:group-hover:text-emerald-200',
   sky: 'text-sky-700 group-hover:text-sky-600 dark:text-sky-300 dark:group-hover:text-sky-200',
   amber:
-    'text-amber-800 group-hover:text-amber-700 dark:text-amber-300 dark:group-hover:text-amber-200',
-};
+    'text-amber-800 group-hover:text-amber-700 dark:text-amber-300 dark:group-hover:text-amber-200' };
 
 function PathCard({
   accent,
@@ -234,8 +220,7 @@ function PathCard({
   badge,
   description,
   cta,
-  onClick,
-}: {
+  onClick }: {
   accent: PathCardAccent;
   icon: ElementType;
   title: string;

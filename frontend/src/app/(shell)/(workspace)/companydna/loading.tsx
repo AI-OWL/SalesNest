@@ -1,5 +1,3 @@
-import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function CompanyDnaLoading() {
-  return <CompanyDnaEmbeddedLoading />
-}
+export default ShellRouteLoading;

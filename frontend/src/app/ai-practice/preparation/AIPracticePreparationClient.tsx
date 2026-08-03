@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import {
   ChevronRight,
-  Sparkles,
   Loader2,
 } from 'lucide-react';
 import { CallLoadingModal } from '@/features/training/components/CallLoadingModal';
@@ -78,11 +77,9 @@ export default function AIPracticePreparationPage() {
         // Fetch lead and scouting report in parallel (both only need leadId)
         const [leadResponse, reportResponse] = await Promise.all([
           fetch(`${apiUrl}/api/intelligence/leads/${leadId}`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          }),
+            headers: { 'Authorization': `Bearer ${token}` } }),
           fetch(`${apiUrl}/api/intelligence/leads/${leadId}/report`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          }),
+            headers: { 'Authorization': `Bearer ${token}` } }),
         ]);
 
         if (!leadResponse.ok) {
@@ -106,13 +103,11 @@ export default function AIPracticePreparationPage() {
             name: practiceData?.customerName || `${lead.first_name} ${lead.last_name}`,
             company: practiceData?.companyName || lead.company_name || 'Unknown Company',
             role: practiceData?.jobTitle || lead.job_title || 'Decision Maker',
-            product: practiceData?.productType || 'Software Solution',
-          },
+            product: practiceData?.productType || 'Software Solution' },
           insights: buildInsights(lead, report, practiceData),
           playbook: buildPlaybook(lead, report, practiceData),
           aiFindings: report?.executive_summary || 
-            `Hatch is analyzing ${practiceData?.customerName || lead.first_name} at ${practiceData?.companyName || lead.company_name}. Research ${report ? 'complete' : 'in progress'}...`,
-        };
+            `Hatch is analyzing ${practiceData?.customerName || lead.first_name} at ${practiceData?.companyName || lead.company_name}. Research ${report ? 'complete' : 'in progress'}...` };
 
         setScenario(scenarioData);
       } catch (err) {
@@ -222,8 +217,7 @@ export default function AIPracticePreparationPage() {
 
     return {
       talkingPoints: talkingPoints.slice(0, 5),
-      objections: objections.slice(0, 8),
-    };
+      objections: objections.slice(0, 8) };
   };
 
   // Add 30 seconds to timer
@@ -258,13 +252,10 @@ export default function AIPracticePreparationPage() {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+          'Content-Type': 'application/json' },
         body: JSON.stringify({
           use_scouting_report: true,
-          llm_provider: 'openai',
-        }),
-      });
+          llm_provider: 'openai' }) });
 
       if (!personaResponse.ok) {
         throw new Error('Failed to generate persona');
@@ -282,15 +273,12 @@ export default function AIPracticePreparationPage() {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+          'Content-Type': 'application/json' },
         body: JSON.stringify({
           user_id: userId,
           persona_id: persona.id,
           session_type: 'voice',
-          lead_id: leadId,
-        }),
-      });
+          lead_id: leadId }) });
 
       if (!sessionResponse.ok) {
         throw new Error('Failed to create training session');
@@ -399,7 +387,6 @@ export default function AIPracticePreparationPage() {
     <ProtectedRoute>
       <AppShell>
         <div className="flex-1 overflow-y-auto px-8 py-8">
-          
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
@@ -434,8 +421,7 @@ export default function AIPracticePreparationPage() {
                   style={{
                     background: timeRemaining > 0 
                       ? `conic-gradient(hsl(var(--primary)) ${((60 - timeRemaining) / 60) * 360}deg, transparent 0)`
-                      : 'hsl(var(--primary))',
-                  }}
+                      : 'hsl(var(--primary))' }}
                 />
                 <div className="w-16 h-16 bg-card rounded-full flex items-center justify-center z-10">
                   <span className="text-2xl font-bold text-primary">
@@ -476,7 +462,6 @@ export default function AIPracticePreparationPage() {
 
           {/* Main Content - 3 Columns */}
           <div className="grid grid-cols-3 gap-6 mb-8">
-            
             {/* Column 1: Customer Overview */}
             <div className="bg-card rounded-[24px] p-6 border border-primary">
               <h2 className="text-lg font-bold text-foreground mb-6">
@@ -506,7 +491,7 @@ export default function AIPracticePreparationPage() {
 
                 <div className="bg-blue-50 rounded-xl p-4 mt-6">
                   <div className="flex items-center gap-2 mb-2">
-                    <Sparkles className="w-4 h-4 text-sky-600" />
+                    
                     <h3 className="text-sm font-semibold text-sky-600">Hatch Findings</h3>
                   </div>
                   <p className="text-sm text-foreground leading-relaxed">

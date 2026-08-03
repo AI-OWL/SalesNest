@@ -14,17 +14,15 @@ import {
   FileText,
   Flag,
   Loader2,
-  Sparkles,
+  Circle,
   Target,
   TrendingDown,
   TrendingUp,
-  Users,
-} from 'lucide-react'
+  Users } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import {
   updateManagerReview,
-  type UnifiedSession,
-} from '@/features/call-capture/sessionsApi'
+  type UnifiedSession } from '@/features/call-capture/sessionsApi'
 import {
   buildHeaderStatCards,
   buildTeamWeekRows,
@@ -49,8 +47,7 @@ import {
   talkDistribution,
   trendBarLabel,
   trendNote,
-  type StatCardModel,
-} from '@/features/call-capture/adminPostCallReviewData'
+  type StatCardModel } from '@/features/call-capture/adminPostCallReviewData'
 import { CallTranscriptPanel } from '@/features/call-capture/components/CallTranscriptPanel'
 import { trendLabel, type PostCallDimensionKey } from '@/features/call-capture/postCallReviewData'
 import { resolveCallCoachingReportView } from '@/features/call-capture/callCoachingAnalysis'
@@ -60,8 +57,7 @@ import {
   REPORT_BODY,
   REPORT_CAPTION,
   REPORT_MUTED,
-  ReportEmptyState,
-} from '@/features/call-capture/components/callCoachingReportShared'
+  ReportEmptyState } from '@/features/call-capture/components/callCoachingReportShared'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
 import { rankHatchModules } from '@/features/call-capture/postCallReviewData'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
@@ -73,7 +69,7 @@ import { cn } from '@/lib/utils'
 type AdminTab = 'performance' | 'transcript' | 'trends' | 'team'
 
 const REVIEW_TABS = [
-  { id: 'performance' as const, label: 'Performance', icon: Sparkles },
+  { id: 'performance' as const, label: 'Performance', icon: Circle },
   { id: 'transcript' as const, label: 'Transcript', icon: FileText },
   { id: 'trends' as const, label: 'Rep trends', icon: TrendingUp },
   { id: 'team' as const, label: 'Team this week', icon: Users },
@@ -102,14 +98,14 @@ function ManagerStatCard({ card, index }: { card: StatCardModel; index: number }
 function PatternSummaryBar({ summary }: { summary: string }) {
   return (
     <div className="flex gap-3 rounded-xl border border-[color:color-mix(in_oklab,var(--pu)_28%,var(--line2))] bg-[color:var(--put)] px-5 py-4">
-      <Sparkles className="mt-0.5 size-5 shrink-0 text-[color:var(--pu)]" aria-hidden />
+      <Circle className="mt-0.5 size-5 shrink-0 text-[color:var(--pu)]" aria-hidden />
       <p className="text-[14px] leading-relaxed text-[color:var(--t1)]">{summary}</p>
     </div>
   )
 }
 
 function SkillIcon({ skillKey }: { skillKey: PostCallDimensionKey }) {
-  const Icon = SKILL_ICONS[skillKey] ?? Sparkles
+  const Icon = SKILL_ICONS[skillKey] ?? Circle
   const accent = skillAccentStyle(skillKey)
 
   return (
@@ -117,8 +113,7 @@ function SkillIcon({ skillKey }: { skillKey: PostCallDimensionKey }) {
       className="flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-[color:var(--line2)]"
       style={{
         background: accent.background,
-        color: accent.color,
-      }}
+        color: accent.color }}
     >
       <Icon className="size-4" aria-hidden />
     </span>
@@ -127,8 +122,7 @@ function SkillIcon({ skillKey }: { skillKey: PostCallDimensionKey }) {
 
 function PerformanceTabContent({
   session,
-  repSessions,
-}: {
+  repSessions }: {
   session: UnifiedSession
   repSessions: UnifiedSession[]
 }) {
@@ -165,9 +159,7 @@ function PerformanceTabContent({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           rep_ids: [session.sales_rep_id],
-          module_title: ranked[0]?.title ?? 'Module',
-        }),
-      })
+          module_title: ranked[0]?.title ?? 'Module' }) })
       if (res.ok) {
         setAssignFlash(true)
         window.setTimeout(() => setAssignFlash(false), 2500)
@@ -207,8 +199,7 @@ function PerformanceTabContent({
                     className="h-full rounded-full transition-all duration-500"
                     style={{
                       width: `${Math.min(100, skill.score)}%`,
-                      background: skillRowScoreColor(skill.score),
-                    }}
+                      background: skillRowScoreColor(skill.score) }}
                   />
                 </div>
                 <span
@@ -420,8 +411,7 @@ function RepTrendsTabContent({ sessions, sessionId }: { sessions: UnifiedSession
                       )}
                       style={{
                         height: `${Math.max(12, (point.score / max) * 56)}px`,
-                        background: point.isCurrent ? chart.color : 'transparent',
-                      }}
+                        background: point.isCurrent ? chart.color : 'transparent' }}
                     />
                     <span className="text-[10px] font-bold tabular-nums text-[color:var(--t1)]">{point.score}</span>
                     <span className={cn('text-[9px] font-medium', REPORT_CAPTION)}>{label}</span>
@@ -438,8 +428,7 @@ function RepTrendsTabContent({ sessions, sessionId }: { sessions: UnifiedSession
 
 function TeamWeekTabContent({
   rows,
-  onSelect,
-}: {
+  onSelect }: {
   rows: ReturnType<typeof buildTeamWeekRows>
   onSelect: (sessionId: string) => void
 }) {
@@ -548,8 +537,7 @@ export function AdminPostCallReview({
   session,
   orgSessions = [],
   repRecentSessions = [],
-  onSessionUpdate,
-}: AdminPostCallReviewProps) {
+  onSessionUpdate }: AdminPostCallReviewProps) {
   const router = useRouter()
   const { getToken } = useAuthStore()
   const [tab, setTab] = useState<AdminTab>('performance')
@@ -586,7 +574,7 @@ export function AdminPostCallReview({
     return (
       <ReportEmptyState
         message="This call review is not ready yet."
-        icon={<Sparkles className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
+        icon={<Circle className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
       />
     )
   }

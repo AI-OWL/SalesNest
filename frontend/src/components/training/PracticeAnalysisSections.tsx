@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Bot, ChevronDown, ChevronUp, Download, Sparkles, User } from 'lucide-react';
+import { ArrowLeft, Bot, ChevronDown, ChevronUp, Download, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
@@ -10,8 +10,7 @@ import {
   CORE_METRICS,
   InsightList,
   MetricRow,
-  OverallScoreCard,
-} from './practiceAnalysisShared';
+  OverallScoreCard } from './practiceAnalysisShared';
 import type { TranscriptLine } from './SessionTranscriptView';
 import { TranscriptThread } from './TranscriptMessagePanel';
 
@@ -26,8 +25,7 @@ export function AnalysisPageHeader({
   canDownload,
   onRerunAnalysis,
   canRerun,
-  isGenerating,
-}: {
+  isGenerating }: {
   backLabel: string;
   onBack: () => void;
   eyebrow: string;
@@ -80,7 +78,7 @@ export function AnalysisPageHeader({
             onClick={onRerunAnalysis}
             className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-45 dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
           >
-            <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden />
+            
             Re-run analysis
           </Button>
         ) : null}
@@ -92,8 +90,7 @@ export function AnalysisPageHeader({
 export function AnalysisStatusBanner({
   variant,
   message,
-  onRetry,
-}: {
+  onRetry }: {
   variant: 'loading' | 'error';
   message: string;
   onRetry?: () => void;
@@ -138,8 +135,7 @@ export function AnalysisScoreSummary({
   tierLabel,
   tierColor,
   xpAwarded,
-  advancedDetail,
-}: {
+  advancedDetail }: {
   scores: Scores;
   overall: number;
   tierLabel: string;
@@ -193,8 +189,7 @@ export function AnalysisScoreSummary({
 }
 
 export function AnalysisDebriefSummary({
-  paragraphs,
-}: {
+  paragraphs }: {
   paragraphs: string[];
 }) {
   return (
@@ -232,8 +227,7 @@ export function AnalysisDebriefSummary({
 export function AnalysisInsightsGrid({
   strengths,
   improvements,
-  nextSteps,
-}: {
+  nextSteps }: {
   strengths: string[];
   improvements: string[];
   nextSteps: string[];
@@ -256,8 +250,7 @@ export function CollapsibleSection({
   title,
   badge,
   defaultOpen = false,
-  children,
-}: {
+  children }: {
   title: string;
   badge?: string;
   defaultOpen?: boolean;
@@ -317,8 +310,7 @@ export function AnalysisTranscriptSection({
   coachByIndex,
   personaLabel,
   emptyHint,
-  showCoachPendingHint,
-}: {
+  showCoachPendingHint }: {
   messages: TranscriptLine[];
   coachByIndex: Map<number, TranscriptCoachRow>;
   personaLabel: string;

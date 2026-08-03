@@ -20,7 +20,6 @@ import {
   Target,
   Zap,
   History,
-  Sparkles,
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
@@ -49,8 +48,7 @@ export default function HistoryPage() {
       const token = await getToken();
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
       const response = await fetch(`${apiUrl}/api/training/sessions`, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
+        headers: { 'Authorization': `Bearer ${token}` } });
 
       if (response.ok) {
         const data = await response.json();
@@ -72,8 +70,7 @@ export default function HistoryPage() {
     return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
-      year: 'numeric',
-    });
+      year: 'numeric' });
   };
 
   const formatDuration = (seconds?: number) => {
@@ -148,9 +145,7 @@ export default function HistoryPage() {
 
                 <Card variant="interactive">
                   <CardContent className="pt-6 text-center">
-                    <div className="w-10 h-10 bg-success/10 rounded-xl flex items-center justify-center mx-auto mb-2">
-                      <Sparkles className="w-5 h-5 text-success" />
-                    </div>
+                    
                     <div className="text-3xl font-bold text-gradient-primary">{bestScore}</div>
                     <div className="text-sm text-muted-foreground">Best Score</div>
                   </CardContent>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Bot, ChevronDown, ChevronUp, MessageCircle, Sparkles, User } from 'lucide-react';
+import { Bot, ChevronDown, ChevronUp, MessageCircle, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { humanizeDisplayText } from '@/lib/copy/humanize';
 
@@ -31,8 +31,7 @@ function formatTime(ts: string) {
   try {
     return new Date(ts).toLocaleTimeString('en-US', {
       hour: 'numeric',
-      minute: '2-digit',
-    });
+      minute: '2-digit' });
   } catch {
     return ts;
   }
@@ -46,7 +45,7 @@ function CoachingTip({ row }: { row: PracticeTranscriptCoaching }) {
   return (
     <div className="mt-3 w-full max-w-lg rounded-2xl border border-amber-400/20 bg-amber-500/8 px-4 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div className="mb-2 flex items-center gap-2 text-amber-200/90">
-        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        
         <p className="text-[11px] font-semibold uppercase tracking-[0.08em]">Hatch tip</p>
       </div>
       {wrong ? (
@@ -75,8 +74,7 @@ export function PracticeTranscriptReplay({
   coachingByIndex,
   showCoachingHint = false,
   defaultOpen = true,
-  className,
-}: PracticeTranscriptReplayProps) {
+  className }: PracticeTranscriptReplayProps) {
   const [open, setOpen] = useState(defaultOpen);
   const count = messages.length;
 

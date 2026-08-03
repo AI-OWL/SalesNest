@@ -1,6 +1,6 @@
 'use client';
 
-import { Sparkles, User } from 'lucide-react';
+import { User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -19,9 +19,7 @@ export function DnaAnalysisOrb({ className }: { className?: string }) {
       >
         <User className="h-7 w-7 opacity-90" strokeWidth={1.25} />
       </div>
-      <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--color-primary)] shadow-sm">
-        <Sparkles className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-      </span>
+      
     </div>
   );
 }

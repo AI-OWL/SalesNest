@@ -6,7 +6,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ScoreHero, FeedbackCards } from '@/components/scoring';
-import { Eye, Play, Calendar, Clock, Building2, User, Sparkles } from 'lucide-react';
+import { Eye, Play, Calendar, Clock, Building2, User } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
@@ -61,8 +61,7 @@ function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
-    year: 'numeric',
-  });
+    year: 'numeric' });
 }
 
 function getSessionTypeLabel(session: SessionData, lead: LeadData | null): 'Hatch' | 'Lead' {
@@ -73,8 +72,7 @@ function getSessionTypeLabel(session: SessionData, lead: LeadData | null): 'Hatc
 
 const typeBadgeStyles: Record<'Hatch' | 'Lead', string> = {
   Hatch: 'bg-primary/10 text-primary border-primary/20',
-  Lead: 'bg-muted text-foreground border-border',
-};
+  Lead: 'bg-muted text-foreground border-border' };
 
 export default function SessionDetailPage() {
   const router = useRouter();
@@ -112,8 +110,7 @@ export default function SessionDetailPage() {
         const [sessionRes, scoresRes] = await Promise.all([
           api.get<SessionData>(`/api/training/sessions/${sessionId}`, { timeoutMs: 45_000 }),
           api.get<{ status: string; scores?: ScoreData }>(`/api/scoring/sessions/${sessionId}/scores`, {
-            timeoutMs: 45_000,
-          }),
+            timeoutMs: 45_000 }),
         ]);
 
         if (cancelled) return;
@@ -332,9 +329,7 @@ export default function SessionDetailPage() {
             {/* AI Feedback */}
             {feedback && (
               <div className="rounded-xl bg-accent/10 border border-accent/20 p-4 flex gap-3">
-                <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-accent/20 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-accent" />
-                </div>
+                
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wide text-accent mb-1">Hatch Feedback</h3>
                   <p className="text-sm text-foreground leading-relaxed">{feedback}</p>

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   AlertCircle,
-  ArrowLeft,
   BarChart2,
   BookOpen,
   ChevronDown,
@@ -20,9 +19,22 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import {
+  ANALYTICS_MAIN_SCROLL_CLASS,
+  ANALYTICS_PAGE_TYPOGRAPHY,
+  ANALYTICS_SUBTITLE_CLASS,
+  ANALYTICS_SURFACE_PANEL,
+  ANALYTICS_TITLE_CLASS,
+  ANALYTICS_TOOLBAR_BTN_CLASS,
+} from '@/components/analytics/analyticsChrome';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import { AnalyticsEmptyState } from '@/components/analytics/AnalyticsEmptyState';
-import { analyticsRangeComparisonLead } from '@/lib/analytics/analyticsDateRange';
+import { AnalyticsPageTabBar } from '@/components/analytics/AnalyticsPageTabBar';
+import {
+  analyticsRangeComparisonLead,
+  isSameAnalyticsRange,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
@@ -38,11 +50,6 @@ import {
   type SkillRadarDimension,
   type SkillRadarRepSeries,
 } from '@/features/hatch-admin/types/commandCenterTypes';
-import {
-  ENTERPRISE_MAIN_SCROLL_CLASS,
-  ENTERPRISE_PAGE_TYPOGRAPHY,
-} from '@/components/layout/enterprisePageChrome';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -134,9 +141,9 @@ function TeamSelector({
         onClick={() => setOpen((v) => !v)}
         disabled={loading}
         className={cn(
-          'flex min-w-[180px] items-center justify-between gap-2 rounded-lg border px-3 py-2',
-          'bg-[color:var(--s2)] text-[12px] font-semibold text-[color:var(--t1)] transition-colors',
-          open ? 'border-[color:var(--blue)]/40' : 'border-[color:var(--line2)] hover:border-[color:var(--line2)]',
+          'flex h-8 min-w-[180px] items-center justify-between gap-2 rounded-md border px-3',
+          'bg-[color:var(--s2)] text-[12px] font-medium text-[color:var(--t1)] transition-colors',
+          open ? 'border-[color:var(--blue)]/40' : 'border-[color:var(--line2)] hover:bg-[color:var(--s3)]',
         )}
       >
         <div className="flex items-center gap-2">
@@ -153,7 +160,7 @@ function TeamSelector({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.12 }}
-            className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-2xl"
+            className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-lg"
           >
             <div className="border-b border-[color:var(--line)] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
               Your teams
@@ -195,7 +202,15 @@ type SkillKpiCardDef = {
 // Main page
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function TeamSkillsAnalyticsView() {
+export default function TeamSkillsAnalyticsView({
+  embedded = false,
+  dateRange: controlledDateRange,
+}: {
+  /** When true, render content only (parent owns page chrome / tabs). */
+  embedded?: boolean;
+  /** Sync skills data to the parent analytics date range. */
+  dateRange?: AnalyticsDateRange;
+} = {}) {
   const [selectedTeam, setSelectedTeam] = useState<AdminTeam>({
     id: 'all',
     name: 'All teams',
@@ -233,6 +248,12 @@ export default function TeamSkillsAnalyticsView() {
     fetchEnhancedDashboard, teamAnalytics, enrolledProgressReps,
     dateRange, setDateRange, rangeDays, refetchWorkspaceData, workspaceDataVersion,
   } = useHatchCommandCenterData();
+
+  useEffect(() => {
+    if (!controlledDateRange) return;
+    if (isSameAnalyticsRange(controlledDateRange, dateRange)) return;
+    setDateRange(controlledDateRange);
+  }, [controlledDateRange, dateRange, setDateRange]);
 
   const selectedRepUserId = useMemo(() => {
     if (!selectedRep) return null;
@@ -428,285 +449,221 @@ export default function TeamSkillsAnalyticsView() {
     void refetchWorkspaceData();
   };
 
-  return (
-    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
+  const skillsBody = (
+    <>
+      {embedded && !noTeamData ? (
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+          <TeamSelector
+            teams={teams}
+            selected={selectedTeam}
+            onSelect={setSelectedTeam}
+            loading={teamsLoading}
+          />
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={isLoading}
+            className={ANALYTICS_TOOLBAR_BTN_CLASS}
+          >
+            <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} aria-hidden />
+            Refresh
+          </button>
+        </div>
+      ) : null}
 
-          {/* ── HEADER ────────────────────────────────────── */}
-          <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
-            <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
-              <Link href="/analytics" className="inline-flex items-center gap-1 transition-colors hover:text-[color:var(--t1)]">
-                <ArrowLeft className="size-3" aria-hidden /> Analytics
-              </Link>
-              <ChevronRight className="size-3 opacity-40" aria-hidden />
-              <span className="text-[color:var(--t1)]">Team skills</span>
-            </div>
+      {usingMockData && (
+        <div className="mb-5 flex items-center gap-3 rounded-lg border border-[color:var(--blue)]/20 bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3 text-[12px] text-[color:var(--t2)]">
+          <Zap className="size-3.5 shrink-0 text-[color:var(--blue)]" />
+          <span>
+            <span className="font-semibold text-[color:var(--blue)]">Preview mode</span>
+            {' — '}sample skill profiles. Set{' '}
+            <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-[11px] text-[color:var(--t1)]">USE_MOCK_TEAM_SKILL_ANALYTICS = false</code>
+            {' '}in <code className="text-[11px] text-[color:var(--t1)]">teamSkillsAnalyticsMock.ts</code> when live.
+          </span>
+        </div>
+      )}
 
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-              <div className="min-w-0 flex-1">
-                <h1 className="text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-                  Team skill analytics
-                </h1>
-                <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  {noTeamData
-                    ? 'Skill profiles and radar charts appear here once reps complete practice sessions.'
-                    : 'Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach from scored practice sessions.'}
-                </p>
+      {error && !usingMockData && (
+        <div className="mb-5 flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
+          <p className="text-[13px] text-[color:var(--t1)]">
+            Could not load team metrics.{' '}
+            <button type="button" onClick={refresh} className="font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline">Retry</button>
+          </p>
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="space-y-3 py-2" aria-busy="true" aria-label="Loading skill analytics">
+          <div className={cn(ANALYTICS_SURFACE_PANEL, 'h-[280px] animate-pulse')} />
+          <div className={cn(ANALYTICS_SURFACE_PANEL, 'h-[220px] animate-pulse')} />
+        </div>
+      )}
+
+      {noTeamData && (
+        <AnalyticsEmptyState
+          variant="skills"
+          phase={onboardingPhase}
+          onboardingReady={onboardingReady}
+          hasTeam={hasTeam}
+          moduleCount={effectiveDashboard?.course_summary?.module_count ?? 0}
+          totalEnrolled={effectiveDashboard?.team_stats?.total_enrolled ?? 0}
+        />
+      )}
+
+      {!isLoading && !noTeamData && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className={cn(embedded ? 'space-y-3' : 'mt-6 space-y-3')}>
+
+          <TeamInsightBanner focus={displayTeamFocus} dateRange={dateRange} />
+
+          <div className={cn(ANALYTICS_SURFACE_PANEL, 'px-4 pb-4 pt-4 sm:px-5 sm:pb-5')}>
+            <div className="mb-3 flex items-center gap-2.5">
+              <BarChart2 className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+              <div>
+                <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Skill radar</h2>
+                <p className="text-[12px] text-[color:var(--t3)]">Team shape across eight voice dimensions</p>
               </div>
-
-              <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-                {!noTeamData ? (
-                  <TeamSelector
-                    teams={teams}
-                    selected={selectedTeam}
-                    onSelect={setSelectedTeam}
-                    loading={teamsLoading}
-                  />
-                ) : null}
-
-                {!noTeamData ? (
-                  <AnalyticsDateRangeControl
-                    value={dateRange}
-                    onChange={setDateRange}
-                    ariaLabel="Team skills time range"
-                  />
-                ) : null}
-
-                {!noTeamData ? (
-                  <button
-                    type="button"
-                    onClick={refresh}
-                    disabled={isLoading}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} aria-hidden />
-                    Refresh
-                  </button>
-                ) : null}
-              </div>
             </div>
-          </header>
-
-          {/* ── MOCK BANNER ───────────────────────────────── */}
-          {usingMockData && (
-            <div className="mb-5 flex items-center gap-3 rounded-lg border border-[color:var(--blue)]/20 bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3 text-[12px] text-[color:var(--t2)]">
-              <Zap className="size-3.5 shrink-0 text-[color:var(--blue)]" />
-              <span>
-                <span className="font-semibold text-[color:var(--blue)]">Preview mode</span>
-                {' — '}sample skill profiles. Set{' '}
-                <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-[11px] text-[color:var(--t1)]">USE_MOCK_TEAM_SKILL_ANALYTICS = false</code>
-                {' '}in <code className="text-[11px] text-[color:var(--t1)]">teamSkillsAnalyticsMock.ts</code> when live.
-              </span>
-            </div>
-          )}
-
-          {/* ── ERROR ─────────────────────────────────────── */}
-          {error && !usingMockData && (
-            <div className="mb-5 flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
-              <p className="text-[13px] text-[color:var(--t1)]">
-                Could not load team metrics.{' '}
-                <button type="button" onClick={refresh} className="font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline">Retry</button>
-              </p>
-            </div>
-          )}
-
-          {/* ── LOADING ───────────────────────────────────── */}
-          {isLoading && (
-            <RouteMorphLoading label="Loading team skill analytics" variant="embedded" />
-          )}
-
-          {/* ── EMPTY ─────────────────────────────────────── */}
-          {noTeamData && (
-            <AnalyticsEmptyState
-              variant="skills"
-              phase={onboardingPhase}
-              onboardingReady={onboardingReady}
-              hasTeam={hasTeam}
-              moduleCount={effectiveDashboard?.course_summary?.module_count ?? 0}
-              totalEnrolled={effectiveDashboard?.team_stats?.total_enrolled ?? 0}
+            <TeamSkillRadar
+              skill_radar_reps={filteredReps}
+              team_focus_area={displayTeamFocus}
+              onboardingEmptyPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+              onboardingEmptyLoading={!onboardingReady}
+              onboardingEmptyVariant="repProgress"
+              flushSurface
+              analyticsVariant
             />
-          )}
+          </div>
 
-          {/* ── CONTENT ───────────────────────────────────── */}
-          {!isLoading && !noTeamData && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="space-y-4">
-
-              {/* KPIs — same tiles as owner workspace */}
-              <section
-                aria-label="Team skill key metrics"
-                className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
-              >
-                {skillKpiCards.map((card, index) => (
-                  <WorkspaceKpiStatisticCard
-                    key={card.title}
-                    title={card.title}
-                    valueDisplay={card.valueDisplay}
-                    deltaDisplay="—"
-                    tone="neutral"
-                    comparisonLead={card.comparisonLead}
-                    priorDisplay={card.priorDisplay}
-                    motionDelayMs={index * 55}
-                    headerIcon={card.headerIcon}
-                    headerIconShellClassName={card.headerIconShellClassName}
-                  />
-                ))}
-              </section>
-
-              <TeamInsightBanner focus={displayTeamFocus} dateRange={dateRange} />
-
-              {/* Radar */}
-              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-5 pt-5 shadow-sm">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
-                    <BarChart2 className="size-3.5 text-[color:var(--blue)]" />
-                  </span>
-                  <div>
-                    <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Skill radar</h2>
-                    <p className="text-[11px] text-[color:var(--t2)]">Team shape across eight voice dimensions</p>
-                  </div>
-                </div>
-                <TeamSkillRadar
-                  skill_radar_reps={filteredReps}
-                  team_focus_area={displayTeamFocus}
-                  onboardingEmptyPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
-                  onboardingEmptyLoading={!onboardingReady}
-                  onboardingEmptyVariant="repProgress"
-                  flushSurface
-                  analyticsVariant
-                />
-              </div>
-
-              {/* Rep table */}
-              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-[0_2px_12px_rgba(0,0,0,0.22)] px-5 pb-5 pt-5">
-                <div className="mb-5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300 ring-1 ring-inset ring-violet-500/25">
-                      <Users className="size-[18px]" strokeWidth={2} />
-                    </span>
-                    <div>
-                      <h2 className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Rep skill profiles</h2>
-                      <p className="text-[12px] text-[color:var(--t2)]">Click a row or use actions to coach</p>
-                    </div>
-                  </div>
-                  <Link href="/team" className="inline-flex items-center gap-1 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]">
-                    View all on Team
-                    <ChevronRight className="size-3.5" />
-                  </Link>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-left text-[12px]">
-                    <thead>
-                      <tr className="text-[11px] font-medium text-[color:var(--t2)]">
-                        <th className="pb-3 pr-4 font-medium">Rep</th>
-                        <th className="pb-3 pr-4 font-medium">Score</th>
-                        <th className="hidden pb-3 pr-4 font-medium sm:table-cell">Strongest</th>
-                        <th className="hidden pb-3 pr-4 font-medium md:table-cell">Needs work</th>
-                        <th className="hidden pb-3 pr-4 font-medium lg:table-cell">Progress</th>
-                        <th className="pb-3 text-right font-medium">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortedReps.map((rep, i) => {
-                        const avg = repSkillScore(rep);
-                        const dims = [...SKILL_RADAR_DIMENSIONS]
-                          .map((d) => ({ d, v: rep.dimensions[d] }))
-                          .sort((a, b) => b.v - a.v);
-                        const top = dims[0];
-                        const low = dims[dims.length - 1];
-                        const repCtx = resolveRepContext(rep, enrolledProgressReps);
-                        const isFlagged = Boolean(repCtx.userId && flaggedRepIds.has(repCtx.userId));
-                        return (
-                          <motion.tr
-                            key={rep.name}
-                            initial={{ opacity: 0, x: -6 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.04 }}
-                            className="group cursor-pointer border-b border-[color:var(--line2)] transition-colors last:border-0 hover:bg-[color:var(--s2)]"
-                            onClick={() => setSelectedRep(rep)}
-                          >
-                            <td className="py-3 pr-4">
-                              <div className="flex items-center gap-2.5">
-                                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
-                                  {rep.initials}
-                                </div>
-                                <span className="font-semibold text-[color:var(--t1)]">{rep.name}</span>
-                              </div>
-                            </td>
-                            <td className="py-3 pr-4">
-                              <span className={cn('inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-[12px] font-bold tabular-nums', scoreBadgeClass(avg))}>
-                                {avg}
-                              </span>
-                            </td>
-                            <td className="hidden py-3 pr-4 sm:table-cell">
-                              {top ? (
-                                <span className="flex items-center gap-1 text-[color:var(--t2)]">
-                                  <TrendingUp className="size-3 flex-shrink-0 text-green-400" />
-                                  <span className="max-w-[110px] truncate">{top.d}</span>
-                                  <span className="text-[color:var(--t3)]">({top.v})</span>
-                                </span>
-                              ) : '—'}
-                            </td>
-                            <td className="hidden py-3 pr-4 md:table-cell">
-                              {low ? (
-                                <span className="flex items-center gap-1 text-[color:var(--t2)]">
-                                  <TrendingDown className="size-3 flex-shrink-0 text-red-400" />
-                                  <span className="max-w-[110px] truncate">{low.d}</span>
-                                  <span className="text-[color:var(--t3)]">({low.v})</span>
-                                </span>
-                              ) : '—'}
-                            </td>
-                            <td className="hidden py-3 pr-4 lg:table-cell">
-                              <div className="flex w-28 items-center gap-2">
-                                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                                  <div className="h-full rounded-full" style={{ width: `${avg}%`, background: scoreColor(avg) }} />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3.5" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedRep(rep)}
-                                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-[color:var(--blue)] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
-                                >
-                                  <MessageSquare className="size-3.5 opacity-90" />
-                                  Profile
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openAssignForRep(rep)}
-                                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
-                                >
-                                  <BookOpen className="size-3.5 text-[color:var(--t2)]" />
-                                  Assign
-                                </button>
-                                <button
-                                  type="button"
-                                  title="Flag for coaching"
-                                  onClick={() => void handleFlagRep(rep)}
-                                  className={cn(
-                                    'inline-flex size-8 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:border-red-500/35 hover:bg-red-500/10 hover:text-red-400',
-                                    isFlagged && 'border-red-500/35 bg-red-500/10 text-red-400',
-                                  )}
-                                >
-                                  <Flag className={cn('size-3.5', isFlagged && 'fill-current')} />
-                                </button>
-                              </div>
-                            </td>
-                          </motion.tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+          <div className={cn(ANALYTICS_SURFACE_PANEL, 'px-4 pb-4 pt-4 sm:px-5 sm:pb-5')}>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Users className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                <div>
+                  <h2 className="text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Rep skill profiles</h2>
+                  <p className="text-[12px] text-[color:var(--t3)]">Click a row or use actions to coach</p>
                 </div>
               </div>
-            </motion.div>
-          )}
-      </div>
+              <Link href="/team" className={cn(ANALYTICS_TOOLBAR_BTN_CLASS, 'h-7 px-2.5')}>
+                View all on Team
+                <ChevronRight className="size-3.5" />
+              </Link>
+            </div>
 
-      {/* Rep detail drawer */}
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-[12px]">
+                <thead>
+                  <tr className="text-[11px] font-medium text-[color:var(--t2)]">
+                    <th className="pb-3 pr-4 font-medium">Rep</th>
+                    <th className="pb-3 pr-4 font-medium">Score</th>
+                    <th className="hidden pb-3 pr-4 font-medium sm:table-cell">Strongest</th>
+                    <th className="hidden pb-3 pr-4 font-medium md:table-cell">Needs work</th>
+                    <th className="hidden pb-3 pr-4 font-medium lg:table-cell">Progress</th>
+                    <th className="pb-3 text-right font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedReps.map((rep, i) => {
+                    const avg = repSkillScore(rep);
+                    const dims = [...SKILL_RADAR_DIMENSIONS]
+                      .map((d) => ({ d, v: rep.dimensions[d] }))
+                      .sort((a, b) => b.v - a.v);
+                    const top = dims[0];
+                    const low = dims[dims.length - 1];
+                    const repCtx = resolveRepContext(rep, enrolledProgressReps);
+                    const isFlagged = Boolean(repCtx.userId && flaggedRepIds.has(repCtx.userId));
+                    return (
+                      <motion.tr
+                        key={rep.name}
+                        initial={{ opacity: 0, x: -6 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.04 }}
+                        className="group cursor-pointer border-b border-[color:var(--line2)] transition-colors last:border-0 hover:bg-[color:var(--s2)]"
+                        onClick={() => setSelectedRep(rep)}
+                      >
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
+                              {rep.initials}
+                            </div>
+                            <span className="font-semibold text-[color:var(--t1)]">{rep.name}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span className={cn('inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-[12px] font-bold tabular-nums', scoreBadgeClass(avg))}>
+                            {avg}
+                          </span>
+                        </td>
+                        <td className="hidden py-3 pr-4 sm:table-cell">
+                          {top ? (
+                            <span className="flex items-center gap-1 text-[color:var(--t2)]">
+                              <TrendingUp className="size-3 flex-shrink-0 text-green-400" />
+                              <span className="max-w-[110px] truncate">{top.d}</span>
+                              <span className="text-[color:var(--t3)]">({top.v})</span>
+                            </span>
+                          ) : '—'}
+                        </td>
+                        <td className="hidden py-3 pr-4 md:table-cell">
+                          {low ? (
+                            <span className="flex items-center gap-1 text-[color:var(--t2)]">
+                              <TrendingDown className="size-3 flex-shrink-0 text-red-400" />
+                              <span className="max-w-[110px] truncate">{low.d}</span>
+                              <span className="text-[color:var(--t3)]">({low.v})</span>
+                            </span>
+                          ) : '—'}
+                        </td>
+                        <td className="hidden py-3 pr-4 lg:table-cell">
+                          <div className="flex w-28 items-center gap-2">
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color:var(--s3)]">
+                              <div className="h-full rounded-full" style={{ width: `${avg}%`, background: scoreColor(avg) }} />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedRep(rep)}
+                              className="inline-flex items-center gap-1.5 rounded-[8px] bg-[color:var(--blue)] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
+                            >
+                              <MessageSquare className="size-3.5 opacity-90" />
+                              Profile
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openAssignForRep(rep)}
+                              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                            >
+                              <BookOpen className="size-3.5 text-[color:var(--t2)]" />
+                              Assign
+                            </button>
+                            <button
+                              type="button"
+                              title="Flag for coaching"
+                              onClick={() => void handleFlagRep(rep)}
+                              className={cn(
+                                'inline-flex size-8 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:border-red-500/35 hover:bg-red-500/10 hover:text-red-400',
+                                isFlagged && 'border-red-500/35 bg-red-500/10 text-red-400',
+                              )}
+                            >
+                              <Flag className={cn('size-3.5', isFlagged && 'fill-current')} />
+                            </button>
+                          </div>
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </>
+  );
+
+  const drawers = (
+    <>
       <RepProfileDrawer
         rep={selectedRep}
         sessions={sessions}
@@ -741,6 +698,97 @@ export default function TeamSkillsAnalyticsView() {
       ) : null}
 
       <Toast toast={toast} />
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <>
+        {skillsBody}
+        {drawers}
+      </>
+    );
+  }
+
+  return (
+    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ANALYTICS_PAGE_TYPOGRAPHY)}>
+        <div className={ANALYTICS_MAIN_SCROLL_CLASS}>
+
+          <header className="flex flex-col gap-5">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+              <div className="min-w-0 flex-1">
+                <h1 className={ANALYTICS_TITLE_CLASS}>
+                  Team analytics
+                </h1>
+                <p className={ANALYTICS_SUBTITLE_CLASS}>
+                  {noTeamData
+                    ? 'Skill profiles and radar charts appear here once reps complete practice sessions.'
+                    : 'Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach from scored practice sessions.'}
+                </p>
+              </div>
+
+              <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+                {!noTeamData ? (
+                  <TeamSelector
+                    teams={teams}
+                    selected={selectedTeam}
+                    onSelect={setSelectedTeam}
+                    loading={teamsLoading}
+                  />
+                ) : null}
+
+                {!noTeamData ? (
+                  <AnalyticsDateRangeControl
+                    value={dateRange}
+                    onChange={setDateRange}
+                    ariaLabel="Team skills time range"
+                  />
+                ) : null}
+
+                {!noTeamData ? (
+                  <button
+                    type="button"
+                    onClick={refresh}
+                    disabled={isLoading}
+                    className={ANALYTICS_TOOLBAR_BTN_CLASS}
+                  >
+                    <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} aria-hidden />
+                    Refresh
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {!isLoading && !noTeamData ? (
+              <section
+                aria-label="Team skill key metrics"
+                className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4"
+              >
+                {skillKpiCards.map((card, index) => (
+                  <WorkspaceKpiStatisticCard
+                    key={card.title}
+                    title={card.title}
+                    valueDisplay={card.valueDisplay}
+                    deltaDisplay="—"
+                    tone="neutral"
+                    comparisonLead={card.comparisonLead}
+                    priorDisplay={card.priorDisplay}
+                    motionDelayMs={index * 55}
+                    headerIcon={card.headerIcon}
+                    headerIconShellClassName={card.headerIconShellClassName}
+                    variant="flat"
+                  />
+                ))}
+              </section>
+            ) : null}
+
+            <AnalyticsPageTabBar active="skills" />
+          </header>
+
+          {skillsBody}
+      </div>
+
+      {drawers}
     </div>
   );
 }

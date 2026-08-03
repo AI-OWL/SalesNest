@@ -1,5 +1,3 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function IntelligenceHubLoading() {
-  return <RouteMorphLoading label="Loading market intelligence" />;
-}
+export default ShellRouteLoading;

@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function NotificationsLoading() {
-  return <InAppRouteLoading label="Loading notifications" embedded />;
-}
+export default ShellRouteLoading;

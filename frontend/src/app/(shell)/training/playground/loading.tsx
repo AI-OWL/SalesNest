@@ -1,5 +1,3 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function TrainingPlaygroundLoading() {
-  return <SalesNestGenericRouteSkeleton page="Playground" detail="loading practice environment" />;
-}
+export default ShellRouteLoading;

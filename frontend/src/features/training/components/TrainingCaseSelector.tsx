@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Flame, Scale, Sparkles } from 'lucide-react';
+import { Flame, Scale, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export type TrainingCallCase = 'worst_case' | 'typical' | 'best_case';
@@ -31,8 +31,7 @@ function CaseCard({
   title,
   description,
   icon: Icon,
-  onSelect,
-}: {
+  onSelect }: {
   selected: boolean;
   id: string;
   name: string;
@@ -96,8 +95,7 @@ export function TrainingCaseSelector({
   onChange,
   idPrefix = 'training-case',
   className = '',
-  cardLayout = 'responsive',
-}: Props) {
+  cardLayout = 'responsive' }: Props) {
   const name = `${idPrefix}-mode`;
 
   return (
@@ -137,7 +135,7 @@ export function TrainingCaseSelector({
           selected={value === 'best_case'}
           title="Best case"
           description="More open counterpart; still raises real concerns — ideal for drilling talk tracks."
-          icon={Sparkles}
+          icon={Circle}
           onSelect={() => onChange('best_case')}
         />
       </div>

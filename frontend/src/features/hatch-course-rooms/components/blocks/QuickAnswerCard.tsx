@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle, AlertCircle, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { QuickAnswerBlock } from "../../types";
 const MAX_WORDS = 75; /** Renders text with **bold** segments as teal emphasis */
@@ -31,8 +31,7 @@ export function QuickAnswerCard({
   isCompleted,
   onMarkComplete,
   darkMode = false,
-  phaseFlowActions,
-}: QuickAnswerCardProps) {
+  phaseFlowActions }: QuickAnswerCardProps) {
   const { scenario, placeholder, exampleGood, instruction } = block.content;
   const minLength = 15;
   const [answer, setAnswer] = useState("");
@@ -53,8 +52,7 @@ export function QuickAnswerCard({
       setFeedback({
         type: "success",
         message:
-          "Great response! You acknowledged the objection and asked a clarifying question instead of being defensive.",
-      });
+          "Great response! You acknowledged the objection and asked a clarifying question instead of being defensive." });
       setIsSubmitting(false);
     }, 2000);
   };
@@ -150,7 +148,7 @@ export function QuickAnswerCard({
             ) : (
               <>
                 {" "}
-                <Sparkles className="w-5 h-5" /> Submit for Hatch Feedback{" "}
+                 Submit for Hatch Feedback{" "}
               </>
             )}{" "}
           </motion.button>
@@ -218,7 +216,7 @@ export function QuickAnswerCard({
                 {" "}
                 <div className="flex items-center gap-2 mb-3">
                   {" "}
-                  <Sparkles className="w-4 h-4 text-accent" />{" "}
+                  {" "}
                   <span className="text-xs font-semibold text-accent uppercase tracking-wide">
                     Example of a strong response
                   </span>{" "}

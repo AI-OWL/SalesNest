@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Circle,
   Loader2,
   Send,
 } from 'lucide-react';

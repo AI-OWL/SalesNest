@@ -10,7 +10,6 @@ import {
   LineChart,
   Loader2,
   Megaphone,
-  Sparkles,
   Target,
   Trash2,
   TrendingUp,
@@ -20,8 +19,7 @@ import { Button } from '@/components/ui/button';
 import {
   HATCH_DEEP_PANEL_CLASS,
   HATCH_NESTED_INSET_TILE_CLASS,
-  HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS,
-} from '@/components/hatch/hatchUiTokens';
+  HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
@@ -46,65 +44,56 @@ const RESEARCH_SECTION_STYLES: Record<
     icon: 'text-[var(--sn-red)]',
     iconWell: 'border-[var(--sn-red)]/35 bg-[var(--sn-red-soft)] shadow-sm ring-1 ring-[var(--sn-red)]/10',
     bullet: 'bg-[var(--sn-red)]/90',
-    hairline: 'bg-gradient-to-r from-transparent via-[var(--sn-red)]/45 to-transparent dark:via-[var(--sn-red)]/50',
-  },
+    hairline: 'bg-gradient-to-r from-transparent via-[var(--sn-red)]/45 to-transparent dark:via-[var(--sn-red)]/50' },
   emerald: {
     heading: 'text-emerald-800 dark:text-emerald-300',
     icon: 'text-emerald-600 dark:text-emerald-400',
     iconWell:
       'border-emerald-500/35 bg-emerald-500/10 shadow-sm ring-1 ring-emerald-600/10 dark:bg-emerald-950/35 dark:ring-emerald-400/15',
     bullet: 'bg-emerald-600 dark:bg-emerald-400',
-    hairline: 'bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent dark:via-emerald-400/45',
-  },
+    hairline: 'bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent dark:via-emerald-400/45' },
   sky: {
     heading: 'text-sky-800 dark:text-sky-300',
     icon: 'text-sky-600 dark:text-sky-400',
     iconWell:
       'border-sky-500/35 bg-sky-500/10 shadow-sm ring-1 ring-sky-600/10 dark:bg-sky-950/30 dark:ring-sky-400/15',
     bullet: 'bg-sky-600 dark:text-sky-400',
-    hairline: 'bg-gradient-to-r from-transparent via-sky-500/40 to-transparent dark:via-sky-400/45',
-  },
+    hairline: 'bg-gradient-to-r from-transparent via-sky-500/40 to-transparent dark:via-sky-400/45' },
   violet: {
     heading: 'text-violet-800 dark:text-violet-300',
     icon: 'text-violet-600 dark:text-violet-400',
     iconWell:
       'border-violet-500/35 bg-violet-500/10 shadow-sm ring-1 ring-violet-600/10 dark:bg-violet-950/35 dark:ring-violet-400/15',
     bullet: 'bg-violet-600 dark:bg-[#a78bfa]',
-    hairline: 'bg-gradient-to-r from-transparent via-violet-500/40 to-transparent dark:via-violet-400/45',
-  },
+    hairline: 'bg-gradient-to-r from-transparent via-violet-500/40 to-transparent dark:via-violet-400/45' },
   amber: {
     heading: 'text-amber-900 dark:text-amber-300',
     icon: 'text-amber-600 dark:text-amber-400',
     iconWell:
       'border-amber-500/35 bg-amber-500/10 shadow-sm ring-1 ring-amber-600/10 dark:bg-amber-950/28 dark:ring-amber-400/15',
     bullet: 'bg-amber-600 dark:text-amber-400',
-    hairline: 'bg-gradient-to-r from-transparent via-amber-500/40 to-transparent dark:via-amber-400/45',
-  },
+    hairline: 'bg-gradient-to-r from-transparent via-amber-500/40 to-transparent dark:via-amber-400/45' },
   fuchsia: {
     heading: 'text-fuchsia-900 dark:text-fuchsia-300',
     icon: 'text-fuchsia-600 dark:text-fuchsia-400',
     iconWell:
       'border-fuchsia-500/35 bg-fuchsia-500/10 shadow-sm ring-1 ring-fuchsia-600/10 dark:bg-fuchsia-950/28 dark:ring-fuchsia-400/15',
     bullet: 'bg-fuchsia-600 dark:text-fuchsia-400',
-    hairline: 'bg-gradient-to-r from-transparent via-fuchsia-500/40 to-transparent dark:via-fuchsia-400/45',
-  },
+    hairline: 'bg-gradient-to-r from-transparent via-fuchsia-500/40 to-transparent dark:via-fuchsia-400/45' },
   cyan: {
     heading: 'text-cyan-800 dark:text-cyan-300',
     icon: 'text-cyan-600 dark:text-cyan-400',
     iconWell:
       'border-cyan-500/35 bg-cyan-500/10 shadow-sm ring-1 ring-cyan-600/10 dark:bg-cyan-950/28 dark:ring-cyan-400/15',
     bullet: 'bg-cyan-600 dark:text-cyan-400',
-    hairline: 'bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent dark:via-cyan-400/45',
-  },
+    hairline: 'bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent dark:via-cyan-400/45' },
   rose: {
     heading: 'text-rose-800 dark:text-rose-300',
     icon: 'text-rose-600 dark:text-rose-400',
     iconWell:
       'border-rose-500/35 bg-rose-500/10 shadow-sm ring-1 ring-rose-600/10 dark:bg-rose-950/28 dark:ring-rose-400/15',
     bullet: 'bg-rose-600 dark:text-rose-400',
-    hairline: 'bg-gradient-to-r from-transparent via-rose-500/40 to-transparent dark:via-rose-400/45',
-  },
-};
+    hairline: 'bg-gradient-to-r from-transparent via-rose-500/40 to-transparent dark:via-rose-400/45' } };
 
 const RESEARCH_NESTED_ROW = cn(
   HATCH_NESTED_INSET_TILE_CLASS,
@@ -143,8 +132,7 @@ function ResearchCard({
   icon: Icon,
   accent = 'brand',
   surface = 'default',
-  children,
-}: {
+  children }: {
   title: string;
   icon: ElementType;
   accent?: ResearchSectionAccent;
@@ -199,8 +187,7 @@ function FocusChips({ brief }: { brief: Brief }) {
         out.push({
           label: `Priority ${row.priority}`,
           accent: FOCUS_ACCENTS[out.length % FOCUS_ACCENTS.length],
-          text: str(row.initiative),
-        });
+          text: str(row.initiative) });
       }
       if (out.length >= 6) break;
     }
@@ -209,8 +196,7 @@ function FocusChips({ brief }: { brief: Brief }) {
       out.push({
         label: 'Gap',
         accent: FOCUS_ACCENTS[out.length % FOCUS_ACCENTS.length],
-        text: g,
-      });
+        text: g });
     }
     return out.slice(0, 8);
   }, [brief]);
@@ -263,8 +249,7 @@ export function ResearchOwnerBrief({
   contextMeta,
   uploadBusy,
   onUploadFile,
-  onClearContext,
-}: {
+  onClearContext }: {
   brief: Brief;
   companyId: string;
   contextMeta: ResearchContextMeta | null;
@@ -321,14 +306,7 @@ export function ResearchOwnerBrief({
             />
             <div className="border-b border-border/60 px-6 py-6 sm:px-8 sm:py-7">
               <div className="flex items-start gap-4">
-                <div
-                  className={cn(
-                    'mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border p-2.5',
-                    RESEARCH_SECTION_STYLES.sky.iconWell,
-                  )}
-                >
-                  <Sparkles className={cn('h-5 w-5', RESEARCH_SECTION_STYLES.sky.icon)} />
-                </div>
+                
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-800 dark:text-sky-300/90">
                     Executive summary

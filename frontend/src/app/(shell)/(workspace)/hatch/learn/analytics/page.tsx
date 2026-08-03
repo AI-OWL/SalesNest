@@ -12,7 +12,6 @@ import {
   GraduationCap,
   Loader2,
   Play,
-  Sparkles,
   TrendingUp,
   Trophy,
   Users,
@@ -29,8 +28,7 @@ import {
   ResponsiveContainer,
   XAxis,
   YAxis,
-  ReferenceLine,
-} from 'recharts';
+  ReferenceLine } from 'recharts';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { RepDeepAnalytics } from '@/features/analytics/rep/RepDeepAnalytics';
 import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
@@ -45,8 +43,7 @@ import {
   analyticsRangeMetricsCaption,
   DEFAULT_ANALYTICS_DATE_RANGE,
   effectiveRangeDays,
-  type AnalyticsDateRange,
-} from '@/lib/analytics/analyticsDateRange';
+  type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { authFetch } from '@/lib/api/authFetch';
 import type { GamificationSummary } from '@/features/gamification/api';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
@@ -61,8 +58,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -147,8 +143,7 @@ function buildPracticeVolume(
     return {
       label: `${d.getMonth() + 1}/${d.getDate()}`,
       count,
-      startMs: bs,
-    };
+      startMs: bs };
   });
 }
 
@@ -174,12 +169,9 @@ function buildScoreTrendSeries(
       label: `#${i + 1}`,
       raw: row.score,
       roll,
-      tipDate: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-    };
+      tipDate: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) };
   });
 }
-
-
 
 function buildPeriodScoreDelta(sessions: Record<string, unknown>[], range: AnalyticsDateRange) {
   const { startMs, endMs } = analyticsRangeBounds(range);
@@ -196,11 +188,8 @@ function buildPeriodScoreDelta(sessions: Record<string, unknown>[], range: Analy
   return {
     thisAvg,
     lastAvg,
-    delta: thisAvg != null && lastAvg != null ? thisAvg - lastAvg : 0,
-  };
+    delta: thisAvg != null && lastAvg != null ? thisAvg - lastAvg : 0 };
 }
-
-
 
 function computeTotalMinutes(sessions: Record<string, unknown>[]): number {
   return sessions.reduce((sum, r) => {
@@ -393,13 +382,11 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
       ? {
           hot: 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]',
           warm: 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
-          cold: 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
-        }
+          cold: 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]' }
       : {
           hot: 'border-red-400/50 bg-red-400/10 text-red-400 shadow-[0_0_8px_rgba(248,113,113,0.2)]',
           warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
-          cold: 'border-[color:var(--line)] bg-transparent text-[color:var(--t2)]',
-        };
+          cold: 'border-[color:var(--line)] bg-transparent text-[color:var(--t2)]' };
   return (
     <div className="space-y-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
@@ -429,8 +416,7 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
 
 function GoldenPatterns({
   patterns,
-  variant = 'default',
-}: {
+  variant = 'default' }: {
   patterns: GoldenPatternItem[];
   variant?: 'default' | 'neutral';
 }) {
@@ -485,13 +471,11 @@ function AiWeakThemesList({ themes }: { themes: InsightAiWeakTheme[] }) {
   const sevLabel: Record<InsightAiWeakTheme['severity'], string> = {
     hot: 'Priority',
     warm: 'Focus',
-    cold: 'Monitor',
-  };
+    cold: 'Monitor' };
   const sevBadgeClass: Record<InsightAiWeakTheme['severity'], string> = {
     hot: 'text-amber-300/90',
     warm: 'text-[color:var(--t2)]',
-    cold: 'text-[color:var(--t3)]',
-  };
+    cold: 'text-[color:var(--t3)]' };
   return (
     <ul className="space-y-2">
       {themes.map((t, i) => (
@@ -561,8 +545,7 @@ function normalizeInsightAiPayload(raw: InsightAiResponse): InsightAiResponse {
           .map((w) => ({
             label: String((w as { label?: unknown }).label ?? '').trim(),
             severity: normalizeSeverity((w as { severity?: unknown }).severity),
-            why: String((w as { why?: unknown }).why ?? '').trim(),
-          }))
+            why: String((w as { why?: unknown }).why ?? '').trim() }))
           .filter((w) => w.label)
       : [],
     strength_themes: Array.isArray(strong)
@@ -570,12 +553,10 @@ function normalizeInsightAiPayload(raw: InsightAiResponse): InsightAiResponse {
           .map((s) => ({
             title: String((s as { title?: unknown }).title ?? '').trim(),
             body: String((s as { body?: unknown }).body ?? '').trim(),
-            badge: String((s as { badge?: unknown }).badge ?? '').trim() || 'Strength',
-          }))
+            badge: String((s as { badge?: unknown }).badge ?? '').trim() || 'Strength' }))
           .filter((s) => s.title)
       : [],
-    bullets: Array.isArray(bullets) ? bullets.map((b) => String(b).trim()).filter(Boolean) : [],
-  };
+    bullets: Array.isArray(bullets) ? bullets.map((b) => String(b).trim()).filter(Boolean) : [] };
 }
 
 type InsightModalKey = 'styleFit' | 'weakSpots' | 'strengths';
@@ -587,17 +568,14 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
     kind === 'weakSpots'
       ? {
           title: 'Reviewing your practice…',
-          body: 'We’re connecting the dots between your scores and the objections that keep showing up, so you get a clear picture of what to work on.',
-        }
+          body: 'We’re connecting the dots between your scores and the objections that keep showing up, so you get a clear picture of what to work on.' }
       : kind === 'strengths'
         ? {
             title: 'Gathering your wins…',
-            body: 'We’re reading your saved debriefs for the strengths you repeat — the things you already bring to the table on calls.',
-          }
+            body: 'We’re reading your saved debriefs for the strengths you repeat — the things you already bring to the table on calls.' }
         : {
             title: 'Quick read…',
-            body: 'Pulling your strongest and weakest buyer styles.',
-          };
+            body: 'Pulling your strongest and weakest buyer styles.' };
   const polishedModal = kind === 'weakSpots' || kind === 'strengths';
   const loadingBoxClass = polishedModal
     ? 'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-5'
@@ -700,8 +678,7 @@ export default function HatchLearnAnalyticsPage() {
     },
     enabled: Boolean(user?.id && initialized),
     staleTime: 60_000,
-    retry: 1,
-  });
+    retry: 1 });
 
   const { data: allSessions = [] } = useQuery({
     queryKey: ['analytics-training-sessions', user?.id],
@@ -711,8 +688,7 @@ export default function HatchLearnAnalyticsPage() {
       return normalizeSessionsPayload(res.data);
     },
     enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
+    staleTime: 60_000 });
 
   const { data: skillRadarData, isPending: skillRadarPending } = useQuery({
     queryKey: repAnalyticsQueryKey('skill-radar', user?.id, dateRange),
@@ -722,8 +698,7 @@ export default function HatchLearnAnalyticsPage() {
       return r.data;
     },
     enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
+    staleTime: 60_000 });
 
   const { data: personaData } = useQuery({
     queryKey: repAnalyticsQueryKey('persona-compat', user?.id, dateRange),
@@ -735,8 +710,7 @@ export default function HatchLearnAnalyticsPage() {
       return r.data;
     },
     enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
+    staleTime: 60_000 });
 
   const { data: frictionData } = useQuery({
     queryKey: repAnalyticsQueryKey('friction-objections', user?.id, dateRange),
@@ -748,8 +722,7 @@ export default function HatchLearnAnalyticsPage() {
       return r.data;
     },
     enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
+    staleTime: 60_000 });
 
   const { data: goldenData } = useQuery({
     queryKey: repAnalyticsQueryKey('golden-patterns', user?.id, dateRange),
@@ -761,15 +734,13 @@ export default function HatchLearnAnalyticsPage() {
       return r.data;
     },
     enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
+    staleTime: 60_000 });
 
   const insightApiKind = insightModal ? insightModalToApiKind(insightModal) : null;
   const {
     data: insightAi,
     isPending: insightAiPending,
-    isError: insightAiError,
-  } = useQuery({
+    isError: insightAiError } = useQuery({
     queryKey: ['analytics-insight-ai', user?.id, insightApiKind],
     queryFn: async ({ signal }) => {
       if (!insightApiKind) return null;
@@ -777,14 +748,12 @@ export default function HatchLearnAnalyticsPage() {
         method: 'POST',
         body: JSON.stringify({ kind: insightApiKind }),
         signal,
-        timeoutMs: 120_000,
-      });
+        timeoutMs: 120_000 });
       if (r.error || !r.data) throw new Error(r.error || 'Could not load AI readout');
       return normalizeInsightAiPayload(r.data);
     },
     enabled: Boolean(user?.id && initialized && insightModal),
-    staleTime: 20 * 60_000,
-  });
+    staleTime: 20 * 60_000 });
 
   const { data: trainingTimeData } = useQuery({
     queryKey: repAnalyticsQueryKey('training-time', user?.id, dateRange),
@@ -796,8 +765,7 @@ export default function HatchLearnAnalyticsPage() {
       return r.data;
     },
     enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
+    staleTime: 60_000 });
 
   const rangeBounds = useMemo(() => analyticsRangeBounds(dateRange), [dateRange]);
   const priorBounds = useMemo(() => analyticsPriorRangeBounds(dateRange), [dateRange]);
@@ -923,32 +891,28 @@ export default function HatchLearnAnalyticsPage() {
                     change: sessionChange,
                     deltaClass: sessionDeltaClass,
                     Icon: Activity,
-                    iconShell: REP_KPI_ICON_SHELL.sky,
-                  },
+                    iconShell: REP_KPI_ICON_SHELL.sky },
                   {
                     name: 'Avg call score',
                     value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '0'),
                     change: scoreChange,
                     deltaClass: scoreDeltaClass,
                     Icon: Award,
-                    iconShell: REP_KPI_ICON_SHELL.violet,
-                  },
+                    iconShell: REP_KPI_ICON_SHELL.violet },
                   {
                     name: 'Total training time',
                     value: totalHours,
                     change: minutesChange,
                     deltaClass: minutesDeltaClass,
                     Icon: TrendingUp,
-                    iconShell: REP_KPI_ICON_SHELL.neutral,
-                  },
+                    iconShell: REP_KPI_ICON_SHELL.neutral },
                   {
                     name: 'Team rank',
                     value: g?.rank != null ? `#${g.rank}` : '0',
                     change: g?.rank != null ? 'Live on leaderboard' : 'Run scored practice',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Trophy,
-                    iconShell: REP_KPI_ICON_SHELL.orange,
-                  },
+                    iconShell: REP_KPI_ICON_SHELL.orange },
                 ].map((item) => {
                   const Icon = item.Icon;
                   return (
@@ -1099,7 +1063,7 @@ export default function HatchLearnAnalyticsPage() {
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
                   )}
                 >
-                  <Sparkles className="size-[17px] shrink-0 text-amber-300/90" aria-hidden />
+                  
                   <span className="whitespace-nowrap">Strengths</span>
                 </button>
               </nav>
@@ -1145,12 +1109,7 @@ export default function HatchLearnAnalyticsPage() {
                     </div>
                   ) : insightModal === 'strengths' ? (
                     <div className="flex items-start gap-3.5 pr-8">
-                      <div
-                        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]"
-                        aria-hidden
-                      >
-                        <Sparkles className="size-5 text-emerald-500/90" strokeWidth={2} />
-                      </div>
+                      
                       <div className="min-w-0 space-y-1.5">
                         <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                           Your strengths

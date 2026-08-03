@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Dna, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Dna, Target } from 'lucide-react';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import {
   companyDnaPillarHref,
   DNA_READY_OVERALL_PCT,
-  type CompanyDnaReadinessStatus,
-} from '@/lib/companyDna/dnaGuidance';
+  type CompanyDnaReadinessStatus } from '@/lib/companyDna/dnaGuidance';
 import { cn } from '@/lib/utils';
 import type { HealthScores } from '@/types/companyDna';
 
@@ -27,32 +26,28 @@ const PILLARS: {
     hint: 'Offer, proof, positioning',
     accent: 'bg-[color:var(--blue)]',
     rail: 'bg-[color:var(--bt)]',
-    text: 'text-[color:var(--blue)]',
-  },
+    text: 'text-[color:var(--blue)]' },
   {
     key: 'objections',
     label: 'Objections',
     hint: 'Pushback and replies',
     accent: 'bg-[color:var(--a)]',
     rail: 'bg-[color:var(--at)]',
-    text: 'text-[color:var(--a)]',
-  },
+    text: 'text-[color:var(--a)]' },
   {
     key: 'competitors',
     label: 'Competitors',
     hint: 'Alternatives and traps',
     accent: 'bg-[color:var(--pu)]',
     rail: 'bg-[color:var(--put)]',
-    text: 'text-[color:var(--pu)]',
-  },
+    text: 'text-[color:var(--pu)]' },
   {
     key: 'icp',
     label: 'Buyers',
     hint: 'Roles, pains, triggers',
     accent: 'bg-[color:var(--g)]',
     rail: 'bg-[color:var(--gt)]',
-    text: 'text-[color:var(--g)]',
-  },
+    text: 'text-[color:var(--g)]' },
 ];
 
 function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' | 'badgeTone' | 'overallPct' | 'isProfileReady'>) {
@@ -63,8 +58,7 @@ function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' 
       text: 'text-[color:var(--g)]',
       bg: 'bg-[color:var(--gt)]',
       border: 'border-[color:var(--gb)]',
-      message: workspaceCopy.companyDna.readyMessage,
-    };
+      message: workspaceCopy.companyDna.readyMessage };
   }
   if (readiness.badgeTone === 'building') {
     return {
@@ -73,8 +67,7 @@ function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' 
       text: 'text-[color:var(--blue)]',
       bg: 'bg-[color:var(--bt)]',
       border: 'border-[color:var(--bb)]',
-      message: 'Add a few more details so generated training sounds like your company.',
-    };
+      message: 'Add a few more details so generated training sounds like your company.' };
   }
   return {
     label: readiness.badgeLabel,
@@ -82,8 +75,7 @@ function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' 
     text: 'text-[color:var(--a)]',
     bg: 'bg-[color:var(--at)]',
     border: 'border-[color:var(--ab)]',
-    message: 'Add the missing context first. Product, buyers, and objections create the strongest lift.',
-  };
+    message: 'Add the missing context first. Product, buyers, and objections create the strongest lift.' };
 }
 
 export type CompanyDnaWalletCardProps = {
@@ -103,8 +95,7 @@ export function CompanyDnaWalletCard({
   readiness,
   onViewProfile,
   className,
-  compact = false,
-}: CompanyDnaWalletCardProps) {
+  compact = false }: CompanyDnaWalletCardProps) {
   const overall = readiness.overallPct;
   const ptsToGoal = Math.max(0, DNA_READY_OVERALL_PCT - overall);
   const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
@@ -273,7 +264,7 @@ export function CompanyDnaWalletCard({
 
           {showNotice ? (
             <div className="mt-4 flex gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3.5 py-3">
-              <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+              
               <p className="max-w-[58ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
                 Start with the empty areas. Most teams can add enough context in a few minutes to improve module quality.
               </p>

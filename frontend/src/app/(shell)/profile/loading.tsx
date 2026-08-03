@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function ProfileLoading() {
-  return <InAppRouteLoading label="Loading profile" embedded skeleton="profile" />;
-}
+export default ShellRouteLoading;

@@ -74,6 +74,30 @@ class CompletionPoint(BaseModel):
     completion_pct: float
 
 
+class StudyTimeDayPoint(BaseModel):
+    """Mon–Sun study minutes from real training session durations."""
+
+    day: str
+    minutes: int = 0
+
+
+class LoginActivityCell(BaseModel):
+    """Login / practice activity density (dow 0=Mon, hour_slot 0..5)."""
+
+    dow: int
+    hour_slot: int
+    count: int = 0
+
+
+class ProgressStatusPoint(BaseModel):
+    """As-of daily module status counts derived from started_at / completed_at."""
+
+    date: str
+    done: int = 0
+    active: int = 0
+    pending: int = 0
+
+
 class ScoreBucket(BaseModel):
     label: str
     count: int
@@ -119,6 +143,9 @@ class TeamAnalyticsResponse(BaseModel):
     heatmap: list[HeatmapCell] = []
     modules_published: int = 0
     workspace_kpis: Optional[WorkspaceKpiSnapshot] = None
+    study_time_by_day: list[StudyTimeDayPoint] = []
+    login_activity: list[LoginActivityCell] = []
+    progress_status_over_time: list[ProgressStatusPoint] = []
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None
@@ -155,6 +182,9 @@ class AnalyticsOverviewResponse(BaseModel):
     heatmap: list[HeatmapCell] = []
     modules_published: int = 0
     workspace_kpis: Optional[WorkspaceKpiSnapshot] = None
+    study_time_by_day: list[StudyTimeDayPoint] = []
+    login_activity: list[LoginActivityCell] = []
+    progress_status_over_time: list[ProgressStatusPoint] = []
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None
@@ -165,6 +195,9 @@ class MemberAnalyticsSliceResponse(BaseModel):
 
     detail: Optional[RepDetailedProgress] = None
     sessions: list[RepSkillSessionRow] = []
+    study_time_by_day: list[StudyTimeDayPoint] = []
+    login_activity: list[LoginActivityCell] = []
+    progress_status_over_time: list[ProgressStatusPoint] = []
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None

@@ -8,8 +8,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type DragEvent,
-} from 'react'
+  type DragEvent } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowRight,
@@ -24,7 +23,6 @@ import {
   Phone,
   Plus,
   Shield,
-  Sparkles,
   Swords,
   Target,
   Trash2,
@@ -40,20 +38,17 @@ const AUDIENCE_CARDS: { id: DnaAudienceId; title: string; description: string; m
     id: 'new_hire',
     title: 'New hire',
     description: 'Foundation — company basics, tone, first calls',
-    metric: 'Team',
-  },
+    metric: 'Team' },
   {
     id: 'experienced',
     title: 'Experienced rep',
     description: 'Advanced drills — objections, competitive, closing',
-    metric: 'Enroll',
-  },
+    metric: 'Enroll' },
   {
     id: 'manager',
     title: 'Team manager',
     description: 'Coaching frameworks, pipeline reviews, 1:1s',
-    metric: 'Team',
-  },
+    metric: 'Team' },
 ]
 
 export const DNA_SKILL_PRESETS: { label: string; description: string; Icon: LucideIcon }[] = [
@@ -123,8 +118,7 @@ export function DnaHorizontalStepper({ current }: { current: 1 | 2 | 3 }) {
 
 export function DnaAudienceCardGrid({
   selected,
-  onSelect,
-}: {
+  onSelect }: {
   selected: DnaAudienceId | null
   onSelect: (id: DnaAudienceId) => void
 }) {
@@ -184,8 +178,7 @@ export function DnaSkillChipGrid({
   onCustomDraftChange,
   onStartAddCustom,
   onCancelAddCustom,
-  onCommitCustom,
-}: {
+  onCommitCustom }: {
   skills: string[]
   presetLabels: readonly string[]
   maxSkills: number
@@ -248,7 +241,7 @@ export function DnaSkillChipGrid({
               aria-label={`${label}, custom skill. Press to remove.`}
               className="flex min-h-[92px] flex-col items-start justify-center gap-2 rounded-xl border border-[color:var(--blue)] bg-[color:var(--blue)] px-4 py-3.5 text-left text-sm font-semibold text-white transition-all duration-200 ease-in-out"
             >
-              <Sparkles className="size-5 shrink-0 text-white/90" aria-hidden strokeWidth={2} />
+              
               <span className="min-w-0 leading-snug">{label}</span>
             </button>
           ))}
@@ -332,8 +325,7 @@ export function DnaAdditionalContextField({
   attachments,
   onRemoveAttachment,
   onFilesSelected,
-  maxFiles = DNA_CONTEXT_MAX_FILES,
-}: {
+  maxFiles = DNA_CONTEXT_MAX_FILES }: {
   value: string
   maxLen: number
   onChange: (v: string) => void
@@ -505,8 +497,7 @@ export function DnaAdditionalContextField({
 export function DnaStepOneFooter({
   canGenerate,
   onCancel,
-  onGenerate,
-}: {
+  onGenerate }: {
   canGenerate: boolean
   onCancel: () => void
   onGenerate: () => void

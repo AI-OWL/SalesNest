@@ -1,14 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { Lock, Sparkles, UploadCloud, Wand2 } from 'lucide-react'
+import { Lock, Loader2, UploadCloud } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 
 export type NewModuleMethod = 'dna' | 'wizard' | 'upload'
@@ -34,8 +33,7 @@ export function NewModuleMethodModal({
   onSelectMethod,
   dnaFromProfilePathLocked,
   dnaLoading,
-  dnaOverallPercent,
-}: NewModuleMethodModalProps) {
+  dnaOverallPercent }: NewModuleMethodModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -77,7 +75,7 @@ export function NewModuleMethodModal({
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#8E97A3]">
                   {dnaLoading ? (
-                    <Sparkles className="size-5 opacity-50" strokeWidth={1.75} aria-hidden />
+                    <Loader2 className="size-5 opacity-50 animate-spin" strokeWidth={1.75} aria-hidden />
                   ) : (
                     <Lock className="size-5" strokeWidth={1.75} aria-hidden />
                   )}
@@ -99,9 +97,7 @@ export function NewModuleMethodModal({
               </div>
             ) : (
               <button type="button" className={optionBase} onClick={() => onSelectMethod('dna')}>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">
-                  <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
-                </span>
+
                 <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">
                   From company DNA
                 </span>
@@ -113,9 +109,7 @@ export function NewModuleMethodModal({
             )}
 
             <button type="button" className={optionBase} onClick={() => onSelectMethod('wizard')}>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">
-                <Wand2 className="size-5" strokeWidth={1.75} aria-hidden />
-              </span>
+
               <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">Hatch</span>
               <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
                 Guided questions — tailored module without uploading files first.

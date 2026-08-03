@@ -1,5 +1,3 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
+import ShellRouteLoading from '@/components/layout/ShellRouteLoading';
 
-export default function HatchLearnLoading() {
-  return <InAppRouteLoading label="Loading learning program" embedded />;
-}
+export default ShellRouteLoading;

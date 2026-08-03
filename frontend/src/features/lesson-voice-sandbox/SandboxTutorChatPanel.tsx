@@ -1,13 +1,16 @@
 'use client';
 
 /**
- * Sandbox-only tutor chat — left split panel with Brilliant-style message fade + pill input.
+ * Sandbox tutor left panel — Brilliant-style:
+ * voice beat history (old muted, present highlighted) + chat input.
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Loader2, Mic, X } from 'lucide-react';
+import { Mic, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { SandboxTutorAvatarFooter } from './SandboxTutorAvatar';
+import { SandboxTypingDots } from './SandboxTypingDots';
 import { sandboxMockTutorReply } from './sandboxMockTutorReply';
 import { SANDBOX_TUTOR_PANEL_WIDTH } from './sandboxLayoutConstants';
 
@@ -25,19 +28,19 @@ export interface SandboxTutorChatPanelProps {
   resetKey: string;
   sectionHeading?: string;
   onClose: () => void;
+  /** Coach voice beats revealed so far (old + present). */
+  voiceBeats?: string[];
+  /** Index of the beat currently being spoken / highlighted. */
+  activeBeatIndex?: number;
 }
 
 function messageFadeStyle(index: number, total: number): CSSProperties {
   if (total <= 1) return {};
   const distanceFromLatest = total - 1 - index;
   if (distanceFromLatest <= 0) return {};
-  const opacity = Math.max(0.28, 1 - distanceFromLatest * 0.22);
-  const blurPx = distanceFromLatest >= 2 ? Math.min(2 + distanceFromLatest * 0.6, 5) : 0;
-  return {
-    opacity,
-    filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
-    transform: distanceFromLatest >= 3 ? 'translateY(2px)' : undefined,
-  };
+  // Older lines read as disabled / inactive
+  const opacity = Math.max(0.38, 0.72 - distanceFromLatest * 0.12);
+  return { opacity };
 }
 
 function ChatMessageBubble({
@@ -53,14 +56,19 @@ function ChatMessageBubble({
 }) {
   const isUser = message.role === 'user';
   const isLatestTutor = isLatest && !isUser;
+  const isOldTutor = !isUser && !isLatest;
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: 'easeOut' }}
       className={cn(
         'transition-[opacity,filter] duration-300 ease-out',
         isUser ? 'flex justify-end' : 'flex justify-start',
       )}
       style={isLatest ? undefined : messageFadeStyle(index, total)}
+      aria-disabled={isOldTutor || undefined}
     >
       <div
         className={cn(
@@ -71,20 +79,25 @@ function ChatMessageBubble({
                 'bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s3))]',
                 'text-[color:color-mix(in_oklab,var(--t1)_75%,var(--t2))]',
               )
-            : cn(
-                'rounded-xl px-3 py-2',
-                isLatestTutor
-                  ? cn(
-                      'border border-[color:var(--bb)] bg-[color:var(--s1)]',
-                      'text-[color:var(--t1)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_12%,transparent)]',
-                    )
-                  : 'text-[color:color-mix(in_oklab,var(--t1)_70%,var(--t2))]',
-              ),
+            : isLatestTutor
+              ? cn(
+                  'rounded-xl px-3 py-2',
+                  'border border-[color:var(--bb)] bg-[color:var(--s1)]',
+                  'text-[color:var(--t1)] font-medium',
+                  'shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_18%,transparent),0_0_20px_color-mix(in_oklab,var(--blue)_12%,transparent)]',
+                )
+              : cn(
+                  // Disabled / inactive past coach lines
+                  'rounded-xl px-3 py-2',
+                  'border border-transparent bg-transparent',
+                  'text-[color:var(--t3)]',
+                  'pointer-events-none select-none',
+                ),
         )}
       >
         <p className="whitespace-pre-wrap">{message.text}</p>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -92,6 +105,8 @@ export function SandboxTutorChatPanel({
   resetKey,
   sectionHeading,
   onClose,
+  voiceBeats = [],
+  activeBeatIndex = -1,
 }: SandboxTutorChatPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -99,6 +114,7 @@ export function SandboxTutorChatPanel({
 
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const nextMsgId = useCallback(() => {
@@ -106,9 +122,11 @@ export function SandboxTutorChatPanel({
     return `msg-${msgIdRef.current}`;
   }, []);
 
+  // Reset user chat on section change — voice beats come from props
   useEffect(() => {
     setDraft('');
     setBusy(false);
+    setTyping(false);
     setMessages([]);
   }, [resetKey]);
 
@@ -117,27 +135,43 @@ export function SandboxTutorChatPanel({
     return () => window.clearTimeout(t);
   }, []);
 
+  const shownBeats =
+    activeBeatIndex >= 0
+      ? voiceBeats.slice(0, Math.min(activeBeatIndex + 1, voiceBeats.length))
+      : voiceBeats.slice(0, Math.max(voiceBeats.length ? 1 : 0, 0));
+
+  const voiceMessages: ChatMessage[] = shownBeats.map((text, i) => ({
+    id: `voice-${resetKey}-${i}`,
+    role: 'tutor' as const,
+    text,
+  }));
+
+  const thread: ChatMessage[] = [...voiceMessages, ...messages];
+  const showTyping = typing;
+
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, busy]);
+  }, [thread.length, busy, typing, activeBeatIndex]);
 
   const submit = useCallback(async () => {
     const text = draft.trim();
-    if (!text || busy) return;
+    if (!text || busy || typing) return;
 
     setDraft('');
     setBusy(true);
+    setTyping(true);
     setMessages((prev) => [...prev, { id: nextMsgId(), role: 'user', text }]);
 
     const answer = await sandboxMockTutorReply(text, { sectionHeading });
     setBusy(false);
+    setTyping(false);
 
     setMessages((prev) => [
       ...prev,
       { id: nextMsgId(), role: 'tutor', text: answer },
     ]);
-  }, [draft, busy, sectionHeading, nextMsgId]);
+  }, [draft, busy, typing, sectionHeading, nextMsgId]);
 
   return (
     <aside
@@ -163,30 +197,36 @@ export function SandboxTutorChatPanel({
         />
         <div
           ref={scrollRef}
-          className="h-full space-y-2 overflow-y-auto px-3.5 pb-2 pt-1"
+          className="h-full space-y-2.5 overflow-y-auto px-3.5 pb-2 pt-1"
         >
-          {messages.length === 0 && !busy ? (
-            <p className="text-sm leading-relaxed text-[color:var(--t2)]">
-              Ask anything about this lesson screen.
+          {thread.length === 0 && !showTyping ? (
+            <p className="px-1 pt-6 text-center text-[13px] text-[color:var(--t3)]">
+              Coach lines appear here as the lesson speaks.
             </p>
           ) : null}
-          {messages.map((m, i) => (
+          {thread.map((m, i) => (
             <ChatMessageBubble
               key={m.id}
               message={m}
               index={i}
-              total={messages.length}
-              isLatest={i === messages.length - 1 && !busy}
+              total={thread.length}
+              isLatest={i === thread.length - 1 && !showTyping}
             />
           ))}
-          {busy ? (
-            <div className="flex justify-start" aria-live="polite">
-              <div className="flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-sm text-[color:var(--t2)]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Thinking…
-              </div>
-            </div>
-          ) : null}
+          <AnimatePresence>
+            {showTyping ? (
+              <motion.div
+                key="typing"
+                className="flex justify-start"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+              >
+                <SandboxTypingDots />
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -204,7 +244,7 @@ export function SandboxTutorChatPanel({
             ref={inputRef}
             type="text"
             value={draft}
-            disabled={busy}
+            disabled={busy || typing}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="How can I help?"
             className={cn(

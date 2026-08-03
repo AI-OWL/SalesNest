@@ -466,3 +466,34 @@ class SoWhatGradeResponse(BaseModel):
     feedback: str
     tip: str = ""
     dna_alignment: str = ""
+
+
+# --- Sandbox spoken script (/mockcourse only) ---
+
+
+class SandboxSpokenScriptRequest(BaseModel):
+    """Rewrite a static sandbox lesson section into a spoken coach script."""
+
+    heading: str = Field("", max_length=300)
+    body: str = Field(..., min_length=1, max_length=8000)
+    items: list[str] = Field(default_factory=list)
+    lesson_title: str = Field("", max_length=300)
+    cache_key: str = Field(
+        "",
+        max_length=200,
+        description="Optional client cache key (echoed back; unused server-side)",
+    )
+
+
+class SandboxSpokenScriptResponse(BaseModel):
+    """Beats are the canonical coach-texting units; spokenScript is a joined fallback."""
+
+    beats: list[str] = Field(default_factory=list)
+    spokenScript: str = ""
+    cache_key: str = ""
+
+
+class SandboxTtsRequest(BaseModel):
+    """One coach beat → OpenAI TTS mp3 (sandbox /mockcourse only)."""
+
+    text: str = Field(..., min_length=1, max_length=2000)

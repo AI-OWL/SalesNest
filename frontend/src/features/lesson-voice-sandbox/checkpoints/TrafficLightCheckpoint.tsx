@@ -1,8 +1,11 @@
 'use client';
 
 import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { TrafficLightConfig } from '../sandboxCheckpoints';
+import { SANDBOX_MOTION, settleTransition, shakeTransition } from '../sandboxMotion';
+import { pickSandboxRetryNudge } from '../sandboxRetryFeedback';
 import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 
 type Zone = 'green' | 'yellow' | 'red' | 'pool';
@@ -15,22 +18,16 @@ export interface TrafficLightCheckpointProps {
 
 const ZONE_META: Record<
   'green' | 'yellow' | 'red',
-  { labelKey: 'greenLabel' | 'yellowLabel' | 'redLabel'; accent: string; border: string }
+  { accent: string }
 > = {
   green: {
-    labelKey: 'greenLabel',
     accent: 'border-[color:var(--g)] bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s1))]',
-    border: 'border-[color:var(--g)]',
   },
   yellow: {
-    labelKey: 'yellowLabel',
     accent: 'border-[color:var(--a)] bg-[color:color-mix(in_oklab,var(--a)_12%,var(--s1))]',
-    border: 'border-[color:var(--a)]',
   },
   red: {
-    labelKey: 'redLabel',
     accent: 'border-[color:var(--ab)] bg-[color:var(--at)]',
-    border: 'border-[color:var(--ab)]',
   },
 };
 
@@ -46,6 +43,9 @@ export function TrafficLightCheckpoint({
   });
   const [nudge, setNudge] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [shakingId, setShakingId] = useState<string | null>(null);
+  const [pulseZone, setPulseZone] = useState<'green' | 'yellow' | 'red' | null>(null);
+  const [justLocked, setJustLocked] = useState<string | null>(null);
   const doneRef = useRef(false);
 
   const byZone = useMemo(() => {
@@ -72,6 +72,9 @@ export function TrafficLightCheckpoint({
 
     if (item.zone === zone) {
       setNudge(null);
+      setJustLocked(itemId);
+      setPulseZone(zone);
+      window.setTimeout(() => setPulseZone(null), 380);
       setPlacements((prev) => {
         const next = { ...prev, [itemId]: zone };
         const allCorrect = config.items.every((i) => next[i.id] === i.zone);
@@ -82,13 +85,9 @@ export function TrafficLightCheckpoint({
         return next;
       });
     } else {
-      const label =
-        zone === 'green'
-          ? config.greenLabel
-          : zone === 'yellow'
-            ? config.yellowLabel
-            : config.redLabel;
-      setNudge(`Not quite — that line doesn't belong in "${label}".`);
+      setNudge(pickSandboxRetryNudge('drag-zone'));
+      setShakingId(itemId);
+      window.setTimeout(() => setShakingId(null), 360);
       setPlacements((prev) => ({ ...prev, [itemId]: 'pool' }));
     }
   }
@@ -117,10 +116,22 @@ export function TrafficLightCheckpoint({
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {zones.map((zone) => (
-          <div
+          <motion.div
             key={zone.key}
             onDragOver={(e) => e.preventDefault()}
             onDrop={onDropZone(zone.key)}
+            animate={
+              pulseZone === zone.key
+                ? {
+                    boxShadow: [
+                      '0 0 0 0 transparent',
+                      '0 0 0 3px color-mix(in oklab, var(--blue) 35%, transparent)',
+                      '0 0 0 0 transparent',
+                    ],
+                  }
+                : { boxShadow: '0 0 0 0 transparent' }
+            }
+            transition={{ duration: 0.35, ease: 'easeOut' }}
             className={cn(
               'min-h-[8rem] rounded-xl border border-dashed p-3',
               'border-[color:var(--line2)] bg-[color:var(--s1)]',
@@ -131,18 +142,26 @@ export function TrafficLightCheckpoint({
             </p>
             <div className="space-y-2">
               {zone.items.map((item) => (
-                <div
+                <motion.div
                   key={item.id}
+                  layout
+                  initial={{ scale: 0.96, opacity: 0.85 }}
+                  animate={
+                    justLocked === item.id
+                      ? { scale: [1.04, 1], opacity: 1 }
+                      : { scale: 1, opacity: 1 }
+                  }
+                  transition={settleTransition}
                   className={cn(
                     'rounded-lg border px-2.5 py-2 text-sm text-[color:var(--t1)]',
                     ZONE_META[zone.key].accent,
                   )}
                 >
                   {item.text}
-                </div>
+                </motion.div>
               ))}
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
@@ -154,22 +173,40 @@ export function TrafficLightCheckpoint({
           <p className="text-sm text-[color:var(--t2)]">All lines placed.</p>
         ) : (
           byZone.pool.map((item) => (
-            <div
+            <motion.div
               key={item.id}
-              draggable={!doneRef.current}
-              onDragStart={(e) => {
-                setDraggingId(item.id);
-                e.dataTransfer.setData('text/plain', item.id);
-                e.dataTransfer.effectAllowed = 'move';
-              }}
-              onDragEnd={() => setDraggingId(null)}
-              className={cn(
-                'cursor-grab rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sm text-[color:var(--t1)] active:cursor-grabbing',
-                draggingId === item.id && 'opacity-60',
-              )}
+              layout
+              animate={
+                shakingId === item.id
+                  ? { x: [0, -5, 5, -4, 4, 0] }
+                  : { x: 0 }
+              }
+              transition={shakingId === item.id ? shakeTransition : { duration: 0.15 }}
             >
-              {item.text}
-            </div>
+              <div
+                draggable={!doneRef.current}
+                onDragStart={(e: DragEvent<HTMLDivElement>) => {
+                  setDraggingId(item.id);
+                  e.dataTransfer.setData('text/plain', item.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnd={() => setDraggingId(null)}
+                className={cn(
+                  'cursor-grab rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sm text-[color:var(--t1)] active:cursor-grabbing',
+                  'transition-[transform,box-shadow,opacity] duration-150 ease-out',
+                  draggingId === item.id &&
+                    'scale-[1.04] opacity-90 shadow-[0_8px_20px_hsl(var(--foreground)/0.12)]',
+                )}
+                style={{
+                  transform:
+                    draggingId === item.id
+                      ? `scale(${SANDBOX_MOTION.liftScale})`
+                      : undefined,
+                }}
+              >
+                {item.text}
+              </div>
+            </motion.div>
           ))
         )}
       </div>

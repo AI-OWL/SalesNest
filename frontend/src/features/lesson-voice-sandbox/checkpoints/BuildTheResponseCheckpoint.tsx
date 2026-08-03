@@ -1,8 +1,11 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { BuildTheResponseConfig } from '../sandboxCheckpoints';
+import { SANDBOX_MOTION, settleTransition } from '../sandboxMotion';
+import { pickSandboxRetryNudge } from '../sandboxRetryFeedback';
 import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 
 export interface BuildTheResponseCheckpointProps {
@@ -33,6 +36,7 @@ export function BuildTheResponseCheckpoint({
   );
   const [built, setBuilt] = useState<number[]>([]);
   const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>('idle');
+  const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
   if (variant === 'admin') return null;
@@ -47,11 +51,13 @@ export function BuildTheResponseCheckpoint({
     const expected = next.length - 1;
     if (chipIndex !== expected) {
       setStatus('wrong');
+      setNudge(pickSandboxRetryNudge('build-order'));
       setBuilt([]);
       return;
     }
     setBuilt(next);
     setStatus('idle');
+    setNudge(null);
     if (next.length === correct.length) {
       doneRef.current = true;
       setStatus('correct');
@@ -65,41 +71,56 @@ export function BuildTheResponseCheckpoint({
         {config.prompt ?? 'Tap the phrase chips in order to build the full reply.'}
       </p>
 
-      <div
+      <motion.div
         className={cn(
           'mt-4 min-h-[3.5rem] rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3',
           'text-[15px] leading-relaxed text-[color:var(--t1)]',
+          status === 'correct' &&
+            'border-solid border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))]',
         )}
+        animate={
+          status === 'correct'
+            ? { scale: [1, SANDBOX_MOTION.settleScale, 1] }
+            : { scale: 1 }
+        }
+        transition={settleTransition}
       >
         {built.length === 0 ? (
           <span className="text-[color:var(--t2)]">Your response will assemble here…</span>
         ) : (
           built.map((i) => correct[i]).join(' ')
         )}
-      </div>
+      </motion.div>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {remaining.map((chipIndex) => (
-          <button
+          <motion.button
             key={chipIndex}
             type="button"
             disabled={status === 'correct'}
             onClick={() => tap(chipIndex)}
+            layout
+            whileTap={{ scale: 0.97 }}
             className={cn(
               'rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-sm font-medium text-[color:var(--t1)]',
               'enabled:hover:border-[color:var(--bb)] enabled:hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]',
-              'enabled:active:scale-[0.98] disabled:cursor-default',
+              'disabled:cursor-default',
             )}
           >
             {correct[chipIndex]}
-          </button>
+          </motion.button>
         ))}
       </div>
 
-      {status === 'wrong' ? (
-        <p className="mt-3 text-sm text-[color:var(--a)]">
-          Order slipped — cleared. Build it from the start.
-        </p>
+      {status === 'wrong' && nudge ? (
+        <motion.p
+          className="mt-3 text-sm text-[color:var(--a)]"
+          initial={{ opacity: 0, x: -4 }}
+          animate={{ opacity: 1, x: [0, -3, 3, -2, 0] }}
+          transition={{ duration: 0.32 }}
+        >
+          {nudge}
+        </motion.p>
       ) : null}
       {status === 'correct' ? (
         <p className="mt-3 text-sm text-[color:var(--blue)]">Full reply assembled — solid sequence.</p>

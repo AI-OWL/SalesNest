@@ -1,7 +1,89 @@
 /**
- * Sandbox-only layout scaling for /mockcourse.
+ * Sandbox-only layout scaling + motion for /mockcourse.
  * Scopes larger checkpoint tap targets without editing shared checkpoint components.
  */
+
+@keyframes sandboxCheckpointPulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--blue) 0%, transparent);
+  }
+  35% {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--blue) 28%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--blue) 0%, transparent);
+  }
+}
+
+@keyframes sandboxCorrectSettle {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes sandboxTypingDot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes sandboxAvatarBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 20px color-mix(in oklab, var(--blue) 32%, transparent),
+      0 4px 16px hsl(var(--foreground) / 0.12);
+  }
+  50% {
+    transform: scale(1.035);
+    box-shadow:
+      0 0 28px color-mix(in oklab, var(--blue) 48%, transparent),
+      0 4px 16px hsl(var(--foreground) / 0.12);
+  }
+}
+
+/* Delayed one-shot pulse on the checkpoint card after handoff fade-in */
+.checkpointHandoff :global([data-checkpoint]),
+.checkpointHandoff :global(.rounded-xl.border-l-\[3px\]) {
+  animation: sandboxCheckpointPulse 0.45s ease-out 0.48s 1;
+}
+
+.typingDot {
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: var(--blue);
+  animation: sandboxTypingDot 0.9s ease-in-out infinite;
+}
+
+.avatarIdle {
+  animation: sandboxAvatarBreathe 2.8s ease-in-out infinite;
+}
+
+/* Production tap checkpoints: settle when success styling locks in */
+.checkpointHost :global(button.rounded-full.border[disabled][class*='var(--blue)']) {
+  animation: sandboxCorrectSettle 0.28s ease-out 1;
+}
+
+.checkpointHost :global(button.inline.rounded-md[class*='var(--blue)']),
+.checkpointHost :global(span[class*='var(--blue)'].font-semibold) {
+  animation: sandboxCorrectSettle 0.28s ease-out 1;
+}
 
 .checkpointHost :global([data-checkpoint]),
 .checkpointHost :global(.rounded-xl.border-l-\[3px\]) {

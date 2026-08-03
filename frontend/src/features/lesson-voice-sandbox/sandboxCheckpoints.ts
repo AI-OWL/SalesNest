@@ -30,8 +30,8 @@ export type PredictThenRevealConfig = {
   reveal: string;
 };
 
-export type RotaryDialConfig = {
-  kind: 'rotary-dial';
+export type TuneTheLineConfig = {
+  kind: 'tune-the-line';
   leftLabel: string;
   rightLabel: string;
   variants: string[];
@@ -39,25 +39,11 @@ export type RotaryDialConfig = {
   correctMax: number;
 };
 
-export type ConnectPairsConfig = {
-  kind: 'connect-pairs';
-  prompt?: string;
-  pairs: { id: string; left: string; right: string }[];
-};
-
 export type BuildTheResponseConfig = {
   kind: 'build-the-response';
   prompt?: string;
   /** Chips in correct order; UI shuffles for display. */
   chips: string[];
-};
-
-export type SpotTheFlawConfig = {
-  kind: 'spot-the-flaw';
-  prompt?: string;
-  lines: string[];
-  flawIndex: number;
-  explanation: string;
 };
 
 export type CircleTheCategoryConfig = {
@@ -78,10 +64,8 @@ export type SandboxCheckpointConfig =
   | FillInTheBlankConfig
   | TrafficLightConfig
   | PredictThenRevealConfig
-  | RotaryDialConfig
-  | ConnectPairsConfig
+  | TuneTheLineConfig
   | BuildTheResponseConfig
-  | SpotTheFlawConfig
   | CircleTheCategoryConfig
   | RankByPriorityConfig;
 

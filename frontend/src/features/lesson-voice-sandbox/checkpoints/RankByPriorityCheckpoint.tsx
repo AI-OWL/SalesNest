@@ -1,8 +1,11 @@
 'use client';
 
 import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { RankByPriorityConfig } from '../sandboxCheckpoints';
+import { SANDBOX_MOTION, shakeTransition } from '../sandboxMotion';
+import { pickSandboxRetryNudge } from '../sandboxRetryFeedback';
 import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 
 export interface RankByPriorityCheckpointProps {
@@ -34,7 +37,6 @@ export function RankByPriorityCheckpoint({
 
   const [order, setOrder] = useState<string[]>(() => {
     let shuffled = shuffle(correctOrder);
-    // Avoid starting already correct
     if (shuffled.every((id, i) => id === correctOrder[i]) && shuffled.length > 1) {
       shuffled = [...shuffled.slice(1), shuffled[0]];
     }
@@ -42,11 +44,13 @@ export function RankByPriorityCheckpoint({
   });
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>('idle');
+  const [shake, setShake] = useState(false);
+  const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
   if (variant === 'admin') return null;
 
-  function onDragStart(id: string, e: DragEvent) {
+  function handleDragStart(id: string, e: DragEvent) {
     if (doneRef.current) return;
     setDraggingId(id);
     e.dataTransfer.setData('text/plain', id);
@@ -75,10 +79,14 @@ export function RankByPriorityCheckpoint({
     const ok = order.every((id, i) => id === correctOrder[i]);
     if (ok) {
       setStatus('correct');
+      setNudge(null);
       doneRef.current = true;
       onComplete();
     } else {
       setStatus('wrong');
+      setNudge(pickSandboxRetryNudge('rank'));
+      setShake(true);
+      window.setTimeout(() => setShake(false), 360);
     }
   }
 
@@ -89,30 +97,43 @@ export function RankByPriorityCheckpoint({
           'Drag to rank these by importance — highest priority at the top.'}
       </p>
 
-      <ol className="mt-4 space-y-2">
+      <motion.ol
+        className="mt-4 space-y-2"
+        animate={shake ? { x: [0, -4, 4, -3, 3, 0] } : { x: 0 }}
+        transition={shakeTransition}
+      >
         {order.map((id, index) => (
-          <li key={id}>
+          <motion.li key={id} layout transition={{ duration: 0.2, ease: 'easeOut' }}>
             <div
               draggable={!doneRef.current}
-              onDragStart={(e) => onDragStart(id, e)}
+              onDragStart={(e) => handleDragStart(id, e)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => onDropOn(id, e)}
               onDragEnd={() => setDraggingId(null)}
               className={cn(
                 'flex cursor-grab items-start gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 active:cursor-grabbing',
-                draggingId === id && 'opacity-55',
+                'transition-[transform,box-shadow,border-color,background-color] duration-150 ease-out',
+                draggingId === id &&
+                  'scale-[1.04] opacity-90 shadow-[0_8px_20px_hsl(var(--foreground)/0.12)]',
                 status === 'correct' &&
                   'border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))]',
               )}
+              style={
+                status === 'correct'
+                  ? undefined
+                  : draggingId === id
+                    ? { transform: `scale(${SANDBOX_MOTION.liftScale})` }
+                    : undefined
+              }
             >
               <span className="mt-0.5 text-xs font-bold tabular-nums text-[color:var(--t2)]">
                 {index + 1}
               </span>
               <span className="text-sm text-[color:var(--t1)]">{byId[id]}</span>
             </div>
-          </li>
+          </motion.li>
         ))}
-      </ol>
+      </motion.ol>
 
       <button
         type="button"
@@ -128,13 +149,18 @@ export function RankByPriorityCheckpoint({
         {doneRef.current ? 'Locked in' : 'Check ranking'}
       </button>
 
-      {status === 'wrong' ? (
-        <p className="mt-2 text-sm text-[color:var(--a)]">
-          Not quite — rethink which signal carries the most weight.
-        </p>
+      {status === 'wrong' && nudge ? (
+        <p className="mt-2 text-sm text-[color:var(--a)]">{nudge}</p>
       ) : null}
       {status === 'correct' ? (
-        <p className="mt-2 text-sm text-[color:var(--blue)]">Priority order locked.</p>
+        <motion.p
+          className="mt-2 text-sm text-[color:var(--blue)]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.22 }}
+        >
+          Priority order locked.
+        </motion.p>
       ) : null}
     </SandboxCheckpointShell>
   );

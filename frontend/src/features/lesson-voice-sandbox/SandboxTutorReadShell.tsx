@@ -7,7 +7,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StandardReadMoment, StandardReadPayload } from '@/features/hatch-course-rooms/screenFlow/standardReadTypes';
 import {
@@ -16,7 +17,6 @@ import {
 } from '@/features/hatch-course-rooms/screenFlow/renderInlineMarkup';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
 import { useTutorSessionXpStore } from '@/features/hatch-course-rooms/screenFlow/tutorShell/tutorSessionXp';
-import { useBlockNarration } from '@/features/hatch-course-rooms/screenFlow/tutorShell/useBlockNarration';
 import { WhatsNextCheckpoint } from '@/features/hatch-course-rooms/screenFlow/tutorShell/checkpoints/WhatsNextCheckpoint';
 import {
   RateYourGutCheckpoint,
@@ -28,10 +28,8 @@ import { resolveSandboxSectionCheckpoint } from './sandboxCheckpoints';
 import { FillInTheBlankCheckpoint } from './checkpoints/FillInTheBlankCheckpoint';
 import { TrafficLightCheckpoint } from './checkpoints/TrafficLightCheckpoint';
 import { PredictThenRevealCheckpoint } from './checkpoints/PredictThenRevealCheckpoint';
-import { RotaryDialCheckpoint } from './checkpoints/RotaryDialCheckpoint';
-import { ConnectPairsCheckpoint } from './checkpoints/ConnectPairsCheckpoint';
+import { TuneTheLineSliderCheckpoint } from './checkpoints/TuneTheLineSliderCheckpoint';
 import { BuildTheResponseCheckpoint } from './checkpoints/BuildTheResponseCheckpoint';
-import { SpotTheFlawCheckpoint } from './checkpoints/SpotTheFlawCheckpoint';
 import { CircleTheCategoryCheckpoint } from './checkpoints/CircleTheCategoryCheckpoint';
 import { RankByPriorityCheckpoint } from './checkpoints/RankByPriorityCheckpoint';
 import {
@@ -40,9 +38,49 @@ import {
 import { SANDBOX_TUTOR_PANEL_WIDTH } from './sandboxLayoutConstants';
 import { SandboxTutorAvatarButton } from './SandboxTutorAvatar';
 import { SandboxSettingsPopover } from './SandboxSettingsPopover';
+import { SandboxCheckpointHost } from './SandboxCheckpointHost';
+import { SANDBOX_MOTION } from './sandboxMotion';
+import { useSandboxSpokenScript } from './useSandboxSpokenScript';
+import { SandboxTutorCoachDock } from './SandboxTutorCoachDock';
+import { SandboxNarrationController } from './SandboxNarrationController';
+import {
+  prefetchSandboxBeat,
+  stopSandboxSpeech,
+  unlockSandboxAudio,
+} from './sandboxSpeakBeats';
 import styles from './sandboxLayout.module.css';
 
 const fontApp = 'var(--font-app)';
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/** Pull heading/body/items from authored sandbox section for spoken-script generation. */
+function extractSandboxSectionSource(
+  rawContent: Record<string, unknown>,
+  sectionIndex: number,
+  fallbackHeading: string,
+  fallbackBody: string,
+): { heading: string; body: string; items: string[]; lessonTitle: string } {
+  const lessonTitle = String(rawContent.title || rawContent.lessonLabel || '').trim();
+  const sections = Array.isArray(rawContent.sections) ? rawContent.sections : [];
+  const row = asRecord(sections[sectionIndex]);
+  const heading =
+    typeof row.heading === 'string' && row.heading.trim()
+      ? row.heading.trim()
+      : fallbackHeading;
+  const body =
+    typeof row.body === 'string' && row.body.trim()
+      ? row.body.trim()
+      : fallbackBody;
+  const items = Array.isArray(row.items)
+    ? row.items.filter((i): i is string => typeof i === 'string' && i.trim().length > 0)
+    : [];
+  return { heading, body, items, lessonTitle };
+}
 
 export interface SandboxTutorReadShellProps {
   payload: StandardReadPayload;
@@ -108,16 +146,44 @@ function SandboxPointMomentBlock({ moment }: { moment: StandardReadMoment }) {
 
 function SandboxTopXpBadge({ xp }: { xp: number }) {
   const prevXp = useRef(xp);
+  const displayRef = useRef(xp);
+  const [displayXp, setDisplayXp] = useState(xp);
   const [pulse, setPulse] = useState(false);
 
   useEffect(() => {
-    if (xp > prevXp.current) {
-      setPulse(true);
-      const id = window.setTimeout(() => setPulse(false), 420);
-      prevXp.current = xp;
-      return () => window.clearTimeout(id);
-    }
+    if (xp === prevXp.current) return;
+    const from = displayRef.current;
+    const to = xp;
+    const rising = to > prevXp.current;
     prevXp.current = xp;
+
+    if (!rising) {
+      displayRef.current = to;
+      setDisplayXp(to);
+      return;
+    }
+
+    setPulse(true);
+    const pulseId = window.setTimeout(() => setPulse(false), 420);
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / SANDBOX_MOTION.xpCountMs);
+      const eased = 1 - (1 - t) * (1 - t);
+      const next = Math.round(from + (to - from) * eased);
+      displayRef.current = next;
+      setDisplayXp(next);
+      if (t < 1) raf = requestAnimationFrame(tick);
+      else {
+        displayRef.current = to;
+        setDisplayXp(to);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      window.clearTimeout(pulseId);
+      cancelAnimationFrame(raf);
+    };
   }, [xp]);
 
   return (
@@ -125,15 +191,50 @@ function SandboxTopXpBadge({ xp }: { xp: number }) {
       className={cn(
         'shrink-0 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors duration-300',
         pulse
-          ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+          ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)] shadow-[0_0_12px_color-mix(in_oklab,var(--blue)_35%,transparent)]'
           : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
       )}
-      animate={pulse ? { scale: [1, 1.12, 1] } : { scale: 1 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
+      animate={pulse ? { scale: [1, 1.1, 1] } : { scale: 1 }}
+      transition={{ duration: 0.32, ease: 'easeOut' }}
       aria-live="polite"
     >
-      XP {xp}
+      XP {displayXp}
     </motion.div>
+  );
+}
+
+function SandboxSectionProgress({
+  sectionIndex,
+  sectionsLength,
+}: {
+  sectionIndex: number;
+  sectionsLength: number;
+}) {
+  if (sectionsLength <= 1) return null;
+  return (
+    <AnimatePresence mode="wait">
+      <motion.p
+        key={sectionIndex}
+        className="flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)]"
+        initial={{ opacity: 0, y: -6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 4 }}
+        transition={{ duration: 0.22, ease: 'easeOut' }}
+      >
+        {sectionIndex > 0 ? (
+          <motion.span
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 0.05 }}
+            className="inline-flex text-[color:var(--blue)]"
+            aria-hidden
+          >
+            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+          </motion.span>
+        ) : null}
+        {sectionIndex + 1}/{sectionsLength} sections in this lesson
+      </motion.p>
+    </AnimatePresence>
   );
 }
 
@@ -159,6 +260,10 @@ export function SandboxTutorReadShell({
   const [tutorOpen, setTutorOpen] = useState(false);
   /** Keep panel mounted briefly on close so width can animate to 0 without a pop. */
   const [tutorMounted, setTutorMounted] = useState(false);
+  /** Coach beat reveal index (driven by Play voice or silent timer). */
+  const [activeBeatIndex, setActiveBeatIndex] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(1);
+  const [speechError, setSpeechError] = useState<string | null>(null);
   const section = sections[Math.min(sectionIndex, Math.max(sections.length - 1, 0))];
   const checkpoint = useMemo(
     () =>
@@ -180,6 +285,7 @@ export function SandboxTutorReadShell({
   const awardCheckpointXp = useTutorSessionXpStore((s) => s.awardCheckpointXp);
 
   const [gutChoice, setGutChoice] = useState<GutChoice | null>(null);
+  const [gutTipVisible, setGutTipVisible] = useState(false);
   const awardedRef = useRef(false);
   const completedRef = useRef(false);
 
@@ -190,11 +296,13 @@ export function SandboxTutorReadShell({
   useEffect(() => {
     setSectionIndex(0);
     setGutChoice(null);
+    setGutTipVisible(false);
     awardedRef.current = false;
     completedRef.current = false;
     setSettingsOpen(false);
     setTutorOpen(false);
     setTutorMounted(false);
+    stopSandboxSpeech();
   }, [blockId, blockType]);
 
   useEffect(() => {
@@ -208,19 +316,113 @@ export function SandboxTutorReadShell({
 
   useEffect(() => {
     setGutChoice(null);
+    setGutTipVisible(false);
     awardedRef.current = false;
   }, [sectionIndex]);
+
+  useEffect(() => {
+    if (!gutChoice) {
+      setGutTipVisible(false);
+      return;
+    }
+    setGutTipVisible(false);
+    const t = window.setTimeout(
+      () => setGutTipVisible(true),
+      SANDBOX_MOTION.revealPauseMs,
+    );
+    return () => window.clearTimeout(t);
+  }, [gutChoice]);
 
   const narrationText = useMemo(
     () => momentsToNarrationText(section?.heading || title, section?.moments ?? []),
     [section, title],
   );
 
+  const sectionSource = useMemo(() => {
+    const fallbackBody = (section?.moments ?? [])
+      .map((m) => m.text)
+      .filter(Boolean)
+      .join(' ');
+    return extractSandboxSectionSource(
+      rawContent,
+      sectionIndex,
+      section?.heading || title || '',
+      fallbackBody,
+    );
+  }, [rawContent, sectionIndex, section, title]);
+
+  const spokenInput = useMemo(
+    () =>
+      sectionSource.body
+        ? {
+            lessonId: blockId || blockType,
+            lessonTitle: sectionSource.lessonTitle || title || undefined,
+            sectionIndex,
+            heading: sectionSource.heading,
+            body: sectionSource.body,
+            items: sectionSource.items,
+          }
+        : null,
+    [blockId, blockType, sectionIndex, sectionSource, title],
+  );
+
+  const {
+    beats: spokenBeats,
+    status: spokenStatus,
+  } = useSandboxSpokenScript(spokenInput);
+
+  const narrationBeats = useMemo(() => {
+    if (spokenBeats.length >= 2) return spokenBeats;
+    return narrationText
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }, [spokenBeats, narrationText]);
+
   const narrationAllowed =
     variant === 'learner' &&
     narrationEnabled &&
+    spokenStatus !== 'loading' &&
     (checkpoint?.kind !== 'rate-your-gut' || gutChoice != null);
-  useBlockNarration(narrationText, narrationAllowed);
+
+  const hasBeatThread =
+    variant === 'learner' &&
+    narrationBeats.length >= 2 &&
+    spokenStatus !== 'loading';
+
+  const beatsKey = narrationBeats.join('\u0001');
+
+  // Reset beat reveal on section / beat-set change
+  useEffect(() => {
+    stopSandboxSpeech();
+    if (!hasBeatThread) {
+      setActiveBeatIndex(-1);
+      setVisibleCount(0);
+      return;
+    }
+    setActiveBeatIndex(0);
+    setVisibleCount(1);
+    // Prefetch first beat so auto-start has less wait
+    if (narrationAllowed && narrationBeats[0]) {
+      prefetchSandboxBeat(narrationBeats[0]);
+    }
+  }, [beatsKey, hasBeatThread, sectionIndex, narrationAllowed, narrationBeats]);
+
+  // Silent mode: auto-advance current bubble when narration is off
+  useEffect(() => {
+    if (!hasBeatThread || narrationAllowed) return;
+    if (visibleCount >= narrationBeats.length) return;
+    const t = window.setTimeout(() => {
+      setActiveBeatIndex((i) => Math.min(i + 1, narrationBeats.length - 1));
+      setVisibleCount((c) => Math.min(c + 1, narrationBeats.length));
+    }, 2400);
+    return () => window.clearTimeout(t);
+  }, [hasBeatThread, narrationAllowed, visibleCount, narrationBeats.length]);
+
+  const handleSpeakingProgress = useCallback((index: number) => {
+    setActiveBeatIndex(index);
+    setVisibleCount(index + 1);
+  }, []);
 
   useEffect(() => {
     if (variant === 'admin') {
@@ -248,6 +450,8 @@ export function SandboxTutorReadShell({
   );
 
   const advanceSection = useCallback((): 'consumed' | 'done' => {
+    unlockSandboxAudio();
+    stopSandboxSpeech();
     if (
       variant === 'learner' &&
       checkpoint?.kind === 'rate-your-gut' &&
@@ -279,14 +483,11 @@ export function SandboxTutorReadShell({
     return () => onRegisterTutorNav(null);
   }, [onRegisterTutorNav, advanceSection, retreatSection]);
 
+  // Always show the read-block paragraph; coach beats are an overlay at the avatar.
   const showBody =
     checkpoint?.kind !== 'rate-your-gut' || gutChoice != null || variant === 'admin';
 
   const displayHeading = section?.heading || title;
-  const sectionCounter =
-    sections.length > 1
-      ? `${sectionIndex + 1}/${sections.length} sections in this lesson`
-      : null;
 
   const tutorResetKey = `${blockId ?? blockType}-${sectionIndex}`;
 
@@ -297,6 +498,8 @@ export function SandboxTutorReadShell({
       data-tutor-module-id={moduleId || undefined}
       data-tutor-block-id={blockId || undefined}
       style={{ fontFamily: fontApp }}
+      onPointerDownCapture={unlockSandboxAudio}
+      onKeyDownCapture={unlockSandboxAudio}
     >
       {/* TOP BAR — settings trigger, lesson switcher, progress, XP */}
       <header className="sticky top-0 z-40 flex shrink-0 flex-wrap items-center gap-3 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-3 sm:px-6">
@@ -318,9 +521,10 @@ export function SandboxTutorReadShell({
         ) : null}
 
         <div className="ml-auto flex items-center gap-3">
-          {sectionCounter ? (
-            <p className="text-[13px] font-medium text-[color:var(--t2)]">{sectionCounter}</p>
-          ) : null}
+          <SandboxSectionProgress
+            sectionIndex={sectionIndex}
+            sectionsLength={sections.length}
+          />
           <SandboxTopXpBadge xp={xp} />
         </div>
       </header>
@@ -346,6 +550,8 @@ export function SandboxTutorReadShell({
                 resetKey={tutorResetKey}
                 sectionHeading={section?.heading || displayHeading}
                 onClose={() => setTutorOpen(false)}
+                voiceBeats={hasBeatThread ? narrationBeats : []}
+                activeBeatIndex={activeBeatIndex}
               />
             </div>
           ) : null}
@@ -375,24 +581,33 @@ export function SandboxTutorReadShell({
           </header>
 
           {checkpoint?.kind === 'rate-your-gut' && variant === 'learner' ? (
-            <div className={cn('mb-8 space-y-4', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mb-8 space-y-4">
               <RateYourGutCheckpoint
                 onComplete={handleGutComplete}
                 variant={variant}
                 selected={gutChoice}
               />
-              {gutChoice ? (
-                <p className="text-lg leading-relaxed text-[color:var(--t2)]">
+              {gutChoice && gutTipVisible ? (
+                <motion.p
+                  className="text-lg leading-relaxed text-[color:var(--t2)]"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, ease: 'easeOut' }}
+                >
                   {gutChoice === 'not-sure'
                     ? "Fair — here are concrete moves so you don't have to wing it."
                     : 'Good baseline — use these tips to stay sharp when it gets messy.'}
+                </motion.p>
+              ) : gutChoice ? (
+                <p className="text-lg leading-relaxed text-[color:var(--t2)] opacity-0" aria-hidden>
+                  …
                 </p>
               ) : (
                 <p className="text-lg leading-relaxed text-[color:var(--t2)]">
                   Tap one — then we&apos;ll show the tip for this page.
                 </p>
               )}
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {showBody ? (
@@ -403,126 +618,132 @@ export function SandboxTutorReadShell({
             </div>
           ) : null}
 
+          {/* Spacer so checkpoints don't sit under the floating coach dock */}
+          {hasBeatThread ? <div className="min-h-[12rem]" aria-hidden /> : null}
+
           {checkpoint?.kind === 'whats-next' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <WhatsNextCheckpoint
                 items={checkpoint.items}
                 label={checkpoint.label}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {checkpoint?.kind === 'spot-the-shift' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <SpotTheShiftCheckpoint
                 quote={checkpoint.quote}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {checkpoint?.kind === 'fill-in-the-blank' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <FillInTheBlankCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {checkpoint?.kind === 'traffic-light' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <TrafficLightCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {checkpoint?.kind === 'predict-then-reveal' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <PredictThenRevealCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
-          {checkpoint?.kind === 'rotary-dial' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
-              <RotaryDialCheckpoint
+          {checkpoint?.kind === 'tune-the-line' && variant === 'learner' ? (
+            <SandboxCheckpointHost className="mt-10">
+              <TuneTheLineSliderCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
-          ) : null}
-
-          {checkpoint?.kind === 'connect-pairs' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
-              <ConnectPairsCheckpoint
-                config={checkpoint}
-                onComplete={handleCheckpointComplete}
-                variant={variant}
-              />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {checkpoint?.kind === 'build-the-response' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <BuildTheResponseCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
-          ) : null}
-
-          {checkpoint?.kind === 'spot-the-flaw' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
-              <SpotTheFlawCheckpoint
-                config={checkpoint}
-                onComplete={handleCheckpointComplete}
-                variant={variant}
-              />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {checkpoint?.kind === 'circle-the-category' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <CircleTheCategoryCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
 
           {checkpoint?.kind === 'rank-by-priority' && variant === 'learner' ? (
-            <div className={cn('mt-10', styles.checkpointHost)}>
+            <SandboxCheckpointHost className="mt-10">
               <RankByPriorityCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
                 variant={variant}
               />
-            </div>
+            </SandboxCheckpointHost>
           ) : null}
           </article>
         </main>
 
-        {!tutorOpen ? (
-          <SandboxTutorAvatarButton
-            onOpen={() => {
-              setTutorMounted(true);
-              setTutorOpen(true);
-            }}
+        {hasBeatThread ? (
+          <SandboxNarrationController
+            beats={narrationBeats}
+            narrationOn={narrationAllowed}
+            onSpeakingProgress={handleSpeakingProgress}
+            onError={setSpeechError}
           />
+        ) : null}
+
+        {!tutorOpen ? (
+          hasBeatThread ? (
+            <SandboxTutorCoachDock
+              beats={narrationBeats}
+              activeBeatIndex={activeBeatIndex}
+              speechError={speechError}
+              onOpenChat={() => {
+                unlockSandboxAudio();
+                setTutorMounted(true);
+                setTutorOpen(true);
+              }}
+            />
+          ) : (
+            <SandboxTutorAvatarButton
+              onOpen={() => {
+                unlockSandboxAudio();
+                setTutorMounted(true);
+                setTutorOpen(true);
+              }}
+            />
+          )
         ) : null}
       </div>
     </div>

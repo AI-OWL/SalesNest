@@ -2,7 +2,7 @@
  * Sandbox-only tutor replies — never calls the real read-block tutor-chat API.
  */
 
-const MOCK_DELAY_MS = 420;
+import { SANDBOX_MOTION } from './sandboxMotion';
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -12,7 +12,7 @@ export async function sandboxMockTutorReply(
   question: string,
   context: { sectionHeading?: string },
 ): Promise<string> {
-  await delay(MOCK_DELAY_MS);
+  await delay(SANDBOX_MOTION.typingMs);
 
   const topic = context.sectionHeading?.trim() || 'this lesson screen';
   const q = question.trim();

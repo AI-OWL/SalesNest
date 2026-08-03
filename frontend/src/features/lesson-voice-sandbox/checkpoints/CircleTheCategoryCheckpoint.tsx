@@ -1,8 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { CircleTheCategoryConfig } from '../sandboxCheckpoints';
+import { SANDBOX_MOTION, settleTransition } from '../sandboxMotion';
+import { pickSandboxRetryNudge } from '../sandboxRetryFeedback';
 import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 
 export interface CircleTheCategoryCheckpointProps {
@@ -18,6 +21,7 @@ export function CircleTheCategoryCheckpoint({
 }: CircleTheCategoryCheckpointProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>('idle');
+  const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
   if (variant === 'admin') return null;
@@ -27,10 +31,12 @@ export function CircleTheCategoryCheckpoint({
     setPicked(cat);
     if (cat === config.correct) {
       setStatus('correct');
+      setNudge(null);
       doneRef.current = true;
       onComplete();
     } else {
       setStatus('wrong');
+      setNudge(pickSandboxRetryNudge('category'));
     }
   }
 
@@ -50,34 +56,48 @@ export function CircleTheCategoryCheckpoint({
       </blockquote>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {config.categories.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            disabled={status === 'correct'}
-            onClick={() => choose(cat)}
-            className={cn(
-              'rounded-full border px-4 py-2 text-sm font-medium transition-all',
-              'enabled:hover:border-[color:var(--bb)] enabled:hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]',
-              'enabled:active:scale-[0.98] disabled:cursor-default',
-              picked === cat &&
-                status === 'correct' &&
-                'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
-              picked === cat &&
-                status === 'wrong' &&
-                'border-[color:var(--ab)] bg-[color:var(--at)]',
-              picked !== cat &&
-                'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
-              status === 'correct' && picked !== cat && 'opacity-45',
-            )}
-          >
-            {cat}
-          </button>
-        ))}
+        {config.categories.map((cat) => {
+          const isCorrect = picked === cat && status === 'correct';
+          return (
+            <motion.button
+              key={cat}
+              type="button"
+              disabled={status === 'correct'}
+              onClick={() => choose(cat)}
+              animate={
+                isCorrect
+                  ? { scale: [1, SANDBOX_MOTION.settleScale, 1] }
+                  : picked === cat && status === 'wrong'
+                    ? { x: [0, -3, 3, -2, 0] }
+                    : { scale: 1, x: 0 }
+              }
+              transition={
+                isCorrect
+                  ? settleTransition
+                  : { duration: SANDBOX_MOTION.shakeDuration, ease: 'easeInOut' }
+              }
+              className={cn(
+                'rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-200',
+                'enabled:hover:border-[color:var(--bb)] enabled:hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]',
+                'disabled:cursor-default',
+                isCorrect &&
+                  'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
+                picked === cat &&
+                  status === 'wrong' &&
+                  'border-[color:var(--ab)] bg-[color:var(--at)]',
+                picked !== cat &&
+                  'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
+                status === 'correct' && picked !== cat && 'opacity-45',
+              )}
+            >
+              {cat}
+            </motion.button>
+          );
+        })}
       </div>
 
-      {status === 'wrong' ? (
-        <p className="mt-3 text-sm text-[color:var(--a)]">Not that bucket — try again.</p>
+      {status === 'wrong' && nudge ? (
+        <p className="mt-3 text-sm text-[color:var(--a)]">{nudge}</p>
       ) : null}
       {status === 'correct' ? (
         <p className="mt-3 text-sm text-[color:var(--blue)]">

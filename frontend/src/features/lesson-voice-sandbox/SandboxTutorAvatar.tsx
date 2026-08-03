@@ -34,12 +34,29 @@ export function SandboxTutorAvatar({
         'border border-[color:var(--bb)] bg-[color:var(--bt)]',
         'text-base font-bold text-[color:var(--blue)]',
         'shadow-[0_0_20px_color-mix(in_oklab,var(--blue)_35%,transparent),0_4px_16px_hsl(var(--foreground)/0.12)]',
-        'transition-[box-shadow,background] duration-200',
+        'transition-[background] duration-200',
         'hover:shadow-[0_0_28px_color-mix(in_oklab,var(--blue)_45%,transparent)]',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
         className,
       )}
       style={{ fontFamily: fontApp }}
+      animate={
+        inPanel
+          ? undefined
+          : {
+              scale: [1, 1.035, 1],
+              boxShadow: [
+                '0 0 20px color-mix(in oklab, var(--blue) 32%, transparent), 0 4px 16px hsl(var(--foreground) / 0.12)',
+                '0 0 28px color-mix(in oklab, var(--blue) 48%, transparent), 0 4px 16px hsl(var(--foreground) / 0.12)',
+                '0 0 20px color-mix(in oklab, var(--blue) 32%, transparent), 0 4px 16px hsl(var(--foreground) / 0.12)',
+              ],
+            }
+      }
+      transition={
+        inPanel
+          ? undefined
+          : { duration: 2.8, repeat: Infinity, ease: 'easeInOut' }
+      }
       whileTap={{ scale: 0.96 }}
     >
       <span
@@ -73,6 +90,7 @@ export function SandboxTutorAvatarFooter({
           'shadow-[0_0_20px_color-mix(in_oklab,var(--blue)_35%,transparent)]',
         )}
         style={{ fontFamily: fontApp }}
+        onClick={onClick}
       >
         <span
           aria-hidden

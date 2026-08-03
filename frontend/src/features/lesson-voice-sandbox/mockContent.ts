@@ -219,19 +219,19 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   },
   {
     id: 'sandbox-cp-tune-line',
-    blockType: 'sandbox_cp_rotary_dial',
-    label: '7 · Checkpoint: Rotary dial',
+    blockType: 'sandbox_cp_tune_line',
+    label: '7 · Checkpoint: Tune-the-line',
     rawContent: {
-      title: 'Rotary dial',
+      title: 'Tune the line',
       lessonLabel: 'Sandbox checkpoint',
       sections: [
         {
-          heading: 'Twist to the middle tone',
-          body: 'Rotate the dial between too soft and too pushy. Land in the marked zone, then Check.',
+          heading: 'Slide to the middle tone',
+          body: 'Drag the handle between too soft and too pushy. Land in the marked zone, then Check.',
         },
       ],
       sandboxCheckpoint: {
-        kind: 'rotary-dial',
+        kind: 'tune-the-line',
         leftLabel: 'Too passive',
         rightLabel: 'Too pushy',
         variants: [
@@ -245,45 +245,9 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
     },
   },
   {
-    id: 'sandbox-cp-match-pairs',
-    blockType: 'sandbox_cp_connect_pairs',
-    label: '8 · Checkpoint: Connect pairs',
-    rawContent: {
-      title: 'Connect the response',
-      lessonLabel: 'Sandbox checkpoint',
-      sections: [
-        {
-          heading: 'Objection → best one-liner',
-          body: 'Drag from an objection type on the left onto the response that fits it on the right.',
-        },
-      ],
-      sandboxCheckpoint: {
-        kind: 'connect-pairs',
-        prompt: 'Drag from left to right to draw a connecting line.',
-        pairs: [
-          {
-            id: 'price',
-            left: 'Price / expensive',
-            right: 'Fair — compared to what outcome are you measuring cost?',
-          },
-          {
-            id: 'timing',
-            left: 'Timing / not now',
-            right: 'What would need to be true for this to matter in the next 90 days?',
-          },
-          {
-            id: 'status',
-            left: 'Status quo',
-            right: "What's the cost of leaving things as they are for another quarter?",
-          },
-        ],
-      },
-    },
-  },
-  {
     id: 'sandbox-cp-build-response',
     blockType: 'sandbox_cp_build_response',
-    label: '9 · Checkpoint: Build-the-response',
+    label: '8 · Checkpoint: Build-the-response',
     rawContent: {
       title: 'Build the response',
       lessonLabel: 'Sandbox checkpoint',
@@ -305,37 +269,9 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
     },
   },
   {
-    id: 'sandbox-cp-spot-flaw',
-    blockType: 'sandbox_cp_spot_flaw',
-    label: '10 · Checkpoint: Spot-the-flaw',
-    rawContent: {
-      title: 'Spot the flaw',
-      lessonLabel: 'Sandbox checkpoint',
-      sections: [
-        {
-          heading: 'Find the undercut',
-          body: 'This response mostly works — but one line quietly weakens it. Tap the flaw.',
-        },
-      ],
-      sandboxCheckpoint: {
-        kind: 'spot-the-flaw',
-        prompt: 'Tap the line that undercuts the rest.',
-        lines: [
-          'Fair — cost is a real question for most teams.',
-          "I'm sorry if I came across as pushy earlier — that was my bad.",
-          'This can cut ramp time in half once reps practice live scenarios.',
-          'How are you measuring that cost against another quarter of slow ramp?',
-        ],
-        flawIndex: 1,
-        explanation:
-          'The apology invites the buyer to focus on your delivery instead of their outcome — skip it and stay on the value frame.',
-      },
-    },
-  },
-  {
     id: 'sandbox-cp-circle-category',
     blockType: 'sandbox_cp_circle_category',
-    label: '11 · Checkpoint: Circle-the-category',
+    label: '9 · Checkpoint: Circle-the-category',
     rawContent: {
       title: 'Circle the category',
       lessonLabel: 'Sandbox checkpoint',
@@ -356,7 +292,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-cp-rank-priority',
     blockType: 'sandbox_cp_rank_priority',
-    label: '12 · Checkpoint: Rank-by-priority',
+    label: '10 · Checkpoint: Rank-by-priority',
     rawContent: {
       title: 'Rank by priority',
       lessonLabel: 'Sandbox checkpoint',

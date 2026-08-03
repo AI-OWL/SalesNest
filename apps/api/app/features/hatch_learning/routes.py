@@ -10,6 +10,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from sqlalchemy import text
 from sqlalchemy.orm import joinedload
 
@@ -35,6 +36,7 @@ from .data import AmbiguousEnrollmentError, HatchLearningData
 from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
 from .read_block_flatten import flatten_read_block_content, is_read_block_type
 from .read_block_tutor import run_read_block_tutor_turn
+from .sandbox_spoken_script import beats_to_spoken_script, generate_sandbox_spoken_script
 from .schemas import (
     ArenaCallCompleteRequest,
     ArenaCallCompleteResponse,
@@ -72,6 +74,9 @@ from .schemas import (
     RepHomeCoachingResponse,
     SoWhatGradeRequest,
     SoWhatGradeResponse,
+    SandboxSpokenScriptRequest,
+    SandboxSpokenScriptResponse,
+    SandboxTtsRequest,
 )
 from .service import HatchLearningService
 
@@ -1710,3 +1715,98 @@ async def reset_hatch_progress(user=Depends(get_current_user)):
     if not success:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return DevResetResponse(success=True, message="Hatch progress reset successfully")
+
+
+# --- Sandbox /mockcourse spoken coach scripts (isolated; no course/module IDs) ---
+
+
+@router.post(
+    "/sandbox/spoken-script",
+    response_model=SandboxSpokenScriptResponse,
+)
+async def hatch_sandbox_spoken_script(
+    payload: SandboxSpokenScriptRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Generate a short spoken coach script for a /mockcourse sandbox lesson section.
+
+    Does not read or write any real hatch course/module content.
+    Auth is required so the OpenAI key is not publicly exposed.
+    """
+    _ = auth  # auth gate only
+    try:
+        beats = await generate_sandbox_spoken_script(
+            heading=payload.heading,
+            body=payload.body,
+            items=payload.items or None,
+            lesson_title=payload.lesson_title or None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("sandbox spoken-script generation failed")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Spoken script generation failed: {exc}",
+        ) from exc
+    return SandboxSpokenScriptResponse(
+        beats=beats,
+        spokenScript=beats_to_spoken_script(beats),
+        cache_key=payload.cache_key or "",
+    )
+
+
+@router.post("/sandbox/tts")
+async def hatch_sandbox_tts(
+    payload: SandboxTtsRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Sandbox-only TTS for /mockcourse coach beats.
+
+    Returns audio/mpeg from OpenAI. Used because Chrome speechSynthesis is
+    unreliable (speaking=true with no onstart / no audible output on many Macs).
+    """
+    _ = auth
+    text = (payload.text or "").strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="text is required")
+
+    api_key = (getattr(settings, "OPENAI_API_KEY", None) or "").strip()
+    if not api_key or api_key in ("your_openai_key_here",):
+        raise HTTPException(status_code=503, detail="OPENAI_API_KEY not configured")
+
+    try:
+        import httpx
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(
+                "https://api.openai.com/v1/audio/speech",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "tts-1",
+                    "voice": "nova",
+                    "input": text,
+                    "response_format": "mp3",
+                },
+            )
+        if resp.status_code >= 400:
+            logger.error(
+                "sandbox tts openai error status=%s body=%s",
+                resp.status_code,
+                resp.text[:300],
+            )
+            raise HTTPException(
+                status_code=502,
+                detail=f"OpenAI TTS failed ({resp.status_code})",
+            )
+        return Response(content=resp.content, media_type="audio/mpeg")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("sandbox tts failed")
+        raise HTTPException(status_code=502, detail=f"TTS failed: {exc}") from exc

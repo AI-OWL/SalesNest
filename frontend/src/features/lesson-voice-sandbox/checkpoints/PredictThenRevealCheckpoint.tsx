@@ -1,8 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { PredictThenRevealConfig } from '../sandboxCheckpoints';
+import { SANDBOX_MOTION, settleTransition } from '../sandboxMotion';
 import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 
 const fontApp = 'var(--font-app)';
@@ -19,7 +21,15 @@ export function PredictThenRevealCheckpoint({
   variant = 'learner',
 }: PredictThenRevealCheckpointProps) {
   const [picked, setPicked] = useState<number | null>(null);
+  const [showReveal, setShowReveal] = useState(false);
   const doneRef = useRef(false);
+
+  useEffect(() => {
+    if (picked == null) return;
+    setShowReveal(false);
+    const t = window.setTimeout(() => setShowReveal(true), SANDBOX_MOTION.revealPauseMs);
+    return () => window.clearTimeout(t);
+  }, [picked]);
 
   if (variant === 'admin') return null;
 
@@ -30,7 +40,7 @@ export function PredictThenRevealCheckpoint({
     onComplete();
   }
 
-  const revealed = picked != null;
+  const locked = picked != null;
   const correct = picked === config.correctIndex;
 
   return (
@@ -40,49 +50,82 @@ export function PredictThenRevealCheckpoint({
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {config.options.map((option, i) => (
-          <button
-            key={option}
-            type="button"
-            disabled={revealed}
-            onClick={() => choose(i)}
-            className={cn(
-              'rounded-full border px-4 py-2 text-sm font-medium transition-all',
-              'enabled:hover:border-[color:var(--bb)] enabled:hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]',
-              'enabled:active:scale-[0.98] disabled:cursor-default',
-              picked === i &&
-                correct &&
-                'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
-              picked === i &&
-                !correct &&
-                'border-[color:var(--ab)] bg-[color:var(--at)]',
-              picked !== i &&
-                'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
-              revealed && picked !== i && 'opacity-45',
-            )}
-          >
-            {option}
-          </button>
-        ))}
+        {config.options.map((option, i) => {
+          const isPick = picked === i;
+          return (
+            <motion.button
+              key={option}
+              type="button"
+              disabled={locked}
+              onClick={() => choose(i)}
+              animate={
+                isPick && correct
+                  ? { scale: [1, SANDBOX_MOTION.settleScale, 1] }
+                  : { scale: 1 }
+              }
+              transition={settleTransition}
+              className={cn(
+                'rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-200',
+                'enabled:hover:border-[color:var(--bb)] enabled:hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]',
+                'disabled:cursor-default',
+                isPick &&
+                  correct &&
+                  'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
+                isPick &&
+                  !correct &&
+                  'border-[color:var(--ab)] bg-[color:var(--at)]',
+                !isPick &&
+                  'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
+                locked && !isPick && 'opacity-45',
+              )}
+            >
+              {option}
+            </motion.button>
+          );
+        })}
       </div>
 
-      {revealed ? (
-        <div
-          className={cn(
-            'mt-4 rounded-lg border px-3 py-3 text-sm leading-relaxed',
-            correct
-              ? 'border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))] text-[color:var(--t1)]'
-              : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
-          )}
-        >
-          <p className="font-semibold text-[color:var(--blue)]">
-            {correct ? 'Right —' : 'Actually —'}
-          </p>
-          <p className="mt-1">{config.reveal}</p>
-        </div>
-      ) : (
-        <p className="mt-3 text-sm text-[color:var(--t2)]">Make a guess — then we&apos;ll show the answer.</p>
-      )}
+      <AnimatePresence mode="wait">
+        {showReveal ? (
+          <motion.div
+            key="reveal"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: 'easeOut' }}
+            className={cn(
+              'mt-4 rounded-lg border px-3 py-3 text-sm leading-relaxed',
+              correct
+                ? 'border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))] text-[color:var(--t1)]'
+                : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
+            )}
+          >
+            <p className="font-semibold text-[color:var(--blue)]">
+              {correct ? 'Right —' : 'Actually —'}
+            </p>
+            <p className="mt-1">{config.reveal}</p>
+          </motion.div>
+        ) : locked ? (
+          <motion.p
+            key="thinking"
+            className="mt-3 text-sm text-[color:var(--t2)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.7 }}
+            exit={{ opacity: 0 }}
+          >
+            …
+          </motion.p>
+        ) : (
+          <motion.p
+            key="hint"
+            className="mt-3 text-sm text-[color:var(--t2)]"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            Make a guess — then we&apos;ll show the answer.
+          </motion.p>
+        )}
+      </AnimatePresence>
     </SandboxCheckpointShell>
   );
 }

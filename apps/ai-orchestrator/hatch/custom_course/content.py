@@ -77,11 +77,15 @@ def _warn_read_payload_quality(payload: dict, *, context: str = "") -> None:
 READ_CONCEPT_STRUCTURE_RULES = (
     '0. EVERY lesson screen teaches ONE idea only. Prefer another read screen later over packing '
     "multiple concepts onto this one.\n"
-    '1. Include 1–2 short "point" moments teaching the idea (what / why) BEFORE any scripted lines. '
+    '1. Include 1–2 "point" moments teaching the idea (what / why) BEFORE any scripted lines. '
     'Never jump straight to "say this" without teaching the concept.\n'
     '2. AT MOST ONE example on a lesson screen — a single "quote", optionally paired with ONE '
     '"avoid". Never multiple quote variations restating the same idea.\n'
-    "3. Keep each moment text to 1–2 short speakable sentences. No paragraphs, no walls of text.\n"
+    "3. Keep each moment to about one solid paragraph (3–5 speakable sentences). "
+    "Not a 2-line stub, and not a wall of text.\n"
+    '3b. Never put "caption" on "point" moments. Never emit meta notes like "Focus on…", '
+    '"Remember to…", or "Make sure…" — put teaching into "text" only. '
+    'Optional "caption" only on "quote"/"avoid" as a brief why-note.\n'
     '4. Scripted moments ("quote" and "avoid" combined) should not outnumber "point" moments.\n'
 )
 
@@ -239,8 +243,8 @@ async def payload_for_pedagogy_block(
         read_schema_base = (
             'Return {"eyebrow":"one short category label for this moment (e.g. company name, topic area)",'
             '"title":"a short specific title for this screen","moments":[{"kind":"point|quote|avoid",'
-            '"label":"optional short caption above this line","text":"the actual content","caption":"optional '
-            'short supporting note below"}]}'
+            '"label":"optional short heading above this line","text":"the actual content","caption":'
+            '"optional why-note ONLY on quote/avoid — never on point, never meta instructions like Focus on…"}]}'
         )
 
         if read_role == "examples":
@@ -278,7 +282,9 @@ async def payload_for_pedagogy_block(
                 "Informational topics may use point moments only.\n"
                 f"{READ_SCRIPTING_RULES}\n"
                 '10. If you include a "quote", pair it with one "avoid" nearby — one sharp contrast, '
-                "never multiple interchangeable quotes."
+                "never multiple interchangeable quotes.\n"
+                '11. Never put "caption" on "point" moments. Do not add meta notes like '
+                '"Focus on…" — put teaching into "text" only.'
             )
             llm_focus = (planner_hint or topic or module_title)[:80]
 

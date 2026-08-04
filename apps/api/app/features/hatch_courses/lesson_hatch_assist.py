@@ -96,7 +96,9 @@ Return JSON: {{"answer": "your reply in markdown-safe plain text"}}"""
         "You are Hatch, editing one lesson block for a sales training course. "
         "Return ONLY valid JSON. Preserve the exact JSON schema and keys of the lesson content; "
         "only change copy related to the highlighted excerpt or add new sibling fields the schema allows. "
-        "Use Company DNA — specific product, ICP, objections. Tone: clear, speakable on live calls."
+        "Use Company DNA — specific product, ICP, objections. Tone: clear, speakable on live calls. "
+        "Never add moment captions on teaching points, and never emit meta notes like "
+        "'Focus on…' as learner-visible text."
     )
     instr = (user_message or "").strip() or (
         "Improve the highlighted text for a new sales rep — clearer and more buyer-focused."
@@ -126,6 +128,13 @@ Return JSON:
         raise ValueError("Hatch could not update the lesson content.")
 
     new_content = parsed["content"]
+    bt = str(block_type or "")
+    if bt == "read" or bt.startswith("read_"):
+        from app.features.hatch_courses.tutor_enrichments.short_reads import (
+            shorten_read_payload,
+        )
+
+        new_content = shorten_read_payload(new_content)
     # Preserve admin notes if present
     if isinstance(content, dict) and content.get("library_admin_context"):
         new_content["library_admin_context"] = content.get("library_admin_context")

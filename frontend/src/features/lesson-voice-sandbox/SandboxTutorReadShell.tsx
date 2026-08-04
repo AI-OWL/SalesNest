@@ -112,7 +112,7 @@ function momentsToNarrationText(
   for (const m of moments) {
     if (m.label) parts.push(m.label);
     parts.push(m.text);
-    if (m.caption) parts.push(m.caption);
+    if (m.caption && m.kind !== 'point') parts.push(m.caption);
   }
   return parts.filter(Boolean).join('. ');
 }
@@ -132,14 +132,6 @@ function SandboxPointMomentBlock({ moment }: { moment: StandardReadMoment }) {
       {renderStyledBlock(moment.text, {
         style: { fontFamily: fontApp, fontSize: '1.125rem', lineHeight: 1.75 },
       })}
-      {moment.caption ? (
-        <p
-          className="text-[15px] leading-relaxed text-[color:var(--t2)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(moment.caption)}
-        </p>
-      ) : null}
     </div>
   );
 }

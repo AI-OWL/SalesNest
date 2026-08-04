@@ -129,14 +129,6 @@ function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
         </p>
       ) : null}
       {renderStyledBlock(moment.text, { style: { fontFamily: fontApp } })}
-      {moment.caption ? (
-        <p
-          className="text-[13px] leading-relaxed text-[color:var(--t2)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(moment.caption)}
-        </p>
-      ) : null}
     </div>
   );
 }

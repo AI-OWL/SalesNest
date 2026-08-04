@@ -12,15 +12,12 @@ import { useTutorSessionXpStore } from './tutorSessionXp';
 import { useBlockNarration } from './useBlockNarration';
 import { resolveTutorReadSections } from './tutorReadSections';
 import {
-  CoachApplyCheck,
   CoachDock,
   CoachNarrationController,
   CoachTranscriptPanel,
-  COACH_LANE_WIDTH,
   COACH_PANEL_WIDTH,
   expandSpokenBeatsWithBody,
   prefetchCoachBeat,
-  spokenClosingTeasesApply,
   stopCoachSpeech,
   unlockCoachAudio,
 } from './coach';
@@ -36,11 +33,6 @@ export interface TutorReadShellProps {
   rawContent?: Record<string, unknown>;
   /** DB hatch_module_content_blocks.title — title fallback. */
   blockTitle?: string | null;
-  /**
-   * Next screen type in the module flow (e.g. checkpoint_fill_blank).
-   * When set, coach can skip the inline apply-check and point to Continue.
-   */
-  nextScreenType?: string | null;
   /**
    * Register Continue / Back handlers so the lesson ActionBar advances
    * sections inside this block before leaving the block.
@@ -61,7 +53,9 @@ function momentsToNarrationText(
   for (const m of moments) {
     if (m.label) parts.push(m.label);
     parts.push(m.text);
-    if (m.caption) parts.push(m.caption);
+    // Captions on teaching points are often generator meta ("Focus on…");
+    // only narrate why-notes on example lines.
+    if (m.caption && m.kind !== 'point') parts.push(m.caption);
   }
   return parts.filter(Boolean).join('. ');
 }
@@ -93,17 +87,6 @@ function PointMomentBlock({
           : 'text-[15px] leading-relaxed text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
-      {moment.caption ? (
-        <p
-          className={cn(
-            'leading-relaxed text-[color:var(--t2)]',
-            large ? 'text-[15px]' : 'text-[13px]',
-          )}
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(moment.caption)}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -164,7 +147,6 @@ export function TutorReadShell({
   blockType,
   rawContent = {},
   blockTitle,
-  nextScreenType = null,
   onRegisterTutorNav,
 }: TutorReadShellProps) {
   const { blockTitle: title, sections } = useMemo(
@@ -178,7 +160,6 @@ export function TutorReadShell({
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(1);
   const [speechError, setSpeechError] = useState<string | null>(null);
-  const [applyDone, setApplyDone] = useState(false);
   /** Freeze dock pulse before this shell is unmounted by screen-flow AnimatePresence. */
   const [shellExiting, setShellExiting] = useState(false);
 
@@ -186,7 +167,6 @@ export function TutorReadShell({
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
-  const awardCheckpointXp = useTutorSessionXpStore((s) => s.awardCheckpointXp);
 
   const completedRef = useRef(false);
 
@@ -212,28 +192,6 @@ export function TutorReadShell({
   }, [section]);
 
   const useCoachPlayer = variant === 'learner' && spokenBeats.length >= 2;
-  const nextIsCheckpoint = Boolean(
-    nextScreenType && String(nextScreenType).startsWith('checkpoint_'),
-  );
-  const isLastSection = sectionIndex >= sections.length - 1;
-  const needsInlineApply =
-    useCoachPlayer &&
-    isLastSection &&
-    !nextIsCheckpoint &&
-    spokenClosingTeasesApply(spokenBeats);
-
-  const applyChoices = useMemo(() => {
-    const labels = (section?.moments ?? [])
-      .map((m) => (m.label || '').trim())
-      .filter(Boolean);
-    return Array.from(new Set(labels));
-  }, [section]);
-
-  const applyPrompt = useMemo(() => {
-    const closing = spokenBeats[spokenBeats.length - 1]?.trim();
-    if (closing && spokenClosingTeasesApply([closing])) return closing;
-    return 'Quick check — what will you carry into your next conversation?';
-  }, [spokenBeats]);
 
   useEffect(() => {
     if (moduleId) ensureModule(moduleId);
@@ -244,7 +202,6 @@ export function TutorReadShell({
     completedRef.current = false;
     setTutorOpen(false);
     setTutorMounted(false);
-    setApplyDone(false);
     setShellExiting(false);
     stopCoachSpeech();
   }, [blockId, blockType]);
@@ -317,15 +274,9 @@ export function TutorReadShell({
       }
       return;
     }
-    // Inline apply-check must be finished before Continue unlocks.
-    if (needsInlineApply && !applyDone) return;
+    // Unlock Continue — real checkpoints are separate flow screens, not inline.
     onComplete();
-  }, [variant, onComplete, blockId, needsInlineApply, applyDone]);
-
-  const handleApplyComplete = useCallback(() => {
-    setApplyDone(true);
-    awardCheckpointXp();
-  }, [awardCheckpointXp]);
+  }, [variant, onComplete, blockId]);
 
   const advanceSection = useCallback((): 'consumed' | 'done' => {
     unlockCoachAudio();
@@ -334,19 +285,10 @@ export function TutorReadShell({
       setSectionIndex((i) => i + 1);
       return 'consumed';
     }
-    if (needsInlineApply && !applyDone) {
-      // Keep the learner on this page until they tap a quick-check choice.
-      if (typeof document !== 'undefined') {
-        document
-          .querySelector('[data-coach-apply-check]')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-      return 'consumed';
-    }
     // Stop pulse before parent AnimatePresence begins exiting this tree.
     setShellExiting(true);
     return 'done';
-  }, [sectionIndex, sections.length, needsInlineApply, applyDone]);
+  }, [sectionIndex, sections.length]);
 
   const retreatSection = useCallback((): 'consumed' | 'done' => {
     if (sectionIndex > 0) {
@@ -404,58 +346,40 @@ export function TutorReadShell({
             ) : null}
           </div>
 
-          {/* Reserved coach lane — keeps lesson text off the floating dock */}
-          {!tutorOpen ? (
-            <div
-              className="relative hidden h-full shrink-0 sm:block"
-              style={{ width: COACH_LANE_WIDTH }}
-              data-tutor-coach-lane
-              aria-hidden
-            />
-          ) : null}
-
-          <main
-            key={`${blockId}-${sectionIndex}`}
-            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
-          >
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
             <article
               className={cn(
-                /* Content sits in the right column; coach lane owns the left */
-                'mr-auto w-full max-w-[640px] flex-1 bg-transparent',
-                'px-6 pb-8 pt-4 sm:px-10 sm:pb-10 sm:pt-6 lg:px-12 lg:pb-12 lg:pt-8',
+                /* Center lesson column in the viewport; coach dock floats separately */
+                'mx-auto w-full max-w-[640px] flex-1 bg-transparent',
+                'px-6 pb-10 pt-16 sm:px-10 sm:pb-12 sm:pt-20 lg:px-12 lg:pb-14 lg:pt-24',
                 /* Mobile: keep clearance under floating dock */
                 'max-sm:pb-36',
               )}
             >
-              <header className="mb-7">
-                {sections.length > 1 ? (
-                  <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
-                    {sectionIndex + 1} of {sections.length}
-                  </p>
-                ) : null}
-                <h1 className="text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
-                  {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
-                </h1>
-              </header>
+              <AnimatePresence initial={false} mode="wait">
+                <motion.div
+                  key={tutorResetKey}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0 } }}
+                  transition={{ duration: 0.12, ease: 'easeOut' }}
+                >
+                  <header className="mb-7">
+                    {sections.length > 1 ? (
+                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+                        {sectionIndex + 1} of {sections.length}
+                      </p>
+                    ) : null}
+                    <h1 className="text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
+                      {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
+                    </h1>
+                  </header>
 
-              {section ? <TutorSectionBody section={section} large /> : null}
+                  {section ? <TutorSectionBody section={section} large /> : null}
 
-              {needsInlineApply ? (
-                <CoachApplyCheck
-                  prompt={applyPrompt}
-                  choices={applyChoices}
-                  moduleId={moduleId}
-                  onComplete={handleApplyComplete}
-                />
-              ) : null}
-
-              {nextIsCheckpoint && isLastSection ? (
-                <p className="mt-10 text-sm font-medium text-[color:var(--t2)]">
-                  Next up — a quick check. Tap Continue when you&apos;re ready.
-                </p>
-              ) : null}
-
-              <div className="min-h-[4rem]" aria-hidden />
+                  <div className="min-h-[4rem]" aria-hidden />
+                </motion.div>
+              </AnimatePresence>
             </article>
           </main>
 
@@ -487,36 +411,43 @@ export function TutorReadShell({
 
   // ── Legacy pilot path (no spokenBeats) ──────────────────────────────────
   return (
-    <motion.div
-      key={`${blockId}-${sectionIndex}`}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+    <div
       data-tutor-module-id={moduleId || undefined}
       data-tutor-block-id={blockId || undefined}
       className={cn(
-        'flex w-full shrink-0 flex-col items-center px-6 pt-6',
+        'flex w-full shrink-0 flex-col items-center px-6 pt-16 sm:pt-20',
         variant === 'learner' ? 'pb-28' : 'pb-6',
       )}
       style={{ fontFamily: fontApp }}
     >
       <article className="w-full max-w-2xl rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 shadow-[0_8px_28px_hsl(var(--foreground)/0.04)] sm:p-8">
-        <header className="mb-6 border-b border-[color:var(--line2)] pb-5">
-          {sections.length > 1 ? (
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
-              {sectionIndex + 1} of {sections.length}
-            </p>
-          ) : null}
-          <h1 className="text-[1.5rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
-            {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
-          </h1>
-        </header>
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={tutorResetKey}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0 } }}
+            transition={{ duration: 0.12, ease: 'easeOut' }}
+          >
+            <header className="mb-6 border-b border-[color:var(--line2)] pb-5">
+              {sections.length > 1 ? (
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+                  {sectionIndex + 1} of {sections.length}
+                </p>
+              ) : null}
+              <h1 className="text-[1.5rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
+                {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
+              </h1>
+            </header>
 
-        {section ? <TutorSectionBody section={section} /> : null}
+            {section ? <TutorSectionBody section={section} /> : null}
+          </motion.div>
+        </AnimatePresence>
       </article>
 
       {variant === 'learner' && moduleId && blockId ? (
         <TutorChat moduleId={moduleId} blockId={blockId} />
       ) : null}
-    </motion.div>
+    </div>
   );
 }

@@ -3,6 +3,7 @@
  */
 
 import type { StandardReadMoment, StandardReadPayload, StandardReadMomentKind } from './standardReadTypes';
+import { sanitizeMomentCaption, sanitizeReadMoments } from './sanitizeReadCaptions';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -280,10 +281,12 @@ function normalizeMarkdown(raw: JsonRecord): StandardReadMoment[] {
 
 function finalize(payload: StandardReadPayload): StandardReadPayload {
   const title = str(payload.title) || 'Read';
-  const moments = payload.moments.filter((m) => {
-    const text = str(m.text);
-    return text.length > 0 && text !== title;
-  });
+  const moments = sanitizeReadMoments(
+    payload.moments.filter((m) => {
+      const text = str(m.text);
+      return text.length > 0 && text !== title;
+    }),
+  );
   if (!moments.length) {
     return { title, eyebrow: payload.eyebrow, moments: [{ kind: 'point', text: PENDING_TEXT }] };
   }
@@ -328,11 +331,16 @@ function normalizeCanonicalMoments(raw: JsonRecord): StandardReadMoment[] | null
 
   return momentsRaw.map((m) => {
     const row = asRecord(m);
+    const kind = row.kind as StandardReadMomentKind;
+    const caption = sanitizeMomentCaption(
+      kind,
+      typeof row.caption === 'string' ? row.caption : undefined,
+    );
     return {
-      kind: row.kind as StandardReadMomentKind,
+      kind,
       text: str(row.text),
       ...(typeof row.label === 'string' && row.label.trim() ? { label: row.label.trim() } : {}),
-      ...(typeof row.caption === 'string' && row.caption.trim() ? { caption: row.caption.trim() } : {}),
+      ...(caption ? { caption } : {}),
     };
   });
 }
@@ -451,22 +459,27 @@ function normalizeLegacySinglePair(raw: JsonRecord): StandardReadMoment[] {
   const good = str(raw.goodExample);
   const bad = str(raw.badExample);
   if (good) {
+    const goodCaption = sanitizeMomentCaption('quote', str(raw.goodWhy) || undefined);
     moments.push({
       kind: 'quote',
       label: 'Say this:',
       text: good,
-      ...(str(raw.goodWhy) ? { caption: str(raw.goodWhy) } : {}),
+      ...(goodCaption ? { caption: goodCaption } : {}),
     });
   }
   if (bad) {
+    const badCaption = sanitizeMomentCaption(
+      'avoid',
+      asList(raw.badWhyItems)
+        .map((x) => str(x))
+        .filter(Boolean)
+        .join(' · ') || undefined,
+    );
     moments.push({
       kind: 'avoid',
       label: 'Not this:',
       text: bad,
-      caption: asList(raw.badWhyItems)
-        .map((x) => str(x))
-        .filter(Boolean)
-        .join(' · ') || undefined,
+      ...(badCaption ? { caption: badCaption } : {}),
     });
   }
   return moments;

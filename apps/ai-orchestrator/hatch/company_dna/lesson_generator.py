@@ -255,7 +255,7 @@ Return JSON:
         "heading": "Company Introduction",
         "introduceLabel": "Introduce:",
         "introduceItems": ["4 bullets from context: background, what company does, industry, how it operates"],
-        "body": "1-2 short speakable sentences admins can edit — specific to this company"
+        "body": "one solid paragraph (~3-5 speakable sentences) admins can edit — specific to this company"
       }},
       {{
         "heading": "What The Company Does",

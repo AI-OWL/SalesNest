@@ -23,9 +23,9 @@ The middle of the spoken thread will be the ORIGINAL body sentences, copied verb
 
 You only generate:
 1. opening — one short framing line to start (e.g. "Let's talk about pushback.")
-2. closing — one short ending line:
-   - When the next screen is a micro-check: a task tease ("Try this — …" / "Next up — apply …")
-   - Otherwise a forward-pointing transition ("Hold that thought — …") — never invent a quiz
+2. closing — one short forward-pointing transition (e.g. "Hold onto that — we'll build on it next.")
+   Never invent a quiz, practice check, "Continue for…", "Try this", or apply-this task.
+   Checkpoints are separate screens — do not tease them.
 
 VOICE:
 - Second person (you/your). Casual. Warm. Like a coach texting you.
@@ -71,9 +71,8 @@ def _fallback_opening(heading: str) -> str:
     return "Here's the key idea."
 
 
-def _fallback_closing(*, tease_checkpoint: bool) -> str:
-    if tease_checkpoint:
-        return "Try this — sit with that for a second, then we'll put it to work."
+def _fallback_closing(*, tease_checkpoint: bool = False) -> str:
+    del tease_checkpoint  # Checkpoints are separate screens — never tease them in copy.
     return "Hold onto that — we'll build on it next."
 
 
@@ -86,6 +85,7 @@ async def generate_spoken_beats(
     tease_checkpoint: bool = False,
 ) -> List[str]:
     """Build beats: [opening] + verbatim body sentences + [closing]."""
+    del tease_checkpoint  # Kept for call-site compat; never tease practice checks in narration.
     heading = (heading or "").strip()
     body = (body or "").strip()
     item_lines = [str(i).strip() for i in (items or []) if str(i).strip()]
@@ -125,17 +125,13 @@ async def generate_spoken_beats(
     if items_block:
         user_parts.append(items_block)
     user_parts.append(
-        "Closing preference: "
-        + (
-            "end with a short Try this / Next up — apply-it line that teases the upcoming micro-check."
-            if tease_checkpoint
-            else "end with a short forward-pointing transition (do NOT invent a quiz or apply-this task)."
-        )
+        "Closing preference: end with a short forward-pointing transition. "
+        "Do NOT invent a quiz, practice check, 'Continue for…', 'Try this', or apply-this task."
     )
     user_parts.append('Return JSON: { "opening": "...", "closing": "..." }')
 
     opening = _fallback_opening(heading)
-    closing = _fallback_closing(tease_checkpoint=tease_checkpoint)
+    closing = _fallback_closing()
 
     try:
         raw: Dict[str, Any] = await openai_chat_json(
@@ -172,10 +168,18 @@ def _moments_body(moments: Any) -> str:
             continue
         if not isinstance(m, dict):
             continue
-        for key in ("label", "text", "caption", "body", "content"):
+        kind = str(m.get("kind") or "").strip().lower()
+        for key in ("label", "text", "body", "content"):
             val = m.get(key)
             if isinstance(val, str) and val.strip():
                 parts.append(val.strip())
+        # Captions: only quote/avoid why-notes; never teaching-point / meta "Focus on…"
+        caption = m.get("caption")
+        if isinstance(caption, str) and caption.strip():
+            from .short_reads import is_meta_caption
+
+            if kind in ("quote", "avoid") and not is_meta_caption(caption):
+                parts.append(caption.strip())
     return " ".join(parts)
 
 
@@ -365,8 +369,7 @@ async def attach_spoken_beats(
     - Sectioned lessons: each section gets spokenBeats; top-level spokenBeats
       mirrors the first section (convenience for single-page readers).
     - Moments / blocks-only: top-level spokenBeats from combined body.
-    - tease_checkpoint: only tease "Try this / apply" when the next flow block
-      is a checkpoint_* (otherwise closings stay transitional).
+    - tease_checkpoint: ignored (kept for call-site compat). Never tease practice checks.
     """
     if not isinstance(payload, dict):
         return payload

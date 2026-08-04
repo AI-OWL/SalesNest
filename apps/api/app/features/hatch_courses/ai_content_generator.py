@@ -589,16 +589,11 @@ async def generate_single_screen(
     )
     from app.features.hatch_courses.tutor_enrichments import maybe_attach_spoken_beats
 
-    tease_checkpoint = False
-    if block_flow and 0 <= block_index < len(block_flow) - 1:
-        nxt = block_flow[block_index + 1]
-        tease_checkpoint = isinstance(nxt, str) and nxt.startswith("checkpoint_")
-
     return await maybe_attach_spoken_beats(
         block_type,
         payload,
         lesson_title=module_title,
-        tease_checkpoint=tease_checkpoint,
+        tease_checkpoint=False,
     )
 
 

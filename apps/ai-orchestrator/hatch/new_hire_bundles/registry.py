@@ -120,7 +120,9 @@ async def _generate_bundle_slug(
         "Each lesson value must be a complete block payload (sections, cards, quiz fields, etc.) "
         f"for module «{title}». Include every key: {', '.join(keys)}. "
         "SHORT READS: each read_* lesson is ONE idea — at most 1–2 sections, "
-        "each body 1–2 speakable sentences; examples lessons use at most 2 cards "
+        "each body up to one solid paragraph (about 3–5 speakable sentences); "
+        "never put caption on teaching points; never emit meta notes like Focus on… as learner copy; "
+        "examples lessons use at most 2 cards "
         "(one Say this / Not this contrast)."
     )
     parsed = await llm_json_for_module(

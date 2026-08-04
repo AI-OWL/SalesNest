@@ -5,6 +5,7 @@
 
 import type { StandardReadMoment, StandardReadPayload } from '../standardReadTypes';
 import { PENDING_TEXT } from '../normalizeReadPayload';
+import { sanitizeReadMoments } from '../sanitizeReadCaptions';
 
 export type TutorReadSection = {
   id: string;
@@ -328,12 +329,15 @@ export function resolveTutorReadSections(
 
   return {
     blockTitle: resolvedTitle,
-    sections: paginateTutorSections(sections),
+    sections: paginateTutorSections(sections).map((s) => ({
+      ...s,
+      moments: sanitizeReadMoments(s.moments),
+    })),
   };
 }
 
-/** Soft cap so one Continue-step never dumps a wall of text. */
-const MAX_TEACHING_CHARS = 420;
+/** Soft cap: one solid paragraph per Continue-step (not a 2–4 line stub). */
+const MAX_TEACHING_CHARS = 900;
 
 /**
  * Turn long sections into short pages:

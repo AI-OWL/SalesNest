@@ -84,11 +84,6 @@ export interface ScreenContentProps {
    * When false/undefined, StaticReadLesson (scroll-to-complete).
    */
   interactiveReadEnabled?: boolean;
-  /**
-   * Next screen type in the module flow — used by coach reads to decide
-   * whether to show an inline apply-check or point at a real checkpoint_*.
-   */
-  nextScreenType?: string | null;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
   /** Admin editor: render learner UI without interactive actions (certification, debrief, complete). */
@@ -130,7 +125,6 @@ export function ScreenContent({
   onAssessmentUiPhaseChange,
   onBack,
   backLabel,
-  nextScreenType = null,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
     const rawContent =
@@ -155,7 +149,6 @@ export function ScreenContent({
           blockType={screen.type}
           rawContent={rawContent}
           blockTitle={blockTitle}
-          nextScreenType={nextScreenType}
           onRegisterTutorNav={onRegisterTutorNav}
         />
       );

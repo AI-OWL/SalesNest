@@ -594,6 +594,8 @@ async def generate_single_screen(
         payload,
         lesson_title=module_title,
         tease_checkpoint=False,
+        block_flow=block_flow,
+        block_index=block_index,
     )
 
 

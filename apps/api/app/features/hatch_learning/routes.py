@@ -1760,48 +1760,132 @@ async def hatch_sandbox_spoken_script(
 
 async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:
     """Shared OpenAI TTS → audio/mpeg helper for sandbox + learn coach beats."""
+    import asyncio
+    import hashlib
+    import time
+
     cleaned = (text or "").strip()
     if not cleaned:
         raise HTTPException(status_code=400, detail="text is required")
+
+    t0 = time.perf_counter()
+    cache_key = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
+    cached = _TTS_MP3_CACHE.get(cache_key)
+    if cached is not None:
+        logger.info(
+            "[coach-tts] %s cache_hit chars=%s bytes=%s ms=%.0f",
+            log_label,
+            len(cleaned),
+            len(cached),
+            (time.perf_counter() - t0) * 1000,
+        )
+        return Response(
+            content=cached,
+            media_type="audio/mpeg",
+            headers={"X-TTS-Cache": "hit", "Cache-Control": "private, max-age=3600"},
+        )
 
     api_key = (getattr(settings, "OPENAI_API_KEY", None) or "").strip()
     if not api_key or api_key in ("your_openai_key_here",):
         raise HTTPException(status_code=503, detail="OPENAI_API_KEY not configured")
 
+    # OpenAI occasionally returns transient 500s on /v1/audio/speech.
+    max_attempts = 3
+    last_status = 0
+    last_body = ""
+
     try:
         import httpx
 
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                "https://api.openai.com/v1/audio/speech",
-                headers={
-                    "Authorization": f"Bearer {api_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": "tts-1",
-                    "voice": "nova",
-                    "input": cleaned,
-                    "response_format": "mp3",
-                },
-            )
-        if resp.status_code >= 400:
-            logger.error(
-                "%s tts openai error status=%s body=%s",
-                log_label,
-                resp.status_code,
-                resp.text[:300],
-            )
-            raise HTTPException(
-                status_code=502,
-                detail=f"OpenAI TTS failed ({resp.status_code})",
-            )
-        return Response(content=resp.content, media_type="audio/mpeg")
+        logger.info(
+            "[coach-tts] %s openai_start chars=%s preview=%s",
+            log_label,
+            len(cleaned),
+            cleaned[:48].replace("\n", " "),
+        )
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            for attempt in range(1, max_attempts + 1):
+                resp = await client.post(
+                    "https://api.openai.com/v1/audio/speech",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        # tts-1 is the low-latency model (tts-1-hd is slower / prettier).
+                        "model": "tts-1",
+                        "voice": "nova",
+                        "input": cleaned,
+                        "response_format": "mp3",
+                        "speed": 1.05,
+                    },
+                )
+                if resp.status_code < 400:
+                    audio = resp.content
+                    _tts_cache_put(cache_key, audio)
+                    logger.info(
+                        "[coach-tts] %s openai_ok chars=%s bytes=%s ms=%.0f attempt=%s",
+                        log_label,
+                        len(cleaned),
+                        len(audio),
+                        (time.perf_counter() - t0) * 1000,
+                        attempt,
+                    )
+                    return Response(
+                        content=audio,
+                        media_type="audio/mpeg",
+                        headers={
+                            "X-TTS-Cache": "miss",
+                            "Cache-Control": "private, max-age=3600",
+                        },
+                    )
+
+                last_status = resp.status_code
+                last_body = resp.text[:300]
+                transient = resp.status_code in (408, 429, 500, 502, 503, 504)
+                logger.warning(
+                    "[coach-tts] %s openai_error status=%s attempt=%s/%s transient=%s body=%s",
+                    log_label,
+                    resp.status_code,
+                    attempt,
+                    max_attempts,
+                    transient,
+                    last_body,
+                )
+                if not transient or attempt >= max_attempts:
+                    break
+                await asyncio.sleep(0.35 * attempt)
+
+        logger.error(
+            "%s tts openai error status=%s body=%s",
+            log_label,
+            last_status,
+            last_body,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail=f"OpenAI TTS failed ({last_status})",
+        )
     except HTTPException:
         raise
     except Exception as exc:
         logger.exception("%s tts failed", log_label)
         raise HTTPException(status_code=502, detail=f"TTS failed: {exc}") from exc
+
+
+_TTS_MP3_CACHE: dict[str, bytes] = {}
+_TTS_MP3_CACHE_ORDER: list[str] = []
+_TTS_MP3_CACHE_MAX = 200
+
+
+def _tts_cache_put(key: str, audio: bytes) -> None:
+    if key in _TTS_MP3_CACHE:
+        return
+    _TTS_MP3_CACHE[key] = audio
+    _TTS_MP3_CACHE_ORDER.append(key)
+    while len(_TTS_MP3_CACHE_ORDER) > _TTS_MP3_CACHE_MAX:
+        old = _TTS_MP3_CACHE_ORDER.pop(0)
+        _TTS_MP3_CACHE.pop(old, None)
 
 
 @router.post("/tts")

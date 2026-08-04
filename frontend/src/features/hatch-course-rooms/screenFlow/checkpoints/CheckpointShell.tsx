@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { useTutorSessionXpStore } from '../tutorShell/tutorSessionXp';
+import { CoachPracticeChrome } from '../tutorShell/coach';
 import { splitCheckpointTitle } from './checkpointUi';
 
 const fontApp = 'var(--font-app)';
@@ -12,26 +13,39 @@ export type CheckpointShellStatus = 'idle' | 'wrong' | 'correct' | 'done';
 /**
  * Shared chrome for universal checkpoints:
  * - open layout (no bordered blue card)
- * - title strip + retry / success copy
+ * - title strip + retry nudge
  * - XP award once when status becomes correct|done
+ * - coach framing + answer monitoring (learner)
  */
 export function CheckpointShell({
   title,
   children,
   status = 'idle',
   nudge = null,
-  successMessage = null,
+  successMessage: _successMessage = null,
   moduleId,
   className,
+  variant = 'learner',
+  blockId,
+  blockType,
+  payload,
+  instruction,
 }: {
   title: string;
   children: ReactNode;
   status?: CheckpointShellStatus;
   nudge?: string | null;
+  /** Kept for call-site compat — end-of-checkpoint footer copy is not shown. */
   successMessage?: string | null;
   moduleId?: string;
   className?: string;
+  variant?: 'learner' | 'admin';
+  blockId?: string;
+  blockType?: string;
+  payload?: Record<string, unknown> | null;
+  instruction?: string;
 }) {
+  void _successMessage;
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
   const awardCheckpointXp = useTutorSessionXpStore((s) => s.awardCheckpointXp);
   const awardedRef = useRef(false);
@@ -48,9 +62,7 @@ export function CheckpointShell({
     awardCheckpointXp();
   }, [status, awardCheckpointXp]);
 
-  const succeeded = status === 'correct' || status === 'done';
-
-  return (
+  const body = (
     <div
       className={cn(
         'mx-auto w-full max-w-2xl px-4 py-10 sm:px-8 sm:py-12',
@@ -66,10 +78,6 @@ export function CheckpointShell({
         <h2 className="mt-2 text-[1.4rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.65rem]">
           {heading}
         </h2>
-        <div
-          className="mt-5 h-px w-14 bg-[color:color-mix(in_oklab,var(--t2)_35%,transparent)]"
-          aria-hidden
-        />
       </header>
 
       <div>{children}</div>
@@ -77,19 +85,21 @@ export function CheckpointShell({
       {status === 'wrong' && nudge ? (
         <p className="mt-6 text-sm leading-relaxed text-[color:var(--a)]">{nudge}</p>
       ) : null}
-
-      {succeeded ? (
-        <div className="mt-8 border-t border-[color:var(--line2)] pt-6">
-          {successMessage ? (
-            <p className="text-sm font-medium leading-snug text-[color:var(--t1)]">
-              {successMessage}
-            </p>
-          ) : null}
-          <p className={cn('text-xs text-[color:var(--t2)]', successMessage && 'mt-1')}>
-            Continue when you&apos;re ready.
-          </p>
-        </div>
-      ) : null}
     </div>
+  );
+
+  return (
+    <CoachPracticeChrome
+      variant={variant}
+      moduleId={moduleId}
+      blockId={blockId}
+      blockType={blockType}
+      payload={payload}
+      title={title}
+      instruction={instruction}
+      status={status}
+    >
+      {body}
+    </CoachPracticeChrome>
   );
 }

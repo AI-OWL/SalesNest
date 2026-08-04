@@ -41,6 +41,22 @@ export function normalizeSpokenBeats(value: unknown): string[] {
   return cleanBeats(value);
 }
 
+/** First narratable beats from a raw screen payload (for cross-screen prefetch). */
+export function peekSpokenBeatsFromPayload(
+  raw: Record<string, unknown> | null | undefined,
+): string[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const top = cleanBeats(raw.spokenBeats);
+  if (top.length) return top;
+  for (const key of ['sections', 'reading_sections', 'lesson_content'] as const) {
+    for (const item of asList(raw[key])) {
+      const beats = cleanBeats(asRecord(item).spokenBeats);
+      if (beats.length) return beats;
+    }
+  }
+  return [];
+}
+
 /** Soft max length for a single coach beat (keeps bubble + TTS chunks short). */
 export const COACH_BEAT_MAX_LEN = 110;
 
@@ -110,7 +126,7 @@ export function compactCoachBeats(
 
 /**
  * Repair bookend-only spokenBeats (opening + closing, no body) by inserting
- * verbatim on-screen sentences in the middle — same contract as generation.
+ * 1–2 verbatim highlight sentences — same contract as generation (not the full body).
  */
 export function expandSpokenBeatsWithBody(
   beats: string[],
@@ -119,22 +135,38 @@ export function expandSpokenBeatsWithBody(
   const cleaned = normalizeSpokenBeats(beats);
   const middle = splitBodyIntoSentences(bodyText);
   if (!middle.length) return compactCoachBeats(cleaned);
-  if (!cleaned.length) return compactCoachBeats(middle);
+  if (!cleaned.length) return compactCoachBeats(pickTeachHighlights(middle));
 
   const hay = cleaned.join('\n').toLowerCase();
   const covered = middle.filter((m) => {
     const tip = m.slice(0, Math.min(48, m.length)).toLowerCase();
     return tip.length >= 12 && hay.includes(tip);
   }).length;
-  if (covered >= Math.ceil(middle.length * 0.6)) {
+  if (covered >= 1 || cleaned.length >= 3) {
     return compactCoachBeats(cleaned);
   }
 
   const opening = cleaned[0];
   const closing = cleaned.length > 1 ? cleaned[cleaned.length - 1] : '';
-  const out = [opening, ...middle];
+  const highlights = pickTeachHighlights(middle);
+  const out = [opening, ...highlights];
   if (closing && closing !== opening) out.push(closing);
   return compactCoachBeats(out.filter(Boolean));
+}
+
+/** Prefer 1–2 meaty body sentences as coach teach highlights. */
+export function pickTeachHighlights(sentences: string[], max = 2): string[] {
+  const scored = sentences
+    .map((s) => s.trim())
+    .filter((t) => t.length >= 48 && t.length <= 220)
+    .map((t) => {
+      let score = t.length;
+      const low = t.toLowerCase();
+      if (/(help|so that|outcome|because|when you)/.test(low)) score += 40;
+      return { t, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  return scored.slice(0, max).map((x) => x.t);
 }
 
 /** Reserved left column width for floating coach (closed panel). */

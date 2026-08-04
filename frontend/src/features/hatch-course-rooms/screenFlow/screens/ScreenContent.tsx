@@ -207,62 +207,140 @@ export function ScreenContent({
         />
       );
     case "activity_so_what":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <SoWhatMachine
-          screen={s}
-          onComplete={onStepComplete}
-          showActivityPill={variant !== "admin"}
-        />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <SoWhatMachine
+            screen={s}
+            onComplete={coach.onComplete}
+            showActivityPill={variant !== "admin"}
+          />
+        ),
+        { variant, moduleId },
+      );
     case "activity_pitch_judge":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <PitchJudge screen={s} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <PitchJudge
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
+          />
+        ),
+        { variant, moduleId },
+      );
     case "activity_signal_decoder":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <SignalWireDecoder screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => <SignalWireDecoder screen={s} onComplete={coach.onComplete} />,
+        { variant, moduleId },
+      );
     case "activity_call_kill":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <CallKillSimulator
-          screen={s}
-          onComplete={onStepComplete}
-          onWrong={onWrong}
-          showActivityPill={variant !== "admin"}
-        />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <CallKillSimulator
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+            showActivityPill={variant !== "admin"}
+          />
+        ),
+        { variant, moduleId },
+      );
     case "activity_objection_autopsy":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ObjectionAutopsy screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => <ObjectionAutopsy screen={s} onComplete={coach.onComplete} />,
+        { variant, moduleId },
+      );
     case "activity_qualification_funnel":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <QualificationFunnel screen={s} onComplete={onStepComplete} onWrong={onWrong} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <QualificationFunnel
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+          />
+        ),
+        { variant, moduleId },
+      );
     case "activity_linkedin_autopsy":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <LinkedInAutopsy screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => <LinkedInAutopsy screen={s} onComplete={coach.onComplete} />,
+        { variant, moduleId },
+      );
     case "activity_personality_jukebox":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityPersonalityJukebox screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ActivityPersonalityJukebox screen={s} onComplete={coach.onComplete} />
+        ),
+        { variant, moduleId },
+      );
     case "activity_iceberg_dig":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityIcebergDig screen={s} onComplete={onStepComplete} onWrong={onWrong} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ActivityIcebergDig
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+          />
+        ),
+        { variant, moduleId },
+      );
     case "activity_push_or_pause":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityPushOrPause screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => <ActivityPushOrPause screen={s} onComplete={coach.onComplete} />,
+        { variant, moduleId },
+      );
     case "activity_wire_tap":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityWireTap screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => <ActivityWireTap screen={s} onComplete={coach.onComplete} />,
+        { variant, moduleId },
+      );
     case "activity_conversation_mix":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityConversationMix screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ActivityConversationMix screen={s} onComplete={coach.onComplete} />
+        ),
+        { variant, moduleId },
+      );
     case "checkpoint_fill_blank":
       return (
         <FillInTheBlankCheckpoint

@@ -7,6 +7,7 @@ import type { RankPriorityScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, shakeTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
+import { checkpointCoachProps } from './checkpointCoachProps';
 import { cpPrimaryBtn, cpPrimaryBtnDone, cpSurface, cpSurfaceSuccess } from './checkpointUi';
 
 export interface RankByPriorityCheckpointProps {
@@ -55,7 +56,7 @@ export function RankByPriorityCheckpoint({
 
   if (variant === 'admin') {
     return (
-      <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
         <p className="mt-2 text-sm text-[color:var(--t1)]">{config.prompt}</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[color:var(--t2)]">
@@ -69,7 +70,7 @@ export function RankByPriorityCheckpoint({
 
   if (items.length < 3) {
     return (
-      <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing rank items.</p>
       </CheckpointShell>
     );
@@ -123,6 +124,7 @@ export function RankByPriorityCheckpoint({
       status={status}
       nudge={nudge}
       successMessage="Priority order locked."
+      {...checkpointCoachProps(screen, variant, 'Rank these in the right priority order.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         {config.prompt ??

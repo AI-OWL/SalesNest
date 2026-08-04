@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { StandardReadMoment, StandardReadPayload } from '../standardReadTypes';
 import { renderInlineMarkup, renderStyledBlock } from '../renderInlineMarkup';
-import { TutorChat } from '../screens/TutorChat';
 import { SayThisNotThat } from '../components/SayThisNotThat';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
 import { useTutorSessionXpStore } from './tutorSessionXp';
@@ -182,16 +181,55 @@ export function TutorReadShell({
           .join('. '),
       )
       .filter(Boolean);
+    const isExample =
+      Boolean(section?.goodBad?.good) ||
+      (section?.heading || '').toLowerCase().includes('example');
     if (section?.goodBad?.good) {
       bodyParts.push(section.goodBad.good);
       if (section.goodBad.bad) bodyParts.push(section.goodBad.bad);
     }
     const bodyText = bodyParts.join(' ');
-    // Repair bookend-only beats (opening + closing) by inserting on-screen body.
-    return expandSpokenBeatsWithBody(stored, bodyText);
+    const bookends =
+      stored.length >= 1
+        ? stored
+        : isExample
+          ? [
+              'Now take a look at how this plays out.',
+              'Compare what works with what to avoid.',
+            ]
+          : [
+              "Let's walk through this together.",
+              'Focus on the key point here.',
+            ];
+    // Repair bookend-only beats by inserting on-screen body / example lines.
+    const expanded = expandSpokenBeatsWithBody(bookends, bodyText);
+    if (expanded.length >= 2) return expanded;
+    return bookends.slice(0, 2);
   }, [section]);
 
-  const useCoachPlayer = variant === 'learner' && spokenBeats.length >= 2;
+  // Learner always uses the coach tutor (never the legacy TutorChat "T" pill).
+  const useCoachPlayer = variant === 'learner' && spokenBeats.length >= 1;
+
+  useEffect(() => {
+    console.log('[coach-tts]', 'read_shell.beats', {
+      variant,
+      blockId,
+      sectionIndex,
+      storedBeatCount: (section?.spokenBeats ?? []).length,
+      spokenBeatCount: spokenBeats.length,
+      useCoachPlayer,
+      narrationEnabled,
+      previews: spokenBeats.slice(0, 3).map((b) => b.replace(/\s+/g, ' ').trim().slice(0, 40)),
+    });
+  }, [
+    variant,
+    blockId,
+    sectionIndex,
+    section?.spokenBeats,
+    spokenBeats,
+    useCoachPlayer,
+    narrationEnabled,
+  ]);
 
   useEffect(() => {
     if (moduleId) ensureModule(moduleId);
@@ -203,7 +241,8 @@ export function TutorReadShell({
     setTutorOpen(false);
     setTutorMounted(false);
     setShellExiting(false);
-    stopCoachSpeech();
+    // Do NOT stopCoachSpeech here — parent effects run after the child
+    // CoachNarrationController, so a mount-time stop kills speech that just started.
   }, [blockId, blockType]);
 
   useEffect(() => {
@@ -234,8 +273,7 @@ export function TutorReadShell({
 
   const beatsKey = spokenBeats.join('\u0001');
 
-  useEffect(() => {
-    stopCoachSpeech();
+  useLayoutEffect(() => {
     setSpeechError(null);
     if (!useCoachPlayer) {
       setActiveBeatIndex(-1);
@@ -244,11 +282,12 @@ export function TutorReadShell({
     }
     setActiveBeatIndex(0);
     setVisibleCount(1);
+    // Prefetch ASAP — do not stop speech here; CoachNarrationController owns the chain.
     if (narrationAllowed && spokenBeats[0]) {
       prefetchCoachBeat(spokenBeats[0]);
       if (spokenBeats[1]) prefetchCoachBeat(spokenBeats[1]);
     }
-  }, [beatsKey, useCoachPlayer, sectionIndex, narrationAllowed, spokenBeats]);
+  }, [beatsKey, useCoachPlayer, narrationAllowed, spokenBeats]);
 
   // Silent mode: advance bubbles when narration is off
   useEffect(() => {
@@ -351,9 +390,9 @@ export function TutorReadShell({
               className={cn(
                 /* Center lesson column in the viewport; coach dock floats separately */
                 'mx-auto w-full max-w-[640px] flex-1 bg-transparent',
-                'px-6 pb-10 pt-16 sm:px-10 sm:pb-12 sm:pt-20 lg:px-12 lg:pb-14 lg:pt-24',
-                /* Mobile: keep clearance under floating dock */
-                'max-sm:pb-36',
+                'px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24',
+                /* Clear fixed coach dock + ActionBar */
+                'pb-[calc(4.75rem+8.5rem+env(safe-area-inset-bottom,0px))]',
               )}
             >
               <AnimatePresence initial={false} mode="wait">
@@ -444,10 +483,6 @@ export function TutorReadShell({
           </motion.div>
         </AnimatePresence>
       </article>
-
-      {variant === 'learner' && moduleId && blockId ? (
-        <TutorChat moduleId={moduleId} blockId={blockId} />
-      ) : null}
     </div>
   );
 }

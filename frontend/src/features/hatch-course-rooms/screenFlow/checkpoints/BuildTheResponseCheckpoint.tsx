@@ -7,6 +7,7 @@ import type { BuildResponseScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
+import { checkpointCoachProps } from './checkpointCoachProps';
 import { cpChipBase, cpChipIdle, cpSurface, cpSurfaceSuccess } from './checkpointUi';
 
 export interface BuildTheResponseCheckpointProps {
@@ -51,7 +52,7 @@ export function BuildTheResponseCheckpoint({
 
   if (variant === 'admin') {
     return (
-      <CheckpointShell title="Checkpoint · Build the response" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Build the response" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
         <p className="mt-2 text-sm text-[color:var(--t1)]">{config.prompt}</p>
         <p className="mt-2 text-xs text-[color:var(--t2)]">{correct.join(' → ')}</p>
@@ -61,7 +62,7 @@ export function BuildTheResponseCheckpoint({
 
   if (correct.length < 2) {
     return (
-      <CheckpointShell title="Checkpoint · Build the response" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Build the response" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing reply chips.</p>
       </CheckpointShell>
     );
@@ -97,6 +98,7 @@ export function BuildTheResponseCheckpoint({
       status={status}
       nudge={nudge}
       successMessage="Full reply assembled — solid sequence."
+      {...checkpointCoachProps(screen, variant, 'Build the strongest response from the chips.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         {config.prompt ?? 'Tap the phrase chips in order to build the full reply.'}

@@ -34,7 +34,7 @@ export function CoachNarrationController({
 
   useEffect(() => {
     return onCoachAudioUnlocked(() => {
-      if (blockedRef.current && narrationOn && beats.length >= 2) {
+      if (blockedRef.current && narrationOn && beats.length >= 1) {
         blockedRef.current = false;
         setPlayGeneration((g) => g + 1);
       }
@@ -42,22 +42,42 @@ export function CoachNarrationController({
   }, [narrationOn, beats.length]);
 
   useEffect(() => {
-    stopCoachSpeech();
     onErrorRef.current?.(null);
     blockedRef.current = false;
 
-    if (!narrationOn || beats.length < 2) {
+    console.log('[coach-tts]', 'controller.effect', {
+      narrationOn,
+      beatCount: beats.length,
+      playGeneration,
+      previews: beats.slice(0, 3).map((b) => b.replace(/\s+/g, ' ').trim().slice(0, 40)),
+    });
+
+    if (!narrationOn || beats.length < 1) {
+      console.log('[coach-tts]', 'controller.skip', {
+        reason: !narrationOn ? 'narration_off' : 'no_beats',
+        narrationOn,
+        beatCount: beats.length,
+      });
+      stopCoachSpeech();
       return;
     }
 
-    // Start TTS fetch immediately so audio is ready after a brief shell settle.
+    // Prefetch immediately so TTS is in-flight while we wait out Strict Mode /
+    // sibling effect races.
     prefetchCoachBeat(beats[0]);
     if (beats[1]) prefetchCoachBeat(beats[1]);
 
-    // Brief settle for paint; speech begins as soon as first TTS returns (usually ~1–2s).
-    const START_DELAY_MS = 300;
-    const t = window.setTimeout(() => {
-      speakCoachBeats(beats, {
+    let cancelled = false;
+    let started = false;
+
+    // Defer start: React Strict Mode mount→cleanup→remount would otherwise
+    // stopCoachSpeech() the chain we just kicked. Parent mount effects also
+    // used to race and kill audio; a short defer keeps playback stable.
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      started = true;
+      stopCoachSpeech();
+      const ok = speakCoachBeats(beats, {
         onStart: (index, total) => {
           blockedRef.current = false;
           onErrorRef.current?.(null);
@@ -68,6 +88,7 @@ export function CoachNarrationController({
         },
         onDone: () => undefined,
         onError: (error) => {
+          console.warn('[coach-tts]', 'controller.onError', error);
           if (error === 'interrupted' || error === 'canceled') return;
           if (/not allowed|play\(\)|blocked/i.test(error)) {
             blockedRef.current = true;
@@ -75,11 +96,18 @@ export function CoachNarrationController({
           onErrorRef.current?.(error);
         },
       });
-    }, START_DELAY_MS);
+      console.log('[coach-tts]', 'controller.speak_called', { started: ok });
+    }, 40);
 
     return () => {
-      window.clearTimeout(t);
-      stopCoachSpeech();
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (started) {
+        console.log('[coach-tts]', 'controller.cleanup_stop');
+        stopCoachSpeech();
+      } else {
+        console.log('[coach-tts]', 'controller.cleanup_skip_stop');
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- beats via beatsKey
   }, [beatsKey, narrationOn, playGeneration]);

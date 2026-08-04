@@ -52,8 +52,8 @@ export function CoachDock({
         'flex max-w-full flex-col items-start gap-2',
         inLane
           ? 'pointer-events-auto w-full pb-1'
-          : // Above ActionBar (z-100) so avatar clicks aren't swallowed near the footer
-            'pointer-events-none absolute bottom-5 left-4 z-[110] max-w-[min(100%-2rem,18rem)] sm:left-6',
+          : // Fixed above ActionBar (z-100, ~4.75rem) so tutor never sits under the footer
+            'pointer-events-none fixed bottom-[calc(4.75rem+0.85rem+env(safe-area-inset-bottom,0px))] left-4 z-[110] max-w-[min(100%-2rem,18rem)] sm:left-6',
       )}
       style={{ fontFamily: fontApp }}
       data-tutor-coach-dock

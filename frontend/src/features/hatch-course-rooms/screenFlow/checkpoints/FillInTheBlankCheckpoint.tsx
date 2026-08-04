@@ -7,6 +7,7 @@ import type { FillBlankScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
+import { checkpointCoachProps } from './checkpointCoachProps';
 import {
   cpChipBase,
   cpChipCorrect,
@@ -42,7 +43,7 @@ export function FillInTheBlankCheckpoint({
 
   if (!sentence || options.length < 2 || !correct) {
     return (
-      <CheckpointShell title="Checkpoint · Fill in the blank" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Fill in the blank" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">
           This checkpoint is missing its sentence or options.
         </p>
@@ -52,7 +53,7 @@ export function FillInTheBlankCheckpoint({
 
   if (variant === 'admin') {
     return (
-      <CheckpointShell title="Checkpoint · Fill in the blank" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Fill in the blank" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
         <p className="mt-3 text-[15px] text-[color:var(--t1)]">{sentence}</p>
         <p className="mt-2 text-xs text-[color:var(--t2)]">
@@ -86,6 +87,7 @@ export function FillInTheBlankCheckpoint({
       status={status}
       nudge={nudge}
       successMessage="Nice — that lands."
+      {...checkpointCoachProps(screen, variant, 'Tap the phrase that belongs in the blank.')}
     >
       <p className="text-sm text-[color:var(--t2)]" style={{ fontFamily: fontApp }}>
         Tap the phrase that belongs in the blank.

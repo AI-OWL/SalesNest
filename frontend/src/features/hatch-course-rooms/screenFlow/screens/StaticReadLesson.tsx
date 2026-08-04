@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import type { StandardReadMoment, StandardReadPayload } from "../standardReadTypes";
 import { renderInlineMarkup, renderStyledBlock } from "../renderInlineMarkup";
 import { SayThisNotThat } from "../components/SayThisNotThat";
-import { TutorChat } from "./TutorChat";
 
 const fontApp = "var(--font-app)";
 
@@ -15,9 +14,6 @@ export interface StaticReadLessonProps {
   onComplete: () => void;
   /** Reserved for admin preview parity with legacy lesson components. */
   variant?: "learner" | "admin";
-  /**
-   * Module + block ids for the in-lesson Tutor (`TutorChat` / `readBlockTutorChat`).
-   */
   moduleId?: string;
   blockId?: string;
 }
@@ -351,10 +347,6 @@ export function StaticReadLesson({
 
         <div ref={bottomSentinelRef} className="h-px w-full" aria-hidden />
       </div>
-
-      {variant === "learner" && moduleId && blockId ? (
-        <TutorChat moduleId={moduleId} blockId={blockId} />
-      ) : null}
     </motion.div>
   );
 }

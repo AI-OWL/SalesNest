@@ -1,40 +1,58 @@
 """
 Spoken coach beats for Hatch read blocks (new course generation).
 
-Middle beats = VERBATIM sentence splits of on-screen body.
-LLM only generates opening + closing bookend lines.
+Structure per screen:
+  open  — coach framing (LLM)
+  teach — 1–2 VERBATIM highlight sentences from on-screen body (LLM pick + validate)
+  close — coach transition (LLM)
 
-Used by ContentGenerator for newly generated read / read_* screens.
+Flat `spokenBeats: string[]` stays the runtime TTS contract.
+Optional `spokenBeatPlan` stores role-tagged beats for pacing / UI.
 """
 
 from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.features.hatch_ai.llm import openai_chat_json
 
 logger = logging.getLogger(__name__)
 
-BOOKEND_SYSTEM = """You write TWO short coach-texting lines that bookend a lesson section.
+COACH_BEATS_SYSTEM = """You are generating the spoken narration for a single read-block screen in a coaching app.
+The rep is being walked through a lesson by a tutor who feels like a real coach — not a narrator reading text aloud.
 
-The middle of the spoken thread will be the ORIGINAL body sentences, copied verbatim by the system — you do NOT rewrite those.
+Generate three parts:
 
-You only generate:
-1. opening — one short framing line to start (e.g. "Let's talk about pushback.")
-2. closing — one short forward-pointing transition (e.g. "Hold onto that — we'll build on it next.")
-   Never invent a quiz, practice check, "Continue for…", "Try this", or apply-this task.
-   Checkpoints are separate screens — do not tease them.
+1. "open" — ONE short sentence a coach says right before teaching this content.
+   Orient the rep to what is about to happen in the coach's own voice — not a summary of the content.
+   - teaching/explanation screens: frame as something to learn or lock in
+     (e.g. "Let's look at how this shows up on a real call.")
+   - example/demonstration screens: frame as something to watch or observe
+     (e.g. "Now take a look at how this plays out.")
+   Never restate the screen title. Never start with "In this section" or "This lesson covers."
 
-VOICE:
-- Second person (you/your). Casual. Warm. Like a coach texting you.
-- Everyday words. No hyphens joining words (write "follow up" not "follow-up").
-- No filler openers, no buzzwords, no "As an AI".
-- Each line is ONE short breath — not a paragraph.
+2. "teach" — array of 1–2 sentences copied VERBATIM from the on-screen body candidates.
+   Pick the sentence(s) that carry the core teaching point or key outcome/capability claim.
+   Do not paraphrase. Do not invent. If nothing stands alone confidently, return [].
+
+3. "close" — ONE short sentence that transitions the rep out of this screen.
+   - If next screen context is examples: set up observing contrast
+     (e.g. "Next, let's see two different ways to handle this.")
+   - If next is a checkpoint: clean handoff, no quiz tease
+     (e.g. "Alright — let's put that to use.")
+   - Otherwise reinforce what was just taught — not vague filler like "Keep that in mind."
+
+Rules:
+- open/close: one sentence each, roughly under 15 words, spoken length.
+- Consistent warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
+- No hyphens joining words (write "follow up" not "follow-up").
+- Never invent facts. Never generate quiz/checkpoint/assessment language.
+- teach[] items MUST be exact copies of provided body candidate sentences.
 
 OUTPUT JSON only:
-{ "opening": "…", "closing": "…" }
+{ "open": "…", "teach": ["…"], "close": "…" }
 """
 
 
@@ -49,7 +67,6 @@ def split_body_into_sentences(body: str) -> List[str]:
         return []
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n+", " ", text).strip()
-    # Drop markdown heading markers so "## Title. Body" still splits cleanly.
     text = re.sub(r"^#{1,6}\s+", "", text)
     text = re.sub(r"\s+#{1,6}\s+", ". ", text)
     parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", text)
@@ -64,16 +81,279 @@ def _clean_bookend(raw: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _fallback_opening(heading: str) -> str:
+def _norm_match(text: str) -> str:
+    t = (text or "").lower().strip()
+    t = re.sub(r"\s+", " ", t)
+    t = re.sub(r"[\"'“”‘’]", "", t)
+    return t
+
+
+def resolve_coach_screen_role(
+    block_type: str,
+    *,
+    block_flow: Optional[Sequence[str]] = None,
+    block_index: int = 0,
+    payload: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Return 'teaching' or 'examples' for coach bookend tone."""
+    bt = (block_type or "").strip().lower()
+    if "example" in bt:
+        return "examples"
+    if block_flow is not None:
+        try:
+            from app.features.hatch_courses.course_pedagogy import classify_read_screen
+
+            if classify_read_screen(list(block_flow), block_index) == "examples":
+                return "examples"
+        except Exception:
+            pass
+    raw = payload if isinstance(payload, dict) else {}
+    if raw.get("goodExample") or raw.get("good_example") or raw.get("cards"):
+        return "examples"
+    moments = raw.get("moments")
+    if isinstance(moments, list):
+        kinds = {
+            str(m.get("kind") or "").lower()
+            for m in moments
+            if isinstance(m, dict)
+        }
+        if kinds & {"quote", "avoid"} and "point" not in kinds:
+            return "examples"
+    return "teaching"
+
+
+def _fallback_open(screen_role: str, heading: str) -> str:
     h = (heading or "").strip().rstrip(".")
+    if screen_role == "examples":
+        return "Now take a look at how this plays out."
     if h:
-        return f"Let's talk about {h[0].lower() + h[1:]}."
-    return "Here's the key idea."
+        topic = h[0].lower() + h[1:] if h else "this"
+        # Keep under ~15 words; avoid restating a long title.
+        if len(topic.split()) <= 6:
+            return f"Let's look at how {topic} shows up on a real call."
+        return "Let's lock in the key idea here."
+    return "Let's lock in the key idea here."
 
 
-def _fallback_closing(*, tease_checkpoint: bool = False) -> str:
-    del tease_checkpoint  # Checkpoints are separate screens — never tease them in copy.
-    return "Hold onto that — we'll build on it next."
+def _fallback_close(
+    *,
+    leads_to_checkpoint: bool,
+    next_screen_hint: str = "",
+    teach_lines: Optional[List[str]] = None,
+) -> str:
+    del teach_lines
+    if leads_to_checkpoint:
+        return "Alright — let's put that to use."
+    hint = (next_screen_hint or "").strip().lower()
+    if "example" in hint:
+        return "Next, let's see two different ways to handle this."
+    if hint.startswith("checkpoint"):
+        return "Alright — let's put that to use."
+    return "Solid — carry that into the next step."
+
+
+def _pick_fallback_teach(candidates: List[str]) -> List[str]:
+    """Skip-if-not-confident: only keep meaty standalone sentences."""
+    scored: List[Tuple[int, str]] = []
+    for s in candidates:
+        t = s.strip()
+        if len(t) < 48:
+            continue
+        if len(t) > 220:
+            continue
+        # Prefer outcome / capability language lightly.
+        score = len(t)
+        low = t.lower()
+        if any(k in low for k in ("help", "so that", "outcome", "because", "when you")):
+            score += 40
+        scored.append((score, t))
+    scored.sort(key=lambda x: -x[0])
+    return [s for _, s in scored[:2]]
+
+
+def _validate_teach_picks(
+    picks: Any,
+    candidates: List[str],
+) -> List[str]:
+    if not isinstance(picks, list) or not candidates:
+        return []
+    cand_norm = {_norm_match(c): c for c in candidates}
+    out: List[str] = []
+    for raw in picks[:2]:
+        if not isinstance(raw, str):
+            continue
+        cleaned = _clean_bookend(raw)
+        if not cleaned:
+            continue
+        key = _norm_match(cleaned)
+        if key in cand_norm:
+            out.append(cand_norm[key])
+            continue
+        # Allow near-exact: candidate contains pick or pick contains candidate start.
+        matched = None
+        for ck, cv in cand_norm.items():
+            if key in ck or ck in key:
+                matched = cv
+                break
+            if key[:40] and key[:40] in ck:
+                matched = cv
+                break
+        if matched:
+            out.append(matched)
+    # Dedupe preserve order
+    seen = set()
+    unique: List[str] = []
+    for s in out:
+        k = _norm_match(s)
+        if k in seen:
+            continue
+        seen.add(k)
+        unique.append(s)
+    return unique
+
+
+def flatten_spoken_beat_plan(plan: Dict[str, Any]) -> List[str]:
+    """open + teach[] + close → flat TTS list."""
+    beats: List[str] = []
+    open_line = _clean_bookend(str(plan.get("open") or ""))
+    if open_line:
+        beats.append(open_line)
+    teach = plan.get("teach")
+    if isinstance(teach, list):
+        for t in teach:
+            line = _clean_bookend(str(t or ""))
+            if line:
+                beats.append(line)
+    close_line = _clean_bookend(str(plan.get("close") or ""))
+    if close_line:
+        beats.append(close_line)
+    return beats
+
+
+def spoken_beat_plan_rows(plan: Dict[str, Any]) -> List[Dict[str, str]]:
+    rows: List[Dict[str, str]] = []
+    open_line = _clean_bookend(str(plan.get("open") or ""))
+    if open_line:
+        rows.append({"role": "open", "text": open_line})
+    teach = plan.get("teach")
+    if isinstance(teach, list):
+        for t in teach:
+            line = _clean_bookend(str(t or ""))
+            if line:
+                rows.append({"role": "teach", "text": line})
+    close_line = _clean_bookend(str(plan.get("close") or ""))
+    if close_line:
+        rows.append({"role": "close", "text": close_line})
+    return rows
+
+
+async def generate_spoken_beat_plan(
+    *,
+    heading: str,
+    body: str,
+    items: Optional[List[str]] = None,
+    lesson_title: Optional[str] = None,
+    screen_role: str = "teaching",
+    leads_to_checkpoint: bool = False,
+    next_screen_hint: str = "",
+) -> Dict[str, Any]:
+    """
+    Build {open, teach[], close} for one screen.
+    teach[] are verbatim body candidates only.
+    """
+    heading = (heading or "").strip()
+    body = (body or "").strip()
+    item_lines = [str(i).strip() for i in (items or []) if str(i).strip()]
+
+    if not body and item_lines:
+        body = " ".join(
+            line if line.endswith((".", "!", "?")) else f"{line}." for line in item_lines
+        )
+
+    candidates = split_body_into_sentences(body)
+    if not candidates and body:
+        candidates = [body]
+    if item_lines and len(item_lines) > len(candidates):
+        candidates = [
+            line if line.endswith((".", "!", "?")) else f"{line}." for line in item_lines
+        ]
+
+    role = "examples" if screen_role == "examples" else "teaching"
+    open_fb = _fallback_open(role, heading)
+    teach_fb = _pick_fallback_teach(candidates)
+    close_fb = _fallback_close(
+        leads_to_checkpoint=leads_to_checkpoint,
+        next_screen_hint=next_screen_hint,
+        teach_lines=teach_fb,
+    )
+
+    if not body and not heading and not candidates:
+        return {"open": open_fb, "teach": [], "close": close_fb}
+
+    user_parts = [
+        f"Screen role: {role}",
+        f"Leads directly into a checkpoint: {'yes' if leads_to_checkpoint else 'no'}",
+    ]
+    if next_screen_hint:
+        user_parts.append(f"Next screen context: {next_screen_hint.strip()}")
+    if lesson_title:
+        user_parts.append(f"Module/lesson title (do not restate): {lesson_title.strip()}")
+    if heading:
+        user_parts.append(f"Section heading (do not restate as the open line): {heading}")
+    if body:
+        user_parts.append(f"On-screen body (context):\n{body}")
+    if candidates:
+        numbered = "\n".join(f"{i + 1}. {c}" for i, c in enumerate(candidates))
+        user_parts.append(
+            "Body candidate sentences for teach[] — copy verbatim only:\n" + numbered
+        )
+    user_parts.append(
+        'Return JSON: { "open": "...", "teach": ["..."], "close": "..." }'
+    )
+
+    plan = {"open": open_fb, "teach": teach_fb, "close": close_fb}
+    try:
+        raw: Dict[str, Any] = await openai_chat_json(
+            COACH_BEATS_SYSTEM,
+            "\n\n".join(user_parts),
+            temperature=0.45,
+            timeout=30.0,
+        )
+        o = _clean_bookend(str(raw.get("open") or raw.get("opening") or ""))
+        c = _clean_bookend(str(raw.get("close") or raw.get("closing") or ""))
+        teach = _validate_teach_picks(raw.get("teach"), candidates)
+        if o:
+            # Reject title-echo opens.
+            if heading and _norm_match(o) == _norm_match(heading):
+                o = open_fb
+            if o.lower().startswith(("in this section", "this lesson covers", "this section")):
+                o = open_fb
+            plan["open"] = o
+        plan["teach"] = teach if teach is not None else teach_fb
+        # If model returned empty teach, keep empty (skip-if-not-confident) unless
+        # we have a strong fallback.
+        if not plan["teach"] and teach_fb:
+            # Only use fallback when model omitted teach entirely / invalid picks.
+            if not isinstance(raw.get("teach"), list):
+                plan["teach"] = teach_fb
+        if c:
+            low = c.lower()
+            if any(
+                x in low
+                for x in (
+                    "quiz",
+                    "question",
+                    "multiple choice",
+                    "fill in the blank",
+                    "what would you",
+                )
+            ):
+                c = close_fb
+            plan["close"] = c
+    except Exception:
+        logger.exception("spoken beat plan generation failed; using fallbacks")
+
+    return plan
 
 
 async def generate_spoken_beats(
@@ -83,79 +363,23 @@ async def generate_spoken_beats(
     items: Optional[List[str]] = None,
     lesson_title: Optional[str] = None,
     tease_checkpoint: bool = False,
+    screen_role: str = "teaching",
+    leads_to_checkpoint: bool = False,
+    next_screen_hint: str = "",
 ) -> List[str]:
-    """Build beats: [opening] + verbatim body sentences + [closing]."""
-    del tease_checkpoint  # Kept for call-site compat; never tease practice checks in narration.
-    heading = (heading or "").strip()
-    body = (body or "").strip()
-    item_lines = [str(i).strip() for i in (items or []) if str(i).strip()]
-
-    if not body and item_lines:
-        # Items-only sections (common in Company DNA) — each bullet is a middle beat.
-        body = " ".join(
-            line if line.endswith((".", "!", "?")) else f"{line}." for line in item_lines
-        )
-
-    if not body and not heading:
-        return []
-
-    middle = split_body_into_sentences(body)
-    if not middle and body:
-        middle = [body]
-    # Prefer discrete item lines when they carry more of the on-screen content.
-    if item_lines and len(item_lines) > len(middle):
-        middle = [
-            line if line.endswith((".", "!", "?")) else f"{line}." for line in item_lines
-        ]
-
-    items_block = ""
-    if item_lines:
-        items_block = "Bullets on screen:\n" + "\n".join(f"- {i}" for i in item_lines)
-
-    user_parts = [
-        "Generate ONLY an opening framing line and a closing line for this lesson section.",
-        "Do NOT rewrite or return the body sentences — those are split verbatim by the system.",
-    ]
-    if lesson_title:
-        user_parts.append(f"Lesson title: {lesson_title.strip()}")
-    if heading:
-        user_parts.append(f"Section heading: {heading}")
-    if body:
-        user_parts.append(f"On-screen body (for context only — do not rewrite):\n{body}")
-    if items_block:
-        user_parts.append(items_block)
-    user_parts.append(
-        "Closing preference: end with a short forward-pointing transition. "
-        "Do NOT invent a quiz, practice check, 'Continue for…', 'Try this', or apply-this task."
+    """Build flat spokenBeats: [open] + teach highlights + [close]."""
+    if tease_checkpoint:
+        leads_to_checkpoint = True
+    plan = await generate_spoken_beat_plan(
+        heading=heading,
+        body=body,
+        items=items,
+        lesson_title=lesson_title,
+        screen_role=screen_role,
+        leads_to_checkpoint=leads_to_checkpoint,
+        next_screen_hint=next_screen_hint,
     )
-    user_parts.append('Return JSON: { "opening": "...", "closing": "..." }')
-
-    opening = _fallback_opening(heading)
-    closing = _fallback_closing()
-
-    try:
-        raw: Dict[str, Any] = await openai_chat_json(
-            BOOKEND_SYSTEM,
-            "\n\n".join(user_parts),
-            temperature=0.5,
-            timeout=30.0,
-        )
-        o = _clean_bookend(str(raw.get("opening") or ""))
-        c = _clean_bookend(str(raw.get("closing") or ""))
-        if o:
-            opening = o
-        if c:
-            closing = c
-    except Exception:
-        logger.exception("spoken bookend generation failed; using fallbacks")
-
-    beats: List[str] = []
-    if opening:
-        beats.append(opening)
-    beats.extend(middle)
-    if closing:
-        beats.append(closing)
-    return beats
+    return flatten_spoken_beat_plan(plan)
 
 
 def _moments_body(moments: Any) -> str:
@@ -173,7 +397,6 @@ def _moments_body(moments: Any) -> str:
             val = m.get(key)
             if isinstance(val, str) and val.strip():
                 parts.append(val.strip())
-        # Captions: only quote/avoid why-notes; never teaching-point / meta "Focus on…"
         caption = m.get("caption")
         if isinstance(caption, str) and caption.strip():
             from .short_reads import is_meta_caption
@@ -336,12 +559,20 @@ def _payload_narratable_source(payload: Dict[str, Any]) -> tuple[str, str, List[
 
 
 def _payload_already_has_beats(payload: Dict[str, Any]) -> bool:
-    """True only when beats already include real middle content (not bookends alone)."""
-    top = payload.get("spokenBeats")
-    if isinstance(top, list):
-        cleaned = [b.strip() for b in top if isinstance(b, str) and b.strip()]
-        if len(cleaned) >= 3:
-            return True
+    """True when a real coach plan / multi-beat thread is already present."""
+    plan = payload.get("spokenBeatPlan")
+    if isinstance(plan, list) and len(plan) >= 2:
+        return True
+
+    def _rich(beats: Any) -> bool:
+        if not isinstance(beats, list):
+            return False
+        cleaned = [b.strip() for b in beats if isinstance(b, str) and b.strip()]
+        # open + teach + close, or at least open + teach / teach + close
+        return len(cleaned) >= 3
+
+    if _rich(payload.get("spokenBeats")):
+        return True
     for key in ("sections", "reading_sections", "lesson_content"):
         sections = payload.get(key)
         if not isinstance(sections, list):
@@ -349,12 +580,46 @@ def _payload_already_has_beats(payload: Dict[str, Any]) -> bool:
         for sec in sections:
             if not isinstance(sec, dict):
                 continue
-            beats = sec.get("spokenBeats")
-            if isinstance(beats, list):
-                cleaned = [b.strip() for b in beats if isinstance(b, str) and b.strip()]
-                if len(cleaned) >= 3:
-                    return True
+            plan = sec.get("spokenBeatPlan")
+            if isinstance(plan, list) and len(plan) >= 2:
+                return True
+            if _rich(sec.get("spokenBeats")):
+                return True
     return False
+
+
+def _stamp_beats(
+    target: Dict[str, Any],
+    beats: List[str],
+    plan_rows: List[Dict[str, str]],
+) -> None:
+    if len(beats) >= 2:
+        target["spokenBeats"] = beats
+    if len(plan_rows) >= 2:
+        target["spokenBeatPlan"] = plan_rows
+
+
+async def _beats_for_source(
+    *,
+    heading: str,
+    body: str,
+    items: Optional[List[str]],
+    lesson: str,
+    screen_role: str,
+    leads_to_checkpoint: bool,
+    next_screen_hint: str,
+) -> Tuple[List[str], List[Dict[str, str]]]:
+    plan = await generate_spoken_beat_plan(
+        heading=heading,
+        body=body,
+        items=items,
+        lesson_title=lesson or None,
+        screen_role=screen_role,
+        leads_to_checkpoint=leads_to_checkpoint,
+        next_screen_hint=next_screen_hint,
+    )
+    beats = flatten_spoken_beat_plan(plan)
+    return beats, spoken_beat_plan_rows(plan)
 
 
 async def attach_spoken_beats(
@@ -362,14 +627,15 @@ async def attach_spoken_beats(
     *,
     lesson_title: str = "",
     tease_checkpoint: bool = False,
+    screen_role: str = "teaching",
+    leads_to_checkpoint: bool = False,
+    next_screen_hint: str = "",
 ) -> Dict[str, Any]:
     """
-    Attach spokenBeats to a read-block payload (mutates a shallow copy).
+    Attach spokenBeats (+ spokenBeatPlan) to a read-block payload.
 
-    - Sectioned lessons: each section gets spokenBeats; top-level spokenBeats
-      mirrors the first section (convenience for single-page readers).
-    - Moments / blocks-only: top-level spokenBeats from combined body.
-    - tease_checkpoint: ignored (kept for call-site compat). Never tease practice checks.
+    - Sectioned lessons: each section gets beats; top-level mirrors the first.
+    - Moments / blocks-only: top-level beats from combined body.
     """
     if not isinstance(payload, dict):
         return payload
@@ -381,6 +647,8 @@ async def attach_spoken_beats(
     if isinstance(out.get("title"), str):
         title_hint = out["title"].strip()
     lesson = (lesson_title or title_hint or "").strip()
+    role = screen_role or resolve_coach_screen_role("read", payload=out)
+    into_check = bool(leads_to_checkpoint or tease_checkpoint)
 
     section_keys = ("sections", "reading_sections", "lesson_content")
     for key in section_keys:
@@ -390,6 +658,7 @@ async def attach_spoken_beats(
 
         new_sections: List[Any] = []
         first_beats: Optional[List[str]] = None
+        first_plan: Optional[List[Dict[str, str]]] = None
         dict_indices = [i for i, sec in enumerate(sections) if isinstance(sec, dict)]
         last_dict_i = dict_indices[-1] if dict_indices else -1
         for si, sec in enumerate(sections):
@@ -402,11 +671,21 @@ async def attach_spoken_beats(
                 cleaned_existing = [
                     str(b).strip() for b in existing if str(b).strip()
                 ]
-                # Keep only if it already has middle content; rewrite bookend-only stubs.
-                if len(cleaned_existing) >= 3:
+                # Keep only rich threads; rewrite bookend-only stubs (open+close).
+                if len(cleaned_existing) >= 3 or (
+                    isinstance(sec_out.get("spokenBeatPlan"), list)
+                    and len(sec_out["spokenBeatPlan"]) >= 2
+                ):
                     new_sections.append(sec_out)
                     if first_beats is None:
                         first_beats = cleaned_existing
+                        plan = sec_out.get("spokenBeatPlan")
+                        if isinstance(plan, list):
+                            first_plan = [
+                                p
+                                for p in plan
+                                if isinstance(p, dict) and str(p.get("text") or "").strip()
+                            ]
                     continue
 
             heading, body, items = _extract_section_source(sec_out)
@@ -415,34 +694,30 @@ async def attach_spoken_beats(
                 continue
 
             try:
-                beats = await generate_spoken_beats(
+                beats, plan_rows = await _beats_for_source(
                     heading=heading,
                     body=body,
                     items=items or None,
-                    lesson_title=lesson or None,
-                    tease_checkpoint=bool(tease_checkpoint and si == last_dict_i),
+                    lesson=lesson,
+                    screen_role=role,
+                    leads_to_checkpoint=bool(into_check and si == last_dict_i),
+                    next_screen_hint=next_screen_hint if si == last_dict_i else "",
                 )
             except Exception:
                 logger.exception("attach_spoken_beats section failed")
-                beats = []
+                beats, plan_rows = [], []
 
             if len(beats) >= 2:
-                sec_out["spokenBeats"] = beats
+                _stamp_beats(sec_out, beats, plan_rows)
                 if first_beats is None:
                     first_beats = beats
+                    first_plan = plan_rows
             new_sections.append(sec_out)
 
         out[key] = new_sections
         if first_beats and len(first_beats) >= 2:
-            out["spokenBeats"] = first_beats
-        # If sections existed but produced no narratable body, fall through to
-        # top-level blocks/columns rather than returning bookends-only.
-        if first_beats and len(first_beats) >= 3:
+            _stamp_beats(out, first_beats, first_plan or [])
             return out
-        if first_beats is None:
-            # Empty section shells — try top-level shapes below.
-            break
-        # Bookends-only from heading-only sections: still try top-level enrichment.
         break
 
     heading, body, items = _payload_narratable_source(out)
@@ -450,20 +725,21 @@ async def attach_spoken_beats(
         return out
 
     try:
-        beats = await generate_spoken_beats(
+        beats, plan_rows = await _beats_for_source(
             heading=heading,
             body=body,
             items=items or None,
-            lesson_title=lesson or None,
-            tease_checkpoint=tease_checkpoint,
+            lesson=lesson,
+            screen_role=role,
+            leads_to_checkpoint=into_check,
+            next_screen_hint=next_screen_hint,
         )
     except Exception:
         logger.exception("attach_spoken_beats top-level failed")
-        beats = []
+        beats, plan_rows = [], []
 
     if len(beats) >= 2:
-        out["spokenBeats"] = beats
-        # Also stamp onto first section when present so per-section readers pick it up.
+        _stamp_beats(out, beats, plan_rows)
         for key in section_keys:
             sections = out.get(key)
             if not isinstance(sections, list) or not sections:
@@ -480,8 +756,8 @@ async def attach_spoken_beats(
                     if isinstance(existing, list)
                     else 0
                 )
-                if i == 0 or existing_len < 3:
-                    sec_out["spokenBeats"] = beats
+                if i == 0 or existing_len < 2:
+                    _stamp_beats(sec_out, beats, plan_rows)
                 patched.append(sec_out)
             out[key] = patched
             break
@@ -494,8 +770,17 @@ async def maybe_attach_spoken_beats(
     *,
     lesson_title: str = "",
     tease_checkpoint: bool = False,
+    block_flow: Optional[Sequence[str]] = None,
+    block_index: int = 0,
+    next_screen_hint: str = "",
 ) -> Any:
-    """No-op for non-read blocks; attach beats for read / read_*."""
+    """Attach coach beats for read blocks and checkpoint/activity practice blocks."""
+    if is_practice_block_type(block_type):
+        return await maybe_attach_practice_spoken_beats(
+            block_type,
+            payload,
+            lesson_title=lesson_title,
+        )
     if not is_read_block_type(block_type):
         return payload
     if not isinstance(payload, dict):
@@ -504,11 +789,273 @@ async def maybe_attach_spoken_beats(
         from .short_reads import shorten_read_payload
 
         payload = shorten_read_payload(payload)
+        flow = list(block_flow) if block_flow is not None else []
+        next_bt = ""
+        if flow and 0 <= block_index < len(flow) - 1:
+            next_bt = str(flow[block_index + 1] or "").strip()
+        leads = next_bt.startswith("checkpoint_") or bool(tease_checkpoint)
+        hint = (next_screen_hint or "").strip()
+        if not hint and next_bt:
+            hint = next_bt
+        role = resolve_coach_screen_role(
+            block_type,
+            block_flow=flow or None,
+            block_index=block_index,
+            payload=payload,
+        )
         return await attach_spoken_beats(
             payload,
             lesson_title=lesson_title,
             tease_checkpoint=tease_checkpoint,
+            screen_role=role,
+            leads_to_checkpoint=leads,
+            next_screen_hint=hint,
         )
     except Exception:
         logger.exception("maybe_attach_spoken_beats failed for %s", block_type)
         return payload
+
+
+# ── Checkpoint / activity practice coach ─────────────────────────────────────
+
+PRACTICE_COACH_SYSTEM = """You are the spoken coach for a single practice screen (checkpoint or activity)
+in a sales coaching app. The rep must do the task themselves — you brief them and react to answers.
+
+Generate JSON with:
+1. "open" — array of exactly 2 short spoken lines that frame the task before they start.
+   Line 1: warm handoff into practice (not a lesson summary).
+   Line 2: clear what they should do on this screen (actionable).
+2. "onWrong" — ONE short line when the answer is wrong: encourage retry, no spoilers, no reveal of the answer.
+3. "onCorrect" — ONE short line when they get it right: brief praise, then move on energy.
+
+Rules:
+- Warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
+- No hyphens joining words (write "follow up" not "follow-up").
+- Never invent facts from outside the provided context.
+- Never read quiz options aloud as a list.
+- Keep each line under ~18 words.
+
+OUTPUT JSON only:
+{ "open": ["…", "…"], "onWrong": "…", "onCorrect": "…" }
+"""
+
+
+def is_practice_block_type(block_type: str) -> bool:
+    bt = (block_type or "").strip().lower()
+    return bt.startswith("checkpoint_") or bt.startswith("activity_")
+
+
+def _first_str(*values: Any) -> str:
+    for v in values:
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return ""
+
+
+def _practice_task_summary(block_type: str, payload: Dict[str, Any]) -> Dict[str, str]:
+    """Pull human-facing task hints from common checkpoint/activity fields."""
+    bt = (block_type or "").strip().lower()
+    title = _first_str(
+        payload.get("title"),
+        payload.get("heading"),
+        payload.get("prompt"),
+        payload.get("question"),
+    )
+    instruction = _first_str(
+        payload.get("instruction"),
+        payload.get("instructions"),
+        payload.get("helperText"),
+        payload.get("helper_text"),
+        payload.get("subtitle"),
+        payload.get("description"),
+        payload.get("task"),
+    )
+    if not instruction:
+        if "fill_blank" in bt:
+            instruction = "Choose the phrase that belongs in the blank."
+        elif "traffic_light" in bt:
+            instruction = "Sort each line into the right traffic light."
+        elif "predict" in bt:
+            instruction = "Predict the outcome, then check the reveal."
+        elif "rank" in bt:
+            instruction = "Rank these in the right priority order."
+        elif "build_response" in bt:
+            instruction = "Build the strongest response from the chips."
+        elif "tune_the_line" in bt:
+            instruction = "Tune the slider until the line feels right."
+        elif "circle_category" in bt:
+            instruction = "Tap the category that fits."
+        elif bt.startswith("activity_"):
+            instruction = "Work the activity through — decide, then lock it in."
+        else:
+            instruction = "Work this practice through, then lock in your answer."
+    kind = "checkpoint" if bt.startswith("checkpoint_") else "activity"
+    return {"kind": kind, "title": title, "instruction": instruction, "block_type": bt}
+
+
+def fallback_practice_coach_beats(
+    block_type: str,
+    payload: Optional[Dict[str, Any]] = None,
+    *,
+    lesson_title: str = "",
+) -> Dict[str, Any]:
+    meta = _practice_task_summary(block_type, payload if isinstance(payload, dict) else {})
+    kind = meta["kind"]
+    instruction = meta["instruction"]
+    lesson = (lesson_title or "").strip()
+    open_beats = [
+        (
+            f"Alright — time to put {lesson} to work."
+            if lesson and kind == "checkpoint"
+            else "Alright — your turn to practice."
+        ),
+        instruction if instruction.endswith(".") else f"{instruction.rstrip('.')}." ,
+    ]
+    on_wrong = "Not quite — take another look and try again."
+    on_correct = "That's it. Nice work."
+    plan = [
+        {"role": "open", "text": open_beats[0]},
+        {"role": "open", "text": open_beats[1]},
+        {"role": "monitor_wrong", "text": on_wrong},
+        {"role": "monitor_correct", "text": on_correct},
+    ]
+    return {
+        "spokenBeats": open_beats,
+        "spokenBeatsOnWrong": [on_wrong],
+        "spokenBeatsOnCorrect": [on_correct],
+        "spokenBeatPlan": plan,
+    }
+
+
+async def generate_practice_coach_beats(
+    block_type: str,
+    payload: Dict[str, Any],
+    *,
+    lesson_title: str = "",
+) -> Dict[str, Any]:
+    meta = _practice_task_summary(block_type, payload)
+    user = {
+        "block_type": block_type,
+        "lesson_title": lesson_title,
+        "kind": meta["kind"],
+        "title": meta["title"],
+        "instruction": meta["instruction"],
+        "context_keys": sorted(
+            k
+            for k in (
+                "sentence",
+                "options",
+                "items",
+                "cards",
+                "lines",
+                "scenarios",
+                "prompt",
+                "stem",
+            )
+            if k in payload
+        ),
+    }
+    # Include a compact snippet of stem/sentence for grounding (not full options dump).
+    for key in ("sentence", "prompt", "stem", "scenario", "callSnippet", "call_snippet"):
+        val = payload.get(key)
+        if isinstance(val, str) and val.strip():
+            user["stem"] = val.strip()[:280]
+            break
+
+    try:
+        import json
+
+        data = await openai_chat_json(
+            PRACTICE_COACH_SYSTEM,
+            json.dumps(user, ensure_ascii=False),
+            temperature=0.4,
+            timeout=30.0,
+        )
+    except Exception:
+        logger.exception("generate_practice_coach_beats LLM failed")
+        return fallback_practice_coach_beats(
+            block_type, payload, lesson_title=lesson_title
+        )
+
+    if not isinstance(data, dict):
+        return fallback_practice_coach_beats(
+            block_type, payload, lesson_title=lesson_title
+        )
+
+    open_raw = data.get("open")
+    open_beats: List[str] = []
+    if isinstance(open_raw, list):
+        open_beats = [_clean_bookend(str(x)) for x in open_raw if str(x).strip()]
+    elif isinstance(open_raw, str) and open_raw.strip():
+        open_beats = [_clean_bookend(open_raw)]
+
+    fb = fallback_practice_coach_beats(block_type, payload, lesson_title=lesson_title)
+    if len(open_beats) < 2:
+        open_beats = list(fb["spokenBeats"])
+    else:
+        open_beats = open_beats[:2]
+
+    on_wrong = _clean_bookend(str(data.get("onWrong") or "")) or fb["spokenBeatsOnWrong"][0]
+    on_correct = (
+        _clean_bookend(str(data.get("onCorrect") or "")) or fb["spokenBeatsOnCorrect"][0]
+    )
+
+    plan = [
+        {"role": "open", "text": open_beats[0]},
+        {"role": "open", "text": open_beats[1]},
+        {"role": "monitor_wrong", "text": on_wrong},
+        {"role": "monitor_correct", "text": on_correct},
+    ]
+    return {
+        "spokenBeats": open_beats,
+        "spokenBeatsOnWrong": [on_wrong],
+        "spokenBeatsOnCorrect": [on_correct],
+        "spokenBeatPlan": plan,
+    }
+
+
+async def attach_practice_spoken_beats(
+    block_type: str,
+    payload: Dict[str, Any],
+    *,
+    lesson_title: str = "",
+) -> Dict[str, Any]:
+    existing = payload.get("spokenBeats")
+    if isinstance(existing, list) and len([x for x in existing if str(x).strip()]) >= 2:
+        return payload
+
+    beats = await generate_practice_coach_beats(
+        block_type, payload, lesson_title=lesson_title
+    )
+    out = dict(payload)
+    out["spokenBeats"] = beats["spokenBeats"]
+    out["spokenBeatsOnWrong"] = beats["spokenBeatsOnWrong"]
+    out["spokenBeatsOnCorrect"] = beats["spokenBeatsOnCorrect"]
+    out["spokenBeatPlan"] = beats["spokenBeatPlan"]
+    return out
+
+
+async def maybe_attach_practice_spoken_beats(
+    block_type: str,
+    payload: Any,
+    *,
+    lesson_title: str = "",
+) -> Any:
+    if not is_practice_block_type(block_type):
+        return payload
+    if not isinstance(payload, dict):
+        return payload
+    try:
+        return await attach_practice_spoken_beats(
+            block_type, payload, lesson_title=lesson_title
+        )
+    except Exception:
+        logger.exception(
+            "maybe_attach_practice_spoken_beats failed for %s", block_type
+        )
+        fb = fallback_practice_coach_beats(
+            block_type, payload, lesson_title=lesson_title
+        )
+        out = dict(payload)
+        out.update(fb)
+        return out

@@ -302,13 +302,11 @@ export function resolveTutorReadSections(
       ];
     }
   } else if (topBeats) {
-    // Attach block-level beats once (first section), not every page.
-    const idx = sections.findIndex((s) => !s.spokenBeats?.length);
-    if (idx >= 0) {
-      sections = sections.map((s, i) =>
-        i === idx ? { ...s, spokenBeats: topBeats } : s,
-      );
-    }
+    // Attach block-level beats to every section that still lacks them (includes
+    // example pages created before pagination stamps its own framing).
+    sections = sections.map((s) =>
+      s.spokenBeats?.length ? s : { ...s, spokenBeats: topBeats },
+    );
   }
 
   // Block-level good/bad → attach to the best-matching section (word overlap with
@@ -419,20 +417,33 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
       id: `${section.id}-t-${i}`,
       heading: section.heading,
       moments: chunk,
-      ...(i === 0 && section.spokenBeats?.length
+      // Keep coach voice on every teaching page (not only the first).
+      ...(section.spokenBeats?.length
         ? { spokenBeats: section.spokenBeats }
         : {}),
     });
   });
 
-  if (!pages.length && examplePages.length && section.spokenBeats?.length) {
-    examplePages[0] = {
-      ...examplePages[0],
-      spokenBeats: section.spokenBeats,
-    };
-  }
+  // Example / Say-this-Not-this pages need their own coach framing so we never
+  // fall back to the legacy TutorChat avatar.
+  const exampleBeats =
+    section.spokenBeats && section.spokenBeats.length >= 2
+      ? [
+          'Now take a look at how this plays out.',
+          section.spokenBeats[section.spokenBeats.length - 1] ||
+            'Compare what works with what to avoid.',
+        ]
+      : [
+          'Now take a look at how this plays out.',
+          'Compare what works with what to avoid.',
+        ];
 
-  pages.push(...examplePages);
+  const stampedExamples = examplePages.map((ex) => ({
+    ...ex,
+    spokenBeats: exampleBeats,
+  }));
+
+  pages.push(...stampedExamples);
   return pages;
 }
 

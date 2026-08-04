@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import type { PredictRevealScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { CheckpointShell } from './CheckpointShell';
+import { checkpointCoachProps } from './checkpointCoachProps';
 import {
   cpChipBase,
   cpChipCorrect,
@@ -53,7 +54,7 @@ export function PredictThenRevealCheckpoint({
 
   if (options.length < 2) {
     return (
-      <CheckpointShell title="Checkpoint · Predict then reveal" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Predict then reveal" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing options.</p>
       </CheckpointShell>
     );
@@ -61,7 +62,7 @@ export function PredictThenRevealCheckpoint({
 
   if (variant === 'admin') {
     return (
-      <CheckpointShell title="Checkpoint · Predict then reveal" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Predict then reveal" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
         <p className="mt-3 text-sm font-medium text-[color:var(--t1)]">{config.question}</p>
         <p className="mt-2 text-xs text-[color:var(--t2)]">
@@ -86,6 +87,7 @@ export function PredictThenRevealCheckpoint({
       title="Checkpoint · Predict then reveal"
       moduleId={moduleId}
       status={shellStatus}
+      {...checkpointCoachProps(screen, variant, 'Make your prediction, then check the reveal.')}
     >
       <p className="text-[1.05rem] font-medium leading-snug text-[color:var(--t1)] sm:text-[1.125rem]" style={{ fontFamily: fontApp }}>
         {config.question}

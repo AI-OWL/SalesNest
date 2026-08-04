@@ -7,6 +7,7 @@ import type { CircleCategoryScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition, shakeTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
+import { checkpointCoachProps } from './checkpointCoachProps';
 import {
   cpChipBase,
   cpChipCorrect,
@@ -38,7 +39,7 @@ export function CircleTheCategoryCheckpoint({
 
   if (variant === 'admin') {
     return (
-      <CheckpointShell title="Checkpoint · Circle the category" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Circle the category" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
         <p className="mt-3 text-sm text-[color:var(--t1)]">“{config.buyerLine}”</p>
         <p className="mt-2 text-xs text-[color:var(--t2)]">{categories.join(' · ')}</p>
@@ -48,7 +49,7 @@ export function CircleTheCategoryCheckpoint({
 
   if (categories.length < 3 || !config.buyerLine) {
     return (
-      <CheckpointShell title="Checkpoint · Circle the category" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Circle the category" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing category data.</p>
       </CheckpointShell>
     );
@@ -75,6 +76,7 @@ export function CircleTheCategoryCheckpoint({
       status={status}
       nudge={nudge}
       successMessage={`Right — that's a ${config.correct.toLowerCase()} signal.`}
+      {...checkpointCoachProps(screen, variant, 'Tap the category that fits.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         Which category best fits this buyer line?

@@ -7,6 +7,7 @@ import type { TuneTheLineScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
+import { checkpointCoachProps } from './checkpointCoachProps';
 import { cpPrimaryBtn, cpPrimaryBtnDone, cpSurface } from './checkpointUi';
 
 export interface TuneTheLineCheckpointProps {
@@ -52,7 +53,7 @@ export function TuneTheLineCheckpoint({
 
   if (variant === 'admin') {
     return (
-      <CheckpointShell title="Checkpoint · Tune the line" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Tune the line" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
         <p className="mt-2 text-xs text-[color:var(--t2)]">
           {config.leftLabel} ↔ {config.rightLabel} · band {zoneMin}–{zoneMax}
@@ -64,7 +65,7 @@ export function TuneTheLineCheckpoint({
 
   if (variants.length < 3) {
     return (
-      <CheckpointShell title="Checkpoint · Tune the line" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Tune the line" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing tone variants.</p>
       </CheckpointShell>
     );
@@ -90,6 +91,7 @@ export function TuneTheLineCheckpoint({
       status={locked ? 'correct' : checked && !inZone ? 'wrong' : 'idle'}
       nudge={nudge}
       successMessage="That tone lands — direct without pushing."
+      {...checkpointCoachProps(screen, variant, 'Tune the slider until the line feels right.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         Drag the handle until the line sits in the sweet spot — not too soft, not too hard.

@@ -7,6 +7,7 @@ import type { TrafficLightScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition, shakeTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
+import { checkpointCoachProps } from './checkpointCoachProps';
 import { cpSurface } from './checkpointUi';
 
 type Zone = 'green' | 'yellow' | 'red' | 'pool';
@@ -81,7 +82,7 @@ export function TrafficLightCheckpoint({
 
   if (variant === 'admin') {
     return (
-      <CheckpointShell title="Checkpoint · Traffic light" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Traffic light" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
         <p className="mt-2 text-sm text-[color:var(--t1)]">{config.prompt}</p>
         <p className="mt-2 text-xs text-[color:var(--t2)]">{items.length} lines to sort</p>
@@ -91,7 +92,7 @@ export function TrafficLightCheckpoint({
 
   if (items.length < 3) {
     return (
-      <CheckpointShell title="Checkpoint · Traffic light" moduleId={moduleId} status="idle">
+      <CheckpointShell title="Checkpoint · Traffic light" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing sort items.</p>
       </CheckpointShell>
     );
@@ -146,6 +147,7 @@ export function TrafficLightCheckpoint({
       status={allDone ? 'correct' : nudge ? 'wrong' : 'idle'}
       nudge={nudge}
       successMessage="Locked in — traffic light sorted."
+      {...checkpointCoachProps(screen, variant, 'Sort each line into the right traffic light.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         {config.prompt ?? 'Drag each line into the right zone.'}

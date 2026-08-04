@@ -25,6 +25,7 @@ import {
   findScreenIndexForBlockId,
   parentBlockIdOfScreen,
 } from "./expandReadLessons";
+import { prefetchCoachBeat, peekSpokenBeatsFromPayload } from "./tutorShell/coach";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
@@ -411,6 +412,20 @@ export function ScreenFlowRenderer({
       clearTutorNav();
     }
 
+    // Prefetch next coach beats while this screen is still visible.
+    const upcoming = screens[currentIndex + 1];
+    if (upcoming && isCoachReadScreen(upcoming, flow)) {
+      const raw =
+        upcoming.payload &&
+        typeof upcoming.payload === "object" &&
+        !Array.isArray(upcoming.payload)
+          ? (upcoming.payload as Record<string, unknown>)
+          : null;
+      const nextBeats = peekSpokenBeatsFromPayload(raw);
+      if (nextBeats[0]) prefetchCoachBeat(nextBeats[0]);
+      if (nextBeats[1]) prefetchCoachBeat(nextBeats[1]);
+    }
+
     continueLockRef.current = true;
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
@@ -523,7 +538,7 @@ export function ScreenFlowRenderer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0 } }}
-            transition={{ duration: 0.14, ease: "easeOut" }}
+            transition={{ duration: 0.08, ease: "easeOut" }}
             className={
               isReadScreen && tutorReadShellActive
                 ? "absolute inset-0 flex w-full min-h-0 flex-col"

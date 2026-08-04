@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   onCoachAudioUnlocked,
+  prefetchCoachBeat,
   speakCoachBeats,
   stopCoachSpeech,
 } from './speakBeats';
@@ -49,6 +50,12 @@ export function CoachNarrationController({
       return;
     }
 
+    // Start TTS fetch immediately so audio is ready after a brief shell settle.
+    prefetchCoachBeat(beats[0]);
+    if (beats[1]) prefetchCoachBeat(beats[1]);
+
+    // Brief settle for paint; speech begins as soon as first TTS returns (usually ~1–2s).
+    const START_DELAY_MS = 300;
     const t = window.setTimeout(() => {
       speakCoachBeats(beats, {
         onStart: (index, total) => {
@@ -68,7 +75,7 @@ export function CoachNarrationController({
           onErrorRef.current?.(error);
         },
       });
-    }, 120);
+    }, START_DELAY_MS);
 
     return () => {
       window.clearTimeout(t);

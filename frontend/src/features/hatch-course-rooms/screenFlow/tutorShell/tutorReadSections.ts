@@ -142,11 +142,15 @@ function extractGoodBad(source: JsonRecord): { good: string; bad?: string } | nu
 function rowToMoment(row: JsonRecord): StandardReadMoment | null {
   const heading =
     str(row.heading) || str(row.section_heading) || str(row.title) || undefined;
+  const items = asList(row.items)
+    .map((i) => str(i))
+    .filter(Boolean);
   const text =
     str(row.body) ||
     str(row.section_body) ||
     str(row.text) ||
-    str(row.content);
+    str(row.content) ||
+    (items.length ? items.join(' ') : '');
   if (!text) return null;
   return {
     kind: 'point',
@@ -220,6 +224,21 @@ export function resolveTutorReadSections(
 ): { blockTitle: string; sections: TutorReadSection[] } {
   const title = resolveTutorBlockTitle(payload, rawContent, blockTitle);
   const raw = digRoot(rawContent);
+
+  // Already expanded into a single-lesson screen by expandReadBlocksIntoLessons.
+  if (raw.__tutorLessonLocked === true && Array.isArray(raw.__tutorLessonSections)) {
+    const locked = (raw.__tutorLessonSections as TutorReadSection[]).filter(
+      (s) => s && typeof s === 'object' && Array.isArray(s.moments),
+    );
+    if (locked.length) {
+      return {
+        blockTitle:
+          title && title !== 'Read' ? title : str(blockTitle) || title || 'Read',
+        sections: locked,
+      };
+    }
+  }
+
   const blockGb = extractGoodBad(raw);
 
   let sections: TutorReadSection[] = [];
@@ -282,10 +301,13 @@ export function resolveTutorReadSections(
       ];
     }
   } else if (topBeats) {
-    // Top-level beats (from generation) fill any section missing its own.
-    sections = sections.map((s) =>
-      s.spokenBeats?.length ? s : { ...s, spokenBeats: topBeats },
-    );
+    // Attach block-level beats once (first section), not every page.
+    const idx = sections.findIndex((s) => !s.spokenBeats?.length);
+    if (idx >= 0) {
+      sections = sections.map((s, i) =>
+        i === idx ? { ...s, spokenBeats: topBeats } : s,
+      );
+    }
   }
 
   // Block-level good/bad → attach to the best-matching section (word overlap with
@@ -304,7 +326,227 @@ export function resolveTutorReadSections(
       ? title
       : str(blockTitle) || title || 'Read';
 
-  return { blockTitle: resolvedTitle, sections };
+  return {
+    blockTitle: resolvedTitle,
+    sections: paginateTutorSections(sections),
+  };
+}
+
+/** Soft cap so one Continue-step never dumps a wall of text. */
+const MAX_TEACHING_CHARS = 420;
+
+/**
+ * Turn long sections into short pages:
+ * - teaching body chunks (by paragraph / sentence)
+ * - Say this / Not this on its own page after teaching
+ * - quote/avoid moments become example pages
+ */
+export function paginateTutorSections(sections: TutorReadSection[]): TutorReadSection[] {
+  const out: TutorReadSection[] = [];
+  for (const section of sections) {
+    out.push(...splitOneTutorSection(section));
+  }
+  return out.length ? out : sections;
+}
+
+function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
+  const points = section.moments.filter((m) => m.kind === 'point' && m.text.trim());
+  const quotes = section.moments.filter((m) => m.kind === 'quote' && m.text.trim());
+  const avoids = section.moments.filter((m) => m.kind === 'avoid' && m.text.trim());
+
+  const examplePages: TutorReadSection[] = [];
+
+  if (section.goodBad?.good?.trim()) {
+    examplePages.push({
+      id: `${section.id}-gb`,
+      heading: exampleHeading(section.heading),
+      moments: [],
+      goodBad: section.goodBad,
+    });
+  } else {
+    const pairCount = Math.max(quotes.length, avoids.length);
+    for (let i = 0; i < pairCount; i++) {
+      const quote = quotes[i]?.text.trim() || '';
+      const avoid = avoids[i]?.text.trim() || '';
+      if (!quote && !avoid) continue;
+      if (quote && avoid) {
+        examplePages.push({
+          id: `${section.id}-ex-${i}`,
+          heading: exampleHeading(section.heading),
+          moments: [],
+          goodBad: { good: quote, bad: avoid },
+        });
+      } else if (quote) {
+        examplePages.push({
+          id: `${section.id}-ex-${i}`,
+          heading: exampleHeading(section.heading),
+          moments: [],
+          goodBad: { good: quote },
+        });
+      } else {
+        examplePages.push({
+          id: `${section.id}-ex-${i}`,
+          heading: exampleHeading(section.heading),
+          moments: [{ kind: 'avoid', label: 'Not this', text: avoid }],
+        });
+      }
+    }
+  }
+
+  const teachingChunks = chunkTeachingMoments(points);
+  const needsSplit =
+    teachingChunks.length > 1 ||
+    examplePages.length > 0 ||
+    (points[0]?.text.length ?? 0) > MAX_TEACHING_CHARS;
+
+  if (!needsSplit) {
+    // Keep original section shape (including goodBad if present but empty moments path).
+    return [section];
+  }
+
+  if (!teachingChunks.length && !examplePages.length) {
+    return [section];
+  }
+
+  const pages: TutorReadSection[] = [];
+
+  teachingChunks.forEach((chunk, i) => {
+    pages.push({
+      id: `${section.id}-t-${i}`,
+      heading: section.heading,
+      moments: chunk,
+      ...(i === 0 && section.spokenBeats?.length
+        ? { spokenBeats: section.spokenBeats }
+        : {}),
+    });
+  });
+
+  if (!pages.length && examplePages.length && section.spokenBeats?.length) {
+    examplePages[0] = {
+      ...examplePages[0],
+      spokenBeats: section.spokenBeats,
+    };
+  }
+
+  pages.push(...examplePages);
+  return pages;
+}
+
+function exampleHeading(base?: string): string {
+  return base ? `${base} · Example` : 'Example';
+}
+
+function chunkTeachingMoments(
+  points: StandardReadMoment[],
+): StandardReadMoment[][] {
+  if (!points.length) return [];
+
+  // Several short tips → pack a few per page under the char budget.
+  if (
+    points.length > 1 &&
+    points.every((p) => p.text.length <= MAX_TEACHING_CHARS)
+  ) {
+    return packMoments(points, MAX_TEACHING_CHARS);
+  }
+
+  const chunks: StandardReadMoment[][] = [];
+  for (const point of points) {
+    const parts = splitLongText(point.text);
+    parts.forEach((part, i) => {
+      chunks.push([
+        {
+          ...point,
+          text: part,
+          label: i === 0 ? point.label : undefined,
+        },
+      ]);
+    });
+  }
+  return chunks;
+}
+
+function packMoments(
+  points: StandardReadMoment[],
+  maxLen: number,
+): StandardReadMoment[][] {
+  const chunks: StandardReadMoment[][] = [];
+  let bucket: StandardReadMoment[] = [];
+  let len = 0;
+  for (const point of points) {
+    const add = point.text.length + (point.label?.length ?? 0);
+    if (bucket.length && len + add > maxLen) {
+      chunks.push(bucket);
+      bucket = [point];
+      len = add;
+    } else {
+      bucket.push(point);
+      len += add;
+    }
+  }
+  if (bucket.length) chunks.push(bucket);
+  return chunks;
+}
+
+function splitLongText(text: string): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  if (trimmed.length <= MAX_TEACHING_CHARS) return [trimmed];
+
+  const paragraphs = trimmed
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (paragraphs.length > 1) {
+    return packStrings(paragraphs, MAX_TEACHING_CHARS);
+  }
+
+  const sentences = trimmed
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9"“‘])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length > 1) {
+    return packStrings(sentences, MAX_TEACHING_CHARS);
+  }
+
+  const out: string[] = [];
+  let rest = trimmed;
+  while (rest.length > MAX_TEACHING_CHARS) {
+    let cut = rest.lastIndexOf(' ', MAX_TEACHING_CHARS);
+    if (cut < MAX_TEACHING_CHARS * 0.5) cut = MAX_TEACHING_CHARS;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+function packStrings(parts: string[], maxLen: number): string[] {
+  const buckets: string[] = [];
+  let current = '';
+  for (const part of parts) {
+    if (!current) {
+      if (part.length > maxLen) {
+        buckets.push(...splitLongText(part));
+      } else {
+        current = part;
+      }
+      continue;
+    }
+    const joined = `${current}\n\n${part}`;
+    if (joined.length <= maxLen) {
+      current = joined;
+    } else {
+      buckets.push(current);
+      if (part.length > maxLen) {
+        buckets.push(...splitLongText(part));
+        current = '';
+      } else {
+        current = part;
+      }
+    }
+  }
+  if (current) buckets.push(current);
+  return buckets;
 }
 
 function bestSectionIndexForPair(

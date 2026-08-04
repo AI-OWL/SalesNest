@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { StandardReadMoment, StandardReadPayload } from "../standardReadTypes";
 import { renderInlineMarkup, renderStyledBlock } from "../renderInlineMarkup";
+import { SayThisNotThat } from "../components/SayThisNotThat";
 import { TutorChat } from "./TutorChat";
 
 const fontApp = "var(--font-app)";
@@ -163,38 +164,20 @@ function HighlightMomentCard({
   moment: StandardReadMoment;
   tone: "quote" | "avoid";
 }) {
-  const heading = momentLabel(moment, tone === "quote" ? "Say this" : "Not this");
-  const isQuote = tone === "quote";
-
+  if (tone === "quote") {
+    return (
+      <SayThisNotThat
+        good={moment.text}
+        goodLabel={momentLabel(moment, "Say this")}
+      />
+    );
+  }
   return (
-    <article
-      className={cn(
-        "h-full rounded-2xl border p-5 sm:p-6",
-        "shadow-[0_12px_32px_hsl(var(--foreground)/0.05)]",
-        isQuote
-          ? "border-[color:var(--bb)] border-l-4 border-l-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))]"
-          : "border-[color:var(--ab)] border-l-4 border-l-[color:var(--a)] bg-[color:color-mix(in_oklab,var(--a)_5%,var(--s1))]",
-      )}
-    >
-      <h3
-        className="mb-3 text-lg font-bold text-[color:var(--t1)]"
-        style={{ fontFamily: fontApp }}
-      >
-        {heading}
-      </h3>
-      {renderStyledBlock(moment.text, {
-        className: 'text-[15px] leading-[1.65] sm:text-base',
-        style: { fontFamily: fontApp },
-      })}
-      {moment.caption ? (
-        <p
-          className="mt-3 text-[13px] leading-relaxed text-[color:var(--muted-foreground)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(moment.caption)}
-        </p>
-      ) : null}
-    </article>
+    <SayThisNotThat
+      good=""
+      bad={moment.text}
+      badLabel={momentLabel(moment, "Not this")}
+    />
   );
 }
 
@@ -211,10 +194,13 @@ function ExamplePairRow({
         hidden: { opacity: 0, y: 12 },
         visible: { opacity: 1, y: 0 },
       }}
-      className="grid gap-6 md:grid-cols-2"
     >
-      <HighlightMomentCard moment={quote} tone="quote" />
-      <HighlightMomentCard moment={avoid} tone="avoid" />
+      <SayThisNotThat
+        good={quote.text}
+        bad={avoid.text}
+        goodLabel={momentLabel(quote, "Say this")}
+        badLabel={momentLabel(avoid, "Not this")}
+      />
     </motion.div>
   );
 }

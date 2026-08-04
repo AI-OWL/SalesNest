@@ -26,8 +26,8 @@ type ChatMessage = {
 
 export interface CoachTranscriptPanelProps {
   resetKey: string;
-  moduleId: string;
-  blockId: string;
+  moduleId?: string;
+  blockId?: string;
   sectionHeading?: string;
   onClose: () => void;
   voiceBeats?: string[];
@@ -175,12 +175,28 @@ export function CoachTranscriptPanel({
     const text = draft.trim();
     if (!text || busy || typing) return;
 
+    const mid = moduleId?.trim() ?? '';
+    const bid = blockId?.trim() ?? '';
+    if (!mid || !bid) {
+      setDraft('');
+      setMessages((prev) => [
+        ...prev,
+        { id: nextMsgId(), role: 'user', text },
+        {
+          id: nextMsgId(),
+          role: 'tutor',
+          text: 'Chat isn’t available for this preview — keep following the coach lines above.',
+        },
+      ]);
+      return;
+    }
+
     setDraft('');
     setBusy(true);
     setTyping(true);
     setMessages((prev) => [...prev, { id: nextMsgId(), role: 'user', text }]);
 
-    const { data, error } = await readBlockTutorChat(moduleId, blockId, text);
+    const { data, error } = await readBlockTutorChat(mid, bid, text);
     setBusy(false);
     setTyping(false);
 

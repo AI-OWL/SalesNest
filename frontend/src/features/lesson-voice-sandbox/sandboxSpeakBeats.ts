@@ -233,7 +233,7 @@ export function speakBeatsFromUserGesture(
       if (myId !== chainId) return;
       window.setTimeout(() => {
         void playAt(index + 1);
-      }, 220);
+      }, 80);
     } catch (err) {
       if (myId !== chainId) return;
       const message = err instanceof Error ? err.message : 'TTS failed';
@@ -243,7 +243,7 @@ export function speakBeatsFromUserGesture(
       handlers.onStart?.(index, lines.length);
       window.setTimeout(() => {
         void playAt(index + 1);
-      }, 1600);
+      }, 450);
     }
   };
 

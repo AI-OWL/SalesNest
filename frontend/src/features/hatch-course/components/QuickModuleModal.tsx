@@ -49,7 +49,7 @@ export function QuickModuleModal({ open, onOpenChange, courseId, onSuccess }: Qu
 
   const [topic, setTopic] = useState('');
   const [pastedText, setPastedText] = useState('');
-  const [blockCount, setBlockCount] = useState<5 | 6 | 7>(6);
+  const [blockCount, setBlockCount] = useState<number>(8);
   const [pdfName, setPdfName] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,7 +60,7 @@ export function QuickModuleModal({ open, onOpenChange, courseId, onSuccess }: Qu
   const resetForm = useCallback(() => {
     setTopic('');
     setPastedText('');
-    setBlockCount(6);
+    setBlockCount(8);
     setPdfName(null);
     setLocalError(null);
   }, []);
@@ -164,7 +164,7 @@ export function QuickModuleModal({ open, onOpenChange, courseId, onSuccess }: Qu
           <div className="grid gap-2">
             <Label>Depth (number of screens)</Label>
             <div className="flex flex-wrap gap-2">
-              {([5, 6, 7] as const).map((n) => (
+              {([5, 6, 7, 8, 12, 18] as const).map((n) => (
                 <Button
                   key={n}
                   type="button"

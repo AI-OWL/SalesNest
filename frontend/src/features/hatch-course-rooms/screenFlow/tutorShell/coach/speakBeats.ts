@@ -17,6 +17,8 @@ export type SpeakBeatsHandlers = {
 let chainId = 0;
 let currentAudio: HTMLAudioElement | null = null;
 const blobCache = new Map<string, Blob>();
+/** Coalesce concurrent TTS requests for the same text (prefetch + play share one fetch). */
+const inFlight = new Map<string, Promise<Blob>>();
 const objectUrls: string[] = [];
 
 const SILENT_WAV =
@@ -50,35 +52,47 @@ async function fetchBeatMp3(text: string): Promise<Blob> {
   const cached = blobCache.get(text);
   if (cached) return cached;
 
-  const token = await getAuthToken();
-  if (!token) {
-    throw new Error('Not authenticated — sign in to hear coach narration');
-  }
+  const pending = inFlight.get(text);
+  if (pending) return pending;
 
-  const res = await fetch('/api/hatch/learn/tts', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ text }),
-  });
-
-  if (!res.ok) {
-    let detail = `TTS HTTP ${res.status}`;
-    try {
-      const j = (await res.json()) as { detail?: string };
-      if (j?.detail) detail = typeof j.detail === 'string' ? j.detail : detail;
-    } catch {
-      /* noop */
+  const request = (async () => {
+    const token = await getAuthToken();
+    if (!token) {
+      throw new Error('Not authenticated — sign in to hear coach narration');
     }
-    throw new Error(detail);
-  }
 
-  const blob = await res.blob();
-  if (!blob.size) throw new Error('Empty TTS audio');
-  blobCache.set(text, blob);
-  return blob;
+    const res = await fetch('/api/hatch/learn/tts', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ text }),
+    });
+
+    if (!res.ok) {
+      let detail = `TTS HTTP ${res.status}`;
+      try {
+        const j = (await res.json()) as { detail?: string };
+        if (j?.detail) detail = typeof j.detail === 'string' ? j.detail : detail;
+      } catch {
+        /* noop */
+      }
+      throw new Error(detail);
+    }
+
+    const blob = await res.blob();
+    if (!blob.size) throw new Error('Empty TTS audio');
+    blobCache.set(text, blob);
+    return blob;
+  })();
+
+  inFlight.set(text, request);
+  try {
+    return await request;
+  } finally {
+    inFlight.delete(text);
+  }
 }
 
 let audioUnlocked = false;
@@ -152,7 +166,14 @@ export function speakCoachBeats(
     currentAudio = null;
   }
 
+  // Kick first (and second) beat TTS immediately; play awaits the same in-flight promise.
   void fetchBeatMp3(lines[0]).catch(() => undefined);
+  if (lines[1]) void fetchBeatMp3(lines[1]).catch(() => undefined);
+  handlers.onProgress?.(0, lines.length);
+
+  /** Brief breath between beats — keep short; TTS fetch latency already adds gap. */
+  const PAUSE_BETWEEN_MS = 80;
+  const PAUSE_ON_ERROR_MS = 450;
 
   const playAt = async (index: number) => {
     if (myId !== chainId) return;
@@ -164,9 +185,11 @@ export function speakCoachBeats(
     const text = lines[index];
     handlers.onProgress?.(index, lines.length);
 
-    if (index + 1 < lines.length) {
-      void fetchBeatMp3(lines[index + 1]).catch(() => undefined);
-    }
+    const nextText = index + 1 < lines.length ? lines[index + 1] : null;
+    const nextPrefetch =
+      nextText != null
+        ? fetchBeatMp3(nextText).catch(() => undefined)
+        : Promise.resolve(undefined);
 
     try {
       const blob = await fetchBeatMp3(text);
@@ -191,17 +214,22 @@ export function speakCoachBeats(
       });
 
       if (myId !== chainId) return;
+      // Wait for next blob before the short pause so we don't stack TTS latency on top.
+      await nextPrefetch;
+      if (myId !== chainId) return;
       window.setTimeout(() => {
         void playAt(index + 1);
-      }, 220);
+      }, PAUSE_BETWEEN_MS);
     } catch (err) {
       if (myId !== chainId) return;
       const message = err instanceof Error ? err.message : 'TTS failed';
       handlers.onError?.(message, index);
       handlers.onStart?.(index, lines.length);
+      await nextPrefetch;
+      if (myId !== chainId) return;
       window.setTimeout(() => {
         void playAt(index + 1);
-      }, 1600);
+      }, PAUSE_ON_ERROR_MS);
     }
   };
 
@@ -212,5 +240,6 @@ export function speakCoachBeats(
 export function disposeCoachSpeechCache() {
   stopCoachSpeech();
   blobCache.clear();
+  inFlight.clear();
   revokeObjectUrls();
 }

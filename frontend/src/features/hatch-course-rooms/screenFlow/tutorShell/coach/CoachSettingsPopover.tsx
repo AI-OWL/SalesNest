@@ -16,9 +16,12 @@ const fontApp = 'var(--font-app)';
 export function CoachSettingsPopover({
   open,
   onOpenChange,
+  align = 'left',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Popover edge alignment relative to the speaker button. */
+  align?: 'left' | 'right';
 }) {
   const popoverId = useId();
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -74,7 +77,8 @@ export function CoachSettingsPopover({
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.14 }}
             className={cn(
-              'absolute left-0 top-[calc(100%+8px)] z-50 w-[min(16rem,calc(100vw-2rem))]',
+              'absolute top-[calc(100%+8px)] z-50 w-[min(16rem,calc(100vw-2rem))]',
+              align === 'right' ? 'right-0' : 'left-0',
               'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4',
               'shadow-[0_12px_32px_hsl(var(--foreground)/0.12)]',
             )}

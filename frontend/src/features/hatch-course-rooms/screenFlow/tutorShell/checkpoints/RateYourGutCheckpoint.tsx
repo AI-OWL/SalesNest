@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  cpChipBase,
+  cpChipCorrect,
+  cpChipIdle,
+  cpChipMuted,
+} from '../../checkpoints/checkpointUi';
 
 const fontApp = 'var(--font-app)';
 
@@ -51,20 +57,20 @@ export function RateYourGutCheckpoint({
 
   return (
     <div
-      className={cn(
-        'rounded-xl border border-[color:var(--bb)] border-l-[3px] border-l-[color:var(--blue)]',
-        'bg-[color:var(--bt)] p-4',
-      )}
+      className="border-t border-[color:var(--line2)] pt-6"
       style={{ fontFamily: fontApp }}
       data-checkpoint="rate-your-gut"
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-        Checkpoint · Rate your gut
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+        Checkpoint
       </p>
-      <p className="mt-1 text-sm font-medium text-[color:var(--t1)]">
+      <h3 className="mt-2 text-lg font-semibold tracking-tight text-[color:var(--t1)]">
+        Rate your gut
+      </h3>
+      <p className="mt-2 text-sm text-[color:var(--t2)]">
         How sure are you you&apos;d stay composed here?
       </p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2.5">
         {(
           [
             { id: 'not-sure' as const, label: 'Not sure' },
@@ -77,14 +83,10 @@ export function RateYourGutCheckpoint({
             disabled={active != null || !armed}
             onClick={() => pick(opt.id)}
             className={cn(
-              'rounded-full border px-4 py-2 text-sm font-medium transition-all',
-              'enabled:hover:border-[color:var(--bb)] enabled:hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]',
+              cpChipBase,
               'enabled:active:scale-[0.98]',
-              'disabled:cursor-default',
-              active === opt.id
-                ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] text-[color:var(--t1)]'
-                : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
-              active != null && active !== opt.id && 'opacity-45',
+              active === opt.id ? cpChipCorrect : cpChipIdle,
+              active != null && active !== opt.id && cpChipMuted,
               !armed && active == null && 'opacity-60',
             )}
           >

@@ -2,6 +2,13 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  cpChipBase,
+  cpChipCorrect,
+  cpChipIdle,
+  cpChipMuted,
+  cpChipWrong,
+} from '../../checkpoints/checkpointUi';
 
 const fontApp = 'var(--font-app)';
 
@@ -56,21 +63,18 @@ export function WhatsNextCheckpoint({
   }
 
   return (
-    <div
-      className={cn(
-        'rounded-xl border border-[color:var(--bb)] border-l-[3px] border-l-[color:var(--blue)]',
-        'bg-[color:var(--bt)] p-4',
-      )}
-      style={{ fontFamily: fontApp }}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+    <div className="border-t border-[color:var(--line2)] pt-6" style={{ fontFamily: fontApp }}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
         Checkpoint
       </p>
-      <p className="mt-1 text-sm font-medium text-[color:var(--t1)]">
+      <h3 className="mt-2 text-lg font-semibold tracking-tight text-[color:var(--t1)]">
+        What&apos;s next
+      </h3>
+      <p className="mt-2 text-sm text-[color:var(--t2)]">
         {label ? `${label} — ` : ''}What&apos;s the missing step?
       </p>
 
-      <ol className="mt-3 space-y-1.5 text-sm text-[color:var(--t1)]">
+      <ol className="mt-4 space-y-2 text-sm text-[color:var(--t1)]">
         {sequence.map((step, i) => (
           <li key={`${step}-${i}`} className="flex gap-2">
             <span className="font-semibold text-[color:var(--t2)]">{i + 1}.</span>
@@ -83,7 +87,7 @@ export function WhatsNextCheckpoint({
         ))}
       </ol>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2.5">
         {options.map((option) => (
           <button
             key={option}
@@ -91,19 +95,12 @@ export function WhatsNextCheckpoint({
             disabled={status === 'correct'}
             onClick={() => choose(option)}
             className={cn(
-              'rounded-full border px-4 py-2 text-sm font-medium transition-all',
-              'enabled:hover:border-[color:var(--bb)] enabled:hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]',
+              cpChipBase,
               'enabled:active:scale-[0.98]',
-              'disabled:cursor-default',
-              picked === option &&
-                status === 'correct' &&
-                'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] text-[color:var(--t1)]',
-              picked === option &&
-                status === 'wrong' &&
-                'border-[color:var(--ab)] bg-[color:var(--at)] text-[color:var(--t1)]',
-              !(picked === option) &&
-                'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
-              status === 'correct' && picked !== option && 'opacity-45',
+              picked === option && status === 'correct' && cpChipCorrect,
+              picked === option && status === 'wrong' && cpChipWrong,
+              !(picked === option) && cpChipIdle,
+              status === 'correct' && picked !== option && cpChipMuted,
             )}
           >
             {option}
@@ -112,10 +109,10 @@ export function WhatsNextCheckpoint({
       </div>
 
       {status === 'wrong' ? (
-        <p className="mt-2 text-sm text-[color:var(--a)]">Not that one — try again.</p>
+        <p className="mt-3 text-sm text-[color:var(--a)]">Not that one — try again.</p>
       ) : null}
       {status === 'correct' ? (
-        <p className="mt-2 text-sm text-[color:var(--blue)]">Nice — that&apos;s the missing beat.</p>
+        <p className="mt-4 text-sm text-[color:var(--t2)]">Nice — that&apos;s the missing beat.</p>
       ) : null}
     </div>
   );

@@ -1032,8 +1032,19 @@ class HatchCourseService:
                     db.delete(existing_module)
                 db.flush()
 
-                course.title = scaffolding["title"]
-                course.description = scaffolding.get("description", "")
+                # Preserve admin-facing titles (wizard name). Only fill empty/untitled rows.
+                existing_title = (course.title or "").strip()
+                scaffold_title = str(scaffolding.get("title") or "").strip()[:255]
+                if (
+                    not existing_title
+                    or existing_title.lower() in ("untitled course", "untitled")
+                ) and scaffold_title:
+                    course.title = scaffold_title
+                if scaffolding.get("description") is not None:
+                    # Keep existing description when scaffolding has none.
+                    desc = scaffolding.get("description") or ""
+                    if desc or not (course.description or "").strip():
+                        course.description = desc
 
                 from app.features.hatch_courses.course_pedagogy import (
                     build_module_block_flow,

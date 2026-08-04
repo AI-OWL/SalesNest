@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { splitCheckpointTitle } from '@/features/hatch-course-rooms/screenFlow/checkpoints/checkpointUi';
 
 const fontApp = 'var(--font-app)';
 
@@ -14,19 +15,26 @@ export function SandboxCheckpointShell({
   children: ReactNode;
   className?: string;
 }) {
+  const { eyebrow, heading } = splitCheckpointTitle(title);
+
   return (
     <div
-      className={cn(
-        'rounded-xl border border-[color:var(--bb)] border-l-[3px] border-l-[color:var(--blue)]',
-        'bg-[color:var(--bt)] p-4',
-        className,
-      )}
+      className={cn('w-full', className)}
       style={{ fontFamily: fontApp }}
       data-checkpoint="sandbox"
     >
-      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-        {title}
-      </p>
+      <header className="mb-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+          {eyebrow}
+        </p>
+        <h2 className="mt-2 text-[1.25rem] font-semibold tracking-tight text-[color:var(--t1)]">
+          {heading}
+        </h2>
+        <div
+          className="mt-4 h-px w-12 bg-[color:color-mix(in_oklab,var(--t2)_35%,transparent)]"
+          aria-hidden
+        />
+      </header>
       {children}
     </div>
   );

@@ -75,20 +75,14 @@ def _warn_read_payload_quality(payload: dict, *, context: str = "") -> None:
 
 
 READ_CONCEPT_STRUCTURE_RULES = (
-    '0. EVERY screen must include at least 1-2 "point" moments teaching the actual underlying '
-    "concept — what this is, why it's true, what the framework is — BEFORE any scripted lines. "
-    'Never jump straight to "say this" phrasing without first explaining the idea being applied. '
-    "Teach the concept, then show how to phrase it — not phrasing alone with no concept behind it.\n"
-    '1. Treat each distinct idea/concept on a screen separately. For EACH concept: 1-2 "point" moments '
-    'teaching it, then AT MOST ONE example — a single "quote" moment, optionally paired with ONE '
-    '"avoid" moment for contrast. Never give the same concept multiple "quote" variations restating '
-    "it in different words — one sharp example beats three similar ones.\n"
-    "2. A screen covering multiple distinct concepts may have multiple examples total (one per "
-    'concept) — the "one example" limit applies per concept, not per whole screen.\n'
-    '3. If you notice yourself writing a second or third "quote" for a concept already covered, stop — '
-    "either move to a genuinely different concept or end the screen.\n"
-    '4. Scripted moments ("quote" and "avoid" combined) should not outnumber "point" moments by more '
-    "than roughly 1:1 within any single concept grouping."
+    '0. EVERY lesson screen teaches ONE idea only. Prefer another read screen later over packing '
+    "multiple concepts onto this one.\n"
+    '1. Include 1–2 short "point" moments teaching the idea (what / why) BEFORE any scripted lines. '
+    'Never jump straight to "say this" without teaching the concept.\n'
+    '2. AT MOST ONE example on a lesson screen — a single "quote", optionally paired with ONE '
+    '"avoid". Never multiple quote variations restating the same idea.\n'
+    "3. Keep each moment text to 1–2 short speakable sentences. No paragraphs, no walls of text.\n"
+    '4. Scripted moments ("quote" and "avoid" combined) should not outnumber "point" moments.\n'
 )
 
 READ_SCRIPTING_RULES = (
@@ -253,45 +247,38 @@ async def payload_for_pedagogy_block(
             read_schema = (
                 f"{admin_section}\n\n"
                 f"Examples screen for module «{module_title}» — planner focus: {planner_hint}\n"
-                f"{read_schema_base} with 4-6 moments. "
-                'Start with 1-2 "point" moments teaching the situation/framework, then at most one '
-                '"quote" per concept (optionally paired with one "avoid" for contrast). '
-                'Include at least one "quote" (strong rep language) and one "avoid" (weak rep language) '
-                "that contrast on the same buyer situation."
+                f"{read_schema_base} with 2–4 moments total. "
+                'Optional 1 short "point" framing the situation, then exactly one "quote" '
+                '(Say this) paired with one "avoid" (Not this) on the SAME buyer moment. '
+                "Do not add extra script pairs."
             )
             read_extra = (
-                "This is the GOOD vs BAD EXAMPLES read — reps study contrasting language before practice. "
-                "No placeholders.\n"
+                "This is the GOOD vs BAD EXAMPLES read — one short contrast, then done. "
+                "No placeholders. No multi-concept catalogs.\n"
                 "Rules for moments:\n"
                 f"{READ_CONCEPT_STRUCTURE_RULES}\n"
-                '9. After teaching each concept with "point" moments, use "quote" (what a strong rep says) '
-                'and optionally "avoid" (what a weak rep says). Pair them so the contrast is obvious on '
-                "the same buyer situation — one example pair per concept, not multiple restated quotes.\n"
+                '9. Use "quote" (what a strong rep says) paired with "avoid" (what a weak rep says) '
+                "so the contrast is obvious. One pair only.\n"
                 f"{READ_SCRIPTING_RULES}\n"
-                '10. Ground each pair in a realistic moment from this module (objection, pitch, discovery, '
-                "ICP talk track, etc.) using Company DNA specifics.\n"
-                '11. Optional "caption" on an "avoid" moment may briefly say why the weak line fails — '
-                "still in short rep-coaching tone, not third-person essay."
+                "10. Ground the pair in a realistic moment from this module using Company DNA.\n"
+                '11. Optional short "caption" on "avoid" may say why the weak line fails.'
             )
             llm_focus = f"examples: {(planner_hint or topic or module_title)[:60]}"
         else:
             read_schema = (
                 f"{admin_section}\n\n"
                 f"Lesson topic: {planner_hint}\n"
-                f"{read_schema_base} with 4-6 moments."
+                f"{read_schema_base} with 2–3 moments. ONE idea only — short and speakable."
             )
             read_extra = (
-                "This is a READ lesson — reps will study it before practice. No placeholders.\n"
+                "This is a SHORT READ lesson — one idea, then Continue. No placeholders.\n"
                 "Rules for moments:\n"
                 f"{READ_CONCEPT_STRUCTURE_RULES}\n"
-                '9. Include at least one "quote" moment wherever the rep would say something on a call — '
-                'but only AFTER teaching the underlying concept with "point" moments first. '
-                "Purely informational topics (company facts, mission statements) may use "
-                '"point" moments only — do not force scripting where it does not fit.\n'
+                '9. Include at most one "quote" after teaching with "point" moments. '
+                "Informational topics may use point moments only.\n"
                 f"{READ_SCRIPTING_RULES}\n"
-                '10. When a "quote" shows the right way to say something, pair it with an "avoid" moment '
-                "nearby showing a wrong way — the contrast should be obvious and instructive. "
-                "One sharp example per concept — never multiple interchangeable quotes restating the same idea."
+                '10. If you include a "quote", pair it with one "avoid" nearby — one sharp contrast, '
+                "never multiple interchangeable quotes."
             )
             llm_focus = (planner_hint or topic or module_title)[:80]
 
@@ -303,6 +290,11 @@ async def payload_for_pedagogy_block(
             extra=read_extra,
         )
         if isinstance(parsed, dict) and _read_payload_valid(parsed):
+            from app.features.hatch_courses.tutor_enrichments.short_reads import (
+                shorten_read_payload,
+            )
+
+            parsed = shorten_read_payload(parsed)
             _warn_read_payload_quality(
                 parsed,
                 context=f"{module_title}/{read_role}/{(planner_hint or topic or '')[:48]}",

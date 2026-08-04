@@ -2,34 +2,28 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StandardReadMoment, StandardReadPayload } from '../standardReadTypes';
 import { renderInlineMarkup, renderStyledBlock } from '../renderInlineMarkup';
-import { NarrationToggle } from '../interactions/NarrationToggle';
 import { TutorChat } from '../screens/TutorChat';
+import { SayThisNotThat } from '../components/SayThisNotThat';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
-import { resolveSectionCheckpoint } from './objectionCheckpoints';
 import { useTutorSessionXpStore } from './tutorSessionXp';
 import { useBlockNarration } from './useBlockNarration';
-import { WhatsNextCheckpoint } from './checkpoints/WhatsNextCheckpoint';
-import {
-  RateYourGutCheckpoint,
-  type GutChoice,
-} from './checkpoints/RateYourGutCheckpoint';
-import { SpotTheShiftCheckpoint } from './checkpoints/SpotTheShiftCheckpoint';
 import { resolveTutorReadSections } from './tutorReadSections';
 import {
+  CoachApplyCheck,
   CoachDock,
   CoachNarrationController,
-  CoachSettingsPopover,
   CoachTranscriptPanel,
+  COACH_LANE_WIDTH,
   COACH_PANEL_WIDTH,
+  expandSpokenBeatsWithBody,
   prefetchCoachBeat,
+  spokenClosingTeasesApply,
   stopCoachSpeech,
   unlockCoachAudio,
 } from './coach';
-
 const fontApp = 'var(--font-app)';
 
 export interface TutorReadShellProps {
@@ -42,6 +36,11 @@ export interface TutorReadShellProps {
   rawContent?: Record<string, unknown>;
   /** DB hatch_module_content_blocks.title — title fallback. */
   blockTitle?: string | null;
+  /**
+   * Next screen type in the module flow (e.g. checkpoint_fill_blank).
+   * When set, coach can skip the inline apply-check and point to Continue.
+   */
+  nextScreenType?: string | null;
   /**
    * Register Continue / Back handlers so the lesson ActionBar advances
    * sections inside this block before leaving the block.
@@ -80,8 +79,8 @@ function PointMomentBlock({
       {label ? (
         <p
           className={cn(
-            'font-semibold text-[color:var(--blue)]',
-            large ? 'text-base' : 'text-sm',
+            'text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]',
+            large && 'text-xs',
           )}
           style={{ fontFamily: fontApp }}
         >
@@ -89,9 +88,10 @@ function PointMomentBlock({
         </p>
       ) : null}
       {renderStyledBlock(moment.text, {
-        style: large
-          ? { fontFamily: fontApp, fontSize: '1.125rem', lineHeight: 1.75 }
-          : { fontFamily: fontApp },
+        className: large
+          ? 'text-[1.05rem] leading-[1.7] text-[color:var(--t1)] sm:text-[1.125rem]'
+          : 'text-[15px] leading-relaxed text-[color:var(--t1)]',
+        style: { fontFamily: fontApp },
       })}
       {moment.caption ? (
         <p
@@ -108,70 +108,46 @@ function PointMomentBlock({
   );
 }
 
-/** Session XP chip — brief pulse when the value increases. */
-function TutorXpBadge({ xp }: { xp: number }) {
-  const prevXp = useRef(xp);
-  const [pulse, setPulse] = useState(false);
-
-  useEffect(() => {
-    if (xp > prevXp.current) {
-      setPulse(true);
-      const id = window.setTimeout(() => setPulse(false), 420);
-      prevXp.current = xp;
-      return () => window.clearTimeout(id);
-    }
-    prevXp.current = xp;
-  }, [xp]);
-
-  return (
-    <motion.div
-      className={cn(
-        'shrink-0 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors duration-300',
-        pulse
-          ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)] shadow-[0_0_12px_color-mix(in_oklab,var(--blue)_35%,transparent)]'
-          : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
-      )}
-      animate={pulse ? { scale: [1, 1.1, 1] } : { scale: 1 }}
-      transition={{ duration: 0.32, ease: 'easeOut' }}
-      aria-live="polite"
-    >
-      XP {xp}
-    </motion.div>
-  );
-}
-
-function SectionProgress({
-  sectionIndex,
-  sectionsLength,
+function TutorSectionBody({
+  section,
+  large,
 }: {
-  sectionIndex: number;
-  sectionsLength: number;
+  section: {
+    moments: StandardReadMoment[];
+    goodBad?: { good: string; bad?: string };
+  };
+  large?: boolean;
 }) {
-  if (sectionsLength <= 1) return null;
+  const points = section.moments.filter((m) => m.kind === 'point');
+  const avoids = section.moments.filter((m) => m.kind === 'avoid');
+  const quotes = section.moments.filter((m) => m.kind === 'quote');
+
   return (
-    <AnimatePresence mode="wait">
-      <motion.p
-        key={sectionIndex}
-        className="flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)]"
-        initial={{ opacity: 0, y: -6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 4 }}
-        transition={{ duration: 0.22, ease: 'easeOut' }}
-      >
-        {sectionIndex > 0 ? (
-          <motion.span
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 0.05 }}
-            className="inline-flex text-[color:var(--blue)]"
-            aria-hidden
-          >
-            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-          </motion.span>
-        ) : null}
-        {sectionIndex + 1}/{sectionsLength} sections in this lesson
-      </motion.p>
-    </AnimatePresence>
+    <div className={cn('space-y-6', large && 'space-y-8')}>
+      {points.map((m, j) => (
+        <PointMomentBlock key={`p-${j}`} moment={m} large={large} />
+      ))}
+
+      {section.goodBad?.good ? (
+        <SayThisNotThat good={section.goodBad.good} bad={section.goodBad.bad} />
+      ) : null}
+
+      {!section.goodBad?.good &&
+        quotes.map((q, i) => (
+          <SayThisNotThat
+            key={`q-${i}`}
+            good={q.text}
+            bad={avoids[i]?.text}
+            goodLabel={q.label || 'Say this'}
+            badLabel={avoids[i]?.label || 'Not this'}
+          />
+        ))}
+
+      {!section.goodBad?.good &&
+        avoids.slice(quotes.length).map((a, i) => (
+          <SayThisNotThat key={`a-${i}`} good="" bad={a.text} badLabel={a.label || 'Not this'} />
+        ))}
+    </div>
   );
 }
 
@@ -188,6 +164,7 @@ export function TutorReadShell({
   blockType,
   rawContent = {},
   blockTitle,
+  nextScreenType = null,
   onRegisterTutorNav,
 }: TutorReadShellProps) {
   const { blockTitle: title, sections } = useMemo(
@@ -196,37 +173,67 @@ export function TutorReadShell({
   );
 
   const [sectionIndex, setSectionIndex] = useState(0);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
   const [tutorMounted, setTutorMounted] = useState(false);
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(1);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [applyDone, setApplyDone] = useState(false);
+  /** Freeze dock pulse before this shell is unmounted by screen-flow AnimatePresence. */
+  const [shellExiting, setShellExiting] = useState(false);
 
   const section = sections[Math.min(sectionIndex, Math.max(sections.length - 1, 0))];
-  const checkpoint = useMemo(
-    () =>
-      section
-        ? resolveSectionCheckpoint(blockType, sectionIndex, section, sections)
-        : null,
-    [blockType, sectionIndex, section, sections],
-  );
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
-  const xp = useTutorSessionXpStore((s) => s.xp);
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
   const awardCheckpointXp = useTutorSessionXpStore((s) => s.awardCheckpointXp);
 
-  const [gutChoice, setGutChoice] = useState<GutChoice | null>(null);
-  const awardedRef = useRef(false);
   const completedRef = useRef(false);
 
   const spokenBeats = useMemo(() => {
-    const fromSection = section?.spokenBeats ?? [];
-    return fromSection.map((b) => b.trim()).filter(Boolean);
+    const stored = (section?.spokenBeats ?? [])
+      .map((b) => b.trim())
+      .filter(Boolean);
+    const bodyParts = (section?.moments ?? [])
+      .map((m) =>
+        [m.label, m.text, m.caption]
+          .map((x) => (x || '').trim())
+          .filter(Boolean)
+          .join('. '),
+      )
+      .filter(Boolean);
+    if (section?.goodBad?.good) {
+      bodyParts.push(section.goodBad.good);
+      if (section.goodBad.bad) bodyParts.push(section.goodBad.bad);
+    }
+    const bodyText = bodyParts.join(' ');
+    // Repair bookend-only beats (opening + closing) by inserting on-screen body.
+    return expandSpokenBeatsWithBody(stored, bodyText);
   }, [section]);
 
   const useCoachPlayer = variant === 'learner' && spokenBeats.length >= 2;
+  const nextIsCheckpoint = Boolean(
+    nextScreenType && String(nextScreenType).startsWith('checkpoint_'),
+  );
+  const isLastSection = sectionIndex >= sections.length - 1;
+  const needsInlineApply =
+    useCoachPlayer &&
+    isLastSection &&
+    !nextIsCheckpoint &&
+    spokenClosingTeasesApply(spokenBeats);
+
+  const applyChoices = useMemo(() => {
+    const labels = (section?.moments ?? [])
+      .map((m) => (m.label || '').trim())
+      .filter(Boolean);
+    return Array.from(new Set(labels));
+  }, [section]);
+
+  const applyPrompt = useMemo(() => {
+    const closing = spokenBeats[spokenBeats.length - 1]?.trim();
+    if (closing && spokenClosingTeasesApply([closing])) return closing;
+    return 'Quick check — what will you carry into your next conversation?';
+  }, [spokenBeats]);
 
   useEffect(() => {
     if (moduleId) ensureModule(moduleId);
@@ -234,12 +241,11 @@ export function TutorReadShell({
 
   useEffect(() => {
     setSectionIndex(0);
-    setGutChoice(null);
-    awardedRef.current = false;
     completedRef.current = false;
-    setSettingsOpen(false);
     setTutorOpen(false);
     setTutorMounted(false);
+    setApplyDone(false);
+    setShellExiting(false);
     stopCoachSpeech();
   }, [blockId, blockType]);
 
@@ -252,11 +258,6 @@ export function TutorReadShell({
     return () => window.clearTimeout(t);
   }, [tutorOpen]);
 
-  useEffect(() => {
-    setGutChoice(null);
-    awardedRef.current = false;
-  }, [sectionIndex]);
-
   const narrationText = useMemo(
     () =>
       momentsToNarrationText(
@@ -266,10 +267,7 @@ export function TutorReadShell({
     [section, title],
   );
 
-  const narrationAllowed =
-    variant === 'learner' &&
-    narrationEnabled &&
-    (checkpoint?.kind !== 'rate-your-gut' || gutChoice != null);
+  const narrationAllowed = variant === 'learner' && narrationEnabled;
 
   // Legacy pilot path (no spokenBeats): browser speechSynthesis.
   useBlockNarration(
@@ -291,6 +289,7 @@ export function TutorReadShell({
     setVisibleCount(1);
     if (narrationAllowed && spokenBeats[0]) {
       prefetchCoachBeat(spokenBeats[0]);
+      if (spokenBeats[1]) prefetchCoachBeat(spokenBeats[1]);
     }
   }, [beatsKey, useCoachPlayer, sectionIndex, narrationAllowed, spokenBeats]);
 
@@ -301,7 +300,7 @@ export function TutorReadShell({
     const t = window.setTimeout(() => {
       setActiveBeatIndex((i) => Math.min(i + 1, spokenBeats.length - 1));
       setVisibleCount((c) => Math.min(c + 1, spokenBeats.length));
-    }, 2400);
+    }, 1400);
     return () => window.clearTimeout(t);
   }, [useCoachPlayer, narrationAllowed, visibleCount, spokenBeats.length]);
 
@@ -318,39 +317,36 @@ export function TutorReadShell({
       }
       return;
     }
+    // Inline apply-check must be finished before Continue unlocks.
+    if (needsInlineApply && !applyDone) return;
     onComplete();
-  }, [variant, onComplete, blockId]);
+  }, [variant, onComplete, blockId, needsInlineApply, applyDone]);
 
-  const handleCheckpointComplete = useCallback(() => {
-    if (awardedRef.current) return;
-    awardedRef.current = true;
+  const handleApplyComplete = useCallback(() => {
+    setApplyDone(true);
     awardCheckpointXp();
   }, [awardCheckpointXp]);
-
-  const handleGutComplete = useCallback(
-    (choice: GutChoice) => {
-      setGutChoice(choice);
-      handleCheckpointComplete();
-    },
-    [handleCheckpointComplete],
-  );
 
   const advanceSection = useCallback((): 'consumed' | 'done' => {
     unlockCoachAudio();
     stopCoachSpeech();
-    if (
-      variant === 'learner' &&
-      checkpoint?.kind === 'rate-your-gut' &&
-      gutChoice == null
-    ) {
-      return 'consumed';
-    }
     if (sectionIndex < sections.length - 1) {
       setSectionIndex((i) => i + 1);
       return 'consumed';
     }
+    if (needsInlineApply && !applyDone) {
+      // Keep the learner on this page until they tap a quick-check choice.
+      if (typeof document !== 'undefined') {
+        document
+          .querySelector('[data-coach-apply-check]')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return 'consumed';
+    }
+    // Stop pulse before parent AnimatePresence begins exiting this tree.
+    setShellExiting(true);
     return 'done';
-  }, [variant, checkpoint, gutChoice, sectionIndex, sections.length]);
+  }, [sectionIndex, sections.length, needsInlineApply, applyDone]);
 
   const retreatSection = useCallback((): 'consumed' | 'done' => {
     if (sectionIndex > 0) {
@@ -369,9 +365,6 @@ export function TutorReadShell({
     return () => onRegisterTutorNav(null);
   }, [onRegisterTutorNav, advanceSection, retreatSection]);
 
-  const showBody =
-    checkpoint?.kind !== 'rate-your-gut' || gutChoice != null || variant === 'admin';
-
   const displayHeading = section?.heading || title;
   const tutorResetKey = `${blockId ?? blockType}-${sectionIndex}`;
 
@@ -387,30 +380,16 @@ export function TutorReadShell({
         onPointerDownCapture={unlockCoachAudio}
         onKeyDownCapture={unlockCoachAudio}
       >
-        <header className="sticky top-0 z-40 flex shrink-0 flex-wrap items-center gap-3 border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-3 sm:px-6">
-          <CoachSettingsPopover open={settingsOpen} onOpenChange={setSettingsOpen} />
-          <div className="ml-auto flex items-center gap-3">
-            <SectionProgress
-              sectionIndex={sectionIndex}
-              sectionsLength={sections.length}
-            />
-            <TutorXpBadge xp={xp} />
-          </div>
-        </header>
-
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <div
             className={cn(
               'h-full shrink-0 overflow-hidden',
               'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
-              tutorOpen
-                ? 'border-r border-[color:var(--line2)]'
-                : 'border-r border-transparent',
             )}
             style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
             aria-hidden={!tutorOpen}
           >
-            {tutorMounted && moduleId && blockId ? (
+            {tutorMounted ? (
               <div className="h-full" style={{ width: COACH_PANEL_WIDTH }}>
                 <CoachTranscriptPanel
                   resetKey={tutorResetKey}
@@ -425,79 +404,58 @@ export function TutorReadShell({
             ) : null}
           </div>
 
+          {/* Reserved coach lane — keeps lesson text off the floating dock */}
+          {!tutorOpen ? (
+            <div
+              className="relative hidden h-full shrink-0 sm:block"
+              style={{ width: COACH_LANE_WIDTH }}
+              data-tutor-coach-lane
+              aria-hidden
+            />
+          ) : null}
+
           <main
             key={`${blockId}-${sectionIndex}`}
             className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
           >
             <article
               className={cn(
-                'mx-auto w-full max-w-[880px] flex-1 bg-transparent',
-                'px-6 py-8 sm:px-10 sm:py-10 lg:px-12 lg:py-12',
+                /* Content sits in the right column; coach lane owns the left */
+                'mr-auto w-full max-w-[640px] flex-1 bg-transparent',
+                'px-6 pb-8 pt-4 sm:px-10 sm:pb-10 sm:pt-6 lg:px-12 lg:pb-12 lg:pt-8',
+                /* Mobile: keep clearance under floating dock */
+                'max-sm:pb-36',
               )}
             >
-              <header className="mb-8 pb-2">
-                {title && section?.heading && title !== section.heading ? (
-                  <p className="mb-2 text-sm font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
-                    {title}
+              <header className="mb-7">
+                {sections.length > 1 ? (
+                  <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+                    {sectionIndex + 1} of {sections.length}
                   </p>
                 ) : null}
-                <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-[color:var(--t1)] sm:text-4xl lg:text-[2.75rem]">
+                <h1 className="text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
                   {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
                 </h1>
               </header>
 
-              {checkpoint?.kind === 'rate-your-gut' && variant === 'learner' ? (
-                <div className="mb-8 space-y-4">
-                  <RateYourGutCheckpoint
-                    onComplete={handleGutComplete}
-                    variant={variant}
-                    selected={gutChoice}
-                  />
-                  {gutChoice ? (
-                    <p className="text-lg leading-relaxed text-[color:var(--t2)]">
-                      {gutChoice === 'not-sure'
-                        ? "Fair — here are concrete moves so you don't have to wing it."
-                        : 'Good baseline — use these tips to stay sharp when it gets messy.'}
-                    </p>
-                  ) : (
-                    <p className="text-lg leading-relaxed text-[color:var(--t2)]">
-                      Tap one — then we&apos;ll show the tip for this page.
-                    </p>
-                  )}
-                </div>
+              {section ? <TutorSectionBody section={section} large /> : null}
+
+              {needsInlineApply ? (
+                <CoachApplyCheck
+                  prompt={applyPrompt}
+                  choices={applyChoices}
+                  moduleId={moduleId}
+                  onComplete={handleApplyComplete}
+                />
               ) : null}
 
-              {showBody ? (
-                <div className="space-y-8">
-                  {(section?.moments ?? []).map((m, j) => (
-                    <PointMomentBlock key={`m-${j}`} moment={m} large />
-                  ))}
-                </div>
+              {nextIsCheckpoint && isLastSection ? (
+                <p className="mt-10 text-sm font-medium text-[color:var(--t2)]">
+                  Next up — a quick check. Tap Continue when you&apos;re ready.
+                </p>
               ) : null}
 
-              {/* Spacer so content doesn't sit under the floating coach dock */}
-              <div className="min-h-[12rem]" aria-hidden />
-
-              {checkpoint?.kind === 'whats-next' && variant === 'learner' ? (
-                <div className="mt-10">
-                  <WhatsNextCheckpoint
-                    items={checkpoint.items}
-                    label={checkpoint.label}
-                    onComplete={handleCheckpointComplete}
-                    variant={variant}
-                  />
-                </div>
-              ) : null}
-
-              {checkpoint?.kind === 'spot-the-shift' && variant === 'learner' ? (
-                <div className="mt-10">
-                  <SpotTheShiftCheckpoint
-                    quote={checkpoint.quote}
-                    onComplete={handleCheckpointComplete}
-                    variant={variant}
-                  />
-                </div>
-              ) : null}
+              <div className="min-h-[4rem]" aria-hidden />
             </article>
           </main>
 
@@ -508,11 +466,13 @@ export function TutorReadShell({
             onError={setSpeechError}
           />
 
+          {/* Single dock (all breakpoints) — avoids duplicate Framer layoutIds */}
           {!tutorOpen ? (
             <CoachDock
               beats={spokenBeats}
               activeBeatIndex={activeBeatIndex}
               speechError={speechError}
+              pulse={!shellExiting}
               onOpenChat={() => {
                 unlockCoachAudio();
                 setTutorMounted(true);
@@ -526,11 +486,6 @@ export function TutorReadShell({
   }
 
   // ── Legacy pilot path (no spokenBeats) ──────────────────────────────────
-  const sectionCounter =
-    sections.length > 1
-      ? `${sectionIndex + 1}/${sections.length} in this lesson`
-      : null;
-
   return (
     <motion.div
       key={`${blockId}-${sectionIndex}`}
@@ -544,77 +499,19 @@ export function TutorReadShell({
       )}
       style={{ fontFamily: fontApp }}
     >
-      <div className="mb-4 flex w-full max-w-4xl items-start justify-between gap-3">
-        <NarrationToggle />
-        <div className="flex flex-col items-end gap-1">
-          <TutorXpBadge xp={xp} />
-          {sectionCounter ? (
-            <p className="text-[11px] font-medium text-[color:var(--t2)]">
-              {sectionCounter}
+      <article className="w-full max-w-2xl rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 shadow-[0_8px_28px_hsl(var(--foreground)/0.04)] sm:p-8">
+        <header className="mb-6 border-b border-[color:var(--line2)] pb-5">
+          {sections.length > 1 ? (
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+              {sectionIndex + 1} of {sections.length}
             </p>
           ) : null}
-        </div>
-      </div>
-
-      <article className="w-full max-w-4xl rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 shadow-[0_8px_28px_hsl(var(--foreground)/0.04)] sm:p-8">
-        <header className="mb-6 border-b border-[color:var(--line2)] pb-5">
-          {title && section?.heading && title !== section.heading ? (
-            <p className="text-sm font-medium text-[color:var(--t2)]">{title}</p>
-          ) : null}
-          <h1 className="text-2xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-3xl">
+          <h1 className="text-[1.5rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
             {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
           </h1>
         </header>
 
-        {checkpoint?.kind === 'rate-your-gut' && variant === 'learner' ? (
-          <div className="mb-6 space-y-3">
-            <RateYourGutCheckpoint
-              onComplete={handleGutComplete}
-              variant={variant}
-              selected={gutChoice}
-            />
-            {gutChoice ? (
-              <p className="text-sm text-[color:var(--t2)]">
-                {gutChoice === 'not-sure'
-                  ? "Fair — here are concrete moves so you don't have to wing it."
-                  : 'Good baseline — use these tips to stay sharp when it gets messy.'}
-              </p>
-            ) : (
-              <p className="text-sm text-[color:var(--t2)]">
-                Tap one — then we&apos;ll show the tip for this page.
-              </p>
-            )}
-          </div>
-        ) : null}
-
-        {showBody ? (
-          <div className="space-y-6">
-            {(section?.moments ?? []).map((m, j) => (
-              <PointMomentBlock key={`m-${j}`} moment={m} />
-            ))}
-          </div>
-        ) : null}
-
-        {checkpoint?.kind === 'whats-next' && variant === 'learner' ? (
-          <div className="mt-6">
-            <WhatsNextCheckpoint
-              items={checkpoint.items}
-              label={checkpoint.label}
-              onComplete={handleCheckpointComplete}
-              variant={variant}
-            />
-          </div>
-        ) : null}
-
-        {checkpoint?.kind === 'spot-the-shift' && variant === 'learner' ? (
-          <div className="mt-6">
-            <SpotTheShiftCheckpoint
-              quote={checkpoint.quote}
-              onComplete={handleCheckpointComplete}
-              variant={variant}
-            />
-          </div>
-        ) : null}
+        {section ? <TutorSectionBody section={section} /> : null}
       </article>
 
       {variant === 'learner' && moduleId && blockId ? (

@@ -5,23 +5,32 @@ import { cn } from '@/lib/utils';
 
 const fontApp = 'var(--font-app)';
 
-const AVATAR_LAYOUT_ID = 'tutor-coach-avatar';
-
+/**
+ * Dock / panel avatar.
+ *
+ * Intentionally NO shared `layoutId`: a layoutId + infinite pulse under a parent
+ * AnimatePresence mode="wait" stalls the coach-shell exit so the next screen
+ * (checkpoint / quiz / activity) never mounts.
+ */
 export function CoachAvatar({
   onClick,
   inPanel = false,
   className,
   'aria-label': ariaLabel = 'Open tutor chat',
+  /** When false, skip the idle pulse (e.g. shell is about to unmount). */
+  pulse = true,
 }: {
   onClick: () => void;
   inPanel?: boolean;
   className?: string;
   'aria-label'?: string;
+  pulse?: boolean;
 }) {
+  const allowPulse = pulse && !inPanel;
+
   return (
     <motion.button
       type="button"
-      layoutId={inPanel ? undefined : AVATAR_LAYOUT_ID}
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
@@ -37,9 +46,8 @@ export function CoachAvatar({
       )}
       style={{ fontFamily: fontApp }}
       animate={
-        inPanel
-          ? undefined
-          : {
+        allowPulse
+          ? {
               scale: [1, 1.035, 1],
               boxShadow: [
                 '0 0 20px color-mix(in oklab, var(--blue) 32%, transparent), 0 4px 16px hsl(var(--foreground) / 0.12)',
@@ -47,11 +55,12 @@ export function CoachAvatar({
                 '0 0 20px color-mix(in oklab, var(--blue) 32%, transparent), 0 4px 16px hsl(var(--foreground) / 0.12)',
               ],
             }
+          : { scale: 1 }
       }
       transition={
-        inPanel
-          ? undefined
-          : { duration: 2.8, repeat: Infinity, ease: 'easeInOut' }
+        allowPulse
+          ? { duration: 2.8, repeat: Infinity, ease: 'easeInOut' }
+          : { duration: 0.12 }
       }
       whileTap={{ scale: 0.96 }}
     >
@@ -64,6 +73,7 @@ export function CoachAvatar({
   );
 }
 
+/** Panel footer avatar — no shared layoutId (see CoachAvatar). */
 export function CoachAvatarFooter({
   onClick,
   className,
@@ -72,11 +82,7 @@ export function CoachAvatarFooter({
   className?: string;
 }) {
   return (
-    <motion.div
-      layoutId={AVATAR_LAYOUT_ID}
-      className={cn('shrink-0', className)}
-      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-    >
+    <div className={cn('shrink-0', className)}>
       <div
         className={cn(
           'relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl',
@@ -86,6 +92,7 @@ export function CoachAvatarFooter({
         )}
         style={{ fontFamily: fontApp }}
         onClick={onClick}
+        role={onClick ? 'button' : undefined}
       >
         <span
           aria-hidden
@@ -93,6 +100,6 @@ export function CoachAvatarFooter({
         />
         <span className="relative z-[1]">T</span>
       </div>
-    </motion.div>
+    </div>
   );
 }

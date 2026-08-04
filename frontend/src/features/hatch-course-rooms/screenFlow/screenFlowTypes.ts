@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
 import type { SalesRampReadScreenType } from "./salesRampReadTypes";
+import type {
+  FillBlankScreen,
+  TrafficLightScreen,
+  PredictRevealScreen,
+  TuneTheLineScreen,
+  BuildResponseScreen,
+  CircleCategoryScreen,
+  RankPriorityScreen,
+} from "./checkpoints/checkpointTypes";
 
 /**
  * Data-driven screen flow for Product, ICP, Objections modules.
@@ -61,6 +70,13 @@ export type ScreenType =
   | "activity_push_or_pause"
   | "activity_wire_tap"
   | "activity_conversation_mix"
+  | "checkpoint_fill_blank"
+  | "checkpoint_traffic_light"
+  | "checkpoint_predict_reveal"
+  | "checkpoint_tune_the_line"
+  | "checkpoint_build_response"
+  | "checkpoint_circle_category"
+  | "checkpoint_rank_priority"
   | "read_personality_types"
   | "note_icp_verify"
   | "note_personality_adapt"
@@ -765,6 +781,13 @@ export type Screen =
   | PushOrPauseScreen
   | WireTapScreen
   | ConversationMixScreen
+  | FillBlankScreen
+  | TrafficLightScreen
+  | PredictRevealScreen
+  | TuneTheLineScreen
+  | BuildResponseScreen
+  | CircleCategoryScreen
+  | RankPriorityScreen
   | ArenaIntroScreen
   | SituationBriefScreen
   | SituationBrief2Screen

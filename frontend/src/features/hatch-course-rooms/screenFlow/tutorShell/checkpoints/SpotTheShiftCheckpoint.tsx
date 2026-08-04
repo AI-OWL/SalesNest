@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import type { StandardReadMoment } from '../../standardReadTypes';
 import { AnnotateExample } from '../../interactions/AnnotateExample';
 import {
@@ -27,17 +26,16 @@ export function SpotTheShiftCheckpoint({
   if (variant === 'admin') return null;
 
   return (
-    <div
-      className={cn(
-        'rounded-xl border border-[color:var(--bb)] border-l-[3px] border-l-[color:var(--blue)]',
-        'bg-[color:var(--bt)] p-4',
-      )}
-      style={{ fontFamily: fontApp }}
-    >
-      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-        Checkpoint · Spot the shift
+    <div className="border-t border-[color:var(--line2)] pt-6" style={{ fontFamily: fontApp }}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+        Checkpoint
       </p>
-      <AnnotateExample quote={quote} onComplete={onComplete} variant={variant} />
+      <h3 className="mt-2 text-lg font-semibold tracking-tight text-[color:var(--t1)]">
+        Spot the shift
+      </h3>
+      <div className="mt-4">
+        <AnnotateExample quote={quote} onComplete={onComplete} variant={variant} />
+      </div>
     </div>
   );
 }

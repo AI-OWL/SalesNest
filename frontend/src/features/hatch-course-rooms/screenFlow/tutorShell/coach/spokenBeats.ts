@@ -40,3 +40,102 @@ export function contentHasSpokenBeats(raw: Record<string, unknown> | null | unde
 export function normalizeSpokenBeats(value: unknown): string[] {
   return cleanBeats(value);
 }
+
+/** Soft max length for a single coach beat (keeps bubble + TTS chunks short). */
+export const COACH_BEAT_MAX_LEN = 110;
+
+/** Split on-screen body into coach middle beats (mirrors backend). */
+export function splitBodyIntoSentences(body: string): string[] {
+  let text = (body || '').trim();
+  if (!text) return [];
+  text = text.replace(/[ \t]+/g, ' ').replace(/\n+/g, ' ').trim();
+  text = text.replace(/^#{1,6}\s+/, '');
+  text = text.replace(/\s+#{1,6}\s+/g, '. ');
+  return text
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9"'])/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/** Break a long line on comma / dash / conjunction when sentence split wasn't enough. */
+function splitLongClause(text: string, maxLen: number): string[] {
+  const t = text.trim();
+  if (t.length <= maxLen) return [t];
+
+  const tryCuts: { at: number; sep: number }[] = [];
+  for (const sep of [' — ', ' - ', '; ', ', ', ' and ', ' ']) {
+    const at = t.lastIndexOf(sep, maxLen);
+    if (at >= 36) tryCuts.push({ at, sep: sep.length });
+  }
+  tryCuts.sort((a, b) => b.at - a.at);
+  const cut = tryCuts[0];
+  if (!cut) {
+    return [t.slice(0, maxLen).trim()];
+  }
+  const head = t.slice(0, cut.at).trim();
+  const tail = t.slice(cut.at + cut.sep).trim();
+  if (!head) return splitLongClause(tail, maxLen);
+  if (!tail) return [head];
+  const headOut =
+    /[.!?]$/.test(head) || cut.sep === 2 /* ", " */
+      ? head
+      : `${head}.`;
+  return [headOut, ...splitLongClause(tail, maxLen)];
+}
+
+/** Ensure each beat is a short coach-texting line. */
+export function compactCoachBeats(
+  beats: string[],
+  maxLen: number = COACH_BEAT_MAX_LEN,
+): string[] {
+  const out: string[] = [];
+  for (const raw of beats) {
+    const t = raw.trim();
+    if (!t) continue;
+    if (t.length <= maxLen) {
+      out.push(t);
+      continue;
+    }
+    const sentences = splitBodyIntoSentences(t);
+    if (sentences.length > 1) {
+      for (const s of sentences) {
+        out.push(...compactCoachBeats([s], maxLen));
+      }
+      continue;
+    }
+    out.push(...splitLongClause(t, maxLen));
+  }
+  return out.filter(Boolean);
+}
+
+/**
+ * Repair bookend-only spokenBeats (opening + closing, no body) by inserting
+ * verbatim on-screen sentences in the middle — same contract as generation.
+ */
+export function expandSpokenBeatsWithBody(
+  beats: string[],
+  bodyText: string,
+): string[] {
+  const cleaned = normalizeSpokenBeats(beats);
+  const middle = splitBodyIntoSentences(bodyText);
+  if (!middle.length) return compactCoachBeats(cleaned);
+  if (!cleaned.length) return compactCoachBeats(middle);
+
+  const hay = cleaned.join('\n').toLowerCase();
+  const covered = middle.filter((m) => {
+    const tip = m.slice(0, Math.min(48, m.length)).toLowerCase();
+    return tip.length >= 12 && hay.includes(tip);
+  }).length;
+  if (covered >= Math.ceil(middle.length * 0.6)) {
+    return compactCoachBeats(cleaned);
+  }
+
+  const opening = cleaned[0];
+  const closing = cleaned.length > 1 ? cleaned[cleaned.length - 1] : '';
+  const out = [opening, ...middle];
+  if (closing && closing !== opening) out.push(closing);
+  return compactCoachBeats(out.filter(Boolean));
+}
+
+/** Reserved left column width for floating coach (closed panel). */
+export const COACH_LANE_WIDTH = 380;

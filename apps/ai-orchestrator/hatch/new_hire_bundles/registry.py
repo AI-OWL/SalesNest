@@ -118,7 +118,10 @@ async def _generate_bundle_slug(
     schema = (
         'Return JSON: {"lessons": {' + ", ".join(f'"{k}": {{...}}' for k in keys[:24]) + "}}}. "
         "Each lesson value must be a complete block payload (sections, cards, quiz fields, etc.) "
-        f"for module «{title}». Include every key: {', '.join(keys)}."
+        f"for module «{title}». Include every key: {', '.join(keys)}. "
+        "SHORT READS: each read_* lesson is ONE idea — at most 1–2 sections, "
+        "each body 1–2 speakable sentences; examples lessons use at most 2 cards "
+        "(one Say this / Not this contrast)."
     )
     parsed = await llm_json_for_module(
         organization_id,

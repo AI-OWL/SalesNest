@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,7 +21,37 @@ import {
   setModuleAssessmentSessionId as persistModuleAssessmentSessionId,
   setModuleFlowIndex,
 } from "../progressStorage";
+import {
+  findScreenIndexForBlockId,
+  parentBlockIdOfScreen,
+} from "./expandReadLessons";
 
+function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
+  if (
+    !screen ||
+    !isReadScreenType(screen.type) ||
+    !screen.payload ||
+    typeof screen.payload !== "object" ||
+    Array.isArray(screen.payload)
+  ) {
+    return null;
+  }
+  return screen.payload as Record<string, unknown>;
+}
+
+function isCoachReadScreen(
+  screen: Screen | undefined,
+  flow: ModuleFlowConfig,
+): boolean {
+  if (!screen || !isReadScreenType(screen.type)) return false;
+  return (
+    isTutorReadShellModule({
+      orderIndex: flow.moduleOrderIndex,
+      courseTitle: flow.courseTitle,
+      courseId: flow.courseId,
+    }) || contentHasSpokenBeats(readPayloadOf(screen))
+  );
+}
 function resolveInitialFlowIndex(
   moduleId: string,
   screens: Screen[],
@@ -100,6 +130,16 @@ export function ScreenFlowRenderer({
     onContinue: () => "consumed" | "done";
     onBack: () => "consumed" | "done";
   } | null>(null);
+  /**
+   * When true, the outgoing screen was a coach spoken-beats read — skip
+   * AnimatePresence mode="wait" exit so the next screen can mount immediately.
+   */
+  const [skipCoachExitWait, setSkipCoachExitWait] = useState(false);
+  const wasCoachReadRef = useRef(false);
+
+  const clearTutorNav = useCallback(() => {
+    tutorNavRef.current = null;
+  }, []);
 
   // Remount / module switch: restore session id so mentor debrief is not empty.
   useEffect(() => {
@@ -130,7 +170,7 @@ export function ScreenFlowRenderer({
   useEffect(() => {
     if (total <= 0) return;
     if (initialBlockId) {
-      const idx = screens.findIndex((s) => s.id === initialBlockId);
+      const idx = findScreenIndexForBlockId(screens, initialBlockId);
       if (idx >= 0) {
         setCurrentIndex(idx);
         return;
@@ -157,32 +197,35 @@ export function ScreenFlowRenderer({
   }, [flow.moduleId]);
 
   const screen = screens[currentIndex];
+  const parentBlockId = parentBlockIdOfScreen(screen);
   const screenAlreadyCompleted = Boolean(
-    screen?.id?.trim() && completedSet.has(screen.id.trim()),
+    (screen?.id?.trim() && completedSet.has(screen.id.trim())) ||
+      (parentBlockId && completedSet.has(parentBlockId)),
   );
 
   // Revisit / step-back onto a finished lesson: unlock Continue without redoing the activity.
   useEffect(() => {
     const id = screens[currentIndex]?.id?.trim();
-    if (id && completedSet.has(id)) {
+    const parent = parentBlockIdOfScreen(screens[currentIndex]);
+    if ((id && completedSet.has(id)) || (parent && completedSet.has(parent))) {
       setStepComplete(true);
     }
   }, [currentIndex, screens, completedSet]);
 
   const isReadScreen = screen ? isReadScreenType(screen.type) : false;
-  const readRawContent =
-    isReadScreen &&
-    screen?.payload &&
-    typeof screen.payload === "object" &&
-    !Array.isArray(screen.payload)
-      ? (screen.payload as Record<string, unknown>)
-      : null;
-  const tutorReadShellActive =
-    isTutorReadShellModule({
-      orderIndex: flow.moduleOrderIndex,
-      courseTitle: flow.courseTitle,
-      courseId: flow.courseId,
-    }) || contentHasSpokenBeats(readRawContent);
+  const tutorReadShellActive = isCoachReadScreen(screen, flow);
+
+  // Leaving a coach read: drop section nav so Continue doesn't stay trapped.
+  useLayoutEffect(() => {
+    const isCoach = tutorReadShellActive;
+    if (wasCoachReadRef.current && !isCoach) {
+      clearTutorNav();
+    }
+    wasCoachReadRef.current = isCoach;
+    if (!isCoach) {
+      setSkipCoachExitWait(false);
+    }
+  }, [currentIndex, tutorReadShellActive, clearTutorNav]);
   const isCompleteScreen = screen?.type === "complete";
   const isIntroScreen = screen?.type === "intro";
   const isArenaIntroScreen = screen?.type === "arena_intro";
@@ -284,9 +327,16 @@ export function ScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
+    const leavingIsCoach = isCoachReadScreen(screens[currentIndex], flow);
+
     // Tutor-read shell: paginate sections inside the current block first.
-    if (tutorNavRef.current?.onContinue() === "consumed") {
-      return;
+    const tutorContinue = tutorNavRef.current?.onContinue;
+    if (tutorContinue) {
+      const result = tutorContinue();
+      if (result === "consumed") return;
+      // Leaving the tutor block — drop handlers so AnimatePresence exit
+      // cleanup can't leave a stale "consumed" consumer on the next screen.
+      tutorNavRef.current = null;
     }
 
     // Assessment briefing: start the call — unless this block was already completed
@@ -345,6 +395,13 @@ export function ScreenFlowRenderer({
       onCompleteModule();
       return;
     }
+
+    if (leavingIsCoach) {
+      // Soften parent transition: don't wait on coach-shell exit (layoutId/pulse stall).
+      setSkipCoachExitWait(true);
+      clearTutorNav();
+    }
+
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
   }, [
@@ -353,18 +410,24 @@ export function ScreenFlowRenderer({
     onCompleteModule,
     onBlockComplete,
     screens,
-    flow.moduleId,
+    flow,
     uiTestMode,
     assessmentUiPhase,
     completedSet,
     moduleAssessmentSessionId,
     router,
+    clearTutorNav,
   ]);
 
   const handleStepBack = useCallback(() => {
+    const leavingIsCoach = isCoachReadScreen(screens[currentIndex], flow);
+
     // Tutor-read shell: step back through sections before leaving the block.
-    if (tutorNavRef.current?.onBack() === "consumed") {
-      return;
+    const tutorBack = tutorNavRef.current?.onBack;
+    if (tutorBack) {
+      const result = tutorBack();
+      if (result === "consumed") return;
+      tutorNavRef.current = null;
     }
     // Live assessment: hang up + return to briefing — do not change flow index
     // (that unmounts the voice surface with disconnect-only and orphans the session).
@@ -376,9 +439,15 @@ export function ScreenFlowRenderer({
       return;
     }
     if (currentIndex <= 0) return;
+
+    if (leavingIsCoach) {
+      setSkipCoachExitWait(true);
+      clearTutorNav();
+    }
+
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex, screens, assessmentUiPhase]);
+  }, [currentIndex, screens, assessmentUiPhase, flow, clearTutorNav]);
 
   const screenTitle = getScreenTitle(screen);
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
@@ -421,6 +490,7 @@ export function ScreenFlowRenderer({
       currentIndex={currentIndex}
       totalScreens={total}
       screenTitle={screenTitle}
+      moduleId={flow.moduleId}
       onBack={onBack}
       onContinue={handleContinue}
       onStepBack={
@@ -433,14 +503,19 @@ export function ScreenFlowRenderer({
       flushMainPad={flushMainPad}
       showContinue={showContinue}
       minimalHeader={minimalHeader}
+      showLessonChrome={!minimalHeader}
       backLabel={backLabel}
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode={skipCoachExitWait ? undefined : "wait"} initial={false}>
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0, x: 12 }}
+          initial={skipCoachExitWait ? false : { opacity: 0, x: 12 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
+          exit={
+            skipCoachExitWait
+              ? undefined
+              : { opacity: 0, x: -12, transition: { duration: 0.15 } }
+          }
           transition={{ duration: 0.2 }}
           className={
             isReadScreen && tutorReadShellActive
@@ -493,6 +568,7 @@ export function ScreenFlowRenderer({
                 tutorReadShellEnabled={tutorReadShellActive}
                 interactiveReadEnabled={isInteractiveReadPilotModule(flow.moduleOrderIndex)}
                 onRegisterTutorNav={registerTutorNav}
+                nextScreenType={screens[currentIndex + 1]?.type ?? null}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -530,6 +606,13 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "activity_push_or_pause") return "Push or Pause";
   if (screen.type === "activity_wire_tap") return "Wire Tap";
   if (screen.type === "activity_conversation_mix") return "Conversation Mix";
+  if (screen.type === "checkpoint_fill_blank") return "Checkpoint · Fill in the blank";
+  if (screen.type === "checkpoint_predict_reveal") return "Checkpoint · Predict then reveal";
+  if (screen.type === "checkpoint_traffic_light") return "Checkpoint · Traffic light";
+  if (screen.type === "checkpoint_tune_the_line") return "Checkpoint · Tune the line";
+  if (screen.type === "checkpoint_build_response") return "Checkpoint · Build the response";
+  if (screen.type === "checkpoint_circle_category") return "Checkpoint · Circle the category";
+  if (screen.type === "checkpoint_rank_priority") return "Checkpoint · Rank by priority";
   if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
     return (screen.payload as { title?: string }).title;
   }

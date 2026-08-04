@@ -143,321 +143,92 @@ export function IntroCard({
     );
   }
 
-  const accent = isBlue ? "var(--blue)" : "hsl(var(--hatch-flow-accent))";
-  const accentGlow = isBlue
-    ? "color-mix(in oklab, var(--blue) 45%, transparent)"
-    : "hsl(var(--hatch-flow-accent) / 0.4)";
-  const accentBg = isBlue
-    ? "color-mix(in oklab, var(--blue) 10%, transparent)"
-    : "hsl(var(--hatch-flow-accent) / 0.08)";
-  const accentBorder = isBlue
-    ? "color-mix(in oklab, var(--blue) 35%, transparent)"
-    : "hsl(var(--hatch-flow-accent) / 0.3)";
-  const rewardBg = isBlue
-    ? "color-mix(in oklab, var(--blue) 8%, transparent)"
-    : "hsl(var(--hatch-flow-accent) / 0.06)";
-  const rewardBorder = isBlue
-    ? "color-mix(in oklab, var(--blue) 30%, transparent)"
-    : "hsl(var(--hatch-flow-accent) / 0.2)";
   const fontApp = "var(--font-app)";
-  const textPrimary = "var(--t1)";
-  const textSecondary = "var(--t2)";
-  const textMuted = "var(--t3)";
-  const surfacePanel = "var(--s2)";
-  const surfaceMuted = "color-mix(in oklab, var(--s3) 55%, transparent)";
-  const lineSubtle = "var(--line2)";
+  const supportLine = (() => {
+    const raw = (introBody || subtitle || "").trim();
+    if (!raw) return "";
+    // Keep one short breath on the intro — strip markup-ish noise lightly
+    const plain = raw.replace(/[#*_`]/g, " ").replace(/\s+/g, " ").trim();
+    const first = plain.split(/(?<=[.!?])\s+/)[0] || plain;
+    return first.length > 140 ? `${first.slice(0, 137).trim()}…` : first;
+  })();
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.4, ease: [0.34, 1.1, 0.64, 1] }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.4 }}
+      className="relative flex h-full min-h-0 w-full flex-col overflow-hidden"
       style={{
-        flex: 1,
-        minHeight: "min(420px, 65dvh)",
-        width: "100%",
-        height: "100%",
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gridTemplateRows: "1fr",
-        position: "relative",
-        overflow: "hidden",
+        background:
+          "radial-gradient(ellipse 80% 55% at 50% 0%, color-mix(in oklab, var(--blue) 12%, transparent), transparent 60%), var(--bg)",
       }}
-      className="max-sm:!grid-cols-1 max-sm:!grid-rows-[auto_1fr]"
     >
       {onBack ? <IntroBackButton onBack={onBack} label={backLabel} /> : null}
 
-      {/* Left panel — module icon + entry CTA (fills grid cell) */}
-      <div
-        style={{
-          position: "relative",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "32px 40px 32px",
-          background: surfaceMuted,
-          borderRight: `1px solid ${lineSubtle}`,
-          overflow: "hidden",
-          minHeight: 0,
-          minWidth: 0,
-        }}
-      >
-        {/* Atmospheric ground glow */}
-        <div
-          aria-hidden
-          style={{
-            position: "absolute",
-            bottom: -60,
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: 360,
-            height: 200,
-            borderRadius: "50%",
-            background: `radial-gradient(ellipse, ${accentGlow} 0%, transparent 65%)`,
-            pointerEvents: "none",
-          }}
-        />
+      <div className="relative z-[1] mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-6 py-20 text-center sm:px-10">
+        {floorLabel ? (
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="mb-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--t2)]"
+            style={{ fontFamily: fontApp }}
+          >
+            {floorLabel}
+          </motion.p>
+        ) : null}
 
-        {/* Module label pill removed for both admin and learner views to reduce visual noise */}
-
-        {/* Module icon — custom SVG from payload or default book icon */}
-        <motion.div
-          initial={{ opacity: 0, y: 60 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.34, 1.1, 0.64, 1] }}
-          style={{
-            position: "relative",
-            zIndex: 2,
-            marginBottom: 18,
-            width: 160,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {buildingSvg ?? <DefaultBookIcon accent={accent} />}
-        </motion.div>
-
-        {/* Entry title */}
         <motion.h1
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1, ease: [0.34, 1.1, 0.64, 1] }}
-          style={{
-            position: "relative",
-            zIndex: 2,
-            fontFamily: "var(--font-app)",
-            fontWeight: 900,
-            fontSize: "clamp(2.2rem, 5vw, 3.2rem)",
-            textTransform: "uppercase",
-            letterSpacing: "-0.01em",
-            lineHeight: 0.88,
-            textAlign: "center",
-            color: textPrimary,
-            marginBottom: 8,
-          }}
+          transition={{ delay: 0.06, duration: 0.4 }}
+          className="text-4xl font-extrabold leading-[1.1] tracking-tight text-[color:var(--t1)] sm:text-5xl"
+          style={{ fontFamily: fontApp }}
         >
           {title}
-          <em
-            style={{
-              fontStyle: "normal",
-              color: accent,
-              display: "block",
-            }}
-          >
-            {titleAccent}
-          </em>
+          {titleAccent ? (
+            <span className="mt-1 block font-extrabold text-[color:var(--blue)]">
+              {titleAccent}
+            </span>
+          ) : null}
         </motion.h1>
 
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          style={{
-            position: "relative",
-            zIndex: 2,
-            fontSize: "0.84rem",
-            color: textSecondary,
-            lineHeight: 1.65,
-            textAlign: "center",
-            maxWidth: 260,
-          }}
-        >
-          {subtitle}
-        </motion.p>
+        {supportLine ? (
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.12, duration: 0.4 }}
+            className="mt-5 max-w-md text-[15px] leading-relaxed text-[color:var(--t2)] sm:text-base"
+            style={{ fontFamily: fontApp }}
+          >
+            {supportLine}
+          </motion.p>
+        ) : null}
 
-        {/* Enter Module button — .bi-enter-btn */}
         <motion.button
-          initial={{ opacity: 0, y: 20 }}
+          type="button"
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          whileHover={{ y: -2, boxShadow: `0 0 50px ${accentGlow}` }}
+          transition={{ delay: 0.2, duration: 0.4 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => {
             p.onEnter?.();
             onEnterBuilding?.();
           }}
-          style={{
-            position: "relative",
-            zIndex: 2,
-            marginTop: 14,
-            fontFamily: "var(--font-app)",
-            fontWeight: 900,
-            fontSize: "1.05rem",
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            background: accent,
-            color: "white",
-            border: "none",
-            padding: "13px 36px",
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 10,
-            clipPath:
-              "polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px)",
-            boxShadow: `0 0 30px ${accentGlow}`,
-            transition: "all 0.15s",
-          }}
-        >
-          ▶ Enter Module
-        </motion.button>
-      </div>
-
-      {/* Right panel — mission briefing; reward pinned to bottom (fills grid cell) */}
-      <div
-        style={{
-          padding: "48px 36px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 20,
-          background: surfacePanel,
-          minHeight: 0,
-          minWidth: 0,
-          overflowY: "auto",
-          overflowX: "hidden",
-        }}
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          className="mt-10 inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-[15px] font-semibold text-white"
           style={{
             fontFamily: fontApp,
-            fontSize: "0.62rem",
-            letterSpacing: "0.22em",
-            textTransform: "uppercase",
-            color: textMuted,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
+            background: "var(--blue)",
+            boxShadow:
+              "0 12px 32px color-mix(in oklab, var(--blue) 28%, transparent)",
           }}
         >
-          <span style={{ color: "var(--blue)", opacity: 0.7 }}>●</span>
-          {floorLabel}
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          style={{
-            fontFamily: "var(--font-app)",
-            fontWeight: 900,
-            fontSize: "1.5rem",
-            textTransform: "uppercase",
-            letterSpacing: "0.04em",
-            color: textPrimary,
-          }}
-        >
-          {missionTitle}
-        </motion.div>
-
-        {(introBody || subtitle) && (
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.12 }}
-            style={{
-              margin: 0,
-              fontSize: "0.88rem",
-              lineHeight: 1.65,
-              color: textSecondary,
-            }}
-          >
-            {renderStyledBlock(introBody || subtitle || "", {
-              className: "text-[0.88rem] leading-[1.65]",
-              style: { color: textSecondary },
-            })}
-          </motion.div>
-        )}
-
-        {/* Objectives  ·  .bi-objectives */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.15 }}
-          style={{ display: "flex", flexDirection: "column", gap: 8 }}
-        >
-          {objectives.map((obj: ObjectiveItem) => (
-            <ObjectiveRow
-              key={obj.num}
-              num={obj.num}
-              text={obj.text}
-              tag={obj.tag}
-            />
-          ))}
-        </motion.div>
-
-        {/* Reward strip  ·  .bi-reward — marginTop auto removes gap below */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.25 }}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            padding: "12px 14px",
-            background: rewardBg,
-            border: `1px solid ${rewardBorder}`,
-            borderLeft: `3px solid ${accent}`,
-            marginTop: "auto",
-          }}
-        >
-          <span style={{ fontSize: "1.5rem", flexShrink: 0 }}>
-            {reward.icon}
-          </span>
-          <div>
-            <div
-              style={{
-                fontFamily: fontApp,
-                fontSize: "0.6rem",
-                color: accent,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                marginBottom: 2,
-              }}
-            >
-              {reward.label}
-            </div>
-            <div
-              style={{
-                fontFamily: "var(--font-app)",
-                fontWeight: 700,
-                fontSize: "0.95rem",
-                letterSpacing: "0.04em",
-                textTransform: "uppercase",
-                color: textPrimary,
-              }}
-            >
-              {reward.text}
-            </div>
-          </div>
-        </motion.div>
+          Enter module
+          <span aria-hidden>→</span>
+        </motion.button>
       </div>
-
     </motion.div>
   );
 }
@@ -772,10 +543,7 @@ function CompanyOverviewIntro({
 
 function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
   const bar = compact ? 2 : 3;
-  const pad = compact ? "8px 10px" : "11px 14px";
-  const accentBar = "hsl(var(--hatch-flow-accent))";
-  const accentBarSoft = "hsl(var(--hatch-flow-accent) / 0.08)";
-  const accentBarBorder = "hsl(var(--hatch-flow-accent) / 0.3)";
+  const pad = compact ? "8px 10px" : "12px 14px";
   return (
     <div
       style={{
@@ -784,11 +552,12 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
         gap: compact ? 8 : 10,
         alignItems: "start",
         padding: pad,
-        borderRadius: 8,
-        background: "color-mix(in oklab, var(--s3) 55%, transparent)",
+        borderRadius: 14,
+        background: "color-mix(in oklab, var(--s1) 70%, transparent)",
         border: "1px solid var(--line2)",
         position: "relative",
         overflow: "hidden",
+        boxShadow: "inset 0 1px 0 hsl(0 0% 100% / 0.35)",
       }}
     >
       <span
@@ -799,7 +568,7 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
           top: 0,
           bottom: 0,
           width: bar,
-          background: accentBar,
+          background: "var(--blue)",
           borderRadius: "2px 0 0 2px",
         }}
       />
@@ -808,7 +577,7 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
         style={{
           fontFamily: "var(--font-app)",
           fontSize: compact ? "0.68rem" : "0.75rem",
-          color: accentBar,
+          color: "var(--blue)",
           fontWeight: 700,
           paddingTop: 2,
         }}
@@ -819,7 +588,7 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
       <div>
         <div
           style={{
-            fontSize: compact ? "0.8rem" : "0.85rem",
+            fontSize: compact ? "0.8rem" : "0.9rem",
             lineHeight: 1.5,
             color: "var(--t1)",
           }}
@@ -829,17 +598,17 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
         {tag ? (
           <span
             style={{
-              marginTop: 4,
+              marginTop: 5,
               display: "inline-block",
               fontFamily: "var(--font-app)",
-              fontSize: "0.56rem",
+              fontSize: "0.58rem",
               letterSpacing: "0.1em",
               textTransform: "uppercase",
               padding: "2px 7px",
               borderRadius: 6,
-              border: `1px solid ${accentBarBorder}`,
-              color: accentBar,
-              background: accentBarSoft,
+              border: "1px solid color-mix(in oklab, var(--blue) 30%, var(--line2))",
+              color: "var(--blue)",
+              background: "color-mix(in oklab, var(--blue) 8%, transparent)",
             }}
           >
             {tag}

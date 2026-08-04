@@ -10,6 +10,7 @@ import type {
   Screen,
 } from "./screenFlowTypes";
 import { getFlowForModule } from "./screenFlowMockData";
+import { expandReadBlocksIntoLessons } from "./expandReadLessons";
 
 /**
  * Older modules / hand-edited flows sometimes end with `module_assessment` then `complete` and omit the
@@ -59,6 +60,9 @@ export function useModuleFlow(
       moduleOrderIndex: module.orderIndex ?? mockFlow.moduleOrderIndex,
       courseTitle: options?.courseTitle ?? mockFlow.courseTitle,
       courseId: options?.courseId ?? mockFlow.courseId,
+      screens: expandReadBlocksIntoLessons(
+        ensureModuleAssessmentReportInFlow(mockFlow.screens, module.title),
+      ),
     };
   }
   return {
@@ -66,6 +70,8 @@ export function useModuleFlow(
     moduleOrderIndex: module.orderIndex,
     courseTitle: options?.courseTitle ?? undefined,
     courseId: options?.courseId ?? undefined,
-    screens: ensureModuleAssessmentReportInFlow(module.blocks, module.title),
+    screens: expandReadBlocksIntoLessons(
+      ensureModuleAssessmentReportInFlow(module.blocks, module.title),
+    ),
   };
 }

@@ -7,11 +7,13 @@ from .spoken_beats import (
     maybe_attach_spoken_beats,
     split_body_into_sentences,
 )
+from .short_reads import shorten_read_payload
 
 __all__ = [
     "attach_spoken_beats",
     "generate_spoken_beats",
     "is_read_block_type",
     "maybe_attach_spoken_beats",
+    "shorten_read_payload",
     "split_body_into_sentences",
 ]

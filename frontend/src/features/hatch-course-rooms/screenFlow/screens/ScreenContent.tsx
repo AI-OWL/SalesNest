@@ -32,6 +32,24 @@ import { StandardReadLesson } from "./StandardReadLesson";
 import { StaticReadLesson } from "./StaticReadLesson";
 import { TutorReadShell } from "../tutorShell/TutorReadShell";
 import { contentHasSpokenBeats } from "../tutorShell/coach";
+import {
+  FillInTheBlankCheckpoint,
+  PredictThenRevealCheckpoint,
+  TrafficLightCheckpoint,
+  RankByPriorityCheckpoint,
+  BuildTheResponseCheckpoint,
+  TuneTheLineCheckpoint,
+  CircleTheCategoryCheckpoint,
+} from "../checkpoints";
+import type {
+  FillBlankScreen,
+  PredictRevealScreen,
+  TrafficLightScreen,
+  RankPriorityScreen,
+  BuildResponseScreen,
+  TuneTheLineScreen,
+  CircleCategoryScreen,
+} from "../checkpoints/checkpointTypes";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -48,7 +66,7 @@ export interface ScreenContentProps {
   /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
   moduleId?: string;
   /**
-   * When true, tutor-read shell (Objection Handling pilot OR any block with spokenBeats).
+   * When true, tutor-read shell (pilot module OR any block with spokenBeats).
    * Takes precedence over StaticReadLesson / interactive pilot for read blocks.
    */
   tutorReadShellEnabled?: boolean;
@@ -66,6 +84,11 @@ export interface ScreenContentProps {
    * When false/undefined, StaticReadLesson (scroll-to-complete).
    */
   interactiveReadEnabled?: boolean;
+  /**
+   * Next screen type in the module flow — used by coach reads to decide
+   * whether to show an inline apply-check or point at a real checkpoint_*.
+   */
+  nextScreenType?: string | null;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
   /** Admin editor: render learner UI without interactive actions (certification, debrief, complete). */
@@ -107,6 +130,7 @@ export function ScreenContent({
   onAssessmentUiPhaseChange,
   onBack,
   backLabel,
+  nextScreenType = null,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
     const rawContent =
@@ -131,6 +155,7 @@ export function ScreenContent({
           blockType={screen.type}
           rawContent={rawContent}
           blockTitle={blockTitle}
+          nextScreenType={nextScreenType}
           onRegisterTutorNav={onRegisterTutorNav}
         />
       );
@@ -180,7 +205,14 @@ export function ScreenContent({
     case "note_personality_adapt":
       return <NotePersonalityAdapt screen={screen} onComplete={onStepComplete} />;
     case "quiz":
-      return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return (
+        <MCQ
+          screen={screen}
+          onComplete={onStepComplete}
+          onWrong={onWrong}
+          moduleId={moduleId}
+        />
+      );
     case "activity_so_what":
       return renderActivityScreen(screen, onStepComplete, (s) => (
         <SoWhatMachine
@@ -238,6 +270,69 @@ export function ScreenContent({
       return renderActivityScreen(screen, onStepComplete, (s) => (
         <ActivityConversationMix screen={s} onComplete={onStepComplete} />
       ));
+    case "checkpoint_fill_blank":
+      return (
+        <FillInTheBlankCheckpoint
+          screen={screen as FillBlankScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_predict_reveal":
+      return (
+        <PredictThenRevealCheckpoint
+          screen={screen as PredictRevealScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_traffic_light":
+      return (
+        <TrafficLightCheckpoint
+          screen={screen as TrafficLightScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_rank_priority":
+      return (
+        <RankByPriorityCheckpoint
+          screen={screen as RankPriorityScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_build_response":
+      return (
+        <BuildTheResponseCheckpoint
+          screen={screen as BuildResponseScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_tune_the_line":
+      return (
+        <TuneTheLineCheckpoint
+          screen={screen as TuneTheLineScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_circle_category":
+      return (
+        <CircleTheCategoryCheckpoint
+          screen={screen as CircleCategoryScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
     case "arena_intro":
       return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
     case "situation_brief":
@@ -290,6 +385,15 @@ export function ScreenContent({
     case "complete":
       return <CompleteScreen screen={screen} preview={preview} onContinue={onContinue} />;
     default:
-      return null;
+      return (
+        <div className="mx-auto w-full max-w-lg px-6 py-12 text-center">
+          <p className="text-sm font-medium text-[color:var(--t1)]">
+            This lesson step isn’t supported yet.
+          </p>
+          <p className="mt-2 text-xs text-[color:var(--t2)]">
+            Block type: <code className="font-mono">{screen.type}</code>
+          </p>
+        </div>
+      );
   }
 }

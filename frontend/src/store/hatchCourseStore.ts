@@ -602,7 +602,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     try {
       const result = await api.post<Module>(
         `/api/hatch/courses/${courseId}/modules/from-document`,
-        { document_text: payload.document_text, title_hint: payload.title_hint, block_count: payload.block_count ?? 6 },
+        { document_text: payload.document_text, title_hint: payload.title_hint, block_count: payload.block_count ?? 8 },
         { timeoutMs: 600_000 }
       );
       if (result.error) { set({ error: result.error, saving: false }); return null; }

@@ -44,6 +44,8 @@ function isCoachReadScreen(
   flow: ModuleFlowConfig,
 ): boolean {
   if (!screen || !isReadScreenType(screen.type)) return false;
+  // Tutor shell is the default learner read path for all courses.
+  // Coach dock/TTS still requires spokenBeats on the payload.
   return (
     isTutorReadShellModule({
       orderIndex: flow.moduleOrderIndex,

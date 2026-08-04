@@ -13,6 +13,7 @@ import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
 import { isInteractiveReadPilotModule } from "./interactiveReadPilot";
 import { isTutorReadShellModule } from "./tutorShell/tutorReadShellPilot";
+import { contentHasSpokenBeats } from "./tutorShell/coach";
 import {
   clearModuleFlowIndex,
   getModuleAssessmentSessionId,
@@ -169,6 +170,19 @@ export function ScreenFlowRenderer({
   }, [currentIndex, screens, completedSet]);
 
   const isReadScreen = screen ? isReadScreenType(screen.type) : false;
+  const readRawContent =
+    isReadScreen &&
+    screen?.payload &&
+    typeof screen.payload === "object" &&
+    !Array.isArray(screen.payload)
+      ? (screen.payload as Record<string, unknown>)
+      : null;
+  const tutorReadShellActive =
+    isTutorReadShellModule({
+      orderIndex: flow.moduleOrderIndex,
+      courseTitle: flow.courseTitle,
+      courseId: flow.courseId,
+    }) || contentHasSpokenBeats(readRawContent);
   const isCompleteScreen = screen?.type === "complete";
   const isIntroScreen = screen?.type === "intro";
   const isArenaIntroScreen = screen?.type === "arena_intro";
@@ -186,12 +200,7 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_mentor" ||
     isModuleAssessmentReportScreen ||
     // Tutor-read shell paginates via Continue; unlock immediately.
-    (isReadScreen &&
-      isTutorReadShellModule({
-        orderIndex: flow.moduleOrderIndex,
-        courseTitle: flow.courseTitle,
-        courseId: flow.courseId,
-      })) ||
+    (isReadScreen && tutorReadShellActive) ||
     // Briefing: Continue starts the call (same as Start assessment).
     (isModuleAssessmentScreen &&
       (assessmentUiPhase === "brief" || assessmentUiPhase === "complete"));
@@ -212,9 +221,11 @@ export function ScreenFlowRenderer({
   const flushMainPad: boolean | "none" =
     isModuleAssessmentReportScreen
       ? "none"
-      : !uiTestMode &&
-          isModuleAssessmentScreen &&
-          (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
+      : tutorReadShellActive
+        ? true
+        : !uiTestMode &&
+            isModuleAssessmentScreen &&
+            (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
   /** Mic allow / live call: keep Back (wired to hangUp abort), hide Continue. */
   const assessmentLive =
     isModuleAssessmentScreen &&
@@ -432,30 +443,34 @@ export function ScreenFlowRenderer({
           exit={{ opacity: 0, x: -12 }}
           transition={{ duration: 0.2 }}
           className={
-            isReadScreen
-              ? "w-full flex flex-col"
-              : isIntroScreen
-                ? "w-full min-h-0 flex flex-col flex-1"
-                : screen?.type === "arena_mentor" ||
-                    isModuleAssessmentScreen ||
-                    isModuleAssessmentReportScreen
+            isReadScreen && tutorReadShellActive
+              ? "w-full min-h-0 flex flex-col flex-1"
+              : isReadScreen
+                ? "w-full flex flex-col"
+                : isIntroScreen
                   ? "w-full min-h-0 flex flex-col flex-1"
-                  : "w-full min-h-0 flex flex-col flex-1"
+                  : screen?.type === "arena_mentor" ||
+                      isModuleAssessmentScreen ||
+                      isModuleAssessmentReportScreen
+                    ? "w-full min-h-0 flex flex-col flex-1"
+                    : "w-full min-h-0 flex flex-col flex-1"
           }
         >
           <div
             className={
-              isReadScreen
-                ? "w-full flex flex-col min-w-0"
-                : screen?.type === "arena_mentor" ||
-                    isModuleAssessmentScreen ||
-                    isModuleAssessmentReportScreen
-                  ? "w-full flex-1 flex flex-col min-h-0"
-                  : isIntroScreen
-                    ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
-                    : isArenaScreen && !isArenaIntroScreen
-                      ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                      : "w-full flex-1 flex flex-col min-h-0 min-w-0"
+              isReadScreen && tutorReadShellActive
+                ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                : isReadScreen
+                  ? "w-full flex flex-col min-w-0"
+                  : screen?.type === "arena_mentor" ||
+                      isModuleAssessmentScreen ||
+                      isModuleAssessmentReportScreen
+                    ? "w-full flex-1 flex flex-col min-h-0"
+                    : isIntroScreen
+                      ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                      : isArenaScreen && !isArenaIntroScreen
+                        ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
+                        : "w-full flex-1 flex flex-col min-h-0 min-w-0"
             }
           >
             {screen && (
@@ -475,11 +490,7 @@ export function ScreenFlowRenderer({
                     : undefined
                 }
                 moduleId={flow.moduleId}
-                tutorReadShellEnabled={isTutorReadShellModule({
-                  orderIndex: flow.moduleOrderIndex,
-                  courseTitle: flow.courseTitle,
-                  courseId: flow.courseId,
-                })}
+                tutorReadShellEnabled={tutorReadShellActive}
                 interactiveReadEnabled={isInteractiveReadPilotModule(flow.moduleOrderIndex)}
                 onRegisterTutorNav={registerTutorNav}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}

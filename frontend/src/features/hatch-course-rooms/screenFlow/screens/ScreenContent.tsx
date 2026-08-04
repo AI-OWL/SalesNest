@@ -31,6 +31,7 @@ import { normalizeReadPayload } from "../normalizeReadPayload";
 import { StandardReadLesson } from "./StandardReadLesson";
 import { StaticReadLesson } from "./StaticReadLesson";
 import { TutorReadShell } from "../tutorShell/TutorReadShell";
+import { contentHasSpokenBeats } from "../tutorShell/coach";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -47,7 +48,7 @@ export interface ScreenContentProps {
   /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
   moduleId?: string;
   /**
-   * When true, Objection Handling tutor-read shell (salesnest_new_hire pilot).
+   * When true, tutor-read shell (Objection Handling pilot OR any block with spokenBeats).
    * Takes precedence over StaticReadLesson / interactive pilot for read blocks.
    */
   tutorReadShellEnabled?: boolean;
@@ -112,7 +113,7 @@ export function ScreenContent({
       screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
         ? (screen.payload as Record<string, unknown>)
         : {};
-    if (tutorReadShellEnabled) {
+    if (tutorReadShellEnabled || contentHasSpokenBeats(rawContent)) {
       const blockTitle =
         typeof rawContent.__blockTitle === "string"
           ? rawContent.__blockTitle

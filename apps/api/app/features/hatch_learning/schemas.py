@@ -497,3 +497,9 @@ class SandboxTtsRequest(BaseModel):
     """One coach beat → OpenAI TTS mp3 (sandbox /mockcourse only)."""
 
     text: str = Field(..., min_length=1, max_length=2000)
+
+
+class LearnTtsRequest(BaseModel):
+    """One coach beat → OpenAI TTS mp3 (production learn path)."""
+
+    text: str = Field(..., min_length=1, max_length=2000)

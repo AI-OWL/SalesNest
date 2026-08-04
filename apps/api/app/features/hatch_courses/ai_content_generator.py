@@ -459,8 +459,49 @@ async def generate_single_screen(
 ) -> Dict[str, Any]:
     """
     Pass 2: Generate content for a single screen.
-    Returns the payload dict.
+    Returns the payload dict. Newly generated read blocks also get spokenBeats.
     """
+    payload = await _generate_single_screen_raw(
+        api_key=api_key,
+        block_type=block_type,
+        brief=brief,
+        company_context=company_context,
+        module_title=module_title,
+        preceding_context=preceding_context,
+        semaphore=semaphore,
+        source_document=source_document,
+        organization_id=organization_id,
+        block_flow=block_flow,
+        block_index=block_index,
+        module_metadata=module_metadata,
+        module_description=module_description,
+        admin_lesson_note=admin_lesson_note,
+    )
+    from app.features.hatch_courses.tutor_enrichments import maybe_attach_spoken_beats
+
+    return await maybe_attach_spoken_beats(
+        block_type, payload, lesson_title=module_title
+    )
+
+
+async def _generate_single_screen_raw(
+    api_key: str,
+    block_type: str,
+    brief: Dict[str, Any],
+    company_context: str,
+    module_title: str,
+    preceding_context: str = "",
+    semaphore: Optional[asyncio.Semaphore] = None,
+    source_document: Optional[str] = None,
+    organization_id: Optional[UUID] = None,
+    *,
+    block_flow: Optional[List[str]] = None,
+    block_index: int = 0,
+    module_metadata: Optional[Dict[str, Any]] = None,
+    module_description: str = "",
+    admin_lesson_note: str = "",
+) -> Dict[str, Any]:
+    """Pass 2 core generation (no spokenBeats enrichment)."""
     meta = module_metadata if isinstance(module_metadata, dict) else {}
 
     if organization_id is not None:

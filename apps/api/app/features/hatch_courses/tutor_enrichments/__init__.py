@@ -1,0 +1,17 @@
+"""Tutor enrichments applied during Hatch content generation (spoken beats, etc.)."""
+
+from .spoken_beats import (
+    attach_spoken_beats,
+    generate_spoken_beats,
+    is_read_block_type,
+    maybe_attach_spoken_beats,
+    split_body_into_sentences,
+)
+
+__all__ = [
+    "attach_spoken_beats",
+    "generate_spoken_beats",
+    "is_read_block_type",
+    "maybe_attach_spoken_beats",
+    "split_body_into_sentences",
+]

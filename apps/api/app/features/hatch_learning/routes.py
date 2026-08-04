@@ -77,6 +77,7 @@ from .schemas import (
     SandboxSpokenScriptRequest,
     SandboxSpokenScriptResponse,
     SandboxTtsRequest,
+    LearnTtsRequest,
 )
 from .service import HatchLearningService
 
@@ -1757,20 +1758,10 @@ async def hatch_sandbox_spoken_script(
     )
 
 
-@router.post("/sandbox/tts")
-async def hatch_sandbox_tts(
-    payload: SandboxTtsRequest,
-    auth: AuthContext = Depends(get_auth_context),
-):
-    """
-    Sandbox-only TTS for /mockcourse coach beats.
-
-    Returns audio/mpeg from OpenAI. Used because Chrome speechSynthesis is
-    unreliable (speaking=true with no onstart / no audible output on many Macs).
-    """
-    _ = auth
-    text = (payload.text or "").strip()
-    if not text:
+async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:
+    """Shared OpenAI TTS → audio/mpeg helper for sandbox + learn coach beats."""
+    cleaned = (text or "").strip()
+    if not cleaned:
         raise HTTPException(status_code=400, detail="text is required")
 
     api_key = (getattr(settings, "OPENAI_API_KEY", None) or "").strip()
@@ -1790,13 +1781,14 @@ async def hatch_sandbox_tts(
                 json={
                     "model": "tts-1",
                     "voice": "nova",
-                    "input": text,
+                    "input": cleaned,
                     "response_format": "mp3",
                 },
             )
         if resp.status_code >= 400:
             logger.error(
-                "sandbox tts openai error status=%s body=%s",
+                "%s tts openai error status=%s body=%s",
+                log_label,
                 resp.status_code,
                 resp.text[:300],
             )
@@ -1808,5 +1800,34 @@ async def hatch_sandbox_tts(
     except HTTPException:
         raise
     except Exception as exc:
-        logger.exception("sandbox tts failed")
+        logger.exception("%s tts failed", log_label)
         raise HTTPException(status_code=502, detail=f"TTS failed: {exc}") from exc
+
+
+@router.post("/tts")
+async def hatch_learn_tts(
+    payload: LearnTtsRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Production TTS for coach spoken beats on newly generated read blocks.
+
+    Returns audio/mpeg from OpenAI. Prefer this over browser speechSynthesis.
+    """
+    _ = auth
+    return await _openai_tts_mp3(payload.text, log_label="learn")
+
+
+@router.post("/sandbox/tts")
+async def hatch_sandbox_tts(
+    payload: SandboxTtsRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Sandbox-only TTS for /mockcourse coach beats.
+
+    Returns audio/mpeg from OpenAI. Used because Chrome speechSynthesis is
+    unreliable (speaking=true with no onstart / no audible output on many Macs).
+    """
+    _ = auth
+    return await _openai_tts_mp3(payload.text, log_label="sandbox")

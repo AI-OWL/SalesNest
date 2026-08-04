@@ -12,6 +12,8 @@ export type TutorReadSection = {
   moments: StandardReadMoment[];
   /** Detected Say this / Not this for this section (content-driven). */
   goodBad?: { good: string; bad?: string };
+  /** Coach spoken beats attached at generation (verbatim body + bookends). */
+  spokenBeats?: string[];
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -153,6 +155,13 @@ function rowToMoment(row: JsonRecord): StandardReadMoment | null {
   };
 }
 
+function spokenBeatsFrom(value: unknown): string[] | undefined {
+  const beats = asList(value)
+    .map((b) => (typeof b === 'string' ? b.trim() : ''))
+    .filter(Boolean);
+  return beats.length >= 2 ? beats : undefined;
+}
+
 function listToSections(
   items: unknown[],
   idPrefix: string,
@@ -170,11 +179,13 @@ function listToSections(
     const moment = rowToMoment(row);
     if (!moment) return;
     const localGb = extractGoodBad(row);
+    const spokenBeats = spokenBeatsFrom(row.spokenBeats);
     out.push({
       id: `${idPrefix}-${i}`,
       heading: moment.label,
       moments: [{ ...moment, label: undefined }],
       ...(localGb ? { goodBad: localGb } : {}),
+      ...(spokenBeats ? { spokenBeats } : {}),
     });
   });
   return out;
@@ -236,12 +247,20 @@ export function resolveTutorReadSections(
     sections = [{ id: 'tips', heading: 'Tips', moments: tips }];
   }
 
+  const topBeats = spokenBeatsFrom(raw.spokenBeats);
+
   if (!sections.length) {
     const moments = payload.moments.filter(
       (m) => m.text.trim() && m.text.trim() !== PENDING_TEXT,
     );
     if (moments.length) {
-      sections = [{ id: 'all', moments }];
+      sections = [
+        {
+          id: 'all',
+          moments,
+          ...(topBeats ? { spokenBeats: topBeats } : {}),
+        },
+      ];
     } else if (str(raw.topic)) {
       sections = [
         {
@@ -262,6 +281,11 @@ export function resolveTutorReadSections(
         },
       ];
     }
+  } else if (topBeats) {
+    // Top-level beats (from generation) fill any section missing its own.
+    sections = sections.map((s) =>
+      s.spokenBeats?.length ? s : { ...s, spokenBeats: topBeats },
+    );
   }
 
   // Block-level good/bad → attach to the best-matching section (word overlap with

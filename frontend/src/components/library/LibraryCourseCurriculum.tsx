@@ -71,6 +71,7 @@ import {
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
+import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete'
 import { cn } from '@/lib/utils'
 import {
   pollUntilComplete,
@@ -87,6 +88,7 @@ export type CurriculumModule = {
   order_index: number
   status: string
   dna_stale?: boolean
+  block_flow?: string[] | null
   content_blocks: {
     id: string
     block_type: string
@@ -173,9 +175,9 @@ function phaseProgressPercent(
 
 function moduleStatus(
   module: CurriculumModule,
-  empty: boolean,
+  incomplete: boolean,
 ): { label: string; dotClassName: string } {
-  if (empty) return { label: 'Needs lessons', dotClassName: 'bg-[color:var(--a)]' }
+  if (incomplete) return { label: 'Needs lessons', dotClassName: 'bg-[color:var(--a)]' }
   if (module.dna_stale) return { label: 'Needs refresh', dotClassName: 'bg-[color:var(--a)]' }
   if (module.status.toLowerCase() === 'ready') {
     return { label: 'Ready', dotClassName: 'bg-[color:var(--g)]' }
@@ -611,7 +613,7 @@ export function LibraryCourseCurriculum({
   }
 
   const generateEmptyModules = async () => {
-    const empty = displayModules.filter((module) => module.content_blocks.length === 0)
+    const empty = displayModules.filter((module) => !moduleHasCompleteLessons(module))
     if (empty.length === 0) return
     setBusy('generate')
     const started = await generateHatchModuleContent(courseId)
@@ -1108,8 +1110,9 @@ function SortableModuleRow({
     () => [...module.content_blocks].sort((a, b) => a.order_index - b.order_index),
     [module.content_blocks],
   )
+  const incomplete = !moduleHasCompleteLessons(module)
   const empty = lessons.length === 0
-  const adminStatus = moduleStatus(module, empty)
+  const adminStatus = moduleStatus(module, incomplete)
   const learnerStatus = learnerModuleStatus(learnerProgress, learnerUnlocked)
   const status = learnerMode ? learnerStatus : adminStatus
   const moduleLocked = learnerMode && learnerStatus.locked

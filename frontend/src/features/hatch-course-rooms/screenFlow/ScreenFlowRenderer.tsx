@@ -77,6 +77,8 @@ export interface ScreenFlowRendererProps {
   initialBlockId?: string | null;
   /** Override top back label (library admin preview). */
   backLabel?: string;
+  /** Refresh module after generating a single placeholder lesson. */
+  onLessonContentGenerated?: () => void | Promise<void>;
   /** When true, footer Continue is always enabled so blocks can be skimmed for UI review. */
   uiTestMode?: boolean;
   /**
@@ -107,6 +109,7 @@ export function ScreenFlowRenderer({
   onBlockComplete,
   initialBlockId = null,
   backLabel,
+  onLessonContentGenerated,
   uiTestMode = false,
   completedBlockIds,
   moduleCompleteLabel = "Next module",
@@ -581,6 +584,8 @@ export function ScreenFlowRenderer({
                       : undefined
                   }
                   moduleId={flow.moduleId}
+                  courseId={flow.courseId}
+                  onLessonContentGenerated={onLessonContentGenerated}
                   tutorReadShellEnabled={tutorReadShellActive}
                   interactiveReadEnabled={isInteractiveReadPilotModule(flow.moduleOrderIndex)}
                   onRegisterTutorNav={registerTutorNav}

@@ -65,6 +65,10 @@ export interface ScreenContentProps {
   onContinue?: () => void;
   /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
   moduleId?: string;
+  /** Course id for per-lesson content generation. */
+  courseId?: string | null;
+  /** Refresh module after generating a single placeholder lesson. */
+  onLessonContentGenerated?: () => void | Promise<void>;
   /**
    * When true, tutor-read shell (pilot module OR any block with spokenBeats).
    * Takes precedence over StaticReadLesson / interactive pilot for read blocks.
@@ -112,6 +116,8 @@ export function ScreenContent({
   onEnterBuilding,
   onContinue,
   moduleId,
+  courseId,
+  onLessonContentGenerated,
   tutorReadShellEnabled = false,
   interactiveReadEnabled = false,
   onRegisterTutorNav,
@@ -150,6 +156,8 @@ export function ScreenContent({
           rawContent={rawContent}
           blockTitle={blockTitle}
           onRegisterTutorNav={onRegisterTutorNav}
+          courseId={courseId}
+          onLessonContentGenerated={onLessonContentGenerated}
         />
       );
     }
@@ -217,7 +225,7 @@ export function ScreenContent({
             showActivityPill={variant !== "admin"}
           />
         ),
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_pitch_judge":
       return renderActivityScreen(
@@ -237,14 +245,14 @@ export function ScreenContent({
             }}
           />
         ),
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_signal_decoder":
       return renderActivityScreen(
         screen,
         onStepComplete,
         (s, coach) => <SignalWireDecoder screen={s} onComplete={coach.onComplete} />,
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_call_kill":
       return renderActivityScreen(
@@ -261,14 +269,14 @@ export function ScreenContent({
             showActivityPill={variant !== "admin"}
           />
         ),
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_objection_autopsy":
       return renderActivityScreen(
         screen,
         onStepComplete,
         (s, coach) => <ObjectionAutopsy screen={s} onComplete={coach.onComplete} />,
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_qualification_funnel":
       return renderActivityScreen(
@@ -284,14 +292,14 @@ export function ScreenContent({
             }}
           />
         ),
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_linkedin_autopsy":
       return renderActivityScreen(
         screen,
         onStepComplete,
         (s, coach) => <LinkedInAutopsy screen={s} onComplete={coach.onComplete} />,
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_personality_jukebox":
       return renderActivityScreen(
@@ -300,7 +308,7 @@ export function ScreenContent({
         (s, coach) => (
           <ActivityPersonalityJukebox screen={s} onComplete={coach.onComplete} />
         ),
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_iceberg_dig":
       return renderActivityScreen(
@@ -316,21 +324,21 @@ export function ScreenContent({
             }}
           />
         ),
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_push_or_pause":
       return renderActivityScreen(
         screen,
         onStepComplete,
         (s, coach) => <ActivityPushOrPause screen={s} onComplete={coach.onComplete} />,
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_wire_tap":
       return renderActivityScreen(
         screen,
         onStepComplete,
         (s, coach) => <ActivityWireTap screen={s} onComplete={coach.onComplete} />,
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_conversation_mix":
       return renderActivityScreen(
@@ -339,7 +347,7 @@ export function ScreenContent({
         (s, coach) => (
           <ActivityConversationMix screen={s} onComplete={coach.onComplete} />
         ),
-        { variant, moduleId },
+        { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "checkpoint_fill_blank":
       return (

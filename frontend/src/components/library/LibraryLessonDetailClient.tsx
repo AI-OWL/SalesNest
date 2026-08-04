@@ -14,6 +14,8 @@ import {
   generateHatchModuleContent,
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
+import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
+import { PendingLessonGenerateCard } from '@/features/hatch-course-rooms/screenFlow/PendingLessonGenerateCard'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import {
   LibraryLessonBlockPreview,
@@ -140,14 +142,17 @@ export function LibraryLessonDetailClient({
     [lesson],
   )
 
-  const lessonBodyEmpty = useMemo(
-    () =>
+  const lessonBodyEmpty = useMemo(() => {
+    if (!lesson) return true
+    if (lessonContentNeedsGeneration(lesson.content)) return true
+    return (
       lessonSections.length === 1 &&
       lessonSections[0]?.type === 'callout' &&
       (lessonSections[0].text?.includes('empty') ||
-        lessonSections[0].text?.includes('No lesson body')),
-    [lessonSections],
-  )
+        lessonSections[0].text?.includes('No lesson body') ||
+        /being prepared/i.test(lessonSections[0].text ?? ''))
+    )
+  }, [lesson, lessonSections])
 
   const lessonIndex = useMemo(
     () => blocks.findIndex((b) => b.id === lessonId),
@@ -366,12 +371,16 @@ export function LibraryLessonDetailClient({
           </div>
 
           {lessonBodyEmpty && canManage ? (
-            <div className="mt-5 rounded-lg bg-[color:var(--at)]/20 px-4 py-3">
-              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                This lesson has no generated body yet. Click{' '}
-                <strong className="font-medium text-[color:var(--t1)]">Edit</strong> to write it here.
-              </p>
-            </div>
+            <PendingLessonGenerateCard
+              courseId={courseId}
+              moduleId={moduleId}
+              blockId={lesson.id}
+              title={title}
+              onGenerated={async () => {
+                await load({ silent: true })
+                setToast('Lesson generated')
+              }}
+            />
           ) : null}
         </section>
 

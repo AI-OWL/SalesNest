@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { cn } from '@/lib/utils';
 import type { Module } from '@/store/hatchCourseStore';
+import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete';
 
 /** Matches Training Hub scenario / practice panel cards */
 const trainingHubCardClass =
@@ -51,7 +52,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
   );
 
   const statusVariant = STATUS_BADGE_VARIANT[module.status] ?? 'secondary';
-  const hasContent = module.content_blocks.length > 0;
+  const hasContent = moduleHasCompleteLessons(module);
 
   function handleDelete() {
     if (!onDelete) return;

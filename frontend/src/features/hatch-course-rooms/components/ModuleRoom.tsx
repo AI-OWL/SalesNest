@@ -202,6 +202,7 @@ export function ModuleRoom({
         backLabel={backLabel}
         completedBlockIds={completedBlockIds}
         moduleCompleteLabel={moduleCompleteLabel}
+        onLessonContentGenerated={onRefreshModule}
       />
       {practiceGate}
     </>

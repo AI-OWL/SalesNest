@@ -90,6 +90,8 @@ export interface Module {
   has_assessment_quiz: boolean;
   milestone_call_config: Record<string, any> | null;
   assessment_quiz_config: Record<string, any> | null;
+  /** Planned lesson types — readiness requires a content block for each. */
+  block_flow?: string[] | null;
   status: HatchModuleWireStatus; content_blocks: ContentBlock[];
   created_at: string; updated_at: string;
 }

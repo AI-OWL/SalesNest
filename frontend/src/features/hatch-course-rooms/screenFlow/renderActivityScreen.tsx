@@ -3,6 +3,9 @@ import type { Screen } from "./screenFlowTypes";
 import { normalizeActivityPayload, activityPayloadHasContent } from "./normalizeActivityPayload";
 import { ActivityMissingContent } from "./screens/ActivityMissingContent";
 import { PracticeActivityHost } from "./PracticeActivityHost";
+import { lessonContentNeedsGeneration } from "@/features/hatch-course/lib/moduleContentComplete";
+import { PendingLessonGenerateCard } from "./PendingLessonGenerateCard";
+import { parentBlockIdOfScreen } from "./expandReadLessons";
 
 export type ActivityCoachHelpers = {
   onComplete: () => void;
@@ -15,7 +18,12 @@ export function renderActivityScreen<T extends Screen>(
   screen: T,
   onContinue: () => void,
   render: (screen: T, coach: ActivityCoachHelpers) => ReactNode,
-  opts?: { variant?: "learner" | "admin"; moduleId?: string },
+  opts?: {
+    variant?: "learner" | "admin";
+    moduleId?: string;
+    courseId?: string | null;
+    onLessonContentGenerated?: () => void | Promise<void>;
+  },
 ): ReactNode {
   const type = screen.type;
   if (!type.startsWith("activity_")) {
@@ -28,12 +36,22 @@ export function renderActivityScreen<T extends Screen>(
 
   const payload = normalizeActivityPayload(type, screen.payload ?? {});
   if (!activityPayloadHasContent(type, payload)) {
-    return <ActivityMissingContent activityType={type} onContinue={onContinue} />;
+    return (
+      <ActivityMissingContent
+        activityType={type}
+        onContinue={onContinue}
+        courseId={opts?.courseId}
+        moduleId={opts?.moduleId}
+        blockId={parentBlockIdOfScreen(screen) ?? screen.id}
+        onLessonContentGenerated={opts?.onLessonContentGenerated}
+      />
+    );
   }
 
   const normalized = { ...screen, payload } as T;
+  const needsGen = lessonContentNeedsGeneration(payload);
 
-  return (
+  const body = (
     <PracticeActivityHost
       screen={normalized}
       variant={opts?.variant ?? "learner"}
@@ -48,5 +66,21 @@ export function renderActivityScreen<T extends Screen>(
         })
       }
     </PracticeActivityHost>
+  );
+
+  if (!needsGen) return body;
+
+  return (
+    <div className="relative w-full">
+      {body}
+      <div className="mx-auto w-full max-w-2xl px-4 pb-8 sm:px-8">
+        <PendingLessonGenerateCard
+          courseId={opts?.courseId}
+          moduleId={opts?.moduleId}
+          blockId={parentBlockIdOfScreen(screen) ?? screen.id}
+          onGenerated={opts?.onLessonContentGenerated}
+        />
+      </div>
+    </div>
   );
 }

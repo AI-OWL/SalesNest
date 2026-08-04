@@ -20,6 +20,9 @@ import {
   stopCoachSpeech,
   unlockCoachAudio,
 } from './coach';
+import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete';
+import { PendingLessonGenerateCard } from '../PendingLessonGenerateCard';
+import { parseReadLessonPartId } from '../expandReadLessons';
 const fontApp = 'var(--font-app)';
 
 export interface TutorReadShellProps {
@@ -42,6 +45,10 @@ export interface TutorReadShellProps {
       onBack: () => 'consumed' | 'done';
     } | null,
   ) => void;
+  /** Course id for per-lesson regenerate when content is a placeholder. */
+  courseId?: string | null;
+  /** Refresh module after a single-lesson generate. */
+  onLessonContentGenerated?: () => void | Promise<void>;
 }
 
 function momentsToNarrationText(
@@ -147,6 +154,8 @@ export function TutorReadShell({
   rawContent = {},
   blockTitle,
   onRegisterTutorNav,
+  courseId,
+  onLessonContentGenerated,
 }: TutorReadShellProps) {
   const { blockTitle: title, sections } = useMemo(
     () => resolveTutorReadSections(payload, rawContent, blockTitle),
@@ -349,6 +358,18 @@ export function TutorReadShell({
   const displayHeading = section?.heading || title;
   const tutorResetKey = `${blockId ?? blockType}-${sectionIndex}`;
 
+  const needsGeneration = useMemo(() => {
+    if (lessonContentNeedsGeneration(rawContent)) return true;
+    const texts = (section?.moments ?? []).map((m) => m.text || '');
+    if (!texts.length && !section?.goodBad) return true;
+    return texts.some((t) => /is being prepared/i.test(t));
+  }, [rawContent, section]);
+
+  const generateBlockId = useMemo(() => {
+    if (!blockId) return null;
+    return parseReadLessonPartId(blockId)?.parentId ?? blockId;
+  }, [blockId]);
+
   // ── Coach player path (sandbox-matched layout) ──────────────────────────
   if (useCoachPlayer) {
     return (
@@ -416,6 +437,16 @@ export function TutorReadShell({
 
                   {section ? <TutorSectionBody section={section} large /> : null}
 
+                  {needsGeneration ? (
+                    <PendingLessonGenerateCard
+                      courseId={courseId}
+                      moduleId={moduleId}
+                      blockId={generateBlockId}
+                      title={displayHeading}
+                      onGenerated={onLessonContentGenerated}
+                    />
+                  ) : null}
+
                   <div className="min-h-[4rem]" aria-hidden />
                 </motion.div>
               </AnimatePresence>
@@ -480,6 +511,16 @@ export function TutorReadShell({
             </header>
 
             {section ? <TutorSectionBody section={section} /> : null}
+
+            {needsGeneration ? (
+              <PendingLessonGenerateCard
+                courseId={courseId}
+                moduleId={moduleId}
+                blockId={generateBlockId}
+                title={displayHeading}
+                onGenerated={onLessonContentGenerated}
+              />
+            ) : null}
           </motion.div>
         </AnimatePresence>
       </article>

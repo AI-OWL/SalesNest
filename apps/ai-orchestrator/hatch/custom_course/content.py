@@ -306,8 +306,11 @@ async def payload_for_pedagogy_block(
                 context=f"{module_title}/{read_role}/{(planner_hint or topic or '')[:48]}",
             )
             return parsed
-        logger.warning("Invalid read payload — using fallback")
-        return _read_fallback(lesson_title, module_title)
+        logger.warning(
+            "Invalid read payload for %s — skipping placeholder fallback so module stays incomplete",
+            module_title,
+        )
+        return None
 
     if block_type == "quiz":
         q = (brief or {}).get("topic") or f"Check your understanding of {module_title}"

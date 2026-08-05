@@ -5,10 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.prompts.voice.compose import compose_training_system_prompt
-from app.voice.persona.role_isolation import (
-    ROLE_SWAP_REFUSAL_REMINDER,
-    detects_role_swap_attempt,
-)
+from app.voice.persona.role_isolation import ROLE_SWAP_REFUSAL_REMINDER, detects_role_swap_attempt
 
 
 @pytest.mark.parametrize(

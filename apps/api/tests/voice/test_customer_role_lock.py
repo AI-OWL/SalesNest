@@ -28,7 +28,7 @@ def test_compose_starts_and_ends_with_role_lock():
     assert out.rstrip().endswith("# END_ROLE_LOCK")
     assert out.count("## ROLE LOCK") >= 2
     assert "ONLY the prospect" in out or "ONLY the prospect, buyer" in out
-    assert 'Never introduce yourself as being "from"' in out or "being \"from\"" in out
+    assert 'Never introduce yourself as being "from"' in out or 'being "from"' in out
 
 
 def test_compose_forbids_dealership_staff_posture():
@@ -97,8 +97,6 @@ def test_certification_defaults_are_buyer_questions():
 def test_playground_auto_fallback_is_not_bdc():
     from pathlib import Path
 
-    text = (
-        Path(__file__).resolve().parents[2] / "app/features/playground/service.py"
-    ).read_text()
+    text = (Path(__file__).resolve().parents[2] / "app/features/playground/service.py").read_text()
     assert "you are the BDC/sales contact" not in text
     assert "First new-car purchase in five years" in text

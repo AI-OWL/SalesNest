@@ -13,7 +13,7 @@ import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
-const FLOW_TOTAL = 5
+const FLOW_TOTAL = 4
 
 type CosmosLandingPageProps = {
   heroSubtitle: string
@@ -66,9 +66,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Get started" gridAccent chromeWeight="soft" snap={false}>
-            <CtaBlock />
-          </CosmosFlowBoundary>
+          <CtaBlock />
         </main>
       </div>
       </div>

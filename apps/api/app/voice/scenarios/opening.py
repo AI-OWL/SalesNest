@@ -77,29 +77,29 @@ log = structlog.get_logger(__name__)
 
 OPENERS = {
     "warm_energetic": [
-        "Hey there! This is {name}. How are you doing today?",
-        "Hi! Great to connect — I'm {name}. What's on your mind?",
-        "Hello! {name} here — so glad you called. How can I help?",
+        "Hey there! This is {name}. Who's this?",
+        "Hi! I'm {name} — what's this about?",
+        "Hello! {name} here — I only have a minute.",
     ],
     "formal_precise": [
-        "Hello, this is {name}. How may I assist you today?",
-        "Good day. You've reached {name}. What can I help you with?",
-        "Hello. {name} speaking. How can I be of assistance?",
+        "Hello, this is {name}. Who is calling?",
+        "Good day. You've reached {name}. What is this regarding?",
+        "Hello. {name} speaking. How can I help you… wait — who is this?",
     ],
     "creative_curious": [
-        "Hey! {name} here — I love a good conversation. What are we exploring today?",
-        "Hi there! I'm {name} — what's going on in your world?",
-        "Hello! {name} here — what's on your mind?",
+        "Hey! {name} here — what's going on?",
+        "Hi there! I'm {name} — what's this about?",
+        "Hello! {name} here — I'm listening.",
     ],
     "gentle_careful": [
-        "Hello, this is {name}. I'm here whenever you're ready.",
-        "Hi there — {name} speaking. Take your time, no rush.",
-        "Hello. {name} here — no rush at all, I'm listening.",
+        "Hello, this is {name}.",
+        "Hi there — {name} speaking.",
+        "Hello. {name} here — go ahead.",
     ],
     "default": [
-        "Hi, this is {name}. What can I help you with today?",
-        "Hello! {name} here — how can I help?",
-        "Hi there! I'm {name} — what can I do for you?",
+        "Hi, this is {name}. Who's this?",
+        "Hello! {name} here.",
+        "Hi there! I'm {name} — what's this about?",
     ],
 }
 

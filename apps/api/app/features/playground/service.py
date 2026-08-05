@@ -2193,7 +2193,7 @@ Generate one client persona matching the request and the vertical "{hid}"."""
                 "disc_type": "C",
                 "industry": "Automotive retail",
                 "tone": "Analytical, skeptical",
-                "background": "First new-car purchase in five years; you are the BDC/sales contact.",
+                "background": "First new-car purchase in five years; comparing dealers online on monthly payment.",
                 "objection_patterns": [
                     "Your quote was higher than the other store",
                     "What's not included in that payment?",

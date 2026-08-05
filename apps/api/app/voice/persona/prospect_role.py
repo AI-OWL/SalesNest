@@ -25,11 +25,16 @@ _SALES_SIDE_ROLE_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"\bae\b",
         r"\bsdr\b",
         r"\bbdr\b",
+        r"\bbdc\b",
         r"\baccount\s+managers?\b",
         r"\bsales\s+(engineers?|consultants?|leads?)\b",
         r"\b(chief\s+revenue\s+officer|cro)\b",
         r"\binternet\s+sales\s+managers?\b",
         r"\bf\s*&\s*i\s+managers?\b",
+        r"\bservice\s+advisors?\b",
+        r"\bdealership\s+(consultant|employee|staff|rep)\b",
+        r"\b(product|ev)\s+specialists?\b",
+        r"\bsales\s+desk\b",
     )
 )
 

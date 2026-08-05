@@ -34,6 +34,7 @@ _SALES_SIDE_TITLES = [
     "AE",
     "SDR",
     "BDR",
+    "BDC",
     "Account Manager",
     "Sales Engineer",
     "sales consultant",
@@ -43,6 +44,9 @@ _SALES_SIDE_TITLES = [
     "Internet Sales Manager",
     "F&I Manager",
     "F & I manager",
+    "Service Advisor",
+    "Dealership consultant",
+    "Product Specialist",
 ]
 
 _GOOD_TITLES = [

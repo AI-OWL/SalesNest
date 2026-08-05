@@ -17,37 +17,39 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.features.hatch_ai.llm import openai_chat_json
+from app.lib.human_copy import strip_dash_punctuation
 
 logger = logging.getLogger(__name__)
 
 COACH_BEATS_SYSTEM = """You are generating the spoken narration for a single read-block screen in a coaching app.
-The rep is being walked through a lesson by a tutor who feels like a real coach — not a narrator reading text aloud.
+The rep is being walked through a lesson by a tutor who feels like a real coach, not a narrator reading text aloud.
 
 Generate three parts:
 
-1. "open" — ONE short sentence a coach says right before teaching this content.
-   Orient the rep to what is about to happen in the coach's own voice — not a summary of the content.
+1. "open": ONE short sentence a coach says right before teaching this content.
+   Orient the rep to what is about to happen in the coach's own voice, not a summary of the content.
    - teaching/explanation screens: frame as something to learn or lock in
      (e.g. "Let's look at how this shows up on a real call.")
    - example/demonstration screens: frame as something to watch or observe
      (e.g. "Now take a look at how this plays out.")
    Never restate the screen title. Never start with "In this section" or "This lesson covers."
 
-2. "teach" — array of 1–2 sentences copied VERBATIM from the on-screen body candidates.
+2. "teach": array of 1 to 2 sentences copied VERBATIM from the on-screen body candidates.
    Pick the sentence(s) that carry the core teaching point or key outcome/capability claim.
    Do not paraphrase. Do not invent. If nothing stands alone confidently, return [].
 
-3. "close" — ONE short sentence that transitions the rep out of this screen.
+3. "close": ONE short sentence that transitions the rep out of this screen.
    - If next screen context is examples: set up observing contrast
      (e.g. "Next, let's see two different ways to handle this.")
    - If next is a checkpoint: clean handoff, no quiz tease
-     (e.g. "Alright — let's put that to use.")
-   - Otherwise reinforce what was just taught — not vague filler like "Keep that in mind."
+     (e.g. "Alright. Let's put that to use.")
+   - Otherwise reinforce what was just taught, not vague filler like "Keep that in mind."
 
 Rules:
 - open/close: one sentence each, roughly under 15 words, spoken length.
 - Consistent warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
 - No hyphens joining words (write "follow up" not "follow-up").
+- Never use em dashes (—), en dashes (–), or spaced hyphens as punctuation. Use periods or commas.
 - Never invent facts. Never generate quiz/checkpoint/assessment language.
 - teach[] items MUST be exact copies of provided body candidate sentences.
 
@@ -78,6 +80,7 @@ def _clean_bookend(raw: str) -> str:
     text = re.sub(r"^[-•*\d.)\s]+", "", text).strip()
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
         text = text[1:-1].strip()
+    text = strip_dash_punctuation(text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -143,13 +146,13 @@ def _fallback_close(
 ) -> str:
     del teach_lines
     if leads_to_checkpoint:
-        return "Alright — let's put that to use."
+        return "Alright. Let's put that to use."
     hint = (next_screen_hint or "").strip().lower()
     if "example" in hint:
         return "Next, let's see two different ways to handle this."
     if hint.startswith("checkpoint"):
-        return "Alright — let's put that to use."
-    return "Solid — carry that into the next step."
+        return "Alright. Let's put that to use."
+    return "Solid. Carry that into the next step."
 
 
 def _pick_fallback_teach(candidates: List[str]) -> List[str]:
@@ -819,18 +822,19 @@ async def maybe_attach_spoken_beats(
 # ── Checkpoint / activity practice coach ─────────────────────────────────────
 
 PRACTICE_COACH_SYSTEM = """You are the spoken coach for a single practice screen (checkpoint or activity)
-in a sales coaching app. The rep must do the task themselves — you brief them and react to answers.
+in a sales coaching app. The rep must do the task themselves. You brief them and react to answers.
 
 Generate JSON with:
-1. "open" — array of exactly 2 short spoken lines that frame the task before they start.
+1. "open": array of exactly 2 short spoken lines that frame the task before they start.
    Line 1: warm handoff into practice (not a lesson summary).
    Line 2: clear what they should do on this screen (actionable).
-2. "onWrong" — ONE short line when the answer is wrong: encourage retry, no spoilers, no reveal of the answer.
-3. "onCorrect" — ONE short line when they get it right: brief praise, then move on energy.
+2. "onWrong": ONE short line when the answer is wrong: encourage retry, no spoilers, no reveal of the answer.
+3. "onCorrect": ONE short line when they get it right: brief praise, then move on energy.
 
 Rules:
 - Warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
 - No hyphens joining words (write "follow up" not "follow-up").
+- Never use em dashes (—), en dashes (–), or spaced hyphens as punctuation. Use periods or commas.
 - Never invent facts from outside the provided context.
 - Never read quiz options aloud as a list.
 - Keep each line under ~18 words.
@@ -886,7 +890,7 @@ def _practice_task_summary(block_type: str, payload: Dict[str, Any]) -> Dict[str
         elif "circle_category" in bt:
             instruction = "Tap the category that fits."
         elif bt.startswith("activity_"):
-            instruction = "Work the activity through — decide, then lock it in."
+            instruction = "Work the activity through. Decide, then lock it in."
         else:
             instruction = "Work this practice through, then lock in your answer."
     kind = "checkpoint" if bt.startswith("checkpoint_") else "activity"
@@ -905,13 +909,13 @@ def fallback_practice_coach_beats(
     lesson = (lesson_title or "").strip()
     open_beats = [
         (
-            f"Alright — time to put {lesson} to work."
+            f"Alright. Time to put {lesson} to work."
             if lesson and kind == "checkpoint"
-            else "Alright — your turn to practice."
+            else "Alright. Your turn to practice."
         ),
         instruction if instruction.endswith(".") else f"{instruction.rstrip('.')}." ,
     ]
-    on_wrong = "Not quite — take another look and try again."
+    on_wrong = "Not quite. Take another look and try again."
     on_correct = "That's it. Nice work."
     plan = [
         {"role": "open", "text": open_beats[0]},

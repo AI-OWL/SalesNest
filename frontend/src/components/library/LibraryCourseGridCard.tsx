@@ -25,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { humanizeDisplayText } from '@/lib/copy/humanize'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { prefetchLibraryCourseNav } from '@/lib/nav/prefetchMainNav'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import {
@@ -221,9 +223,9 @@ export function LibraryCourseGridCard({
         }
       }}
       headerSlot={<CourseCardHero audienceTag={audTag || null} />}
-      title={c.title}
+      title={formatLibraryCourseTitle(c.title)}
       meta={meta}
-      description={description}
+      description={humanizeDisplayText(description)}
       link={detailHref}
       linkText={isRep ? 'View program' : 'View course'}
       headerOverlay={

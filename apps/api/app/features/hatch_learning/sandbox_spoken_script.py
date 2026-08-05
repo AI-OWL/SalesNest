@@ -15,25 +15,27 @@ import re
 from typing import Any, Dict, List, Optional
 
 from app.features.hatch_ai.llm import openai_chat_json
+from app.lib.human_copy import strip_dash_punctuation
 
 logger = logging.getLogger(__name__)
 
-# LLM only writes bookends — never the middle body sentences.
+# LLM only writes bookends; never the middle body sentences.
 BOOKEND_SYSTEM = """You write TWO short coach-texting lines that bookend a lesson section.
 
-The middle of the spoken thread will be the ORIGINAL body sentences, copied verbatim by the system — you do NOT rewrite those.
+The middle of the spoken thread will be the ORIGINAL body sentences, copied verbatim by the system. You do NOT rewrite those.
 
 You only generate:
-1. opening — one short framing line to start (e.g. "Let's talk about pushback.")
-2. closing — one short ending line:
-   - Prefer a task prompt when the section invites a check/reflection ("Try this — …")
-   - Otherwise a forward-pointing transition ("Next up — …" / "Hold that thought — …")
+1. opening: one short framing line to start (e.g. "Let's talk about pushback.")
+2. closing: one short ending line:
+   - Prefer a task prompt when the section invites a check/reflection ("Try this. …")
+   - Otherwise a forward-pointing transition ("Next up. …" / "Hold that thought. …")
 
 VOICE:
 - Second person (you/your). Casual. Warm. Like a coach texting you.
 - Everyday words. No hyphens joining words (write "follow up" not "follow-up").
+- Never use em dashes (—), en dashes (–), or spaced hyphens as punctuation. Use periods or commas.
 - No filler openers, no buzzwords, no "As an AI".
-- Each line is ONE short breath — not a paragraph.
+- Each line is ONE short breath, not a paragraph.
 
 OUTPUT JSON only:
 { "opening": "…", "closing": "…" }
@@ -70,6 +72,7 @@ def _clean_bookend(raw: str) -> str:
     text = re.sub(r"^[-•*\d.)\s]+", "", text).strip()
     if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'":
         text = text[1:-1].strip()
+    text = strip_dash_punctuation(text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
@@ -83,8 +86,8 @@ def _fallback_opening(heading: str) -> str:
 
 def _fallback_closing(*, has_checkpoint_hint: bool) -> str:
     if has_checkpoint_hint:
-        return "Try this — sit with that for a second, then we'll put it to work."
-    return "Hold onto that — we'll build on it next."
+        return "Try this. Sit with that for a second, then we'll put it to work."
+    return "Hold onto that. We'll build on it next."
 
 
 async def generate_sandbox_spoken_script(

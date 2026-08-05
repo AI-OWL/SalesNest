@@ -11,9 +11,11 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
+from app.lib.human_copy import humanize_display_text, humanize_nested_strings
+
 
 MAX_SECTIONS = 2
-# ~1 solid paragraph (not a 2–4 line stub); still short of a wall of text.
+# ~1 solid paragraph (not a 2-4 line stub); still short of a wall of text.
 MAX_SECTION_BODY_CHARS = 900
 MAX_MOMENTS = 4
 MAX_GENERIC_BLOCKS = 3
@@ -29,7 +31,7 @@ _META_CAPTION_RE = re.compile(
 
 
 def _trim_text(text: str, max_chars: int = MAX_SECTION_BODY_CHARS) -> str:
-    t = (text or "").strip()
+    t = humanize_display_text(text) or ""
     if len(t) <= max_chars:
         return t
     cut = t.rfind(". ", 0, max_chars)
@@ -185,4 +187,5 @@ def shorten_read_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     # Top-level caption on a read payload is never learner copy.
     out.pop("caption", None)
 
-    return out
+    # Defense in depth: strip dash punctuation from any leftover string leaves.
+    return humanize_nested_strings(out)

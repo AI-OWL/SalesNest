@@ -47,6 +47,7 @@ import {
   getModuleFlowIndex,
 } from '@/features/hatch-course-rooms/progressStorage'
 import { motion } from 'framer-motion'
+import { humanizeDisplayText } from '@/lib/copy/humanize'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -230,7 +231,8 @@ function lessonRowTitle(
   block: CurriculumModule['content_blocks'][number],
   index: number,
 ): string {
-  const title = typeof block.title === 'string' ? block.title.trim() : ''
+  const title =
+    typeof block.title === 'string' ? humanizeDisplayText(block.title.trim()) : ''
   return title || `Lesson ${index + 1} · ${lessonTypeMeta(block.block_type).label}`
 }
 
@@ -238,7 +240,8 @@ function lessonRowHint(
   block: CurriculumModule['content_blocks'][number],
   index: number,
 ): string | null {
-  const title = typeof block.title === 'string' ? block.title.trim() : ''
+  const title =
+    typeof block.title === 'string' ? humanizeDisplayText(block.title.trim()) : ''
   return title ? `${lessonTypeMeta(block.block_type).label} · Lesson ${index + 1}` : null
 }
 

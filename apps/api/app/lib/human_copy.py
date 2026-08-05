@@ -7,18 +7,34 @@ from typing import Any, Iterable, List, Mapping, Optional
 
 _HYPHEN_BETWEEN_WORDS = re.compile(r"(?<=\w)-(?=\w)")
 _MULTI_SPACE = re.compile(r"\s+")
+# Keep digit ranges like 1–5 / 200-800; strip decorative dash punctuation elsewhere.
+_DIGIT_RANGE = re.compile(r"(?<=\d)\s*[–—-]\s*(?=\d)")
+
+
+def strip_dash_punctuation(text: str) -> str:
+    """
+    Remove em/en dashes and spaced hyphens used as clause punctuation.
+    Prefer periods. Preserves numeric ranges (rewritten with ' to ').
+    """
+    s = text or ""
+    s = _DIGIT_RANGE.sub(" to ", s)
+    s = s.replace(" — ", ". ").replace(" – ", ". ").replace(" - ", ". ")
+    s = s.replace("—", ". ").replace("–", ". ")
+    s = re.sub(r"\.\s*\.", ".", s)
+    return _MULTI_SPACE.sub(" ", s).strip()
 
 
 def humanize_display_text(text: Optional[str]) -> Optional[str]:
-    """Replace word hyphens with spaces and tighten whitespace for on screen copy."""
+    """Replace word hyphens / dash punctuation and tighten whitespace for on-screen copy."""
     if text is None:
         return None
     cleaned = str(text).strip()
     if not cleaned:
         return cleaned
+    cleaned = strip_dash_punctuation(cleaned)
     cleaned = _HYPHEN_BETWEEN_WORDS.sub(" ", cleaned)
     cleaned = _MULTI_SPACE.sub(" ", cleaned)
-    return cleaned
+    return cleaned.strip()
 
 
 def humanize_display_list(items: Optional[Iterable[Any]]) -> List[str]:
@@ -32,6 +48,19 @@ def humanize_display_list(items: Optional[Iterable[Any]]) -> List[str]:
         if text:
             out.append(text)
     return out
+
+
+def humanize_nested_strings(value: Any, *, depth: int = 0) -> Any:
+    """Recursively humanize string leaves in generated JSON payloads."""
+    if depth > 12:
+        return value
+    if isinstance(value, str):
+        return humanize_display_text(value) or ""
+    if isinstance(value, list):
+        return [humanize_nested_strings(v, depth=depth + 1) for v in value]
+    if isinstance(value, dict):
+        return {k: humanize_nested_strings(v, depth=depth + 1) for k, v in value.items()}
+    return value
 
 
 def humanize_scoring_payload(result: Mapping[str, Any]) -> dict[str, Any]:

@@ -1,24 +1,39 @@
 /** Friendly, readable copy helpers for UI and LLM text shown to reps and admins. */
 
-const HYPHEN_BETWEEN_WORDS = /(\w)-(\w)/g;
+const HYPHEN_BETWEEN_WORDS = /(\w)-(\w)/g
+/** Keep numeric ranges; rewrite as "to". */
+const DIGIT_RANGE = /(\d)\s*[–—-]\s*(\d)/g
+
+/** Remove em/en dashes and spaced hyphens used as punctuation. */
+export function stripDashPunctuation(text: string): string {
+  return String(text || '')
+    .replace(DIGIT_RANGE, '$1 to $2')
+    .replace(/\s—\s/g, '. ')
+    .replace(/\s–\s/g, '. ')
+    .replace(/\s-\s/g, '. ')
+    .replace(/—/g, '. ')
+    .replace(/–/g, '. ')
+    .replace(/\.\s*\./g, '.')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 export function humanizeDisplayText(text: string | null | undefined): string {
-  if (!text) return '';
-  return String(text)
+  if (!text) return ''
+  return stripDashPunctuation(String(text))
     .replace(HYPHEN_BETWEEN_WORDS, '$1 $2')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
 }
 
 export function humanizeDisplayList(items: string[] | null | undefined): string[] {
-  if (!items?.length) return [];
-  return items.map((item) => humanizeDisplayText(item)).filter(Boolean);
+  if (!items?.length) return []
+  return items.map((item) => humanizeDisplayText(item)).filter(Boolean)
 }
 
 /** Notification copy: strip word hyphens and swap em dashes for periods. */
 export function humanizeNotificationText(text: string | null | undefined): string {
-  if (!text) return '';
-  return humanizeDisplayText(String(text).replace(/\s—\s/g, '. '));
+  return humanizeDisplayText(text)
 }
 
-export const PRACTICE_AGAIN_WITH_HATCH = 'Practice again with Hatch';
+export const PRACTICE_AGAIN_WITH_HATCH = 'Practice again with Hatch'

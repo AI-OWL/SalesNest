@@ -19,6 +19,7 @@ import {
   prefetchCoachBeat,
   stopCoachSpeech,
   unlockCoachAudio,
+  type TutorAvatarState,
 } from './coach';
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete';
 import { PendingLessonGenerateCard } from '../PendingLessonGenerateCard';
@@ -170,11 +171,14 @@ export function TutorReadShell({
   const [speechError, setSpeechError] = useState<string | null>(null);
   /** Freeze dock pulse before this shell is unmounted by screen-flow AnimatePresence. */
   const [shellExiting, setShellExiting] = useState(false);
+  const [avatarState, setAvatarState] = useState<TutorAvatarState>('idle');
 
   const section = sections[Math.min(sectionIndex, Math.max(sections.length - 1, 0))];
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
+  const sessionXp = useTutorSessionXpStore((s) => s.xp);
+  const prevXpRef = useRef(sessionXp);
 
   const completedRef = useRef(false);
 
@@ -314,6 +318,18 @@ export function TutorReadShell({
     setVisibleCount(index + 1);
   }, []);
 
+  // XP gain / checkpoint success while this shell is mounted → celebrate.
+  useEffect(() => {
+    if (sessionXp > prevXpRef.current) {
+      setAvatarState('celebrate');
+    }
+    prevXpRef.current = sessionXp;
+  }, [sessionXp]);
+
+  useEffect(() => {
+    if (shellExiting) setAvatarState('idle');
+  }, [shellExiting]);
+
   useEffect(() => {
     if (variant === 'admin') {
       if (!completedRef.current) {
@@ -401,6 +417,8 @@ export function TutorReadShell({
                   onClose={() => setTutorOpen(false)}
                   voiceBeats={spokenBeats}
                   activeBeatIndex={activeBeatIndex}
+                  avatarState={avatarState}
+                  onCelebrateComplete={() => setAvatarState('idle')}
                 />
               </div>
             ) : null}
@@ -458,15 +476,27 @@ export function TutorReadShell({
             narrationOn={narrationAllowed}
             onSpeakingProgress={handleSpeakingProgress}
             onError={setSpeechError}
+            onNarrationStart={() =>
+              setAvatarState((s) =>
+                s === 'wrong' || s === 'celebrate' ? s : 'talking',
+              )
+            }
+            onNarrationEnd={() =>
+              setAvatarState((s) =>
+                s === 'celebrate' || s === 'wrong' ? s : 'idle',
+              )
+            }
           />
 
-          {/* Single dock (all breakpoints) — avoids duplicate Framer layoutIds */}
+          {/* Single dock — no shared layoutId on avatar (avoids AnimatePresence stall). */}
           {!tutorOpen ? (
             <CoachDock
               beats={spokenBeats}
               activeBeatIndex={activeBeatIndex}
               speechError={speechError}
               pulse={!shellExiting}
+              avatarState={avatarState}
+              onCelebrateComplete={() => setAvatarState('idle')}
               onOpenChat={() => {
                 unlockCoachAudio();
                 setTutorMounted(true);

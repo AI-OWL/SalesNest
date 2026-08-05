@@ -18,11 +18,17 @@ export function CoachNarrationController({
   narrationOn,
   onSpeakingProgress,
   onError,
+  onNarrationStart,
+  onNarrationEnd,
 }: {
   beats: string[];
   narrationOn: boolean;
   onSpeakingProgress?: (index: number, total: number) => void;
   onError?: (message: string | null) => void;
+  /** Fires when a beat becomes audible (audio play). */
+  onNarrationStart?: () => void;
+  /** Fires when the full beat chain finishes or is stopped. */
+  onNarrationEnd?: () => void;
 }) {
   const [playGeneration, setPlayGeneration] = useState(0);
   const beatsKey = beats.join('\u0001');
@@ -30,6 +36,10 @@ export function CoachNarrationController({
   onProgressRef.current = onSpeakingProgress;
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const onNarrationStartRef = useRef(onNarrationStart);
+  onNarrationStartRef.current = onNarrationStart;
+  const onNarrationEndRef = useRef(onNarrationEnd);
+  onNarrationEndRef.current = onNarrationEnd;
   const blockedRef = useRef(false);
 
   useEffect(() => {
@@ -59,6 +69,7 @@ export function CoachNarrationController({
         beatCount: beats.length,
       });
       stopCoachSpeech();
+      onNarrationEndRef.current?.();
       return;
     }
 
@@ -81,12 +92,15 @@ export function CoachNarrationController({
         onStart: (index, total) => {
           blockedRef.current = false;
           onErrorRef.current?.(null);
+          onNarrationStartRef.current?.();
           onProgressRef.current?.(index, total);
         },
         onProgress: (index, total) => {
           onProgressRef.current?.(index, total);
         },
-        onDone: () => undefined,
+        onDone: () => {
+          onNarrationEndRef.current?.();
+        },
         onError: (error) => {
           console.warn('[coach-tts]', 'controller.onError', error);
           if (error === 'interrupted' || error === 'canceled') return;
@@ -105,6 +119,7 @@ export function CoachNarrationController({
       if (started) {
         console.log('[coach-tts]', 'controller.cleanup_stop');
         stopCoachSpeech();
+        onNarrationEndRef.current?.();
       } else {
         console.log('[coach-tts]', 'controller.cleanup_skip_stop');
       }

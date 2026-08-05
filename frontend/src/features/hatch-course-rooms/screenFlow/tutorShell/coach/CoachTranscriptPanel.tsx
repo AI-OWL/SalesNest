@@ -11,7 +11,7 @@ import { Mic, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { readBlockTutorChat } from '@/features/hatch-learning/api';
-import { CoachAvatarFooter } from './CoachAvatar';
+import { TutorAvatar, type TutorAvatarState } from './TutorAvatar';
 
 const fontApp = 'var(--font-app)';
 
@@ -32,6 +32,8 @@ export interface CoachTranscriptPanelProps {
   onClose: () => void;
   voiceBeats?: string[];
   activeBeatIndex?: number;
+  avatarState?: TutorAvatarState;
+  onCelebrateComplete?: () => void;
 }
 
 function messageFadeStyle(index: number, total: number): CSSProperties {
@@ -125,6 +127,8 @@ export function CoachTranscriptPanel({
   onClose,
   voiceBeats = [],
   activeBeatIndex = -1,
+  avatarState = 'idle',
+  onCelebrateComplete,
 }: CoachTranscriptPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -268,15 +272,22 @@ export function CoachTranscriptPanel({
       </div>
 
       <form
-        className="flex shrink-0 items-center gap-2 bg-[color:var(--bg)] px-2.5 pb-2.5 pt-1.5"
+        className="relative flex shrink-0 flex-col gap-1.5 bg-[color:var(--bg)] px-2.5 pb-2.5 pt-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <CoachAvatarFooter className="self-end" onClick={onClose} />
+        <TutorAvatar
+          size="sm"
+          state={avatarState}
+          onCelebrateComplete={onCelebrateComplete}
+          onClick={onClose}
+          aria-label="Close tutor panel"
+          className="self-start"
+        />
 
-        <div className="relative min-w-0 flex-1">
+        <div className="relative w-full min-w-0">
           <input
             ref={inputRef}
             type="text"
@@ -291,7 +302,7 @@ export function CoachTranscriptPanel({
             }
             className={cn(
               'w-full rounded-full border border-[color:var(--line2)]',
-              'bg-[color:var(--s1)] py-2.5 pl-4 pr-10 text-sm text-[color:var(--t1)]',
+              'bg-[color:var(--s1)] py-3 pl-4 pr-10 text-sm text-[color:var(--t1)]',
               'placeholder:text-[color:var(--t3)]',
               'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
               'disabled:opacity-60',

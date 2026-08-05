@@ -7,7 +7,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { CoachAvatar } from './CoachAvatar';
+import { TutorAvatar, type TutorAvatarState } from './TutorAvatar';
 
 const fontApp = 'var(--font-app)';
 
@@ -29,8 +29,10 @@ export function CoachDock({
   onOpenChat,
   /** When true, dock is laid out in a left column (not absolute over content). */
   inLane = false,
-  /** Stop idle pulse before parent screen exit (avoids Framer stall). */
-  pulse = true,
+  /** @deprecated Pulse handled by TutorAvatar idle CSS; kept for call-site compat. */
+  pulse: _pulse = true,
+  avatarState = 'idle',
+  onCelebrateComplete,
 }: {
   beats: string[];
   activeBeatIndex: number;
@@ -38,7 +40,10 @@ export function CoachDock({
   onOpenChat: () => void;
   inLane?: boolean;
   pulse?: boolean;
+  avatarState?: TutorAvatarState;
+  onCelebrateComplete?: () => void;
 }) {
+  void _pulse;
   const currentIndex =
     activeBeatIndex >= 0
       ? Math.min(activeBeatIndex, Math.max(beats.length - 1, 0))
@@ -98,10 +103,11 @@ export function CoachDock({
       </div>
 
       <div className={cn(!inLane && 'pointer-events-auto')}>
-        <CoachAvatar
+        <TutorAvatar
+          state={avatarState}
           onClick={onOpenChat}
           aria-label="Open tutor chat"
-          pulse={pulse}
+          onCelebrateComplete={onCelebrateComplete}
         />
       </div>
     </div>

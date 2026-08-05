@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
 import { CoachDock } from './CoachDock';
 import { CoachNarrationController } from './CoachNarrationController';
+import type { TutorAvatarState } from './TutorAvatar';
 import {
   unlockCoachAudio,
   stopCoachSpeech,
@@ -58,10 +59,16 @@ export function CoachPracticeChrome({
   const [voiceBeats, setVoiceBeats] = useState(resolved.framing);
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [avatarState, setAvatarState] = useState<TutorAvatarState>('idle');
   const lastStatusRef = useRef<PracticeCoachStatus>('idle');
+  const speakingRef = useRef(false);
   const framingKey = resolved.framing.join('\u0001');
   const onWrongKey = resolved.onWrong.join('\u0001');
   const onCorrectKey = resolved.onCorrect.join('\u0001');
+
+  const finishAvatarReaction = () => {
+    setAvatarState(speakingRef.current ? 'talking' : 'idle');
+  };
 
   // Reset framing when the practice screen identity / beats change.
   useEffect(() => {
@@ -69,6 +76,7 @@ export function CoachPracticeChrome({
     setVoiceBeats(resolved.framing);
     setActiveBeatIndex(0);
     setSpeechError(null);
+    setAvatarState('idle');
     if (coachOn && resolved.framing[0]) {
       prefetchCoachBeat(resolved.framing[0]);
       if (resolved.framing[1]) prefetchCoachBeat(resolved.framing[1]);
@@ -88,6 +96,7 @@ export function CoachPracticeChrome({
       stopCoachSpeech();
       setVoiceBeats(resolved.onWrong);
       setActiveBeatIndex(0);
+      setAvatarState('wrong');
       return;
     }
     if (status === 'correct' || status === 'done') {
@@ -96,6 +105,7 @@ export function CoachPracticeChrome({
       stopCoachSpeech();
       setVoiceBeats(resolved.onCorrect);
       setActiveBeatIndex(0);
+      setAvatarState('celebrate');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reaction beats via keys
   }, [status, coachOn, onWrongKey, onCorrectKey]);
@@ -120,11 +130,26 @@ export function CoachPracticeChrome({
             narrationOn={coachOn}
             onSpeakingProgress={(index) => setActiveBeatIndex(index)}
             onError={setSpeechError}
+            onNarrationStart={() => {
+              speakingRef.current = true;
+              // Don't clobber a one-shot reaction mid-play.
+              setAvatarState((s) =>
+                s === 'wrong' || s === 'celebrate' ? s : 'talking',
+              );
+            }}
+            onNarrationEnd={() => {
+              speakingRef.current = false;
+              setAvatarState((s) =>
+                s === 'celebrate' || s === 'wrong' ? s : 'idle',
+              );
+            }}
           />
           <CoachDock
             beats={voiceBeats}
             activeBeatIndex={activeBeatIndex}
             speechError={speechError}
+            avatarState={avatarState}
+            onCelebrateComplete={finishAvatarReaction}
             onOpenChat={() => {
               unlockCoachAudio();
             }}

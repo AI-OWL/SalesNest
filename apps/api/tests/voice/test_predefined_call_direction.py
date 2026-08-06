@@ -34,3 +34,41 @@ def test_inbound_suffix_persona_is_caller():
     suffix = call_direction_system_prompt_suffix("inbound")
     assert "YOU placed this call" in suffix
     assert "human trainee" in suffix
+
+
+def test_resolve_livekit_opening_skips_outbound_catalog_line():
+    """Outbound must not TTS catalog/assessment opening_line (sales-side monologue risk)."""
+    from app.voice.livekit.session_bridge import _resolve_livekit_opening_line
+
+    meta = {
+        "mode": "scenario_practice",
+        "call_direction": "outbound",
+        "opening_line": "Hi — um, I saw this SUV online and want your best price.",
+    }
+    assert _resolve_livekit_opening_line(None, meta, "outbound") == ""
+
+    meta_in = {**meta, "call_direction": "inbound"}
+    assert _resolve_livekit_opening_line(None, meta_in, "inbound") == meta["opening_line"]
+    assert (
+        _resolve_livekit_opening_line("Short inbound opener.", meta, "outbound")
+        == "Short inbound opener."
+    )
+
+
+def test_certification_prompt_forbids_sales_talk_tracks():
+    from app.prompts.hatch.render import build_certification_voice_instructions
+
+    text = build_certification_voice_instructions(
+        {
+            "certificationQuestions": [
+                "What are you trying to fix right now?",
+                "Leave a 20–30 second voicemail for a VP Sales prospect.",
+            ],
+            "botBehaviors": ["ask_follow_up_questions"],
+        },
+        "Lesson digest about discovery.",
+    )
+    assert "YOU ARE THE BUYER" in text
+    assert "never take their role" in text.lower()
+    assert "invert" in text.lower()
+    assert "voicemail" in text.lower()

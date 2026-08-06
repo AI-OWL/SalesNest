@@ -393,8 +393,15 @@ class HatchCourseService:
             if course.status == "published":
                 raise ValueError("Course is already published")
 
-            # Module readiness is editorial; the course status remains the release gate.
+            # Module readiness requires every planned lesson to have content.
+            from app.features.hatch_courses.content_completion import module_has_complete_content
+
             for module in course.modules:
+                if not module_has_complete_content(db, module):
+                    raise ValueError(
+                        f"Module '{module.title}' is not ready — every lesson must have content "
+                        "before publishing the course."
+                    )
                 if normalize_hatch_module_status(module.status) != "ready":
                     raise ValueError(
                         f"Module '{module.title}' is still in draft. "
@@ -590,6 +597,20 @@ class HatchCourseService:
 
             patch = dict(data)
             meta_in = patch.pop("module_metadata", None)
+
+            # Do not allow marking Ready until every planned lesson has content.
+            if patch.get("status") is not None:
+                from app.features.hatch_courses.content_completion import (
+                    module_has_complete_content,
+                )
+                from app.features.hatch_courses.module_status import normalize_hatch_module_status
+
+                if normalize_hatch_module_status(patch.get("status")) == "ready":
+                    if not module_has_complete_content(db, module):
+                        raise ValueError(
+                            "Module cannot be marked ready until every lesson has content."
+                        )
+
             for key, value in patch.items():
                 if value is not None and hasattr(module, key):
                     setattr(module, key, value)
@@ -1032,8 +1053,18 @@ class HatchCourseService:
                     db.delete(existing_module)
                 db.flush()
 
-                course.title = scaffolding["title"]
-                course.description = scaffolding.get("description", "")
+                # Preserve admin-facing titles (wizard name). Only fill empty/untitled rows.
+                existing_title = (course.title or "").strip()
+                scaffold_title = str(scaffolding.get("title") or "").strip()[:255]
+                if (
+                    not existing_title or existing_title.lower() in ("untitled course", "untitled")
+                ) and scaffold_title:
+                    course.title = scaffold_title
+                if scaffolding.get("description") is not None:
+                    # Keep existing description when scaffolding has none.
+                    desc = scaffolding.get("description") or ""
+                    if desc or not (course.description or "").strip():
+                        course.description = desc
 
                 from app.features.hatch_courses.course_pedagogy import (
                     build_module_block_flow,
@@ -1228,7 +1259,7 @@ class HatchCourseService:
             "module_metadata": meta_dict,
             "dna_stale": dna_stale,
             "built_from_dna_at": built_from,
-            "status": normalize_hatch_module_status(module.status),
+            "status": HatchCourseService._effective_module_status(module),
             "content_blocks": (
                 [
                     HatchCourseService._serialize_block(b)
@@ -1240,6 +1271,22 @@ class HatchCourseService:
             "created_at": module.created_at.isoformat() if module.created_at else "",
             "updated_at": module.updated_at.isoformat() if module.updated_at else "",
         }
+
+    @staticmethod
+    def _effective_module_status(module: HatchModule) -> str:
+        """Ready only when every lesson has real content — demote stale Ready flags."""
+        from app.features.hatch_courses.content_completion import (
+            module_blocks_have_complete_content,
+        )
+
+        status = normalize_hatch_module_status(module.status)
+        if status != "ready":
+            return status
+        blocks = list(getattr(module, "content_blocks", None) or [])
+        flow = getattr(module, "block_flow", None)
+        if module_blocks_have_complete_content(blocks, flow):
+            return "ready"
+        return "draft"
 
     @staticmethod
     def _serialize_block(block: HatchModuleContentBlock) -> dict:

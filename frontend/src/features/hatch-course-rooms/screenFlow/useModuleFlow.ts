@@ -2,6 +2,7 @@
  * Builds the screen flow for a module.
  * Uses mock flows for demo modules (mod-product, mod-icp, etc.); otherwise uses module.blocks from API.
  */
+import { useMemo } from "react";
 import type { Module } from "../types";
 import type {
   ModuleAssessmentReportScreen,
@@ -10,6 +11,7 @@ import type {
   Screen,
 } from "./screenFlowTypes";
 import { getFlowForModule } from "./screenFlowMockData";
+import { expandReadBlocksIntoLessons } from "./expandReadLessons";
 
 /**
  * Older modules / hand-edited flows sometimes end with `module_assessment` then `complete` and omit the
@@ -48,11 +50,41 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
   return out;
 }
 
-export function useModuleFlow(module: Module): ModuleFlowConfig {
-  const mockFlow = getFlowForModule(module.id);
-  if (mockFlow) return mockFlow;
-  return {
-    moduleId: module.id,
-    screens: ensureModuleAssessmentReportInFlow(module.blocks, module.title),
-  };
+export function useModuleFlow(
+  module: Module,
+  options?: { courseTitle?: string | null; courseId?: string | null },
+): ModuleFlowConfig {
+  const courseTitle = options?.courseTitle ?? null;
+  const courseId = options?.courseId ?? null;
+
+  return useMemo(() => {
+    const mockFlow = getFlowForModule(module.id);
+    if (mockFlow) {
+      return {
+        ...mockFlow,
+        moduleOrderIndex: module.orderIndex ?? mockFlow.moduleOrderIndex,
+        courseTitle: courseTitle ?? mockFlow.courseTitle,
+        courseId: courseId ?? mockFlow.courseId,
+        screens: expandReadBlocksIntoLessons(
+          ensureModuleAssessmentReportInFlow(mockFlow.screens, module.title),
+        ),
+      };
+    }
+    return {
+      moduleId: module.id,
+      moduleOrderIndex: module.orderIndex,
+      courseTitle: courseTitle ?? undefined,
+      courseId: courseId ?? undefined,
+      screens: expandReadBlocksIntoLessons(
+        ensureModuleAssessmentReportInFlow(module.blocks, module.title),
+      ),
+    };
+  }, [
+    module.id,
+    module.title,
+    module.orderIndex,
+    module.blocks,
+    courseTitle,
+    courseId,
+  ]);
 }

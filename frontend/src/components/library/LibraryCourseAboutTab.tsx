@@ -100,7 +100,6 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
             key={stat.key}
             title={stat.label}
             valueDisplay={String(stat.count)}
-            deltaDisplay="—"
             tone="neutral"
             comparisonLead=""
             priorDisplay={stat.sublabel}

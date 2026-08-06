@@ -161,56 +161,56 @@ export function AdminScreenFlowRenderer({
       embedded={embedded}
       embeddedBackLabel={embeddedBackLabel}
     >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentIndex}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
-          transition={{ duration: 0.2 }}
-          className={
-            isIntroScreen
-              ? "w-full min-h-0 flex flex-col flex-1"
-              : screen?.type === "arena_mentor"
-              ? "w-full min-h-0 flex flex-col flex-1"
-              : "w-full min-h-0 flex flex-col"
-          }
-        >
-          <div
+      <div className="relative min-h-0 w-full flex-1">
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={screen?.id ?? `idx-${currentIndex}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0 } }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
             className={
-              screen?.type === "arena_mentor"
-                ? "w-full flex-1 flex flex-col min-h-0"
-                : isIntroScreen
-                ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
-                : isArenaScreen && !isArenaIntroScreen
-                ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                : undefined
+              isIntroScreen || screen?.type === "arena_mentor"
+                ? "absolute inset-0 flex w-full min-h-0 flex-col"
+                : "absolute inset-0 flex w-full min-h-0 flex-col"
             }
           >
-            {screen && (
-              <ScreenContent
-                screen={screen}
-                onStepComplete={handleStepComplete}
-                onWrong={handleWrong}
-                onEnterBuilding={isIntroScreen ? handleContinue : undefined}
-                onContinue={
-                  isCompleteScreen ||
-                  screen?.type === "situation_brief" ||
-                  screen?.type === "situation_brief_2" ||
-                  screen?.type === "module_assessment" ||
-                  screen?.type === "module_assessment_report"
-                    ? handleContinue
-                    : undefined
-                }
-                moduleId={flow.moduleId}
-                variant="admin"
-                moduleAssessmentSessionId={moduleAssessmentSessionId}
-                onModuleAssessmentCallFinished={handleAssessmentCallFinished}
-              />
-            )}
-          </div>
-        </motion.div>
-      </AnimatePresence>
+            <div
+              className={
+                screen?.type === "arena_mentor"
+                  ? "flex min-h-0 w-full flex-1 flex-col"
+                  : isIntroScreen
+                  ? "flex min-h-0 min-w-0 w-full flex-1 flex-col"
+                  : isArenaScreen && !isArenaIntroScreen
+                  ? "flex min-h-0 w-full flex-1 flex-col px-3 py-4 sm:px-4"
+                  : "flex min-h-0 w-full flex-1 flex-col"
+              }
+            >
+              {screen && (
+                <ScreenContent
+                  screen={screen}
+                  onStepComplete={handleStepComplete}
+                  onWrong={handleWrong}
+                  onEnterBuilding={isIntroScreen ? handleContinue : undefined}
+                  onContinue={
+                    isCompleteScreen ||
+                    screen?.type === "situation_brief" ||
+                    screen?.type === "situation_brief_2" ||
+                    screen?.type === "module_assessment" ||
+                    screen?.type === "module_assessment_report"
+                      ? handleContinue
+                      : undefined
+                  }
+                  moduleId={flow.moduleId}
+                  variant="admin"
+                  moduleAssessmentSessionId={moduleAssessmentSessionId}
+                  onModuleAssessmentCallFinished={handleAssessmentCallFinished}
+                />
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </LessonShell>
   );
 }

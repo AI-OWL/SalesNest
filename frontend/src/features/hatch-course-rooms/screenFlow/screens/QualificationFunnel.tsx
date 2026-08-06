@@ -10,6 +10,7 @@ export interface QualificationFunnelProps {
   /** Called when round is done. Pass false when failed (score < threshold), true when passed. */
   onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
 const fontApp = "var(--font-app)";
@@ -189,7 +190,7 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export function QualificationFunnel({ screen, onComplete, onWrong }: QualificationFunnelProps) {
+export function QualificationFunnel({ screen, onComplete, onWrong, onCorrect }: QualificationFunnelProps) {
   const { prospects = [], instruction, initialScore = INITIAL_SCORE } = screen.payload ?? {};
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(initialScore);
@@ -224,6 +225,7 @@ export function QualificationFunnel({ screen, onComplete, onWrong }: Qualificati
         transition: { duration: 0.45, ease: "easeInOut" },
       });
     } else {
+      onCorrect?.();
       // subtle pulse on correct
       await cardControls.start({
         scale: [1, 1.025, 1],

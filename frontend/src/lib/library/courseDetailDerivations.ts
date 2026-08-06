@@ -171,7 +171,7 @@ export function deriveLearningOutcomes(modules: CourseDetailModule[]): string[] 
       lines.push(desc.length > 160 ? `${desc.slice(0, 157)}…` : desc)
       continue
     }
-    lines.push(`Complete ${m.title} — lessons, practice, and certification checkpoints.`)
+    lines.push(`Complete ${m.title}. Lessons, practice, and certification checkpoints.`)
   }
   return lines.slice(0, 12)
 }

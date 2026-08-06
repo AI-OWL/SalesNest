@@ -9,6 +9,7 @@ export interface CallKillSimulatorProps {
   screen: CallKillScreen;
   onComplete: () => void;
   onWrong?: () => void;
+  onCorrect?: () => void;
   /** When false, hide the red ACTIVITY pill in the header (used in admin preview). */
   showActivityPill?: boolean;
 }
@@ -36,7 +37,7 @@ function buildScript(payload: CallKillScreen["payload"]): Step[] {
   }));
 }
 
-export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPill = true }: CallKillSimulatorProps) {
+export function CallKillSimulator({ screen, onComplete, onWrong, onCorrect, showActivityPill = true }: CallKillSimulatorProps) {
   const payload = screen.payload;
   const script = useMemo(() => buildScript(payload), [payload]);
 
@@ -94,6 +95,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
       return;
     }
 
+    onCorrect?.();
     const next = stepIndex + 1;
     if (next >= script.length) {
       stopTimer();

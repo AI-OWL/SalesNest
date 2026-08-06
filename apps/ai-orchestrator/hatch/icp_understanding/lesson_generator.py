@@ -627,7 +627,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         bundle["read_icp_emotions"] = {
             "title": "Lesson 2 — Learning Content Continued",
             "lessonLabel": "Lesson 2",
-            "sections": emo["sections"][:4],
+            "sections": emo["sections"][:2],
             "adminCustomizationArea": True,
         }
 
@@ -648,7 +648,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         if isinstance(mot.get("body"), str) and mot["body"].strip():
             base["body"] = mot["body"].strip()
         if isinstance(mot.get("sections"), list) and mot["sections"]:
-            base["sections"] = mot["sections"][:4]
+            base["sections"] = mot["sections"][:2]
         bundle["read_icp_motivations"] = base
 
     me = parsed.get("motivationExamples")

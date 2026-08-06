@@ -269,8 +269,8 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
         "durationSeconds": 300,
         "botBehaviors": [
             "ask_follow_up_questions",
-            "challenge_vague_explanations",
-            "coach_professional_language",
+            "suggest_simplification",
+            "redirect_unclear_explanations",
         ],
     }
 
@@ -384,7 +384,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         if isinstance(perf.get("body"), str) and perf["body"].strip():
             base["body"] = perf["body"].strip()
         if isinstance(perf.get("sections"), list) and perf["sections"]:
-            base["sections"] = perf["sections"][:4]
+            base["sections"] = perf["sections"][:2]
         bundle["read_role_performance"] = base
 
     kpi = parsed.get("kpiExamples")

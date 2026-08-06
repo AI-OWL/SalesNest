@@ -79,9 +79,16 @@ def module_needs_regen(db, module_id: UUID, module_title: str) -> bool:
     )
     if not rows:
         return True
-    min_blocks = max(3, int(len(expected) * 0.85)) if expected else 6
+    min_blocks = len(expected) if expected else 1
     if len(rows) < min_blocks:
         return True
+    if any(not (r.content if isinstance(r.content, dict) else r.content) for r in rows):
+        return True
+    # Empty JSON payloads still need regen.
+    for r in rows:
+        content = r.content if isinstance(r.content, dict) else {}
+        if not content:
+            return True
     have = {r.block_type for r in rows}
     custom_reads = {t for t in expected if t.startswith("read_") and t not in ("read",)}
     if custom_reads and not custom_reads.issubset(have):
@@ -118,7 +125,12 @@ async def _generate_bundle_slug(
     schema = (
         'Return JSON: {"lessons": {' + ", ".join(f'"{k}": {{...}}' for k in keys[:24]) + "}}}. "
         "Each lesson value must be a complete block payload (sections, cards, quiz fields, etc.) "
-        f"for module «{title}». Include every key: {', '.join(keys)}."
+        f"for module «{title}». Include every key: {', '.join(keys)}. "
+        "SHORT READS: each read_* lesson is ONE idea — at most 1–2 sections, "
+        "each body up to one solid paragraph (about 3–5 speakable sentences); "
+        "never put caption on teaching points; never emit meta notes like Focus on… as learner copy; "
+        "examples lessons use at most 2 cards "
+        "(one Say this / Not this contrast)."
     )
     parsed = await llm_json_for_module(
         organization_id,

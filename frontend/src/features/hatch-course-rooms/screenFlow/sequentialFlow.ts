@@ -9,6 +9,24 @@ export function orderedBlockIdsFromScreens(screens: Screen[]): string[] {
     .map((s) => s.id);
 }
 
+/**
+ * True when this screen id (or its parent read block) is marked complete.
+ * Expanded read parts use `${parent}__part_N` ids.
+ */
+export function isScreenCompleted(
+  screenId: string,
+  completedBlockIds: Set<string>,
+): boolean {
+  if (completedBlockIds.has(screenId)) return true;
+  const sep = '__part_';
+  const idx = screenId.lastIndexOf(sep);
+  if (idx > 0) {
+    const parentId = screenId.slice(0, idx);
+    if (completedBlockIds.has(parentId)) return true;
+  }
+  return false;
+}
+
 export function completedIdSet(ids: string[] | undefined): Set<string> {
   return new Set(ids ?? []);
 }
@@ -24,7 +42,7 @@ export function maxAccessibleScreenIndex(
   if (!screens.length) return 0;
 
   const blockIds = orderedBlockIdsFromScreens(screens);
-  const firstIncompleteIdx = blockIds.findIndex((id) => !completedBlockIds.has(id));
+  const firstIncompleteIdx = blockIds.findIndex((id) => !isScreenCompleted(id, completedBlockIds));
 
   if (firstIncompleteIdx === -1) {
     if (opts?.voiceFocus) {
@@ -71,7 +89,7 @@ export function resolveSequentialInitialIndex(
   }
 
   if (voiceFocus) {
-    if (!blockIds.every((id) => completedBlockIds.has(id))) {
+    if (!blockIds.every((id) => isScreenCompleted(id, completedBlockIds))) {
       return maxAccessibleScreenIndex(screens, completedBlockIds);
     }
     const assessment = screens.findIndex((s) => s.type === 'module_assessment');

@@ -1,0 +1,16 @@
+# Optional deps for course-video workers (WhisperX captions + ffmpeg helpers).
+# Install on the render worker image only — not required for the API process:
+#
+#   pip install -r requirements-course-video-worker.txt
+#
+# Then set:
+#   COURSE_VIDEO_CAPTION_BACKEND=whisperx
+#   COURSE_VIDEO_WHISPERX_MODEL=base
+#   COURSE_VIDEO_WHISPERX_DEVICE=cpu
+#   COURSE_VIDEO_WHISPERX_COMPUTE_TYPE=int8
+
+whisperx>=3.1.1
+stable-ts>=2.17.0
+torch>=2.1.0
+torchaudio>=2.1.0
+ffmpeg-python>=0.2.0

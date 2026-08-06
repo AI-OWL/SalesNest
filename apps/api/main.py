@@ -54,6 +54,7 @@ from app.features.hatch_admin import monitoring_routes as hatch_monitoring_route
 from app.features.hatch_admin import routes as hatch_admin_routes
 from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
+from app.features.course_video import routes as course_video_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
@@ -300,6 +301,11 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
+)
+app.include_router(
+    course_video_routes.router,
+    prefix="/api/hatch/course-video",
+    tags=["Course Video"],
 )
 app.include_router(
     playground_routes.router,

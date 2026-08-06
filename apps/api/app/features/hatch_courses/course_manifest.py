@@ -10,6 +10,7 @@ legacy Sales Fundamentals manifest (9 sales modules + Conversation Arena).
 # frontend/src/features/hatch-course-rooms/screenFlow/screenFlowTypes.ts
 VALID_BLOCK_TYPES = (
     "intro",
+    "lesson_video",
     "read",
     "read_company_who_we_are",
     "read_company_examples",

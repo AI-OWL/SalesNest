@@ -426,6 +426,10 @@ jobs:
           LIVEKIT_AGENT_NAME: ${{ vars.LIVEKIT_AGENT_NAME }}
           VOICE_AGENT_INTERNAL_SECRET: ${{ secrets.VOICE_AGENT_INTERNAL_SECRET }}
           DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+          COURSE_VIDEO_KOKORO_URL: ${{ vars.COURSE_VIDEO_KOKORO_URL }}
+          COURSE_VIDEO_KOKORO_VOICE: ${{ vars.COURSE_VIDEO_KOKORO_VOICE || 'af_heart' }}
+          COURSE_VIDEO_ENABLED: ${{ vars.COURSE_VIDEO_ENABLED || 'true' }}
+          COURSE_VIDEO_AUTO_ENQUEUE: ${{ vars.COURSE_VIDEO_AUTO_ENQUEUE || 'true' }}
         run: bash scripts/ci/deploy-backend-ssm.sh
 
   deploy-voice-agent:

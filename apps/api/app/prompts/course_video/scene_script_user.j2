@@ -1,0 +1,14 @@
+Build a structured training video scene plan for this Hatch module.
+
+COURSE: {{ course_title }}
+MODULE: {{ module_title }}
+{% if module_description %}DESCRIPTION: {{ module_description }}{% endif %}
+
+COMPANY / DNA CONTEXT:
+{{ company_context }}
+
+MODULE THEORY CONTENT (source of truth — do not invent conflicting facts):
+{{ module_content }}
+
+Return ONLY the JSON object described in the system instructions.
+Target ~{{ target_minutes }} minutes of spoken narration total.

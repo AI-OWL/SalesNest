@@ -1281,6 +1281,30 @@ BLOCK_CATALOG = {
         },
     },
     # ── COMPLETE ─────────────────────────────────────────
+    "lesson_video": {
+        "description": "Animated module training video (Remotion pipeline). Auto-attached after render.",
+        "content_schema": {
+            "title": "string — video title",
+            "videoUrl": "string — CDN or local URL to MP4",
+            "storageKey": "string? — S3 key",
+            "durationSec": "number? — length in seconds",
+            "sceneCount": "number?",
+            "source": "string? — course_video_pipeline | upload",
+            "jobId": "string?",
+            "posterUrl": "string?",
+            "captions": "array? — scene caption payloads",
+        },
+        "generation_guidelines": (
+            "Do not invent videoUrl. This block is created by the course video pipeline "
+            "after render completes. Placeholder: title only."
+        ),
+        "example": {
+            "title": "Watch: Understanding ICP",
+            "videoUrl": "",
+            "durationSec": 180,
+            "source": "course_video_pipeline",
+        },
+    },
     "complete": {
         "description": "Module completion celebration screen.",
         "content_schema": {

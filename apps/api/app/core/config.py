@@ -47,6 +47,34 @@ class Settings(BaseSettings):
     # SQS visibility timeout (seconds) while worker runs OpenAI + DB work
     DNA_MODULE_GENERATION_VISIBILITY_TIMEOUT_SECONDS: int = 360
 
+    # --- Course video pipeline (LLM scenes → Kokoro → captions → Remotion/ffmpeg → S3) ---
+    COURSE_VIDEO_ENABLED: bool = True
+    COURSE_VIDEO_WORK_DIR: str = ""  # empty → apps/api/storage/course_video
+    COURSE_VIDEO_KOKORO_URL: str = ""  # e.g. http://localhost:8880
+    COURSE_VIDEO_KOKORO_VOICE: str = "af_heart"
+    COURSE_VIDEO_KOKORO_TIMEOUT_SECONDS: int = 120
+    COURSE_VIDEO_CAPTION_BACKEND: str = "heuristic"  # heuristic | whisperx | stable_ts
+    COURSE_VIDEO_WHISPERX_MODEL: str = "base"
+    COURSE_VIDEO_WHISPERX_DEVICE: str = "cpu"  # cpu | cuda
+    COURSE_VIDEO_WHISPERX_COMPUTE_TYPE: str = "int8"
+    COURSE_VIDEO_WHISPERX_BATCH_SIZE: int = 8
+    COURSE_VIDEO_WHISPERX_TIMEOUT_SECONDS: int = 300
+    COURSE_VIDEO_WHISPERX_CMD: str = ""  # optional custom CLI; {audio} {narration_file}
+    COURSE_VIDEO_AUTO_ENQUEUE: bool = True  # after Hatch content gen, queue module videos
+    COURSE_VIDEO_RENDER_MODE: str = "auto"  # auto | remotion | ffmpeg_fallback
+    COURSE_VIDEO_REMOTION_DIR: str = ""  # empty → apps/course-video-remotion
+    COURSE_VIDEO_S3_BUCKET: str = ""
+    COURSE_VIDEO_CLOUDFRONT_DOMAIN: str = ""
+    COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID: str = ""
+    # Secrets Manager ARN with JSON {key_pair_id, private_key} — preferred in AWS
+    COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN: str = ""
+    # Or paste PEM directly for local/dev (optional if secret ARN set)
+    COURSE_VIDEO_CLOUDFRONT_PRIVATE_KEY_PEM: str = ""
+    COURSE_VIDEO_PUBLIC_BASE_URL: str = ""  # local media base URL
+    COURSE_VIDEO_LOCAL_MEDIA_DIR: str = ""
+    COURSE_VIDEO_SQS_QUEUE_URL: Optional[str] = None
+    COURSE_VIDEO_VISIBILITY_TIMEOUT_SECONDS: int = 900
+
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""
     PERPLEXITY_API_KEY: str = ""

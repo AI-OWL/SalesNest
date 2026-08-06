@@ -21,10 +21,15 @@ import {
   ListTree,
   RefreshCw,
   Type,
+  Video,
   X,
 } from 'lucide-react';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
+import {
+  getVideoJob,
+  startModuleVideo,
+} from '@/features/hatch-course/api/courseVideoApi';
 import {
   libraryCourseDetailHref,
   libraryModuleEditorHref,
@@ -162,6 +167,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<HatchModuleStatus>('draft');
+  const [videoBusy, setVideoBusy] = useState(false);
+  const [videoStatusLabel, setVideoStatusLabel] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [addPopoverOpen, setAddPopoverOpen] = useState(false);
@@ -600,6 +607,35 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     });
   }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
+  const handleGenerateVideo = useCallback(() => {
+    void (async () => {
+      setVideoBusy(true);
+      setVideoStatusLabel('Starting…');
+      try {
+        let job = await startModuleVideo(moduleId, true);
+        setVideoStatusLabel(job.step_label || job.status);
+        while (!['succeeded', 'failed'].includes(job.status)) {
+          await new Promise((r) => setTimeout(r, 2500));
+          job = await getVideoJob(job.id);
+          setVideoStatusLabel(`${job.progress_pct}% · ${job.step_label || job.status}`);
+        }
+        if (job.status === 'failed') {
+          setSaveToast(job.error_detail?.slice(0, 180) || 'Video generation failed');
+        } else {
+          setSaveToast('Lesson video ready');
+          await fetchModule(moduleId, { force: true });
+        }
+        window.setTimeout(() => setSaveToast(null), 5000);
+      } catch (e) {
+        setSaveToast(e instanceof Error ? e.message : 'Video generation failed');
+        window.setTimeout(() => setSaveToast(null), 5000);
+      } finally {
+        setVideoBusy(false);
+        setVideoStatusLabel(null);
+      }
+    })();
+  }, [moduleId, fetchModule]);
+
   if (moduleLoadPhase === 'loading') {
     return (
       <div className="flex min-h-[min(480px,70dvh)] flex-1 flex-col bg-[color:var(--bg)]">
@@ -710,6 +746,19 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
             <span className="hidden sm:inline">
               {generatingContent ? 'Regenerating…' : 'Regenerate'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleGenerateVideo()}
+            disabled={videoBusy || sortedBlocks.length === 0}
+            title="Generate animated lesson video from module theory"
+            className={editorSecondaryBtnClass}
+          >
+            <Video className={cn('size-3.5', videoBusy && 'animate-pulse')} aria-hidden />
+            <span className="hidden sm:inline">
+              {videoBusy ? videoStatusLabel || 'Rendering…' : 'Generate video'}
             </span>
           </button>
 

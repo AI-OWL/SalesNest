@@ -71,6 +71,7 @@ export type ScreenType =
   | "arena_mentor"
   | "module_assessment"
   | "module_assessment_report"
+  | "lesson_video"
   | "complete";
 
 // ---------------------------------------------------------------------------
@@ -717,6 +718,22 @@ export interface ModuleAssessmentReportScreen {
   };
 }
 
+/** Animated training video produced by the course video pipeline. */
+export interface LessonVideoScreen {
+  type: "lesson_video";
+  id: string;
+  payload?: {
+    title?: string;
+    videoUrl?: string;
+    storageKey?: string;
+    durationSec?: number;
+    sceneCount?: number;
+    source?: string;
+    jobId?: string;
+    posterUrl?: string;
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Complete screen
 // ---------------------------------------------------------------------------
@@ -772,6 +789,7 @@ export type Screen =
   | ArenaMentorScreen
   | ModuleAssessmentScreen
   | ModuleAssessmentReportScreen
+  | LessonVideoScreen
   | CompleteScreen;
 
 /** Flow for one module. AI/API: return this shape to drive ScreenFlowRenderer. */

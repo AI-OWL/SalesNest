@@ -1,5 +1,6 @@
 """Tutor enrichments applied during Hatch content generation (spoken beats, etc.)."""
 
+from .short_reads import shorten_read_payload
 from .spoken_beats import (
     attach_spoken_beats,
     fallback_practice_coach_beats,
@@ -11,7 +12,6 @@ from .spoken_beats import (
     resolve_coach_screen_role,
     split_body_into_sentences,
 )
-from .short_reads import shorten_read_payload
 
 __all__ = [
     "attach_spoken_beats",

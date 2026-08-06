@@ -52,9 +52,7 @@ def build_module_block_flow(
     with checkpoint_* micro-checks (same guarantee as new-hire flows).
     """
     # Local import avoids circular imports with new_hire_course helpers.
-    from app.features.hatch_courses.new_hire_course import (
-        ensure_checkpoints_in_content_types,
-    )
+    from app.features.hatch_courses.new_hire_course import ensure_checkpoints_in_content_types
 
     # Admin-selected lesson count from outline — no artificial cap.
     n = max(2, int(num_lessons or 3))

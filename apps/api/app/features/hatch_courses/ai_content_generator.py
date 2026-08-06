@@ -76,12 +76,8 @@ _ACTIVITY_REQUIRED_KEYS: Dict[str, frozenset] = {
 # Minimum keys per universal checkpoint type.
 _CHECKPOINT_REQUIRED_KEYS: Dict[str, frozenset] = {
     "checkpoint_fill_blank": frozenset({"sentence", "options", "correct"}),
-    "checkpoint_traffic_light": frozenset(
-        {"greenLabel", "yellowLabel", "redLabel", "items"}
-    ),
-    "checkpoint_predict_reveal": frozenset(
-        {"question", "options", "correctIndex", "reveal"}
-    ),
+    "checkpoint_traffic_light": frozenset({"greenLabel", "yellowLabel", "redLabel", "items"}),
+    "checkpoint_predict_reveal": frozenset({"question", "options", "correctIndex", "reveal"}),
     "checkpoint_tune_the_line": frozenset(
         {"leftLabel", "rightLabel", "variants", "correctMin", "correctMax"}
     ),
@@ -160,7 +156,9 @@ def _checkpoint_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
     required = _CHECKPOINT_REQUIRED_KEYS.get(block_type)
     if not required:
         return bool(payload)
-    if not all(key in payload and payload[key] is not None and payload[key] != "" for key in required):
+    if not all(
+        key in payload and payload[key] is not None and payload[key] != "" for key in required
+    ):
         return False
     if block_type == "checkpoint_fill_blank":
         opts = payload.get("options")

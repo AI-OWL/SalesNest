@@ -286,9 +286,10 @@ export function CoachTranscriptPanel({
   }, [resetKey, moduleId, blockId]);
 
   useEffect(() => {
-    chatLog('panel.mount', { mount: mountIdRef.current, resetKey });
+    const mountId = mountIdRef.current;
+    chatLog('panel.mount', { mount: mountId, resetKey });
     return () => {
-      chatLog('panel.unmount', { mount: mountIdRef.current, resetKey });
+      chatLog('panel.unmount', { mount: mountId, resetKey });
       requestGenRef.current += 1;
       chatSpeechGenRef.current += 1;
       onChatVoiceActiveRef.current?.(false);

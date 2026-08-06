@@ -13,7 +13,6 @@ from typing import Any, Dict, List, Optional
 
 from app.lib.human_copy import humanize_display_text, humanize_nested_strings
 
-
 MAX_SECTIONS = 2
 # ~1 solid paragraph (not a 2-4 line stub); still short of a wall of text.
 MAX_SECTION_BODY_CHARS = 900

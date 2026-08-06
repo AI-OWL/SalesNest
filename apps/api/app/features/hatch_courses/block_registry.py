@@ -1454,9 +1454,7 @@ BLOCK_CATALOG = {
     },
     # ── CHECKPOINT: CIRCLE THE CATEGORY ───────────────────
     "checkpoint_circle_category": {
-        "description": (
-            "Micro-checkpoint: classify a buyer line into the correct category."
-        ),
+        "description": ("Micro-checkpoint: classify a buyer line into the correct category."),
         "content_schema": {
             "buyerLine": "string — what the buyer said",
             "categories": "string[3-5] — category labels",
@@ -1476,14 +1474,11 @@ BLOCK_CATALOG = {
     },
     # ── CHECKPOINT: RANK BY PRIORITY ──────────────────────
     "checkpoint_rank_priority": {
-        "description": (
-            "Micro-checkpoint: reorder items from highest to lowest priority."
-        ),
+        "description": ("Micro-checkpoint: reorder items from highest to lowest priority."),
         "content_schema": {
             "prompt": "string? — ranking instruction",
             "items": (
-                "array of 3-5 objects in CORRECT top→bottom order: "
-                "{ id: string, text: string }"
+                "array of 3-5 objects in CORRECT top→bottom order: " "{ id: string, text: string }"
             ),
         },
         "generation_guidelines": (

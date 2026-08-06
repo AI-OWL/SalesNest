@@ -546,14 +546,12 @@ export function TutorReadShell({
   }
 
   // ── Legacy pilot path (no spokenBeats) ──────────────────────────────────
+  // Reached only when useCoachPlayer is false (admin / non-coach path).
   return (
     <div
       data-tutor-module-id={moduleId || undefined}
       data-tutor-block-id={blockId || undefined}
-      className={cn(
-        'flex w-full shrink-0 flex-col items-center px-6 pt-16 sm:pt-20',
-        variant === 'learner' ? 'pb-28' : 'pb-6',
-      )}
+      className="flex w-full shrink-0 flex-col items-center px-6 pb-6 pt-16 sm:pt-20"
       style={{ fontFamily: fontApp }}
     >
       <article className="w-full max-w-2xl rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 shadow-[0_8px_28px_hsl(var(--foreground)/0.04)] sm:p-8">

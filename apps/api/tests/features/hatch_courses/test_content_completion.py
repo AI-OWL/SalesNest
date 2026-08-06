@@ -89,9 +89,7 @@ def test_module_has_complete_content_false_when_any_lesson_empty():
         status="draft",
     )
     db = MagicMock()
-    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(
-        3, empty_at=1
-    )
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(3, empty_at=1)
     assert module_has_complete_content(db, module) is False
 
 

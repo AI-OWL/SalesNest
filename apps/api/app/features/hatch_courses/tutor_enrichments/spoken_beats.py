@@ -174,11 +174,7 @@ def resolve_coach_screen_role(
         return "examples"
     moments = raw.get("moments")
     if isinstance(moments, list):
-        kinds = {
-            str(m.get("kind") or "").lower()
-            for m in moments
-            if isinstance(m, dict)
-        }
+        kinds = {str(m.get("kind") or "").lower() for m in moments if isinstance(m, dict)}
         if kinds & {"quote", "avoid"} and "point" not in kinds:
             return "examples"
     return "teaching"
@@ -472,9 +468,7 @@ async def generate_spoken_beat_plan(
     if not candidates and body:
         candidates = [body]
     if item_lines and len(item_lines) > len(candidates):
-        candidates = [
-            line if line.endswith((".", "!", "?")) else f"{line}." for line in item_lines
-        ]
+        candidates = [line if line.endswith((".", "!", "?")) else f"{line}." for line in item_lines]
 
     role = "examples" if screen_role == "examples" else "teaching"
     resolved_handoff = (handoff or "").strip()
@@ -515,12 +509,8 @@ async def generate_spoken_beat_plan(
         user_parts.append(f"On-screen body (context):\n{body}")
     if candidates:
         numbered = "\n".join(f"{i + 1}. {c}" for i, c in enumerate(candidates))
-        user_parts.append(
-            "Body candidate sentences for teach[] — copy verbatim only:\n" + numbered
-        )
-    user_parts.append(
-        'Return JSON: { "open": "...", "teach": ["..."], "close": "..." }'
-    )
+        user_parts.append("Body candidate sentences for teach[] — copy verbatim only:\n" + numbered)
+    user_parts.append('Return JSON: { "open": "...", "teach": ["..."], "close": "..." }')
 
     plan = {"open": open_fb, "teach": teach_fb, "close": close_fb}
     try:
@@ -886,9 +876,7 @@ async def attach_spoken_beats(
             sec_out = dict(sec)
             existing = sec_out.get("spokenBeats")
             if isinstance(existing, list):
-                cleaned_existing = [
-                    str(b).strip() for b in existing if str(b).strip()
-                ]
+                cleaned_existing = [str(b).strip() for b in existing if str(b).strip()]
                 # Keep only rich threads; rewrite bookend-only stubs (open+close).
                 if len(cleaned_existing) >= 3 or (
                     isinstance(sec_out.get("spokenBeatPlan"), list)
@@ -1163,7 +1151,7 @@ def fallback_practice_coach_beats(
             if lesson and kind == "checkpoint"
             else "Alright. Your turn to practice."
         ),
-        instruction if instruction.endswith(".") else f"{instruction.rstrip('.')}." ,
+        instruction if instruction.endswith(".") else f"{instruction.rstrip('.')}.",
     ]
     on_wrong = "Not quite. Rethink what that choice signals, then pick a stronger move."
     on_correct = "That's it. Nice work."
@@ -1231,14 +1219,10 @@ async def generate_practice_coach_beats(
         )
     except Exception:
         logger.exception("generate_practice_coach_beats LLM failed")
-        return fallback_practice_coach_beats(
-            block_type, payload, lesson_title=lesson_title
-        )
+        return fallback_practice_coach_beats(block_type, payload, lesson_title=lesson_title)
 
     if not isinstance(data, dict):
-        return fallback_practice_coach_beats(
-            block_type, payload, lesson_title=lesson_title
-        )
+        return fallback_practice_coach_beats(block_type, payload, lesson_title=lesson_title)
 
     open_raw = data.get("open")
     open_beats: List[str] = []
@@ -1289,9 +1273,7 @@ async def attach_practice_spoken_beats(
     if isinstance(existing, list) and len([x for x in existing if str(x).strip()]) >= 2:
         return payload
 
-    beats = await generate_practice_coach_beats(
-        block_type, payload, lesson_title=lesson_title
-    )
+    beats = await generate_practice_coach_beats(block_type, payload, lesson_title=lesson_title)
     out = dict(payload)
     out["spokenBeats"] = beats["spokenBeats"]
     out["spokenBeatsOnWrong"] = beats["spokenBeatsOnWrong"]
@@ -1311,16 +1293,10 @@ async def maybe_attach_practice_spoken_beats(
     if not isinstance(payload, dict):
         return payload
     try:
-        return await attach_practice_spoken_beats(
-            block_type, payload, lesson_title=lesson_title
-        )
+        return await attach_practice_spoken_beats(block_type, payload, lesson_title=lesson_title)
     except Exception:
-        logger.exception(
-            "maybe_attach_practice_spoken_beats failed for %s", block_type
-        )
-        fb = fallback_practice_coach_beats(
-            block_type, payload, lesson_title=lesson_title
-        )
+        logger.exception("maybe_attach_practice_spoken_beats failed for %s", block_type)
+        fb = fallback_practice_coach_beats(block_type, payload, lesson_title=lesson_title)
         out = dict(payload)
         out.update(fb)
         return out

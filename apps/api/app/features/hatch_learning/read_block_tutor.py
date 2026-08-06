@@ -284,8 +284,7 @@ def build_tutor_screen_metadata(
         "has_contrast_pair": any(e.lower().startswith("say this:") for e in examples)
         and any(e.lower().startswith("not this:") for e in examples),
         "approx_body_sentences": min(len(sentences), 40),
-        "has_readable_body": bool(body)
-        and body != "(This lesson block has no readable text yet.)",
+        "has_readable_body": bool(body) and body != "(This lesson block has no readable text yet.)",
     }
 
 
@@ -575,10 +574,7 @@ async def run_read_block_tutor_turn(
     Static screen pass, then optional scoped generation when under-covered
     but still inside MODULE_SKILL_SCOPE.
     """
-    from hatch.module_assessment.scope_guard import (
-        is_text_in_module_scope,
-        skill_scope_for_title,
-    )
+    from hatch.module_assessment.scope_guard import is_text_in_module_scope, skill_scope_for_title
 
     meta = build_tutor_screen_metadata(
         block_title=block_title,

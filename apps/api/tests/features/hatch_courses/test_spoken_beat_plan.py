@@ -1,19 +1,19 @@
 """Tests for role-aware coach spoken beat plans."""
 
 from app.features.hatch_courses.tutor_enrichments.spoken_beats import (
+    HANDOFF_ASSESSMENT,
     HANDOFF_CONTINUE,
     HANDOFF_EXAMPLES,
     HANDOFF_PRACTICE,
-    HANDOFF_ASSESSMENT,
-    classify_next_handoff,
-    flatten_spoken_beat_plan,
-    resolve_coach_screen_role,
-    spoken_beat_plan_rows,
     _fallback_close,
     _pick_fallback_teach,
     _sanitize_affordance_line,
     _sanitize_close_for_handoff,
     _validate_teach_picks,
+    classify_next_handoff,
+    flatten_spoken_beat_plan,
+    resolve_coach_screen_role,
+    spoken_beat_plan_rows,
 )
 
 

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 
+
 # Generation fallbacks / FE pending copy — must NOT count as real lessons.
 def expected_block_count(block_flow: Optional[Sequence[str]]) -> int:
     if not block_flow:
@@ -64,9 +65,7 @@ def block_content_is_populated(content: Any) -> bool:
     if not isinstance(content, dict):
         return True
 
-    meaningful = {
-        k: v for k, v in content.items() if not str(k).startswith("__")
-    }
+    meaningful = {k: v for k, v in content.items() if not str(k).startswith("__")}
     if not meaningful:
         return False
 
@@ -114,9 +113,7 @@ def module_blocks_have_complete_content(
                 return False
         return True
 
-    populated = sum(
-        1 for b in rows if block_content_is_populated(getattr(b, "content", None))
-    )
+    populated = sum(1 for b in rows if block_content_is_populated(getattr(b, "content", None)))
     return populated >= expected
 
 

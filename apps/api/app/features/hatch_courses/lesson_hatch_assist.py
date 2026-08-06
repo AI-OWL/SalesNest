@@ -130,9 +130,7 @@ Return JSON:
     new_content = parsed["content"]
     bt = str(block_type or "")
     if bt == "read" or bt.startswith("read_"):
-        from app.features.hatch_courses.tutor_enrichments.short_reads import (
-            shorten_read_payload,
-        )
+        from app.features.hatch_courses.tutor_enrichments.short_reads import shorten_read_payload
 
         new_content = shorten_read_payload(new_content)
     # Preserve admin notes if present

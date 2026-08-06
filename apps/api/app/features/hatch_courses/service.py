@@ -394,9 +394,7 @@ class HatchCourseService:
                 raise ValueError("Course is already published")
 
             # Module readiness requires every planned lesson to have content.
-            from app.features.hatch_courses.content_completion import (
-                module_has_complete_content,
-            )
+            from app.features.hatch_courses.content_completion import module_has_complete_content
 
             for module in course.modules:
                 if not module_has_complete_content(db, module):
@@ -605,9 +603,7 @@ class HatchCourseService:
                 from app.features.hatch_courses.content_completion import (
                     module_has_complete_content,
                 )
-                from app.features.hatch_courses.module_status import (
-                    normalize_hatch_module_status,
-                )
+                from app.features.hatch_courses.module_status import normalize_hatch_module_status
 
                 if normalize_hatch_module_status(patch.get("status")) == "ready":
                     if not module_has_complete_content(db, module):
@@ -1061,8 +1057,7 @@ class HatchCourseService:
                 existing_title = (course.title or "").strip()
                 scaffold_title = str(scaffolding.get("title") or "").strip()[:255]
                 if (
-                    not existing_title
-                    or existing_title.lower() in ("untitled course", "untitled")
+                    not existing_title or existing_title.lower() in ("untitled course", "untitled")
                 ) and scaffold_title:
                     course.title = scaffold_title
                 if scaffolding.get("description") is not None:

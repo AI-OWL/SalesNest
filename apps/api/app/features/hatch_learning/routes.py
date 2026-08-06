@@ -59,6 +59,7 @@ from .schemas import (
     EnrollmentResponse,
     GraduateResponse,
     InlineQuizSubmitRequest,
+    LearnTtsRequest,
     ModuleAssessmentMentorChatRequest,
     ModuleAssessmentStatusResponse,
     ModuleAssessmentVoiceSessionResponse,
@@ -72,12 +73,11 @@ from .schemas import (
     ReadBlockTutorChatResponse,
     RepHomeCoachingRequest,
     RepHomeCoachingResponse,
-    SoWhatGradeRequest,
-    SoWhatGradeResponse,
     SandboxSpokenScriptRequest,
     SandboxSpokenScriptResponse,
     SandboxTtsRequest,
-    LearnTtsRequest,
+    SoWhatGradeRequest,
+    SoWhatGradeResponse,
 )
 from .service import HatchLearningService
 
@@ -1381,9 +1381,7 @@ async def hatch_read_block_tutor_chat(
 
     company_context = build_company_context(org_id) if org_id else ""
     recent_lines = [
-        str(ln).strip()
-        for ln in (payload.recent_coach_lines or [])
-        if str(ln).strip()
+        str(ln).strip() for ln in (payload.recent_coach_lines or []) if str(ln).strip()
     ][:8]
     prior_chat: list[dict] = []
     for turn in payload.prior_chat or []:
@@ -1393,7 +1391,9 @@ async def hatch_read_block_tutor_chat(
         text = str(turn.get("text") or "").strip()
         if role not in ("user", "tutor", "learner", "assistant") or not text:
             continue
-        prior_chat.append({"role": "user" if role in ("user", "learner") else "tutor", "text": text[:500]})
+        prior_chat.append(
+            {"role": "user" if role in ("user", "learner") else "tutor", "text": text[:500]}
+        )
         if len(prior_chat) >= 12:
             break
     result = await run_read_block_tutor_turn(
@@ -1807,9 +1807,7 @@ async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:
 
     t0 = time.perf_counter()
     # Include speed so pace tweaks don't serve stale faster/slower audio.
-    cache_key = hashlib.sha256(
-        f"v3|{_COACH_TTS_SPEED}|{cleaned}".encode("utf-8")
-    ).hexdigest()
+    cache_key = hashlib.sha256(f"v3|{_COACH_TTS_SPEED}|{cleaned}".encode("utf-8")).hexdigest()
     cached = _TTS_MP3_CACHE.get(cache_key)
     if cached is not None:
         logger.info(

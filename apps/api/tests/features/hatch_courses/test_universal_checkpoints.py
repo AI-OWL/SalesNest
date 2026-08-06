@@ -4,14 +4,13 @@ from app.features.hatch_courses.ai_content_generator import (
     _checkpoint_payload_valid,
     _get_placeholder,
 )
+from app.features.hatch_courses.block_registry import get_block_prompt
+from app.features.hatch_courses.course_manifest import VALID_BLOCK_TYPES
 from app.features.hatch_courses.document_module_generator import (
     CHECKPOINT_E2E_TYPES,
     _default_block_flow,
     _validate_block_flow,
 )
-from app.features.hatch_courses.block_registry import get_block_prompt
-from app.features.hatch_courses.course_manifest import VALID_BLOCK_TYPES
-
 
 CHECKPOINT_TYPES = [
     "checkpoint_fill_blank",

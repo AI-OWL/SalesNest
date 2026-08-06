@@ -89,7 +89,11 @@ def _unwrap(raw: JsonRecord) -> JsonRecord:
             title = _str(screen.get("title")) or _str(current.get("title"))
             screen_content = screen.get("content")
             if isinstance(screen_content, list):
-                current = {**current, "sections": screen_content, "title": title or current.get("title")}
+                current = {
+                    **current,
+                    "sections": screen_content,
+                    "title": title or current.get("title"),
+                }
                 for key in ("good_example", "bad_example", "goodExample", "badExample"):
                     if key in screen:
                         current[key] = screen[key]
@@ -98,7 +102,11 @@ def _unwrap(raw: JsonRecord) -> JsonRecord:
             else:
                 sc = _promote_sections(_as_record(screen_content))
                 if _as_list(sc.get("sections")) or sc:
-                    current = {**current, **sc, "title": title or _str(sc.get("title")) or current.get("title")}
+                    current = {
+                        **current,
+                        **sc,
+                        "title": title or _str(sc.get("title")) or current.get("title"),
+                    }
                     current.pop("screen", None)
                     changed = True
 
@@ -181,9 +189,7 @@ def _append_section_lines(lines: list[str], raw: JsonRecord) -> None:
             continue
         row = _as_record(sec)
         heading = (
-            _str(row.get("heading"))
-            or _str(row.get("section_heading"))
-            or _str(row.get("title"))
+            _str(row.get("heading")) or _str(row.get("section_heading")) or _str(row.get("title"))
         )
         body = (
             _str(row.get("body"))

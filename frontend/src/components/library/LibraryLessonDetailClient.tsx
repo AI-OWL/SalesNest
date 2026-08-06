@@ -75,7 +75,12 @@ export function LibraryLessonDetailClient({
   const canManage = useAuthStore((s) => s.role !== 'salesrep')
   const initialCached = getCachedLibraryCourse(courseId)
   const [data, setData] = useState<CachedLibraryCoursePayload | null>(initialCached)
-  const [loading, setLoading] = useState(!initialCached)
+  const [loading, setLoading] = useState(() => {
+    const cached = getCachedLibraryCourse(courseId)
+    if (!cached) return true
+    const m = cached.modules?.find((x) => x.id === moduleId)
+    return !m?.content_blocks?.some((b) => b.id === lessonId)
+  })
   const [err, setErr] = useState<string | null>(null)
   const [autoGenerating, setAutoGenerating] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -118,11 +123,9 @@ export function LibraryLessonDetailClient({
       void load({ silent: true })
       return
     }
-    if (cached) {
-      setData(cached)
-      setLoading(true)
-    }
-    void load()
+    // Keep current lesson painted while fetching — never blank the shell for adjacent nav.
+    if (cached) setData(cached)
+    void load({ silent: Boolean(cached) })
   }, [courseId, moduleId, lessonId, load, lessonInPayload])
 
   const mod = useMemo(
@@ -192,6 +195,7 @@ export function LibraryLessonDetailClient({
     [router, courseId, moduleId],
   )
 
+  // Prefetch adjacent lesson routes so next/prev feels instant.
   useEffect(() => {
     if (prevBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, prevBlock.id))
     if (nextBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, nextBlock.id))
@@ -204,10 +208,10 @@ export function LibraryLessonDetailClient({
     router,
     courseId,
     moduleId,
-    prevBlock,
-    nextBlock,
-    nextModule,
-    nextModuleFirstLesson,
+    prevBlock?.id,
+    nextBlock?.id,
+    nextModule?.id,
+    nextModuleFirstLesson?.id,
   ])
 
   const showToast = (msg: string) => {
@@ -221,17 +225,17 @@ export function LibraryLessonDetailClient({
     return lessonBodyEmpty
   }, [mod, lessonBodyEmpty])
 
-  const contentEnsureRef = useRef(false)
+  const contentEnsureRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!mod || !moduleNeedsContent || contentEnsureRef.current) return
-    contentEnsureRef.current = true
+    if (!mod || !moduleNeedsContent || contentEnsureRef.current === moduleId) return
+    contentEnsureRef.current = moduleId
     setAutoGenerating(true)
     void (async () => {
       const { error } = await generateHatchModuleContent(courseId, moduleId)
       if (error) {
         setAutoGenerating(false)
         showToast(error)
-        contentEnsureRef.current = false
+        contentEnsureRef.current = null
         return
       }
       await waitForModuleLessons(courseId, moduleId)
@@ -246,7 +250,8 @@ export function LibraryLessonDetailClient({
 
   const courseHref = libraryCourseDetailHref(courseId)
 
-  if (loading || autoGenerating) {
+  // Only blank the shell on first load / generation — never on next/prev with cache.
+  if (autoGenerating || (loading && !data)) {
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]" aria-busy="true">
         <RouteMorphLoading

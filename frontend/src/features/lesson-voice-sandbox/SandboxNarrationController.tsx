@@ -95,6 +95,12 @@ export function SandboxNarrationController({
         onProgress: (index, total) => {
           onProgressRef.current?.(index, total);
         },
+        onBeatEnd: () => {
+          audibleRef.current = false;
+          if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
+            onNarrationEndRef.current?.();
+          }
+        },
         onDone: () => {
           audibleRef.current = false;
           onNarrationEndRef.current?.();

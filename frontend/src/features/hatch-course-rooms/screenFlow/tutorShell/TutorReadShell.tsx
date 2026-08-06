@@ -178,6 +178,8 @@ export function TutorReadShell({
   /** Freeze dock pulse before this shell is unmounted by screen-flow AnimatePresence. */
   const [shellExiting, setShellExiting] = useState(false);
   const [avatarState, setAvatarState] = useState<TutorAvatarState>('idle');
+  /** After a chat question, keep lesson TTS suspended until the panel resets. */
+  const [chatOwnsVoice, setChatOwnsVoice] = useState(false);
 
   const section = sections[Math.min(sectionIndex, Math.max(sections.length - 1, 0))];
 
@@ -270,6 +272,7 @@ export function TutorReadShell({
     completedRef.current = false;
     setTutorOpen(false);
     setTutorMounted(false);
+    setChatOwnsVoice(false);
     setShellExiting(false);
     // Do NOT stopCoachSpeech here — parent effects run after the child
     // CoachNarrationController, so a mount-time stop kills speech that just started.
@@ -293,7 +296,7 @@ export function TutorReadShell({
     [section, title],
   );
 
-  const narrationAllowed = variant === 'learner' && narrationEnabled;
+  const narrationAllowed = variant === 'learner' && narrationEnabled && !chatOwnsVoice;
 
   // Legacy pilot path (no spokenBeats): browser speechSynthesis.
   useBlockNarration(
@@ -403,6 +406,20 @@ export function TutorReadShell({
     return parseReadLessonPartId(blockId)?.parentId ?? blockId;
   }, [blockId]);
 
+  const handleAvatarStateChange = useCallback((s: TutorAvatarState) => {
+    setAvatarState((prev) =>
+      s === 'talking'
+        ? 'talking'
+        : prev === 'correct' || prev === 'wrong'
+          ? prev
+          : 'idle',
+    );
+  }, []);
+
+  const handleCelebrateComplete = useCallback(() => {
+    setAvatarState('idle');
+  }, []);
+
   // ── Coach player path (sandbox-matched layout) ──────────────────────────
   if (useCoachPlayer) {
     return (
@@ -425,17 +442,19 @@ export function TutorReadShell({
             aria-hidden={!tutorOpen}
           >
             {tutorMounted ? (
-              <div className="h-full" style={{ width: COACH_PANEL_WIDTH }}>
+              <div className="h-full min-h-0" style={{ width: COACH_PANEL_WIDTH }}>
                 <CoachTranscriptPanel
                   resetKey={tutorResetKey}
                   moduleId={moduleId}
-                  blockId={blockId}
+                  blockId={generateBlockId ?? blockId}
                   sectionHeading={section?.heading || displayHeading}
                   onClose={() => setTutorOpen(false)}
                   voiceBeats={spokenBeats}
                   activeBeatIndex={activeBeatIndex}
                   avatarState={avatarState}
-                  onCelebrateComplete={() => setAvatarState('idle')}
+                  onCelebrateComplete={handleCelebrateComplete}
+                  onAvatarStateChange={handleAvatarStateChange}
+                  onChatVoiceActive={setChatOwnsVoice}
                 />
               </div>
             ) : null}

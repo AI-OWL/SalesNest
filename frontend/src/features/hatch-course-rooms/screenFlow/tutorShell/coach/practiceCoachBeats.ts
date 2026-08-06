@@ -2,9 +2,20 @@
  * Resolve coach framing + answer-monitor beats for checkpoints / activities.
  * Uses stored spokenBeats when present; otherwise builds deterministic fallbacks
  * so existing courses still get a tutor voice without regenerating content.
+ *
+ * Outcome scripts: short reaction line (with wrong/correct anim) → pause →
+ * talking guidance. See buildOutcomeBeatScript.
  */
 
 import { sanitizeCoachAffordanceLine } from './spokenBeats';
+import {
+  buildOutcomeBeatScript,
+  parseCoachBeatCues,
+  talkTextsFromScript,
+  DEFAULT_WRONG_REACTION_LINE,
+  DEFAULT_CORRECT_REACTION_LINE,
+  type CoachBeatCue,
+} from './coachBeatScript';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -41,8 +52,13 @@ function defaultInstruction(blockType: string): string {
 
 export type PracticeCoachBeats = {
   framing: string[];
+  /** Guidance lines spoken after the wrong reaction + pause. */
   onWrong: string[];
+  /** Guidance lines spoken after the correct reaction + pause. */
   onCorrect: string[];
+  /** Full cue script: reaction → pause → talk… */
+  onWrongScript: CoachBeatCue[];
+  onCorrectScript: CoachBeatCue[];
 };
 
 /** Ensure coach player always has at least one speakable line. */
@@ -85,18 +101,36 @@ export function resolvePracticeCoachBeats(opts: {
 
   const storedWrong = cleanBeats(payload.spokenBeatsOnWrong);
   const storedCorrect = cleanBeats(payload.spokenBeatsOnCorrect);
-  const wrongFallback =
-    'Not quite. Rethink what that choice signals, then pick a stronger move.';
+
+  const sanitizeGuidance = (lines: string[], fallback: string) =>
+    lines.map((line) => {
+      // Keep explicit cue markers intact for buildOutcomeBeatScript.
+      if (parseCoachBeatCues([line]).some((c) => c.kind !== 'talk')) return line;
+      return sanitizeCoachAffordanceLine(line, fallback);
+    });
+
+  // Empty stored → defaults come from buildOutcomeBeatScript split
+  // ("Not quite right." + guide / "Good work — keep it up." + guide).
+  const wrongLines = sanitizeGuidance(storedWrong, DEFAULT_WRONG_REACTION_LINE);
+  const correctLines = sanitizeGuidance(
+    storedCorrect,
+    DEFAULT_CORRECT_REACTION_LINE,
+  );
+
+  const onWrongScript = buildOutcomeBeatScript('wrong', wrongLines);
+  const onCorrectScript = buildOutcomeBeatScript('correct', correctLines);
 
   return {
     framing: padPracticeBeats(framing),
     onWrong: padPracticeBeats(
-      (storedWrong.length ? storedWrong : [wrongFallback]).map((line) =>
-        sanitizeCoachAffordanceLine(line, wrongFallback),
-      ),
+      talkTextsFromScript(onWrongScript),
+      DEFAULT_WRONG_REACTION_LINE,
     ),
     onCorrect: padPracticeBeats(
-      storedCorrect.length ? storedCorrect : ["That's it. Nice work."],
+      talkTextsFromScript(onCorrectScript),
+      DEFAULT_CORRECT_REACTION_LINE,
     ),
+    onWrongScript,
+    onCorrectScript,
   };
 }

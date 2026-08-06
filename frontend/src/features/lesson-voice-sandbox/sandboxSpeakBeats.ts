@@ -12,6 +12,8 @@ type ProgressCb = (index: number, total: number) => void;
 export type SpeakBeatsHandlers = {
   onStart?: ProgressCb;
   onProgress?: ProgressCb;
+  /** Beat audio finished — idle during the gap before the next beat. */
+  onBeatEnd?: ProgressCb;
   onDone?: () => void;
   onError?: (error: string, index: number) => void;
 };
@@ -267,6 +269,9 @@ export function speakBeatsFromUserGesture(
           reject(err instanceof Error ? err : new Error('Audio play blocked'));
         });
       });
+
+      if (currentAudio === audio) currentAudio = null;
+      handlers.onBeatEnd?.(index, lines.length);
 
       if (myId !== chainId) return;
       await waitWhilePaused(myId);

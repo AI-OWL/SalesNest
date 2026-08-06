@@ -1,11 +1,18 @@
 /**
- * Rive tutor mascot wiring — names verified from `public/salesnest.riv`:
+ * Rive tutor mascot wiring — `public/salesnest.riv`
  * State Machine 1 inputs = wrong, correct, isTalking.
- * Animations: idle9x, talking9x.
  *
- * If talking freezes mid-narration again, set Loop on `talking9x` in the Rive
- * editor (exit to idle only when isTalking === false) and/or raise
- * TUTOR_RIVE_TALKING_HEARTBEAT_MS (e.g. 700) as a temporary keep-alive.
+ * Required SM graph:
+ *   Entry → idle
+ *   idle ↔ talking   (isTalking true / false) — Loop the talking timeline
+ *   idle → correct   (trigger: correct)
+ *   idle → wrong     (trigger: wrong)
+ *   talking → correct / wrong (same triggers; recommended)
+ *   correct → idle   (on Animation End)
+ *   wrong → idle     (on Animation End)
+ *
+ * App drives isTalking from TTS: true while a beat is audible, false on beat
+ * gaps, soft-pause, and when narration stops.
  */
 
 /** Served from Next `public/` */

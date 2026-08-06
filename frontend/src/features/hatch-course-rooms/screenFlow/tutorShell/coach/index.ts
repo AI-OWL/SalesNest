@@ -39,6 +39,17 @@ export {
 } from './practiceCoachBeats';
 export type { PracticeCoachBeats } from './practiceCoachBeats';
 export {
+  buildOutcomeBeatScript,
+  parseCoachBeatCues,
+  talkTextsFromScript,
+  COACH_POST_REACTION_PAUSE_MS,
+  DEFAULT_WRONG_REACTION_LINE,
+  DEFAULT_CORRECT_REACTION_LINE,
+  DEFAULT_WRONG_GUIDE_LINE,
+  DEFAULT_CORRECT_GUIDE_LINE,
+} from './coachBeatScript';
+export type { CoachBeatCue, CoachReactionOutcome } from './coachBeatScript';
+export {
   unlockCoachAudio,
   stopCoachSpeech,
   prefetchCoachBeat,

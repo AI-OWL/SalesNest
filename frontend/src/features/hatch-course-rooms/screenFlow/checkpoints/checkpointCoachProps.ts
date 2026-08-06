@@ -1,4 +1,5 @@
 import type { Screen } from '../screenFlowTypes';
+import { parentBlockIdOfScreen } from '../expandReadLessons';
 
 /** Shared coach wiring props for CheckpointShell. */
 export function checkpointCoachProps(
@@ -12,7 +13,7 @@ export function checkpointCoachProps(
       : {};
   return {
     variant,
-    blockId: screen.id,
+    blockId: parentBlockIdOfScreen(screen as Screen) ?? screen.id,
     blockType: screen.type,
     payload,
     ...(instruction ? { instruction } : {}),

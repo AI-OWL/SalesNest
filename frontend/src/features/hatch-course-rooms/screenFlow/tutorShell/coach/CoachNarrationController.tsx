@@ -4,10 +4,10 @@
  * Headless auto-narration — stays mounted when the tutor panel opens
  * so opening chat does not kill voice.
  *
- * Avatar sync contract:
- * - onNarrationStart → only when a beat becomes audible (audio `play`)
- * - onNarrationEnd → when the full chain finishes, is stopped, or narration turns off
- * - Pause holds audio mid-chain and idles the avatar without aborting beats
+ * Avatar sync contract (seamless talking ↔ idle):
+ * - onNarrationStart → beat becomes audible (audio `play`) → talking
+ * - onNarrationEnd   → beat gap, soft-pause, chain done, or stop → idle
+ * - Soft pause holds audio mid-chain and idles the avatar without aborting beats
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -32,9 +32,9 @@ export function CoachNarrationController({
   narrationOn: boolean;
   onSpeakingProgress?: (index: number, total: number) => void;
   onError?: (message: string | null) => void;
-  /** Fires when a beat becomes audible (audio play event). */
+  /** Fires when a beat becomes audible (audio play event) → talking. */
   onNarrationStart?: () => void;
-  /** Fires when the full beat chain finishes or is stopped. */
+  /** Fires on beat gaps, soft-pause, chain end, or stop → idle. */
   onNarrationEnd?: () => void;
 }) {
   const [playGeneration, setPlayGeneration] = useState(0);
@@ -64,6 +64,7 @@ export function CoachNarrationController({
   useEffect(() => {
     setCoachSpeechPaused(narrationPaused);
     if (narrationPaused) {
+      // Idle while paused; keep audibleRef so resume can restore talking.
       onNarrationEndRef.current?.();
     } else if (audibleRef.current) {
       onNarrationStartRef.current?.();
@@ -107,6 +108,13 @@ export function CoachNarrationController({
         onProgress: (index, total) => {
           onProgressRef.current?.(index, total);
         },
+        onBeatEnd: () => {
+          // Between beats (and while fetching the next) — idle, not frozen-talking.
+          audibleRef.current = false;
+          if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
+            onNarrationEndRef.current?.();
+          }
+        },
         onDone: () => {
           audibleRef.current = false;
           onNarrationEndRef.current?.();
@@ -130,12 +138,8 @@ export function CoachNarrationController({
       window.clearTimeout(timer);
       if (started) {
         stopCoachSpeech();
-        if (audibleRef.current) {
-          audibleRef.current = false;
-          onNarrationEndRef.current?.();
-        } else {
-          onNarrationEndRef.current?.();
-        }
+        audibleRef.current = false;
+        onNarrationEndRef.current?.();
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- beats via beatsKey

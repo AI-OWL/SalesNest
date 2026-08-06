@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Mic, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { SandboxTutorAvatarFooter } from './SandboxTutorAvatar';
@@ -249,21 +249,12 @@ export function SandboxTutorChatPanel({
             placeholder="How can I help?"
             className={cn(
               'w-full rounded-full border border-[color:var(--line2)]',
-              'bg-[color:var(--s1)] py-2.5 pl-4 pr-10 text-sm text-[color:var(--t1)]',
+              'bg-[color:var(--s1)] py-2.5 px-4 text-sm text-[color:var(--t1)]',
               'placeholder:text-[color:var(--t3)]',
               'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
               'disabled:opacity-60',
             )}
           />
-          <button
-            type="button"
-            disabled
-            tabIndex={-1}
-            aria-label="Voice input (coming soon)"
-            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[color:var(--t2)] opacity-80"
-          >
-            <Mic className="h-4 w-4" />
-          </button>
         </div>
       </form>
     </aside>

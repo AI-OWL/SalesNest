@@ -21,8 +21,15 @@ function preview(text: string, n = 48) {
 type ProgressCb = (index: number, total: number) => void;
 
 export type SpeakBeatsHandlers = {
+  /** Beat becomes audible — avatar should talk. */
   onStart?: ProgressCb;
   onProgress?: ProgressCb;
+  /**
+   * Beat audio finished — avatar should idle during the gap before the next beat
+   * (and while waiting on TTS fetch / PAUSE_BETWEEN_MS).
+   */
+  onBeatEnd?: ProgressCb;
+  /** Full chain finished — avatar idle. */
   onDone?: () => void;
   onError?: (error: string, index: number) => void;
 };
@@ -312,6 +319,14 @@ export function speakCoachBeats(
       return;
     }
     if (index >= lines.length) {
+      if (currentAudio) {
+        try {
+          currentAudio.pause();
+        } catch {
+          /* noop */
+        }
+        currentAudio = null;
+      }
       coachLog('speak.done', { chain: myId, beatCount: lines.length });
       handlers.onDone?.();
       return;
@@ -369,6 +384,10 @@ export function speakCoachBeats(
         (typeof performance !== 'undefined' ? performance.now() : Date.now()) - playStarted,
       );
       coachLog('speak.beat_ended', { chain: myId, index, playMs });
+
+      if (currentAudio === audio) currentAudio = null;
+      // Gap / breath before next beat — drop to idle so talking ↔ idle is seamless.
+      handlers.onBeatEnd?.(index, lines.length);
 
       if (myId !== chainId) return;
       await waitWhilePaused(myId);

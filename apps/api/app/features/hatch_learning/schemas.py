@@ -398,6 +398,10 @@ class ReadBlockTutorChatRequest(BaseModel):
 
     block_id: UUID
     question: str = Field(..., min_length=1, max_length=4000)
+    # Coach lines already heard on this screen — tutor must not repeat them.
+    recent_coach_lines: list[str] = Field(default_factory=list, max_length=8)
+    # Earlier chat turns on this screen (role + text) for stuck-topic teaching.
+    prior_chat: list[dict] = Field(default_factory=list, max_length=12)
 
 
 class ReadBlockTutorChatResponse(BaseModel):

@@ -6,6 +6,7 @@ import {
   CoachPracticeChrome,
   type PracticeCoachStatus,
 } from './tutorShell/coach';
+import { parentBlockIdOfScreen } from './expandReadLessons';
 
 /**
  * Wraps an activity so the coach frames the task and praises completion.
@@ -66,7 +67,7 @@ export function PracticeActivityHost({
     <CoachPracticeChrome
       variant={variant}
       moduleId={moduleId}
-      blockId={screen.id}
+      blockId={parentBlockIdOfScreen(screen) ?? screen.id}
       blockType={screen.type}
       payload={payload}
       status={status}

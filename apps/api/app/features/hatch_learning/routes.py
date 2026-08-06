@@ -34,7 +34,7 @@ from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 from .data import AmbiguousEnrollmentError, HatchLearningData
 from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
-from .read_block_flatten import flatten_read_block_content, is_read_block_type
+from .read_block_flatten import flatten_read_block_content
 from .read_block_tutor import run_read_block_tutor_turn
 from .sandbox_spoken_script import beats_to_spoken_script, generate_sandbox_spoken_script
 from .schemas import (
@@ -1340,7 +1340,7 @@ async def hatch_read_block_tutor_chat(
     payload: ReadBlockTutorChatRequest,
     auth: AuthContext = Depends(get_auth_context),
 ):
-    """In-lesson Tutor Q&A grounded in one read block (not post-call Mentor)."""
+    """In-lesson Tutor Q&A grounded in one content block (read or practice)."""
     api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
     if not api_key:
         raise HTTPException(status_code=503, detail="AI tutor is not configured")
@@ -1360,8 +1360,6 @@ async def hatch_read_block_tutor_chat(
             raise HTTPException(status_code=404, detail="Content block not found")
         if block.module_id != module_id:
             raise HTTPException(status_code=400, detail="Block does not belong to this module")
-        if not is_read_block_type(block.block_type):
-            raise HTTPException(status_code=400, detail="Block is not a read lesson")
 
         block_title, block_text = flatten_read_block_content(
             block_type=str(block.block_type or ""),
@@ -1373,6 +1371,22 @@ async def hatch_read_block_tutor_chat(
         module_title_str = str(module.title or "").strip() or "Module"
 
     company_context = build_company_context(org_id) if org_id else ""
+    recent_lines = [
+        str(ln).strip()
+        for ln in (payload.recent_coach_lines or [])
+        if str(ln).strip()
+    ][:8]
+    prior_chat: list[dict] = []
+    for turn in payload.prior_chat or []:
+        if not isinstance(turn, dict):
+            continue
+        role = str(turn.get("role") or "").strip().lower()
+        text = str(turn.get("text") or "").strip()
+        if role not in ("user", "tutor", "learner", "assistant") or not text:
+            continue
+        prior_chat.append({"role": "user" if role in ("user", "learner") else "tutor", "text": text[:500]})
+        if len(prior_chat) >= 12:
+            break
     answer = await run_read_block_tutor_turn(
         api_key=api_key,
         company_context=company_context,
@@ -1380,6 +1394,8 @@ async def hatch_read_block_tutor_chat(
         block_title=block_title,
         block_text=block_text,
         question=payload.question,
+        recent_coach_lines=recent_lines,
+        prior_chat=prior_chat,
     )
     return ReadBlockTutorChatResponse(answer=answer)
 

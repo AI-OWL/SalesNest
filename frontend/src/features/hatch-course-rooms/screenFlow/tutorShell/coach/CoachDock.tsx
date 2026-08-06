@@ -53,15 +53,16 @@ export function CoachDock({
       : 0;
   const current = beats.length > 0 ? beats[currentIndex] ?? null : null;
   const display = current ? bubbleDisplayText(current) : null;
+  const showAskHint = avatarState === 'idle' || avatarState === 'talking';
 
   return (
     <div
       className={cn(
-        'flex max-w-full flex-col items-start gap-2',
+        'flex max-w-full flex-col items-start gap-1.5',
         inLane
           ? 'pointer-events-auto w-full pb-1'
-          : // Fixed above ActionBar (z-100, ~4.75rem) so tutor never sits under the footer
-            'pointer-events-none fixed bottom-[calc(4.75rem+0.85rem+env(safe-area-inset-bottom,0px))] left-4 z-[110] max-w-[min(100%-2rem,18rem)] sm:left-6',
+          : // Clear ActionBar + “Tap to ask” under the feet
+            'pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-3 z-[110] max-w-[min(100%-1.5rem,20rem)] sm:left-5',
       )}
       style={{ fontFamily: fontApp }}
       data-tutor-coach-dock
@@ -105,14 +106,43 @@ export function CoachDock({
         </AnimatePresence>
       </div>
 
-      <div className={cn(!inLane && 'pointer-events-auto')}>
+      <div
+        className={cn(
+          'relative flex flex-col items-center',
+          !inLane && 'pointer-events-auto',
+        )}
+      >
         <TutorAvatar
           state={avatarState}
+          size="lg"
           reactionKey={avatarReactionKey}
           onClick={onOpenChat}
-          aria-label="Open tutor chat"
+          aria-label="Ask the tutor — tap to type a question"
+          title="Tap to ask a question"
           onCelebrateComplete={onCelebrateComplete}
         />
+
+        <AnimatePresence initial={false}>
+          {showAskHint ? (
+            <motion.button
+              type="button"
+              key="ask-hint"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 2 }}
+              transition={{ duration: 0.2 }}
+              onClick={onOpenChat}
+              className={cn(
+                'absolute bottom-2 left-6 z-[1]',
+                'rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide',
+                'bg-[color:color-mix(in_oklab,var(--bg)_72%,transparent)] text-[color:var(--t2)]',
+                'transition-colors hover:text-[color:var(--blue)]',
+              )}
+            >
+              Tap to ask
+            </motion.button>
+          ) : null}
+        </AnimatePresence>
       </div>
     </div>
   );

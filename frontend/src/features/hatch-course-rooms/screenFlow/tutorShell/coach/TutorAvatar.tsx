@@ -6,10 +6,8 @@
  * File: public/salesnest.riv
  * Inputs on "State Machine 1": isTalking (bool), correct (trigger), wrong (trigger)
  *
- * Talking keep-alive: the .riv talking clip is currently a one-shot (or exits on
- * Animation End). Until Loop is enabled in the Rive editor on `talking9x` and
- * the only exit to idle is `isTalking === false`, we pulse the boolean when the
- * SM leaves talking (or on a heartbeat) so mouth-move continues for full TTS.
+ * Talking ↔ idle is driven by `isTalking` from avatar state. Prefer Loop on the
+ * talking timeline in Rive so TTS gaps can drop to idle cleanly.
  *
  * Intentionally NO shared layoutId — avoids AnimatePresence mode="wait" stalls.
  */
@@ -17,11 +15,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alignment,
-  EventType,
   Fit,
   Layout,
   useRive,
-  type Event,
 } from '@rive-app/react-canvas';
 import { cn } from '@/lib/utils';
 import {
@@ -40,13 +36,13 @@ export type TutorAvatarSize = 'sm' | 'lg';
 const fontApp = 'var(--font-app)';
 
 const SIZE_PX: Record<TutorAvatarSize, number> = {
-  lg: 176,
-  sm: 128,
+  lg: 196,
+  sm: 148,
 };
 
 const REACTION_MS: Partial<Record<TutorAvatarState, number>> = {
-  correct: 1400,
-  wrong: 1400,
+  correct: 1600,
+  wrong: 1600,
 };
 
 function resolveState(state: TutorAvatarState | 'celebrate' | undefined): TutorAvatarState {
@@ -71,28 +67,12 @@ type RiveLike = {
   play: (name?: string | string[]) => void;
   startRendering: () => void;
   stateMachineInputs: (name: string) => SmInput[] | undefined;
-  on: (type: EventType, cb: (e: Event) => void) => void;
-  off: (type: EventType, cb: (e: Event) => void) => void;
 };
 
 function findInput(rive: RiveLike | null, name: string): SmInput | null {
   if (!rive) return null;
   const inputs = rive.stateMachineInputs(TUTOR_RIVE_STATE_MACHINE);
   return inputs?.find((i) => i.name === name) ?? null;
-}
-
-function stateChangeNames(event: Event): string[] {
-  const data = event.data;
-  if (typeof data === 'string') return [data];
-  if (Array.isArray(data) && data.every((x) => typeof x === 'string')) {
-    return data as string[];
-  }
-  return [];
-}
-
-function looksLikeTalkingState(name: string): boolean {
-  const n = name.toLowerCase();
-  return n.includes('talk');
 }
 
 export function TutorAvatar({
@@ -103,6 +83,7 @@ export function TutorAvatar({
   onReactionComplete,
   onClick,
   className,
+  title,
   'aria-label': ariaLabel = 'Open tutor chat',
 }: {
   state?: TutorAvatarState | 'celebrate';
@@ -113,6 +94,7 @@ export function TutorAvatar({
   onReactionComplete?: () => void;
   onClick?: () => void;
   className?: string;
+  title?: string;
   'aria-label'?: string;
 }) {
   const resolved = resolveState(state);
@@ -174,112 +156,105 @@ export function TutorAvatar({
       }
 
       // Triggers are ignored while isTalking stays true in the .riv SM —
-      // force a clean falling edge, then fire on the next frames.
-      // Mark lastTrigger only after fire succeeds so Strict Mode cleanup
-      // (which cancels the rAF) can retry on the second effect pass.
+      // force a clean falling edge, then fire after a short settle.
       if (talking) talking.value = false;
       let cancelled = false;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
+      let timeoutId = 0;
+      const pendingRafs: number[] = [];
+
+      const fire = () => {
+        if (cancelled) return;
+        const t = findInput(rive as RiveLike, TUTOR_RIVE_TALKING_INPUT);
+        const trig = findInput(
+          rive as RiveLike,
+          kind === 'correct'
+            ? TUTOR_RIVE_CORRECT_TRIGGER
+            : TUTOR_RIVE_WRONG_TRIGGER,
+        );
+        if (t) t.value = false;
+        if (!trig) return;
+        // Do NOT call rive.play(stateMachine) here — that restarts from Entry
+        // and can kill the correct/wrong clip (especially if SM exits via Any State).
+        trig.fire();
+        lastTriggerRef.current = { kind, key: reactionKey };
+        rive.startRendering();
+        if (process.env.NODE_ENV === 'development') {
+          console.log('[TutorAvatar] fired Rive trigger', kind, {
+            reactionKey,
+          });
+        }
+      };
+
+      // Settle in idle (isTalking false) before the trigger — SM only
+      // transitions idle → correct/wrong in the current .riv graph.
+      const outer = requestAnimationFrame(() => {
+        const inner = requestAnimationFrame(() => {
           if (cancelled) return;
-          const t = findInput(rive as RiveLike, TUTOR_RIVE_TALKING_INPUT);
-          const trig = findInput(
-            rive as RiveLike,
-            kind === 'correct'
-              ? TUTOR_RIVE_CORRECT_TRIGGER
-              : TUTOR_RIVE_WRONG_TRIGGER,
-          );
-          if (t) t.value = false;
-          if (!trig) return;
-          trig.fire();
-          lastTriggerRef.current = { kind, key: reactionKey };
-          rive.startRendering();
-          rive.play(TUTOR_RIVE_STATE_MACHINE);
+          if (talking) talking.value = false;
+          timeoutId = window.setTimeout(fire, 120);
         });
+        pendingRafs.push(inner);
       });
+      pendingRafs.push(outer);
+
       return () => {
         cancelled = true;
+        for (const id of pendingRafs) cancelAnimationFrame(id);
+        if (timeoutId) window.clearTimeout(timeoutId);
       };
     }
 
     lastTriggerRef.current = null;
     if (talking) {
-      talking.value = resolved === 'talking';
+      // Clean boolean edge for idle ↔ talking in the SM.
+      if (resolved === 'talking') {
+        if (talking.value !== true) talking.value = true;
+      } else {
+        if (talking.value !== false) talking.value = false;
+      }
     }
   }, [rive, riveReady, resolved, reactionKey]);
 
   /**
-   * Keep talking alive for the full narration window.
-   * `talking9x` is a one-shot in the current .riv — it ends while TTS is still playing.
-   * We restart via:
-   * 1) StateChange when the SM leaves a talking state (Animation End → idle)
-   * 2) Heartbeat while avatarState stays `talking` (covers freeze-on-last-frame)
-   *
-   * Proper fix in Rive editor: Loop on `talking9x`, exit to idle only when
-   * isTalking == false — then set TUTOR_RIVE_TALKING_HEARTBEAT_MS = 0.
+   * Optional keep-alive if the .riv talking clip is still a one-shot
+   * (TUTOR_RIVE_TALKING_HEARTBEAT_MS > 0). Prefer Loop on talking in the editor
+   * so idle ↔ talking is driven only by the isTalking boolean.
    */
   useEffect(() => {
     if (!rive || !riveReady) return;
+    if (resolved !== 'talking') return;
+    if (TUTOR_RIVE_TALKING_HEARTBEAT_MS <= 0) return;
 
     const stillWant = () => wantTalkingRef.current;
-    let ignoreStateChanges = false;
-    let ignoreTimer: number | undefined;
-    let restarting = false;
+    let cancelled = false;
+    const pendingRafs: number[] = [];
 
     const restartTalking = () => {
-      if (!stillWant() || restarting) return;
+      if (cancelled || !stillWant()) return;
       const talking = findInput(rive as RiveLike, TUTOR_RIVE_TALKING_INPUT);
       if (!talking) return;
-
-      restarting = true;
-      ignoreStateChanges = true;
-      if (ignoreTimer !== undefined) window.clearTimeout(ignoreTimer);
-
-      // Rising edge re-enters the talking state / restarts the one-shot timeline.
       talking.value = false;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (!stillWant()) {
-            restarting = false;
-            ignoreStateChanges = false;
-            return;
-          }
+      const outer = requestAnimationFrame(() => {
+        const inner = requestAnimationFrame(() => {
+          if (cancelled || !stillWant()) return;
           talking.value = true;
           rive.startRendering();
-          rive.play(TUTOR_RIVE_STATE_MACHINE);
-          ignoreTimer = window.setTimeout(() => {
-            ignoreStateChanges = false;
-            restarting = false;
-          }, 160);
         });
+        pendingRafs.push(inner);
       });
+      pendingRafs.push(outer);
     };
 
-    const onStateChange = (event: Event) => {
-      if (!stillWant() || ignoreStateChanges) return;
-      const names = stateChangeNames(event);
-      if (names.length === 0) return;
-      const inTalking = names.some(looksLikeTalkingState);
-      if (!inTalking) {
-        restartTalking();
-      }
-    };
-
-    rive.on(EventType.StateChange, onStateChange);
-
-    let heartbeat: number | undefined;
-    let firstKick: number | undefined;
-    if (resolved === 'talking' && TUTOR_RIVE_TALKING_HEARTBEAT_MS > 0) {
-      // First restart near clip end, then keep looping until narration ends.
-      firstKick = window.setTimeout(restartTalking, TUTOR_RIVE_TALKING_HEARTBEAT_MS);
-      heartbeat = window.setInterval(restartTalking, TUTOR_RIVE_TALKING_HEARTBEAT_MS);
-    }
+    const firstKick = window.setTimeout(restartTalking, TUTOR_RIVE_TALKING_HEARTBEAT_MS);
+    const heartbeat = window.setInterval(restartTalking, TUTOR_RIVE_TALKING_HEARTBEAT_MS);
 
     return () => {
-      rive.off(EventType.StateChange, onStateChange);
-      if (heartbeat !== undefined) window.clearInterval(heartbeat);
-      if (firstKick !== undefined) window.clearTimeout(firstKick);
-      if (ignoreTimer !== undefined) window.clearTimeout(ignoreTimer);
+      cancelled = true;
+      for (const id of pendingRafs) cancelAnimationFrame(id);
+      window.clearInterval(heartbeat);
+      window.clearTimeout(firstKick);
+      const talking = findInput(rive as RiveLike, TUTOR_RIVE_TALKING_INPUT);
+      if (talking && !wantTalkingRef.current) talking.value = false;
     };
   }, [rive, riveReady, resolved]);
 
@@ -298,12 +273,13 @@ export function TutorAvatar({
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
+      title={title ?? ariaLabel}
       data-tutor-avatar-state={resolved}
       className={cn(styles.root, className)}
       style={{
         fontFamily: fontApp,
         width: px,
-        height: Math.round(px * 1.375),
+        height: Math.round(px * 1.08),
       }}
     >
       <RiveComponent className={styles.rive} />

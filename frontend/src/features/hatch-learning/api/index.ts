@@ -612,6 +612,10 @@ export async function moduleAssessmentMentorChat(
 /** In-lesson Tutor Q&A for a read block (distinct from post-call Mentor). */
 export interface ReadBlockTutorChatResponse {
   answer: string;
+  /** "static" = screen content; "generated" = fresh, scope-guarded */
+  answer_source?: 'static' | 'generated';
+  request_type?: string | null;
+  coverage?: string | null;
 }
 
 /**

@@ -405,9 +405,13 @@ class ReadBlockTutorChatRequest(BaseModel):
 
 
 class ReadBlockTutorChatResponse(BaseModel):
-    """Single-turn Tutor answer grounded in the read block."""
+    """In-lesson Tutor answer — static screen or scoped generation."""
 
     answer: str
+    # "static" = from screen LESSON_BLOCK; "generated" = fresh, scope-guarded
+    answer_source: str = "static"
+    request_type: Optional[str] = None
+    coverage: Optional[str] = None
 
 
 class ArenaProgressResponse(BaseModel):

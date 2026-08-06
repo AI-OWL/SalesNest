@@ -35,7 +35,7 @@ from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_
 from .data import AmbiguousEnrollmentError, HatchLearningData
 from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
 from .read_block_flatten import flatten_read_block_content
-from .read_block_tutor import run_read_block_tutor_turn
+from .read_block_tutor import build_module_content_digest, run_read_block_tutor_turn
 from .sandbox_spoken_script import beats_to_spoken_script, generate_sandbox_spoken_script
 from .schemas import (
     ArenaCallCompleteRequest,
@@ -1366,6 +1366,15 @@ async def hatch_read_block_tutor_chat(
             block_title=block.title,
             content=block.content,
         )
+        block_content = block.content
+        # Same-module blocks only (narrow generation input — not full course).
+        module_blocks = (
+            db.query(HatchModuleContentBlock)
+            .filter(HatchModuleContentBlock.module_id == module_id)
+            .order_by(HatchModuleContentBlock.order_index.asc())
+            .all()
+        )
+        module_digest = build_module_content_digest(module_blocks)
         profile = data.get_profile(str(auth.user_id))
         org_id = profile.organization_id if profile else None
         module_title_str = str(module.title or "").strip() or "Module"
@@ -1387,7 +1396,7 @@ async def hatch_read_block_tutor_chat(
         prior_chat.append({"role": "user" if role in ("user", "learner") else "tutor", "text": text[:500]})
         if len(prior_chat) >= 12:
             break
-    answer = await run_read_block_tutor_turn(
+    result = await run_read_block_tutor_turn(
         api_key=api_key,
         company_context=company_context,
         module_title=module_title_str,
@@ -1396,8 +1405,15 @@ async def hatch_read_block_tutor_chat(
         question=payload.question,
         recent_coach_lines=recent_lines,
         prior_chat=prior_chat,
+        content=block_content,
+        module_content_digest=module_digest,
     )
-    return ReadBlockTutorChatResponse(answer=answer)
+    return ReadBlockTutorChatResponse(
+        answer=result.answer,
+        answer_source=result.answer_source,
+        request_type=result.request_type,
+        coverage=result.coverage,
+    )
 
 
 # --- Graduation ---

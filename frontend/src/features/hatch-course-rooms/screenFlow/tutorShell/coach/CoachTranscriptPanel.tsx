@@ -410,6 +410,14 @@ export function CoachTranscriptPanel({
         error ||
         "Hmm, I couldn't get that through. Ask me again in a second — what part feels unclear?",
     );
+    chatLog('submit.answer', {
+      mount: mountIdRef.current,
+      reqId,
+      answer_source: data?.answer_source || 'static',
+      request_type: data?.request_type || null,
+      coverage: data?.coverage || null,
+      preview: preview(answer),
+    });
     replaceMessages('tutor_append', (prev) => [
       ...prev,
       { id: nextMsgId(), role: 'tutor', text: answer },

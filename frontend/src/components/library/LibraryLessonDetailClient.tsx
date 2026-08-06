@@ -14,6 +14,8 @@ import {
   generateHatchModuleContent,
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
+import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
+import { PendingLessonGenerateCard } from '@/features/hatch-course-rooms/screenFlow/PendingLessonGenerateCard'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import {
   LibraryLessonBlockPreview,
@@ -73,7 +75,12 @@ export function LibraryLessonDetailClient({
   const canManage = useAuthStore((s) => s.role !== 'salesrep')
   const initialCached = getCachedLibraryCourse(courseId)
   const [data, setData] = useState<CachedLibraryCoursePayload | null>(initialCached)
-  const [loading, setLoading] = useState(!initialCached)
+  const [loading, setLoading] = useState(() => {
+    const cached = getCachedLibraryCourse(courseId)
+    if (!cached) return true
+    const m = cached.modules?.find((x) => x.id === moduleId)
+    return !m?.content_blocks?.some((b) => b.id === lessonId)
+  })
   const [err, setErr] = useState<string | null>(null)
   const [autoGenerating, setAutoGenerating] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -116,11 +123,9 @@ export function LibraryLessonDetailClient({
       void load({ silent: true })
       return
     }
-    if (cached) {
-      setData(cached)
-      setLoading(true)
-    }
-    void load()
+    // Keep current lesson painted while fetching — never blank the shell for adjacent nav.
+    if (cached) setData(cached)
+    void load({ silent: Boolean(cached) })
   }, [courseId, moduleId, lessonId, load, lessonInPayload])
 
   const mod = useMemo(
@@ -140,14 +145,17 @@ export function LibraryLessonDetailClient({
     [lesson],
   )
 
-  const lessonBodyEmpty = useMemo(
-    () =>
+  const lessonBodyEmpty = useMemo(() => {
+    if (!lesson) return true
+    if (lessonContentNeedsGeneration(lesson.content)) return true
+    return (
       lessonSections.length === 1 &&
       lessonSections[0]?.type === 'callout' &&
       (lessonSections[0].text?.includes('empty') ||
-        lessonSections[0].text?.includes('No lesson body')),
-    [lessonSections],
-  )
+        lessonSections[0].text?.includes('No lesson body') ||
+        /being prepared/i.test(lessonSections[0].text ?? ''))
+    )
+  }, [lesson, lessonSections])
 
   const lessonIndex = useMemo(
     () => blocks.findIndex((b) => b.id === lessonId),
@@ -187,6 +195,7 @@ export function LibraryLessonDetailClient({
     [router, courseId, moduleId],
   )
 
+  // Prefetch adjacent lesson routes so next/prev feels instant.
   useEffect(() => {
     if (prevBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, prevBlock.id))
     if (nextBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, nextBlock.id))
@@ -199,10 +208,10 @@ export function LibraryLessonDetailClient({
     router,
     courseId,
     moduleId,
-    prevBlock,
-    nextBlock,
-    nextModule,
-    nextModuleFirstLesson,
+    prevBlock?.id,
+    nextBlock?.id,
+    nextModule?.id,
+    nextModuleFirstLesson?.id,
   ])
 
   const showToast = (msg: string) => {
@@ -216,17 +225,17 @@ export function LibraryLessonDetailClient({
     return lessonBodyEmpty
   }, [mod, lessonBodyEmpty])
 
-  const contentEnsureRef = useRef(false)
+  const contentEnsureRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!mod || !moduleNeedsContent || contentEnsureRef.current) return
-    contentEnsureRef.current = true
+    if (!mod || !moduleNeedsContent || contentEnsureRef.current === moduleId) return
+    contentEnsureRef.current = moduleId
     setAutoGenerating(true)
     void (async () => {
       const { error } = await generateHatchModuleContent(courseId, moduleId)
       if (error) {
         setAutoGenerating(false)
         showToast(error)
-        contentEnsureRef.current = false
+        contentEnsureRef.current = null
         return
       }
       await waitForModuleLessons(courseId, moduleId)
@@ -241,7 +250,8 @@ export function LibraryLessonDetailClient({
 
   const courseHref = libraryCourseDetailHref(courseId)
 
-  if (loading || autoGenerating) {
+  // Only blank the shell on first load / generation — never on next/prev with cache.
+  if (autoGenerating || (loading && !data)) {
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]" aria-busy="true">
         <RouteMorphLoading
@@ -346,7 +356,12 @@ export function LibraryLessonDetailClient({
 
         <section
           ref={lessonContentRef}
-          className="relative mt-8 w-full rounded-xl bg-[color:var(--s1)] p-6 ring-1 ring-[color:var(--line)] sm:p-8 lg:p-10"
+          className={cn(
+            'relative mt-8 w-full rounded-xl bg-[color:var(--s1)] ring-1 ring-[color:var(--line)]',
+            lesson.block_type.toLowerCase() === 'intro'
+              ? 'overflow-hidden p-0'
+              : 'p-6 sm:p-8 lg:p-10',
+          )}
         >
           {lesson.block_type.toLowerCase() !== 'intro' ? (
             <p className="mb-4 text-[13px] font-medium text-[color:var(--t2)]">
@@ -354,7 +369,7 @@ export function LibraryLessonDetailClient({
             </p>
           ) : null}
 
-          {canManage ? (
+          {canManage && lesson.block_type.toLowerCase() !== 'intro' ? (
             <p className="mb-6 text-[13px] leading-relaxed text-[color:var(--t3)]">
               Review this lesson, then click <span className="font-medium text-[color:var(--t1)]">Edit</span> to
               change it.
@@ -366,12 +381,16 @@ export function LibraryLessonDetailClient({
           </div>
 
           {lessonBodyEmpty && canManage ? (
-            <div className="mt-5 rounded-lg bg-[color:var(--at)]/20 px-4 py-3">
-              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                This lesson has no generated body yet. Click{' '}
-                <strong className="font-medium text-[color:var(--t1)]">Edit</strong> to write it here.
-              </p>
-            </div>
+            <PendingLessonGenerateCard
+              courseId={courseId}
+              moduleId={moduleId}
+              blockId={lesson.id}
+              title={title}
+              onGenerated={async () => {
+                await load({ silent: true })
+                setToast('Lesson generated')
+              }}
+            />
           ) : null}
         </section>
 

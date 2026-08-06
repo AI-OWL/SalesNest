@@ -125,6 +125,13 @@ const SCREEN_TYPES: ScreenType[] = [
   'activity_push_or_pause',
   'activity_wire_tap',
   'activity_conversation_mix',
+  'checkpoint_fill_blank',
+  'checkpoint_traffic_light',
+  'checkpoint_predict_reveal',
+  'checkpoint_tune_the_line',
+  'checkpoint_build_response',
+  'checkpoint_circle_category',
+  'checkpoint_rank_priority',
   'read_personality_types',
   'note_icp_verify',
   'note_personality_adapt',
@@ -218,8 +225,56 @@ function contentToPayload(
   if (screenType.startsWith('activity_')) {
     return normalizeActivityPayload(screenType, content);
   }
+  if (screenType.startsWith('checkpoint_')) {
+    return unwrapNestedScreenPayload(screenType, content);
+  }
   // Already screen payload or generic
   return content;
+}
+
+/**
+ * Unwrap LLM nesting ({ payload: {...} }, { content: {...} }, or { [block_type]: {...} })
+ * so checkpoint screens receive flat config fields.
+ */
+function unwrapNestedScreenPayload(
+  screenType: string,
+  content: Record<string, unknown>,
+): Record<string, unknown> {
+  let result = content;
+  const typed = result[screenType];
+  if (
+    typed &&
+    typeof typed === 'object' &&
+    !Array.isArray(typed) &&
+    Object.keys(result).length === 1
+  ) {
+    result = typed as Record<string, unknown>;
+  }
+  for (const wrapKey of ['payload', 'content', 'data'] as const) {
+    const wrapped = result[wrapKey];
+    if (
+      wrapped &&
+      typeof wrapped === 'object' &&
+      !Array.isArray(wrapped) &&
+      Object.keys(result).length === 1
+    ) {
+      result = wrapped as Record<string, unknown>;
+    }
+  }
+  // { kind, payload: { sentence, ... } } — merge inner when top lacks core fields
+  const nested = result.payload;
+  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+    const inner = nested as Record<string, unknown>;
+    const topHasCore = ['sentence', 'question', 'items', 'chips', 'variants', 'buyerLine'].some(
+      (k) => result[k] != null,
+    );
+    if (!topHasCore) {
+      const rest = { ...result };
+      delete rest.payload;
+      result = { ...rest, ...inner };
+    }
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -290,6 +345,29 @@ export function adaptBlock(backendBlock: BackendContentBlock): Block {
   }
   const payload = contentToPayload(rawType, screenType, content);
 
+  // Prefer content titles → topic → DB block title; avoid bare "Read".
+  if (
+    screenType.startsWith('read') ||
+    rawType === 'reading' ||
+    rawType === 'concept' ||
+    rawType.startsWith('read_')
+  ) {
+    const read = normalizeReadPayload(rawType, content, {
+      blockTitle: backendBlock.title,
+    });
+    return {
+      id: backendBlock.id,
+      type: screenType,
+      payload: {
+        ...content,
+        title: read.title,
+        moments: read.moments,
+        ...(read.eyebrow ? { eyebrow: read.eyebrow } : {}),
+        __blockTitle: backendBlock.title ?? undefined,
+      },
+    } as Block;
+  }
+
   return {
     id: backendBlock.id,
     type: screenType,
@@ -320,6 +398,7 @@ export function adaptModuleDetail(
     id: detail.id,
     title: detail.title,
     description: detail.description ?? '',
+    orderIndex: detail.order_index,
     difficulty: estimateDifficulty(detail.order_index, totalModules),
     estMinutes: Math.max(5, blocks.length * 3),
     blocks,
@@ -346,6 +425,7 @@ function adaptModuleSummary(
     id: summary.id,
     title: summary.title,
     description: summary.description ?? '',
+    orderIndex: summary.order_index,
     difficulty: estimateDifficulty(summary.order_index, totalModules),
     estMinutes: Math.max(5, summary.blocks_total * 3),
     blocks: [],

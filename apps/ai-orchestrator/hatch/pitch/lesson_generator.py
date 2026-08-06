@@ -505,7 +505,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         if isinstance(items, list) and items:
             base["learningContentItems"] = [str(x).strip() for x in items[:8]]
         if isinstance(st.get("sections"), list) and st["sections"]:
-            base["sections"] = st["sections"][:5]
+            base["sections"] = st["sections"][:2]
         bundle["read_pitch_structure"] = base
 
     ex = parsed.get("pitchExamples")
@@ -521,7 +521,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         bundle["read_pitch_delivery"] = {
             "title": "Lesson 3 — Tone, Pacing & Delivery",
             "lessonLabel": "Lesson 3",
-            "sections": deliv["sections"][:5],
+            "sections": deliv["sections"][:2],
         }
 
     de = parsed.get("deliveryExamples")
@@ -537,7 +537,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         bundle["read_pitch_customer_focus"] = {
             "title": "Lesson 4 — Keeping the Pitch Customer-Focused",
             "lessonLabel": "Lesson 4",
-            "sections": cf["sections"][:5],
+            "sections": cf["sections"][:2],
         }
 
     ce = parsed.get("customerExamples")

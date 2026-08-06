@@ -30,18 +30,41 @@ function formatEnsureNewHireError(raw: string | null | undefined): string {
 }
 
 /** Create or refresh the org Sales Ramp (new-hire) Hatch course scaffolding from Company DNA. */
-export async function ensureNewHireProgram(): Promise<{
+export async function ensureNewHireProgram(opts?: {
+  /** Wizard display name — applied on create / refresh instead of the slug title. */
+  displayTitle?: string
+  /**
+   * When true (course wizard), always create a new course row so existing library
+   * courses are not reused or renamed in place.
+   */
+  createNew?: boolean
+}): Promise<{
   ok: boolean
   courseId: string | null
   contentQueued: boolean
   error: string | null
 }> {
-  return dedupeAsync('library:new-hire-program:ensure', async () => {
+  const displayTitle = opts?.displayTitle?.trim() || undefined
+  const createNew = Boolean(opts?.createNew)
+  // create_new must not share the singleton ensure lock key (would collapse wizard creates).
+  const dedupeKey = createNew
+    ? `library:new-hire-program:create:${displayTitle ?? 'untitled'}`
+    : 'library:new-hire-program:ensure'
+
+  return dedupeAsync(dedupeKey, async () => {
+    const body: Record<string, unknown> = {}
+    if (displayTitle && displayTitle.length >= 2) body.display_title = displayTitle.slice(0, 255)
+    if (createNew) body.create_new = true
+
     const res = await authFetch<{
       course_id?: string
       content_generation_status?: string
       modules_queued_for_generation?: number
-    }>('/api/hatch/admin/new-hire-program/ensure', { method: 'POST', timeoutMs: 120_000 })
+    }>('/api/hatch/admin/new-hire-program/ensure', {
+      method: 'POST',
+      timeoutMs: 120_000,
+      ...(Object.keys(body).length ? { body: JSON.stringify(body) } : {}),
+    })
     const ok = !res.error && Boolean(res.data?.course_id)
     return {
       ok,
@@ -104,10 +127,11 @@ export async function patchLibraryCourseTitle(
 ): Promise<{ ok: boolean; error: string | null }> {
   const trimmed = title.trim()
   if (trimmed.length < 2) return { ok: false, error: 'Title too short' }
+  // Hatch course update is PUT (not PATCH).
   const res = await authFetch<{ id?: string }>(
     `/api/library/courses/${encodeURIComponent(courseId)}`,
     {
-      method: 'PATCH',
+      method: 'PUT',
       body: JSON.stringify({ title: trimmed.slice(0, 255) }),
     },
   )

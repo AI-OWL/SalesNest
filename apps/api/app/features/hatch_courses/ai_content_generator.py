@@ -73,6 +73,19 @@ _ACTIVITY_REQUIRED_KEYS: Dict[str, frozenset] = {
     "activity_conversation_mix": frozenset({"rounds"}),
 }
 
+# Minimum keys per universal checkpoint type.
+_CHECKPOINT_REQUIRED_KEYS: Dict[str, frozenset] = {
+    "checkpoint_fill_blank": frozenset({"sentence", "options", "correct"}),
+    "checkpoint_traffic_light": frozenset({"greenLabel", "yellowLabel", "redLabel", "items"}),
+    "checkpoint_predict_reveal": frozenset({"question", "options", "correctIndex", "reveal"}),
+    "checkpoint_tune_the_line": frozenset(
+        {"leftLabel", "rightLabel", "variants", "correctMin", "correctMax"}
+    ),
+    "checkpoint_build_response": frozenset({"chips"}),
+    "checkpoint_circle_category": frozenset({"buyerLine", "categories", "correct"}),
+    "checkpoint_rank_priority": frozenset({"items"}),
+}
+
 
 def _normalize_screen_payload(block_type: str, payload: Any) -> Dict[str, Any]:
     """Unwrap common LLM nesting mistakes and coerce activity payloads."""
@@ -135,6 +148,101 @@ def _activity_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
     if not required:
         return bool(coerced)
     return all(key in coerced and coerced[key] for key in required)
+
+
+def _checkpoint_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
+    if not isinstance(payload, dict):
+        return False
+    required = _CHECKPOINT_REQUIRED_KEYS.get(block_type)
+    if not required:
+        return bool(payload)
+    if not all(
+        key in payload and payload[key] is not None and payload[key] != "" for key in required
+    ):
+        return False
+    if block_type == "checkpoint_fill_blank":
+        opts = payload.get("options")
+        correct = payload.get("correct")
+        return (
+            isinstance(opts, list)
+            and len(opts) >= 2
+            and isinstance(correct, str)
+            and correct in opts
+        )
+    if block_type == "checkpoint_predict_reveal":
+        opts = payload.get("options")
+        idx = payload.get("correctIndex")
+        return (
+            isinstance(opts, list)
+            and len(opts) == 2
+            and isinstance(idx, int)
+            and idx in (0, 1)
+            and bool(str(payload.get("reveal") or "").strip())
+        )
+    if block_type == "checkpoint_traffic_light":
+        items = payload.get("items")
+        if not isinstance(items, list) or len(items) < 3:
+            return False
+        zones = set()
+        for item in items:
+            if not isinstance(item, dict):
+                return False
+            if not str(item.get("id") or "").strip():
+                return False
+            if not str(item.get("text") or "").strip():
+                return False
+            zone = item.get("zone")
+            if zone not in ("green", "yellow", "red"):
+                return False
+            zones.add(zone)
+        return len(zones) >= 2
+    if block_type == "checkpoint_build_response":
+        chips = payload.get("chips")
+        return (
+            isinstance(chips, list)
+            and len(chips) >= 2
+            and all(isinstance(c, str) and c.strip() for c in chips)
+        )
+    if block_type == "checkpoint_rank_priority":
+        items = payload.get("items")
+        if not isinstance(items, list) or len(items) < 3:
+            return False
+        for item in items:
+            if not isinstance(item, dict):
+                return False
+            if not str(item.get("id") or "").strip():
+                return False
+            if not str(item.get("text") or "").strip():
+                return False
+        return True
+    if block_type == "checkpoint_tune_the_line":
+        variants = payload.get("variants")
+        try:
+            lo = float(payload.get("correctMin"))
+            hi = float(payload.get("correctMax"))
+        except (TypeError, ValueError):
+            return False
+        return (
+            isinstance(variants, list)
+            and len(variants) >= 3
+            and all(isinstance(v, str) and v.strip() for v in variants)
+            and 0 <= lo <= 100
+            and 0 <= hi <= 100
+            and bool(str(payload.get("leftLabel") or "").strip())
+            and bool(str(payload.get("rightLabel") or "").strip())
+        )
+    if block_type == "checkpoint_circle_category":
+        cats = payload.get("categories")
+        correct = payload.get("correct")
+        return (
+            isinstance(cats, list)
+            and len(cats) >= 3
+            and all(isinstance(c, str) and c.strip() for c in cats)
+            and isinstance(correct, str)
+            and correct in cats
+            and bool(str(payload.get("buyerLine") or "").strip())
+        )
+    return True
 
 
 def _strip_null_bytes(obj):
@@ -459,8 +567,54 @@ async def generate_single_screen(
 ) -> Dict[str, Any]:
     """
     Pass 2: Generate content for a single screen.
-    Returns the payload dict.
+    Returns the payload dict. Newly generated read blocks also get spokenBeats.
     """
+    payload = await _generate_single_screen_raw(
+        api_key=api_key,
+        block_type=block_type,
+        brief=brief,
+        company_context=company_context,
+        module_title=module_title,
+        preceding_context=preceding_context,
+        semaphore=semaphore,
+        source_document=source_document,
+        organization_id=organization_id,
+        block_flow=block_flow,
+        block_index=block_index,
+        module_metadata=module_metadata,
+        module_description=module_description,
+        admin_lesson_note=admin_lesson_note,
+    )
+    from app.features.hatch_courses.tutor_enrichments import maybe_attach_spoken_beats
+
+    return await maybe_attach_spoken_beats(
+        block_type,
+        payload,
+        lesson_title=module_title,
+        tease_checkpoint=False,
+        block_flow=block_flow,
+        block_index=block_index,
+    )
+
+
+async def _generate_single_screen_raw(
+    api_key: str,
+    block_type: str,
+    brief: Dict[str, Any],
+    company_context: str,
+    module_title: str,
+    preceding_context: str = "",
+    semaphore: Optional[asyncio.Semaphore] = None,
+    source_document: Optional[str] = None,
+    organization_id: Optional[UUID] = None,
+    *,
+    block_flow: Optional[List[str]] = None,
+    block_index: int = 0,
+    module_metadata: Optional[Dict[str, Any]] = None,
+    module_description: str = "",
+    admin_lesson_note: str = "",
+) -> Dict[str, Any]:
+    """Pass 2 core generation (no spokenBeats enrichment)."""
     meta = module_metadata if isinstance(module_metadata, dict) else {}
 
     if organization_id is not None:
@@ -491,6 +645,13 @@ async def generate_single_screen(
                         "Invalid pedagogy payload for %s — using block_registry generator",
                         block_type,
                     )
+                elif block_type.startswith("checkpoint_") and not _checkpoint_payload_valid(
+                    block_type, normalized if isinstance(normalized, dict) else {}
+                ):
+                    logger.warning(
+                        "Invalid pedagogy payload for %s — using block_registry generator",
+                        block_type,
+                    )
                 else:
                     out = normalized or pedagogy_payload
                     if block_type == "module_assessment":
@@ -511,6 +672,13 @@ async def generate_single_screen(
                 normalized_dna = _normalize_screen_payload(block_type, dna_payload)
                 if block_type.startswith("activity_") and not _activity_payload_valid(
                     block_type, normalized_dna
+                ):
+                    logger.warning(
+                        "Invalid DNA-backed payload for %s — falling through to LLM generator",
+                        block_type,
+                    )
+                elif block_type.startswith("checkpoint_") and not _checkpoint_payload_valid(
+                    block_type, normalized_dna if isinstance(normalized_dna, dict) else {}
                 ):
                     logger.warning(
                         "Invalid DNA-backed payload for %s — falling through to LLM generator",
@@ -608,6 +776,15 @@ KEY POINTS TO COVER:
                 list(normalized.keys()) if isinstance(normalized, dict) else type(normalized),
             )
             return _get_placeholder(block_type, topic)
+        if block_type.startswith("checkpoint_") and not _checkpoint_payload_valid(
+            block_type, normalized if isinstance(normalized, dict) else {}
+        ):
+            logger.warning(
+                "Generated %s payload missing required fields (keys=%s) — using registry placeholder",
+                block_type,
+                list(normalized.keys()) if isinstance(normalized, dict) else type(normalized),
+            )
+            return _get_placeholder(block_type, topic)
         out = normalized if normalized else result
         if block_type == "module_assessment":
             out = _guard_module_assessment_payload(module_title, out)
@@ -629,6 +806,16 @@ def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
             )
             return _get_placeholder(block_type, topic)
         return coerced
+    if block_type.startswith("checkpoint_"):
+        normalized = _normalize_screen_payload(block_type, payload)
+        if not _checkpoint_payload_valid(block_type, normalized):
+            logger.warning(
+                "Invalid %s payload at write time — using placeholder (topic=%s)",
+                block_type,
+                topic[:80],
+            )
+            return _get_placeholder(block_type, topic)
+        return normalized
     if block_type == "module_assessment" and isinstance(payload, dict):
         return _guard_module_assessment_payload(topic, payload)
     return payload if isinstance(payload, dict) else {}

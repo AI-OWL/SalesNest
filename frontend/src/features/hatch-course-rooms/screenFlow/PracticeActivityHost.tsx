@@ -1,0 +1,79 @@
+'use client';
+
+import { useCallback, useState, type ReactNode } from 'react';
+import type { Screen } from './screenFlowTypes';
+import {
+  CoachPracticeChrome,
+  type PracticeCoachStatus,
+} from './tutorShell/coach';
+import { parentBlockIdOfScreen } from './expandReadLessons';
+
+/**
+ * Wraps an activity so the coach frames the task and praises completion.
+ * Wrong/correct monitoring is hooked when the activity calls onWrong / onCorrect.
+ * onComplete(false) fires the wrong reaction; onComplete() / onComplete(true) fires correct.
+ */
+export function PracticeActivityHost({
+  screen,
+  variant = 'learner',
+  moduleId,
+  onStepComplete,
+  children,
+}: {
+  screen: Screen;
+  variant?: 'learner' | 'admin';
+  moduleId?: string;
+  onStepComplete: () => void;
+  children: (helpers: {
+    onComplete: (passed?: boolean) => void;
+    onWrong: () => void;
+    onCorrect: () => void;
+  }) => ReactNode;
+}) {
+  const [status, setStatus] = useState<PracticeCoachStatus>('idle');
+  const [reactionKey, setReactionKey] = useState(0);
+  const payload =
+    screen.payload && typeof screen.payload === 'object' && !Array.isArray(screen.payload)
+      ? (screen.payload as Record<string, unknown>)
+      : {};
+
+  const bumpReaction = useCallback((next: PracticeCoachStatus) => {
+    setStatus(next);
+    setReactionKey((k) => k + 1);
+  }, []);
+
+  const onComplete = useCallback(
+    (passed?: boolean) => {
+      if (passed === false) {
+        bumpReaction('wrong');
+      } else {
+        setStatus((s) => (s === 'correct' || s === 'done' ? s : 'correct'));
+        setReactionKey((k) => k + 1);
+      }
+      onStepComplete();
+    },
+    [bumpReaction, onStepComplete],
+  );
+
+  const onWrong = useCallback(() => {
+    bumpReaction('wrong');
+  }, [bumpReaction]);
+
+  const onCorrect = useCallback(() => {
+    bumpReaction('correct');
+  }, [bumpReaction]);
+
+  return (
+    <CoachPracticeChrome
+      variant={variant}
+      moduleId={moduleId}
+      blockId={parentBlockIdOfScreen(screen) ?? screen.id}
+      blockType={screen.type}
+      payload={payload}
+      status={status}
+      reactionKey={reactionKey}
+    >
+      {children({ onComplete, onWrong, onCorrect })}
+    </CoachPracticeChrome>
+  );
+}

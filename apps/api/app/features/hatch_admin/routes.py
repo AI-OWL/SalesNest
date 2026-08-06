@@ -4,9 +4,10 @@ Hatch Admin Routes - Endpoints for configuring Hatch onboarding programs
 
 import logging
 from datetime import datetime, timezone
+from typing import Any, Dict, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -87,21 +88,36 @@ async def upsert_company_dna(
 async def ensure_new_hire_program_route(
     background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
+    payload: Optional[Dict[str, Any]] = Body(None),
 ):
     """
     Create or refresh the org Sales Ramp (new-hire) course from Company DNA.
     Scaffolding is synchronous; lesson content for all 13 modules runs in the background.
+
+    Optional JSON body:
+      - display_title: admin-facing course name (preferred over `{org}_new_hire` slug)
+      - create_new: if true, always insert a new course (wizard) instead of reusing the singleton
     """
     from hatch.new_hire_program import (
         ensure_new_hire_program,
         schedule_new_hire_content_from_result,
     )
 
+    body = payload if isinstance(payload, dict) else {}
+    display_title = body.get("display_title")
+    if isinstance(display_title, str):
+        display_title = display_title.strip()[:255] or None
+    else:
+        display_title = None
+    create_new = bool(body.get("create_new"))
+
     try:
         result = await ensure_new_hire_program(
             auth.org_id,
             auth.user_id,
             background_content=True,
+            display_title=display_title,
+            create_new=create_new,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e

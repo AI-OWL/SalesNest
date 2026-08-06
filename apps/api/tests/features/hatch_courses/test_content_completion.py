@@ -10,6 +10,7 @@ import pytest
 
 from app.features.hatch_courses.ai_content_generator import ContentGenerator
 from app.features.hatch_courses.content_completion import (
+    block_content_is_populated,
     expected_block_count,
     module_has_complete_content,
 )
@@ -20,38 +21,109 @@ def test_expected_block_count_ignores_empty_strings():
     assert expected_block_count(["intro", "", "read"]) == 2
 
 
-def test_module_has_complete_content_false_when_blocks_below_threshold():
-    """Draft status does not block the check — insufficient blocks does."""
+def test_block_content_is_populated():
+    assert block_content_is_populated(None) is False
+    assert block_content_is_populated({}) is False
+    assert block_content_is_populated({"__meta": 1}) is False
+    assert block_content_is_populated({"title": "Hello"}) is True
+    assert block_content_is_populated({"moments": [{"text": "x"}]}) is True
+    assert block_content_is_populated({"options": []}) is False
+    assert (
+        block_content_is_populated(
+            {
+                "title": "Good and bad examples",
+                "moments": [
+                    {
+                        "kind": "point",
+                        "text": "Content for this lesson on Good and bad examples is being prepared.",
+                    }
+                ],
+            }
+        )
+        is False
+    )
+    assert (
+        block_content_is_populated(
+            {"moments": [{"kind": "point", "text": "Lesson content is being prepared."}]}
+        )
+        is False
+    )
+
+
+def _blocks_with_content(n: int, *, empty_at: int | None = None, placeholder_at: int | None = None):
+    rows = []
+    for i in range(n):
+        if empty_at == i:
+            content = {}
+        elif placeholder_at == i:
+            content = {
+                "title": f"Lesson {i}",
+                "moments": [
+                    {
+                        "kind": "point",
+                        "text": f"Content for this lesson on Lesson {i} is being prepared.",
+                    }
+                ],
+            }
+        else:
+            content = {"title": f"Lesson {i}", "body": "Content here."}
+        rows.append(SimpleNamespace(order_index=i, content=content, block_type="read"))
+    return rows
+
+
+def test_module_has_complete_content_false_when_blocks_missing():
     module = SimpleNamespace(
         id=uuid4(),
         block_flow=["intro", "read", "read", "quiz", "complete"],
         status="draft",
     )
     db = MagicMock()
-    # expected=5, threshold=max(3, 4)=4 — only 3 blocks is below threshold
-    db.query.return_value.filter.return_value.count.return_value = 3
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(3)
     assert module_has_complete_content(db, module) is False
 
 
-def test_module_has_complete_content_true_for_draft_when_blocks_meet_threshold():
-    """Content completeness ignores module.status (callers set status from this result)."""
+def test_module_has_complete_content_false_when_any_lesson_empty():
+    module = SimpleNamespace(
+        id=uuid4(),
+        block_flow=["intro", "read", "quiz"],
+        status="draft",
+    )
+    db = MagicMock()
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(3, empty_at=1)
+    assert module_has_complete_content(db, module) is False
+
+
+def test_module_has_complete_content_false_when_placeholder_lesson():
+    module = SimpleNamespace(
+        id=uuid4(),
+        block_flow=["intro", "read", "quiz"],
+        status="ready",
+    )
+    db = MagicMock()
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(
+        3, placeholder_at=1
+    )
+    assert module_has_complete_content(db, module) is False
+
+
+def test_module_has_complete_content_true_only_when_all_lessons_populated():
     module = SimpleNamespace(
         id=uuid4(),
         block_flow=["intro", "read", "read", "quiz", "complete"],
         status="draft",
     )
     db = MagicMock()
-    db.query.return_value.filter.return_value.count.return_value = 5
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(5)
     assert module_has_complete_content(db, module) is True
 
 
-def test_module_has_complete_content_passes_at_threshold():
+def test_module_has_complete_content_rejects_partial_ratio_shortcut():
+    """Former 85% threshold no longer marks incomplete modules ready."""
     flow = ["intro", "read", "read", "read", "quiz", "activity_so_what", "complete"]
     module = SimpleNamespace(id=uuid4(), block_flow=flow, status="ready")
     db = MagicMock()
-    # 85% of 7 = 5.95 → threshold 6 (max(3, 5))
-    db.query.return_value.filter.return_value.count.return_value = 6
-    assert module_has_complete_content(db, module) is True
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(6)
+    assert module_has_complete_content(db, module) is False
 
 
 @pytest.mark.parametrize("status", ["ready", "published", " READY "])

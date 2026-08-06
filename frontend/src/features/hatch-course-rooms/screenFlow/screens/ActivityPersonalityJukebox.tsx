@@ -133,9 +133,16 @@ function Equalizer({ active, accent, bars = 9 }: { active: boolean; accent: stri
 export interface ActivityPersonalityJukeboxProps {
   screen: PersonalityJukeboxScreen;
   onComplete: (passed?: boolean) => void;
+  onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
-export function ActivityPersonalityJukebox({ screen, onComplete }: ActivityPersonalityJukeboxProps) {
+export function ActivityPersonalityJukebox({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+}: ActivityPersonalityJukeboxProps) {
   const rounds = useMemo(
     () => (screen.payload?.rounds ?? []) as NonNullable<PersonalityJukeboxScreen["payload"]["rounds"]>,
     [screen.payload?.rounds],
@@ -192,7 +199,12 @@ export function ActivityPersonalityJukebox({ screen, onComplete }: ActivityPerso
     if (!selectedId || locked) return;
     setLocked(true);
     setRevealed(true);
-    if (selectedId === r.correctTrackId) setScore((s) => s + 1);
+    if (selectedId === r.correctTrackId) {
+      setScore((s) => s + 1);
+      onCorrect?.();
+    } else {
+      onWrong?.();
+    }
   }
 
   function nextRound() {

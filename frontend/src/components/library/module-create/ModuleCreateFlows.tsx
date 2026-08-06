@@ -324,7 +324,7 @@ export function DnaCreateFlow({
   }
 
   if (step === 2) {
-    const label = skills[0] && audience ? `${skills[0]} — ${audience.replace(/_/g, ' ')}` : 'your module'
+    const label = skills[0] && audience ? `${skills[0]}: ${audience.replace(/_/g, ' ')}` : 'your module'
     return (
       <div className="text-[color:var(--t1)]">
         <DnaHorizontalStepper current={2} />

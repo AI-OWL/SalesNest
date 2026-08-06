@@ -608,3 +608,47 @@ export async function moduleAssessmentMentorChat(
     { session_id: sessionId, question },
   );
 }
+
+/** In-lesson Tutor Q&A for a read block (distinct from post-call Mentor). */
+export interface ReadBlockTutorChatResponse {
+  answer: string;
+  /** "static" = screen content; "generated" = fresh, scope-guarded */
+  answer_source?: 'static' | 'generated';
+  request_type?: string | null;
+  coverage?: string | null;
+}
+
+/**
+ * Flow screens for long reads use `${uuid}__part_N`. The tutor API needs the
+ * parent content-block UUID only.
+ */
+function resolveTutorChatBlockId(blockId: string): string {
+  const sep = '__part_';
+  const idx = blockId.lastIndexOf(sep);
+  if (idx <= 0) return blockId;
+  const parentId = blockId.slice(0, idx);
+  const partIndex = Number(blockId.slice(idx + sep.length));
+  if (!parentId || !Number.isFinite(partIndex) || partIndex < 0) return blockId;
+  return parentId;
+}
+
+export async function readBlockTutorChat(
+  moduleId: string,
+  blockId: string,
+  question: string,
+  recentCoachLines: string[] = [],
+  priorChat: Array<{ role: 'user' | 'tutor'; text: string }> = [],
+) {
+  return api.post<ReadBlockTutorChatResponse>(
+    `/api/hatch/learn/modules/${moduleId}/read-block/tutor-chat`,
+    {
+      block_id: resolveTutorChatBlockId(blockId),
+      question,
+      recent_coach_lines: recentCoachLines.filter((l) => l.trim()).slice(0, 8),
+      prior_chat: priorChat
+        .filter((t) => t.text.trim())
+        .slice(-12)
+        .map((t) => ({ role: t.role, text: t.text.trim().slice(0, 500) })),
+    },
+  );
+}

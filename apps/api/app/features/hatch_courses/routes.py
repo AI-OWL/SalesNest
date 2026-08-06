@@ -510,7 +510,15 @@ async def publish_course(
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchCourseService()
-    result = service.publish_course(UUID(course_id), auth.org_id)
+    try:
+        result = service.publish_course(UUID(course_id), auth.org_id)
+    except ValueError as e:
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=404, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
     return result
 
 
@@ -850,12 +858,20 @@ async def update_module(
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchCourseService()
-    module = service.update_module(
-        UUID(course_id),
-        UUID(module_id),
-        auth.org_id,
-        payload.model_dump(exclude_none=True),
-    )
+    try:
+        module = service.update_module(
+            UUID(course_id),
+            UUID(module_id),
+            auth.org_id,
+            payload.model_dump(exclude_none=True),
+        )
+    except ValueError as e:
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=404, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
     return module
 
 

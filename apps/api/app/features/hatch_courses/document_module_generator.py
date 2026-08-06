@@ -38,6 +38,21 @@ DOC_QUICK_ALLOWED: Tuple[str, ...] = tuple(
 
 ACTIVITY_TYPES = frozenset(t for t in DOC_QUICK_ALLOWED if t.startswith("activity_"))
 
+CHECKPOINT_TYPES = frozenset(t for t in DOC_QUICK_ALLOWED if t.startswith("checkpoint_"))
+
+# All seven universal checkpoint UIs are shipped; planner may emit any of these.
+CHECKPOINT_E2E_TYPES = frozenset(
+    {
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal",
+        "checkpoint_traffic_light",
+        "checkpoint_rank_priority",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_circle_category",
+    }
+)
+
 READ_TYPES = frozenset({"read", "read_personality_types"})
 
 MAX_DOCUMENT_CHARS = 48_000
@@ -68,6 +83,10 @@ Hard rules:
 9. The module title and description MUST be derived from the SOURCE DOCUMENT content —
    not from the company context. Company context is for tone only.
    If the document is about a Kia EV9, the title must be about the Kia EV9.
+10. Include micro-checkpoints when block count allows. Any checkpoint_* from the allowed
+    types list may be used. Place them immediately after a "read" (or after a "quiz").
+    Prefer at least one when target_block_count >= 8. Prefer variety across modules —
+    do not repeat the same checkpoint type consecutively.
 """
 
 
@@ -101,40 +120,89 @@ def _validate_block_flow(flow: Sequence[str]) -> bool:
             r, q = flow[i - 2], flow[i - 1]
             if r not in READ_TYPES or q != "quiz":
                 return False
+        if bt in CHECKPOINT_TYPES:
+            # Light checks: must follow a read or quiz (not intro / assessment).
+            if i < 1:
+                return False
+            prev = flow[i - 1]
+            if prev not in READ_TYPES and prev != "quiz":
+                return False
+            if bt not in CHECKPOINT_E2E_TYPES:
+                return False
     return True
 
 
 def _default_block_flow(block_count: int) -> List[str]:
-    """Satisfy intro, read+quiz before any activity, assessment + report before complete."""
-    if block_count == 6:
-        return [
-            "intro",
-            "read",
-            "quiz",
-            "module_assessment",
-            "module_assessment_report",
-            "complete",
-        ]
-    if block_count == 7:
-        return [
-            "intro",
-            "read",
-            "quiz",
-            "activity_so_what",
-            "module_assessment",
-            "module_assessment_report",
-            "complete",
-        ]
-    return [
+    """Satisfy intro, checkpoints after read/quiz, assessment + report before complete."""
+    tail = ["module_assessment", "module_assessment_report", "complete"]
+
+    # Full universal set — one of each checkpoint, interleaved (18 screens).
+    all_seven = [
         "intro",
         "read",
+        "checkpoint_fill_blank",
         "quiz",
-        "activity_so_what",
+        "checkpoint_predict_reveal",
         "read",
-        "module_assessment",
-        "module_assessment_report",
-        "complete",
+        "checkpoint_traffic_light",
+        "quiz",
+        "checkpoint_rank_priority",
+        "read",
+        "checkpoint_build_response",
+        "quiz",
+        "checkpoint_tune_the_line",
+        "read",
+        "checkpoint_circle_category",
+        *tail,
     ]
+    if block_count >= len(all_seven):
+        extra = block_count - len(all_seven)
+        body = all_seven[:-3]
+        for _ in range(extra):
+            body.insert(-1, "read")
+        return body + tail
+
+    if block_count <= 6:
+        return ["intro", "read", "quiz", *tail]
+    if block_count == 7:
+        return ["intro", "read", "checkpoint_fill_blank", "quiz", *tail]
+    if block_count == 8:
+        return [
+            "intro",
+            "read",
+            "checkpoint_fill_blank",
+            "quiz",
+            "checkpoint_predict_reveal",
+            *tail,
+        ]
+
+    # 9–17: grow toward all-seven without skipping validation rules.
+    mid = [
+        "intro",
+        "read",
+        "checkpoint_fill_blank",
+        "quiz",
+        "checkpoint_predict_reveal",
+        "read",
+        "checkpoint_traffic_light",
+        "quiz",
+        "checkpoint_rank_priority",
+        "read",
+        "checkpoint_build_response",
+        "quiz",
+        "checkpoint_tune_the_line",
+        "read",
+        "checkpoint_circle_category",
+        *tail,
+    ]
+    # Trim from the end of the learning body (keep intro + tail).
+    while len(mid) > block_count and len(mid) > 6:
+        # Drop the last learning block before assessment (never drop intro/tail).
+        del mid[-4]
+    # If still short, pad with reads before assessment.
+    while len(mid) < block_count:
+        mid.insert(-3, "read")
+    return mid
 
 
 async def _plan_flow_with_llm(

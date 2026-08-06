@@ -8,6 +8,7 @@ import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
 import { checkpointCoachProps } from './checkpointCoachProps';
+import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
 import { cpPrimaryBtn, cpPrimaryBtnDone, cpSurface } from './checkpointUi';
 
 export interface TuneTheLineCheckpointProps {
@@ -43,6 +44,7 @@ export function TuneTheLineCheckpoint({
   const [checked, setChecked] = useState(false);
   const [locked, setLocked] = useState(false);
   const [nudge, setNudge] = useState<string | null>(null);
+  const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>('idle');
   const doneRef = useRef(false);
 
   const activeIndex = useMemo(
@@ -76,11 +78,13 @@ export function TuneTheLineCheckpoint({
     setChecked(true);
     if (!inZone) {
       setNudge(pickCheckpointRetryNudge('slider'));
+      pulseCheckpointOutcome(setStatus, 'wrong');
       return;
     }
     doneRef.current = true;
     setLocked(true);
     setNudge(null);
+    pulseCheckpointOutcome(setStatus, 'correct');
     onComplete();
   }
 
@@ -88,7 +92,7 @@ export function TuneTheLineCheckpoint({
     <CheckpointShell
       title="Checkpoint · Tune the line"
       moduleId={moduleId}
-      status={locked ? 'correct' : checked && !inZone ? 'wrong' : 'idle'}
+      status={status}
       nudge={nudge}
       successMessage="That tone lands — direct without pushing."
       {...checkpointCoachProps(screen, variant, 'Tune the slider until the line feels right.')}

@@ -11,12 +11,14 @@ import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 export interface CircleTheCategoryCheckpointProps {
   config: CircleTheCategoryConfig;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
 export function CircleTheCategoryCheckpoint({
   config,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: CircleTheCategoryCheckpointProps) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -33,9 +35,11 @@ export function CircleTheCategoryCheckpoint({
       setStatus('correct');
       setNudge(null);
       doneRef.current = true;
+      onOutcome?.('correct');
       onComplete();
     } else {
       setStatus('wrong');
+      onOutcome?.('wrong');
       setNudge(pickSandboxRetryNudge('category'));
     }
   }

@@ -1,11 +1,11 @@
 'use client';
 
 /**
- * Sandbox-only settings popover — speaker icon trigger, narration + SFX pill toggles.
+ * Sandbox settings popover — Narration + Pause pill toggles.
  */
 
 import { useEffect, useId, useRef } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Pause, Volume2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
@@ -23,9 +23,9 @@ export function SandboxSettingsPopover({ open, onOpenChange }: SandboxSettingsPo
   const anchorRef = useRef<HTMLDivElement>(null);
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
-  const soundEffectsEnabled = useHatchLearnerPreferencesStore((s) => s.soundEffectsEnabled);
+  const narrationPaused = useHatchLearnerPreferencesStore((s) => s.narrationPaused);
   const setNarrationEnabled = useHatchLearnerPreferencesStore((s) => s.setNarrationEnabled);
-  const setSoundEffectsEnabled = useHatchLearnerPreferencesStore((s) => s.setSoundEffectsEnabled);
+  const setNarrationPaused = useHatchLearnerPreferencesStore((s) => s.setNarrationPaused);
 
   useEffect(() => {
     if (!open) return;
@@ -48,16 +48,18 @@ export function SandboxSettingsPopover({ open, onOpenChange }: SandboxSettingsPo
         type="button"
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
-        aria-label="Lesson sound settings"
+        aria-label={
+          narrationPaused ? 'Lesson sound settings (paused)' : 'Lesson sound settings'
+        }
         onClick={() => onOpenChange(!open)}
         className={cn(
           'flex h-9 w-9 items-center justify-center rounded-lg border transition-colors',
-          open
+          open || narrationPaused
             ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
             : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
         )}
       >
-        <Volume2 className="h-4 w-4" />
+        {narrationPaused ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
       </button>
 
       <AnimatePresence>
@@ -83,12 +85,16 @@ export function SandboxSettingsPopover({ open, onOpenChange }: SandboxSettingsPo
               <SandboxPillToggle
                 label="Narration"
                 checked={narrationEnabled}
-                onChange={setNarrationEnabled}
+                onChange={(on) => {
+                  setNarrationEnabled(on);
+                  if (!on) setNarrationPaused(false);
+                }}
               />
               <SandboxPillToggle
-                label="Sound effects"
-                checked={soundEffectsEnabled}
-                onChange={setSoundEffectsEnabled}
+                label="Pause"
+                checked={narrationPaused}
+                onChange={setNarrationPaused}
+                disabled={!narrationEnabled}
               />
             </div>
           </motion.div>

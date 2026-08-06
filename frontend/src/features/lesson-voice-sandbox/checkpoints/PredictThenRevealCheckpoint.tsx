@@ -12,12 +12,14 @@ const fontApp = 'var(--font-app)';
 export interface PredictThenRevealCheckpointProps {
   config: PredictThenRevealConfig;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
 export function PredictThenRevealCheckpoint({
   config,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: PredictThenRevealCheckpointProps) {
   const [picked, setPicked] = useState<number | null>(null);
@@ -30,6 +32,11 @@ export function PredictThenRevealCheckpoint({
     const t = window.setTimeout(() => setShowReveal(true), SANDBOX_MOTION.revealPauseMs);
     return () => window.clearTimeout(t);
   }, [picked]);
+
+  useEffect(() => {
+    if (!showReveal || picked == null) return;
+    onOutcome?.(picked === config.correctIndex ? 'correct' : 'wrong');
+  }, [showReveal, picked, config.correctIndex, onOutcome]);
 
   if (variant === 'admin') return null;
 

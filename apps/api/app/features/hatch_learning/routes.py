@@ -1758,6 +1758,11 @@ async def hatch_sandbox_spoken_script(
     )
 
 
+# Natural teacher pace (OpenAI allows 0.25–4.0; 1.0 is default).
+# Tuned in the 0.85–0.95 band — slower than the old 1.05 rush.
+_COACH_TTS_SPEED = 0.88
+
+
 async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:
     """Shared OpenAI TTS → audio/mpeg helper for sandbox + learn coach beats."""
     import asyncio
@@ -1769,7 +1774,10 @@ async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:
         raise HTTPException(status_code=400, detail="text is required")
 
     t0 = time.perf_counter()
-    cache_key = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
+    # Include speed so pace tweaks don't serve stale faster/slower audio.
+    cache_key = hashlib.sha256(
+        f"v3|{_COACH_TTS_SPEED}|{cleaned}".encode("utf-8")
+    ).hexdigest()
     cached = _TTS_MP3_CACHE.get(cache_key)
     if cached is not None:
         logger.info(
@@ -1817,7 +1825,7 @@ async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:
                         "voice": "nova",
                         "input": cleaned,
                         "response_format": "mp3",
-                        "speed": 1.05,
+                        "speed": _COACH_TTS_SPEED,
                     },
                 )
                 if resp.status_code < 400:

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { useTutorSessionXpStore } from '../tutorShell/tutorSessionXp';
 import { CoachPracticeChrome } from '../tutorShell/coach';
@@ -49,6 +49,7 @@ export function CheckpointShell({
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
   const awardCheckpointXp = useTutorSessionXpStore((s) => s.awardCheckpointXp);
   const awardedRef = useRef(false);
+  const [reactionKey, setReactionKey] = useState(0);
   const { eyebrow, heading } = splitCheckpointTitle(title);
 
   useEffect(() => {
@@ -57,10 +58,18 @@ export function CheckpointShell({
 
   useEffect(() => {
     if (awardedRef.current) return;
-    if (status !== 'correct' && status !== 'done') return;
+    // Only celebrate XP on a real correct — not 'done' soft-complete or wrong.
+    if (status !== 'correct') return;
     awardedRef.current = true;
     awardCheckpointXp();
   }, [status, awardCheckpointXp]);
+
+  // Re-fire mascot triggers whenever status lands on wrong/correct/done.
+  useEffect(() => {
+    if (status === 'wrong' || status === 'correct' || status === 'done') {
+      setReactionKey((k) => k + 1);
+    }
+  }, [status]);
 
   const body = (
     <div
@@ -98,6 +107,7 @@ export function CheckpointShell({
       title={title}
       instruction={instruction}
       status={status}
+      reactionKey={reactionKey}
     >
       {body}
     </CoachPracticeChrome>

@@ -11,6 +11,7 @@ import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 export interface BuildTheResponseCheckpointProps {
   config: BuildTheResponseConfig;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
@@ -26,6 +27,7 @@ function shuffle<T>(items: T[]): T[] {
 export function BuildTheResponseCheckpoint({
   config,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: BuildTheResponseCheckpointProps) {
   const chipsKey = config.chips.join('\0');
@@ -51,6 +53,7 @@ export function BuildTheResponseCheckpoint({
     const expected = next.length - 1;
     if (chipIndex !== expected) {
       setStatus('wrong');
+      onOutcome?.('wrong');
       setNudge(pickSandboxRetryNudge('build-order'));
       setBuilt([]);
       return;
@@ -61,6 +64,7 @@ export function BuildTheResponseCheckpoint({
     if (next.length === correct.length) {
       doneRef.current = true;
       setStatus('correct');
+      onOutcome?.('correct');
       onComplete();
     }
   }

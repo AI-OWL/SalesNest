@@ -1,33 +1,72 @@
 /**
- * Hatch learner UI preferences (narration / SFX).
+ * Hatch learner UI preferences (narration / pause).
  * Persisted to localStorage; decoupled from hatchCourseRoomsStore.
  *
  * Narration default ON (Brilliant-style). Persist version 1 migrates the
  * original v0 default (Off) so stale localStorage does not keep Narration Off.
- * TutorReadShell wires playback via window.speechSynthesis when enabled.
+ * Pause is session-only (not persisted) so a refresh always resumes voice.
  */
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { setCoachSpeechPaused } from '@/features/hatch-course-rooms/screenFlow/tutorShell/coach/speakBeats';
+import { setSandboxSpeechPaused } from '@/features/lesson-voice-sandbox/sandboxSpeakBeats';
+
+function applySpeechPaused(paused: boolean) {
+  setCoachSpeechPaused(paused);
+  setSandboxSpeechPaused(paused);
+}
 
 export interface HatchLearnerPreferencesState {
   narrationEnabled: boolean;
+  /** When true, coach voice explanation is paused (in-progress beat held). */
+  narrationPaused: boolean;
+  /** @deprecated Kept for persisted-key compat; unused in UI. */
   soundEffectsEnabled: boolean;
   setNarrationEnabled: (enabled: boolean) => void;
+  setNarrationPaused: (paused: boolean) => void;
   setSoundEffectsEnabled: (enabled: boolean) => void;
   toggleNarration: () => void;
+  toggleNarrationPaused: () => void;
   toggleSoundEffects: () => void;
 }
 
 export const useHatchLearnerPreferencesStore = create<HatchLearnerPreferencesState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       narrationEnabled: true,
+      narrationPaused: false,
       soundEffectsEnabled: false,
-      setNarrationEnabled: (enabled) => set({ narrationEnabled: enabled }),
+      setNarrationEnabled: (enabled) => {
+        if (!enabled) {
+          applySpeechPaused(false);
+          set({ narrationEnabled: false, narrationPaused: false });
+          return;
+        }
+        set({ narrationEnabled: enabled });
+      },
+      setNarrationPaused: (paused) => {
+        if (!get().narrationEnabled && paused) return;
+        set({ narrationPaused: paused });
+        applySpeechPaused(paused);
+      },
       setSoundEffectsEnabled: (enabled) => set({ soundEffectsEnabled: enabled }),
-      toggleNarration: () =>
-        set((s) => ({ narrationEnabled: !s.narrationEnabled })),
+      toggleNarration: () => {
+        const next = !get().narrationEnabled;
+        if (!next) {
+          applySpeechPaused(false);
+          set({ narrationEnabled: false, narrationPaused: false });
+          return;
+        }
+        set({ narrationEnabled: true });
+      },
+      toggleNarrationPaused: () => {
+        const { narrationEnabled, narrationPaused } = get();
+        if (!narrationEnabled) return;
+        const next = !narrationPaused;
+        set({ narrationPaused: next });
+        applySpeechPaused(next);
+      },
       toggleSoundEffects: () =>
         set((s) => ({ soundEffectsEnabled: !s.soundEffectsEnabled })),
     }),
@@ -56,6 +95,13 @@ export const useHatchLearnerPreferencesStore = create<HatchLearnerPreferencesSta
         narrationEnabled: s.narrationEnabled,
         soundEffectsEnabled: s.soundEffectsEnabled,
       }),
+      onRehydrateStorage: () => (state) => {
+        // Pause never persists — clear soft-pause flag on load.
+        if (state) {
+          state.narrationPaused = false;
+          applySpeechPaused(false);
+        }
+      },
     },
   ),
 );

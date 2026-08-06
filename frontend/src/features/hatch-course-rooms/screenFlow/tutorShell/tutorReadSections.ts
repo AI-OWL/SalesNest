@@ -6,6 +6,13 @@
 import type { StandardReadMoment, StandardReadPayload } from '../standardReadTypes';
 import { PENDING_TEXT } from '../normalizeReadPayload';
 import { sanitizeReadMoments } from '../sanitizeReadCaptions';
+import {
+  COACH_CLEAN_BEAT_MAX_LEN,
+  buildScopedPageBeats,
+  buildExamplePageSpokenBeats,
+  chunkNarratableText,
+  fitsCleanCoachBeat,
+} from './coach/spokenBeats';
 
 export type TutorReadSection = {
   id: string;
@@ -302,11 +309,15 @@ export function resolveTutorReadSections(
       ];
     }
   } else if (topBeats) {
-    // Attach block-level beats to every section that still lacks them (includes
-    // example pages created before pagination stamps its own framing).
-    sections = sections.map((s) =>
-      s.spokenBeats?.length ? s : { ...s, spokenBeats: topBeats },
-    );
+    // Block-level beats belong to the first section only. Stamping them onto
+    // every section made later pages narrate off-screen content (e.g. an
+    // "avoid this" line while the learner is still on an earlier teaching page).
+    const firstMissing = sections.findIndex((s) => !s.spokenBeats?.length);
+    if (firstMissing >= 0) {
+      sections = sections.map((s, i) =>
+        i === firstMissing ? { ...s, spokenBeats: topBeats } : s,
+      );
+    }
   }
 
   // Block-level good/bad → attach to the best-matching section (word overlap with
@@ -334,20 +345,116 @@ export function resolveTutorReadSections(
   };
 }
 
-/** Soft cap: one solid paragraph per Continue-step (not a 2–4 line stub). */
+/**
+ * Soft visual cap for one Continue-step teaching page.
+ * Pack greedily up to this budget — do not open a new page early for
+ * beat-count or sentence boundaries while content still fits.
+ */
 const MAX_TEACHING_CHARS = 900;
 
 /**
+ * One clean coach teach beat (narration). Used when slicing spoken lines
+ * from an already-packed page — never as a reason to start a new screen.
+ */
+const MAX_NARRATABLE_CHARS = COACH_CLEAN_BEAT_MAX_LEN;
+
+/**
+ * Soft cap on spoken teach beats per page (open/close are separate).
+ * Display packing uses MAX_TEACHING_CHARS only.
+ */
+const MAX_SPOKEN_TEACH_BEATS = 6;
+
+/**
  * Turn long sections into short pages:
- * - teaching body chunks (by paragraph / sentence)
- * - Say this / Not this on its own page after teaching
+ * - teaching body packed greedily under the visual char budget
+ * - Say this / Not this stay paired on one Example page when both exist
  * - quote/avoid moments become example pages
  */
 export function paginateTutorSections(sections: TutorReadSection[]): TutorReadSection[] {
+  const merged = mergeShortTeachingSections(sections);
   const out: TutorReadSection[] = [];
-  for (const section of sections) {
+  for (const section of merged) {
     out.push(...splitOneTutorSection(section));
   }
+  return out.length ? out : sections;
+}
+
+/**
+ * Adjacent CMS sections are often tiny one-liners with the same heading.
+ * Merge consecutive teaching-only sections while under the visual budget
+ * so Continue steps aren't one stub paragraph each.
+ */
+function mergeShortTeachingSections(
+  sections: TutorReadSection[],
+): TutorReadSection[] {
+  const out: TutorReadSection[] = [];
+  let bucket: TutorReadSection | null = null;
+
+  const teachingPoints = (s: TutorReadSection) =>
+    s.moments.filter((m) => m.kind === 'point' && m.text.trim());
+
+  const isTeachOnly = (s: TutorReadSection) =>
+    !s.goodBad?.good?.trim() &&
+    !s.goodBad?.bad?.trim() &&
+    !s.moments.some(
+      (m) =>
+        (m.kind === 'quote' || m.kind === 'avoid') && Boolean(m.text?.trim()),
+    ) &&
+    teachingPoints(s).length > 0;
+
+  const pointsLen = (moments: StandardReadMoment[]) =>
+    moments.reduce(
+      (n, m) => n + m.text.length + (m.label?.length ?? 0) + 1,
+      0,
+    );
+
+  const headingsCompatible = (a?: string, b?: string) => {
+    const left = (a || '').trim().toLowerCase();
+    const right = (b || '').trim().toLowerCase();
+    if (!left || !right) return true;
+    return left === right;
+  };
+
+  for (const section of sections) {
+    if (!isTeachOnly(section)) {
+      if (bucket) {
+        out.push(bucket);
+        bucket = null;
+      }
+      out.push(section);
+      continue;
+    }
+
+    const points = teachingPoints(section);
+    if (!bucket) {
+      bucket = {
+        ...section,
+        moments: points.map((p) => ({ ...p })),
+      };
+      continue;
+    }
+
+    const nextLen = pointsLen(bucket.moments) + pointsLen(points);
+    if (
+      nextLen <= MAX_TEACHING_CHARS &&
+      headingsCompatible(bucket.heading, section.heading)
+    ) {
+      bucket = {
+        ...bucket,
+        heading: bucket.heading || section.heading,
+        moments: [...bucket.moments, ...points.map((p) => ({ ...p }))],
+        // Keep first section's beats; later stubs often repeat block closes.
+        spokenBeats: bucket.spokenBeats || section.spokenBeats,
+      };
+    } else {
+      out.push(bucket);
+      bucket = {
+        ...section,
+        moments: points.map((p) => ({ ...p })),
+      };
+    }
+  }
+  if (bucket) out.push(bucket);
   return out.length ? out : sections;
 }
 
@@ -356,14 +463,19 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
   const quotes = section.moments.filter((m) => m.kind === 'quote' && m.text.trim());
   const avoids = section.moments.filter((m) => m.kind === 'avoid' && m.text.trim());
 
-  const examplePages: TutorReadSection[] = [];
+  const rawExamplePages: TutorReadSection[] = [];
 
-  if (section.goodBad?.good?.trim()) {
-    examplePages.push({
+  if (section.goodBad?.good?.trim() || section.goodBad?.bad?.trim()) {
+    rawExamplePages.push({
       id: `${section.id}-gb`,
       heading: exampleHeading(section.heading),
       moments: [],
-      goodBad: section.goodBad,
+      goodBad: {
+        good: section.goodBad?.good?.trim() || '',
+        ...(section.goodBad?.bad?.trim()
+          ? { bad: section.goodBad.bad.trim() }
+          : {}),
+      },
     });
   } else {
     const pairCount = Math.max(quotes.length, avoids.length);
@@ -372,34 +484,40 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
       const avoid = avoids[i]?.text.trim() || '';
       if (!quote && !avoid) continue;
       if (quote && avoid) {
-        examplePages.push({
+        rawExamplePages.push({
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
           goodBad: { good: quote, bad: avoid },
         });
       } else if (quote) {
-        examplePages.push({
+        rawExamplePages.push({
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
           goodBad: { good: quote },
         });
       } else {
-        examplePages.push({
+        rawExamplePages.push({
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
-          moments: [{ kind: 'avoid', label: 'Not this', text: avoid }],
+          moments: [],
+          goodBad: { good: '', bad: avoid },
         });
       }
     }
   }
 
+  const examplePages = rawExamplePages.flatMap((page) =>
+    paginateExampleForNarration(page),
+  );
+
   const teachingChunks = chunkTeachingMoments(points);
   const needsSplit =
     teachingChunks.length > 1 ||
     examplePages.length > 0 ||
-    (points[0]?.text.length ?? 0) > MAX_TEACHING_CHARS;
+    (points[0]?.text.length ?? 0) > MAX_TEACHING_CHARS ||
+    points.some((p) => !fitsCleanCoachBeat(p.text) && p.text.length > MAX_NARRATABLE_CHARS);
 
   if (!needsSplit) {
     // Keep original section shape (including goodBad if present but empty moments path).
@@ -412,51 +530,96 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
 
   const pages: TutorReadSection[] = [];
 
+  // Bookends only on teaching pages — expandSpokenBeatsWithBody inserts the
+  // visible chunk as middle beats so we don't re-speak the whole section.
+  const teachingBookends =
+    section.spokenBeats && section.spokenBeats.length >= 2
+      ? [
+          section.spokenBeats[0],
+          section.spokenBeats[section.spokenBeats.length - 1],
+        ]
+      : undefined;
+
   teachingChunks.forEach((chunk, i) => {
+    const bodyText = chunk.map((m) => m.text).join(' ');
+    const open = teachingBookends?.[0] || "Let's lock in the key idea here.";
+    const close = teachingBookends?.[1] || "Alright. Let's keep going.";
+    // Speak what's on this page (char-packed). Soft-cap beats so TTS stays bounded.
+    const teachLines = chunkNarratableText(bodyText, MAX_NARRATABLE_CHARS).slice(
+      0,
+      MAX_SPOKEN_TEACH_BEATS,
+    );
     pages.push({
       id: `${section.id}-t-${i}`,
       heading: section.heading,
       moments: chunk,
-      // Keep coach voice on every teaching page (not only the first).
-      ...(section.spokenBeats?.length
-        ? { spokenBeats: section.spokenBeats }
-        : {}),
+      spokenBeats: buildScopedPageBeats({
+        open: i === 0 ? open : "Let's keep going.",
+        teach: teachLines,
+        close,
+      }),
     });
   });
 
-  // Example / Say-this-Not-this pages need their own coach framing so we never
-  // fall back to the legacy TutorChat avatar.
-  const exampleBeats =
-    section.spokenBeats && section.spokenBeats.length >= 2
-      ? [
-          'Now take a look at how this plays out.',
-          section.spokenBeats[section.spokenBeats.length - 1] ||
-            'Compare what works with what to avoid.',
-        ]
-      : [
-          'Now take a look at how this plays out.',
-          'Compare what works with what to avoid.',
-        ];
-
-  const stampedExamples = examplePages.map((ex) => ({
-    ...ex,
-    spokenBeats: exampleBeats,
-  }));
-
-  pages.push(...stampedExamples);
+  pages.push(...examplePages);
   return pages;
+}
+
+/**
+ * Keep Say this + Not this on one Example page whenever both exist.
+ * Older logic split long quotes onto one-sided pages (display bug) — narration
+ * can still chunk beats without dropping the counterpart card.
+ */
+function paginateExampleForNarration(page: TutorReadSection): TutorReadSection[] {
+  const good = page.goodBad?.good?.trim() || '';
+  const bad = page.goodBad?.bad?.trim() || '';
+  if (!good && !bad) return [page];
+
+  if (good && bad) {
+    return [
+      {
+        ...page,
+        goodBad: { good, bad },
+        spokenBeats: buildExamplePageSpokenBeats({
+          good,
+          bad,
+          side: 'pair',
+          stored: page.spokenBeats,
+        }),
+      },
+    ];
+  }
+
+  // Single side in source (generation often omits the counterpart) — one card page.
+  return [
+    {
+      ...page,
+      goodBad: good ? { good } : { good: '', bad },
+      spokenBeats: buildExamplePageSpokenBeats({
+        good: good || undefined,
+        bad: bad || undefined,
+        side: good ? 'good' : 'bad',
+        stored: page.spokenBeats,
+      }),
+    },
+  ];
 }
 
 function exampleHeading(base?: string): string {
   return base ? `${base} · Example` : 'Example';
 }
 
+/**
+ * Pack teaching moments greedily under MAX_TEACHING_CHARS.
+ * Do not open a new page for beat-count — only when the char budget is full
+ * or a single unit itself exceeds the budget (then splitLongText).
+ */
 function chunkTeachingMoments(
   points: StandardReadMoment[],
 ): StandardReadMoment[][] {
   if (!points.length) return [];
 
-  // Several short tips → pack a few per page under the char budget.
+  // Several tips/paragraphs → pack by char budget (keep moment boundaries).
   if (
     points.length > 1 &&
     points.every((p) => p.text.length <= MAX_TEACHING_CHARS)
@@ -464,15 +627,16 @@ function chunkTeachingMoments(
     return packMoments(points, MAX_TEACHING_CHARS);
   }
 
+  // One (or oversized) body → split only when over the visual budget.
   const chunks: StandardReadMoment[][] = [];
   for (const point of points) {
     const parts = splitLongText(point.text);
-    parts.forEach((part, i) => {
+    parts.forEach((part, partIdx) => {
       chunks.push([
         {
           ...point,
           text: part,
-          label: i === 0 ? point.label : undefined,
+          label: partIdx === 0 ? point.label : undefined,
         },
       ]);
     });
@@ -489,13 +653,13 @@ function packMoments(
   let len = 0;
   for (const point of points) {
     const add = point.text.length + (point.label?.length ?? 0);
-    if (bucket.length && len + add > maxLen) {
+    if (bucket.length && len + add + 1 > maxLen) {
       chunks.push(bucket);
       bucket = [point];
       len = add;
     } else {
       bucket.push(point);
-      len += add;
+      len += add + (bucket.length > 1 ? 1 : 0);
     }
   }
   if (bucket.length) chunks.push(bucket);

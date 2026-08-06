@@ -24,6 +24,17 @@ logger = logging.getLogger(__name__)
 COACH_BEATS_SYSTEM = """You are generating the spoken narration for a single read-block screen in a coaching app.
 The rep is being walked through a lesson by a tutor who feels like a real coach, not a narrator reading text aloud.
 
+Teacher voice (tone guidelines — vary wording; do not copy these examples verbatim every time):
+- Opening a section: invite attention like an instructor starting a beat
+  ("Let's lock this in." / "Here's the move that matters." / "Watch how this shows up on a call.").
+  Orient the learner; do not summarize the whole screen.
+- Closing a section: hand off cleanly based on Handoff mode below.
+  continue_reading → keep-going energy ("Alright. Let's keep going.").
+  practice → only then invite application ("Alright. Let's put that to use.").
+  Never invent the next step.
+- Sound like a patient teacher: short sentences, "you/your", concrete, calm confidence.
+  Avoid system-message tone ("Error", "Incorrect", "Please proceed", "As an AI").
+
 Generate three parts:
 
 1. "open": ONE short sentence a coach says right before teaching this content.
@@ -39,23 +50,71 @@ Generate three parts:
    Do not paraphrase. Do not invent. If nothing stands alone confidently, return [].
 
 3. "close": ONE short sentence that transitions the rep out of this screen.
-   - If next screen context is examples: set up observing contrast
-     (e.g. "Next, let's see two different ways to handle this.")
-   - If next is a checkpoint: clean handoff, no quiz tease
-     (e.g. "Alright. Let's put that to use.")
-   - Otherwise reinforce what was just taught, not vague filler like "Keep that in mind."
+   You MUST follow the Handoff mode given in the user message. Do not invent a different next step.
+   - handoff=continue_reading: another read/teaching screen is next.
+     Use keep-going framing only (e.g. "Alright. Let's keep going." / "Solid. On to the next idea.").
+     NEVER say apply / practice / put that to use / checkpoint / quiz / try this.
+   - handoff=examples: an example/contrast screen is next.
+     Set up observing contrast (e.g. "Next, let's see two different ways to handle this.").
+   - handoff=practice: a checkpoint, guided activity, or quiz is genuinely next.
+     Clean practice handoff only (e.g. "Alright. Let's put that to use.").
+     Do not name quiz mechanics or say "try again".
+   - handoff=assessment: module assessment is next — calm handoff, no quiz tease.
+   - handoff=complete / none: reinforce the idea briefly; no fake next step.
 
 Rules:
 - open/close: one sentence each, roughly under 15 words, spoken length.
 - Consistent warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
 - No hyphens joining words (write "follow up" not "follow-up").
 - Never use em dashes (—), en dashes (–), or spaced hyphens as punctuation. Use periods or commas.
-- Never invent facts. Never generate quiz/checkpoint/assessment language.
+- Never invent facts. Never invent UI buttons, retries, or interactions that are not on screen.
+- Never generate quiz/checkpoint/assessment language unless handoff=practice or handoff=assessment.
 - teach[] items MUST be exact copies of provided body candidate sentences.
 
 OUTPUT JSON only:
 { "open": "…", "teach": ["…"], "close": "…" }
 """
+
+# Handoff kinds for close-beat wording (must match what the learner actually sees next).
+HANDOFF_CONTINUE = "continue_reading"
+HANDOFF_EXAMPLES = "examples"
+HANDOFF_PRACTICE = "practice"
+HANDOFF_ASSESSMENT = "assessment"
+HANDOFF_COMPLETE = "complete"
+HANDOFF_NONE = "none"
+
+_PRACTICE_CLOSE_FORBIDDEN = re.compile(
+    r"\b("
+    r"put (that|this|it) to (use|work)|"
+    r"apply (this|it|that|these|those)|"
+    r"next up|"
+    r"try this|"
+    r"your turn to practice|"
+    r"time to practice|"
+    r"checkpoint|"
+    r"quiz|"
+    r"guided practice|"
+    r"test yourself|"
+    r"check your understanding|"
+    r"in your team discussions"
+    r")\b",
+    re.I,
+)
+
+_AFFORDANCE_FORBIDDEN = re.compile(
+    r"\b("
+    r"try again|"
+    r"hit(?: the)? retry|"
+    r"press(?: the)? (?:retry|try again|continue|submit|next)(?: button)?|"
+    r"click(?: the)? (?:retry|try again|continue|submit|button)|"
+    r"tap(?: the)? (?:retry|try again|button)|"
+    r"use the (?:retry|try again) button|"
+    r"(?:retry|try again) button|"
+    r"hit continue|"
+    r"press continue"
+    r")\b",
+    re.I,
+)
 
 
 def is_read_block_type(block_type: str) -> bool:
@@ -125,6 +184,48 @@ def resolve_coach_screen_role(
     return "teaching"
 
 
+def classify_next_handoff(next_block_type: str | None) -> str:
+    """Map the actual next block_type to a close-beat handoff mode."""
+    bt = (next_block_type or "").strip().lower()
+    if not bt:
+        return HANDOFF_NONE
+    if bt in ("complete", "module_complete"):
+        return HANDOFF_COMPLETE
+    if bt.startswith("module_assessment"):
+        return HANDOFF_ASSESSMENT
+    if (
+        bt.startswith("checkpoint_")
+        or bt.startswith("activity_")
+        or bt == "quiz"
+        or bt.startswith("quiz_")
+    ):
+        return HANDOFF_PRACTICE
+    if is_read_block_type(bt):
+        if "example" in bt:
+            return HANDOFF_EXAMPLES
+        return HANDOFF_CONTINUE
+    if "example" in bt:
+        return HANDOFF_EXAMPLES
+    return HANDOFF_CONTINUE
+
+
+def describe_next_handoff(next_block_type: str | None, handoff: str) -> str:
+    """Human-readable next-screen line for the LLM user prompt."""
+    bt = (next_block_type or "").strip()
+    labels = {
+        HANDOFF_CONTINUE: "another teaching/read screen (NOT practice)",
+        HANDOFF_EXAMPLES: "an examples / contrast screen",
+        HANDOFF_PRACTICE: "a checkpoint, guided activity, or quiz",
+        HANDOFF_ASSESSMENT: "a module assessment",
+        HANDOFF_COMPLETE: "the module complete screen",
+        HANDOFF_NONE: "nothing further (end of this thread)",
+    }
+    label = labels.get(handoff, labels[HANDOFF_CONTINUE])
+    if bt:
+        return f"type={bt}; handoff={handoff}; meaning={label}"
+    return f"handoff={handoff}; meaning={label}"
+
+
 def _fallback_open(screen_role: str, heading: str) -> str:
     h = (heading or "").strip().rstrip(".")
     if screen_role == "examples":
@@ -140,19 +241,73 @@ def _fallback_open(screen_role: str, heading: str) -> str:
 
 def _fallback_close(
     *,
-    leads_to_checkpoint: bool,
+    handoff: str = HANDOFF_CONTINUE,
+    leads_to_checkpoint: bool = False,
     next_screen_hint: str = "",
     teach_lines: Optional[List[str]] = None,
 ) -> str:
     del teach_lines
-    if leads_to_checkpoint:
-        return "Alright. Let's put that to use."
+    # Legacy callers may still pass leads_to_checkpoint / string hints.
+    mode = (handoff or "").strip() or HANDOFF_CONTINUE
+    if leads_to_checkpoint and mode == HANDOFF_CONTINUE:
+        mode = HANDOFF_PRACTICE
     hint = (next_screen_hint or "").strip().lower()
-    if "example" in hint:
-        return "Next, let's see two different ways to handle this."
-    if hint.startswith("checkpoint"):
+    if mode == HANDOFF_CONTINUE and hint:
+        if "example" in hint:
+            mode = HANDOFF_EXAMPLES
+        elif hint.startswith("checkpoint") or hint.startswith("activity") or hint == "quiz":
+            mode = HANDOFF_PRACTICE
+        elif hint.startswith("module_assessment"):
+            mode = HANDOFF_ASSESSMENT
+
+    if mode == HANDOFF_PRACTICE:
         return "Alright. Let's put that to use."
-    return "Solid. Carry that into the next step."
+    if mode == HANDOFF_EXAMPLES:
+        return "Next, let's see two different ways to handle this."
+    if mode == HANDOFF_ASSESSMENT:
+        return "Alright. When you're ready, we'll take this live."
+    if mode == HANDOFF_COMPLETE:
+        return "Nice work locking that in."
+    if mode == HANDOFF_NONE:
+        return "Solid. Hold onto that."
+    # continue_reading (and unknown): never tease practice
+    return "Alright. Let's keep going."
+
+
+def _sanitize_close_for_handoff(close: str, handoff: str) -> str:
+    """Replace closes that promise the wrong next-screen type."""
+    cleaned = _clean_bookend(close)
+    if not cleaned:
+        return _fallback_close(handoff=handoff)
+    mode = (handoff or HANDOFF_CONTINUE).strip() or HANDOFF_CONTINUE
+    if mode != HANDOFF_PRACTICE and _PRACTICE_CLOSE_FORBIDDEN.search(cleaned):
+        return _fallback_close(handoff=mode)
+    if mode == HANDOFF_PRACTICE:
+        low = cleaned.lower()
+        if any(
+            x in low
+            for x in (
+                "quiz",
+                "multiple choice",
+                "fill in the blank",
+                "what would you",
+                "try again",
+            )
+        ):
+            return _fallback_close(handoff=HANDOFF_PRACTICE)
+    if _AFFORDANCE_FORBIDDEN.search(cleaned):
+        return _fallback_close(handoff=mode)
+    return cleaned
+
+
+def _sanitize_affordance_line(text: str, *, fallback: str) -> str:
+    """Drop lines that invent buttons / retry controls the UI does not have."""
+    cleaned = _clean_bookend(text)
+    if not cleaned:
+        return fallback
+    if _AFFORDANCE_FORBIDDEN.search(cleaned):
+        return fallback
+    return cleaned
 
 
 def _pick_fallback_teach(candidates: List[str]) -> List[str]:
@@ -230,7 +385,44 @@ def flatten_spoken_beat_plan(plan: Dict[str, Any]) -> List[str]:
     close_line = _clean_bookend(str(plan.get("close") or ""))
     if close_line:
         beats.append(close_line)
+    lint_overlong_coach_beats(beats, context="flatten_spoken_beat_plan")
     return beats
+
+
+# Prefer teach beats ≤ this length; longer units should be paginated client-side.
+COACH_CLEAN_BEAT_MAX_LEN = 220
+
+
+def lint_overlong_coach_beats(
+    beats: List[str],
+    *,
+    context: str = "",
+    max_len: int = COACH_CLEAN_BEAT_MAX_LEN,
+) -> List[Dict[str, Any]]:
+    """
+    Flag beats that exceed the clean spoken length.
+    Does not truncate — pagination must split content earlier.
+    """
+    over: List[Dict[str, Any]] = []
+    for i, raw in enumerate(beats):
+        text = (raw or "").strip()
+        if len(text) <= max_len:
+            continue
+        row = {
+            "index": i,
+            "length": len(text),
+            "preview": text[:48],
+        }
+        over.append(row)
+    if over:
+        logger.warning(
+            "[coach-beats] overlong_beats context=%s max_len=%s count=%s beats=%s",
+            context or "unknown",
+            max_len,
+            len(over),
+            over,
+        )
+    return over
 
 
 def spoken_beat_plan_rows(plan: Dict[str, Any]) -> List[Dict[str, str]]:
@@ -259,10 +451,13 @@ async def generate_spoken_beat_plan(
     screen_role: str = "teaching",
     leads_to_checkpoint: bool = False,
     next_screen_hint: str = "",
+    next_block_type: str = "",
+    handoff: str = "",
 ) -> Dict[str, Any]:
     """
     Build {open, teach[], close} for one screen.
     teach[] are verbatim body candidates only.
+    close wording is constrained by the actual next-screen handoff.
     """
     heading = (heading or "").strip()
     body = (body or "").strip()
@@ -282,11 +477,23 @@ async def generate_spoken_beat_plan(
         ]
 
     role = "examples" if screen_role == "examples" else "teaching"
+    resolved_handoff = (handoff or "").strip()
+    if not resolved_handoff:
+        if leads_to_checkpoint:
+            resolved_handoff = HANDOFF_PRACTICE
+        elif next_block_type:
+            resolved_handoff = classify_next_handoff(next_block_type)
+        elif next_screen_hint:
+            resolved_handoff = classify_next_handoff(next_screen_hint)
+        else:
+            resolved_handoff = HANDOFF_CONTINUE
+
     open_fb = _fallback_open(role, heading)
     teach_fb = _pick_fallback_teach(candidates)
     close_fb = _fallback_close(
+        handoff=resolved_handoff,
         leads_to_checkpoint=leads_to_checkpoint,
-        next_screen_hint=next_screen_hint,
+        next_screen_hint=next_screen_hint or next_block_type,
         teach_lines=teach_fb,
     )
 
@@ -295,10 +502,11 @@ async def generate_spoken_beat_plan(
 
     user_parts = [
         f"Screen role: {role}",
-        f"Leads directly into a checkpoint: {'yes' if leads_to_checkpoint else 'no'}",
+        f"Handoff mode: {resolved_handoff}",
+        f"Next screen: {describe_next_handoff(next_block_type or next_screen_hint, resolved_handoff)}",
+        f"Leads directly into practice (checkpoint/activity/quiz): "
+        f"{'yes' if resolved_handoff == HANDOFF_PRACTICE else 'no'}",
     ]
-    if next_screen_hint:
-        user_parts.append(f"Next screen context: {next_screen_hint.strip()}")
     if lesson_title:
         user_parts.append(f"Module/lesson title (do not restate): {lesson_title.strip()}")
     if heading:
@@ -340,19 +548,9 @@ async def generate_spoken_beat_plan(
             if not isinstance(raw.get("teach"), list):
                 plan["teach"] = teach_fb
         if c:
-            low = c.lower()
-            if any(
-                x in low
-                for x in (
-                    "quiz",
-                    "question",
-                    "multiple choice",
-                    "fill in the blank",
-                    "what would you",
-                )
-            ):
-                c = close_fb
-            plan["close"] = c
+            plan["close"] = _sanitize_close_for_handoff(c, resolved_handoff)
+        else:
+            plan["close"] = close_fb
     except Exception:
         logger.exception("spoken beat plan generation failed; using fallbacks")
 
@@ -369,6 +567,8 @@ async def generate_spoken_beats(
     screen_role: str = "teaching",
     leads_to_checkpoint: bool = False,
     next_screen_hint: str = "",
+    next_block_type: str = "",
+    handoff: str = "",
 ) -> List[str]:
     """Build flat spokenBeats: [open] + teach highlights + [close]."""
     if tease_checkpoint:
@@ -381,6 +581,8 @@ async def generate_spoken_beats(
         screen_role=screen_role,
         leads_to_checkpoint=leads_to_checkpoint,
         next_screen_hint=next_screen_hint,
+        next_block_type=next_block_type,
+        handoff=handoff,
     )
     return flatten_spoken_beat_plan(plan)
 
@@ -597,6 +799,7 @@ def _stamp_beats(
     plan_rows: List[Dict[str, str]],
 ) -> None:
     if len(beats) >= 2:
+        lint_overlong_coach_beats(beats, context="stamp_spoken_beats")
         target["spokenBeats"] = beats
     if len(plan_rows) >= 2:
         target["spokenBeatPlan"] = plan_rows
@@ -611,6 +814,8 @@ async def _beats_for_source(
     screen_role: str,
     leads_to_checkpoint: bool,
     next_screen_hint: str,
+    next_block_type: str = "",
+    handoff: str = "",
 ) -> Tuple[List[str], List[Dict[str, str]]]:
     plan = await generate_spoken_beat_plan(
         heading=heading,
@@ -620,6 +825,8 @@ async def _beats_for_source(
         screen_role=screen_role,
         leads_to_checkpoint=leads_to_checkpoint,
         next_screen_hint=next_screen_hint,
+        next_block_type=next_block_type,
+        handoff=handoff,
     )
     beats = flatten_spoken_beat_plan(plan)
     return beats, spoken_beat_plan_rows(plan)
@@ -633,12 +840,15 @@ async def attach_spoken_beats(
     screen_role: str = "teaching",
     leads_to_checkpoint: bool = False,
     next_screen_hint: str = "",
+    next_block_type: str = "",
+    handoff: str = "",
 ) -> Dict[str, Any]:
     """
     Attach spokenBeats (+ spokenBeatPlan) to a read-block payload.
 
     - Sectioned lessons: each section gets beats; top-level mirrors the first.
     - Moments / blocks-only: top-level beats from combined body.
+    - Close beats use the real next-screen handoff (practice vs keep reading).
     """
     if not isinstance(payload, dict):
         return payload
@@ -651,7 +861,12 @@ async def attach_spoken_beats(
         title_hint = out["title"].strip()
     lesson = (lesson_title or title_hint or "").strip()
     role = screen_role or resolve_coach_screen_role("read", payload=out)
-    into_check = bool(leads_to_checkpoint or tease_checkpoint)
+
+    block_next = (next_block_type or next_screen_hint or "").strip()
+    block_handoff = (handoff or "").strip() or classify_next_handoff(block_next)
+    if leads_to_checkpoint or tease_checkpoint:
+        block_handoff = HANDOFF_PRACTICE
+    into_practice = block_handoff == HANDOFF_PRACTICE
 
     section_keys = ("sections", "reading_sections", "lesson_content")
     for key in section_keys:
@@ -696,6 +911,14 @@ async def attach_spoken_beats(
                 new_sections.append(sec_out)
                 continue
 
+            # Intermediate sections lead to more teaching in this block — never practice.
+            if si == last_dict_i:
+                sec_handoff = block_handoff
+                sec_next = block_next
+            else:
+                sec_handoff = HANDOFF_CONTINUE
+                sec_next = "read"
+
             try:
                 beats, plan_rows = await _beats_for_source(
                     heading=heading,
@@ -703,8 +926,10 @@ async def attach_spoken_beats(
                     items=items or None,
                     lesson=lesson,
                     screen_role=role,
-                    leads_to_checkpoint=bool(into_check and si == last_dict_i),
-                    next_screen_hint=next_screen_hint if si == last_dict_i else "",
+                    leads_to_checkpoint=bool(into_practice and si == last_dict_i),
+                    next_screen_hint=sec_next,
+                    next_block_type=sec_next,
+                    handoff=sec_handoff,
                 )
             except Exception:
                 logger.exception("attach_spoken_beats section failed")
@@ -734,8 +959,10 @@ async def attach_spoken_beats(
             items=items or None,
             lesson=lesson,
             screen_role=role,
-            leads_to_checkpoint=into_check,
-            next_screen_hint=next_screen_hint,
+            leads_to_checkpoint=into_practice,
+            next_screen_hint=block_next,
+            next_block_type=block_next,
+            handoff=block_handoff,
         )
     except Exception:
         logger.exception("attach_spoken_beats top-level failed")
@@ -796,10 +1023,10 @@ async def maybe_attach_spoken_beats(
         next_bt = ""
         if flow and 0 <= block_index < len(flow) - 1:
             next_bt = str(flow[block_index + 1] or "").strip()
-        leads = next_bt.startswith("checkpoint_") or bool(tease_checkpoint)
-        hint = (next_screen_hint or "").strip()
-        if not hint and next_bt:
-            hint = next_bt
+        hint = (next_screen_hint or "").strip() or next_bt
+        handoff = classify_next_handoff(next_bt or hint)
+        if tease_checkpoint:
+            handoff = HANDOFF_PRACTICE
         role = resolve_coach_screen_role(
             block_type,
             block_flow=flow or None,
@@ -811,8 +1038,10 @@ async def maybe_attach_spoken_beats(
             lesson_title=lesson_title,
             tease_checkpoint=tease_checkpoint,
             screen_role=role,
-            leads_to_checkpoint=leads,
+            leads_to_checkpoint=handoff == HANDOFF_PRACTICE,
             next_screen_hint=hint,
+            next_block_type=next_bt or hint,
+            handoff=handoff,
         )
     except Exception:
         logger.exception("maybe_attach_spoken_beats failed for %s", block_type)
@@ -824,12 +1053,33 @@ async def maybe_attach_spoken_beats(
 PRACTICE_COACH_SYSTEM = """You are the spoken coach for a single practice screen (checkpoint or activity)
 in a sales coaching app. The rep must do the task themselves. You brief them and react to answers.
 
+Teacher voice (tone guidelines — vary wording; do not copy these examples verbatim every time):
+- Opening practice: warm handoff into doing, not a lesson recap
+  ("Alright. Your turn." / "Let's put that to work.").
+  Second line: name the real action on this screen (choose, rank, sort, build, slide).
+- Wrong answer: teach, don't scold. Point at the thinking miss, then nudge a better approach
+  ("Not quite — that signals X. What would signal Y instead?").
+  Never just say "incorrect" or "try again". Never reveal the answer.
+- Correct answer: brief specific praise, then move-on energy
+  ("That's it — you caught the real signal. Nice work.").
+- Sound like a patient instructor, not a grading system.
+
+UI affordances (critical — do not invent controls):
+- There is NO separate "Try again" / Retry button.
+- On a wrong answer, the learner stays on the same screen and can change their selection
+  (retap a chip, re-rank, move a slider, rebuild chips, etc.).
+- Never say "try again", "hit retry", "click continue", "press submit", or name any button.
+- Never promise a flow that is not on this screen.
+
 Generate JSON with:
 1. "open": array of exactly 2 short spoken lines that frame the task before they start.
    Line 1: warm handoff into practice (not a lesson summary).
-   Line 2: clear what they should do on this screen (actionable).
-2. "onWrong": ONE short line when the answer is wrong: encourage retry, no spoilers, no reveal of the answer.
-3. "onCorrect": ONE short line when they get it right: brief praise, then move on energy.
+   Line 2: clear what they should do on this screen (actionable), matching the real interaction.
+2. "onWrong": ONE short teacher-style line when the answer is wrong.
+   Briefly steer them toward a better approach (what to rethink), without revealing the answer.
+   Do NOT say "incorrect" alone or "try again". Guide the thinking.
+3. "onCorrect": ONE short line when they get it right: brief praise, then move-on energy.
+   Do not invent a next-screen type.
 
 Rules:
 - Warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
@@ -915,7 +1165,7 @@ def fallback_practice_coach_beats(
         ),
         instruction if instruction.endswith(".") else f"{instruction.rstrip('.')}." ,
     ]
-    on_wrong = "Not quite. Take another look and try again."
+    on_wrong = "Not quite. Rethink what that choice signals, then pick a stronger move."
     on_correct = "That's it. Nice work."
     plan = [
         {"role": "open", "text": open_beats[0]},
@@ -944,6 +1194,10 @@ async def generate_practice_coach_beats(
         "kind": meta["kind"],
         "title": meta["title"],
         "instruction": meta["instruction"],
+        "ui_notes": (
+            "No Try again button. Learner reselects on the same screen. "
+            "Do not mention buttons, retry, continue, or submit."
+        ),
         "context_keys": sorted(
             k
             for k in (
@@ -997,11 +1251,18 @@ async def generate_practice_coach_beats(
     if len(open_beats) < 2:
         open_beats = list(fb["spokenBeats"])
     else:
-        open_beats = open_beats[:2]
+        open_beats = [
+            _sanitize_affordance_line(b, fallback=fb["spokenBeats"][i])
+            for i, b in enumerate(open_beats[:2])
+        ]
 
-    on_wrong = _clean_bookend(str(data.get("onWrong") or "")) or fb["spokenBeatsOnWrong"][0]
-    on_correct = (
-        _clean_bookend(str(data.get("onCorrect") or "")) or fb["spokenBeatsOnCorrect"][0]
+    on_wrong = _sanitize_affordance_line(
+        str(data.get("onWrong") or ""),
+        fallback=fb["spokenBeatsOnWrong"][0],
+    )
+    on_correct = _sanitize_affordance_line(
+        str(data.get("onCorrect") or ""),
+        fallback=fb["spokenBeatsOnCorrect"][0],
     )
 
     plan = [

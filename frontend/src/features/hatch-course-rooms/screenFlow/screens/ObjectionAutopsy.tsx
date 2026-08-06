@@ -17,6 +17,8 @@ type ViewPhase = "brief" | "live";
 export interface ObjectionAutopsyProps {
   screen: ObjectionAutopsyScreen;
   onComplete: () => void;
+  onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
 const fontApp = "var(--font-app)";
@@ -43,7 +45,7 @@ function normalizeTranscript(raw: ObjectionTranscriptLine[] | undefined): Normal
   );
 }
 
-export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) {
+export function ObjectionAutopsy({ screen, onComplete, onWrong, onCorrect }: ObjectionAutopsyProps) {
   const { transcript: rawTranscript, killerLineIndex, verdict, caseLabel, caseSub } = screen.payload;
 
   const transcript = useMemo(() => normalizeTranscript(rawTranscript), [rawTranscript]);
@@ -76,11 +78,13 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
     if (showVerdict) return;
     if (index === killerLineIndex) {
       setSelectedIndex(index);
+      onCorrect?.();
       setTimeout(() => setShowVerdict(true), 450);
     } else {
       setWrongIdx(index);
       setWrongCount((c) => c + 1);
       setWrongHint(true);
+      onWrong?.();
       setTimeout(() => setWrongIdx(null), 500);
       setTimeout(() => setWrongHint(false), 2200);
     }

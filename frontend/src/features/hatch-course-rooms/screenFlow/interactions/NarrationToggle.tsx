@@ -1,8 +1,7 @@
 'use client';
 
 /**
- * In-lesson chrome for narration / SFX preferences.
- * TutorReadShell plays block text via speechSynthesis when Narration is On.
+ * In-lesson chrome for narration / pause preferences.
  */
 
 import { cn } from '@/lib/utils';
@@ -16,9 +15,9 @@ export interface NarrationToggleProps {
 
 export function NarrationToggle({ className }: NarrationToggleProps) {
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
-  const soundEffectsEnabled = useHatchLearnerPreferencesStore((s) => s.soundEffectsEnabled);
+  const narrationPaused = useHatchLearnerPreferencesStore((s) => s.narrationPaused);
   const toggleNarration = useHatchLearnerPreferencesStore((s) => s.toggleNarration);
-  const toggleSoundEffects = useHatchLearnerPreferencesStore((s) => s.toggleSoundEffects);
+  const toggleNarrationPaused = useHatchLearnerPreferencesStore((s) => s.toggleNarrationPaused);
 
   return (
     <div
@@ -31,9 +30,10 @@ export function NarrationToggle({ className }: NarrationToggleProps) {
         onClick={toggleNarration}
       />
       <ToggleChip
-        label="Sound effects"
-        pressed={soundEffectsEnabled}
-        onClick={toggleSoundEffects}
+        label="Pause"
+        pressed={narrationPaused}
+        onClick={toggleNarrationPaused}
+        disabled={!narrationEnabled}
       />
     </div>
   );
@@ -43,18 +43,22 @@ function ToggleChip({
   label,
   pressed,
   onClick,
+  disabled = false,
 }: {
   label: string;
   pressed: boolean;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
+      disabled={disabled}
       onClick={onClick}
       className={cn(
         'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
+        'disabled:cursor-not-allowed disabled:opacity-50',
         pressed
           ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] text-[color:var(--t1)]'
           : 'border-[color:var(--line2)] text-[color:var(--t2)]',

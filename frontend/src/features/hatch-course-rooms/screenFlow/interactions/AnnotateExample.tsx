@@ -15,6 +15,8 @@ const fontApp = 'var(--font-app)';
 export interface AnnotateExampleProps extends InteractionBaseProps {
   quote: StandardReadMoment;
   avoid?: StandardReadMoment;
+  /** Optional mascot reaction hook (correct / wrong phrase tap). */
+  onOutcome?: (result: 'correct' | 'wrong') => void;
 }
 
 type SpanPiece =
@@ -80,6 +82,7 @@ export function AnnotateExample({
   avoid: _avoid,
   onComplete,
   onArtifact,
+  onOutcome,
   variant = 'learner',
 }: AnnotateExampleProps) {
   const { pieces, targetIds } = useMemo(
@@ -103,6 +106,7 @@ export function AnnotateExample({
     if (targetIds.includes(id)) {
       setStatus('correct');
       doneRef.current = true;
+      onOutcome?.('correct');
       onArtifact?.({
         sourceFormat: 'annotate_example',
         content: text,
@@ -111,6 +115,7 @@ export function AnnotateExample({
       onComplete();
     } else {
       setStatus('wrong');
+      onOutcome?.('wrong');
     }
   }
 

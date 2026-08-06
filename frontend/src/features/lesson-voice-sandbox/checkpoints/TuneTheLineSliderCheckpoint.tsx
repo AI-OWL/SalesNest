@@ -11,12 +11,14 @@ import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 export interface TuneTheLineSliderCheckpointProps {
   config: TuneTheLineConfig;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
 export function TuneTheLineSliderCheckpoint({
   config,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: TuneTheLineSliderCheckpointProps) {
   const variants = config.variants.filter(Boolean).slice(0, 3);
@@ -51,11 +53,13 @@ export function TuneTheLineSliderCheckpoint({
     setChecked(true);
     if (!inZone) {
       setNudge(pickSandboxRetryNudge('slider'));
+      onOutcome?.('wrong');
       return;
     }
     doneRef.current = true;
     setLocked(true);
     setNudge(null);
+    onOutcome?.('correct');
     onComplete();
   }
 

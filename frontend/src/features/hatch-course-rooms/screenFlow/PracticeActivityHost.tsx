@@ -9,8 +9,8 @@ import {
 
 /**
  * Wraps an activity so the coach frames the task and praises completion.
- * Wrong-answer monitoring is hooked when the activity calls onWrong via the
- * optional reportWrong helper (wired from ScreenContent where available).
+ * Wrong/correct monitoring is hooked when the activity calls onWrong / onCorrect.
+ * onComplete(false) fires the wrong reaction; onComplete() / onComplete(true) fires correct.
  */
 export function PracticeActivityHost({
   screen,
@@ -24,29 +24,43 @@ export function PracticeActivityHost({
   moduleId?: string;
   onStepComplete: () => void;
   children: (helpers: {
-    onComplete: () => void;
-    onWrong?: () => void;
-    onCorrect?: () => void;
+    onComplete: (passed?: boolean) => void;
+    onWrong: () => void;
+    onCorrect: () => void;
   }) => ReactNode;
 }) {
   const [status, setStatus] = useState<PracticeCoachStatus>('idle');
+  const [reactionKey, setReactionKey] = useState(0);
   const payload =
     screen.payload && typeof screen.payload === 'object' && !Array.isArray(screen.payload)
       ? (screen.payload as Record<string, unknown>)
       : {};
 
-  const onComplete = useCallback(() => {
-    setStatus((s) => (s === 'correct' || s === 'done' ? s : 'correct'));
-    onStepComplete();
-  }, [onStepComplete]);
+  const bumpReaction = useCallback((next: PracticeCoachStatus) => {
+    setStatus(next);
+    setReactionKey((k) => k + 1);
+  }, []);
+
+  const onComplete = useCallback(
+    (passed?: boolean) => {
+      if (passed === false) {
+        bumpReaction('wrong');
+      } else {
+        setStatus((s) => (s === 'correct' || s === 'done' ? s : 'correct'));
+        setReactionKey((k) => k + 1);
+      }
+      onStepComplete();
+    },
+    [bumpReaction, onStepComplete],
+  );
 
   const onWrong = useCallback(() => {
-    setStatus('wrong');
-  }, []);
+    bumpReaction('wrong');
+  }, [bumpReaction]);
 
   const onCorrect = useCallback(() => {
-    setStatus('correct');
-  }, []);
+    bumpReaction('correct');
+  }, [bumpReaction]);
 
   return (
     <CoachPracticeChrome
@@ -56,6 +70,7 @@ export function PracticeActivityHost({
       blockType={screen.type}
       payload={payload}
       status={status}
+      reactionKey={reactionKey}
     >
       {children({ onComplete, onWrong, onCorrect })}
     </CoachPracticeChrome>

@@ -8,7 +8,7 @@ import { PendingLessonGenerateCard } from "./PendingLessonGenerateCard";
 import { parentBlockIdOfScreen } from "./expandReadLessons";
 
 export type ActivityCoachHelpers = {
-  onComplete: () => void;
+  onComplete: (passed?: boolean) => void;
   onWrong: () => void;
   onCorrect: () => void;
 };

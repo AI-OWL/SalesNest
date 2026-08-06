@@ -21,7 +21,7 @@ const fontApp = 'var(--font-app)';
 export function spokenClosingTeasesApply(beats: string[]): boolean {
   const last = (beats[beats.length - 1] || '').trim().toLowerCase();
   if (!last) return false;
-  return /\b(try this|next up|put it to work|apply (this|it)|reflect|practice this)\b/.test(
+  return /\b(try this|next up|put (it|that|this) to (work|use)|apply (this|it|that)|reflect|practice this|your turn to practice|time to practice)\b/.test(
     last,
   );
 }

@@ -18,6 +18,8 @@ export type SpeakBeatsHandlers = {
 
 let chainId = 0;
 let currentAudio: HTMLAudioElement | null = null;
+let speechPaused = false;
+let pauseWaiters: Array<() => void> = [];
 const blobCache = new Map<string, Blob>();
 const objectUrls: string[] = [];
 
@@ -36,6 +38,38 @@ function revokeObjectUrls() {
   objectUrls.length = 0;
 }
 
+function flushPauseWaiters() {
+  const waiters = pauseWaiters;
+  pauseWaiters = [];
+  for (const resolve of waiters) resolve();
+}
+
+export function setSandboxSpeechPaused(paused: boolean) {
+  speechPaused = paused;
+  if (currentAudio) {
+    try {
+      if (paused) {
+        currentAudio.pause();
+      } else {
+        void currentAudio.play().catch(() => {
+          /* ignore */
+        });
+      }
+    } catch {
+      /* noop */
+    }
+  }
+  if (!paused) flushPauseWaiters();
+}
+
+async function waitWhilePaused(myId: number) {
+  while (speechPaused && myId === chainId) {
+    await new Promise<void>((resolve) => {
+      pauseWaiters.push(resolve);
+    });
+  }
+}
+
 export function ensureSpeechVoices(): Promise<SpeechSynthesisVoice[]> {
   // Kept for mount warm-up API compatibility; TTS path does not need voices.
   return Promise.resolve([]);
@@ -52,6 +86,7 @@ export function stopSandboxSpeech() {
     }
     currentAudio = null;
   }
+  flushPauseWaiters();
 }
 
 async function fetchBeatMp3(text: string): Promise<Blob> {
@@ -201,6 +236,9 @@ export function speakBeatsFromUserGesture(
       const blob = await fetchBeatMp3(text);
       if (myId !== chainId) return;
 
+      await waitWhilePaused(myId);
+      if (myId !== chainId) return;
+
       const url = URL.createObjectURL(blob);
       objectUrls.push(url);
       const audio = new Audio(url);
@@ -223,24 +261,27 @@ export function speakBeatsFromUserGesture(
         audio.onerror = () => {
           reject(new Error('Audio element failed to play'));
         };
+        if (speechPaused) return;
         void audio.play().catch((err) => {
-          // Autoplay blocked — surface once; bubble text still advances via onProgress
           console.warn('[sandbox-speech] audio.play blocked', err);
           reject(err instanceof Error ? err : new Error('Audio play blocked'));
         });
       });
 
       if (myId !== chainId) return;
+      await waitWhilePaused(myId);
+      if (myId !== chainId) return;
       window.setTimeout(() => {
         void playAt(index + 1);
-      }, 80);
+      }, 320);
     } catch (err) {
       if (myId !== chainId) return;
       const message = err instanceof Error ? err.message : 'TTS failed';
       console.error('[sandbox-speech] tts error', { index, message });
       handlers.onError?.(message, index);
-      // Still advance the bubble so the lesson isn't stuck silent + frozen
       handlers.onStart?.(index, lines.length);
+      await waitWhilePaused(myId);
+      if (myId !== chainId) return;
       window.setTimeout(() => {
         void playAt(index + 1);
       }, 450);

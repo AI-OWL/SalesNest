@@ -39,6 +39,11 @@ export type FloatingAiAssistantProps = {
   messagesEndRef?: RefObject<HTMLDivElement>
   inputRef?: RefObject<HTMLTextAreaElement>
   onCloseReset?: () => void
+  /**
+   * `above-lesson-footer` — pin just above Hatch lesson ActionBar
+   * (learner course / sales-rep module flow).
+   */
+  placement?: 'default' | 'above-lesson-footer'
 }
 
 export function FloatingAiAssistant({
@@ -58,9 +63,11 @@ export function FloatingAiAssistant({
   messagesEndRef,
   inputRef,
   onCloseReset,
+  placement = 'default',
 }: FloatingAiAssistantProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const charCount = input.length
+  const aboveFooter = placement === 'above-lesson-footer'
 
   useEffect(() => {
     if (!open) return
@@ -94,7 +101,16 @@ export function FloatingAiAssistant({
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-[70]">
+    <div
+      className={cn(
+        'fixed right-4 sm:right-6',
+        aboveFooter
+          ? // Clear ActionBar (z-100, ~4.75rem) — same clearance as coach dock
+            'bottom-[calc(4.75rem+0.85rem+env(safe-area-inset-bottom,0px))] z-[110]'
+          : 'bottom-6 z-[70]',
+      )}
+      data-nestor-placement={placement}
+    >
       <button
         type="button"
         className={cn(
@@ -134,7 +150,12 @@ export function FloatingAiAssistant({
           ref={panelRef}
           role="dialog"
           aria-label={`${title} support`}
-          className="absolute bottom-[4.5rem] right-0 flex h-[min(560px,calc(100dvh-7rem))] w-[min(400px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl"
+          className={cn(
+            'absolute right-0 flex w-[min(400px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl',
+            aboveFooter
+              ? 'bottom-[4.75rem] h-[min(520px,calc(100dvh-11rem))]'
+              : 'bottom-[4.5rem] h-[min(560px,calc(100dvh-7rem))]',
+          )}
           style={{
             animation: 'nestor-pop-in 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
             background:

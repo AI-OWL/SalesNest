@@ -11,6 +11,7 @@ import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 export interface RankByPriorityCheckpointProps {
   config: RankByPriorityConfig;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
@@ -26,6 +27,7 @@ function shuffle<T>(items: T[]): T[] {
 export function RankByPriorityCheckpoint({
   config,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: RankByPriorityCheckpointProps) {
   const correctOrder = config.items.map((i) => i.id);
@@ -81,9 +83,11 @@ export function RankByPriorityCheckpoint({
       setStatus('correct');
       setNudge(null);
       doneRef.current = true;
+      onOutcome?.('correct');
       onComplete();
     } else {
       setStatus('wrong');
+      onOutcome?.('wrong');
       setNudge(pickSandboxRetryNudge('rank'));
       setShake(true);
       window.setTimeout(() => setShake(false), 360);

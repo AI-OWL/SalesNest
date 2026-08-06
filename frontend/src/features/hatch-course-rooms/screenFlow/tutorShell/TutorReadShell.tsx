@@ -19,6 +19,9 @@ import {
   prefetchCoachBeat,
   stopCoachSpeech,
   unlockCoachAudio,
+  alignSpokenCloseToNext,
+  warnOverlongCoachBeats,
+  buildExamplePageSpokenBeats,
   type TutorAvatarState,
 } from './coach';
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete';
@@ -50,6 +53,8 @@ export interface TutorReadShellProps {
   courseId?: string | null;
   /** Refresh module after a single-lesson generate. */
   onLessonContentGenerated?: () => void | Promise<void>;
+  /** Actual next flow screen type — used to keep close beats honest. */
+  nextScreenType?: string | null;
 }
 
 function momentsToNarrationText(
@@ -118,8 +123,8 @@ function TutorSectionBody({
         <PointMomentBlock key={`p-${j}`} moment={m} large={large} />
       ))}
 
-      {section.goodBad?.good ? (
-        <SayThisNotThat good={section.goodBad.good} bad={section.goodBad.bad} />
+      {section.goodBad?.good || section.goodBad?.bad ? (
+        <SayThisNotThat good={section.goodBad.good || ''} bad={section.goodBad.bad} />
       ) : null}
 
       {!section.goodBad?.good &&
@@ -157,6 +162,7 @@ export function TutorReadShell({
   onRegisterTutorNav,
   courseId,
   onLessonContentGenerated,
+  nextScreenType = null,
 }: TutorReadShellProps) {
   const { blockTitle: title, sections } = useMemo(
     () => resolveTutorReadSections(payload, rawContent, blockTitle),
@@ -186,6 +192,23 @@ export function TutorReadShell({
     const stored = (section?.spokenBeats ?? [])
       .map((b) => b.trim())
       .filter(Boolean);
+    const isExample =
+      Boolean(section?.goodBad?.good || section?.goodBad?.bad) ||
+      (section?.heading || '').toLowerCase().includes('example');
+
+    // Example / Say-this / Not-this: always open with coach framing, then quotes.
+    if (isExample) {
+      const good = section?.goodBad?.good?.trim() || '';
+      const bad = section?.goodBad?.bad?.trim() || '';
+      const built = buildExamplePageSpokenBeats({
+        good,
+        bad,
+        stored,
+        side: good && bad ? 'pair' : bad && !good ? 'bad' : 'good',
+      });
+      return alignSpokenCloseToNext(built, nextScreenType);
+    }
+
     const bodyParts = (section?.moments ?? [])
       .map((m) =>
         [m.label, m.text, m.caption]
@@ -194,34 +217,24 @@ export function TutorReadShell({
           .join('. '),
       )
       .filter(Boolean);
-    const isExample =
-      Boolean(section?.goodBad?.good) ||
-      (section?.heading || '').toLowerCase().includes('example');
-    if (section?.goodBad?.good) {
-      bodyParts.push(section.goodBad.good);
-      if (section.goodBad.bad) bodyParts.push(section.goodBad.bad);
-    }
     const bodyText = bodyParts.join(' ');
     const bookends =
       stored.length >= 1
         ? stored
-        : isExample
-          ? [
-              'Now take a look at how this plays out.',
-              'Compare what works with what to avoid.',
-            ]
-          : [
-              "Let's walk through this together.",
-              'Focus on the key point here.',
-            ];
-    // Repair bookend-only beats by inserting on-screen body / example lines.
-    const expanded = expandSpokenBeatsWithBody(bookends, bodyText);
-    if (expanded.length >= 2) return expanded;
-    return bookends.slice(0, 2);
-  }, [section]);
+        : [
+            "Let's walk through this together.",
+            'Focus on the key point here.',
+          ];
 
-  // Learner always uses the coach tutor (never the legacy TutorChat "T" pill).
-  const useCoachPlayer = variant === 'learner' && spokenBeats.length >= 1;
+    // Prefer page-scoped stored beats (pagination stamps open+teach+close).
+    // Repair bookend-only threads by inserting on-screen body highlights.
+    const expanded = expandSpokenBeatsWithBody(bookends, bodyText);
+    const base = expanded.length >= 2 ? expanded : bookends.slice(0, 2);
+    return alignSpokenCloseToNext(base, nextScreenType);
+  }, [section, nextScreenType]);
+
+  // Learner always uses the coach mascot dock (voice still needs beats + narration on).
+  const useCoachPlayer = variant === 'learner';
 
   useEffect(() => {
     console.log('[coach-tts]', 'read_shell.beats', {
@@ -234,6 +247,10 @@ export function TutorReadShell({
       narrationEnabled,
       previews: spokenBeats.slice(0, 3).map((b) => b.replace(/\s+/g, ' ').trim().slice(0, 40)),
     });
+    warnOverlongCoachBeats(
+      spokenBeats,
+      `read:${blockId || 'unknown'}:sec${sectionIndex}`,
+    );
   }, [
     variant,
     blockId,
@@ -318,10 +335,10 @@ export function TutorReadShell({
     setVisibleCount(index + 1);
   }, []);
 
-  // XP gain / checkpoint success while this shell is mounted → celebrate.
+  // XP gain / checkpoint success while this shell is mounted → correct reaction.
   useEffect(() => {
     if (sessionXp > prevXpRef.current) {
-      setAvatarState('celebrate');
+      setAvatarState('correct');
     }
     prevXpRef.current = sessionXp;
   }, [sessionXp]);
@@ -478,12 +495,12 @@ export function TutorReadShell({
             onError={setSpeechError}
             onNarrationStart={() =>
               setAvatarState((s) =>
-                s === 'wrong' || s === 'celebrate' ? s : 'talking',
+                s === 'wrong' || s === 'correct' ? s : 'talking',
               )
             }
             onNarrationEnd={() =>
               setAvatarState((s) =>
-                s === 'celebrate' || s === 'wrong' ? s : 'idle',
+                s === 'correct' || s === 'wrong' ? s : 'idle',
               )
             }
           />

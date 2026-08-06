@@ -18,8 +18,21 @@ export {
   pickTeachHighlights,
   splitBodyIntoSentences,
   compactCoachBeats,
+  chunkNarratableText,
+  fitsCleanCoachBeat,
+  lintOverlongCoachBeats,
+  warnOverlongCoachBeats,
+  buildScopedPageBeats,
+  buildExamplePageSpokenBeats,
+  exampleOpeningLines,
+  classifyNextHandoff,
+  alignSpokenCloseToNext,
+  sanitizeCoachAffordanceLine,
+  COACH_BEAT_MAX_LEN,
+  COACH_CLEAN_BEAT_MAX_LEN,
   COACH_LANE_WIDTH,
 } from './spokenBeats';
+export type { CoachHandoff } from './spokenBeats';
 export {
   resolvePracticeCoachBeats,
   padPracticeBeats,

@@ -8,6 +8,7 @@ import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
 import { checkpointCoachProps } from './checkpointCoachProps';
+import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
 import { cpChipBase, cpChipIdle, cpSurface, cpSurfaceSuccess } from './checkpointUi';
 
 export interface BuildTheResponseCheckpointProps {
@@ -76,8 +77,8 @@ export function BuildTheResponseCheckpoint({
     const next = [...built, chipIndex];
     const expected = next.length - 1;
     if (chipIndex !== expected) {
-      setStatus('wrong');
       setNudge(pickCheckpointRetryNudge('build-order'));
+      pulseCheckpointOutcome(setStatus, 'wrong');
       setBuilt([]);
       return;
     }
@@ -86,7 +87,7 @@ export function BuildTheResponseCheckpoint({
     setNudge(null);
     if (next.length === correct.length) {
       doneRef.current = true;
-      setStatus('correct');
+      pulseCheckpointOutcome(setStatus, 'correct');
       onComplete();
     }
   }

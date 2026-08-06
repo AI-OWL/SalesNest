@@ -8,6 +8,7 @@ import { CHECKPOINT_MOTION, settleTransition, shakeTransition } from './checkpoi
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
 import { checkpointCoachProps } from './checkpointCoachProps';
+import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
 import {
   cpChipBase,
   cpChipCorrect,
@@ -59,13 +60,13 @@ export function CircleTheCategoryCheckpoint({
     if (doneRef.current) return;
     setPicked(cat);
     if (cat === config.correct) {
-      setStatus('correct');
       setNudge(null);
       doneRef.current = true;
+      pulseCheckpointOutcome(setStatus, 'correct');
       onComplete();
     } else {
-      setStatus('wrong');
       setNudge(pickCheckpointRetryNudge('category'));
+      pulseCheckpointOutcome(setStatus, 'wrong');
     }
   }
 

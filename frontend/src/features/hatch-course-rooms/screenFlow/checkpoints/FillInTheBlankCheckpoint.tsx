@@ -8,6 +8,7 @@ import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
 import { checkpointCoachProps } from './checkpointCoachProps';
+import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
 import {
   cpChipBase,
   cpChipCorrect,
@@ -67,13 +68,13 @@ export function FillInTheBlankCheckpoint({
     if (doneRef.current) return;
     setFilled(option);
     if (option === correct) {
-      setStatus('correct');
       setNudge(null);
       doneRef.current = true;
+      pulseCheckpointOutcome(setStatus, 'correct');
       onComplete();
     } else {
-      setStatus('wrong');
       setNudge(pickCheckpointRetryNudge('tap'));
+      pulseCheckpointOutcome(setStatus, 'wrong');
     }
   }
 

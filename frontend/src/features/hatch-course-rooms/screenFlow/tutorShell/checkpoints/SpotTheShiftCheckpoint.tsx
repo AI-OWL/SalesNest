@@ -12,6 +12,7 @@ const fontApp = 'var(--font-app)';
 export interface SpotTheShiftCheckpointProps {
   quote: StandardReadMoment;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
@@ -21,6 +22,7 @@ export interface SpotTheShiftCheckpointProps {
 export function SpotTheShiftCheckpoint({
   quote,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: SpotTheShiftCheckpointProps) {
   if (variant === 'admin') return null;
@@ -34,7 +36,12 @@ export function SpotTheShiftCheckpoint({
         Spot the shift
       </h3>
       <div className="mt-4">
-        <AnnotateExample quote={quote} onComplete={onComplete} variant={variant} />
+        <AnnotateExample
+          quote={quote}
+          onComplete={onComplete}
+          onOutcome={onOutcome}
+          variant={variant}
+        />
       </div>
     </div>
   );

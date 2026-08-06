@@ -36,11 +36,14 @@ import {
   SandboxTutorChatPanel,
 } from './SandboxTutorChatPanel';
 import { SANDBOX_TUTOR_PANEL_WIDTH } from './sandboxLayoutConstants';
-import { SandboxTutorAvatarButton } from './SandboxTutorAvatar';
 import { SandboxSettingsPopover } from './SandboxSettingsPopover';
 import { SandboxCheckpointHost } from './SandboxCheckpointHost';
 import { SANDBOX_MOTION } from './sandboxMotion';
 import { useSandboxSpokenScript } from './useSandboxSpokenScript';
+import {
+  TutorAvatar,
+  type TutorAvatarState,
+} from '@/features/hatch-course-rooms/screenFlow/tutorShell/coach';
 import { SandboxTutorCoachDock } from './SandboxTutorCoachDock';
 import { SandboxNarrationController } from './SandboxNarrationController';
 import {
@@ -278,6 +281,8 @@ export function SandboxTutorReadShell({
 
   const [gutChoice, setGutChoice] = useState<GutChoice | null>(null);
   const [gutTipVisible, setGutTipVisible] = useState(false);
+  const [avatarState, setAvatarState] = useState<TutorAvatarState>('idle');
+  const [avatarReactionKey, setAvatarReactionKey] = useState(0);
   const awardedRef = useRef(false);
   const completedRef = useRef(false);
 
@@ -289,6 +294,8 @@ export function SandboxTutorReadShell({
     setSectionIndex(0);
     setGutChoice(null);
     setGutTipVisible(false);
+    setAvatarState('idle');
+    setAvatarReactionKey(0);
     awardedRef.current = false;
     completedRef.current = false;
     setSettingsOpen(false);
@@ -433,12 +440,20 @@ export function SandboxTutorReadShell({
     awardCheckpointXp();
   }, [awardCheckpointXp]);
 
+  const handleAvatarOutcome = useCallback((result: 'correct' | 'wrong') => {
+    // Framing TTS leaves isTalking true; triggers are ignored until it's cleared.
+    stopSandboxSpeech();
+    setAvatarState(result);
+    setAvatarReactionKey((k) => k + 1);
+  }, []);
+
   const handleGutComplete = useCallback(
     (choice: GutChoice) => {
       setGutChoice(choice);
+      handleAvatarOutcome('correct');
       handleCheckpointComplete();
     },
-    [handleCheckpointComplete],
+    [handleCheckpointComplete, handleAvatarOutcome],
   );
 
   const advanceSection = useCallback((): 'consumed' | 'done' => {
@@ -619,6 +634,7 @@ export function SandboxTutorReadShell({
                 items={checkpoint.items}
                 label={checkpoint.label}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -629,6 +645,7 @@ export function SandboxTutorReadShell({
               <SpotTheShiftCheckpoint
                 quote={checkpoint.quote}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -639,6 +656,7 @@ export function SandboxTutorReadShell({
               <FillInTheBlankCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -649,6 +667,7 @@ export function SandboxTutorReadShell({
               <TrafficLightCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -659,6 +678,7 @@ export function SandboxTutorReadShell({
               <PredictThenRevealCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -669,6 +689,7 @@ export function SandboxTutorReadShell({
               <TuneTheLineSliderCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -679,6 +700,7 @@ export function SandboxTutorReadShell({
               <BuildTheResponseCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -689,6 +711,7 @@ export function SandboxTutorReadShell({
               <CircleTheCategoryCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -699,6 +722,7 @@ export function SandboxTutorReadShell({
               <RankByPriorityCheckpoint
                 config={checkpoint}
                 onComplete={handleCheckpointComplete}
+                onOutcome={handleAvatarOutcome}
                 variant={variant}
               />
             </SandboxCheckpointHost>
@@ -712,6 +736,16 @@ export function SandboxTutorReadShell({
             narrationOn={narrationAllowed}
             onSpeakingProgress={handleSpeakingProgress}
             onError={setSpeechError}
+            onNarrationStart={() =>
+              setAvatarState((s) =>
+                s === 'wrong' || s === 'correct' ? s : 'talking',
+              )
+            }
+            onNarrationEnd={() =>
+              setAvatarState((s) =>
+                s === 'correct' || s === 'wrong' ? s : 'idle',
+              )
+            }
           />
         ) : null}
 
@@ -721,6 +755,9 @@ export function SandboxTutorReadShell({
               beats={narrationBeats}
               activeBeatIndex={activeBeatIndex}
               speechError={speechError}
+              avatarState={avatarState}
+              avatarReactionKey={avatarReactionKey}
+              onCelebrateComplete={() => setAvatarState('idle')}
               onOpenChat={() => {
                 unlockSandboxAudio();
                 setTutorMounted(true);
@@ -728,13 +765,20 @@ export function SandboxTutorReadShell({
               }}
             />
           ) : (
-            <SandboxTutorAvatarButton
-              onOpen={() => {
-                unlockSandboxAudio();
-                setTutorMounted(true);
-                setTutorOpen(true);
-              }}
-            />
+            <div className="pointer-events-none absolute bottom-5 left-4 z-30 sm:left-6">
+              <TutorAvatar
+                state={avatarState}
+                reactionKey={avatarReactionKey}
+                size="sm"
+                className="pointer-events-auto"
+                onCelebrateComplete={() => setAvatarState('idle')}
+                onClick={() => {
+                  unlockSandboxAudio();
+                  setTutorMounted(true);
+                  setTutorOpen(true);
+                }}
+              />
+            </div>
           )
         ) : null}
       </div>

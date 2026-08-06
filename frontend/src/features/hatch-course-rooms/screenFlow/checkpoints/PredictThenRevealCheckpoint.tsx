@@ -80,7 +80,8 @@ export function PredictThenRevealCheckpoint({
 
   const locked = picked != null;
   const correct = picked === config.correctIndex;
-  const shellStatus = showReveal ? (correct ? 'correct' : 'done') : 'idle';
+  // Wrong must be 'wrong' (not 'done') so the mascot fires the wrong trigger.
+  const shellStatus = showReveal ? (correct ? 'correct' : 'wrong') : 'idle';
 
   return (
     <CheckpointShell

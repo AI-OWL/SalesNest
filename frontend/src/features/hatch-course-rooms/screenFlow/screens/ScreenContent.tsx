@@ -26,6 +26,7 @@ import { ModuleAssessment } from "./ModuleAssessment";
 import type { ModuleAssessmentUiPhase } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
 import { renderActivityScreen } from "../renderActivityScreen";
+import { PracticeActivityHost } from "../PracticeActivityHost";
 import { isReadScreenType } from "../standardReadTypes";
 import { normalizeReadPayload } from "../normalizeReadPayload";
 import { StandardReadLesson } from "./StandardReadLesson";
@@ -106,6 +107,8 @@ export interface ScreenContentProps {
   onRegisterAssessmentStartCall?: (start: (() => void) | null) => void;
   onRegisterAssessmentAbort?: (abort: (() => void) | null) => void;
   onAssessmentUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
+  /** Actual next flow screen type for coach close-beat honesty. */
+  nextScreenType?: string | null;
 }
 
 export function ScreenContent({
@@ -131,13 +134,15 @@ export function ScreenContent({
   onAssessmentUiPhaseChange,
   onBack,
   backLabel,
+  nextScreenType = null,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
     const rawContent =
       screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
         ? (screen.payload as Record<string, unknown>)
         : {};
-    if (tutorReadShellEnabled || contentHasSpokenBeats(rawContent)) {
+    // Learner path always uses the mascot tutor shell (admin can still preview via same shell).
+    if (variant === "learner" || tutorReadShellEnabled || contentHasSpokenBeats(rawContent)) {
       const blockTitle =
         typeof rawContent.__blockTitle === "string"
           ? rawContent.__blockTitle
@@ -158,6 +163,7 @@ export function ScreenContent({
           onRegisterTutorNav={onRegisterTutorNav}
           courseId={courseId}
           onLessonContentGenerated={onLessonContentGenerated}
+          nextScreenType={nextScreenType}
         />
       );
     }
@@ -202,17 +208,69 @@ export function ScreenContent({
         />
       );
     case "note_icp_verify":
-      return <NoteIcpVerify screen={screen} onComplete={onStepComplete} />;
-    case "note_personality_adapt":
-      return <NotePersonalityAdapt screen={screen} onComplete={onStepComplete} />;
-    case "quiz":
       return (
-        <MCQ
+        <PracticeActivityHost
           screen={screen}
-          onComplete={onStepComplete}
-          onWrong={onWrong}
+          variant={variant}
           moduleId={moduleId}
-        />
+          onStepComplete={() => onStepComplete()}
+        >
+          {(coach) => (
+            <NoteIcpVerify
+              screen={screen}
+              onComplete={() => {
+                coach.onCorrect?.();
+                coach.onComplete();
+              }}
+            />
+          )}
+        </PracticeActivityHost>
+      );
+    case "note_personality_adapt":
+      return (
+        <PracticeActivityHost
+          screen={screen}
+          variant={variant}
+          moduleId={moduleId}
+          onStepComplete={() => onStepComplete()}
+        >
+          {(coach) => (
+            <NotePersonalityAdapt
+              screen={screen}
+              onComplete={() => {
+                coach.onCorrect?.();
+                coach.onComplete();
+              }}
+            />
+          )}
+        </PracticeActivityHost>
+      );    case "quiz":
+      return (
+        <PracticeActivityHost
+          screen={screen}
+          variant={variant}
+          moduleId={moduleId}
+          onStepComplete={() => onStepComplete()}
+        >
+          {(coach) => (
+            <MCQ
+              screen={screen}
+              moduleId={moduleId}
+              onWrong={() => {
+                coach.onWrong?.();
+                onWrong?.();
+              }}
+              onComplete={(passed) => {
+                if (passed === false) {
+                  coach.onWrong?.();
+                } else {
+                  coach.onCorrect?.();
+                }
+                onStepComplete(passed);
+              }}
+            />
+          )}
+        </PracticeActivityHost>
       );
     case "activity_so_what":
       return renderActivityScreen(
@@ -222,6 +280,8 @@ export function ScreenContent({
           <SoWhatMachine
             screen={s}
             onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
             showActivityPill={variant !== "admin"}
           />
         ),
@@ -251,7 +311,14 @@ export function ScreenContent({
       return renderActivityScreen(
         screen,
         onStepComplete,
-        (s, coach) => <SignalWireDecoder screen={s} onComplete={coach.onComplete} />,
+        (s, coach) => (
+          <SignalWireDecoder
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
         { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_call_kill":
@@ -266,6 +333,10 @@ export function ScreenContent({
               coach.onWrong();
               onWrong?.();
             }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
             showActivityPill={variant !== "admin"}
           />
         ),
@@ -275,7 +346,14 @@ export function ScreenContent({
       return renderActivityScreen(
         screen,
         onStepComplete,
-        (s, coach) => <ObjectionAutopsy screen={s} onComplete={coach.onComplete} />,
+        (s, coach) => (
+          <ObjectionAutopsy
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
         { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_qualification_funnel":
@@ -290,6 +368,10 @@ export function ScreenContent({
               coach.onWrong();
               onWrong?.();
             }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -298,7 +380,14 @@ export function ScreenContent({
       return renderActivityScreen(
         screen,
         onStepComplete,
-        (s, coach) => <LinkedInAutopsy screen={s} onComplete={coach.onComplete} />,
+        (s, coach) => (
+          <LinkedInAutopsy
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
         { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_personality_jukebox":
@@ -306,7 +395,12 @@ export function ScreenContent({
         screen,
         onStepComplete,
         (s, coach) => (
-          <ActivityPersonalityJukebox screen={s} onComplete={coach.onComplete} />
+          <ActivityPersonalityJukebox
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
       );
@@ -322,6 +416,10 @@ export function ScreenContent({
               coach.onWrong();
               onWrong?.();
             }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -330,7 +428,14 @@ export function ScreenContent({
       return renderActivityScreen(
         screen,
         onStepComplete,
-        (s, coach) => <ActivityPushOrPause screen={s} onComplete={coach.onComplete} />,
+        (s, coach) => (
+          <ActivityPushOrPause
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
         { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_wire_tap":
@@ -345,7 +450,12 @@ export function ScreenContent({
         screen,
         onStepComplete,
         (s, coach) => (
-          <ActivityConversationMix screen={s} onComplete={coach.onComplete} />
+          <ActivityConversationMix
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
       );
@@ -435,6 +545,7 @@ export function ScreenContent({
         />
       );
     case "module_assessment":
+      // No coach mascot / PracticeActivityHost — assessment is voice-only.
       return (
         <ModuleAssessment
           screen={screen}
@@ -450,6 +561,7 @@ export function ScreenContent({
         />
       );
     case "module_assessment_report":
+      // No coach mascot — debrief report only.
       return (
         <ModuleAssessmentReport
           screen={screen}

@@ -7,7 +7,10 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { SandboxTutorAvatar } from './SandboxTutorAvatar';
+import {
+  TutorAvatar,
+  type TutorAvatarState,
+} from '@/features/hatch-course-rooms/screenFlow/tutorShell/coach';
 
 const fontApp = 'var(--font-app)';
 
@@ -16,11 +19,17 @@ export function SandboxTutorCoachDock({
   activeBeatIndex,
   speechError,
   onOpenChat,
+  avatarState = 'idle',
+  avatarReactionKey = 0,
+  onCelebrateComplete,
 }: {
   beats: string[];
   activeBeatIndex: number;
   speechError?: string | null;
   onOpenChat: () => void;
+  avatarState?: TutorAvatarState;
+  avatarReactionKey?: number;
+  onCelebrateComplete?: () => void;
 }) {
   const currentIndex =
     activeBeatIndex >= 0
@@ -67,7 +76,14 @@ export function SandboxTutorCoachDock({
       </div>
 
       <div className="pointer-events-auto">
-        <SandboxTutorAvatar onClick={onOpenChat} aria-label="Open tutor chat" />
+        <TutorAvatar
+          state={avatarState}
+          reactionKey={avatarReactionKey}
+          size="sm"
+          onClick={onOpenChat}
+          aria-label="Open tutor chat"
+          onCelebrateComplete={onCelebrateComplete}
+        />
       </div>
     </div>
   );

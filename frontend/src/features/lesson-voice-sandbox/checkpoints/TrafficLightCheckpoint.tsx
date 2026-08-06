@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { TrafficLightConfig } from '../sandboxCheckpoints';
@@ -13,6 +13,7 @@ type Zone = 'green' | 'yellow' | 'red' | 'pool';
 export interface TrafficLightCheckpointProps {
   config: TrafficLightConfig;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
@@ -34,6 +35,7 @@ const ZONE_META: Record<
 export function TrafficLightCheckpoint({
   config,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: TrafficLightCheckpointProps) {
   const [placements, setPlacements] = useState<Record<string, Zone>>(() => {
@@ -42,11 +44,13 @@ export function TrafficLightCheckpoint({
     return init;
   });
   const [nudge, setNudge] = useState<string | null>(null);
+  const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>('idle');
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [shakingId, setShakingId] = useState<string | null>(null);
   const [pulseZone, setPulseZone] = useState<'green' | 'yellow' | 'red' | null>(null);
   const [justLocked, setJustLocked] = useState<string | null>(null);
   const doneRef = useRef(false);
+  const checkKeyRef = useRef('');
 
   const byZone = useMemo(() => {
     const green: typeof config.items = [];
@@ -63,45 +67,78 @@ export function TrafficLightCheckpoint({
     return { green, yellow, red, pool };
   }, [config.items, placements]);
 
+  const allPlaced =
+    config.items.length > 0 &&
+    config.items.every((i) => (placements[i.id] ?? 'pool') !== 'pool');
+  const allDone = status === 'correct';
+
+  useEffect(() => {
+    if (doneRef.current || !allPlaced) return;
+
+    const key = config.items.map((i) => `${i.id}:${placements[i.id]}`).join('|');
+    if (key === checkKeyRef.current) return;
+    checkKeyRef.current = key;
+
+    const wrongIds = config.items
+      .filter((i) => placements[i.id] !== i.zone)
+      .map((i) => i.id);
+
+    if (wrongIds.length === 0) {
+      doneRef.current = true;
+      setNudge(null);
+      setStatus('correct');
+      onOutcome?.('correct');
+      onComplete();
+      return;
+    }
+
+    setNudge(pickSandboxRetryNudge('drag-zone'));
+    setStatus('wrong');
+    onOutcome?.('wrong');
+    setShakingId(wrongIds[0] ?? null);
+    window.setTimeout(() => setShakingId(null), 420);
+    setPlacements((prev) => {
+      const next = { ...prev };
+      for (const id of wrongIds) next[id] = 'pool';
+      return next;
+    });
+  }, [allPlaced, placements, config.items, onComplete, onOutcome]);
+
   if (variant === 'admin') return null;
 
-  function tryPlace(itemId: string, zone: 'green' | 'yellow' | 'red') {
+  function place(itemId: string, zone: Zone) {
     if (doneRef.current) return;
-    const item = config.items.find((i) => i.id === itemId);
-    if (!item) return;
+    if (!config.items.some((i) => i.id === itemId)) return;
 
-    if (item.zone === zone) {
-      setNudge(null);
+    checkKeyRef.current = '';
+    setNudge(null);
+    if (status === 'wrong') setStatus('idle');
+
+    if (zone !== 'pool') {
       setJustLocked(itemId);
       setPulseZone(zone);
       window.setTimeout(() => setPulseZone(null), 380);
-      setPlacements((prev) => {
-        const next = { ...prev, [itemId]: zone };
-        const allCorrect = config.items.every((i) => next[i.id] === i.zone);
-        if (allCorrect && !doneRef.current) {
-          doneRef.current = true;
-          onComplete();
-        }
-        return next;
-      });
-    } else {
-      setNudge(pickSandboxRetryNudge('drag-zone'));
-      setShakingId(itemId);
-      window.setTimeout(() => setShakingId(null), 360);
-      setPlacements((prev) => ({ ...prev, [itemId]: 'pool' }));
     }
+
+    setPlacements((prev) => ({ ...prev, [itemId]: zone }));
   }
 
-  function onDropZone(zone: 'green' | 'yellow' | 'red') {
+  function onDropZone(zone: Zone) {
     return (e: DragEvent) => {
       e.preventDefault();
       const id = e.dataTransfer.getData('text/plain') || draggingId;
       setDraggingId(null);
-      if (id) tryPlace(id, zone);
+      if (id) place(id, zone);
     };
   }
 
-  const allDone = config.items.every((i) => placements[i.id] === i.zone);
+  function handleDragStart(id: string, e: DragEvent<HTMLDivElement>) {
+    if (doneRef.current) return;
+    setDraggingId(id);
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
   const zones = [
     { key: 'green' as const, items: byZone.green, label: config.greenLabel },
     { key: 'yellow' as const, items: byZone.yellow, label: config.yellowLabel },
@@ -112,6 +149,9 @@ export function TrafficLightCheckpoint({
     <SandboxCheckpointShell title="Checkpoint · Traffic light">
       <p className="text-sm font-medium text-[color:var(--t1)]">
         {config.prompt ?? 'Drag each line into Green, Yellow, or Red.'}
+      </p>
+      <p className="mt-1 text-xs text-[color:var(--t3)]">
+        Place every line — we check when the pool is empty.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -147,17 +187,28 @@ export function TrafficLightCheckpoint({
                   layout
                   initial={{ scale: 0.96, opacity: 0.85 }}
                   animate={
-                    justLocked === item.id
-                      ? { scale: [1.04, 1], opacity: 1 }
-                      : { scale: 1, opacity: 1 }
+                    shakingId === item.id
+                      ? { x: [0, -5, 5, -4, 4, 0], scale: 1, opacity: 1 }
+                      : justLocked === item.id
+                        ? { scale: [1.04, 1], opacity: 1 }
+                        : { scale: 1, opacity: 1, x: 0 }
                   }
-                  transition={settleTransition}
-                  className={cn(
-                    'rounded-lg border px-2.5 py-2 text-sm text-[color:var(--t1)]',
-                    ZONE_META[zone.key].accent,
-                  )}
+                  transition={
+                    shakingId === item.id ? shakeTransition : settleTransition
+                  }
                 >
-                  {item.text}
+                  <div
+                    draggable={!doneRef.current}
+                    onDragStart={(e) => handleDragStart(item.id, e)}
+                    onDragEnd={() => setDraggingId(null)}
+                    className={cn(
+                      'cursor-grab rounded-lg border px-2.5 py-2 text-sm text-[color:var(--t1)] active:cursor-grabbing',
+                      ZONE_META[zone.key].accent,
+                      draggingId === item.id && 'opacity-80',
+                    )}
+                  >
+                    {item.text}
+                  </div>
                 </motion.div>
               ))}
             </div>
@@ -165,12 +216,18 @@ export function TrafficLightCheckpoint({
         ))}
       </div>
 
-      <div className="mt-4 space-y-2">
+      <div
+        className="mt-4 space-y-2"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={onDropZone('pool')}
+      >
         <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--t2)]">
           Pool
         </p>
         {byZone.pool.length === 0 ? (
-          <p className="text-sm text-[color:var(--t2)]">All lines placed.</p>
+          <p className="text-sm text-[color:var(--t2)]">
+            {allDone ? 'Locked in — traffic light sorted.' : 'All lines placed — checking…'}
+          </p>
         ) : (
           byZone.pool.map((item) => (
             <motion.div
@@ -185,11 +242,7 @@ export function TrafficLightCheckpoint({
             >
               <div
                 draggable={!doneRef.current}
-                onDragStart={(e: DragEvent<HTMLDivElement>) => {
-                  setDraggingId(item.id);
-                  e.dataTransfer.setData('text/plain', item.id);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
+                onDragStart={(e) => handleDragStart(item.id, e)}
                 onDragEnd={() => setDraggingId(null)}
                 className={cn(
                   'cursor-grab rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sm text-[color:var(--t1)] active:cursor-grabbing',

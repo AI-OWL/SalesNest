@@ -3,12 +3,19 @@
 /**
  * Headless auto-narration — stays mounted when the tutor panel opens
  * so opening chat does not kill voice.
+ *
+ * Avatar sync contract:
+ * - onNarrationStart → only when a beat becomes audible (audio `play`)
+ * - onNarrationEnd → when the full chain finishes, is stopped, or narration turns off
+ * - Pause holds audio mid-chain and idles the avatar without aborting beats
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
 import {
   onCoachAudioUnlocked,
   prefetchCoachBeat,
+  setCoachSpeechPaused,
   speakCoachBeats,
   stopCoachSpeech,
 } from './speakBeats';
@@ -25,13 +32,14 @@ export function CoachNarrationController({
   narrationOn: boolean;
   onSpeakingProgress?: (index: number, total: number) => void;
   onError?: (message: string | null) => void;
-  /** Fires when a beat becomes audible (audio play). */
+  /** Fires when a beat becomes audible (audio play event). */
   onNarrationStart?: () => void;
   /** Fires when the full beat chain finishes or is stopped. */
   onNarrationEnd?: () => void;
 }) {
   const [playGeneration, setPlayGeneration] = useState(0);
   const beatsKey = beats.join('\u0001');
+  const narrationPaused = useHatchLearnerPreferencesStore((s) => s.narrationPaused);
   const onProgressRef = useRef(onSpeakingProgress);
   onProgressRef.current = onSpeakingProgress;
   const onErrorRef = useRef(onError);
@@ -41,6 +49,7 @@ export function CoachNarrationController({
   const onNarrationEndRef = useRef(onNarrationEnd);
   onNarrationEndRef.current = onNarrationEnd;
   const blockedRef = useRef(false);
+  const audibleRef = useRef(false);
 
   useEffect(() => {
     return onCoachAudioUnlocked(() => {
@@ -51,58 +60,58 @@ export function CoachNarrationController({
     });
   }, [narrationOn, beats.length]);
 
+  // Soft-pause: hold audio + idle avatar without aborting the beat chain.
+  useEffect(() => {
+    setCoachSpeechPaused(narrationPaused);
+    if (narrationPaused) {
+      onNarrationEndRef.current?.();
+    } else if (audibleRef.current) {
+      onNarrationStartRef.current?.();
+    }
+  }, [narrationPaused]);
+
   useEffect(() => {
     onErrorRef.current?.(null);
     blockedRef.current = false;
-
-    console.log('[coach-tts]', 'controller.effect', {
-      narrationOn,
-      beatCount: beats.length,
-      playGeneration,
-      previews: beats.slice(0, 3).map((b) => b.replace(/\s+/g, ' ').trim().slice(0, 40)),
-    });
+    audibleRef.current = false;
 
     if (!narrationOn || beats.length < 1) {
-      console.log('[coach-tts]', 'controller.skip', {
-        reason: !narrationOn ? 'narration_off' : 'no_beats',
-        narrationOn,
-        beatCount: beats.length,
-      });
       stopCoachSpeech();
       onNarrationEndRef.current?.();
       return;
     }
 
-    // Prefetch immediately so TTS is in-flight while we wait out Strict Mode /
-    // sibling effect races.
     prefetchCoachBeat(beats[0]);
     if (beats[1]) prefetchCoachBeat(beats[1]);
 
     let cancelled = false;
     let started = false;
 
-    // Defer start: React Strict Mode mount→cleanup→remount would otherwise
-    // stopCoachSpeech() the chain we just kicked. Parent mount effects also
-    // used to race and kill audio; a short defer keeps playback stable.
     const timer = window.setTimeout(() => {
       if (cancelled) return;
       started = true;
       stopCoachSpeech();
+      setCoachSpeechPaused(
+        useHatchLearnerPreferencesStore.getState().narrationPaused,
+      );
       const ok = speakCoachBeats(beats, {
         onStart: (index, total) => {
           blockedRef.current = false;
+          audibleRef.current = true;
           onErrorRef.current?.(null);
-          onNarrationStartRef.current?.();
+          if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
+            onNarrationStartRef.current?.();
+          }
           onProgressRef.current?.(index, total);
         },
         onProgress: (index, total) => {
           onProgressRef.current?.(index, total);
         },
         onDone: () => {
+          audibleRef.current = false;
           onNarrationEndRef.current?.();
         },
         onError: (error) => {
-          console.warn('[coach-tts]', 'controller.onError', error);
           if (error === 'interrupted' || error === 'canceled') return;
           if (/not allowed|play\(\)|blocked/i.test(error)) {
             blockedRef.current = true;
@@ -110,18 +119,23 @@ export function CoachNarrationController({
           onErrorRef.current?.(error);
         },
       });
-      console.log('[coach-tts]', 'controller.speak_called', { started: ok });
+      if (!ok) {
+        audibleRef.current = false;
+        onNarrationEndRef.current?.();
+      }
     }, 40);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       if (started) {
-        console.log('[coach-tts]', 'controller.cleanup_stop');
         stopCoachSpeech();
-        onNarrationEndRef.current?.();
-      } else {
-        console.log('[coach-tts]', 'controller.cleanup_skip_stop');
+        if (audibleRef.current) {
+          audibleRef.current = false;
+          onNarrationEndRef.current?.();
+        } else {
+          onNarrationEndRef.current?.();
+        }
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- beats via beatsKey

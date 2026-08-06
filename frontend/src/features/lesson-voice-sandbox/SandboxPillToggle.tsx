@@ -12,12 +12,21 @@ export interface SandboxPillToggleProps {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }
 
-export function SandboxPillToggle({ label, checked, onChange }: SandboxPillToggleProps) {
+export function SandboxPillToggle({
+  label,
+  checked,
+  onChange,
+  disabled = false,
+}: SandboxPillToggleProps) {
   return (
     <div
-      className="flex items-center justify-between gap-4"
+      className={cn(
+        'flex items-center justify-between gap-4',
+        disabled && 'opacity-50',
+      )}
       style={{ fontFamily: fontApp }}
     >
       <span className="text-sm font-medium text-[color:var(--t1)]">{label}</span>
@@ -26,10 +35,12 @@ export function SandboxPillToggle({ label, checked, onChange }: SandboxPillToggl
         role="switch"
         aria-checked={checked}
         aria-label={`${label} ${checked ? 'on' : 'off'}`}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
           'relative h-7 w-[3.25rem] shrink-0 rounded-full transition-colors duration-200',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s1)]',
+          'disabled:cursor-not-allowed',
           checked ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--s4)]',
         )}
       >

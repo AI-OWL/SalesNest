@@ -594,6 +594,7 @@ export function ScreenFlowRenderer({
                   onRegisterAssessmentStartCall={registerAssessmentStartCall}
                   onRegisterAssessmentAbort={registerAssessmentAbort}
                   onAssessmentUiPhaseChange={setAssessmentUiPhase}
+                  nextScreenType={screens[currentIndex + 1]?.type ?? null}
                 />
               )}
             </div>

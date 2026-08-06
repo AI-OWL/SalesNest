@@ -8,6 +8,7 @@ import { CHECKPOINT_MOTION, shakeTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
 import { checkpointCoachProps } from './checkpointCoachProps';
+import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
 import { cpPrimaryBtn, cpPrimaryBtnDone, cpSurface, cpSurfaceSuccess } from './checkpointUi';
 
 export interface RankByPriorityCheckpointProps {
@@ -105,13 +106,13 @@ export function RankByPriorityCheckpoint({
     if (doneRef.current) return;
     const ok = order.every((id, i) => id === correctOrder[i]);
     if (ok) {
-      setStatus('correct');
       setNudge(null);
       doneRef.current = true;
+      pulseCheckpointOutcome(setStatus, 'correct');
       onComplete();
     } else {
-      setStatus('wrong');
       setNudge(pickCheckpointRetryNudge('rank'));
+      pulseCheckpointOutcome(setStatus, 'wrong');
       setShake(true);
       window.setTimeout(() => setShake(false), 360);
     }

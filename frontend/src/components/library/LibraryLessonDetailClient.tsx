@@ -351,7 +351,12 @@ export function LibraryLessonDetailClient({
 
         <section
           ref={lessonContentRef}
-          className="relative mt-8 w-full rounded-xl bg-[color:var(--s1)] p-6 ring-1 ring-[color:var(--line)] sm:p-8 lg:p-10"
+          className={cn(
+            'relative mt-8 w-full rounded-xl bg-[color:var(--s1)] ring-1 ring-[color:var(--line)]',
+            lesson.block_type.toLowerCase() === 'intro'
+              ? 'overflow-hidden p-0'
+              : 'p-6 sm:p-8 lg:p-10',
+          )}
         >
           {lesson.block_type.toLowerCase() !== 'intro' ? (
             <p className="mb-4 text-[13px] font-medium text-[color:var(--t2)]">
@@ -359,7 +364,7 @@ export function LibraryLessonDetailClient({
             </p>
           ) : null}
 
-          {canManage ? (
+          {canManage && lesson.block_type.toLowerCase() !== 'intro' ? (
             <p className="mb-6 text-[13px] leading-relaxed text-[color:var(--t3)]">
               Review this lesson, then click <span className="font-medium text-[color:var(--t1)]">Edit</span> to
               change it.

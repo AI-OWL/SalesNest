@@ -13,12 +13,14 @@ const fontApp = 'var(--font-app)';
 export interface FillInTheBlankCheckpointProps {
   config: FillInTheBlankConfig;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
 export function FillInTheBlankCheckpoint({
   config,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: FillInTheBlankCheckpointProps) {
   const [filled, setFilled] = useState<string | null>(null);
@@ -35,9 +37,11 @@ export function FillInTheBlankCheckpoint({
       setStatus('correct');
       setNudge(null);
       doneRef.current = true;
+      onOutcome?.('correct');
       onComplete();
     } else {
       setStatus('wrong');
+      onOutcome?.('wrong');
       setNudge(pickSandboxRetryNudge('tap'));
     }
   }

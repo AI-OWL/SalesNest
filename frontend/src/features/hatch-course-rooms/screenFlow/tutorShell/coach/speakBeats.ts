@@ -29,6 +29,9 @@ export type SpeakBeatsHandlers = {
 
 let chainId = 0;
 let currentAudio: HTMLAudioElement | null = null;
+/** Soft pause — keeps the beat chain; does not bump chainId. */
+let speechPaused = false;
+let pauseWaiters: Array<() => void> = [];
 const blobCache = new Map<string, Blob>();
 /** Coalesce concurrent TTS requests for the same text (prefetch + play share one fetch). */
 const inFlight = new Map<string, Promise<Blob>>();
@@ -48,6 +51,44 @@ function revokeObjectUrls() {
   objectUrls.length = 0;
 }
 
+function flushPauseWaiters() {
+  const waiters = pauseWaiters;
+  pauseWaiters = [];
+  for (const resolve of waiters) resolve();
+}
+
+/** Pause or resume the active coach TTS without aborting the beat chain. */
+export function setCoachSpeechPaused(paused: boolean) {
+  speechPaused = paused;
+  coachLog('speech.paused', { paused, hadAudio: !!currentAudio });
+  if (currentAudio) {
+    try {
+      if (paused) {
+        currentAudio.pause();
+      } else {
+        void currentAudio.play().catch(() => {
+          /* ignore play race */
+        });
+      }
+    } catch {
+      /* noop */
+    }
+  }
+  if (!paused) flushPauseWaiters();
+}
+
+export function isCoachSpeechPaused() {
+  return speechPaused;
+}
+
+async function waitWhilePaused(myId: number) {
+  while (speechPaused && myId === chainId) {
+    await new Promise<void>((resolve) => {
+      pauseWaiters.push(resolve);
+    });
+  }
+}
+
 export function stopCoachSpeech() {
   const prev = chainId;
   chainId += 1;
@@ -61,6 +102,7 @@ export function stopCoachSpeech() {
     }
     currentAudio = null;
   }
+  flushPauseWaiters();
 }
 
 async function fetchBeatMp3(text: string): Promise<Blob> {
@@ -260,8 +302,8 @@ export function speakCoachBeats(
   if (lines[1]) void fetchBeatMp3(lines[1]).catch(() => undefined);
   handlers.onProgress?.(0, lines.length);
 
-  /** Brief breath between beats — keep short; TTS fetch latency already adds gap. */
-  const PAUSE_BETWEEN_MS = 40;
+  /** Short teacher-like breath between beats — not a long gap. */
+  const PAUSE_BETWEEN_MS = 320;
   const PAUSE_ON_ERROR_MS = 350;
 
   const playAt = async (index: number) => {
@@ -293,6 +335,9 @@ export function speakCoachBeats(
         return;
       }
 
+      await waitWhilePaused(myId);
+      if (myId !== chainId) return;
+
       const url = URL.createObjectURL(blob);
       objectUrls.push(url);
       const audio = new Audio(url);
@@ -311,6 +356,10 @@ export function speakCoachBeats(
         audio.addEventListener('play', onStart, { once: true });
         audio.onended = () => resolve();
         audio.onerror = () => reject(new Error('Audio element failed to play'));
+        if (speechPaused) {
+          // Stay parked until resume; play() will be kicked by setCoachSpeechPaused(false).
+          return;
+        }
         void audio.play().catch((err) => {
           reject(err instanceof Error ? err : new Error('Audio play blocked'));
         });
@@ -322,8 +371,12 @@ export function speakCoachBeats(
       coachLog('speak.beat_ended', { chain: myId, index, playMs });
 
       if (myId !== chainId) return;
+      await waitWhilePaused(myId);
+      if (myId !== chainId) return;
       // Wait for next blob before the short pause so we don't stack TTS latency on top.
       await nextPrefetch;
+      if (myId !== chainId) return;
+      await waitWhilePaused(myId);
       if (myId !== chainId) return;
       window.setTimeout(() => {
         void playAt(index + 1);
@@ -335,6 +388,8 @@ export function speakCoachBeats(
       handlers.onError?.(message, index);
       handlers.onStart?.(index, lines.length);
       await nextPrefetch;
+      if (myId !== chainId) return;
+      await waitWhilePaused(myId);
       if (myId !== chainId) return;
       window.setTimeout(() => {
         void playAt(index + 1);

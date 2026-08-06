@@ -16,6 +16,7 @@ export interface WhatsNextCheckpointProps {
   items: string[];
   label?: string;
   onComplete: () => void;
+  onOutcome?: (result: 'correct' | 'wrong') => void;
   variant?: 'learner' | 'admin';
 }
 
@@ -27,6 +28,7 @@ export function WhatsNextCheckpoint({
   items,
   label,
   onComplete,
+  onOutcome,
   variant = 'learner',
 }: WhatsNextCheckpointProps) {
   const sequence = useMemo(() => items.filter(Boolean).slice(0, 3), [items]);
@@ -56,9 +58,11 @@ export function WhatsNextCheckpoint({
     if (option === missing) {
       setStatus('correct');
       doneRef.current = true;
+      onOutcome?.('correct');
       onComplete();
     } else {
       setStatus('wrong');
+      onOutcome?.('wrong');
     }
   }
 

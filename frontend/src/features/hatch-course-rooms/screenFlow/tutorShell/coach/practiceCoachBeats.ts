@@ -4,6 +4,8 @@
  * so existing courses still get a tutor voice without regenerating content.
  */
 
+import { sanitizeCoachAffordanceLine } from './spokenBeats';
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -33,7 +35,7 @@ function defaultInstruction(blockType: string): string {
   if (bt.includes('build_response')) return 'Build the strongest response from the chips.';
   if (bt.includes('tune_the_line')) return 'Tune the slider until the line feels right.';
   if (bt.includes('circle_category')) return 'Tap the category that fits.';
-  if (bt.startsWith('activity_')) return 'Work the activity through — decide, then lock it in.';
+  if (bt.startsWith('activity_')) return 'Work the activity through. Decide, then lock it in.';
   return 'Work this practice through, then lock in your answer.';
 }
 
@@ -76,18 +78,22 @@ export function resolvePracticeCoachBeats(opts: {
       ? storedFraming
       : [
           blockType.startsWith('checkpoint_')
-            ? 'Alright — time to put that to work.'
-            : 'Alright — your turn to practice.',
+            ? 'Alright. Time to put that to work.'
+            : 'Alright. Your turn to practice.',
           instruction.endsWith('.') ? instruction : `${instruction.replace(/\.$/, '')}.`,
         ];
 
   const storedWrong = cleanBeats(payload.spokenBeatsOnWrong);
   const storedCorrect = cleanBeats(payload.spokenBeatsOnCorrect);
+  const wrongFallback =
+    'Not quite. Rethink what that choice signals, then pick a stronger move.';
 
   return {
     framing: padPracticeBeats(framing),
     onWrong: padPracticeBeats(
-      storedWrong.length ? storedWrong : ['Not quite — take another look and try again.'],
+      (storedWrong.length ? storedWrong : [wrongFallback]).map((line) =>
+        sanitizeCoachAffordanceLine(line, wrongFallback),
+      ),
     ),
     onCorrect: padPracticeBeats(
       storedCorrect.length ? storedCorrect : ["That's it. Nice work."],

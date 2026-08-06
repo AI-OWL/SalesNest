@@ -32,6 +32,7 @@ export function CoachDock({
   /** @deprecated Pulse handled by TutorAvatar idle CSS; kept for call-site compat. */
   pulse: _pulse = true,
   avatarState = 'idle',
+  avatarReactionKey = 0,
   onCelebrateComplete,
 }: {
   beats: string[];
@@ -41,6 +42,8 @@ export function CoachDock({
   inLane?: boolean;
   pulse?: boolean;
   avatarState?: TutorAvatarState;
+  /** Bumped to re-fire Rive correct/wrong on repeat answers. */
+  avatarReactionKey?: number;
   onCelebrateComplete?: () => void;
 }) {
   void _pulse;
@@ -105,6 +108,7 @@ export function CoachDock({
       <div className={cn(!inLane && 'pointer-events-auto')}>
         <TutorAvatar
           state={avatarState}
+          reactionKey={avatarReactionKey}
           onClick={onOpenChat}
           aria-label="Open tutor chat"
           onCelebrateComplete={onCelebrateComplete}

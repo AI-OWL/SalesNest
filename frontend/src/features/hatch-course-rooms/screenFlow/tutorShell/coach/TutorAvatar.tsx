@@ -3,7 +3,7 @@
 /**
  * Tutor mascot — Rive state machine (idle / talking / correct / wrong).
  *
- * File: public/salesnest.riv
+ * File: public/animations/tutor/salesnest.riv
  * Inputs on "State Machine 1": isTalking (bool), correct (trigger), wrong (trigger)
  *
  * Talking ↔ idle is driven by `isTalking` from avatar state. Prefer Loop on the

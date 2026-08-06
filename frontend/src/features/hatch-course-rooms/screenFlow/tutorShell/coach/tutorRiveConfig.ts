@@ -1,5 +1,5 @@
 /**
- * Rive tutor mascot wiring — `public/salesnest.riv`
+ * Rive tutor mascot wiring — `public/animations/tutor/salesnest.riv`
  * State Machine 1 inputs = wrong, correct, isTalking.
  *
  * Required SM graph:
@@ -15,8 +15,8 @@
  * gaps, soft-pause, and when narration stops.
  */
 
-/** Served from Next `public/` */
-export const TUTOR_RIVE_SRC = '/salesnest.riv';
+/** Served from Next `public/animations/tutor/` */
+export const TUTOR_RIVE_SRC = '/animations/tutor/salesnest.riv';
 
 export const TUTOR_RIVE_STATE_MACHINE = 'State Machine 1';
 

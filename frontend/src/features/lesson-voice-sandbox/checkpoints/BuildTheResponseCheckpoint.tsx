@@ -30,11 +30,10 @@ export function BuildTheResponseCheckpoint({
   onOutcome,
   variant = 'learner',
 }: BuildTheResponseCheckpointProps) {
-  const chipsKey = config.chips.join('\0');
-  const correct = useMemo(() => config.chips.filter(Boolean), [chipsKey]);
+  const correct = useMemo(() => config.chips.filter(Boolean), [config.chips]);
   const poolOrder = useMemo(
     () => shuffle(correct.map((_, i) => i)),
-    [chipsKey, correct],
+    [correct],
   );
   const [built, setBuilt] = useState<number[]>([]);
   const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>('idle');

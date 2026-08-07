@@ -34,7 +34,10 @@ export function RankByPriorityCheckpoint({
   moduleId,
 }: RankByPriorityCheckpointProps) {
   const config = screen.payload;
-  const items = Array.isArray(config.items) ? config.items : [];
+  const items = useMemo(
+    () => (Array.isArray(config.items) ? config.items : []),
+    [config.items],
+  );
   const correctOrder = items.map((i) => i.id);
   const byId = useMemo(() => {
     const map: Record<string, string> = {};

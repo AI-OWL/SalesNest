@@ -49,7 +49,10 @@ export function ColumnToggle({
   onArtifact,
   variant = 'learner',
 }: ColumnToggleProps) {
-  const cols = columns.length ? columns : [{ heading: 'Empty', body: 'No columns.' }];
+  const cols = useMemo(
+    () => (columns.length ? columns : [{ heading: 'Empty', body: 'No columns.' }]),
+    [columns],
+  );
   const [active, setActive] = useState(0);
   const [visited, setVisited] = useState<Set<number>>(() => new Set([0]));
   const doneRef = useRef(false);

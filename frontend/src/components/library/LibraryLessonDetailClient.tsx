@@ -204,15 +204,7 @@ export function LibraryLessonDetailClient({
         libraryLessonDetailHref(courseId, nextModule.id, nextModuleFirstLesson.id),
       )
     }
-  }, [
-    router,
-    courseId,
-    moduleId,
-    prevBlock?.id,
-    nextBlock?.id,
-    nextModule?.id,
-    nextModuleFirstLesson?.id,
-  ])
+  }, [router, courseId, moduleId, prevBlock, nextBlock, nextModule, nextModuleFirstLesson])
 
   const showToast = (msg: string) => {
     setToast(msg)

@@ -18,12 +18,15 @@ import {
 import { HATCH_ENROLLMENTS_CHANGED_EVENT } from '@/features/home/repHomeEnrollmentInvalidation';
 import type { TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 
+/** Soft ceiling — never leave Command Center on skeleton forever. */
+const DASHBOARD_SOFT_TIMEOUT_MS = 8_000;
+
 export function useHatchCommandCenterData() {
   const authReady = useAuthReadyForApi();
   const {
     dashboard,
     enhancedDashboard,
-    loading,
+    dashboardLoading,
     initialized,
     error,
     fetchEnhancedDashboard,
@@ -37,6 +40,7 @@ export function useHatchCommandCenterData() {
   const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
   const [loadTimedOut, setLoadTimedOut] = useState(false);
   const loadStartedRef = useRef(false);
+  const softTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!authReady) return;
@@ -59,37 +63,44 @@ export function useHatchCommandCenterData() {
   useEffect(() => {
     if (!authReady) {
       loadStartedRef.current = false;
-      setLoadTimedOut(false);
       return;
     }
 
     const state = useHatchAdminStore.getState();
-    if (state.enhancedDashboard) return;
-    if (loadStartedRef.current && state.initialized && !state.error) return;
+    if (state.enhancedDashboard || state.dashboard) {
+      setLoadTimedOut(false);
+      return;
+    }
+    if (loadStartedRef.current && state.initialized && !state.error && !state.dashboardLoading) {
+      return;
+    }
 
     loadStartedRef.current = true;
     setLoadTimedOut(false);
 
-    void (async () => {
-      const mid = useHatchAdminStore.getState();
-      if (!mid.enhancedDashboard) {
-        await mid.fetchEnhancedDashboard();
-      }
-    })();
+    void useHatchAdminStore.getState().fetchEnhancedDashboard();
 
-    // Soft ceiling so a hung request never leaves an empty greeting forever.
-    const timeoutId = window.setTimeout(() => {
+    if (softTimeoutRef.current) clearTimeout(softTimeoutRef.current);
+    softTimeoutRef.current = setTimeout(() => {
       const s = useHatchAdminStore.getState();
-      if (!s.enhancedDashboard && !s.dashboard && s.loading) {
-        setLoadTimedOut(true);
+      if (s.enhancedDashboard || s.dashboard) {
+        setLoadTimedOut(false);
+        return;
+      }
+      // Stop blocking the UI; keep trying basic in background.
+      setLoadTimedOut(true);
+      if (!s.dashboard) {
         void s.fetchDashboard();
       }
-    }, 18_000);
+    }, DASHBOARD_SOFT_TIMEOUT_MS);
 
     return () => {
-      window.clearTimeout(timeoutId);
+      if (softTimeoutRef.current) {
+        clearTimeout(softTimeoutRef.current);
+        softTimeoutRef.current = null;
+      }
     };
-  }, [authReady, enhancedDashboard, initialized, error]);
+  }, [authReady, enhancedDashboard, dashboard, initialized, error, dashboardLoading]);
 
   useEffect(() => {
     if (enhancedDashboard || dashboard) setLoadTimedOut(false);
@@ -107,7 +118,9 @@ export function useHatchCommandCenterData() {
   }, [dateRange]);
 
   useEffect(() => {
-    if (!initialized || (!enhancedDashboard && !dashboard)) return;
+    // Analytics needs a dashboard shell; soft-timeout alone is not enough to query.
+    if (!enhancedDashboard && !dashboard) return;
+
     let cancelled = false;
     const run = async () => {
       await refetchWorkspaceData();
@@ -132,21 +145,27 @@ export function useHatchCommandCenterData() {
       window.removeEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onEnrollmentsChanged);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [initialized, enhancedDashboard, dashboard, refetchWorkspaceData]);
+  }, [enhancedDashboard, dashboard, refetchWorkspaceData]);
+
+  const hasDashboard = Boolean(enhancedDashboard || dashboard);
+  const showSkeleton =
+    !hasDashboard &&
+    !loadTimedOut &&
+    (dashboardLoading || !authReady || (!initialized && !error));
 
   return {
     dashboard,
     enhancedDashboard,
-    loading: (loading || !authReady) && !loadTimedOut,
+    loading: showSkeleton,
     initialized,
     error:
-      authReady && !dashboard && !enhancedDashboard
+      authReady && !hasDashboard && !showSkeleton
         ? error || (loadTimedOut ? 'Workspace is taking longer than usual to load.' : null)
         : null,
     fetchEnhancedDashboard: async () => {
       loadStartedRef.current = false;
       setLoadTimedOut(false);
-      await useHatchAdminStore.getState().fetchEnhancedDashboard();
+      await useHatchAdminStore.getState().fetchEnhancedDashboard({ force: true });
     },
     industryLine,
     dateRange,

@@ -13,10 +13,7 @@ from app.features.course_video.lesson_targets import (
     preceding_video_for_theory,
     sync_block_flow_from_blocks,
 )
-from app.models.hatch_module_content_blocks import (
-    HatchModuleContentBlock,
-    clamp_hatch_block_title,
-)
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
 
 
@@ -89,4 +86,9 @@ def ensure_lesson_video_slots(db: Session, module_id: UUID) -> int:
     sync_block_flow_from_blocks(module, blocks)
     flag_modified(module, "block_flow")
     db.flush()
+
+    # Reconnect succeeded jobs onto empty placeholders (e.g. after regen races).
+    from app.features.course_video.heal_attachments import heal_module_video_attachments
+
+    heal_module_video_attachments(db, module_id)
     return inserted

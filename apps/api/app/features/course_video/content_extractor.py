@@ -12,7 +12,6 @@ from app.models.hatch_courses import HatchCourse
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_modules import HatchModule
 
-
 # Blocks that are interactive / not useful as video source.
 _SKIP_TYPES = {
     "quiz",

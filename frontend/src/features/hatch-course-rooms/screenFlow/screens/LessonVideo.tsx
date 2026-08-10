@@ -11,6 +11,8 @@ export interface LessonVideoProps {
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+/** Don't leave the video buffering bar forever if metadata events are flaky. */
+const READY_FALLBACK_MS = 8_000;
 
 /**
  * Learner watch step for pipeline-rendered module videos.
@@ -27,6 +29,8 @@ export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const completedRef = useRef(false);
 
+  const buffering = Boolean(url) && !ready && !loadError;
+
   useEffect(() => {
     completedRef.current = false;
     setLoadError(null);
@@ -39,6 +43,12 @@ export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
   }, [preview, url]);
 
   useEffect(() => {
+    if (!url || ready || loadError) return;
+    const id = window.setTimeout(() => setReady(true), READY_FALLBACK_MS);
+    return () => window.clearTimeout(id);
+  }, [url, ready, loadError]);
+
+  useEffect(() => {
     const el = videoRef.current;
     if (el) el.playbackRate = speed;
   }, [speed, ready, url]);
@@ -49,6 +59,11 @@ export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
     onComplete(true);
   }, [unlocked, onComplete]);
 
+  const markReady = () => {
+    setReady(true);
+    if (videoRef.current) videoRef.current.playbackRate = speed;
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -57,20 +72,20 @@ export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
     >
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-            Watch
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">
+            Step 1 · Watch
           </p>
-          <h2 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
+          <h2 className="mt-1 truncate text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
             {title}
           </h2>
-          {typeof p.durationSec === "number" && p.durationSec > 0 ? (
-            <p className="text-xs text-[color:var(--t3)]">
-              ~{Math.max(1, Math.round(p.durationSec / 60))} min
-            </p>
-          ) : null}
+          <p className="mt-0.5 text-xs text-[color:var(--t3)]">
+            {typeof p.durationSec === "number" && p.durationSec > 0
+              ? `About ${Math.max(1, Math.round(p.durationSec / 60))} min · then continue to the written lesson`
+              : "Then continue to the written lesson"}
+          </p>
         </div>
         {url ? (
-          <label className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-1.5 text-xs text-[color:var(--t2)]">
+          <label className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-xs text-[color:var(--t2)]">
             <span className="hidden text-[color:var(--t3)] sm:inline">Speed</span>
             <select
               aria-label="Playback speed"
@@ -90,9 +105,9 @@ export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
 
       {url ? (
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-black">
-          {!ready && !loadError ? (
-            <div className="absolute inset-0 z-10 flex items-center justify-center text-sm text-white/70">
-              Loading video…
+          {buffering ? (
+            <div className="absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-white/10">
+              <div className="sn-route-loading-progress h-full w-2/5 bg-[color:var(--blue)]" />
             </div>
           ) : null}
           {loadError ? (
@@ -112,22 +127,18 @@ export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
           <video
             ref={videoRef}
             className={
-              ready && !loadError
-                ? "h-full w-full object-contain"
-                : "pointer-events-none absolute inset-0 h-full w-full opacity-0"
+              loadError
+                ? "pointer-events-none absolute inset-0 h-full w-full opacity-0"
+                : "h-full w-full object-contain"
             }
             src={url}
             controls
             playsInline
-            preload="metadata"
-            onLoadedData={() => {
-              setReady(true);
-              if (videoRef.current) videoRef.current.playbackRate = speed;
-            }}
-            onCanPlay={() => {
-              setReady(true);
-              if (videoRef.current) videoRef.current.playbackRate = speed;
-            }}
+            preload="auto"
+            onLoadedMetadata={markReady}
+            onLoadedData={markReady}
+            onCanPlay={markReady}
+            onPlaying={markReady}
             onRateChange={() => {
               const el = videoRef.current;
               if (el && el.playbackRate !== speed) setSpeed(el.playbackRate);
@@ -155,8 +166,8 @@ export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
       )}
 
       {!preview && url && !unlocked ? (
-        <p className="shrink-0 text-center text-[11px] text-[color:var(--t3)]">
-          Watch most of the video to unlock Continue.
+        <p className="shrink-0 text-center text-[12px] text-[color:var(--t3)]">
+          Watch at least 70% to unlock Continue.
         </p>
       ) : null}
     </motion.div>

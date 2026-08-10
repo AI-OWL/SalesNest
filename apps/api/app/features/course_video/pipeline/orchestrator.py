@@ -63,7 +63,9 @@ async def run_video_job(job_id: UUID) -> None:
 
         work_dir = work_dir_for_job(job.id)
         try:
-            _set_job(db, job, status="scripting", step_label="Generating scene script", progress_pct=5)
+            _set_job(
+                db, job, status="scripting", step_label="Generating scene script", progress_pct=5
+            )
             script = await step01_script.generate_scene_script(
                 db,
                 job.module_id,
@@ -76,15 +78,29 @@ async def run_video_job(job_id: UUID) -> None:
             job.script_path = str(script_path)
             db.commit()
 
-            _set_job(db, job, status="narrating", step_label="Generating narration (Kokoro)", progress_pct=25)
+            _set_job(
+                db,
+                job,
+                status="narrating",
+                step_label="Generating narration (Kokoro)",
+                progress_pct=25,
+            )
             script = await step02_narration.generate_narration(script, work_dir / "audio")
             script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
 
-            _set_job(db, job, status="captioning", step_label="Aligning word-level captions", progress_pct=45)
+            _set_job(
+                db,
+                job,
+                status="captioning",
+                step_label="Aligning word-level captions",
+                progress_pct=45,
+            )
             script = step03_captions.align_captions(script)
             script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
 
-            _set_job(db, job, status="composing", step_label="Writing Remotion props", progress_pct=55)
+            _set_job(
+                db, job, status="composing", step_label="Writing Remotion props", progress_pct=55
+            )
             props = step04_compose.compose_props(script, work_dir)
             job.props_path = str(props)
             db.commit()
@@ -94,7 +110,13 @@ async def run_video_job(job_id: UUID) -> None:
             job.local_mp4_path = str(mp4)
             db.commit()
 
-            _set_job(db, job, status="uploading", step_label="Uploading & attaching to module", progress_pct=90)
+            _set_job(
+                db,
+                job,
+                status="uploading",
+                step_label="Uploading & attaching to module",
+                progress_pct=90,
+            )
             attached = step06_attach.attach_video_to_module(
                 db,
                 org_id=job.organization_id,

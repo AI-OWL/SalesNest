@@ -229,8 +229,8 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           : ('catalog' as const)
 
   return (
-    <div className="sn-library-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
-      <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
+    <div className="sn-library-page w-full bg-[color:var(--bg)]">
+      <div className="w-full bg-[color:var(--bg)]">
         <PageHeader
           className="border-b border-[color:var(--line)] bg-transparent"
           relaxedTitleSpacing

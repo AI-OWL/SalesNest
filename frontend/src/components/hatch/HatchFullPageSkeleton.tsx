@@ -1,84 +1,88 @@
 'use client';
 
-import UniqueLoading from '@/components/ui/morph-loading';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
-function morph(label: string) {
-  return <RouteMorphLoading label={label} />;
+function pageLoading(label: string) {
+  return <RouteMorphLoading label={label} variant="embedded" />;
 }
 
 export function HatchFullPageSkeleton({ page }: { page: string; detail: string }) {
-  return morph(`Loading ${page}`);
+  return pageLoading(`Loading ${page}`);
 }
 
 export function HatchModuleEditorSkeleton() {
-  return morph('Loading editor');
+  return pageLoading('Loading editor');
 }
 
 export function HatchInviteSkeleton() {
-  return morph('Loading invite flow');
+  return pageLoading('Loading invite flow');
 }
 
 export function HatchSetupRedirectSkeleton() {
-  return morph('Loading setup');
+  return pageLoading('Loading setup');
 }
 
 export function HatchLearnTrainingSkeleton() {
-  return morph('Loading training modules');
+  return pageLoading('Loading training modules');
 }
 
 export function HatchCourseHubSkeleton() {
-  return morph('Loading workspace modules');
+  return pageLoading('Loading workspace modules');
 }
 
 export function HatchTeamProgressSkeleton() {
-  return morph('Loading team overview');
+  return pageLoading('Loading team overview');
 }
 
 export function HatchModulePreviewSkeleton() {
-  return morph('Loading preview');
+  return pageLoading('Loading preview');
 }
 
 export function HatchLearnHomeSkeleton() {
-  return morph('Loading learning home');
+  return pageLoading('Loading learning home');
 }
 
 export function HatchLearnHistorySkeleton() {
-  return morph('Loading history');
+  return pageLoading('Loading history');
 }
 
 export function HatchLearnLeaderboardSkeleton() {
-  return morph('Loading leaderboard');
+  return pageLoading('Loading leaderboard');
 }
 
 export function HatchLearnModuleRoomSkeleton() {
-  return morph('Loading module');
+  return pageLoading('Loading module');
 }
 
 export function HatchDialogDetailSkeleton() {
   return (
-    <div className="flex min-h-[200px] items-center justify-center py-6">
-      <UniqueLoading size="sm" />
+    <div className="flex min-h-[120px] flex-col items-center justify-center gap-3 py-6" role="status" aria-busy>
+      <div className="h-1 w-36 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
+        <div className="sn-route-loading-progress h-full w-2/5 rounded-full bg-[color:var(--blue)]" />
+      </div>
+      <span className="text-xs text-[color:var(--t3)]">Loading…</span>
     </div>
   );
 }
 
 export function HatchPlacementBootstrapSkeleton() {
-  return morph('Loading placement');
+  return pageLoading('Loading placement');
 }
 
 export function HatchInviteAcceptSkeleton() {
-  return morph('Loading invitation');
+  return pageLoading('Loading invitation');
 }
 
 export function HatchCelebrationSkeleton() {
-  return morph('Loading completion');
+  return pageLoading('Loading completion');
 }
 
 export function HatchInlineQuerySkeleton({ message }: { message: string }) {
   return (
     <div className="mt-6 flex items-center gap-3 rounded-lg border border-[color:var(--sn-border)] bg-[var(--sn-bg-card)]/60 px-3 py-2.5">
-      <UniqueLoading size="sm" />
+      <div className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
+        <div className="sn-route-loading-progress h-full w-2/5 rounded-full bg-[color:var(--blue)]" />
+      </div>
       <span className="text-xs text-muted-foreground">{message}</span>
     </div>
   );

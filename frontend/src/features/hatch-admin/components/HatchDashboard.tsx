@@ -10,7 +10,7 @@ import { HatchManagerCommandCenter } from '@/features/hatch-admin/components/Hat
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
 import { DashboardSetupBanner } from '@/components/dashboard/DashboardSetupBanner';
 import { Button } from '@/components/ui/button';
-import { CommandCenterRouteSkeletonContent } from '@/components/ui/SalesNestSkeletonSections';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 
 export type HatchDashboardVariant = 'legacy' | 'enterprise';
@@ -43,8 +43,8 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
         contentClassName={variant === 'enterprise' ? undefined : 'space-y-4 pb-10'}
         flat={variant === 'enterprise'}
       >
-        <div aria-busy aria-label="Loading dashboard">
-          <CommandCenterRouteSkeletonContent />
+        <div aria-busy aria-label="Loading workspace">
+          <RouteMorphLoading label="Loading workspace" variant="embedded" />
         </div>
       </HatchLeadLibraryPageChrome>
     );

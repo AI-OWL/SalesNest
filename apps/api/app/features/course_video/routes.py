@@ -28,8 +28,8 @@ from app.features.course_video.schemas.api import (
     StartModuleVideoRequest,
 )
 from app.features.course_video.service import CourseVideoService, ModuleAlreadyHasVideo
-from app.models.hatch_modules import HatchModule
 from app.models.hatch_courses import HatchCourse
+from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

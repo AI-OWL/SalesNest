@@ -55,7 +55,9 @@ class CourseVideoService:
             .first()
         )
 
-    def list_jobs_for_module(self, module_id: UUID, org_id: UUID, limit: int = 20) -> list[HatchModuleVideoJob]:
+    def list_jobs_for_module(
+        self, module_id: UUID, org_id: UUID, limit: int = 20
+    ) -> list[HatchModuleVideoJob]:
         return (
             self.db.query(HatchModuleVideoJob)
             .filter(
@@ -67,7 +69,9 @@ class CourseVideoService:
             .all()
         )
 
-    def list_jobs_for_course(self, course_id: UUID, org_id: UUID, limit: int = 100) -> list[HatchModuleVideoJob]:
+    def list_jobs_for_course(
+        self, course_id: UUID, org_id: UUID, limit: int = 100
+    ) -> list[HatchModuleVideoJob]:
         return (
             self.db.query(HatchModuleVideoJob)
             .filter(
@@ -339,7 +343,9 @@ class CourseVideoService:
             try:
                 import boto3
 
-                client = boto3.client("sqs", region_name=(settings.AWS_REGION or "us-east-1").strip())
+                client = boto3.client(
+                    "sqs", region_name=(settings.AWS_REGION or "us-east-1").strip()
+                )
                 client.send_message(
                     QueueUrl=queue_url,
                     MessageBody=json.dumps({"job_id": str(job.id)}),

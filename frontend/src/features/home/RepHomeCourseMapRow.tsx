@@ -50,7 +50,7 @@ import {
   REP_HOME_SELECT_ITEM,
   REP_HOME_SELECT_TRIGGER,
 } from '@/features/home/repHomePageChrome';
-import UniqueLoading from '@/components/ui/morph-loading';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 const SECTION_CLASS = 'w-full shrink-0 scroll-mt-[calc(52px+1.25rem)] sm:scroll-mt-28';
 
@@ -61,12 +61,7 @@ function CourseMapLoading() {
       aria-busy="true"
       aria-label="Loading your course map"
     >
-      <div className="flex flex-col items-center gap-4">
-        <UniqueLoading variant="morph" size="md" />
-        <p className="text-xs font-medium tracking-wide text-[color:var(--t2)]">
-          Loading your course map
-        </p>
-      </div>
+      <RouteMorphLoading label="Loading your course map" variant="embedded" topLoader={false} />
     </div>
   );
 }

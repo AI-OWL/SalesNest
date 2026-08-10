@@ -349,7 +349,9 @@ def _write_slide_png(
                 continue
 
     phase_label = (phase or badge or "lesson").replace("_", " ").upper()[:18]
-    draw.rounded_rectangle([40, 36, 40 + 220, 78], radius=18, fill=(15, 23, 42), outline=(34, 211, 238))
+    draw.rounded_rectangle(
+        [40, 36, 40 + 220, 78], radius=18, fill=(15, 23, 42), outline=(34, 211, 238)
+    )
     draw.text((58, 46), phase_label, fill=(34, 211, 238), font=small_font)
 
     kind_l = (kind or "").lower()
@@ -403,7 +405,10 @@ def _write_slide_png(
         # Mini cartoon orb for role-play rows
         if kind_l == "role_play":
             ox, oy = card_left + 48, y + card_h // 2
-            draw.ellipse([ox - 22, oy - 22, ox + 22, oy + 22], fill=(186, 230, 253) if i == 0 else (253, 230, 138))
+            draw.ellipse(
+                [ox - 22, oy - 22, ox + 22, oy + 22],
+                fill=(186, 230, 253) if i == 0 else (253, 230, 138),
+            )
             draw.ellipse([ox - 8, oy - 6, ox - 2, oy], fill=(15, 23, 42))
             draw.ellipse([ox + 2, oy - 6, ox + 8, oy], fill=(15, 23, 42))
             text_x = card_left + 90

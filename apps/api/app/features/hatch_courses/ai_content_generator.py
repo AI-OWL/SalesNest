@@ -1316,28 +1316,20 @@ class ContentGenerator:
             assessment_config: Optional[dict] = None
             extra_tasks = []
             if plan.has_milestone_call:
-                extra_tasks.append(
-                    self._generate_milestone_config_for_plan(plan, company_context)
-                )
+                extra_tasks.append(self._generate_milestone_config_for_plan(plan, company_context))
             if plan.has_assessment_quiz:
-                extra_tasks.append(
-                    self._generate_assessment_config_for_plan(plan, company_context)
-                )
+                extra_tasks.append(self._generate_assessment_config_for_plan(plan, company_context))
             if extra_tasks:
                 extra_results = await asyncio.gather(*extra_tasks, return_exceptions=True)
                 ci = 0
                 if plan.has_milestone_call:
                     milestone_config = (
-                        extra_results[ci]
-                        if not isinstance(extra_results[ci], Exception)
-                        else None
+                        extra_results[ci] if not isinstance(extra_results[ci], Exception) else None
                     )
                     ci += 1
                 if plan.has_assessment_quiz:
                     assessment_config = (
-                        extra_results[ci]
-                        if not isinstance(extra_results[ci], Exception)
-                        else None
+                        extra_results[ci] if not isinstance(extra_results[ci], Exception) else None
                     )
 
             write_payloads.append(
@@ -1354,11 +1346,15 @@ class ContentGenerator:
         generated_modules = []
         written_module_ids: List[UUID] = []
         with get_db_session() as db:
-            from app.features.hatch_courses.content_completion import (
-                module_has_complete_content,
-            )
+            from app.features.hatch_courses.content_completion import module_has_complete_content
 
-            for plan, actual_flow, blocks_data, milestone_config, assessment_config in write_payloads:
+            for (
+                plan,
+                actual_flow,
+                blocks_data,
+                milestone_config,
+                assessment_config,
+            ) in write_payloads:
                 module = (
                     db.query(HatchModule)
                     .filter(
@@ -1723,9 +1719,7 @@ class ContentGenerator:
         flow = default_content_types_for_title(title)
         if flow:
             return ensure_video_before_each_read_in_flow([str(x) for x in flow])
-        return ensure_video_before_each_read_in_flow(
-            ["intro", "read", "read", "quiz", "complete"]
-        )
+        return ensure_video_before_each_read_in_flow(["intro", "read", "read", "quiz", "complete"])
 
     async def _generate_milestone_config_for_plan(
         self, plan: _ModuleGenPlan, company_context: str

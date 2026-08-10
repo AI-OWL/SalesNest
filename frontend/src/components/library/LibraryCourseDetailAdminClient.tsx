@@ -76,10 +76,10 @@ function statusPill(status: string) {
   return { label: 'Draft', className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
 }
 
-const PAGE_SHELL = 'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]'
+const PAGE_SHELL = 'w-full min-w-0 bg-[color:var(--bg)]'
 const PAGE_SCROLL = cn(
   ENTERPRISE_MAIN_SCROLL_CLASS,
-  'sn-v3-scrollbar gap-0 px-0 pb-12 pt-0 sm:pt-0 sm:pb-14',
+  'gap-0 px-0 pb-12 pt-0 sm:pt-0 sm:pb-14',
 )
 
 const BTN_SECONDARY =

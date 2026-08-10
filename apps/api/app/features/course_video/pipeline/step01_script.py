@@ -25,13 +25,17 @@ logger = logging.getLogger(__name__)
 
 
 def _script_mode() -> str:
-    mode = (getattr(settings, "COURSE_VIDEO_SCRIPT_MODE", None) or "teaching_script").strip().lower()
+    mode = (
+        (getattr(settings, "COURSE_VIDEO_SCRIPT_MODE", None) or "teaching_script").strip().lower()
+    )
     if mode in ("llm", "openai", "generative"):
         return "llm"
     return "teaching_script"
 
 
-def _normalize_llm_payload(raw: dict[str, Any], module_id: str, module_title: str) -> dict[str, Any]:
+def _normalize_llm_payload(
+    raw: dict[str, Any], module_id: str, module_title: str
+) -> dict[str, Any]:
     scenes = raw.get("scenes") or raw.get("Scenes") or []
     if isinstance(raw.get("script"), dict):
         scenes = raw["script"].get("scenes") or scenes
@@ -53,9 +57,7 @@ def _normalize_llm_payload(raw: dict[str, Any], module_id: str, module_title: st
                 "id": sid,
                 "type": stype,
                 "narration": sc.get("narration") or sc.get("voiceover") or "",
-                "duration_hint_seconds": sc.get("duration_hint_seconds")
-                or sc.get("duration")
-                or 8,
+                "duration_hint_seconds": sc.get("duration_hint_seconds") or sc.get("duration") or 8,
                 "visuals": visuals,
                 "phase": sc.get("phase"),
             }
@@ -150,4 +152,3 @@ def _fallback_scenes(module_id: str, title: str) -> list[VideoScene]:
             theory_text=title,
         ).scenes
     )
-

@@ -14,14 +14,14 @@ os.environ.setdefault("COURSE_VIDEO_RENDER_MODE", "remotion")
 os.environ["COURSE_VIDEO_PUBLIC_BASE_URL"] = "http://localhost:8000/media/course-video"
 
 from app.database import get_db_session
-from app.models.hatch_modules import HatchModule
-from app.models.hatch_module_video_job import HatchModuleVideoJob
-from app.features.course_video.lesson_targets import list_theory_lessons
-from app.features.course_video.content_extractor import extract_module_source
-from app.features.course_video.teaching_script import build_full_teaching_script
 from app.features.course_video.adapters import kokoro
 from app.features.course_video.adapters.remotion_cli import render_mp4
+from app.features.course_video.content_extractor import extract_module_source
+from app.features.course_video.lesson_targets import list_theory_lessons
 from app.features.course_video.pipeline.step06_attach import attach_video_to_module
+from app.features.course_video.teaching_script import build_full_teaching_script
+from app.models.hatch_module_video_job import HatchModuleVideoJob
+from app.models.hatch_modules import HatchModule
 
 COURSE = UUID("1be8a05d-51fe-40cb-86c3-c891309aef47")
 MODULE = UUID("67d00c83-828d-44a9-aef3-7b534ccf712f")
@@ -83,10 +83,7 @@ async def render_lesson(db, mod, theory):
     job.content_block_id = attached["content_block_id"]
     job.local_mp4_path = str(out)
     db.commit()
-    kinds = [
-        (s.visuals.kind if hasattr(s.visuals, "kind") else s.type)
-        for s in script.scenes
-    ]
+    kinds = [(s.visuals.kind if hasattr(s.visuals, "kind") else s.type) for s in script.scenes]
     print(
         f"  OK {len(script.scenes)} scenes · {attached['duration_seconds']:.0f}s · "
         f"kinds={sorted(set(str(k) for k in kinds))} · url={attached['video_url'][-60:]}"

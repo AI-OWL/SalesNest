@@ -4,59 +4,45 @@ import { useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import type { IntroScreen } from "../screenFlowTypes";
 import { normalizeIntroPayload } from "../normalizeIntroPayload";
-import { cn } from "@/lib/utils";
 import { renderStyledBlock } from "../renderInlineMarkup";
 import { ModuleOverviewBriefing } from "./ModuleOverviewBriefing";
 
 export interface IntroCardProps {
   screen: IntroScreen;
   onComplete: () => void;
-  /** Called when user clicks Enter Module — use to advance to first block. */
+  /** Advance past intro into the first lesson block. */
   onEnterBuilding?: () => void;
-  /** When true (default), show the module label pill (e.g. INTRO). Admin preview can hide it. */
   showModuleLabelBadge?: boolean;
-  /** Exit intro / return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
-  /** Library / editor preview — readable layout without gamer shell or Enter CTA. */
   variant?: "learner" | "admin";
-  /** Course position for overview header (1-based). */
   moduleIndex?: number | null;
   totalModules?: number | null;
   estimatedMinutes?: number | null;
-  /** Slim header progress (0–100). */
   progressPercent?: number;
 }
 
-/**
- * IntroCard — module overview / enter gate.
- */
 type ObjectiveItem = { num: string; text: string; tag: string };
 
 const DEFAULT_STEPS: ObjectiveItem[] = [
-  { num: "01", text: "Review the key ideas and examples", tag: "read" },
+  { num: "01", text: "Watch the lesson video, then review the key ideas", tag: "read" },
   { num: "02", text: "Practice applying them in guided activities", tag: "apply" },
-  { num: "03", text: "Complete the module assessment", tag: "voice" },
+  { num: "03", text: "Complete the voice assessment to finish", tag: "voice" },
 ];
 
 function deriveLearningObjectives(p: ReturnType<typeof normalizeIntroPayload>): string[] {
   const fromOutcomes = p.companyOverview?.outcomes ?? [];
-  if (fromOutcomes.length) return fromOutcomes.slice(0, 4);
+  if (fromOutcomes.length) return fromOutcomes.slice(0, 3);
   const fromLearn = p.companyOverview?.learnItems ?? [];
-  if (fromLearn.length) return fromLearn.slice(0, 4);
+  if (fromLearn.length) return fromLearn.slice(0, 3);
   const fromWhat = p.whatYoullDo ?? [];
-  if (fromWhat.length) return fromWhat.slice(0, 4);
-  return [
-    "Explain the core ideas this module covers",
-    "Describe how they apply in real conversations",
-    "Identify the common mistakes to avoid",
-    "Recall the steps every module follows",
-  ];
+  if (fromWhat.length) return fromWhat.slice(0, 3);
+  return [];
 }
 
 function deriveSteps(p: ReturnType<typeof normalizeIntroPayload>): ObjectiveItem[] {
   if (p.objectives?.length) {
-    return p.objectives.map((o, i) => ({
+    return p.objectives.slice(0, 3).map((o, i) => ({
       num: o.num || String(i + 1).padStart(2, "0"),
       text: o.text,
       tag: o.tag || (i === 0 ? "read" : i === 1 ? "apply" : "voice"),
@@ -65,6 +51,16 @@ function deriveSteps(p: ReturnType<typeof normalizeIntroPayload>): ObjectiveItem
   return DEFAULT_STEPS;
 }
 
+function normalizeFloorLabel(raw: string): string {
+  const t = raw.trim();
+  if (!t || /^mission briefing$/i.test(t)) return "Module overview";
+  return t;
+}
+
+/**
+ * IntroCard — module start gate.
+ * Learner always uses ModuleOverviewBriefing (never the old cinematic split).
+ */
 export function IntroCard({
   screen,
   onComplete,
@@ -86,7 +82,7 @@ export function IntroCard({
   const titleAccent = p.titleAccent ?? "";
   const subtitle = p.subtitle ?? "";
   const introBody = (p.body ?? "").trim();
-  const floorLabel = p.floorLabel ?? "Mission briefing";
+  const floorLabel = normalizeFloorLabel(p.floorLabel ?? "Module overview");
   const missionTitle = p.missionTitle ?? "About this module";
   const objectives: ObjectiveItem[] =
     p.objectives?.length
@@ -99,7 +95,7 @@ export function IntroCard({
   const reward = p.reward ?? {
     icon: "🎯",
     label: "Reward",
-    text: "Complete to unlock next module",
+    text: "Finish this module to unlock the next one",
   };
 
   useEffect(() => {
@@ -135,13 +131,16 @@ export function IntroCard({
       aboutBody={introBody || undefined}
       learningObjectives={learningObjectives}
       steps={steps}
-      rewardTitle={reward.text}
-      rewardSubtitle="Finish all three steps to earn your reward and progress"
+      rewardTitle={
+        /complete to unlock/i.test(reward.text)
+          ? "Finish this module to unlock the next one"
+          : reward.text
+      }
       estimatedMinutes={est}
       moduleIndex={moduleIndex}
       totalModules={totalModules}
       progressPercent={progressPercent}
-      floorLabel={floorLabel.toLowerCase()}
+      floorLabel={floorLabel}
       onBack={onBack}
       backLabel={backLabel}
       onEnter={() => {
@@ -171,129 +170,64 @@ function AdminIntroPreview({
   objectives: ObjectiveItem[];
   reward: { icon: string; label: string; text: string };
 }) {
-  const fontApp = "var(--font-app)";
+  const displayTitle = [title, titleAccent].filter(Boolean).join(" ").trim() || "Module";
+  const about =
+    introBody?.trim().replace(/\s+/g, " ").slice(0, 220) ||
+    subtitle?.trim() ||
+    "";
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="flex w-full shrink-0 flex-col px-6 pb-8 pt-8"
+      className="mx-auto flex w-full max-w-[560px] flex-col px-6 pb-10 pt-8"
     >
-      <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
-        {floorLabel ? (
-          <p
-            className="text-sm font-medium text-[color:var(--muted-foreground)]"
-            style={{ fontFamily: fontApp }}
-          >
-            {floorLabel}
-          </p>
-        ) : null}
-        <h1
-          className={cn(
-            "text-3xl font-extrabold tracking-tight text-[color:var(--foreground)] md:text-4xl",
-            floorLabel && "mt-1",
-          )}
-          style={{ fontFamily: fontApp }}
-        >
-          {title}
-          {titleAccent ? (
-            <span className="mt-1 block text-[color:var(--blue)]">{titleAccent}</span>
-          ) : null}
-        </h1>
-        <motion.div
-          aria-hidden
-          className="mt-3 h-[3px] w-14 rounded-full bg-[color:var(--blue)]"
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.4, delay: 0.08 }}
-          style={{ originX: 0 }}
-        />
-      </header>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+        {floorLabel || "Module overview"}
+      </p>
+      <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-[color:var(--t1)]">
+        {displayTitle}
+      </h1>
+      {about ? (
+        <div className="mt-3 text-[15px] leading-relaxed text-[color:var(--t2)]">
+          {renderStyledBlock(about, {
+            className: "text-[15px] leading-relaxed text-[color:var(--t2)]",
+          })}
+        </div>
+      ) : missionTitle ? (
+        <p className="mt-2 text-[14px] text-[color:var(--t3)]">{missionTitle}</p>
+      ) : null}
 
-      <div className="mx-auto w-full max-w-3xl space-y-8">
-        {subtitle ? (
-          <p
-            className="text-[15px] leading-[1.75] text-[color:var(--foreground)]"
-            style={{ fontFamily: fontApp }}
-          >
-            {subtitle}
-          </p>
-        ) : null}
-
-        {introBody ? (
-          <section>
-            <h2
-              className="mb-3 text-lg font-bold text-[color:var(--foreground)]"
-              style={{ fontFamily: fontApp }}
-            >
-              {missionTitle ?? "About this module"}
-            </h2>
-            {renderStyledBlock(introBody, {
-              className: "text-[15px] leading-[1.75] text-[color:var(--muted-foreground)]",
-              style: { fontFamily: fontApp },
-            })}
-          </section>
-        ) : missionTitle && !introBody ? (
-          <h2
-            className="text-lg font-bold text-[color:var(--foreground)]"
-            style={{ fontFamily: fontApp }}
-          >
-            {missionTitle}
+      {objectives.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+            Your path
           </h2>
-        ) : null}
+          <ol className="mt-3 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
+            {objectives.slice(0, 3).map((obj, i) => (
+              <li
+                key={obj.num}
+                className={
+                  i < Math.min(objectives.length, 3) - 1
+                    ? "flex items-start gap-3 border-b border-[color:var(--line2)] px-4 py-3.5"
+                    : "flex items-start gap-3 px-4 py-3.5"
+                }
+              >
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[12px] font-bold tabular-nums text-[color:var(--t1)]">
+                  {i + 1}
+                </span>
+                <span className="min-w-0 pt-0.5 text-[15px] font-medium leading-snug text-[color:var(--t1)]">
+                  {obj.text}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
-        {objectives.length > 0 ? (
-          <section className="space-y-3">
-            <p
-              className="text-sm font-semibold text-[color:var(--blue)]"
-              style={{ fontFamily: fontApp }}
-            >
-              What you&apos;ll do
-            </p>
-            <ol className="space-y-2.5">
-              {objectives.map((obj) => (
-                <li
-                  key={obj.num}
-                  className="flex items-start gap-3 text-[15px] leading-relaxed text-[color:var(--foreground)]"
-                  style={{ fontFamily: fontApp }}
-                >
-                  <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums tracking-wide text-[color:var(--t2)]">
-                    {obj.num}
-                  </span>
-                  <span className="min-w-0">
-                    {obj.text}
-                    {obj.tag ? (
-                      <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
-                        {obj.tag}
-                      </span>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        ) : null}
-
-        {reward.text ? (
-          <section>
-            <p
-              className="text-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]"
-              style={{ fontFamily: fontApp }}
-            >
-              {reward.label}
-            </p>
-            <p
-              className="mt-2 flex items-start gap-3 text-[15px] font-medium leading-snug text-[color:var(--foreground)]"
-              style={{ fontFamily: fontApp }}
-            >
-              <span className="text-xl" aria-hidden>
-                {reward.icon}
-              </span>
-              {reward.text}
-            </p>
-          </section>
-        ) : null}
-      </div>
+      {reward.text ? (
+        <p className="mt-6 text-[13px] text-[color:var(--t3)]">{reward.text}</p>
+      ) : null}
     </motion.div>
   );
 }

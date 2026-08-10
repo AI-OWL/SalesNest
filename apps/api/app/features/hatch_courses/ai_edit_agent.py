@@ -1277,9 +1277,7 @@ After making changes, provide a brief summary of what you changed."""
                         from app.features.course_video.auto_enqueue import (
                             enqueue_module_videos_async,
                         )
-                        from app.features.course_video.ensure_slots import (
-                            ensure_lesson_video_slots,
-                        )
+                        from app.features.course_video.ensure_slots import ensure_lesson_video_slots
 
                         ensure_lesson_video_slots(db, module.id)
                         db.commit()

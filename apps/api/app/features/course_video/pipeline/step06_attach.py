@@ -17,10 +17,7 @@ from app.features.course_video.lesson_targets import (
     sync_block_flow_from_blocks,
 )
 from app.features.course_video.schemas.scenes import VideoScript
-from app.models.hatch_module_content_blocks import (
-    HatchModuleContentBlock,
-    clamp_hatch_block_title,
-)
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
@@ -52,7 +49,9 @@ def attach_video_to_module(
     else:
         url = f"{url}?v={cache_bust}"
 
-    duration = sum(float(s.audio_duration_seconds or s.duration_hint_seconds) for s in script.scenes)
+    duration = sum(
+        float(s.audio_duration_seconds or s.duration_hint_seconds) for s in script.scenes
+    )
 
     content: dict[str, Any] = {
         "title": script.module_title,
@@ -95,6 +94,8 @@ def attach_video_to_module(
     if theory is not None:
         existing = preceding_video_for_theory(db, theory)
         if existing:
+            # Always bind the video slot to this theory so heal/enqueue stay consistent.
+            content["sourceBlockId"] = str(source_block_id)
             existing.content = content
             existing.title = title
             flag_modified(existing, "content")

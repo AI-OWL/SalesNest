@@ -130,7 +130,7 @@ export function normalizeIntroPayload(raw: Record<string, unknown>): IntroScreen
     floorLabel:
       typeof p.floorLabel === "string" && p.floorLabel.trim()
         ? p.floorLabel.trim()
-        : "Mission briefing",
+        : "Module overview",
     missionTitle:
       typeof p.missionTitle === "string" && p.missionTitle.trim()
         ? p.missionTitle.trim()

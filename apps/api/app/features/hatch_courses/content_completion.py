@@ -18,11 +18,7 @@ def expected_block_count(block_flow: Optional[Sequence[str]]) -> int:
     if not block_flow:
         return 0
     return len(
-        [
-            b
-            for b in block_flow
-            if b and str(b).strip().lower() not in _ASYNC_PIPELINE_BLOCK_TYPES
-        ]
+        [b for b in block_flow if b and str(b).strip().lower() not in _ASYNC_PIPELINE_BLOCK_TYPES]
     )
 
 

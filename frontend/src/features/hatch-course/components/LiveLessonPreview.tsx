@@ -85,7 +85,7 @@ export function LiveLessonPreview({
         <div
           className={cn(
             moduleEditorPreviewCardWidth,
-            'overflow-hidden rounded-2xl bg-[color:var(--s2)] p-5 sm:p-6',
+            'rounded-2xl bg-[color:var(--s2)] p-5 sm:p-6',
             'border border-[color:var(--line)] shadow-[var(--shadow-card)] transition-[max-width] duration-200',
             !interactive &&
               '[&_button]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',

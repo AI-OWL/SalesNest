@@ -276,7 +276,13 @@ export function LibraryLessonDetailClient({
   const next = nextBlock
 
   return (
-    <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto bg-[color:var(--bg)]">
+    <div
+      className={cn(
+        // Natural height — AppShell mainInner is the scrollport. Nested overflow-y-auto
+        // here trapped wheel events and made lesson pages feel unscrollable.
+        'w-full bg-[color:var(--bg)]',
+      )}
+    >
       <div className={cn('mx-auto w-full px-7 pb-14 pt-7', WORKSPACE_CONTENT_MAX)}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">

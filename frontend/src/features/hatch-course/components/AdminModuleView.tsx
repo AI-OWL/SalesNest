@@ -59,7 +59,6 @@ import { ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-import UniqueLoading from '@/components/ui/morph-loading';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -696,7 +695,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           aria-labelledby="add-block-progress-title"
         >
           <div className="mx-4 flex w-full max-w-sm flex-col items-center rounded-2xl bg-[color:var(--s1)] p-8 text-center shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)]">
-            <UniqueLoading variant="morph" size="md" />
+            <div className="h-1 w-36 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
+              <div className="sn-route-loading-progress h-full w-2/5 rounded-full bg-[color:var(--blue)]" />
+            </div>
             <p id="add-block-progress-title" className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">
               Adding lesson…
             </p>

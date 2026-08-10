@@ -13,9 +13,15 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   return proxyBackendAuthRequest(req, `/api/hatch/courses/${id}`)
 }
 
+export async function PUT(req: NextRequest, ctx: Ctx) {
+  const id = await getId(ctx)
+  return proxyBackendAuthRequest(req, `/api/hatch/courses/${id}`, { method: 'PUT' })
+}
+
+/** Alias — Hatch course update is PUT; keep PATCH for older clients. */
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const id = await getId(ctx)
-  return proxyBackendAuthRequest(req, `/api/hatch/courses/${id}`, { method: 'PATCH' })
+  return proxyBackendAuthRequest(req, `/api/hatch/courses/${id}`, { method: 'PUT' })
 }
 
 export async function DELETE(req: NextRequest, ctx: Ctx) {

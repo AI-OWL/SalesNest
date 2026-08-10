@@ -12,6 +12,8 @@ import { useHatchLearnTheme } from '@/app/(shell)/(workspace)/hatch/learn/HatchL
 import { getCapstoneEligibility } from '@/features/hatch-learning/api';
 import { getModuleProgress, isPipelineModuleComplete } from '../progressStorage';
 import { PipelineView } from './PipelineView';
+import { BattlecardDeckHeaderButton } from '../screenFlow/interactions/BattlecardDeck';
+import { useAuthStore } from '@/store/authStore';
 import type { Course } from '../types';
 
 export interface CourseRoomsOverviewProps {
@@ -43,6 +45,7 @@ export function CourseRoomsOverview({
 }: CourseRoomsOverviewProps) {
   const router = useRouter();
   const { darkMode } = useHatchLearnTheme();
+  const repId = useAuthStore((s) => s.user?.id) ?? undefined;
 
   const goToPreviousPage = useCallback(() => {
     if (typeof window !== 'undefined' && window.history.length > 1) router.back();
@@ -100,7 +103,10 @@ export function CourseRoomsOverview({
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{course.description}</p>
             )}
           </div>
-          {headerAction && <div className="shrink-0">{headerAction}</div>}
+          <div className="flex shrink-0 items-center gap-2">
+            <BattlecardDeckHeaderButton repId={repId} />
+            {headerAction}
+          </div>
         </div>
 
         {/* ── PROGRESS BAR ─────────────────────────────────────────────── */}

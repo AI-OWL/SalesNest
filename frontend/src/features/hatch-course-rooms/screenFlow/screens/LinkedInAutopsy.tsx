@@ -24,6 +24,8 @@ const WRONG_THEME = {
 export interface LinkedInAutopsyProps {
   screen: LinkedInAutopsyScreen;
   onComplete: () => void;
+  onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
 type ViewPhase = "brief" | "live";
@@ -264,7 +266,7 @@ function SignalRow({
   );
 }
 
-export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
+export function LinkedInAutopsy({ screen, onComplete, onWrong, onCorrect }: LinkedInAutopsyProps) {
   const {
     profileSections: rawProfileSections,
     signalIndices: rawSignalIndices,
@@ -320,9 +322,11 @@ export function LinkedInAutopsy({ screen, onComplete }: LinkedInAutopsyProps) {
     if (selected.has(globalIndex)) return;
     if (signalSet.has(globalIndex)) {
       setSelected((prev) => new Set(prev).add(globalIndex));
+      onCorrect?.();
     } else {
       setWrongIndex(globalIndex);
       setWrongHint(true);
+      onWrong?.();
       setTimeout(() => setWrongIndex(null), 700);
       setTimeout(() => setWrongHint(false), 2200);
     }

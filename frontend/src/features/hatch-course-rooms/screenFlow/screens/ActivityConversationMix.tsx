@@ -243,9 +243,16 @@ const WORKSPACE_H = 400;
 export interface ActivityConversationMixProps {
   screen: ConversationMixScreen;
   onComplete: (passed?: boolean) => void;
+  onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
-export function ActivityConversationMix({ screen, onComplete }: ActivityConversationMixProps) {
+export function ActivityConversationMix({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+}: ActivityConversationMixProps) {
   const rounds = useMemo(
     () => screen.payload?.rounds ?? [],
     [screen.payload?.rounds],
@@ -389,6 +396,8 @@ export function ActivityConversationMix({ screen, onComplete }: ActivityConversa
     setResult({ mix, breakdown, quote, why });
     setScores((s) => [...s, mix === "sync" ? 3 : mix === "drift" ? 2 : 0]);
     setRoundPhase("reveal");
+    if (mix === "sync") onCorrect?.();
+    else onWrong?.();
   }
 
   function nextRound() {

@@ -26,9 +26,31 @@ import { ModuleAssessment } from "./ModuleAssessment";
 import type { ModuleAssessmentUiPhase } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
 import { renderActivityScreen } from "../renderActivityScreen";
+import { PracticeActivityHost } from "../PracticeActivityHost";
 import { isReadScreenType } from "../standardReadTypes";
 import { normalizeReadPayload } from "../normalizeReadPayload";
 import { StandardReadLesson } from "./StandardReadLesson";
+import { StaticReadLesson } from "./StaticReadLesson";
+import { TutorReadShell } from "../tutorShell/TutorReadShell";
+import { contentHasSpokenBeats } from "../tutorShell/coach";
+import {
+  FillInTheBlankCheckpoint,
+  PredictThenRevealCheckpoint,
+  TrafficLightCheckpoint,
+  RankByPriorityCheckpoint,
+  BuildTheResponseCheckpoint,
+  TuneTheLineCheckpoint,
+  CircleTheCategoryCheckpoint,
+} from "../checkpoints";
+import type {
+  FillBlankScreen,
+  PredictRevealScreen,
+  TrafficLightScreen,
+  RankPriorityScreen,
+  BuildResponseScreen,
+  TuneTheLineScreen,
+  CircleCategoryScreen,
+} from "../checkpoints/checkpointTypes";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -44,6 +66,29 @@ export interface ScreenContentProps {
   onContinue?: () => void;
   /** Required for arena_mentor (chat API). Pass flow.moduleId from the renderer. */
   moduleId?: string;
+  /** Course id for per-lesson content generation. */
+  courseId?: string | null;
+  /** Refresh module after generating a single placeholder lesson. */
+  onLessonContentGenerated?: () => void | Promise<void>;
+  /**
+   * When true, tutor-read shell (pilot module OR any block with spokenBeats).
+   * Takes precedence over StaticReadLesson / interactive pilot for read blocks.
+   */
+  tutorReadShellEnabled?: boolean;
+  /** DB block title fallback for tutor shell / normalize. */
+  blockTitle?: string | null;
+  /** Tutor shell registers Continue/Back to paginate sections inside a block. */
+  onRegisterTutorNav?: (
+    handlers: {
+      onContinue: () => 'consumed' | 'done';
+      onBack: () => 'consumed' | 'done';
+    } | null,
+  ) => void;
+  /**
+   * When true, read blocks use the interactive orchestrator (pilot modules only).
+   * When false/undefined, StaticReadLesson (scroll-to-complete).
+   */
+  interactiveReadEnabled?: boolean;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
   /** Admin editor: render learner UI without interactive actions (certification, debrief, complete). */
@@ -62,6 +107,8 @@ export interface ScreenContentProps {
   onRegisterAssessmentStartCall?: (start: (() => void) | null) => void;
   onRegisterAssessmentAbort?: (abort: (() => void) | null) => void;
   onAssessmentUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
+  /** Actual next flow screen type for coach close-beat honesty. */
+  nextScreenType?: string | null;
 }
 
 export function ScreenContent({
@@ -72,6 +119,11 @@ export function ScreenContent({
   onEnterBuilding,
   onContinue,
   moduleId,
+  courseId,
+  onLessonContentGenerated,
+  tutorReadShellEnabled = false,
+  interactiveReadEnabled = false,
+  onRegisterTutorNav,
   variant = "learner",
   preview = false,
   previewInteractive = false,
@@ -82,13 +134,62 @@ export function ScreenContent({
   onAssessmentUiPhaseChange,
   onBack,
   backLabel,
+  nextScreenType = null,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
+    const rawContent =
+      screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
+        ? (screen.payload as Record<string, unknown>)
+        : {};
+    // Learner path always uses the mascot tutor shell (admin can still preview via same shell).
+    if (variant === "learner" || tutorReadShellEnabled || contentHasSpokenBeats(rawContent)) {
+      const blockTitle =
+        typeof rawContent.__blockTitle === "string"
+          ? rawContent.__blockTitle
+          : null;
+      return (
+        <TutorReadShell
+          key={screen.id}
+          payload={normalizeReadPayload(screen.type, rawContent, {
+            blockTitle,
+          })}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+          blockId={screen.id}
+          blockType={screen.type}
+          rawContent={rawContent}
+          blockTitle={blockTitle}
+          onRegisterTutorNav={onRegisterTutorNav}
+          courseId={courseId}
+          onLessonContentGenerated={onLessonContentGenerated}
+          nextScreenType={nextScreenType}
+        />
+      );
+    }
+    const payload = normalizeReadPayload(screen.type, rawContent);
+    if (!interactiveReadEnabled) {
+      return (
+        <StaticReadLesson
+          key={screen.id}
+          payload={payload}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+          blockId={screen.id}
+        />
+      );
+    }
     return (
       <StandardReadLesson
-        payload={normalizeReadPayload(screen.type, screen.payload ?? {})}
+        key={screen.id}
+        payload={payload}
         onComplete={onStepComplete}
         variant={variant}
+        blockType={screen.type}
+        rawContent={rawContent}
+        moduleId={moduleId}
+        blockId={screen.id}
       />
     );
   }
@@ -107,68 +208,320 @@ export function ScreenContent({
         />
       );
     case "note_icp_verify":
-      return <NoteIcpVerify screen={screen} onComplete={onStepComplete} />;
+      return (
+        <PracticeActivityHost
+          screen={screen}
+          variant={variant}
+          moduleId={moduleId}
+          onStepComplete={() => onStepComplete()}
+        >
+          {(coach) => (
+            <NoteIcpVerify
+              screen={screen}
+              onComplete={() => {
+                coach.onCorrect?.();
+                coach.onComplete();
+              }}
+            />
+          )}
+        </PracticeActivityHost>
+      );
     case "note_personality_adapt":
-      return <NotePersonalityAdapt screen={screen} onComplete={onStepComplete} />;
-    case "quiz":
-      return <MCQ screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return (
+        <PracticeActivityHost
+          screen={screen}
+          variant={variant}
+          moduleId={moduleId}
+          onStepComplete={() => onStepComplete()}
+        >
+          {(coach) => (
+            <NotePersonalityAdapt
+              screen={screen}
+              onComplete={() => {
+                coach.onCorrect?.();
+                coach.onComplete();
+              }}
+            />
+          )}
+        </PracticeActivityHost>
+      );    case "quiz":
+      return (
+        <PracticeActivityHost
+          screen={screen}
+          variant={variant}
+          moduleId={moduleId}
+          onStepComplete={() => onStepComplete()}
+        >
+          {(coach) => (
+            <MCQ
+              screen={screen}
+              moduleId={moduleId}
+              onWrong={() => {
+                coach.onWrong?.();
+                onWrong?.();
+              }}
+              onComplete={(passed) => {
+                if (passed === false) {
+                  coach.onWrong?.();
+                } else {
+                  coach.onCorrect?.();
+                }
+                onStepComplete(passed);
+              }}
+            />
+          )}
+        </PracticeActivityHost>
+      );
     case "activity_so_what":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <SoWhatMachine
-          screen={s}
-          onComplete={onStepComplete}
-          showActivityPill={variant !== "admin"}
-        />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <SoWhatMachine
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+            showActivityPill={variant !== "admin"}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_pitch_judge":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <PitchJudge screen={s} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <PitchJudge
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_signal_decoder":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <SignalWireDecoder screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <SignalWireDecoder
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_call_kill":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <CallKillSimulator
-          screen={s}
-          onComplete={onStepComplete}
-          onWrong={onWrong}
-          showActivityPill={variant !== "admin"}
-        />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <CallKillSimulator
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
+            showActivityPill={variant !== "admin"}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_objection_autopsy":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ObjectionAutopsy screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ObjectionAutopsy
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_qualification_funnel":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <QualificationFunnel screen={s} onComplete={onStepComplete} onWrong={onWrong} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <QualificationFunnel
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_linkedin_autopsy":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <LinkedInAutopsy screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <LinkedInAutopsy
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_personality_jukebox":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityPersonalityJukebox screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ActivityPersonalityJukebox
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_iceberg_dig":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityIcebergDig screen={s} onComplete={onStepComplete} onWrong={onWrong} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ActivityIcebergDig
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={() => {
+              coach.onWrong();
+              onWrong?.();
+            }}
+            onCorrect={() => {
+              coach.onCorrect();
+              onCorrect?.();
+            }}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_push_or_pause":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityPushOrPause screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ActivityPushOrPause
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_wire_tap":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityWireTap screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => <ActivityWireTap screen={s} onComplete={coach.onComplete} />,
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
     case "activity_conversation_mix":
-      return renderActivityScreen(screen, onStepComplete, (s) => (
-        <ActivityConversationMix screen={s} onComplete={onStepComplete} />
-      ));
+      return renderActivityScreen(
+        screen,
+        onStepComplete,
+        (s, coach) => (
+          <ActivityConversationMix
+            screen={s}
+            onComplete={coach.onComplete}
+            onWrong={coach.onWrong}
+            onCorrect={coach.onCorrect}
+          />
+        ),
+        { variant, moduleId, courseId, onLessonContentGenerated },
+      );
+    case "checkpoint_fill_blank":
+      return (
+        <FillInTheBlankCheckpoint
+          screen={screen as FillBlankScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_predict_reveal":
+      return (
+        <PredictThenRevealCheckpoint
+          screen={screen as PredictRevealScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_traffic_light":
+      return (
+        <TrafficLightCheckpoint
+          screen={screen as TrafficLightScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_rank_priority":
+      return (
+        <RankByPriorityCheckpoint
+          screen={screen as RankPriorityScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_build_response":
+      return (
+        <BuildTheResponseCheckpoint
+          screen={screen as BuildResponseScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_tune_the_line":
+      return (
+        <TuneTheLineCheckpoint
+          screen={screen as TuneTheLineScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_circle_category":
+      return (
+        <CircleTheCategoryCheckpoint
+          screen={screen as CircleCategoryScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
     case "arena_intro":
       return <ArenaIntro screen={screen} onComplete={onStepComplete} />;
     case "situation_brief":
@@ -192,6 +545,7 @@ export function ScreenContent({
         />
       );
     case "module_assessment":
+      // No coach mascot / PracticeActivityHost — assessment is voice-only.
       return (
         <ModuleAssessment
           screen={screen}
@@ -207,6 +561,7 @@ export function ScreenContent({
         />
       );
     case "module_assessment_report":
+      // No coach mascot — debrief report only.
       return (
         <ModuleAssessmentReport
           screen={screen}
@@ -221,6 +576,15 @@ export function ScreenContent({
     case "complete":
       return <CompleteScreen screen={screen} preview={preview} onContinue={onContinue} />;
     default:
-      return null;
+      return (
+        <div className="mx-auto w-full max-w-lg px-6 py-12 text-center">
+          <p className="text-sm font-medium text-[color:var(--t1)]">
+            This lesson step isn’t supported yet.
+          </p>
+          <p className="mt-2 text-xs text-[color:var(--t2)]">
+            Block type: <code className="font-mono">{screen.type}</code>
+          </p>
+        </div>
+      );
   }
 }

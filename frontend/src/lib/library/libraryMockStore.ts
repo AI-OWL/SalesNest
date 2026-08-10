@@ -194,7 +194,11 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
     const skills = Array.isArray(p.skills) ? (p.skills as string[]) : []
     const audience = String(p.audience ?? 'reps')
     const skill0 = skills[0] ?? 'Core skills'
+<<<<<<< HEAD
     title = `${skill0} , ${audience.replace(/_/g, ' ')}`
+=======
+    title = `${skill0}: ${audience.replace(/_/g, ' ')}`
+>>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
     if (typeof p.extra_context === 'string' && p.extra_context.trim()) {
       description = `${description} ${p.extra_context.trim().slice(0, 200)}`
     }

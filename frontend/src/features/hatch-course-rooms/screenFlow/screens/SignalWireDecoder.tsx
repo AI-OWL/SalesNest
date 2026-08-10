@@ -7,12 +7,19 @@ import type { SignalDecoderScreen } from "../screenFlowTypes";
 export interface SignalWireDecoderProps {
   screen: SignalDecoderScreen;
   onComplete: () => void;
+  onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
 // Uses global design tokens , single page background, card for content
 const fontApp = "var(--font-app)";
 
-export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps) {
+export function SignalWireDecoder({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+}: SignalWireDecoderProps) {
   const payload = screen?.payload;
   const signals = Array.isArray(payload?.signals) ? payload.signals : [];
   const meanings = Array.isArray(payload?.meanings) ? payload.meanings : [];
@@ -101,8 +108,10 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
     if (isCorrect(leftSelected, j)) {
       setMatches((prev) => new Map(prev).set(leftSelected, j));
       setLeftSelected(null);
+      onCorrect?.();
     } else {
       setWrongPair([leftSelected, j]);
+      onWrong?.();
       setTimeout(() => setWrongPair(null), 400);
     }
   }

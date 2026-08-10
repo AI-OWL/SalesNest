@@ -781,7 +781,11 @@ function suggestedCourseName(companyName: string | undefined, audienceType: stri
     return company ? `${company} Upskill Course` : 'Team Upskill Course'
   }
   if (audienceCustom.trim()) {
+<<<<<<< HEAD
     return company ? `${company} , ${audienceCustom.trim().slice(0, 48)}` : audienceCustom.trim().slice(0, 80)
+=======
+    return company ? `${company}: ${audienceCustom.trim().slice(0, 48)}` : audienceCustom.trim().slice(0, 80)
+>>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
   }
   return company ? `${company} Sales Training` : 'Sales Training Course'
 }
@@ -1119,7 +1123,8 @@ export function CourseCreationWizard({
   }, [completedCourseId, completedCourseResolved, openingCourse, router])
 
   const openLibraryCourses = useCallback(() => {
-    router.push('/library?tab=courses')
+    // Newly generated courses are drafts until explicitly published.
+    router.push('/library?tab=drafts')
     router.refresh()
   }, [router])
 
@@ -1192,7 +1197,11 @@ export function CourseCreationWizard({
     setBuildPct(0)
     setBuildLabel('Creating standard Sales Ramp…')
 
-    const ensured = await ensureNewHireProgram()
+    const wizardTitle = (titleOverride ?? state.courseName).trim()
+    const ensured = await ensureNewHireProgram({
+      displayTitle: wizardTitle.length >= 3 ? wizardTitle : undefined,
+      createNew: true,
+    })
     if (!ensured.ok || !ensured.courseId) {
       const friendly =
         ensured.error ??
@@ -1204,9 +1213,11 @@ export function CourseCreationWizard({
     }
 
     const courseId = ensured.courseId
-    const wizardTitle = (titleOverride ?? state.courseName).trim()
     if (wizardTitle.length >= 3) {
-      await patchLibraryCourseTitle(courseId, wizardTitle)
+      const renamed = await patchLibraryCourseTitle(courseId, wizardTitle)
+      if (!renamed.ok) {
+        console.warn('[CourseCreationWizard] failed to apply course title', renamed.error)
+      }
     }
     if (!ensured.contentQueued) {
       setBuildLabel('Confirming your course…')

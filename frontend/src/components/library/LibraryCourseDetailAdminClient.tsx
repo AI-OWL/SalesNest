@@ -247,13 +247,11 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const learnerReviewHref = useMemo(() => {
     const firstWithLessons = sortedMods.find((m) => (m.content_blocks?.length ?? 0) > 0)
     if (!firstWithLessons) return null
-    const firstBlock = [...(firstWithLessons.content_blocks ?? [])].sort(
-      (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
-    )[0]
+    // Full-module review: start at the flow beginning (no blockId deep-link).
+    // Deep-linking the first block re-applied on re-render and trapped Continue on intro.
     return buildLibraryLearnerPreviewHref({
       courseId,
       moduleId: firstWithLessons.id,
-      blockId: firstBlock?.id,
       returnTo: libraryCourseDetailHref(courseId),
     })
   }, [sortedMods, courseId])

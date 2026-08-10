@@ -49,9 +49,12 @@ BLOCK_CATALOG = {
             ),
         },
         "generation_guidelines": (
-            "Write practical, actionable sales content. Use 3-6 blocks. "
+            "Write practical, actionable sales content. ONE idea per screen. "
+            "Use 1–3 short blocks (never a long essay). "
+            "Each paragraph/rule body is 1–2 speakable sentences. "
             "Use paragraph for body text, steps for numbered processes, "
-            "example_pair for good/bad contrasts, rule for key takeaways. "
+            "example_pair for a single Say this / Not this contrast, rule for one takeaway. "
+            "Prefer another read screen later over packing multiple concepts here. "
             "Make content specific to the company's product and market."
         ),
         "example": {
@@ -329,7 +332,8 @@ BLOCK_CATALOG = {
             "Cover the four personality types with observable cues: what they say, how they email, what their calendar looks like. "
             "For each type: how to adapt opening, pacing, and objection handling. "
             "Key takeaway: you cannot handle every objection the same way. "
-            "Use 4-6 blocks; mix paragraph, steps, and example_pair."
+            "Use 2–4 short blocks; mix paragraph, steps, and at most one example_pair. "
+            "Keep each block to 1–2 speakable sentences."
         ),
         "example": {
             "title": "Reading buyer personality",
@@ -1277,6 +1281,217 @@ BLOCK_CATALOG = {
                 "Did I talk too much?",
                 "How was my discovery flow?",
                 "What buying signals did I miss?",
+            ],
+        },
+    },
+    # ── CHECKPOINT: FILL IN THE BLANK ─────────────────────
+    "checkpoint_fill_blank": {
+        "description": (
+            "Micro-checkpoint: learner taps the phrase that belongs in a blanked sentence. "
+            "Short concept check after a read — not a full activity."
+        ),
+        "content_schema": {
+            "sentence": "string — sentence with ___ as the blank (or blank will be appended)",
+            "options": "string[3-4] — answer choices; exactly one is correct",
+            "correct": "string — must exactly match one of options",
+        },
+        "generation_guidelines": (
+            "Write ONE sentence that tests a single key concept from the preceding read. "
+            "Blank the critical phrase (method name, reframe, buyer signal, etc.). "
+            "Options: 3-4 short phrases; distractors should be plausible but wrong for this lesson. "
+            "Keep sentence under 140 chars; options under 40 chars each. "
+            "Ground in company DNA / preceding context — no generic sales platitudes."
+        ),
+        "example": {
+            "sentence": "When a buyer says price is the issue, start by ___ before defending the number.",
+            "options": [
+                "naming the concern and asking what 'expensive' means",
+                "listing every feature that justifies the cost",
+                "offering a discount to keep the deal moving",
+            ],
+            "correct": "naming the concern and asking what 'expensive' means",
+        },
+    },
+    # ── CHECKPOINT: TRAFFIC LIGHT ─────────────────────────
+    "checkpoint_traffic_light": {
+        "description": (
+            "Micro-checkpoint: sort short lines into green / yellow / red zones "
+            "(e.g. strong / shaky / deal-killer replies)."
+        ),
+        "content_schema": {
+            "prompt": "string? — short instruction above the bins",
+            "greenLabel": "string — label for the green (good) zone",
+            "yellowLabel": "string — label for the yellow (caution) zone",
+            "redLabel": "string — label for the red (bad) zone",
+            "items": (
+                "array of 4-6 objects: { id: string, text: string, "
+                "zone: 'green' | 'yellow' | 'red' }"
+            ),
+        },
+        "generation_guidelines": (
+            "Create 4-6 short lines that belong in distinct zones. Mix zones; at least one item "
+            "per zone when possible. Labels should match the lesson frame "
+            "(e.g. Keep / Probe / Drop, or Strong first touch / Soft / Pitchy). "
+            "CRITICAL: pick ONE frame for the items — buyer replies, OR rep lines, OR signals — "
+            "and match the preceding read. If the lesson is about writing outreach, sort rep "
+            "message lines (not buyer replies). If the lesson is about reading buyer cues, "
+            "sort buyer lines. Text under 80 chars each. Ground in company/product specifics."
+        ),
+        "example": {
+            "prompt": "Sort each first-touch LinkedIn line by quality.",
+            "greenLabel": "Send it",
+            "yellowLabel": "Rewrite",
+            "redLabel": "Don't send",
+            "items": [
+                {
+                    "id": "a",
+                    "text": "Saw the Austin eng hiring spike — how are you keeping panels out of evenings?",
+                    "zone": "green",
+                },
+                {
+                    "id": "b",
+                    "text": "Congrats on the growth — curious if scheduling is getting harder.",
+                    "zone": "yellow",
+                },
+                {
+                    "id": "c",
+                    "text": "We automate interview scheduling with AI. Book a 15-min demo:",
+                    "zone": "red",
+                },
+                {
+                    "id": "d",
+                    "text": "Our platform has Slack nudges, calendar sync, and scorecards.",
+                    "zone": "red",
+                },
+            ],
+        },
+    },
+    # ── CHECKPOINT: PREDICT THEN REVEAL ───────────────────
+    "checkpoint_predict_reveal": {
+        "description": (
+            "Micro-checkpoint: learner picks one of two predictions, then sees a short reveal. "
+            "Wrong guesses still unlock Continue after the reveal (learning moment)."
+        ),
+        "content_schema": {
+            "question": "string — what the learner should predict",
+            "options": "[string, string] — exactly two choices",
+            "correctIndex": "0 | 1 — index of the better/correct prediction",
+            "reveal": "string — 1-2 sentences explaining the answer after they pick",
+        },
+        "generation_guidelines": (
+            "Pose a binary prediction tied to the preceding lesson (what the buyer will say, "
+            "which move works, what the signal means). Both options should feel plausible. "
+            "Reveal teaches the principle — specific to company/context, not a lecture. "
+            "Keep question under 120 chars; reveal under 180 chars."
+        ),
+        "example": {
+            "question": "After you acknowledge a price objection, what usually happens next?",
+            "options": [
+                "The buyer softens and names what 'expensive' really means",
+                "The buyer immediately asks for a discount percentage",
+            ],
+            "correctIndex": 0,
+            "reveal": (
+                "Naming the concern first often opens the real constraint — "
+                "budget process, comparison, or timing — not a discount demand."
+            ),
+        },
+    },
+    # ── CHECKPOINT: TUNE THE LINE ─────────────────────────
+    "checkpoint_tune_the_line": {
+        "description": (
+            "Micro-checkpoint: slider between two poles; learner lands in the correct tone band."
+        ),
+        "content_schema": {
+            "leftLabel": "string — left pole (e.g. Too soft)",
+            "rightLabel": "string — right pole (e.g. Too pushy)",
+            "variants": "string[3-5] — ordered line variants from left→right tone",
+            "correctMin": "number 0-100 — inclusive lower bound of the correct band",
+            "correctMax": "number 0-100 — inclusive upper bound of the correct band",
+        },
+        "generation_guidelines": (
+            "Give 3-5 progressive variants of the SAME reply, from one extreme tone to the other. "
+            "correctMin/correctMax should form a clear middle band (typically 35-65) that maps to "
+            "the best variant(s). Variants must be lesson-specific and grounded in company context — "
+            "not generic soft/hard lines. Poles (leftLabel/rightLabel) should match the skill "
+            "(e.g. Too soft / Too pushy, Too vague / Too assumptive)."
+        ),
+        "example": {
+            "leftLabel": "Too soft",
+            "rightLabel": "Too pushy",
+            "variants": [
+                "No worries — we can talk whenever.",
+                "I hear you on timing — when would a short next step make sense?",
+                "Let's lock a follow-up this week so we don't lose momentum.",
+                "You need to decide by Friday or we walk.",
+            ],
+            "correctMin": 35,
+            "correctMax": 60,
+        },
+    },
+    # ── CHECKPOINT: BUILD THE RESPONSE ────────────────────
+    "checkpoint_build_response": {
+        "description": (
+            "Micro-checkpoint: learner taps chips in order to assemble a strong reply."
+        ),
+        "content_schema": {
+            "prompt": "string? — short instruction",
+            "chips": "string[3-5] — phrases in CORRECT order; UI will shuffle for display",
+        },
+        "generation_guidelines": (
+            "Provide 3-5 short chips that form one coherent reply when ordered correctly. "
+            "Order should encode a real sales skill (acknowledge → clarify → advance). "
+            "Each chip under 50 chars."
+        ),
+        "example": {
+            "prompt": "Build the reply in the right order.",
+            "chips": [
+                "I hear price is front of mind.",
+                "What does expensive look like compared to today?",
+                "If we can show a clear ROI path, what happens next?",
+            ],
+        },
+    },
+    # ── CHECKPOINT: CIRCLE THE CATEGORY ───────────────────
+    "checkpoint_circle_category": {
+        "description": ("Micro-checkpoint: classify a buyer line into the correct category."),
+        "content_schema": {
+            "buyerLine": "string — what the buyer said",
+            "categories": "string[3-5] — category labels",
+            "correct": "string — must exactly match one of categories",
+        },
+        "generation_guidelines": (
+            "Use a realistic buyer line from the lesson domain (grounded in company/product). "
+            "Categories should be mutually distinct objection or signal types (e.g. Budget vs "
+            "Timing / status quo vs Authority vs Need unclear). Exactly one clear correct bucket. "
+            "Avoid near-synonym categories that make the answer ambiguous."
+        ),
+        "example": {
+            "buyerLine": "We're happy with what we have — maybe next quarter.",
+            "categories": ["Timing / status quo", "Budget", "Authority", "Need unclear"],
+            "correct": "Timing / status quo",
+        },
+    },
+    # ── CHECKPOINT: RANK BY PRIORITY ──────────────────────
+    "checkpoint_rank_priority": {
+        "description": ("Micro-checkpoint: reorder items from highest to lowest priority."),
+        "content_schema": {
+            "prompt": "string? — ranking instruction",
+            "items": (
+                "array of 3-5 objects in CORRECT top→bottom order: " "{ id: string, text: string }"
+            ),
+        },
+        "generation_guidelines": (
+            "Items should have a clear pedagogical priority order for this lesson. "
+            "UI shuffles; correct order is the array order you return. Text under 70 chars."
+        ),
+        "example": {
+            "prompt": "Rank what to clarify first when qualifying.",
+            "items": [
+                {"id": "1", "text": "The problem they own and feel urgency on"},
+                {"id": "2", "text": "Who else influences the decision"},
+                {"id": "3", "text": "Preferred timeline for a change"},
+                {"id": "4", "text": "Nice-to-have feature wishlist"},
             ],
         },
     },

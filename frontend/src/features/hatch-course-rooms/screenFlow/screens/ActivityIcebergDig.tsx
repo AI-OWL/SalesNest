@@ -453,6 +453,7 @@ export interface ActivityIcebergDigProps {
   screen: IcebergDigScreen;
   onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
 function LayerProgress({
@@ -535,7 +536,7 @@ function LayerProgress({
   );
 }
 
-export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIcebergDigProps) {
+export function ActivityIcebergDig({ screen, onComplete, onWrong, onCorrect }: ActivityIcebergDigProps) {
   const data = useMemo(
     () => ({
       initialSurface: screen.payload?.initialSurface ?? "",
@@ -616,6 +617,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
       }, 2200);
       return;
     }
+    onCorrect?.();
     const label = LAYER_LABELS[depth] ?? LAYER_LABELS[LAYER_LABELS.length - 1]!;
     setDigPulse((n) => n + 1);
     setLayers((p) => [...p, { text: round.revealedLayerText, label }]);

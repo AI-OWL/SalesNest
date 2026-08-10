@@ -341,7 +341,7 @@ def _default_skeleton(wire: CompanyDnaWire, meta: Dict[str, Any], head: str) -> 
         "course_description": outcome or hint or f"Practice track tailored for {cn}.",
         "modules": [
             {
-                "title": "Company DNA — Overview",
+                "title": "Company DNA: Overview",
                 "description": (
                     f"Who {cn} is, what you sell, how you communicate, and how to represent "
                     "the brand on calls — grounded in your Company DNA and web sources."
@@ -420,7 +420,7 @@ Return JSON:
       "title": "string",
       "description": "string",
       "lessons": [
-        {{"title": "Lesson topic — specific skill", "type": "reading", "duration_minutes": 8, "order": 0}}
+        {{"title": "Lesson topic: specific skill", "type": "reading", "duration_minutes": 8, "order": 0}}
       ]
     }}
   ]
@@ -429,7 +429,7 @@ Return JSON:
 Rules:
 - Honor ADMIN SCOPE counts exactly when specified.
 - Match module count from the admin brief when specified (e.g. 5, 7, or 10 modules).
-- FIRST module title MUST be "Company DNA" or "Company DNA — Overview" for onboarding audiences.
+- FIRST module title MUST be "Company DNA" or "Company DNA: Overview" for onboarding audiences.
 - Each module: lesson topics (type "reading"); topics are learning objectives, not activities.
 - Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
 - 5–15 minutes per lesson (use admin duration when given).
@@ -480,7 +480,7 @@ Return JSON:
 
 Rules:
 - {module_rule}.
-- FIRST module MUST be titled "Company DNA — Overview" when audience is new hires or onboarding.
+- FIRST module MUST be titled "Company DNA: Overview" when audience is new hires or onboarding.
 - Titles must be specific to the company/material (not generic placeholders).
 - Descriptions: one sentence each on what reps practice; pull facts from DNA and web context."""
 

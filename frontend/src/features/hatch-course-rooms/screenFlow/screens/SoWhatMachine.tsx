@@ -31,6 +31,8 @@ function TypingDots() {
 export interface SoWhatMachineProps {
   screen: SoWhatScreen;
   onComplete: () => void;
+  onWrong?: () => void;
+  onCorrect?: () => void;
   /** When false, hide the red ACTIVITY pill in the header (used in admin preview). */
   showActivityPill?: boolean;
 }
@@ -146,7 +148,13 @@ function validateFeatureLine(raw: string): string | null {
   return null;
 }
 
-export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: SoWhatMachineProps) {
+export function SoWhatMachine({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+  showActivityPill = true,
+}: SoWhatMachineProps) {
   void showActivityPill;
   const { featurePrompt, soWhatPrompts } = screen.payload;
   const prompts = (soWhatPrompts as [string, string, string]) ?? [
@@ -203,9 +211,11 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
       const grade = res.data;
       if (!grade.passed) {
         setFeatureHint(formatCoachHint(grade.feedback, grade.tip, FEATURE_COACH_HINT));
+        onWrong?.();
         return;
       }
 
+      onCorrect?.();
       setPhase("so_what");
       setStep(0);
       setAnswers([]);
@@ -249,6 +259,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
 
       if (!grade.passed) {
         setReplyHint(formatCoachHint(grade.feedback, grade.tip, ANSWER_COACH_HINT));
+        onWrong?.();
         return;
       }
 
@@ -259,6 +270,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
       setCoachNotes(nextNotes);
       setReply("");
       setReplyHint(null);
+      onCorrect?.();
 
       if (nextAnswers.length === 3) {
         onComplete();

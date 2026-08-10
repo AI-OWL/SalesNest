@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { FloatingAiAssistant } from '@/components/ui/glowing-ai-chat-assistant'
+import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive'
 import { useAuthStore } from '@/store/authStore'
 import {
   postSupportChat,
@@ -33,8 +35,16 @@ const PRIORITY_LABEL: Record<SupportPriority, string> = {
   P3: 'Low',
 }
 
+/** Immersive Hatch learn (sales-rep course + library “Review as learner”). */
+function isLearnerCoursePath(pathname: string | null): boolean {
+  return Boolean(pathname && hatchLearnIsImmersivePathname(pathname))
+}
+
 export function SupportChatWidget() {
   const user = useAuthStore((s) => s.user)
+  const pathname = usePathname()
+  /** Sales-rep module flow + library “Review as learner” — pin above ActionBar. */
+  const aboveLessonFooter = isLearnerCoursePath(pathname)
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -116,6 +126,7 @@ export function SupportChatWidget() {
       open={open}
       onOpenChange={setOpen}
       onCloseReset={resetConversation}
+      placement={aboveLessonFooter ? 'above-lesson-footer' : 'default'}
       input={input}
       onInputChange={setInput}
       onSend={() => void send()}

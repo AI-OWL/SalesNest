@@ -1,0 +1,148 @@
+/**
+ * Sandbox-only layout scaling + motion for /mockcourse.
+ * Scopes larger checkpoint tap targets without editing shared checkpoint components.
+ */
+
+@keyframes sandboxCheckpointPulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--blue) 0%, transparent);
+  }
+  35% {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--blue) 28%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--blue) 0%, transparent);
+  }
+}
+
+@keyframes sandboxCorrectSettle {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes sandboxTypingDot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes sandboxAvatarBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 20px color-mix(in oklab, var(--blue) 32%, transparent),
+      0 4px 16px hsl(var(--foreground) / 0.12);
+  }
+  50% {
+    transform: scale(1.035);
+    box-shadow:
+      0 0 28px color-mix(in oklab, var(--blue) 48%, transparent),
+      0 4px 16px hsl(var(--foreground) / 0.12);
+  }
+}
+
+/* Delayed one-shot pulse on the checkpoint card after handoff fade-in */
+.checkpointHandoff :global([data-checkpoint]),
+.checkpointHandoff :global(.rounded-xl.border-l-\[3px\]) {
+  animation: sandboxCheckpointPulse 0.45s ease-out 0.48s 1;
+}
+
+.typingDot {
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: var(--blue);
+  animation: sandboxTypingDot 0.9s ease-in-out infinite;
+}
+
+.avatarIdle {
+  animation: sandboxAvatarBreathe 2.8s ease-in-out infinite;
+}
+
+/* Production tap checkpoints: settle when success styling locks in */
+.checkpointHost :global(button.rounded-full.border[disabled][class*='var(--blue)']) {
+  animation: sandboxCorrectSettle 0.28s ease-out 1;
+}
+
+.checkpointHost :global(button.inline.rounded-md[class*='var(--blue)']),
+.checkpointHost :global(span[class*='var(--blue)'].font-semibold) {
+  animation: sandboxCorrectSettle 0.28s ease-out 1;
+}
+
+.checkpointHost :global([data-checkpoint]),
+.checkpointHost :global(.rounded-xl.border-l-\[3px\]) {
+  padding: 1.5rem 1.75rem;
+}
+
+.checkpointHost :global(p.text-xs.font-semibold.uppercase) {
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+}
+
+.checkpointHost :global(p.text-sm.font-medium),
+.checkpointHost :global(ol.text-sm),
+.checkpointHost :global(p.text-sm.text-\[color\:var\(--t2\)\]) {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.checkpointHost :global(button.rounded-full.border) {
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  border-radius: 9999px;
+}
+
+.checkpointHost :global(.space-y-4 > p.text-sm) {
+  font-size: 1.0625rem;
+}
+
+.checkpointHost :global(.rounded-xl.border-l-4) {
+  padding: 1.75rem 2rem;
+}
+
+.checkpointHost :global(p.text-\[15px\]) {
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+.checkpointHost :global(button.inline.rounded-md) {
+  padding: 0.375rem 0.625rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.checkpointHost :global(button.rounded-md.bg-\[color\:var\(--blue\)\]) {
+  min-height: 2.75rem;
+  padding: 0.625rem 1.25rem;
+  font-size: 1rem;
+}
+
+.mainArticle :global(p),
+.mainArticle :global(li) {
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+
+.mainArticle :global(h2),
+.mainArticle :global(h3) {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  margin-top: 1.25rem;
+}

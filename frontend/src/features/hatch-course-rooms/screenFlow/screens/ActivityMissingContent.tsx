@@ -1,15 +1,27 @@
 "use client";
 
 import { blockLabel } from "@/features/hatch-course/components/moduleStepLabels";
+import { PendingLessonGenerateCard } from "../PendingLessonGenerateCard";
 
 const fontApp = "var(--font-app)";
 
 export interface ActivityMissingContentProps {
   activityType: string;
   onContinue: () => void;
+  courseId?: string | null;
+  moduleId?: string | null;
+  blockId?: string | null;
+  onLessonContentGenerated?: () => void | Promise<void>;
 }
 
-export function ActivityMissingContent({ activityType, onContinue }: ActivityMissingContentProps) {
+export function ActivityMissingContent({
+  activityType,
+  onContinue,
+  courseId,
+  moduleId,
+  blockId,
+  onLessonContentGenerated,
+}: ActivityMissingContentProps) {
   const label = blockLabel(activityType);
 
   return (
@@ -36,6 +48,7 @@ export function ActivityMissingContent({ activityType, onContinue }: ActivityMis
           background: "var(--s2)",
           padding: "28px 22px",
           boxShadow: "0 8px 26px hsl(var(--foreground) / 0.07)",
+          textAlign: "left",
         }}
       >
         <p
@@ -70,8 +83,16 @@ export function ActivityMissingContent({ activityType, onContinue }: ActivityMis
             color: "hsl(var(--muted-foreground))",
           }}
         >
-          Lesson content may still be generating, or this step needs to be regenerated in the course editor.
+          Generate just this screen, or continue and come back later.
         </p>
+        <PendingLessonGenerateCard
+          courseId={courseId}
+          moduleId={moduleId}
+          blockId={blockId}
+          title={label}
+          onGenerated={onLessonContentGenerated}
+          className="mt-4"
+        />
       </div>
       <button
         type="button"

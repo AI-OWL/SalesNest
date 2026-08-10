@@ -90,6 +90,8 @@ export interface Module {
   has_assessment_quiz: boolean;
   milestone_call_config: Record<string, any> | null;
   assessment_quiz_config: Record<string, any> | null;
+  /** Planned lesson types — readiness requires a content block for each. */
+  block_flow?: string[] | null;
   status: HatchModuleWireStatus; content_blocks: ContentBlock[];
   created_at: string; updated_at: string;
 }
@@ -602,7 +604,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     try {
       const result = await api.post<Module>(
         `/api/hatch/courses/${courseId}/modules/from-document`,
-        { document_text: payload.document_text, title_hint: payload.title_hint, block_count: payload.block_count ?? 6 },
+        { document_text: payload.document_text, title_hint: payload.title_hint, block_count: payload.block_count ?? 8 },
         { timeoutMs: 600_000 }
       );
       if (result.error) { set({ error: result.error, saving: false }); return null; }

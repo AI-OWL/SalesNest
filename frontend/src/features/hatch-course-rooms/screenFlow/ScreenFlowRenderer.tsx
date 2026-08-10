@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,6 +11,9 @@ import { ArenaIntro } from "./screens/ArenaIntro";
 import type { ModuleAssessmentUiPhase } from "./screens/ModuleAssessment";
 import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
+import { isInteractiveReadPilotModule } from "./interactiveReadPilot";
+import { isTutorReadShellModule } from "./tutorShell/tutorReadShellPilot";
+import { contentHasSpokenBeats } from "./tutorShell/coach";
 import {
   clearModuleFlowIndex,
   getModuleAssessmentSessionId,
@@ -18,14 +21,47 @@ import {
   setModuleAssessmentSessionId as persistModuleAssessmentSessionId,
   setModuleFlowIndex,
 } from "../progressStorage";
+import {
+  findScreenIndexForBlockId,
+  parentBlockIdOfScreen,
+} from "./expandReadLessons";
+import { prefetchCoachBeat, peekSpokenBeatsFromPayload } from "./tutorShell/coach";
 
+function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
+  if (
+    !screen ||
+    !isReadScreenType(screen.type) ||
+    !screen.payload ||
+    typeof screen.payload !== "object" ||
+    Array.isArray(screen.payload)
+  ) {
+    return null;
+  }
+  return screen.payload as Record<string, unknown>;
+}
+
+function isCoachReadScreen(
+  screen: Screen | undefined,
+  flow: ModuleFlowConfig,
+): boolean {
+  if (!screen || !isReadScreenType(screen.type)) return false;
+  // Tutor shell is the default learner read path for all courses.
+  // Coach dock/TTS still requires spokenBeats on the payload.
+  return (
+    isTutorReadShellModule({
+      orderIndex: flow.moduleOrderIndex,
+      courseTitle: flow.courseTitle,
+      courseId: flow.courseId,
+    }) || contentHasSpokenBeats(readPayloadOf(screen))
+  );
+}
 function resolveInitialFlowIndex(
   moduleId: string,
   screens: Screen[],
   initialBlockId?: string | null,
 ): number {
   if (initialBlockId) {
-    const idx = screens.findIndex((s) => s.id === initialBlockId);
+    const idx = findScreenIndexForBlockId(screens, initialBlockId);
     if (idx >= 0) return idx;
   }
   return getModuleFlowIndex(moduleId);
@@ -41,6 +77,8 @@ export interface ScreenFlowRendererProps {
   initialBlockId?: string | null;
   /** Override top back label (library admin preview). */
   backLabel?: string;
+  /** Refresh module after generating a single placeholder lesson. */
+  onLessonContentGenerated?: () => void | Promise<void>;
   /** When true, footer Continue is always enabled so blocks can be skimmed for UI review. */
   uiTestMode?: boolean;
   /**
@@ -71,6 +109,7 @@ export function ScreenFlowRenderer({
   onBlockComplete,
   initialBlockId = null,
   backLabel,
+  onLessonContentGenerated,
   uiTestMode = false,
   completedBlockIds,
   moduleCompleteLabel = "Next module",
@@ -93,6 +132,17 @@ export function ScreenFlowRenderer({
     useState<ModuleAssessmentUiPhase>("brief");
   const assessmentStartCallRef = useRef<(() => void) | null>(null);
   const assessmentAbortRef = useRef<(() => void) | null>(null);
+  const tutorNavRef = useRef<{
+    onContinue: () => "consumed" | "done";
+    onBack: () => "consumed" | "done";
+  } | null>(null);
+  const wasCoachReadRef = useRef(false);
+  /** Prevents double Continue (intro CTA + footer / rapid clicks) skipping a screen. */
+  const continueLockRef = useRef(false);
+
+  const clearTutorNav = useCallback(() => {
+    tutorNavRef.current = null;
+  }, []);
 
   // Remount / module switch: restore session id so mentor debrief is not empty.
   useEffect(() => {
@@ -107,18 +157,45 @@ export function ScreenFlowRenderer({
     assessmentAbortRef.current = abort;
   }, []);
 
+  const registerTutorNav = useCallback(
+    (
+      handlers: {
+        onContinue: () => "consumed" | "done";
+        onBack: () => "consumed" | "done";
+      } | null,
+    ) => {
+      tutorNavRef.current = handlers;
+    },
+    [],
+  );
+
   const total = screens.length;
+  /** Prevents re-jumping to `initialBlockId` after the learner Continues past it. */
+  const deepLinkAppliedKeyRef = useRef<string | null>(null);
+
+  // Clamp / deep-link when module, total, or block target change — not when `screens`
+  // gets a new array identity (useModuleFlow rebuilds it every render). Re-applying
+  // initialBlockId on every screens change snapped Continue back to the intro.
   useEffect(() => {
     if (total <= 0) return;
+
     if (initialBlockId) {
-      const idx = screens.findIndex((s) => s.id === initialBlockId);
-      if (idx >= 0) {
-        setCurrentIndex(idx);
-        return;
+      const key = `${flow.moduleId}::${initialBlockId}`;
+      if (deepLinkAppliedKeyRef.current !== key) {
+        const idx = findScreenIndexForBlockId(screens, initialBlockId);
+        if (idx >= 0) {
+          deepLinkAppliedKeyRef.current = key;
+          setCurrentIndex(idx);
+          return;
+        }
       }
+    } else {
+      deepLinkAppliedKeyRef.current = null;
     }
+
     setCurrentIndex((prev) => Math.min(Math.max(prev, 0), total - 1));
-  }, [total, flow.moduleId, initialBlockId, screens]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omit screens identity; read latest when deps fire
+  }, [total, flow.moduleId, initialBlockId]);
 
   useEffect(() => {
     if (total <= 0) return;
@@ -138,19 +215,32 @@ export function ScreenFlowRenderer({
   }, [flow.moduleId]);
 
   const screen = screens[currentIndex];
+  const parentBlockId = parentBlockIdOfScreen(screen);
   const screenAlreadyCompleted = Boolean(
-    screen?.id?.trim() && completedSet.has(screen.id.trim()),
+    (screen?.id?.trim() && completedSet.has(screen.id.trim())) ||
+      (parentBlockId && completedSet.has(parentBlockId)),
   );
 
   // Revisit / step-back onto a finished lesson: unlock Continue without redoing the activity.
   useEffect(() => {
     const id = screens[currentIndex]?.id?.trim();
-    if (id && completedSet.has(id)) {
+    const parent = parentBlockIdOfScreen(screens[currentIndex]);
+    if ((id && completedSet.has(id)) || (parent && completedSet.has(parent))) {
       setStepComplete(true);
     }
   }, [currentIndex, screens, completedSet]);
 
   const isReadScreen = screen ? isReadScreenType(screen.type) : false;
+  const tutorReadShellActive = isCoachReadScreen(screen, flow);
+
+  // Leaving a coach read: drop section nav so Continue doesn't stay trapped.
+  useLayoutEffect(() => {
+    const isCoach = tutorReadShellActive;
+    if (wasCoachReadRef.current && !isCoach) {
+      clearTutorNav();
+    }
+    wasCoachReadRef.current = isCoach;
+  }, [currentIndex, tutorReadShellActive, clearTutorNav]);
   const isCompleteScreen = screen?.type === "complete";
   const isIntroScreen = screen?.type === "intro";
   const isArenaIntroScreen = screen?.type === "arena_intro";
@@ -167,6 +257,8 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor" ||
     isModuleAssessmentReportScreen ||
+    // Tutor-read shell paginates via Continue; unlock immediately.
+    (isReadScreen && tutorReadShellActive) ||
     // Briefing: Continue starts the call (same as Start assessment).
     (isModuleAssessmentScreen &&
       (assessmentUiPhase === "brief" || assessmentUiPhase === "complete"));
@@ -187,9 +279,11 @@ export function ScreenFlowRenderer({
   const flushMainPad: boolean | "none" =
     isModuleAssessmentReportScreen
       ? "none"
-      : !uiTestMode &&
-          isModuleAssessmentScreen &&
-          (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
+      : tutorReadShellActive
+        ? true
+        : !uiTestMode &&
+            isModuleAssessmentScreen &&
+            (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
   /** Mic allow / live call: keep Back (wired to hangUp abort), hide Continue. */
   const assessmentLive =
     isModuleAssessmentScreen &&
@@ -248,7 +342,23 @@ export function ScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
+<<<<<<< HEAD
     // Assessment briefing: start the call , unless this block was already completed
+=======
+    if (continueLockRef.current) return;
+
+    // Tutor-read shell: paginate sections inside the current block first.
+    const tutorContinue = tutorNavRef.current?.onContinue;
+    if (tutorContinue) {
+      const result = tutorContinue();
+      if (result === "consumed") return;
+      // Leaving the tutor block — drop handlers so AnimatePresence exit
+      // cleanup can't leave a stale "consumed" consumer on the next screen.
+      tutorNavRef.current = null;
+    }
+
+    // Assessment briefing: start the call — unless this block was already completed
+>>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
     // (back/revisit), or the call just finished (phase "complete" / URL done).
     if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
       const assessmentId = screens[currentIndex]?.id?.trim();
@@ -304,24 +414,59 @@ export function ScreenFlowRenderer({
       onCompleteModule();
       return;
     }
+
+    if (isCoachReadScreen(leaving, flow)) {
+      clearTutorNav();
+    }
+
+    // Prefetch next coach beats while this screen is still visible.
+    const upcoming = screens[currentIndex + 1];
+    if (upcoming && isCoachReadScreen(upcoming, flow)) {
+      const raw =
+        upcoming.payload &&
+        typeof upcoming.payload === "object" &&
+        !Array.isArray(upcoming.payload)
+          ? (upcoming.payload as Record<string, unknown>)
+          : null;
+      const nextBeats = peekSpokenBeatsFromPayload(raw);
+      if (nextBeats[0]) prefetchCoachBeat(nextBeats[0]);
+      if (nextBeats[1]) prefetchCoachBeat(nextBeats[1]);
+    }
+
+    continueLockRef.current = true;
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
+    window.setTimeout(() => {
+      continueLockRef.current = false;
+    }, 280);
   }, [
     currentIndex,
     total,
     onCompleteModule,
     onBlockComplete,
     screens,
-    flow.moduleId,
+    flow,
     uiTestMode,
     assessmentUiPhase,
     completedSet,
     moduleAssessmentSessionId,
     router,
+    clearTutorNav,
   ]);
 
   const handleStepBack = useCallback(() => {
+<<<<<<< HEAD
     // Live assessment: hang up + return to briefing , do not change flow index
+=======
+    // Tutor-read shell: step back through sections before leaving the block.
+    const tutorBack = tutorNavRef.current?.onBack;
+    if (tutorBack) {
+      const result = tutorBack();
+      if (result === "consumed") return;
+      tutorNavRef.current = null;
+    }
+    // Live assessment: hang up + return to briefing — do not change flow index
+>>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
     // (that unmounts the voice surface with disconnect-only and orphans the session).
     if (
       screens[currentIndex]?.type === "module_assessment" &&
@@ -331,9 +476,14 @@ export function ScreenFlowRenderer({
       return;
     }
     if (currentIndex <= 0) return;
+
+    if (isCoachReadScreen(screens[currentIndex], flow)) {
+      clearTutorNav();
+    }
+
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex, screens, assessmentUiPhase]);
+  }, [currentIndex, screens, assessmentUiPhase, flow, clearTutorNav]);
 
   const screenTitle = getScreenTitle(screen);
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
@@ -376,6 +526,7 @@ export function ScreenFlowRenderer({
       currentIndex={currentIndex}
       totalScreens={total}
       screenTitle={screenTitle}
+      moduleId={flow.moduleId}
       onBack={onBack}
       onContinue={handleContinue}
       onStepBack={
@@ -388,69 +539,76 @@ export function ScreenFlowRenderer({
       flushMainPad={flushMainPad}
       showContinue={showContinue}
       minimalHeader={minimalHeader}
+      showLessonChrome={!minimalHeader}
       backLabel={backLabel}
     >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentIndex}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
-          transition={{ duration: 0.2 }}
-          className={
-            isReadScreen
-              ? "w-full flex flex-col"
-              : isIntroScreen
-                ? "w-full min-h-0 flex flex-col flex-1"
-                : screen?.type === "arena_mentor" ||
-                    isModuleAssessmentScreen ||
-                    isModuleAssessmentReportScreen
-                  ? "w-full min-h-0 flex flex-col flex-1"
-                  : "w-full min-h-0 flex flex-col flex-1"
-          }
-        >
-          <div
+      <div className="relative min-h-0 w-full flex-1">
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={screen?.id ?? `idx-${currentIndex}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0 } }}
+            transition={{ duration: 0.08, ease: "easeOut" }}
             className={
-              isReadScreen
-                ? "w-full flex flex-col min-w-0"
-                : screen?.type === "arena_mentor" ||
-                    isModuleAssessmentScreen ||
-                    isModuleAssessmentReportScreen
-                  ? "w-full flex-1 flex flex-col min-h-0"
-                  : isIntroScreen
-                    ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
-                    : isArenaScreen && !isArenaIntroScreen
-                      ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                      : "w-full flex-1 flex flex-col min-h-0 min-w-0"
+              isReadScreen && tutorReadShellActive
+                ? "absolute inset-0 flex w-full min-h-0 flex-col"
+                : isReadScreen
+                  ? "absolute inset-0 flex w-full flex-col overflow-y-auto"
+                  : "absolute inset-0 flex w-full min-h-0 flex-col"
             }
           >
-            {screen && (
-              <ScreenContent
-                screen={screen}
-                onStepComplete={handleStepComplete}
-                onWrong={handleWrong}
-                onCorrect={handleCorrect}
-                onEnterBuilding={isIntroScreen ? handleContinue : undefined}
-                onContinue={
-                  isCompleteScreen ||
-                  isModuleAssessmentScreen ||
-                  isModuleAssessmentReportScreen ||
-                  screen?.type === "situation_brief" ||
-                  screen?.type === "situation_brief_2"
-                    ? handleContinue
-                    : undefined
-                }
-                moduleId={flow.moduleId}
-                moduleAssessmentSessionId={moduleAssessmentSessionId}
-                onModuleAssessmentCallFinished={handleAssessmentCallFinished}
-                onRegisterAssessmentStartCall={registerAssessmentStartCall}
-                onRegisterAssessmentAbort={registerAssessmentAbort}
-                onAssessmentUiPhaseChange={setAssessmentUiPhase}
-              />
-            )}
-          </div>
-        </motion.div>
-      </AnimatePresence>
+            <div
+              className={
+                isReadScreen && tutorReadShellActive
+                  ? "flex min-h-0 min-w-0 w-full flex-1 flex-col"
+                  : isReadScreen
+                    ? "flex min-w-0 w-full flex-col"
+                    : screen?.type === "arena_mentor" ||
+                        isModuleAssessmentScreen ||
+                        isModuleAssessmentReportScreen
+                      ? "flex min-h-0 w-full flex-1 flex-col"
+                      : isIntroScreen
+                        ? "flex min-h-0 min-w-0 w-full flex-1 flex-col"
+                        : isArenaScreen && !isArenaIntroScreen
+                          ? "flex min-h-0 w-full flex-1 flex-col px-3 py-4 sm:px-4"
+                          : "flex min-h-0 min-w-0 w-full flex-1 flex-col"
+              }
+            >
+              {screen && (
+                <ScreenContent
+                  screen={screen}
+                  onStepComplete={handleStepComplete}
+                  onWrong={handleWrong}
+                  onCorrect={handleCorrect}
+                  onEnterBuilding={isIntroScreen ? handleContinue : undefined}
+                  onContinue={
+                    isCompleteScreen ||
+                    isModuleAssessmentScreen ||
+                    isModuleAssessmentReportScreen ||
+                    screen?.type === "situation_brief" ||
+                    screen?.type === "situation_brief_2"
+                      ? handleContinue
+                      : undefined
+                  }
+                  moduleId={flow.moduleId}
+                  courseId={flow.courseId}
+                  onLessonContentGenerated={onLessonContentGenerated}
+                  tutorReadShellEnabled={tutorReadShellActive}
+                  interactiveReadEnabled={isInteractiveReadPilotModule(flow.moduleOrderIndex)}
+                  onRegisterTutorNav={registerTutorNav}
+                  moduleAssessmentSessionId={moduleAssessmentSessionId}
+                  onModuleAssessmentCallFinished={handleAssessmentCallFinished}
+                  onRegisterAssessmentStartCall={registerAssessmentStartCall}
+                  onRegisterAssessmentAbort={registerAssessmentAbort}
+                  onAssessmentUiPhaseChange={setAssessmentUiPhase}
+                  nextScreenType={screens[currentIndex + 1]?.type ?? null}
+                />
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </LessonShell>
   );
 }
@@ -478,6 +636,13 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "activity_push_or_pause") return "Push or Pause";
   if (screen.type === "activity_wire_tap") return "Wire Tap";
   if (screen.type === "activity_conversation_mix") return "Conversation Mix";
+  if (screen.type === "checkpoint_fill_blank") return "Checkpoint · Fill in the blank";
+  if (screen.type === "checkpoint_predict_reveal") return "Checkpoint · Predict then reveal";
+  if (screen.type === "checkpoint_traffic_light") return "Checkpoint · Traffic light";
+  if (screen.type === "checkpoint_tune_the_line") return "Checkpoint · Tune the line";
+  if (screen.type === "checkpoint_build_response") return "Checkpoint · Build the response";
+  if (screen.type === "checkpoint_circle_category") return "Checkpoint · Circle the category";
+  if (screen.type === "checkpoint_rank_priority") return "Checkpoint · Rank by priority";
   if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
     return (screen.payload as { title?: string }).title;
   }

@@ -9,7 +9,7 @@ export interface StandardReadMoment {
   /** Optional caption above the line (e.g. "Say this when they ask what you do:"). */
   label?: string;
   text: string;
-  /** Optional small supporting note below the line. */
+  /** Optional why-note below quote/avoid only — never on teaching points. */
   caption?: string;
 }
 

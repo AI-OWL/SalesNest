@@ -255,7 +255,7 @@ Return JSON:
         "heading": "Company Introduction",
         "introduceLabel": "Introduce:",
         "introduceItems": ["4 bullets from context: background, what company does, industry, how it operates"],
-        "body": "2-3 sentences admins can edit — specific to this company"
+        "body": "one solid paragraph (~3-5 speakable sentences) admins can edit — specific to this company"
       }},
       {{
         "heading": "What The Company Does",
@@ -263,13 +263,13 @@ Return JSON:
         "explainItems": ["products", "services", "solutions", "business model — filled from context"],
         "focusLabel": "Focus on:",
         "focusItems": ["clarity", "simplicity", "communication"],
-        "body": "2-3 sentences on offer"
+        "body": "1-2 short sentences on offer"
       }},
       {{
         "heading": "How The Company Helps Customers",
         "explainLabel": "Explain:",
         "explainItems": ["customer outcomes", "value creation", "customer experience"],
-        "body": "2-3 sentences on outcomes"
+        "body": "1-2 short sentences on outcomes"
       }}
     ]
   }},
@@ -295,7 +295,7 @@ Return JSON:
   }},
   "missionValues": {{
     "learningContentItems": ["company mission", "company values", "standards", "customer experience expectations"],
-    "body": "2-4 paragraphs from DNA on mission, values, standards, and how reps represent the brand"
+    "body": "1-2 short paragraphs from DNA on mission, values, and how reps represent the brand — keep it speakable, not an essay"
   }},
   "quiz": {{
     "question": "scenario MCQ about explaining the company",
@@ -391,7 +391,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         if isinstance(body, str) and body.strip():
             base_mv["body"] = body.strip()
         if isinstance(mv.get("sections"), list) and mv["sections"]:
-            base_mv["sections"] = mv["sections"][:4]
+            base_mv["sections"] = mv["sections"][:2]
         bundle["read_company_mission_values"] = base_mv
 
     qz = parsed.get("quiz")

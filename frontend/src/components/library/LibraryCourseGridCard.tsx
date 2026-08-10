@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -17,7 +17,16 @@ import {
 import type { LibraryCourse } from '@/types/module'
 import { CourseCardHero } from '@/components/library/CourseCardHero'
 import { ProjectCard } from '@/components/ui/project-card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { humanizeDisplayText } from '@/lib/copy/humanize'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { prefetchLibraryCourseNav } from '@/lib/nav/prefetchMainNav'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import {
@@ -127,17 +136,6 @@ export function LibraryCourseGridCard({
 
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    if (menuOpen) document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [menuOpen])
 
   const detailHref = `/library/courses/${encodeURIComponent(c.id)}`
   const firstModuleId = moduleOutline?.[0]?.id?.trim()
@@ -225,9 +223,9 @@ export function LibraryCourseGridCard({
         }
       }}
       headerSlot={<CourseCardHero audienceTag={audTag || null} />}
-      title={c.title}
+      title={formatLibraryCourseTitle(c.title)}
       meta={meta}
-      description={description}
+      description={humanizeDisplayText(description)}
       link={detailHref}
       linkText={isRep ? 'View program' : 'View course'}
       headerOverlay={
@@ -278,54 +276,52 @@ export function LibraryCourseGridCard({
             ) : (
               <span />
             )}
-            <div ref={menuRef} className="relative">
-              <button
-                type="button"
-                className={cn(
-                  'flex size-8 items-center justify-center rounded-lg border border-[color:var(--line2)]',
-                  'bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] text-[color:var(--t1)] shadow-sm backdrop-blur-md',
-                  'opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100',
-                  menuOpen && 'opacity-100',
-                )}
-                aria-label="Course options"
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setMenuOpen((v) => !v)
-                }}
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    'flex size-8 items-center justify-center rounded-lg border border-[color:var(--line2)]',
+                    'bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] text-[color:var(--t1)] shadow-sm backdrop-blur-md',
+                    'opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 data-[state=open]:opacity-100',
+                    menuOpen && 'opacity-100',
+                  )}
+                  aria-label="Course options"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                  }}
+                >
+                  <MoreVertical className="size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                sideOffset={6}
+                className="z-50 w-40 border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)]"
+                onClick={(e) => e.stopPropagation()}
               >
-                <MoreVertical className="size-4" />
-              </button>
-              {menuOpen ? (
-                <div className="absolute right-0 top-9 z-20 w-36 overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] p-1 shadow-lg">
+                <DropdownMenuItem asChild>
                   <Link
                     href={hatchEdit}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setMenuOpen(false)
-                    }}
+                    className="flex items-center gap-2"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     <Pencil className="size-3.5 text-[color:var(--t2)]" />
                     Edit course
                   </Link>
-                  <div className="my-1 h-px bg-[color:var(--line)]" />
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-[color:var(--r)] hover:bg-[color:var(--rt)]"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      setMenuOpen(false)
-                      onRequestDelete?.()
-                    }}
-                  >
-                    <Trash2 className="size-3.5" />
-                    Delete
-                  </button>
-                </div>
-              ) : null}
-            </div>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => {
+                    onRequestDelete?.()
+                  }}
+                >
+                  <Trash2 className="size-3.5" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           {(isNewHire || (c.dna_stale && c.status === 'draft') || hasDuplicateTitle) ? (
             <div className="flex flex-wrap gap-1.5">
@@ -384,7 +380,9 @@ export function LibraryCourseGridCard({
             {audLabel && !isNewHire ? <span className={pillClass}>{audLabel}</span> : null}
             <span className={status.className}>{status.label}</span>
             {c.status === 'published' || c.status === 'draft' ? (
-              <span className={pillClass}>{c.status === 'draft' ? 'Draft · assignable' : 'Assignable'}</span>
+              <span className={pillClass}>
+                {c.status === 'draft' ? 'Draft' : 'Assignable'}
+              </span>
             ) : null}
           </>
         )

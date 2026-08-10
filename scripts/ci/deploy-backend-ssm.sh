@@ -69,6 +69,10 @@ parameters_json=$(jq -n \
   --arg livekit_agent_name "${LIVEKIT_AGENT_NAME:-}" \
   --arg voice_agent_internal_secret "${VOICE_AGENT_INTERNAL_SECRET:-}" \
   --arg deepgram_api_key "${DEEPGRAM_API_KEY:-}" \
+  --arg course_video_kokoro_url "${COURSE_VIDEO_KOKORO_URL:-}" \
+  --arg course_video_kokoro_voice "${COURSE_VIDEO_KOKORO_VOICE:-af_heart}" \
+  --arg course_video_enabled "${COURSE_VIDEO_ENABLED:-true}" \
+  --arg course_video_auto_enqueue "${COURSE_VIDEO_AUTO_ENQUEUE:-true}" \
   '{
     commands: [
       "set -euo pipefail",
@@ -105,6 +109,10 @@ parameters_json=$(jq -n \
       ("export LIVEKIT_AGENT_NAME=" + ($livekit_agent_name|@sh)),
       ("export VOICE_AGENT_INTERNAL_SECRET=" + ($voice_agent_internal_secret|@sh)),
       ("export DEEPGRAM_API_KEY=" + ($deepgram_api_key|@sh)),
+      ("export COURSE_VIDEO_KOKORO_URL=" + ($course_video_kokoro_url|@sh)),
+      ("export COURSE_VIDEO_KOKORO_VOICE=" + ($course_video_kokoro_voice|@sh)),
+      ("export COURSE_VIDEO_ENABLED=" + ($course_video_enabled|@sh)),
+      ("export COURSE_VIDEO_AUTO_ENQUEUE=" + ($course_video_auto_enqueue|@sh)),
       ("echo " + ($script_b64|@sh) + " | base64 -d > /tmp/salesnest-deploy-backend.sh"),
       "chmod +x /tmp/salesnest-deploy-backend.sh",
       "bash /tmp/salesnest-deploy-backend.sh",

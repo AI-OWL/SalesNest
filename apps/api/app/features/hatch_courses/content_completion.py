@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Sequence
+from typing import Any, Optional, Sequence
 
 from sqlalchemy.orm import Session
 
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+
+# Pipeline slots filled asynchronously after lesson text exists. Completeness for
+# "lesson content ready" must not require these — otherwise Create lesson fails
+# when videos are still queued / placeholders were not written yet.
+_ASYNC_PIPELINE_BLOCK_TYPES = frozenset({"lesson_video"})
 
 
 # Generation fallbacks / FE pending copy — must NOT count as real lessons.
 def expected_block_count(block_flow: Optional[Sequence[str]]) -> int:
     if not block_flow:
         return 0
-    return len([b for b in block_flow if b])
+    return len(
+        [b for b in block_flow if b and str(b).strip().lower() not in _ASYNC_PIPELINE_BLOCK_TYPES]
+    )
 
 
 def text_is_placeholder(text: str) -> bool:
@@ -107,7 +114,9 @@ def module_blocks_have_complete_content(
     }
     planned = [b for b in (block_flow or []) if b]
     if len(by_order) >= expected:
-        for idx, _bt in enumerate(planned):
+        for idx, bt in enumerate(planned):
+            if str(bt).strip().lower() in _ASYNC_PIPELINE_BLOCK_TYPES:
+                continue
             block = by_order.get(idx)
             if block is None or not block_content_is_populated(getattr(block, "content", None)):
                 return False
@@ -124,20 +133,26 @@ def module_has_complete_content(
     min_ratio: float = 1.0,
 ) -> bool:
     """
-    True only when every planned lesson in block_flow exists AND has real content.
+    True when the module has enough pedagogical content blocks matching its planned flow.
 
     Purely a content-completeness check — does NOT read module.status, since
     callers (e.g. ContentGenerator.generate_content) use this result to DECIDE
-    module.status.
+    module.status. Checking status here would make that circular: a freshly
+    scaffolded module starts as "draft", so gating on status=="ready" means
+    this always returns False on first generation, regardless of how much
+    content actually landed.
 
-    ``min_ratio`` is retained for call-site compatibility but ignored: modules
-    must be 100% complete (all lessons present with populated content).
+    ``lesson_video`` slots are excluded: they are filled by the course-video
+    pipeline after text generation and must not block library job success.
     """
     del min_ratio  # full coverage required
     flow = list(getattr(module, "block_flow", None) or [])
-    blocks: List[Any] = (
+    blocks = (
         db.query(HatchModuleContentBlock)
-        .filter(HatchModuleContentBlock.module_id == module.id)
+        .filter(
+            HatchModuleContentBlock.module_id == module.id,
+            ~HatchModuleContentBlock.block_type.in_(list(_ASYNC_PIPELINE_BLOCK_TYPES)),
+        )
         .all()
     )
     return module_blocks_have_complete_content(blocks, flow)

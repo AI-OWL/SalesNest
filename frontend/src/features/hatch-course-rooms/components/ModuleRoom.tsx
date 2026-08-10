@@ -12,6 +12,7 @@ import {
 } from "../screenFlow/expandReadLessons";
 import { ArenaFlow } from "./ArenaFlow";
 import { ApplyModulePracticeGate } from "./ApplyModulePracticeGate";
+import { formatModuleHeaderTitle } from "../screenFlow/lessonTopBarProgress";
 
 function isArenaModule(module: Module): boolean {
   return module.archetype === "arena" || (Array.isArray(module.block_flow) && module.block_flow[0] === "arena_intro");
@@ -58,14 +59,23 @@ export function ModuleRoom({
     courseId,
   });
 
+  const moduleOrder = useMemo(() => {
+    const mods = course?.modules ?? [];
+    const idx = mods.findIndex((m) => m.id === module.id);
+    return idx >= 0 ? idx + 1 : null;
+  }, [course?.modules, module.id]);
+
+  const headerTitle = useMemo(
+    () => formatModuleHeaderTitle(module.title, moduleOrder),
+    [module.title, moduleOrder],
+  );
+
   const moduleCompleteLabel = useMemo(() => {
     if (typeof hasNextModuleProp === "boolean") {
       return hasNextModuleProp ? "Next module" : "Finish course";
     }
     const modules = course?.modules ?? [];
     const idx = modules.findIndex((m) => m.id === module.id);
-    // Unknown position → prefer Next. Otherwise Finish when this is the last module
-    // (including a real single-module course).
     if (idx < 0) return "Next module";
     return idx < modules.length - 1 ? "Next module" : "Finish course";
   }, [hasNextModuleProp, course?.modules, module.id]);
@@ -75,7 +85,6 @@ export function ModuleRoom({
       ...(module.blocksCompleted ?? []),
       ...getCompletedBlocks(courseId, module.id),
     ]);
-    // Whole module done → every content block is reviewable without redoing.
     if ((module.progressStatus ?? "").toLowerCase() === "completed") {
       for (const block of module.blocks) {
         const id = block.id?.trim();
@@ -131,7 +140,6 @@ export function ModuleRoom({
     try {
       if (onCompleteModule) {
         await onCompleteModule(module.id);
-        // Only mark local success after the server accepts completion.
         setCallStatus(courseId, module.id, "success");
       } else {
         setCallStatus(courseId, module.id, "success");
@@ -202,7 +210,10 @@ export function ModuleRoom({
         backLabel={backLabel}
         completedBlockIds={completedBlockIds}
         moduleCompleteLabel={moduleCompleteLabel}
-        onLessonContentGenerated={onRefreshModule}
+        headerTitle={headerTitle}
+        progressSource={{ courseId, course, module }}
+        moduleIndex={moduleOrder}
+        totalModules={course?.modules?.length ?? null}
       />
       {practiceGate}
     </>

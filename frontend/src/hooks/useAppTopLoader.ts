@@ -1,44 +1,66 @@
-'use client';
+'use client'
 
-import { useEffect, useRef } from 'react';
-import { useTopLoader } from 'nextjs-toploader';
+import { useEffect, useRef } from 'react'
+import { useTopLoader } from 'nextjs-toploader'
+import { beginAppTopLoader, endAppTopLoader } from '@/lib/appTopLoaderGate'
 
-const DONE_DELAY_MS = 120;
+const DONE_DELAY_MS = 120
 
-/** Keeps the global top progress bar in sync with a boolean loading flag. */
+/**
+ * Keeps the global top progress bar in sync with a boolean loading flag.
+ * Always finishes this caller's hold on deactivate or unmount.
+ */
 export function useAppTopLoader(active: boolean) {
-  const loader = useTopLoader();
-  const loaderRef = useRef(loader);
-  loaderRef.current = loader;
-  const activeRef = useRef(false);
-  const doneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loader = useTopLoader()
+  const loaderRef = useRef(loader)
+  loaderRef.current = loader
+  const holdingRef = useRef(false)
+  const doneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (active) {
+    const release = () => {
       if (doneTimerRef.current) {
-        clearTimeout(doneTimerRef.current);
-        doneTimerRef.current = null;
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
       }
-      if (!activeRef.current) {
-        activeRef.current = true;
-        loaderRef.current.start();
-      }
-      return;
+      if (!holdingRef.current) return
+      holdingRef.current = false
+      endAppTopLoader(loaderRef.current)
     }
 
-    if (!activeRef.current) return;
+    if (active) {
+      if (doneTimerRef.current) {
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
+      }
+      if (!holdingRef.current) {
+        holdingRef.current = true
+        beginAppTopLoader(loaderRef.current)
+      }
+      return release
+    }
 
-    doneTimerRef.current = setTimeout(() => {
-      activeRef.current = false;
-      loaderRef.current.done();
-      doneTimerRef.current = null;
-    }, DONE_DELAY_MS);
+    if (!holdingRef.current) return
 
+    doneTimerRef.current = setTimeout(release, DONE_DELAY_MS)
     return () => {
       if (doneTimerRef.current) {
-        clearTimeout(doneTimerRef.current);
-        doneTimerRef.current = null;
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
       }
-    };
-  }, [active]);
+    }
+  }, [active])
+
+  useEffect(() => {
+    return () => {
+      if (doneTimerRef.current) {
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
+      }
+      if (holdingRef.current) {
+        holdingRef.current = false
+        endAppTopLoader(loaderRef.current)
+      }
+    }
+  }, [])
 }

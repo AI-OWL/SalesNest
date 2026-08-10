@@ -59,23 +59,31 @@ export async function getAuthToken(): Promise<string | null> {
   // Start a new refresh
   refreshPromise = (async () => {
     try {
+      const live = useAuthStore.getState()
+
       // Wait for auth to finish initializing — with a 5s timeout so we never
       // hang forever after an OAuth redirect that reinitializes the store.
-      if (store.loading || !store.initialized) {
+      // If a session token is already present, skip the wait so post-login
+      // API fan-out is not serialized behind initialize().
+      if (live.loading || !live.initialized) {
+        if (isValidJWT(live.session?.access_token)) {
+          lastTokenFetch = Date.now()
+          return live.session.access_token
+        }
         await Promise.race([
           useAuthStore.getState().awaitInitialized(),
           new Promise<void>((resolve) => setTimeout(resolve, 5000)),
         ])
       }
-      
-      const token = await store.getToken()
+
+      const token = await useAuthStore.getState().getToken()
 
       if (!token) {
         log.warn('no_token_from_store', {
-          hasSession: !!store.session,
-          hasUser: !!store.user,
-          initialized: store.initialized,
-          loading: store.loading,
+          hasSession: !!useAuthStore.getState().session,
+          hasUser: !!useAuthStore.getState().user,
+          initialized: useAuthStore.getState().initialized,
+          loading: useAuthStore.getState().loading,
         })
       } else if (typeof token === 'string') {
         const parts = token.split('.')

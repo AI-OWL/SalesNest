@@ -21,6 +21,7 @@ import {
   setModuleAssessmentSessionId as persistModuleAssessmentSessionId,
   setModuleFlowIndex,
 } from "../progressStorage";
+import { resolveLessonTopBarProgressPercent } from "./lessonTopBarProgress";
 import {
   findScreenIndexForBlockId,
   parentBlockIdOfScreen,
@@ -59,10 +60,22 @@ function resolveInitialFlowIndex(
   moduleId: string,
   screens: Screen[],
   initialBlockId?: string | null,
+  opts?: { preferIntroWhenFresh?: boolean; hasCompletedWork?: boolean },
 ): number {
   if (initialBlockId) {
-    const idx = findScreenIndexForBlockId(screens, initialBlockId);
-    if (idx >= 0) return idx;
+    const idx = screens.findIndex((s) => s.id === initialBlockId);
+    if (idx >= 0) {
+      // Opening a module fresh should land on the overview, not skip past intro.
+      if (
+        opts?.preferIntroWhenFresh &&
+        !opts.hasCompletedWork &&
+        screens[0]?.type === "intro" &&
+        idx > 0
+      ) {
+        return 0;
+      }
+      return idx;
+    }
   }
   return getModuleFlowIndex(moduleId);
 }
@@ -88,6 +101,17 @@ export interface ScreenFlowRendererProps {
   completedBlockIds?: string[];
   /** Footer CTA on the module complete celebration screen (e.g. "Next module"). */
   moduleCompleteLabel?: string;
+  /** Top bar title (e.g. "Module 1 — Introduction"). */
+  headerTitle?: string;
+  /** Inputs for measured top-bar % (completed work / course lessons). */
+  progressSource?: {
+    courseId: string;
+    course: import("../types").Course | null;
+    module: import("../types").Module;
+  };
+  /** Module position in the course (1-based) for the intro overview. */
+  moduleIndex?: number | null;
+  totalModules?: number | null;
 }
 
 function UiTestSkipButton({ onClick }: { onClick: () => void }) {
@@ -113,6 +137,10 @@ export function ScreenFlowRenderer({
   uiTestMode = false,
   completedBlockIds,
   moduleCompleteLabel = "Next module",
+  headerTitle,
+  progressSource,
+  moduleIndex = null,
+  totalModules = null,
 }: ScreenFlowRendererProps) {
   const router = useRouter();
   const screens = flow.screens;
@@ -121,7 +149,10 @@ export function ScreenFlowRenderer({
     [completedBlockIds],
   );
   const [currentIndex, setCurrentIndex] = useState(() =>
-    resolveInitialFlowIndex(flow.moduleId, screens, initialBlockId),
+    resolveInitialFlowIndex(flow.moduleId, screens, initialBlockId, {
+      preferIntroWhenFresh: true,
+      hasCompletedWork: (completedBlockIds?.length ?? 0) > 0,
+    }),
   );
   const [stepComplete, setStepComplete] = useState(false);
   /** Passed to module_assessment_report when call ends in-module (no URL query). */
@@ -275,11 +306,13 @@ export function ScreenFlowRenderer({
     screen?.type === "situation_brief" ||
     screen?.type === "situation_brief_2";
   const hideFooter = uiTestMode ? false : hideFooterForScreen;
-  /** Call UI docks above ActionBar; mentor debrief owns its composer clearance. */
+  const isLessonVideoScreen = screen?.type === "lesson_video";
+  /** Call UI docks above ActionBar; mentor debrief owns its composer clearance.
+   * Lesson video fills the viewport — no scroll pad. */
   const flushMainPad: boolean | "none" =
     isModuleAssessmentReportScreen
       ? "none"
-      : tutorReadShellActive
+      : isLessonVideoScreen || (isIntroScreen && !isArenaIntroScreen)
         ? true
         : !uiTestMode &&
             isModuleAssessmentScreen &&
@@ -478,6 +511,18 @@ export function ScreenFlowRenderer({
   }, [currentIndex, screens, assessmentUiPhase, flow, clearTutorNav]);
 
   const screenTitle = getScreenTitle(screen);
+  const topTitle = headerTitle ?? screenTitle;
+  const topProgressPct = useMemo(() => {
+    if (!progressSource) return 0;
+    return resolveLessonTopBarProgressPercent({
+      courseId: progressSource.courseId,
+      course: progressSource.course,
+      module: progressSource.module,
+      completedBlockIds: completedBlockIds ?? [],
+      currentFlowIndex: currentIndex,
+      currentBlockId: screen?.id ?? null,
+    });
+  }, [progressSource, completedBlockIds, currentIndex, screen?.id]);
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
   const isArenaExperienceScreen =
     screen?.type === "situation_brief" ||
@@ -515,6 +560,8 @@ export function ScreenFlowRenderer({
 
   return (
     <LessonShell
+      progressPercent={topProgressPct}
+      headerTitle={topTitle}
       currentIndex={currentIndex}
       totalScreens={total}
       screenTitle={screenTitle}
@@ -531,76 +578,91 @@ export function ScreenFlowRenderer({
       flushMainPad={flushMainPad}
       showContinue={showContinue}
       minimalHeader={minimalHeader}
-      showLessonChrome={!minimalHeader}
+      hideHeader={isIntroScreen && !isArenaIntroScreen}
       backLabel={backLabel}
     >
-      <div className="relative min-h-0 w-full flex-1">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            key={screen?.id ?? `idx-${currentIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0 } }}
-            transition={{ duration: 0.08, ease: "easeOut" }}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentIndex}
+          initial={{ opacity: 0, x: 12 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -12 }}
+          transition={{ duration: 0.2 }}
+          className={
+            isLessonVideoScreen
+              ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
+              : isReadScreen
+                ? "w-full flex flex-col"
+                : isIntroScreen
+                  ? "w-full min-h-0 flex flex-col flex-1"
+                  : screen?.type === "arena_mentor" ||
+                      isModuleAssessmentScreen ||
+                      isModuleAssessmentReportScreen
+                    ? "w-full min-h-0 flex flex-col flex-1"
+                    : "w-full min-h-0 flex flex-col flex-1"
+          }
+        >
+          <div
             className={
-              isReadScreen && tutorReadShellActive
-                ? "absolute inset-0 flex w-full min-h-0 flex-col"
+              isLessonVideoScreen
+                ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
                 : isReadScreen
-                  ? "absolute inset-0 flex w-full flex-col overflow-y-auto"
-                  : "absolute inset-0 flex w-full min-h-0 flex-col"
+                  ? "w-full flex flex-col min-w-0"
+                  : screen?.type === "arena_mentor" ||
+                      isModuleAssessmentScreen ||
+                      isModuleAssessmentReportScreen
+                    ? "w-full flex-1 flex flex-col min-h-0"
+                    : isIntroScreen
+                      ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                      : isArenaScreen && !isArenaIntroScreen
+                        ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
+                        : "w-full flex-1 flex flex-col min-h-0 min-w-0"
             }
           >
-            <div
-              className={
-                isReadScreen && tutorReadShellActive
-                  ? "flex min-h-0 min-w-0 w-full flex-1 flex-col"
-                  : isReadScreen
-                    ? "flex min-w-0 w-full flex-col"
-                    : screen?.type === "arena_mentor" ||
-                        isModuleAssessmentScreen ||
-                        isModuleAssessmentReportScreen
-                      ? "flex min-h-0 w-full flex-1 flex-col"
-                      : isIntroScreen
-                        ? "flex min-h-0 min-w-0 w-full flex-1 flex-col"
-                        : isArenaScreen && !isArenaIntroScreen
-                          ? "flex min-h-0 w-full flex-1 flex-col px-3 py-4 sm:px-4"
-                          : "flex min-h-0 min-w-0 w-full flex-1 flex-col"
-              }
-            >
-              {screen && (
-                <ScreenContent
-                  screen={screen}
-                  onStepComplete={handleStepComplete}
-                  onWrong={handleWrong}
-                  onCorrect={handleCorrect}
-                  onEnterBuilding={isIntroScreen ? handleContinue : undefined}
-                  onContinue={
-                    isCompleteScreen ||
-                    isModuleAssessmentScreen ||
-                    isModuleAssessmentReportScreen ||
-                    screen?.type === "situation_brief" ||
-                    screen?.type === "situation_brief_2"
-                      ? handleContinue
-                      : undefined
-                  }
-                  moduleId={flow.moduleId}
-                  courseId={flow.courseId}
-                  onLessonContentGenerated={onLessonContentGenerated}
-                  tutorReadShellEnabled={tutorReadShellActive}
-                  interactiveReadEnabled={isInteractiveReadPilotModule(flow.moduleOrderIndex)}
-                  onRegisterTutorNav={registerTutorNav}
-                  moduleAssessmentSessionId={moduleAssessmentSessionId}
-                  onModuleAssessmentCallFinished={handleAssessmentCallFinished}
-                  onRegisterAssessmentStartCall={registerAssessmentStartCall}
-                  onRegisterAssessmentAbort={registerAssessmentAbort}
-                  onAssessmentUiPhaseChange={setAssessmentUiPhase}
-                  nextScreenType={screens[currentIndex + 1]?.type ?? null}
-                />
-              )}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+            {screen && (
+              <ScreenContent
+                screen={screen}
+                onStepComplete={handleStepComplete}
+                onWrong={handleWrong}
+                onCorrect={handleCorrect}
+                onEnterBuilding={isIntroScreen ? handleContinue : undefined}
+                onContinue={
+                  isCompleteScreen ||
+                  isModuleAssessmentScreen ||
+                  isModuleAssessmentReportScreen ||
+                  screen?.type === "situation_brief" ||
+                  screen?.type === "situation_brief_2"
+                    ? handleContinue
+                    : undefined
+                }
+                moduleId={flow.moduleId}
+                moduleAssessmentSessionId={moduleAssessmentSessionId}
+                onModuleAssessmentCallFinished={handleAssessmentCallFinished}
+                onRegisterAssessmentStartCall={registerAssessmentStartCall}
+                onRegisterAssessmentAbort={registerAssessmentAbort}
+                onAssessmentUiPhaseChange={setAssessmentUiPhase}
+                onBack={onBack}
+                backLabel={backLabel ?? "Back to course"}
+                moduleIndex={moduleIndex}
+                totalModules={totalModules}
+                estimatedMinutes={progressSource?.module.estMinutes ?? null}
+                overviewProgressPercent={
+                  moduleIndex != null && totalModules != null && totalModules > 0
+                    ? Math.min(
+                        100,
+                        Math.round(
+                          ((Math.max(0, moduleIndex - 1) + topProgressPct / 100) /
+                            totalModules) *
+                            100,
+                        ),
+                      )
+                    : topProgressPct
+                }
+              />
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </LessonShell>
   );
 }

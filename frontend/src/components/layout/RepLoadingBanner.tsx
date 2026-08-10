@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import UniqueLoading from '@/components/ui/morph-loading';
 import {
   loadingHintFor,
   loadingLinesFor,
@@ -48,7 +47,9 @@ export function RepLoadingBanner({
       aria-label={label ?? headline}
     >
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
-        <UniqueLoading variant="morph" size="sm" />
+        <div className="h-1 w-7 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
+          <div className="sn-route-loading-progress h-full w-2/5 rounded-full bg-[color:var(--blue)]" />
+        </div>
       </div>
       <div className="min-w-0">
         <p className="text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">

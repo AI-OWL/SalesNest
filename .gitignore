@@ -68,6 +68,9 @@ backend.hcl
 *.tfstate.*
 .terraform/
 terraform.tfvars
+tfplan
+tfplan-*
+*.tfplan
 
 # Misc
 .turbo/

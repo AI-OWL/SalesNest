@@ -48,8 +48,7 @@ def build_module_block_flow(
     module_title: str = "",
 ) -> List[str]:
     """
-    intro → N lesson reads → examples read → quiz → activity → voice cert → complete,
-    with checkpoint_* micro-checks (same guarantee as new-hire flows).
+    intro → (video → lesson read) × N → (video → examples read) → quiz → activity → cert → complete.
     """
     # Local import avoids circular imports with new_hire_course helpers.
     from app.features.hatch_courses.new_hire_course import ensure_checkpoints_in_content_types
@@ -57,8 +56,10 @@ def build_module_block_flow(
     # Admin-selected lesson count from outline — no artificial cap.
     n = max(2, int(num_lessons or 3))
     act = activity or pick_module_activity(module_title)
-    inner: List[str] = ["read"] * n
-    inner.append("read")  # good/bad examples
+    inner: List[str] = []
+    for _ in range(n):
+        inner.extend(["lesson_video", "read"])
+    inner.extend(["lesson_video", "read"])  # good/bad examples
     inner.extend(["quiz", act])
     flow = ["intro", *inner, *PEDAGOGY_SUFFIX]
     # Hash title so modules get a stable checkpoint rotation variety.

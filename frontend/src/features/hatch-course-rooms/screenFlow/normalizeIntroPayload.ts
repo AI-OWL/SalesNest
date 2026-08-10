@@ -130,12 +130,18 @@ export function normalizeIntroPayload(raw: Record<string, unknown>): IntroScreen
     floorLabel:
       typeof p.floorLabel === "string" && p.floorLabel.trim()
         ? p.floorLabel.trim()
-        : "Mission briefing",
+        : "Module overview",
     missionTitle:
       typeof p.missionTitle === "string" && p.missionTitle.trim()
         ? p.missionTitle.trim()
         : objectives.length
           ? "What you'll do"
           : "About this module",
+    estimatedMinutes:
+      typeof p.estimatedMinutes === "number" && Number.isFinite(p.estimatedMinutes)
+        ? Math.max(0, Math.round(p.estimatedMinutes))
+        : typeof p.estMinutes === "number" && Number.isFinite(p.estMinutes)
+          ? Math.max(0, Math.round(p.estMinutes as number))
+          : undefined,
   };
 }

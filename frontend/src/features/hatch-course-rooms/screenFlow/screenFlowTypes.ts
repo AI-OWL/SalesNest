@@ -87,6 +87,7 @@ export type ScreenType =
   | "arena_mentor"
   | "module_assessment"
   | "module_assessment_report"
+  | "lesson_video"
   | "complete";
 
 // ---------------------------------------------------------------------------
@@ -122,6 +123,8 @@ export interface IntroScreenPayload {
   onEnter?: () => void;
   /** When set, intro renders the Company DNA — Overview three-column layout */
   companyOverview?: CompanyOverviewBrief;
+  /** Optional estimated minutes for the module overview sidebar */
+  estimatedMinutes?: number;
 }
 
 export interface IntroScreen {
@@ -733,6 +736,24 @@ export interface ModuleAssessmentReportScreen {
   };
 }
 
+/** Animated training video produced by the course video pipeline. */
+export interface LessonVideoScreen {
+  type: "lesson_video";
+  id: string;
+  payload?: {
+    title?: string;
+    videoUrl?: string;
+    /** Snake_case fallback from some API payloads */
+    video_url?: string;
+    storageKey?: string;
+    durationSec?: number;
+    sceneCount?: number;
+    source?: string;
+    jobId?: string;
+    posterUrl?: string;
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Complete screen
 // ---------------------------------------------------------------------------
@@ -795,6 +816,7 @@ export type Screen =
   | ArenaMentorScreen
   | ModuleAssessmentScreen
   | ModuleAssessmentReportScreen
+  | LessonVideoScreen
   | CompleteScreen;
 
 /** Flow for one module. AI/API: return this shape to drive ScreenFlowRenderer. */

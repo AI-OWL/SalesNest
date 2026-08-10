@@ -52,12 +52,13 @@ export function TrafficLightCheckpoint({
   const doneRef = useRef(false);
   const checkKeyRef = useRef('');
 
+  const items = config.items;
   const byZone = useMemo(() => {
-    const green: typeof config.items = [];
-    const yellow: typeof config.items = [];
-    const red: typeof config.items = [];
-    const pool: typeof config.items = [];
-    for (const item of config.items) {
+    const green: typeof items = [];
+    const yellow: typeof items = [];
+    const red: typeof items = [];
+    const pool: typeof items = [];
+    for (const item of items) {
       const z = placements[item.id] ?? 'pool';
       if (z === 'green') green.push(item);
       else if (z === 'yellow') yellow.push(item);
@@ -65,7 +66,7 @@ export function TrafficLightCheckpoint({
       else pool.push(item);
     }
     return { green, yellow, red, pool };
-  }, [config.items, placements]);
+  }, [items, placements]);
 
   const allPlaced =
     config.items.length > 0 &&

@@ -21,6 +21,19 @@ def test_expected_block_count_ignores_empty_strings():
     assert expected_block_count(["intro", "", "read"]) == 2
 
 
+def test_expected_block_count_excludes_lesson_video():
+    flow = [
+        "intro",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "quiz",
+        "complete",
+    ]
+    assert expected_block_count(flow) == 5
+
+
 def test_block_content_is_populated():
     assert block_content_is_populated(None) is False
     assert block_content_is_populated({}) is False
@@ -71,7 +84,8 @@ def _blocks_with_content(n: int, *, empty_at: int | None = None, placeholder_at:
     return rows
 
 
-def test_module_has_complete_content_false_when_blocks_missing():
+def test_module_has_complete_content_false_when_blocks_below_threshold():
+    """Draft status does not block the check — insufficient blocks does."""
     module = SimpleNamespace(
         id=uuid4(),
         block_flow=["intro", "read", "read", "quiz", "complete"],
@@ -122,8 +136,44 @@ def test_module_has_complete_content_rejects_partial_ratio_shortcut():
     flow = ["intro", "read", "read", "read", "quiz", "activity_so_what", "complete"]
     module = SimpleNamespace(id=uuid4(), block_flow=flow, status="ready")
     db = MagicMock()
+    # 6 of 7 pedagogical blocks populated → still incomplete under full-coverage rule
     db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(6)
     assert module_has_complete_content(db, module) is False
+
+
+def test_module_has_complete_content_ignores_missing_lesson_videos():
+    """Sales Ramp outlines include lesson_video slots filled asynchronously."""
+    flow = [
+        "intro",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "quiz",
+        "activity_so_what",
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
+    # Pedagogical expected = 10 (lesson_video excluded)
+    module = SimpleNamespace(id=uuid4(), block_flow=flow, status="draft")
+    db = MagicMock()
+    # Blocks stored at pedagogical order indices (0,2,4,...) matching non-video slots
+    pedagogical_idxs = [i for i, bt in enumerate(flow) if bt != "lesson_video"]
+    blocks = []
+    for n, order_index in enumerate(pedagogical_idxs):
+        blocks.append(
+            SimpleNamespace(
+                order_index=order_index,
+                content={"title": f"Lesson {n}", "moments": [{"text": f"Body {n}"}]},
+            )
+        )
+    db.query.return_value.filter.return_value.all.return_value = blocks
+    assert module_has_complete_content(db, module) is True
 
 
 @pytest.mark.parametrize("status", ["ready", "published", " READY "])
@@ -151,7 +201,21 @@ def test_get_block_flow_prefers_persisted_library_outline():
         "complete",
     ]
     module = SimpleNamespace(title="Discovery", block_flow=sales_ramp_flow)
-    assert gen._get_block_flow(module) == sales_ramp_flow
+    # Watch slots are injected before each theory/read for the video pipeline.
+    assert gen._get_block_flow(module) == [
+        "intro",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "quiz",
+        "activity_so_what",
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
 
 
 def test_get_block_flow_falls_back_to_new_hire_when_empty():

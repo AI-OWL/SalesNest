@@ -37,7 +37,7 @@ export function useAssignableReps(externalReps?: AssignedRep[]): AssignableRepsS
     queryFn: loadTeamMembers,
     enabled: !useExternal,
     staleTime: teamMembersStaleMs,
-    refetchOnMount: 'always',
+    refetchOnMount: false,
     retry: 2,
   });
 

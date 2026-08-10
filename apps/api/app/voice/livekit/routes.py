@@ -110,10 +110,13 @@ async def internal_session_complete(
 
     try:
         from app.features.feedback.background import schedule_report_card_generation
+        from app.features.scoring.background import schedule_score_session
 
+        # Score first so report-card can read session_scores when ready.
+        schedule_score_session(sid)
         schedule_report_card_generation(sid)
     except Exception as exc:
-        log.warning("report_card.schedule_skip session_id=%s error=%s", sid, exc)
+        log.warning("post_call.schedule_skip session_id=%s error=%s", sid, exc)
 
     try:
         engine = TrainingEngine(token=None)

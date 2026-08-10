@@ -50,7 +50,10 @@ export function TrafficLightCheckpoint({
   moduleId,
 }: TrafficLightCheckpointProps) {
   const config = screen.payload;
-  const items = Array.isArray(config.items) ? config.items : [];
+  const items = useMemo(
+    () => (Array.isArray(config.items) ? config.items : []),
+    [config.items],
+  );
   const [placements, setPlacements] = useState<Record<string, Zone>>(() => {
     const init: Record<string, Zone> = {};
     for (const item of items) init[item.id] = 'pool';

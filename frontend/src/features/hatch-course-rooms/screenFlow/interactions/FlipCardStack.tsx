@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type TouchEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { cn } from '@/lib/utils';
 import type { StandardReadMoment } from '../standardReadTypes';
 import { renderInlineMarkup, renderStyledBlock } from '../renderInlineMarkup';
@@ -18,7 +18,10 @@ export function FlipCardStack({
   onArtifact,
   variant = 'learner',
 }: FlipCardStackProps) {
-  const cards = moments.length ? moments : [{ kind: 'point' as const, text: 'No content.' }];
+  const cards = useMemo(
+    () => (moments.length ? moments : [{ kind: 'point' as const, text: 'No content.' }]),
+    [moments],
+  );
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [seen, setSeen] = useState<Set<number>>(() => new Set());

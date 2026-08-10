@@ -1,0 +1,47 @@
+# Used when building from repo root (CI: docker-backend / deploy).
+# Frontend and voice-agent builds use their own directory contexts.
+
+.git
+.github
+.cursor
+**/.DS_Store
+
+# Local secrets / envs
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.local.example
+
+# Dependencies and build caches
+**/node_modules
+**/.next
+**/venv
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.coverage
+**/htmlcov
+**/.turbo
+**/*.egg-info
+
+# Large local media — never needed in the API image (S3/CloudFront in prod)
+apps/api/storage
+apps/api/storage/**
+apps/api/voice_sessions.db
+
+# Frontend / docs / infra not copied into the API image
+frontend
+docs
+infrastructure
+scripts
+*.md
+**/*.md
+
+# Terraform plan artifacts / IDE
+**/.terraform
+**/*.tfplan
+**/tfplan
+**/tfplan-*
+.idea
+.vscode

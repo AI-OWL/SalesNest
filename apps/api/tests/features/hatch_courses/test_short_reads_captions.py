@@ -62,6 +62,7 @@ def test_shorten_read_payload_strips_point_and_meta_captions():
     out = shorten_read_payload(payload)
     assert "caption" not in out["moments"][0]
     assert "caption" not in out["moments"][1]  # meta Focus on…
-    assert out["moments"][2]["caption"] == "Clear and customer-focused."
+    # humanize_display_text strips joining hyphens for learner-facing copy
+    assert out["moments"][2]["caption"] == "Clear and customer focused."
     assert "caption" not in out["sections"][0]
     assert "caption" not in out["sections"][0]["moments"][0]

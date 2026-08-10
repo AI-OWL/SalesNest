@@ -45,26 +45,21 @@ export interface StandardReadLessonProps {
 
 function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string }) {
   return (
-    <header className="mb-6 border-b border-[color:var(--line2)] pb-6">
+    <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          {eyebrow ? (
-            <p
-              className="text-sm font-medium text-[color:var(--t2)]"
-              style={{ fontFamily: fontApp }}
-            >
-              {eyebrow}
-            </p>
-          ) : null}
+          <p
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]"
+            style={{ fontFamily: fontApp }}
+          >
+            {eyebrow?.trim() || "Read"}
+          </p>
         </div>
         <NarrationToggle className="shrink-0" />
       </div>
 
       <h1
-        className={cn(
-          "text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl",
-          eyebrow && "mt-1",
-        )}
+        className="mt-1 text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl"
         style={{ fontFamily: fontApp }}
       >
         {renderInlineMarkup(title.replace(/^#{1,2}\s+/, ""))}

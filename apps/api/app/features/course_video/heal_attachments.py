@@ -31,7 +31,13 @@ _STALE_RENDER_HOURS = 6
 
 
 def _public_url_for_key(storage_key: str, job_id: UUID) -> str:
-    """Build a browser-playable URL for an existing storage key (local or S3)."""
+    """Build a browser-playable URL for an existing storage key (local or S3).
+
+    Never append extra query params to CloudFront/S3 signed URLs — that invalidates
+    the signature (403 XML/HTML) and browsers report MEDIA_ELEMENT_ERROR: Format error.
+    Cache busting is unnecessary: storage keys already include the job id.
+    """
+    _ = job_id  # kept for call-site compatibility / future local cache-bust needs
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
     if bucket:
         signed = signed_playback_url(storage_key, expires_seconds=7 * 24 * 3600)
@@ -39,15 +45,11 @@ def _public_url_for_key(storage_key: str, job_id: UUID) -> str:
             raise RuntimeError(
                 f"S3 bucket is set but no signed playback URL could be minted for {storage_key}"
             )
-        url = signed
-    else:
-        public_base = (getattr(settings, "COURSE_VIDEO_PUBLIC_BASE_URL", None) or "").strip()
-        if public_base:
-            url = f"{public_base.rstrip('/')}/{storage_key}"
-        else:
-            url = storage_key
-    cache_bust = str(job_id).replace("-", "")[:12]
-    return f"{url}&v={cache_bust}" if "?" in url else f"{url}?v={cache_bust}"
+        return signed
+    public_base = (getattr(settings, "COURSE_VIDEO_PUBLIC_BASE_URL", None) or "").strip()
+    if public_base:
+        return f"{public_base.rstrip('/')}/{storage_key}"
+    return storage_key
 
 
 def _local_mp4_for_job(job: HatchModuleVideoJob) -> Optional[Path]:
@@ -117,8 +119,6 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
                     job.organization_id, job.course_id, module_id, job.id
                 )
                 url = upload_mp4(local_mp4, storage_key)
-                cache_bust = str(job.id).replace("-", "")[:12]
-                url = f"{url}&v={cache_bust}" if "?" in url else f"{url}?v={cache_bust}"
             elif storage_key:
                 # Prefer re-minting playable URL from key (local or signed S3/CF).
                 url = _public_url_for_key(storage_key, job.id)
@@ -128,8 +128,6 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
                     and local_mp4
                 ):
                     url = upload_mp4(local_mp4, storage_key)
-                    cache_bust = str(job.id).replace("-", "")[:12]
-                    url = f"{url}&v={cache_bust}" if "?" in url else f"{url}?v={cache_bust}"
             elif job.video_url and not str(job.video_url).startswith("s3://"):
                 url = str(job.video_url)
                 storage_key = storage_key or ""
@@ -224,6 +222,23 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
             logger.exception("Failed to refresh playback URL for key=%s", key)
             if url.startswith("s3://"):
                 out["videoUrl"] = ""
+            else:
+                out["videoUrl"] = _strip_broken_cache_bust(url)
     elif url.startswith("s3://"):
         out["videoUrl"] = ""
+    else:
+        # Legacy rows may have signed CF/S3 URLs with a trailing &v= cache-bust that
+        # invalidates the signature — strip it so already-stored URLs can play.
+        out["videoUrl"] = _strip_broken_cache_bust(url)
     return out
+
+
+def _strip_broken_cache_bust(url: str) -> str:
+    """Remove trailing v= cache-bust params that break CloudFront/S3 signatures."""
+    if not url or "Signature=" not in url and "X-Amz-Signature=" not in url:
+        return url
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    parts = urlsplit(url)
+    pairs = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "v"]
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(pairs), parts.fragment))

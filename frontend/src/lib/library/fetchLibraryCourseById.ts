@@ -1,18 +1,10 @@
 import { authFetch, type AuthFetchResult } from '@/lib/api/authFetch'
 import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 
-function pickCourseResult<T>(
-  proxied: AuthFetchResult<T>,
-  direct: AuthFetchResult<T>,
-): AuthFetchResult<T> | null {
-  if (!proxied.error && proxied.data) return proxied
-  if (!direct.error && direct.data) return direct
-  return null
-}
-
 /**
  * Load a Hatch course for library detail / post-generation "Open course".
- * Fetches proxy + direct API in parallel (whichever responds first wins).
+ * Calls Hatch directly — `/api/library/courses` is only a Next alias and is not
+ * reached in production (ALB routes `/api/*` to the Python API).
  */
 export async function fetchLibraryCourseById<T = unknown>(
   courseId: string,
@@ -23,33 +15,10 @@ export async function fetchLibraryCourseById<T = unknown>(
     return { data: null, error: 'Invalid course id', status: 0 }
   }
 
-  const opts = {
+  return authFetch<T>(`/api/hatch/courses/${encodeURIComponent(id)}`, {
     ...init,
     timeoutMs: init?.timeoutMs ?? LIBRARY_API_TIMEOUT_MS,
-  }
-
-  const proxied = `/api/library/courses/${encodeURIComponent(id)}`
-  const direct = `/api/hatch/courses/${encodeURIComponent(id)}`
-
-  const [proxiedRes, directRes] = await Promise.all([
-    authFetch<T>(proxied, opts),
-    authFetch<T>(direct, opts),
-  ])
-
-  const hit = pickCourseResult(proxiedRes, directRes)
-  if (hit) return hit
-
-  const err =
-    proxiedRes.error ||
-    directRes.error ||
-    (proxiedRes.status === 0 || directRes.status === 0
-      ? 'Could not reach the server. Check your connection and try again.'
-      : 'Course not found')
-  return {
-    data: null,
-    error: err,
-    status: proxiedRes.status || directRes.status || 404,
-  }
+  })
 }
 
 /** Confirm a course id resolves in the current workspace before offering navigation. */

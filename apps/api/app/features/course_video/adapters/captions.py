@@ -57,8 +57,10 @@ def align_words_with_audio(
     duration_seconds: float,
 ) -> list[WordTimestamp]:
     backend = (
-        getattr(settings, "COURSE_VIDEO_CAPTION_BACKEND", "heuristic") or "heuristic"
-    ).strip().lower()
+        (getattr(settings, "COURSE_VIDEO_CAPTION_BACKEND", "heuristic") or "heuristic")
+        .strip()
+        .lower()
+    )
     if backend in ("whisperx", "stable_ts", "stable-ts"):
         try:
             words = _align_external(backend, narration, Path(audio_path), duration_seconds)
@@ -125,7 +127,9 @@ def _whisperx_device() -> str:
 
 
 def _whisperx_compute() -> str:
-    return (getattr(settings, "COURSE_VIDEO_WHISPERX_COMPUTE_TYPE", None) or "int8").strip() or "int8"
+    return (
+        getattr(settings, "COURSE_VIDEO_WHISPERX_COMPUTE_TYPE", None) or "int8"
+    ).strip() or "int8"
 
 
 def _whisperx_model_name() -> str:

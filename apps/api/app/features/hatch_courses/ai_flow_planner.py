@@ -48,11 +48,25 @@ def _default_flow_for_module(manifest_mod: dict) -> List[str]:
     title = manifest_mod.get("title") or ""
     defaults = default_content_types_for_title(title)
     if defaults:
-        return _ensure_module_assessment_before_complete(list(defaults))
+        return _ensure_module_assessment_before_complete(
+            _ensure_lesson_video_before_each_read(list(defaults))
+        )
     activities = list(manifest_mod.get("activities") or [])
     blocks: List[str] = ["intro", "read", "read", "quiz"]
     blocks.extend(activities)
-    return _ensure_module_assessment_before_complete(blocks)
+    return _ensure_module_assessment_before_complete(_ensure_lesson_video_before_each_read(blocks))
+
+
+def _ensure_lesson_video_before_each_read(content_types: List[str]) -> List[str]:
+    """Each theory/read lesson is preceded by its own animated video."""
+    from app.features.course_video.lesson_targets import ensure_video_before_each_read_in_flow
+
+    return ensure_video_before_each_read_in_flow([str(x) for x in content_types])
+
+
+# Back-compat alias used by older call sites / tests
+def _ensure_lesson_video_after_intro(content_types: List[str]) -> List[str]:
+    return _ensure_lesson_video_before_each_read(content_types)
 
 
 def _required_activities_subsequence(required: List[str], content_types: List[str]) -> bool:
@@ -243,9 +257,21 @@ async def plan_block_flows(
     else:
         logger.info("[FlowPlanner] No wizard signals — company context only")
 
+    # Keep \n outside f-string expressions (Black / older Python parsers reject them).
+    manifest_scope = (
+        "all modules"
+        if course_profile == "new_hire"
+        else "non-arena modules only, in course order — do NOT include Conversation Arena"
+    )
+    arena_exclusion_note = (
+        ""
+        if course_profile == "new_hire"
+        else ("Do NOT output the Conversation Arena module. " "It will be appended separately.\n\n")
+    )
+
     system_prompt = f"""You are a sales training curriculum flow designer. You will receive company context and a fixed module manifest.
 
-MODULE MANIFEST ({"all modules" if course_profile == "new_hire" else "non-arena modules only, in course order — do NOT include Conversation Arena"}):
+MODULE MANIFEST ({manifest_scope}):
 {manifest_json}
 
 VALID BLOCK TYPES (the ONLY strings allowed inside any content_types array):
@@ -273,8 +299,7 @@ Rules for EVERY non-arena module's content_types array:
 6. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
 7. Use ONLY values from VALID BLOCK TYPES — no other strings.
 
-{"" if course_profile == "new_hire" else "Do NOT output the Conversation Arena module. It will be appended separately.\n\n"}
-Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
+{arena_exclusion_note}Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
 
     user_prompt_parts = [
         f"COMPANY CONTEXT:\n{company_context}",
@@ -358,6 +383,7 @@ Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": 
         content_types_raw = llm_mod.get("content_types")
         if isinstance(content_types_raw, list) and content_types_raw:
             content_types = [str(x) for x in content_types_raw]
+            content_types = _ensure_lesson_video_before_each_read(content_types)
             content_types = _ensure_module_assessment_before_complete(content_types)
             try:
                 _validate_intro_complete_boundaries(content_types, manifest_mod["title"])

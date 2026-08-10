@@ -33,7 +33,7 @@ Folder map:
   worker.py    → background / SQS consumer entrypoint
 """
 
-from .schemas.scenes import SceneType, VideoScript, VideoScene
+from .schemas.scenes import SceneType, VideoScene, VideoScript
 from .service import CourseVideoService
 
 __all__ = [

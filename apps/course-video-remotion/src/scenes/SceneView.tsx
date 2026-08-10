@@ -1,18 +1,21 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
-import type { SceneVisual, WordTimestamp } from '../types';
+import {
+  AbsoluteFill,
+  interpolate,
+  spring,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+import { StudioBackground } from '../studio/StudioBackground';
+import type { LessonPhase, SceneVisual, WordTimestamp } from '../types';
 
-const BG = '#0B1220';
-const FG = '#F8FAFC';
+const CYAN = '#22D3EE';
+const AMBER = '#F59E0B';
+const WHITE = '#F8FAFC';
 const MUTED = '#94A3B8';
+const ROSE = '#FB7185';
 
-function Captions({
-  words,
-  accent,
-}: {
-  words?: WordTimestamp[];
-  accent: string;
-}) {
+function Captions({ words }: { words?: WordTimestamp[] }) {
   const frame = useCurrentFrame();
   const t = frame / 30;
   if (!words?.length) return null;
@@ -22,169 +25,589 @@ function Captions({
     <div
       style={{
         position: 'absolute',
-        bottom: 48,
-        left: 80,
-        right: 80,
+        bottom: 44,
+        left: '8%',
+        right: '8%',
         textAlign: 'center',
-        fontSize: 28,
-        fontWeight: 600,
-        color: FG,
-        textShadow: '0 2px 12px rgba(0,0,0,0.6)',
+        fontSize: 30,
+        fontWeight: 700,
+        zIndex: 40,
+        fontFamily: 'Nunito, system-ui, sans-serif',
       }}
     >
-      <span style={{ background: `${accent}CC`, padding: '6px 14px', borderRadius: 8 }}>
+      <span
+        style={{
+          background: 'rgba(15,23,42,0.9)',
+          color: WHITE,
+          padding: '12px 26px',
+          borderRadius: 14,
+          border: `1px solid ${CYAN}66`,
+          boxShadow: '0 10px 32px rgba(0,0,0,0.35)',
+        }}
+      >
         {current.word}
       </span>
     </div>
   );
 }
 
-function Shell({
-  children,
-  accent,
-  words,
-}: {
-  children: React.ReactNode;
-  accent: string;
-  words?: WordTimestamp[];
-}) {
-  const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [0, 12], [0, 1], { extrapolateRight: 'clamp' });
+function Stage({ children }: { children: React.ReactNode }) {
   return (
-    <AbsoluteFill style={{ backgroundColor: BG, fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <AbsoluteFill
+      style={{
+        padding: '84px 88px 96px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        fontFamily: 'Nunito, system-ui, sans-serif',
+        color: WHITE,
+      }}
+    >
+      {children}
+    </AbsoluteFill>
+  );
+}
+
+function enterStyle(frame: number, fps: number, delay = 0) {
+  const s = spring({ frame: frame - delay, fps, config: { damping: 16, stiffness: 120 } });
+  return {
+    opacity: interpolate(s, [0, 1], [0, 1]),
+    transform: `translateY(${interpolate(s, [0, 1], [36, 0])}px) scale(${interpolate(s, [0, 1], [0.92, 1])})`,
+  };
+}
+
+function CartoonFace({
+  role,
+  accent,
+  scale = 1.15,
+}: {
+  role: string;
+  accent: string;
+  scale?: number;
+}) {
+  const isBuyer = role === 'buyer' || role === 'manager';
+  return (
+    <div style={{ transform: `scale(${scale})`, width: 104, height: 118, position: 'relative' }}>
+      <div
+        style={{
+          width: 92,
+          height: 92,
+          borderRadius: '50%',
+          background: isBuyer ? '#FDE68A' : '#BAE6FD',
+          border: `3px solid ${accent}`,
+          boxShadow: `0 8px 24px ${accent}44`,
+          margin: '0 auto',
+          position: 'relative',
+        }}
+      >
+        <div style={{ position: 'absolute', left: 24, top: 36, width: 11, height: 11, borderRadius: 99, background: '#0F172A' }} />
+        <div style={{ position: 'absolute', right: 24, top: 36, width: 11, height: 11, borderRadius: 99, background: '#0F172A' }} />
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 24,
+            width: 30,
+            height: 15,
+            marginLeft: -15,
+            borderBottom: '3px solid #0F172A',
+            borderRadius: '0 0 20px 20px',
+          }}
+        />
+      </div>
       <div
         style={{
           position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 6,
-          background: accent,
+          bottom: 0,
+          left: '50%',
+          marginLeft: -38,
+          width: 76,
+          height: 30,
+          borderRadius: 16,
+          background: isBuyer ? '#334155' : accent,
         }}
       />
-      <AbsoluteFill style={{ opacity, padding: 72 }}>{children}</AbsoluteFill>
-      <Captions words={words} accent={accent} />
-    </AbsoluteFill>
+    </div>
   );
+}
+
+function PhasePill({ phase }: { phase?: LessonPhase | null }) {
+  if (!phase) return null;
+  const labels: Record<string, string> = {
+    hook: 'Hook',
+    model: 'Model',
+    deep_dive: 'Deep dive',
+    application: 'Practice',
+    synthesis: 'Wrap up',
+  };
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 36,
+        left: 48,
+        padding: '10px 18px',
+        borderRadius: 999,
+        background: 'rgba(15,23,42,0.75)',
+        border: `1px solid ${CYAN}55`,
+        color: CYAN,
+        fontSize: 18,
+        fontWeight: 800,
+        letterSpacing: 1.1,
+        textTransform: 'uppercase',
+        zIndex: 20,
+        fontFamily: 'Nunito, system-ui, sans-serif',
+      }}
+    >
+      {labels[phase] || phase}
+    </div>
+  );
+}
+
+function SceneContent({ visuals }: { visuals: SceneVisual }) {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const titleEnter = enterStyle(frame, fps, 0);
+
+  switch (visuals.kind) {
+    case 'title':
+      return (
+        <Stage>
+          <div style={{ ...titleEnter, textAlign: 'center', maxWidth: 1180 }}>
+            {visuals.badge ? (
+              <div
+                style={{
+                  display: 'inline-block',
+                  color: '#0B0E14',
+                  background: CYAN,
+                  fontSize: 22,
+                  fontWeight: 900,
+                  letterSpacing: 1.6,
+                  marginBottom: 28,
+                  padding: '10px 22px',
+                  borderRadius: 999,
+                }}
+              >
+                {visuals.badge.toUpperCase()}
+              </div>
+            ) : null}
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 72,
+                fontWeight: 900,
+                lineHeight: 1.1,
+                letterSpacing: -0.5,
+                textShadow: '0 12px 48px rgba(0,0,0,0.35)',
+              }}
+            >
+              {visuals.headline}
+            </h1>
+            {visuals.subhead ? (
+              <p
+                style={{
+                  margin: '30px auto 0',
+                  maxWidth: 860,
+                  fontSize: 32,
+                  color: MUTED,
+                  lineHeight: 1.4,
+                  fontWeight: 600,
+                }}
+              >
+                {visuals.subhead}
+              </p>
+            ) : null}
+          </div>
+        </Stage>
+      );
+
+    case 'bullets': {
+      const n = Math.max(1, visuals.bullets.length);
+      const hold = Math.max(fps * 2, Math.floor(fps * 3.2));
+      const active = Math.min(n - 1, Math.floor(frame / hold));
+      const line = visuals.bullets[active] || visuals.bullets[0];
+      return (
+        <Stage>
+          <div style={{ ...titleEnter, textAlign: 'center', width: '100%', maxWidth: 1120 }}>
+            <p style={{ margin: 0, color: MUTED, fontSize: 24, fontWeight: 800, letterSpacing: 1.5 }}>
+              {visuals.headline.toUpperCase()}
+            </p>
+            <div
+              style={{
+                ...enterStyle(frame, fps, 4),
+                marginTop: 36,
+                padding: '52px 56px',
+                borderRadius: 32,
+                background: 'linear-gradient(145deg, rgba(34,211,238,0.16), rgba(15,23,42,0.55))',
+                border: `2px solid ${AMBER}88`,
+                boxShadow: '0 24px 80px rgba(0,0,0,0.35)',
+              }}
+            >
+              <div style={{ color: AMBER, fontSize: 22, fontWeight: 900, marginBottom: 18 }}>
+                IDEA {active + 1} / {n}
+              </div>
+              <div style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.28 }}>{line}</div>
+            </div>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 30 }}>
+              {visuals.bullets.map((_, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: i === active ? 32 : 12,
+                    height: 12,
+                    borderRadius: 99,
+                    background: i === active ? CYAN : 'rgba(148,163,184,0.35)',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </Stage>
+      );
+    }
+
+    case 'diagram':
+      return (
+        <Stage>
+          <h2 style={{ ...titleEnter, margin: '0 0 44px', fontSize: 48, fontWeight: 900, textAlign: 'center' }}>
+            {visuals.headline}
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 22, alignItems: 'center', justifyContent: 'center' }}>
+            {visuals.nodes.map((n, i) => {
+              const s = spring({ frame: frame - i * 8, fps, config: { damping: 13 } });
+              return (
+                <React.Fragment key={n.id}>
+                  {i > 0 ? (
+                    <span
+                      style={{
+                        color: CYAN,
+                        fontSize: 44,
+                        fontWeight: 900,
+                        opacity: s,
+                        transform: `translateX(${interpolate(s, [0, 1], [-12, 0])}px)`,
+                      }}
+                    >
+                      →
+                    </span>
+                  ) : null}
+                  <div
+                    style={{
+                      transform: `scale(${interpolate(s, [0, 1], [0.6, 1])})`,
+                      opacity: s,
+                      minWidth: 200,
+                      padding: '32px 36px',
+                      borderRadius: 24,
+                      textAlign: 'center',
+                      fontSize: 30,
+                      fontWeight: 800,
+                      background:
+                        i === 0
+                          ? 'linear-gradient(160deg, rgba(245,158,11,0.28), rgba(15,23,42,0.7))'
+                          : 'linear-gradient(160deg, rgba(34,211,238,0.22), rgba(15,23,42,0.7))',
+                      border: `2.5px solid ${i === 0 ? AMBER : CYAN}`,
+                      boxShadow: `0 16px 48px ${i === 0 ? 'rgba(245,158,11,0.25)' : 'rgba(34,211,238,0.2)'}`,
+                    }}
+                  >
+                    {n.label}
+                  </div>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </Stage>
+      );
+
+    case 'quote':
+      return (
+        <Stage>
+          <div style={{ ...titleEnter, maxWidth: 1080, textAlign: 'center' }}>
+            <div style={{ fontSize: 110, color: CYAN, lineHeight: 0.55, marginBottom: 16, opacity: 0.45 }}>"</div>
+            <blockquote style={{ margin: 0, fontSize: 48, fontWeight: 800, lineHeight: 1.28 }}>
+              {visuals.quote}
+            </blockquote>
+            {visuals.attribution ? (
+              <p style={{ marginTop: 30, color: AMBER, fontSize: 26, fontWeight: 800 }}>
+                {visuals.attribution}
+              </p>
+            ) : null}
+          </div>
+        </Stage>
+      );
+
+    case 'key_stat': {
+      const pop = spring({ frame, fps, config: { damping: 12, stiffness: 100 } });
+      return (
+        <Stage>
+          <div style={{ textAlign: 'center' }}>
+            <div
+              style={{
+                color: AMBER,
+                fontSize: 120,
+                fontWeight: 900,
+                lineHeight: 1,
+                transform: `scale(${interpolate(pop, [0, 1], [0.5, 1])})`,
+                textShadow: '0 0 60px rgba(245,158,11,0.45)',
+              }}
+            >
+              {visuals.stat}
+            </div>
+            <div style={{ ...enterStyle(frame, fps, 8), color: WHITE, fontSize: 44, marginTop: 24, fontWeight: 800 }}>
+              {visuals.label}
+            </div>
+            {visuals.context ? (
+              <p
+                style={{
+                  ...enterStyle(frame, fps, 14),
+                  color: MUTED,
+                  fontSize: 28,
+                  marginTop: 20,
+                  maxWidth: 820,
+                  marginLeft: 'auto',
+                  marginRight: 'auto',
+                  fontWeight: 600,
+                  lineHeight: 1.4,
+                }}
+              >
+                {visuals.context}
+              </p>
+            ) : null}
+          </div>
+        </Stage>
+      );
+    }
+
+    case 'comparison':
+      return (
+        <Stage>
+          <h2 style={{ ...titleEnter, margin: '0 0 32px', fontSize: 44, fontWeight: 900 }}>{visuals.headline}</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28, width: '100%', maxWidth: 1240 }}>
+            <div
+              style={{
+                ...enterStyle(frame, fps, 4),
+                padding: '36px 32px',
+                borderRadius: 28,
+                background: 'linear-gradient(160deg, rgba(251,113,133,0.18), rgba(15,23,42,0.65))',
+                border: `2px solid ${ROSE}`,
+              }}
+            >
+              <div style={{ color: ROSE, fontWeight: 900, marginBottom: 18, fontSize: 26 }}>✗ {visuals.left_label}</div>
+              {visuals.left_points.map((p, i) => (
+                <div key={i} style={{ fontSize: 28, marginBottom: 14, fontWeight: 600, lineHeight: 1.35 }}>
+                  {p}
+                </div>
+              ))}
+            </div>
+            <div
+              style={{
+                ...enterStyle(frame, fps, 12),
+                padding: '36px 32px',
+                borderRadius: 28,
+                background: 'linear-gradient(160deg, rgba(34,211,238,0.18), rgba(15,23,42,0.65))',
+                border: `2px solid ${CYAN}`,
+              }}
+            >
+              <div style={{ color: CYAN, fontWeight: 900, marginBottom: 18, fontSize: 26 }}>✓ {visuals.right_label}</div>
+              {visuals.right_points.map((p, i) => (
+                <div key={i} style={{ fontSize: 28, marginBottom: 14, fontWeight: 600, lineHeight: 1.35 }}>
+                  {p}
+                </div>
+              ))}
+            </div>
+          </div>
+        </Stage>
+      );
+
+    case 'recap':
+      return (
+        <Stage>
+          <h2 style={{ ...titleEnter, margin: '0 0 32px', fontSize: 48, fontWeight: 900 }}>{visuals.headline}</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, width: '100%', maxWidth: 1040 }}>
+            {visuals.takeaways.map((t, i) => (
+              <div
+                key={i}
+                style={{
+                  ...enterStyle(frame, fps, 6 + i * 6),
+                  display: 'flex',
+                  gap: 20,
+                  alignItems: 'center',
+                  padding: '24px 28px',
+                  borderRadius: 22,
+                  background: 'rgba(34,211,238,0.1)',
+                  border: '1.5px solid rgba(34,211,238,0.35)',
+                }}
+              >
+                <span
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 999,
+                    background: CYAN,
+                    color: '#0B0E14',
+                    fontWeight: 900,
+                    fontSize: 22,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {i + 1}
+                </span>
+                <span style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.3 }}>{t}</span>
+              </div>
+            ))}
+          </div>
+        </Stage>
+      );
+
+    case 'role_play': {
+      const leftIn = enterStyle(frame, fps, 4);
+      const rightIn = enterStyle(frame, fps, 14);
+      return (
+        <Stage>
+          <div style={{ ...titleEnter, textAlign: 'center', marginBottom: 22 }}>
+            <div
+              style={{
+                display: 'inline-block',
+                color: '#0B0E14',
+                background: AMBER,
+                fontSize: 18,
+                fontWeight: 900,
+                letterSpacing: 1.2,
+                padding: '8px 18px',
+                borderRadius: 999,
+                marginBottom: 14,
+              }}
+            >
+              ROLE PLAY: {visuals.setting.toUpperCase()}
+            </div>
+            {visuals.beat ? (
+              <h2 style={{ margin: 0, fontSize: 38, fontWeight: 900 }}>{visuals.beat}</h2>
+            ) : null}
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr auto 1fr',
+              gap: 28,
+              width: '100%',
+              maxWidth: 1240,
+              alignItems: 'center',
+            }}
+          >
+            <div style={{ ...leftIn, textAlign: 'center' }}>
+              <CartoonFace role={visuals.left.role} accent={CYAN} />
+              <div style={{ color: CYAN, fontWeight: 900, marginTop: 12, fontSize: 18 }}>
+                {visuals.left.name}, {visuals.left.role}
+              </div>
+              <div
+                style={{
+                  marginTop: 16,
+                  padding: '26px 24px',
+                  borderRadius: 22,
+                  background: 'rgba(34,211,238,0.12)',
+                  border: `2px solid ${CYAN}66`,
+                  fontSize: 28,
+                  fontWeight: 700,
+                  lineHeight: 1.35,
+                  textAlign: 'left',
+                }}
+              >
+                “{visuals.left.line}”
+              </div>
+            </div>
+            <div style={{ fontSize: 40, fontWeight: 900, color: MUTED, opacity: 0.75 }}>VS</div>
+            <div style={{ ...rightIn, textAlign: 'center' }}>
+              <CartoonFace role={visuals.right.role} accent={AMBER} />
+              <div style={{ color: AMBER, fontWeight: 900, marginTop: 12, fontSize: 18 }}>
+                {visuals.right.name}, {visuals.right.role}
+              </div>
+              <div
+                style={{
+                  marginTop: 16,
+                  padding: '26px 24px',
+                  borderRadius: 22,
+                  background: 'rgba(245,158,11,0.12)',
+                  border: `2px solid ${AMBER}66`,
+                  fontSize: 28,
+                  fontWeight: 700,
+                  lineHeight: 1.35,
+                  textAlign: 'left',
+                }}
+              >
+                “{visuals.right.line}”
+              </div>
+            </div>
+          </div>
+        </Stage>
+      );
+    }
+
+    case 'glimpse':
+      return (
+        <Stage>
+          <div style={{ ...titleEnter, textAlign: 'center', maxWidth: 1040 }}>
+            <div
+              style={{
+                display: 'inline-block',
+                color: '#0B0E14',
+                background: AMBER,
+                fontSize: 18,
+                fontWeight: 900,
+                letterSpacing: 1.3,
+                padding: '8px 18px',
+                borderRadius: 999,
+                marginBottom: 18,
+              }}
+            >
+              PROBLEM TO INSIGHT
+            </div>
+            <h2 style={{ margin: '0 0 30px', fontSize: 46, fontWeight: 900 }}>{visuals.headline}</h2>
+            <div
+              style={{
+                ...enterStyle(frame, fps, 8),
+                position: 'relative',
+                padding: '44px 48px',
+                borderRadius: 32,
+                background: 'linear-gradient(160deg, rgba(245,158,11,0.2), rgba(15,23,42,0.7))',
+                border: `2px solid ${AMBER}88`,
+                fontSize: 36,
+                fontWeight: 700,
+                lineHeight: 1.35,
+              }}
+            >
+              {visuals.thought}
+            </div>
+            {visuals.action ? (
+              <p style={{ marginTop: 26, color: MUTED, fontSize: 26, fontWeight: 600 }}>{visuals.action}</p>
+            ) : null}
+          </div>
+        </Stage>
+      );
+
+    default:
+      return null;
+  }
 }
 
 export function SceneView({
   visuals,
   accent,
   words,
+  phase,
 }: {
   visuals: SceneVisual;
   accent: string;
   words?: WordTimestamp[];
+  phase?: LessonPhase | null;
 }) {
-  switch (visuals.kind) {
-    case 'title':
-      return (
-        <Shell accent={accent} words={words}>
-          {visuals.badge ? (
-            <div style={{ color: accent, fontSize: 18, fontWeight: 700, letterSpacing: 2, marginBottom: 16 }}>
-              {visuals.badge.toUpperCase()}
-            </div>
-          ) : null}
-          <h1 style={{ color: FG, fontSize: 64, margin: 0, lineHeight: 1.1 }}>{visuals.headline}</h1>
-          {visuals.subhead ? (
-            <p style={{ color: MUTED, fontSize: 28, marginTop: 20 }}>{visuals.subhead}</p>
-          ) : null}
-        </Shell>
-      );
-    case 'bullets':
-      return (
-        <Shell accent={accent} words={words}>
-          <h2 style={{ color: FG, fontSize: 42, margin: '0 0 28px' }}>{visuals.headline}</h2>
-          <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-            {visuals.bullets.map((b, i) => (
-              <li key={i} style={{ color: FG, fontSize: 28, marginBottom: 16, displayItems: 'center', gap: 14, display: 'flex' }}>
-                <span style={{ width: 10, height: 10, borderRadius: 99, background: accent, flexShrink: 0 }} />
-                {b}
-              </li>
-            ))}
-          </ul>
-        </Shell>
-      );
-    case 'quote':
-      return (
-        <Shell accent={accent} words={words}>
-          <blockquote style={{ color: FG, fontSize: 40, margin: 0, lineHeight: 1.35, fontWeight: 500 }}>
-            “{visuals.quote}”
-          </blockquote>
-          {visuals.attribution ? (
-            <p style={{ color: MUTED, fontSize: 22, marginTop: 24 }}>— {visuals.attribution}</p>
-          ) : null}
-        </Shell>
-      );
-    case 'key_stat':
-      return (
-        <Shell accent={accent} words={words}>
-          <div style={{ color: accent, fontSize: 96, fontWeight: 800, lineHeight: 1 }}>{visuals.stat}</div>
-          <div style={{ color: FG, fontSize: 36, marginTop: 16 }}>{visuals.label}</div>
-          {visuals.context ? (
-            <p style={{ color: MUTED, fontSize: 22, marginTop: 16 }}>{visuals.context}</p>
-          ) : null}
-        </Shell>
-      );
-    case 'comparison':
-      return (
-        <Shell accent={accent} words={words}>
-          <h2 style={{ color: FG, fontSize: 36, marginBottom: 28 }}>{visuals.headline}</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32 }}>
-            <div style={{ background: '#111827', borderRadius: 16, padding: 24 }}>
-              <div style={{ color: accent, fontWeight: 700, marginBottom: 12 }}>{visuals.left_label}</div>
-              {visuals.left_points.map((p, i) => (
-                <div key={i} style={{ color: FG, fontSize: 22, marginBottom: 8 }}>
-                  • {p}
-                </div>
-              ))}
-            </div>
-            <div style={{ background: '#111827', borderRadius: 16, padding: 24 }}>
-              <div style={{ color: MUTED, fontWeight: 700, marginBottom: 12 }}>{visuals.right_label}</div>
-              {visuals.right_points.map((p, i) => (
-                <div key={i} style={{ color: FG, fontSize: 22, marginBottom: 8 }}>
-                  • {p}
-                </div>
-              ))}
-            </div>
-          </div>
-        </Shell>
-      );
-    case 'diagram':
-      return (
-        <Shell accent={accent} words={words}>
-          <h2 style={{ color: FG, fontSize: 36, marginBottom: 32 }}>{visuals.headline}</h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-            {visuals.nodes.map((n) => (
-              <div
-                key={n.id}
-                style={{
-                  border: `2px solid ${accent}`,
-                  borderRadius: 12,
-                  padding: '14px 20px',
-                  color: FG,
-                  fontSize: 22,
-                }}
-              >
-                {n.label}
-              </div>
-            ))}
-          </div>
-        </Shell>
-      );
-    case 'recap':
-      return (
-        <Shell accent={accent} words={words}>
-          <h2 style={{ color: FG, fontSize: 42, marginBottom: 28 }}>{visuals.headline}</h2>
-          <ol style={{ margin: 0, paddingLeft: 28, color: FG, fontSize: 28, lineHeight: 1.6 }}>
-            {visuals.takeaways.map((t, i) => (
-              <li key={i}>{t}</li>
-            ))}
-          </ol>
-        </Shell>
-      );
-    default:
-      return <AbsoluteFill style={{ backgroundColor: BG }} />;
-  }
+  return (
+    <AbsoluteFill>
+      <StudioBackground accent={accent || CYAN} />
+      <PhasePill phase={phase} />
+      <SceneContent visuals={visuals} />
+      <Captions words={words} />
+    </AbsoluteFill>
+  );
 }

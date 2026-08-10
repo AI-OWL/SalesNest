@@ -137,6 +137,7 @@ export type CourseIncludes = {
   readings: number
   voiceCertifications: number
   assessments: number
+  lessonVideos: number
 }
 
 export function deriveCourseIncludes(modules: CourseDetailModule[]): CourseIncludes {
@@ -148,11 +149,13 @@ export function deriveCourseIncludes(modules: CourseDetailModule[]): CourseInclu
     readings: 0,
     voiceCertifications: 0,
     assessments: 0,
+    lessonVideos: 0,
   }
   for (const m of modules) {
     for (const b of m.content_blocks ?? []) {
       out.lessons += 1
       const t = b.block_type.toLowerCase()
+      if (t === 'lesson_video') out.lessonVideos += 1
       if (t.startsWith('activity_')) out.rolePlays += 1
       if (t.includes('quiz')) out.quizzes += 1
       if (t.startsWith('read') || t === 'read') out.readings += 1

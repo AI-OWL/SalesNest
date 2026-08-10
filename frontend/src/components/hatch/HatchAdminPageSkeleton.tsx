@@ -3,7 +3,7 @@
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 /**
- * In-shell loading: four-box morph (same as RouteMorphLoading elsewhere), not layout skeletons.
+ * In-shell loading: simple progress bar (same as RouteMorphLoading elsewhere).
  */
 export function HatchAdminPageSkeleton({ label = 'Loading dashboard' }: { label?: string }) {
   return (

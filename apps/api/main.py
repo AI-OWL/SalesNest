@@ -48,13 +48,13 @@ from app.features.auth import routes as auth_routes
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
+from app.features.course_video import routes as course_video_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
 from app.features.hatch_admin import routes as hatch_admin_routes
 from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
-from app.features.course_video import routes as course_video_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
@@ -87,6 +87,19 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Local course-video MP4s when COURSE_VIDEO_S3_BUCKET is unset
+from pathlib import Path as _Path
+
+from fastapi.staticfiles import StaticFiles
+
+_course_video_media = _Path(__file__).resolve().parent / "storage" / "course_video_media"
+_course_video_media.mkdir(parents=True, exist_ok=True)
+app.mount(
+    "/media/course-video",
+    StaticFiles(directory=str(_course_video_media)),
+    name="course-video-media",
+)
+
 # CORS configuration - allow both ports for development
 allowed_origins = [
     "http://localhost:3000",
@@ -116,12 +129,28 @@ app.add_middleware(
         "X-Correlation-ID",
         "X-Response-Time",
         "X-Total-Count",
+        "Accept-Ranges",
+        "Content-Range",
+        "Content-Length",
     ],
     max_age=600,
 )
 
+
+class _SkipMediaGZipMiddleware(GZipMiddleware):
+    """Do not gzip /media/* — browsers cannot play gzip-wrapped MP4s."""
+
+    async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
+        if scope["type"] == "http":
+            path = scope.get("path") or ""
+            if path.startswith("/media/"):
+                await self.app(scope, receive, send)
+                return
+        await super().__call__(scope, receive, send)
+
+
 # Compress JSON responses larger than 1KB (outer middleware runs first on request)
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(_SkipMediaGZipMiddleware, minimum_size=1000)
 app.add_middleware(RequestTracingMiddleware)
 
 

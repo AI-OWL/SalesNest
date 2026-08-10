@@ -1,5 +1,5 @@
 """
-Auto-enqueue Hatch module → course video jobs after theory content is generated.
+Auto-enqueue Hatch module → per-lesson course video jobs after theory content is generated.
 
 Controlled by COURSE_VIDEO_AUTO_ENQUEUE (default true when SQS/S3 configured,
 or when explicitly set true).
@@ -14,7 +14,7 @@ from uuid import UUID
 
 from app.config import settings
 from app.database import get_db_session
-from app.features.course_video.service import CourseVideoService
+from app.features.course_video.service import CourseVideoService, ModuleAlreadyHasVideo
 from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
@@ -36,8 +36,9 @@ def enqueue_module_videos(
     force: bool = False,
 ) -> list[UUID]:
     """
-    Create video jobs for one or all modules on a course.
-    Returns job ids created (or existing active jobs when force=False).
+    Create per-lesson video jobs for one or all modules on a course.
+    Skips lessons that already have a playable video unless force=True.
+    Returns job ids that still need to run (queued / in-flight).
     """
     if not auto_enqueue_enabled():
         logger.debug("Course video auto-enqueue disabled")
@@ -55,19 +56,35 @@ def enqueue_module_videos(
         svc = CourseVideoService(db)
         for mod in modules:
             try:
-                job = svc.create_job(
+                from app.features.course_video.ensure_slots import ensure_lesson_video_slots
+
+                ensure_lesson_video_slots(db, mod.id)
+                db.commit()
+                if not force and svc.module_has_playable_video(mod.id):
+                    logger.info(
+                        "Auto-enqueue skip module=%s — all lessons already have video",
+                        mod.id,
+                    )
+                    continue
+                jobs = svc.create_jobs_for_module(
                     org_id=organization_id,
                     module_id=mod.id,
                     initiated_by_id=initiated_by_id,
                     force=force,
                 )
-                job_ids.append(job.id)
-                logger.info(
-                    "Auto-enqueued course video job=%s module=%s (%s)",
-                    job.id,
-                    mod.id,
-                    mod.title,
-                )
+                for job in jobs:
+                    if not force and job.status == "succeeded":
+                        continue
+                    job_ids.append(job.id)
+                    logger.info(
+                        "Auto-enqueued course video job=%s module=%s source=%s (%s)",
+                        job.id,
+                        mod.id,
+                        job.source_block_id,
+                        mod.title,
+                    )
+            except ModuleAlreadyHasVideo:
+                logger.info("Auto-enqueue skip module=%s — all lessons covered", mod.id)
             except Exception:
                 logger.exception(
                     "Auto-enqueue failed for module=%s course=%s",
@@ -77,6 +94,15 @@ def enqueue_module_videos(
     return job_ids
 
 
+async def _run_video_job_safe(job_id: UUID) -> None:
+    from app.features.course_video.pipeline.orchestrator import run_video_job
+
+    try:
+        await run_video_job(job_id)
+    except Exception:
+        logger.exception("Background course video job failed: %s", job_id)
+
+
 async def enqueue_module_videos_async(
     *,
     organization_id: UUID,
@@ -84,10 +110,15 @@ async def enqueue_module_videos_async(
     module_ids: Optional[Iterable[UUID]] = None,
     initiated_by_id: Optional[UUID] = None,
     force: bool = False,
+    run_inline: bool = False,
 ) -> list[UUID]:
     """
     Async wrapper: create jobs (SQS if configured).
-    When SQS is unset, run the pipeline in-process sequentially so local/dev still works.
+
+    When SQS is unset:
+    - ``run_inline=False`` (default): schedule in-process renders as background tasks
+      so course / library generation can finish without waiting for Remotion.
+    - ``run_inline=True``: await each job sequentially (scripts / explicit regen).
     """
     job_ids = await asyncio.to_thread(
         enqueue_module_videos,
@@ -104,11 +135,19 @@ async def enqueue_module_videos_async(
     if queue:
         return job_ids
 
-    from app.features.course_video.pipeline.orchestrator import run_video_job
+    if not run_inline:
+        for jid in job_ids:
+            asyncio.create_task(
+                _run_video_job_safe(jid),
+                name=f"course-video-{jid}",
+            )
+        logger.info(
+            "Scheduled %d in-process course video job(s) in background for course %s",
+            len(job_ids),
+            course_id,
+        )
+        return job_ids
 
     for jid in job_ids:
-        try:
-            await run_video_job(jid)
-        except Exception:
-            logger.exception("In-process course video job failed: %s", jid)
+        await _run_video_job_safe(jid)
     return job_ids

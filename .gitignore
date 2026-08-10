@@ -75,6 +75,14 @@ terraform.tfvars
 # Local storage (audio files, etc.)
 apps/api/storage/audio/*.wav
 !apps/api/storage/audio/.gitkeep
+
+# Course video local renders / media (prod uses S3 + CloudFront — never commit these)
+apps/api/storage/course_video/**
+apps/api/storage/course_video_media/**
+!apps/api/storage/course_video/
+!apps/api/storage/course_video/.gitkeep
+!apps/api/storage/course_video_media/
+!apps/api/storage/course_video_media/.gitkeep
 # Voice in-memory SQLite session store (created at runtime)
 apps/api/voice_sessions.db
 backend/voice_sessions.db

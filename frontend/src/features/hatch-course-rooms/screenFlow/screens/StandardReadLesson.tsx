@@ -77,20 +77,15 @@ function groupMoments(moments: StandardReadMoment[]): MomentGroup[] {
 function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string }) {
   return (
     <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
-      {eyebrow ? (
-        <p
-          className="text-sm font-medium text-[color:var(--t2)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {eyebrow}
-        </p>
-      ) : null}
+      <p
+        className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]"
+        style={{ fontFamily: fontApp }}
+      >
+        {eyebrow?.trim() || "Read"}
+      </p>
 
       <h1
-        className={cn(
-          'text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl',
-          eyebrow && 'mt-1',
-        )}
+        className="mt-2 text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl"
         style={{ fontFamily: fontApp }}
       >
         {renderInlineMarkup(title.replace(/^#{1,2}\s+/, ''))}
@@ -163,21 +158,21 @@ function HighlightMomentCard({
   return (
     <article
       className={cn(
-        "h-full rounded-2xl border p-5 sm:p-6",
-        "shadow-[0_12px_32px_hsl(var(--foreground)/0.05)]",
-        isQuote
-          ? "border-[color:var(--bb)] border-l-4 border-l-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))]"
-          : "border-[color:var(--ab)] border-l-4 border-l-[color:var(--a)] bg-[color:color-mix(in_oklab,var(--a)_5%,var(--s1))]",
+        "h-full rounded-2xl border border-[color:var(--line2)] p-5 sm:p-6",
+        "bg-[color:var(--s2)]",
       )}
     >
       <h3
-        className="mb-3 text-lg font-bold text-[color:var(--t1)]"
+        className={cn(
+          "mb-3 text-lg font-bold",
+          isQuote ? "text-[color:var(--blue)]" : "text-[color:var(--a)]",
+        )}
         style={{ fontFamily: fontApp }}
       >
         {heading}
       </h3>
       {renderStyledBlock(moment.text, {
-        className: 'text-[15px] leading-[1.65] sm:text-base',
+        className: 'text-[15px] leading-[1.65] sm:text-base text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
       {moment.caption ? (

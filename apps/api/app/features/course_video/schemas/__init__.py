@@ -4,12 +4,7 @@ from .api import (
     CourseVideoScriptPreviewResponse,
     StartModuleVideoRequest,
 )
-from .scenes import (
-    SceneType,
-    VideoScene,
-    VideoScript,
-    WordTimestamp,
-)
+from .scenes import SceneType, VideoScene, VideoScript, WordTimestamp
 
 __all__ = [
     "CourseVideoJobListResponse",

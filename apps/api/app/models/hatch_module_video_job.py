@@ -57,6 +57,13 @@ class HatchModuleVideoJob(Base):
         ForeignKey("hatch_module_content_blocks.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # Theory/read block this video dramatizes (per-lesson videos).
+    source_block_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("hatch_module_content_blocks.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())

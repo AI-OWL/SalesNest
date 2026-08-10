@@ -1,12 +1,20 @@
 # Course Video Pipeline
 
-Turn Hatch module theory into **deterministic animated training videos**.
+Turn each Hatch **theory lesson** (`read` / `read_*`) into a short **studio professor + digital glass board** lecture, then the learner reads that lesson’s theory.
+
+Layout: stylized instructor (left third) · cyan/amber glass board (right two-thirds) · 5 phases (`hook` → `model` → `deep_dive` → `application` → `synthesis`).
+
+Flow inside a module:
 
 ```
-Module content (DNA-grounded theory)
+intro → [video → theory] × N → quiz / activities → assessment → complete
+```
+
+```
+Theory lesson content (one read block)
         │
         ▼
-① LLM → structured scene JSON     (prompts/course_video/)
+① LLM / teaching_script → 5-phase VideoScript
         │
         ▼
 ② Kokoro TTS → scene_N.wav         (adapters/kokoro.py)
@@ -18,10 +26,10 @@ Module content (DNA-grounded theory)
 ④ Remotion props JSON              (pipeline/step04)
         │
         ▼
-⑤ Remotion CLI or ffmpeg fallback  (adapters/remotion_cli.py)
+⑤ Remotion studio composition or ffmpeg studio fallback
         │
         ▼
-⑥ S3 / local + attach lesson_video block
+⑥ S3 / local + attach lesson_video immediately before that theory block
 ```
 
 ## Folder map (API)
@@ -60,9 +68,46 @@ psql "$DATABASE_URL" -f apps/api/migrations/course_video_jobs.sql
 | `COURSE_VIDEO_CAPTION_BACKEND` | `heuristic` (API default) \| `whisperx` (worker / CapCut-style) |
 | `COURSE_VIDEO_RENDER_MODE` | `auto` \| `remotion` \| `ffmpeg_fallback` |
 | `COURSE_VIDEO_REMOTION_DIR` | Path to `apps/course-video-remotion` |
-| `COURSE_VIDEO_S3_BUCKET` | Output bucket (empty = local disk) |
-| `COURSE_VIDEO_CLOUDFRONT_DOMAIN` | CDN host for public URLs |
+| `COURSE_VIDEO_S3_BUCKET` | Output bucket (empty = local disk under `storage/course_video_media`) |
+| `COURSE_VIDEO_PUBLIC_BASE_URL` | Local/dev public prefix (e.g. `http://localhost:8000/media/course-video`) |
+| `COURSE_VIDEO_CLOUDFRONT_DOMAIN` | CDN host for public URLs (**required in prod with S3**) |
+| `COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID` / signing secret | Required so uploads return **signed HTTPS** URLs — never bare `s3://` |
 | `COURSE_VIDEO_SQS_QUEUE_URL` | If set, worker consumes; else FastAPI BackgroundTasks |
+
+### Storage contract (prod)
+
+1. Worker/API uploads MP4 to `s3://$COURSE_VIDEO_S3_BUCKET/course-video/{org}/{course}/{module}/{job}.mp4`
+2. Block content stores `storageKey` + a **signed** CloudFront (or S3 presigned) `videoUrl`
+3. Learner APIs refresh `videoUrl` from `storageKey` on read so expired signatures recover
+4. If S3 is configured but signing fails, upload **errors** (we do not persist unplayable `s3://` URLs)
+
+Local: leave `COURSE_VIDEO_S3_BUCKET` empty and set `COURSE_VIDEO_PUBLIC_BASE_URL` — files are copied to `apps/api/storage/course_video_media/` and served at `/media/course-video/...`.
+
+
+## Local smoke test
+
+AWS SQS/S3/Kokoro NLB are not reachable from a laptop. Use local overrides:
+
+```bash
+# Unit tests
+./scripts/dev/course-video-local.sh test
+
+# Migration (once)
+./scripts/dev/course-video-local.sh migrate
+
+# Optional: real TTS on localhost:8880
+./scripts/dev/course-video-local.sh kokoro
+# then set COURSE_VIDEO_KOKORO_URL=http://127.0.0.1:8880 in apps/api/.env.course-video.local
+
+# Full pipeline → local MP4 under apps/api/storage/course_video/
+./scripts/dev/course-video-local.sh smoke
+# or: ./scripts/dev/course-video-local.sh smoke <module_uuid>
+
+# API with local overrides (in-process jobs, no SQS)
+./scripts/dev/course-video-local.sh api
+```
+
+Overrides live in `apps/api/.env.course-video.local` (gitignored).
 
 ## Remotion package
 
@@ -94,6 +139,10 @@ python -m app.features.course_video.worker
 5. **Kokoro TTS** — `COURSE_VIDEO_KOKORO_URL`
 6. **Remotion** on worker for production frames (`COURSE_VIDEO_RENDER_MODE=remotion`)
 7. **Auto-enqueue** is on by default (`COURSE_VIDEO_AUTO_ENQUEUE=true`) after:
-   - Hatch generate-content
+   - Hatch `ContentGenerator.generate_content` (all courses)
+   - Hatch generate-content route
    - DNA → modules pipeline
    - Library course generation
+   - New-hire DNA module regeneration
+8. **Script style** defaults to `COURSE_VIDEO_SCRIPT_MODE=teaching_script` — the mid-paced
+   animated sales-training style (no tutor board). Set `llm` only for experiments.

@@ -35,15 +35,20 @@ def upload_mp4(local_path: Path, storage_key: str) -> str:
     """
     Upload to S3 when COURSE_VIDEO_S3_BUCKET is set.
     Returns a CloudFront **signed** URL when CDN + signing key are configured,
-    else an S3 presigned URL, else a local path/URL.
+    else an S3 presigned URL, else a local public/media URL.
+
+    Never returns a bare `s3://…` URI — browsers cannot play those.
     """
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
     if bucket:
         _put_s3(local_path, bucket, storage_key)
         signed = signed_playback_url(storage_key, expires_seconds=7 * 24 * 3600)
-        if signed:
-            return signed
-        return f"s3://{bucket}/{storage_key}"
+        if not signed:
+            raise RuntimeError(
+                "COURSE_VIDEO_S3_BUCKET is set but no CloudFront/S3 signed URL could be minted. "
+                "Configure COURSE_VIDEO_CLOUDFRONT_* signing or AWS credentials for presigned GETs."
+            )
+        return signed
 
     dest_root = Path(
         (getattr(settings, "COURSE_VIDEO_LOCAL_MEDIA_DIR", None) or "").strip()
@@ -93,7 +98,9 @@ def _cf_signing_material() -> Optional[tuple[str, str]]:
     """
     key_pair_id = (getattr(settings, "COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID", None) or "").strip()
     pem = (getattr(settings, "COURSE_VIDEO_CLOUDFRONT_PRIVATE_KEY_PEM", None) or "").strip()
-    secret_arn = (getattr(settings, "COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN", None) or "").strip()
+    secret_arn = (
+        getattr(settings, "COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN", None) or ""
+    ).strip()
 
     if secret_arn:
         try:

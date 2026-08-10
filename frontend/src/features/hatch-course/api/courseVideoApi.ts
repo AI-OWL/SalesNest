@@ -1,7 +1,8 @@
 /**
  * Client for Hatch course video pipeline (admin).
  *
- * Flow: startModuleVideo → poll getVideoJob until succeeded|failed
+ * Module: startModuleVideo → poll getVideoJob
+ * Course: startCourseVideos (missing modules) → poll getCourseVideoStatus
  */
 import { api } from '@/lib/api/authFetch'
 
@@ -20,6 +21,23 @@ export type CourseVideoJob = {
   created_at: string
   updated_at: string
   completed_at?: string | null
+}
+
+export type CourseVideoStatus = {
+  course_id: string
+  modules_total: number
+  modules_with_video: number
+  modules_in_progress: number
+  modules_missing_video: number
+}
+
+export type CourseVideoEnqueueResult = {
+  course_id: string
+  jobs: CourseVideoJob[]
+  enqueued: number
+  skipped: number
+  failed: number
+  modules_missing_video: number
 }
 
 const BASE = '/api/hatch/course-video'
@@ -54,4 +72,31 @@ export async function listModuleVideos(moduleId: string): Promise<CourseVideoJob
     throw new Error(error || `Video jobs list failed (${status})`)
   }
   return data.jobs ?? []
+}
+
+export async function getCourseVideoStatus(courseId: string): Promise<CourseVideoStatus> {
+  const { data, error, status } = await api.get<CourseVideoStatus>(
+    `${BASE}/courses/${courseId}/videos/status`,
+  )
+  if (error || !data) {
+    throw new Error(error || `Course video status failed (${status})`)
+  }
+  return data
+}
+
+export async function startCourseVideos(
+  courseId: string,
+  opts: { force?: boolean; onlyMissing?: boolean } = {},
+): Promise<CourseVideoEnqueueResult> {
+  const { data, error, status } = await api.post<CourseVideoEnqueueResult>(
+    `${BASE}/courses/${courseId}/videos`,
+    {
+      force: opts.force ?? false,
+      only_missing: opts.onlyMissing ?? true,
+    },
+  )
+  if (error || !data) {
+    throw new Error(error || `Failed to start course videos (${status})`)
+  }
+  return data
 }

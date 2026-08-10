@@ -859,8 +859,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         initialized: true,
       });
 
-      // One profile fetch — do not serialize a second force-fetch on the hot login path.
-      await get().fetchProfile({ force: true });
+      // Prefer a warm profile before navigation, but cap wait so login isn't blocked on a slow /me.
+      await Promise.race([
+        get().fetchProfile({ force: true }),
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 1_500);
+        }),
+      ]);
 
       return { error: null };
     } catch (error: any) {

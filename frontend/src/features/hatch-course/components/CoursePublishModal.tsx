@@ -45,11 +45,7 @@ function getChecklist(course: Course): ChecklistItemResult[] {
       passed: hasModules && allModulesHaveBlocks,
       hint:
         hasModules && !allModulesHaveBlocks
-<<<<<<< HEAD
-          ? `${draftWithoutContent.length || 'Some'} module(s) still need lessons , open the curriculum to finish.`
-=======
-          ? `${incomplete.length || 'Some'} module(s) still need every lesson filled — open the curriculum to finish.`
->>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
+          ? `${incomplete.length || 'Some'} module(s) still need every lesson filled, open the curriculum to finish.`
           : undefined,
     },
     {

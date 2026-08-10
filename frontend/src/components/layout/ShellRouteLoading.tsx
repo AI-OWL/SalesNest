@@ -3,13 +3,10 @@
 import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 /**
-<<<<<<< HEAD
  * Shared `(shell)` route-segment loading — top blue bar only.
  * Keeps AppShell/sidebar mounted with no center morph or skeleton flash.
-=======
- * Compatibility shim after rename to InAppRouteLoading.
- * Some local Next/.next caches still resolve this path.
->>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
+ * Also acts as a compatibility shim after rename to InAppRouteLoading
+ * (some local Next/.next caches still resolve this path).
  */
 export default function ShellRouteLoading() {
   useAppTopLoader(true);

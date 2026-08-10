@@ -781,11 +781,7 @@ function suggestedCourseName(companyName: string | undefined, audienceType: stri
     return company ? `${company} Upskill Course` : 'Team Upskill Course'
   }
   if (audienceCustom.trim()) {
-<<<<<<< HEAD
-    return company ? `${company} , ${audienceCustom.trim().slice(0, 48)}` : audienceCustom.trim().slice(0, 80)
-=======
     return company ? `${company}: ${audienceCustom.trim().slice(0, 48)}` : audienceCustom.trim().slice(0, 80)
->>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
   }
   return company ? `${company} Sales Training` : 'Sales Training Course'
 }

@@ -342,9 +342,6 @@ export function ScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
-<<<<<<< HEAD
-    // Assessment briefing: start the call , unless this block was already completed
-=======
     if (continueLockRef.current) return;
 
     // Tutor-read shell: paginate sections inside the current block first.
@@ -358,7 +355,6 @@ export function ScreenFlowRenderer({
     }
 
     // Assessment briefing: start the call — unless this block was already completed
->>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
     // (back/revisit), or the call just finished (phase "complete" / URL done).
     if (screens[currentIndex]?.type === "module_assessment" && !uiTestMode) {
       const assessmentId = screens[currentIndex]?.id?.trim();
@@ -455,9 +451,6 @@ export function ScreenFlowRenderer({
   ]);
 
   const handleStepBack = useCallback(() => {
-<<<<<<< HEAD
-    // Live assessment: hang up + return to briefing , do not change flow index
-=======
     // Tutor-read shell: step back through sections before leaving the block.
     const tutorBack = tutorNavRef.current?.onBack;
     if (tutorBack) {
@@ -466,7 +459,6 @@ export function ScreenFlowRenderer({
       tutorNavRef.current = null;
     }
     // Live assessment: hang up + return to briefing — do not change flow index
->>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
     // (that unmounts the voice surface with disconnect-only and orphans the session).
     if (
       screens[currentIndex]?.type === "module_assessment" &&

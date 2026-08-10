@@ -55,10 +55,7 @@ export function LibraryStatsStrip({
           key={item.title}
           title={item.title}
           valueDisplay={item.valueDisplay}
-<<<<<<< HEAD
           deltaDisplay="·"
-=======
->>>>>>> 25f913dc10f71e06cd6fa20a6b805fe9fa0ca3c2
           tone="neutral"
           comparisonLead=""
           priorDisplay={item.priorDisplay}

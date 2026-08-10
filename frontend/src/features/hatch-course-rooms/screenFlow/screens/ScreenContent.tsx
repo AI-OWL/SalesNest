@@ -144,6 +144,7 @@ export function ScreenContent({
   totalModules = null,
   estimatedMinutes = null,
   overviewProgressPercent = 0,
+  nextScreenType = null,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
     const rawContent =

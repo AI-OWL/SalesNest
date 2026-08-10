@@ -38,6 +38,10 @@ export interface LessonShellProps {
   topBarRightAction?: ReactNode;
   /** When true, hide the top progress header (intro owns its own chrome). */
   hideHeader?: boolean;
+  /** When false, hide default sound + XP (e.g. arena minimal). Default true. */
+  showLessonChrome?: boolean;
+  /** Session XP scope — resets when the module changes. */
+  moduleId?: string;
   children: ReactNode;
   className?: string;
   /**
@@ -83,6 +87,15 @@ export function LessonShell({
   hideHeader = false,
 }: LessonShellProps) {
   const title = headerTitle ?? screenTitle;
+  const chrome =
+    showLessonChrome && !minimalHeader ? (
+      <div className="flex items-center gap-2">
+        <LessonTopActions moduleId={moduleId} />
+        {topBarRightAction}
+      </div>
+    ) : (
+      topBarRightAction
+    );
 
   return (
     <div
@@ -99,7 +112,7 @@ export function LessonShell({
           progressPercent={progressPercent}
           onBack={onBack}
           title={title}
-          rightAction={topBarRightAction}
+          rightAction={chrome}
           minimal={minimalHeader}
           backLabel={
             backLabel ?? (embedded ? (embeddedBackLabel ?? "Back to editor") : undefined)

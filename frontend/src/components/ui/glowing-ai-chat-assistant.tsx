@@ -64,7 +64,7 @@ export function FloatingAiAssistant({
 }: FloatingAiAssistantProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const charCount = input.length
-  const aboveFooter = placement === 'above-lesson-footer'
+  const aboveFooter = clearBottomFooter
 
   useEffect(() => {
     if (!open) return

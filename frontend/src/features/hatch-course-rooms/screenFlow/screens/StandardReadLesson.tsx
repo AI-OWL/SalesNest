@@ -46,15 +46,20 @@ export interface StandardReadLessonProps {
 function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string }) {
   return (
     <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
-      <p
-        className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]"
-        style={{ fontFamily: fontApp }}
-      >
-        {eyebrow?.trim() || "Read"}
-      </p>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]"
+            style={{ fontFamily: fontApp }}
+          >
+            {eyebrow?.trim() || "Read"}
+          </p>
+        </div>
+        <NarrationToggle className="shrink-0" />
+      </div>
 
       <h1
-        className="mt-2 text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl"
+        className="mt-1 text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl"
         style={{ fontFamily: fontApp }}
       >
         {renderInlineMarkup(title.replace(/^#{1,2}\s+/, ""))}
@@ -72,93 +77,11 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
   );
 }
 
-function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
-  const label = moment.label?.trim();
-
-  return (
-    <div className="space-y-2">
-      {label ? (
-        <p
-          className="text-sm font-semibold text-[color:var(--blue)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(label)}
-        </p>
-      ) : null}
-      {renderStyledBlock(moment.text, { style: { fontFamily: fontApp } })}
-      {moment.caption ? (
-        <p
-          className="text-[13px] leading-relaxed text-[color:var(--t2)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(moment.caption)}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function PointMomentsFlow({ moments }: { moments: StandardReadMoment[] }) {
-  return (
-    <motion.div
-      variants={{
-        hidden: { opacity: 0, y: 8 },
-        visible: { opacity: 1, y: 0 },
-      }}
-      className="space-y-6"
-    >
-      {moments.map((moment, i) => (
-        <PointMomentBlock key={`point-${i}-${moment.text.slice(0, 24)}`} moment={moment} />
-      ))}
-    </motion.div>
-  );
-}
-
-function HighlightMomentCard({
-  moment,
-  tone,
-}: {
-  moment: StandardReadMoment;
-  tone: "quote" | "avoid";
-}) {
-  const heading = momentLabel(moment, tone === "quote" ? "Say this" : "Not this");
-  const isQuote = tone === "quote";
-
-  return (
-    <article
-      className={cn(
-        "h-full rounded-2xl border border-[color:var(--line2)] p-5 sm:p-6",
-        "bg-[color:var(--s2)]",
-      )}
-    >
-      <h3
-        className={cn(
-          "mb-3 text-lg font-bold",
-          isQuote ? "text-[color:var(--blue)]" : "text-[color:var(--a)]",
-        )}
-        style={{ fontFamily: fontApp }}
-      >
-        {heading}
-      </h3>
-      {renderStyledBlock(moment.text, {
-        className: 'text-[15px] leading-[1.65] sm:text-base text-[color:var(--t1)]',
-        style: { fontFamily: fontApp },
-      })}
-      {moment.caption ? (
-        <p
-          className="mt-3 text-[13px] leading-relaxed text-[color:var(--muted-foreground)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(moment.caption)}
-        </p>
-      ) : null}
-    </article>
-  );
-}
-
-function ExamplePairRow({
-  quote,
-  avoid,
+function ClusterRenderer({
+  cluster,
+  variant,
+  onComplete,
+  onArtifact,
 }: {
   cluster: InteractionCluster;
   variant: "learner" | "admin";

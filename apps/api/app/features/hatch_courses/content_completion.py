@@ -114,7 +114,9 @@ def module_blocks_have_complete_content(
     }
     planned = [b for b in (block_flow or []) if b]
     if len(by_order) >= expected:
-        for idx, _bt in enumerate(planned):
+        for idx, bt in enumerate(planned):
+            if str(bt).strip().lower() in _ASYNC_PIPELINE_BLOCK_TYPES:
+                continue
             block = by_order.get(idx)
             if block is None or not block_content_is_populated(getattr(block, "content", None)):
                 return False
@@ -145,12 +147,12 @@ def module_has_complete_content(
     """
     del min_ratio  # full coverage required
     flow = list(getattr(module, "block_flow", None) or [])
-    blocks: List[Any] = (
+    blocks = (
         db.query(HatchModuleContentBlock)
         .filter(
             HatchModuleContentBlock.module_id == module.id,
             ~HatchModuleContentBlock.block_type.in_(list(_ASYNC_PIPELINE_BLOCK_TYPES)),
         )
-        .count()
+        .all()
     )
     return module_blocks_have_complete_content(blocks, flow)

@@ -34,6 +34,56 @@ def test_expected_block_count_excludes_lesson_video():
     assert expected_block_count(flow) == 5
 
 
+def test_block_content_is_populated():
+    assert block_content_is_populated(None) is False
+    assert block_content_is_populated({}) is False
+    assert block_content_is_populated({"__meta": 1}) is False
+    assert block_content_is_populated({"title": "Hello"}) is True
+    assert block_content_is_populated({"moments": [{"text": "x"}]}) is True
+    assert block_content_is_populated({"options": []}) is False
+    assert (
+        block_content_is_populated(
+            {
+                "title": "Good and bad examples",
+                "moments": [
+                    {
+                        "kind": "point",
+                        "text": "Content for this lesson on Good and bad examples is being prepared.",
+                    }
+                ],
+            }
+        )
+        is False
+    )
+    assert (
+        block_content_is_populated(
+            {"moments": [{"kind": "point", "text": "Lesson content is being prepared."}]}
+        )
+        is False
+    )
+
+
+def _blocks_with_content(n: int, *, empty_at: int | None = None, placeholder_at: int | None = None):
+    rows = []
+    for i in range(n):
+        if empty_at == i:
+            content = {}
+        elif placeholder_at == i:
+            content = {
+                "title": f"Lesson {i}",
+                "moments": [
+                    {
+                        "kind": "point",
+                        "text": f"Content for this lesson on Lesson {i} is being prepared.",
+                    }
+                ],
+            }
+        else:
+            content = {"title": f"Lesson {i}", "body": "Content here."}
+        rows.append(SimpleNamespace(order_index=i, content=content, block_type="read"))
+    return rows
+
+
 def test_module_has_complete_content_false_when_blocks_below_threshold():
     """Draft status does not block the check — insufficient blocks does."""
     module = SimpleNamespace(
@@ -86,10 +136,9 @@ def test_module_has_complete_content_rejects_partial_ratio_shortcut():
     flow = ["intro", "read", "read", "read", "quiz", "activity_so_what", "complete"]
     module = SimpleNamespace(id=uuid4(), block_flow=flow, status="ready")
     db = MagicMock()
-    # 85% of 7 = 5.95 → threshold 5 (int), max(3, 5)=5 — wait int(7*0.85)=5
-    # Actually max(3, int(7*0.85)) = max(3, 5) = 5; test had 6 before with wrong comment
-    db.query.return_value.filter.return_value.count.return_value = 6
-    assert module_has_complete_content(db, module) is True
+    # 6 of 7 pedagogical blocks populated → still incomplete under full-coverage rule
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(6)
+    assert module_has_complete_content(db, module) is False
 
 
 def test_module_has_complete_content_ignores_missing_lesson_videos():
@@ -110,10 +159,20 @@ def test_module_has_complete_content_ignores_missing_lesson_videos():
         "module_assessment_report",
         "complete",
     ]
-    # Pedagogical expected = 10; threshold = max(3, 8) = 8
+    # Pedagogical expected = 10 (lesson_video excluded)
     module = SimpleNamespace(id=uuid4(), block_flow=flow, status="draft")
     db = MagicMock()
-    db.query.return_value.filter.return_value.count.return_value = 10
+    # Blocks stored at pedagogical order indices (0,2,4,...) matching non-video slots
+    pedagogical_idxs = [i for i, bt in enumerate(flow) if bt != "lesson_video"]
+    blocks = []
+    for n, order_index in enumerate(pedagogical_idxs):
+        blocks.append(
+            SimpleNamespace(
+                order_index=order_index,
+                content={"title": f"Lesson {n}", "moments": [{"text": f"Body {n}"}]},
+            )
+        )
+    db.query.return_value.filter.return_value.all.return_value = blocks
     assert module_has_complete_content(db, module) is True
 
 

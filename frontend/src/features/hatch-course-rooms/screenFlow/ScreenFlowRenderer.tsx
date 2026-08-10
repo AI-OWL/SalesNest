@@ -22,6 +22,11 @@ import {
   setModuleFlowIndex,
 } from "../progressStorage";
 import { resolveLessonTopBarProgressPercent } from "./lessonTopBarProgress";
+import {
+  findScreenIndexForBlockId,
+  parentBlockIdOfScreen,
+} from "./expandReadLessons";
+import { prefetchCoachBeat, peekSpokenBeatsFromPayload } from "./tutorShell/coach";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (

@@ -30,6 +30,39 @@ logger = logging.getLogger(__name__)
 _STALE_RENDER_HOURS = 6
 
 
+def _is_unplayable_remote_url(url: str) -> bool:
+    """True for localhost / loopback URLs that browsers on salesnest.org cannot load."""
+    if not url:
+        return False
+    lower = url.lower()
+    return (
+        "://localhost" in lower
+        or "://127.0.0.1" in lower
+        or "://0.0.0.0" in lower
+        or "://[::1]" in lower
+    )
+
+
+def _storage_key_from_media_url(url: str) -> str:
+    """
+    Extract object key from a local media URL like:
+      http://localhost:8000/media/course-video/course-video/org/course/module/job.mp4?v=…
+    """
+    if not url:
+        return ""
+    from urllib.parse import unquote, urlsplit
+
+    path = unquote(urlsplit(url).path or "")
+    marker = "/media/course-video/"
+    idx = path.find(marker)
+    if idx >= 0:
+        return path[idx + len(marker) :].lstrip("/")
+    # Bare path under course-video/
+    if "course-video/" in path:
+        return path[path.find("course-video/") :].lstrip("/")
+    return ""
+
+
 def _public_url_for_key(storage_key: str, job_id: UUID) -> str:
     """Build a browser-playable URL for an existing storage key (local or S3).
 
@@ -37,19 +70,20 @@ def _public_url_for_key(storage_key: str, job_id: UUID) -> str:
     the signature (403 XML/HTML) and browsers report MEDIA_ELEMENT_ERROR: Format error.
     Cache busting is unnecessary: storage keys already include the job id.
     """
-    _ = job_id  # kept for call-site compatibility / future local cache-bust needs
+    _ = job_id  # kept for call-site compatibility
+    key = (storage_key or "").strip().lstrip("/")
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
     if bucket:
-        signed = signed_playback_url(storage_key, expires_seconds=7 * 24 * 3600)
+        signed = signed_playback_url(key, expires_seconds=7 * 24 * 3600)
         if not signed:
             raise RuntimeError(
-                f"S3 bucket is set but no signed playback URL could be minted for {storage_key}"
+                f"S3 bucket is set but no signed playback URL could be minted for {key}"
             )
         return signed
     public_base = (getattr(settings, "COURSE_VIDEO_PUBLIC_BASE_URL", None) or "").strip()
     if public_base:
-        return f"{public_base.rstrip('/')}/{storage_key}"
-    return storage_key
+        return f"{public_base.rstrip('/')}/{key}"
+    return key
 
 
 def _local_mp4_for_job(job: HatchModuleVideoJob) -> Optional[Path]:
@@ -90,7 +124,12 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
             continue
         content = dict(video.content) if isinstance(video.content, dict) else {}
         existing_url = str(content.get("videoUrl") or content.get("video_url") or "").strip()
-        if existing_url and not existing_url.startswith("s3://"):
+        # Localhost URLs are not playable in prod — treat as missing so we reattach/sign.
+        if (
+            existing_url
+            and not existing_url.startswith("s3://")
+            and not _is_unplayable_remote_url(existing_url)
+        ):
             # Ensure sourceBlockId is tagged even when URL already present
             if not content.get("sourceBlockId"):
                 content["sourceBlockId"] = str(theory.id)
@@ -196,19 +235,27 @@ def fail_stale_rendering_jobs(db: Session, *, older_than_hours: int = _STALE_REN
 def refresh_lesson_video_playback_url(content: dict) -> dict:
     """
     When serving a lesson_video block, refresh signed/local playback URLs from storageKey.
-    Never leave browsers with an unplayable s3:// URL.
+    Never leave browsers with unplayable s3:// or localhost URLs in production.
     """
     if not isinstance(content, dict):
         return content
     out = dict(content)
     key = str(out.get("storageKey") or out.get("storage_key") or "").strip()
     url = str(out.get("videoUrl") or out.get("video_url") or "").strip()
+    bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
+
     if url.startswith("s3://") and not key:
-        # Parse s3://bucket/key
         parts = url[5:].split("/", 1)
         if len(parts) == 2:
             key = parts[1]
             out["storageKey"] = key
+
+    # Recover key from local media URLs persisted during local renders.
+    if not key and (_is_unplayable_remote_url(url) or "/media/course-video/" in url):
+        key = _storage_key_from_media_url(url)
+        if key:
+            out["storageKey"] = key
+
     if key:
         try:
             job_id_raw = out.get("jobId") or out.get("job_id")
@@ -217,25 +264,33 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
             except (ValueError, TypeError):
                 job_id = UUID(int=0)
             fresh = _public_url_for_key(key, job_id)
-            out["videoUrl"] = fresh
+            # If S3 is configured, never fall back to a localhost URL.
+            if bucket and _is_unplayable_remote_url(fresh):
+                out["videoUrl"] = ""
+            else:
+                out["videoUrl"] = fresh
         except Exception:
             logger.exception("Failed to refresh playback URL for key=%s", key)
-            if url.startswith("s3://"):
+            if url.startswith("s3://") or (bucket and _is_unplayable_remote_url(url)):
                 out["videoUrl"] = ""
             else:
                 out["videoUrl"] = _strip_broken_cache_bust(url)
-    elif url.startswith("s3://"):
+    elif url.startswith("s3://") or (bucket and _is_unplayable_remote_url(url)):
         out["videoUrl"] = ""
     else:
         # Legacy rows may have signed CF/S3 URLs with a trailing &v= cache-bust that
         # invalidates the signature — strip it so already-stored URLs can play.
-        out["videoUrl"] = _strip_broken_cache_bust(url)
+        cleaned = _strip_broken_cache_bust(url)
+        if bucket and _is_unplayable_remote_url(cleaned):
+            out["videoUrl"] = ""
+        else:
+            out["videoUrl"] = cleaned
     return out
 
 
 def _strip_broken_cache_bust(url: str) -> str:
     """Remove trailing v= cache-bust params that break CloudFront/S3 signatures."""
-    if not url or "Signature=" not in url and "X-Amz-Signature=" not in url:
+    if not url or ("Signature=" not in url and "X-Amz-Signature=" not in url):
         return url
     from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 

@@ -78,6 +78,7 @@ from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.workspace import routes as workspace_routes
+from app.middleware.library_courses_path_rewrite import LibraryCoursesPathRewriteMiddleware
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.voice.livekit.routes import router as voice_livekit_router
 
@@ -152,6 +153,8 @@ class _SkipMediaGZipMiddleware(GZipMiddleware):
 # Compress JSON responses larger than 1KB (outer middleware runs first on request)
 app.add_middleware(_SkipMediaGZipMiddleware, minimum_size=1000)
 app.add_middleware(RequestTracingMiddleware)
+# Library UI aliases → Hatch (prod ALB sends /api/* here; Next proxies are not reached)
+app.add_middleware(LibraryCoursesPathRewriteMiddleware)
 
 
 @app.on_event("startup")

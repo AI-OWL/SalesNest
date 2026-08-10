@@ -129,7 +129,7 @@ export async function patchLibraryCourseTitle(
   if (trimmed.length < 2) return { ok: false, error: 'Title too short' }
   // Hatch course update is PUT (not PATCH).
   const res = await authFetch<{ id?: string }>(
-    `/api/library/courses/${encodeURIComponent(courseId)}`,
+    `/api/hatch/courses/${encodeURIComponent(courseId)}`,
     {
       method: 'PUT',
       body: JSON.stringify({ title: trimmed.slice(0, 255) }),

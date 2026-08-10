@@ -176,8 +176,8 @@ function friendlyLibraryListError(status: number, raw: string | null): string {
 
 /**
  * Loads Hatch-backed courses for the Library “Courses” tab.
- * Tries Next proxy `/api/library/courses` first, then direct `GET /api/hatch/courses/list`
- * (production fix when the frontend container has no `API_URL` for server-side proxy).
+ * Calls the real Hatch API (`GET /api/hatch/courses/list`) — same origin proxy
+ * `/api/library/courses` is optional and was 404ing in some deploys.
  */
 export async function fetchHatchCoursesForLibraryWithMeta(
   opts?: { force?: boolean },
@@ -193,17 +193,6 @@ export async function fetchHatchCoursesForLibraryWithMeta(
     async () => {
       const fetchOpts = { timeoutMs: LIBRARY_API_TIMEOUT_MS }
 
-      const proxied = await authFetch<unknown>('/api/library/courses', fetchOpts)
-      if (!proxied.error && proxied.data != null) {
-        const hit: FetchLibraryCoursesResult = {
-          courses: hatchCourseListRowsToLibraryCourses(proxied.data),
-          error: null,
-          source: 'proxy',
-        }
-        rememberLibraryListCache(hit)
-        return hit
-      }
-
       const direct = await authFetch<unknown>('/api/hatch/courses/list', fetchOpts)
       if (!direct.error && direct.data != null) {
         const hit: FetchLibraryCoursesResult = {
@@ -215,14 +204,10 @@ export async function fetchHatchCoursesForLibraryWithMeta(
         return hit
       }
 
-      const err = friendlyLibraryListError(
-        proxied.status || direct.status,
-        proxied.error || direct.error,
-      )
+      const err = friendlyLibraryListError(direct.status, direct.error)
       return { courses: [], error: err, source: 'none' }
     },
-    // Proxy + direct fallback can each use LIBRARY_API_TIMEOUT_MS sequentially.
-    { timeoutMs: LIBRARY_API_TIMEOUT_MS * 2 + 4_000 },
+    { timeoutMs: LIBRARY_API_TIMEOUT_MS + 4_000 },
   )
   } catch (e) {
     const timedOut = e instanceof Error && /timed out/i.test(e.message)

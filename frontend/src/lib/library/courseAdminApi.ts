@@ -166,7 +166,7 @@ export async function waitForModuleLessons(
   for (let i = 0; i < max; i++) {
     const res = await authFetch<{
       modules?: { id: string; content_blocks?: { id: string }[] }[]
-    }>(`/api/library/courses/${encodeURIComponent(courseId)}`)
+    }>(`/api/hatch/courses/${encodeURIComponent(courseId)}`)
     if (!res.error && res.data?.modules) {
       const mod = res.data.modules.find((m) => m.id === moduleId)
       if (mod && (mod.content_blocks?.length ?? 0) > 0) return true

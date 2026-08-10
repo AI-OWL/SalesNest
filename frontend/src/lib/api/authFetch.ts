@@ -164,7 +164,10 @@ export async function authFetch<T = unknown>(
     if (typeof window !== 'undefined' && path.startsWith('/api/notifications')) {
       return `${window.location.origin}${path}`
     }
-    /** Library course routes proxy to Hatch on the Python API (see `app/api/library/courses/*`). */
+    /**
+     * Optional same-origin library proxies (`app/api/library/courses/*` → Hatch).
+     * Prefer calling `/api/hatch/courses/*` directly from the browser.
+     */
     if (typeof window !== 'undefined' && path.startsWith('/api/library/courses')) {
       return `${window.location.origin}${path}`
     }

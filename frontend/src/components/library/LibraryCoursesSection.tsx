@@ -203,11 +203,18 @@ export function LibraryCoursesSection({
   const attachModule = async (courseId: string, moduleId: string) => {
     setBusy(true)
     try {
+      const libMod = modules.find((m) => m.id === moduleId)
       const r = await authFetch<unknown>(
-        `/api/library/courses/${encodeURIComponent(courseId)}/modules`,
+        `/api/hatch/courses/${encodeURIComponent(courseId)}/modules`,
         {
           method: 'POST',
-          body: JSON.stringify({ module_id: moduleId }),
+          body: JSON.stringify({
+            title: (libMod?.title || 'Module').slice(0, 500),
+            description: (libMod?.description || '').slice(0, 8000) || null,
+            is_required: true,
+            has_milestone_call: false,
+            has_assessment_quiz: false,
+          }),
         },
       )
       if (!r.error) {

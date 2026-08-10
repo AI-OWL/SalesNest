@@ -1,0 +1,83 @@
+{
+  "version": "1",
+  "module_id": "529c0fea-f36b-4800-afb2-d68e7f45700c",
+  "module_title": "Strategies for Effective Objection Handling",
+  "course_title": null,
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Watch this skill first — then dig into the reading on Strategies for Effective Objection Handling.",
+      "duration_hint_seconds": 5.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Strategies for Effective Objection Handling",
+        "subhead": "Role-play glimpse before the theory",
+        "badge": "Lesson"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/27031cf6-8a12-4f12-b4d0-ae31a969f60c/audio/scene_01.wav",
+      "audio_duration_seconds": 5.045375,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "See how Strategies for Effective Objection Handling shows up in a real conversation.",
+      "duration_hint_seconds": 9.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Strategies for Effective Objection Handling",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Strategies for Effective Objection Handling"
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "Walk me through how that shows up for us."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/27031cf6-8a12-4f12-b4d0-ae31a969f60c/audio/scene_02.wav",
+      "audio_duration_seconds": 4.629375,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Pause on the aha — this is the move to practice.",
+      "duration_hint_seconds": 7.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "The move",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Apply Strategies for Effective Objection Handling on the next call.",
+        "action": "Carries the beat into the next question"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/27031cf6-8a12-4f12-b4d0-ae31a969f60c/audio/scene_03.wav",
+      "audio_duration_seconds": 2.9760416666666667,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "recap",
+      "narration": "Next, read the full theory so you can explain this in your own words.",
+      "duration_hint_seconds": 6.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Before you read",
+        "takeaways": [
+          "Strategies for Effective Objection Handling",
+          "Practice the dialogue out loud",
+          "Then open the theory screen"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/27031cf6-8a12-4f12-b4d0-ae31a969f60c/audio/scene_04.wav",
+      "audio_duration_seconds": 3.5360416666666667,
+      "words": []
+    }
+  ]
+}

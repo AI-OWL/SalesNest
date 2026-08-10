@@ -1,0 +1,268 @@
+{
+  "version": "1",
+  "module_id": "67d00c83-828d-44a9-aef3-7b534ccf712f",
+  "module_title": "Key objections sales reps may face when discussing SalesNest with potential buyers.",
+  "course_title": "Test-video course",
+  "brand_accent": "#22D3EE",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Quick challenge on Key objections sales reps may face when discussing SalesNest with potential buyers.. Stay with me on the board — we'll make this stick in under a few minutes.",
+      "duration_hint_seconds": 7.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Key objections sales reps may face when discussing SalesNest with poten…",
+        "subhead": "Animated walkthrough — watch, then practice",
+        "badge": "Live lesson"
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_01.wav",
+      "audio_duration_seconds": 9.514666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "key_stat",
+      "narration": "Here's the tension buyers feel. If you can't name it in one breath, they'll tune out.",
+      "duration_hint_seconds": 9.0,
+      "visuals": {
+        "kind": "key_stat",
+        "stat": "1 line",
+        "label": "Can you explain the value without looking?",
+        "context": "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B Sa…"
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_02.wav",
+      "audio_duration_seconds": 4.570666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "diagram",
+      "narration": "Keep this map in your head: their world, our teaching point, then a line you can say.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "How we'll learn this",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Their world"
+          },
+          {
+            "id": "n2",
+            "label": "A deep dive into SalesNes…"
+          },
+          {
+            "id": "n3",
+            "label": "Say it aloud"
+          }
+        ],
+        "edges": []
+      },
+      "phase": "model",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_03.wav",
+      "audio_duration_seconds": 4.992041666666666,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "glimpse",
+      "narration": "Aha moment 1: A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Insight 1",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market.",
+        "action": "Picture saying this on a live call"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_04.wav",
+      "audio_duration_seconds": 8.778708333333332,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "quote",
+      "narration": "Board line to steal: Key objections sales reps may face when discussing SalesNest with potential buyers.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "Key objections sales reps may face when discussing SalesNest with potential buyers.",
+        "attribution": "Say this"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_05.wav",
+      "audio_duration_seconds": 6.613333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "role_play",
+      "narration": "Hear the exchange. The rep stays in the buyer's world, then lands the point.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Discovery call",
+        "beat": "When discussing SalesNest, be prepared for common objections regarding cost and ",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "When discussing SalesNest, be prepared for common objections regarding cost and integration."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "Interesting — how does that show up for my team?"
+        }
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_06.wav",
+      "audio_duration_seconds": 4.757333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "bullets",
+      "narration": "Hold this one idea: Buyers often worry about the upfront investment and whether the platform will work seamlessly with their existing tools.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Focus · beat 4",
+        "bullets": [
+          "Buyers often worry about the upfront investment and whether the platform will work seam…",
+          "Use it before you list features"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_07.wav",
+      "audio_duration_seconds": 7.776041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Aha moment 5: Highlight how SalesNest's AI-powered training can actually save time and resources in the long run, making it a worthwhile investment.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Insight 5",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "Highlight how SalesNest's AI-powered training can actually save time and resources in the long run, making it a worthwhile investment.",
+        "action": "Picture saying this on a live call"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_08.wav",
+      "audio_duration_seconds": 9.850666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "quote",
+      "narration": "Board line to steal: \"I understand that $200 per month per user might seem high, but think of it as an investment in your team's success.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "\"I understand that $200 per month per user might seem high, but think of it as an investment in your team's success.",
+        "attribution": "Say this"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_09.wav",
+      "audio_duration_seconds": 8.314666666666668,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "comparison",
+      "narration": "Same second on the call — two paths. Skip the weak open. Lead with the strong line.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "comparison",
+        "headline": "Wrong vs right",
+        "left_label": "Weak",
+        "right_label": "Strong",
+        "left_points": [
+          "We're another training platform — lots of content.",
+          "Features first",
+          "Sounds generic"
+        ],
+        "right_points": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market.",
+          "Buyer world first",
+          "Clear outcome"
+        ]
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_10.wav",
+      "audio_duration_seconds": 5.781333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "role_play",
+      "narration": "Practice ears: listen how the strong line invites the buyer in.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Key objections sales reps may face when discussing SalesNest with pot…",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — show me how it lands for my team."
+        }
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_11.wav",
+      "audio_duration_seconds": 3.957333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "recap",
+      "narration": "Rapid recap — three cues you can remember walking into a meeting.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Walk-away cues",
+        "takeaways": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions…",
+          "Key objections sales reps may face when discussing SalesNest with potential b…",
+          "When discussing SalesNest, be prepared for common objections regarding cost a…",
+          "Buyers often worry about the upfront investment and whether the platform will…"
+        ]
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_12.wav",
+      "audio_duration_seconds": 3.7013333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "glimpse",
+      "narration": "Self-check: pause and say the strongest point in one sentence — then continue to the notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Your turn",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "In one line: A deep dive into SalesNest's core offerings and the unique value propositions that set us…",
+        "action": "Say it out loud before you hit Continue"
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f0b837d1-411e-4fa5-b92e-5a575dcdc755/audio/scene_13.wav",
+      "audio_duration_seconds": 5.376041666666667,
+      "words": []
+    }
+  ]
+}

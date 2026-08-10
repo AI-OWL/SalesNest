@@ -1,0 +1,301 @@
+{
+  "version": "1",
+  "module_id": "67d00c83-828d-44a9-aef3-7b534ccf712f",
+  "module_title": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+  "course_title": "Test-video course",
+  "brand_accent": "#22D3EE",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Here is the core question for Understanding SalesNest's product differentiation in the B2B SaaS space.. We will solve it on the board — then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+        "subhead": "Full theory · studio lecture",
+        "badge": "SalesNest"
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_01.wav",
+      "audio_duration_seconds": 10.058708333333334,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Three deliverables for this session: A deep dive into SalesNest's core offerings and the unique value propositions that set us…; Understanding SalesNest's product differentiation in the B2B SaaS space.; and This simulation helps build confidence and competence..",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Learning objectives",
+        "bullets": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us…",
+          "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+          "This simulation helps build confidence and competence."
+        ]
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_02.wav",
+      "audio_duration_seconds": 16.330666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "diagram",
+      "narration": "Here is the mental model. We move from their world, to the teaching point, to proof you can say aloud.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "Lesson architecture",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Their world"
+          },
+          {
+            "id": "n2",
+            "label": "A deep dive into SalesNest'…"
+          },
+          {
+            "id": "n3",
+            "label": "Say it"
+          }
+        ],
+        "edges": []
+      },
+      "phase": "model",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_03.wav",
+      "audio_duration_seconds": 6.16,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Teaching point 1: A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 1",
+        "bullets": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us…",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_04.wav",
+      "audio_duration_seconds": 8.821333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "glimpse",
+      "narration": "Lock this insight: Understanding SalesNest's product differentiation in the B2B SaaS space.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_05.wav",
+      "audio_duration_seconds": 6.229375,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "quote",
+      "narration": "Say it this way: This simulation helps build confidence and competence.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "This simulation helps build confidence and competence.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_06.wav",
+      "audio_duration_seconds": 4.336041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "bullets",
+      "narration": "Teaching point 4: SalesNest stands out in the B2B SaaS market by offering an AI-powered sales training platform that simulates real corporate prospect conversations.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 4",
+        "bullets": [
+          "SalesNest stands out in the B2B SaaS market by offering an AI-powered sales training plat…",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_07.wav",
+      "audio_duration_seconds": 10.853333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this insight: This unique feature allows reps to practice in a safe environment, enhancing their readiness for actual sales interactions.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "This unique feature allows reps to practice in a safe environment, enhancing the",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "This unique feature allows reps to practice in a safe environment, enhancing their readiness for actual sales interactions.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_08.wav",
+      "audio_duration_seconds": 8.858708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "quote",
+      "narration": "Say it this way: The Core Experience, known as Hatch, allows administrators to input specific product details and common objections.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "The Core Experience, known as Hatch, allows administrators to input specific product details and common objections.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_09.wav",
+      "audio_duration_seconds": 8.378708333333334,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "bullets",
+      "narration": "Teaching point 7: This tailored approach ensures that training is relevant and directly applicable to the reps' selling environment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 7",
+        "bullets": [
+          "This tailored approach ensures that training is relevant and directly applicable to the r…",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_10.wav",
+      "audio_duration_seconds": 7.173333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this insight: With SalesNest, your team can practice with realistic buyer personas and receive immediate feedback, which means they’re ready to handle objections before they even meet a prospect.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "With SalesNest, your team can practice with realistic buyer personas and receive",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "With SalesNest, your team can practice with realistic buyer personas and receive immediate feedback, which means they’re ready to handle objections b…",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_11.wav",
+      "audio_duration_seconds": 11.424,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "comparison",
+      "narration": "Same moment, two paths. Cross out the weak open — lead with the strong line.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "comparison",
+        "headline": "Wrong vs right",
+        "left_label": "Weak",
+        "right_label": "Strong",
+        "left_points": [
+          "Our platform is just another training tool.",
+          "Features first",
+          "Generic claim"
+        ],
+        "right_points": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market.",
+          "Buyer world first",
+          "Concrete outcome"
+        ]
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_12.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Listen to the dialogue. The rep stays in the buyer world, then lands the proof.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — show me how it shows up for my team."
+        }
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_13.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "recap",
+      "narration": "Rapid recap of what you learned. Skim the written theory next if you want the notes — then continue.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us…",
+          "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+          "This simulation helps build confidence and competence.",
+          "SalesNest stands out in the B2B SaaS market by offering an AI-powered sales training plat…",
+          "This unique feature allows reps to practice in a safe environment, enhancing their readin…"
+        ]
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_14.wav",
+      "audio_duration_seconds": 5.888,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "glimpse",
+      "narration": "Self-check: can you explain the strongest point in one sentence without looking?",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Check yourself",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "In one line: A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in…",
+        "action": "Pause the video and say it aloud"
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/efeaf78a-60e8-4c15-b9d4-9bc4004adbea/audio/scene_15.wav",
+      "audio_duration_seconds": 4.362708333333333,
+      "words": []
+    }
+  ]
+}

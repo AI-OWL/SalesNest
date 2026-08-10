@@ -1,0 +1,117 @@
+{
+  "version": "1",
+  "module_id": "smoke",
+  "module_title": "Studio Smoke",
+  "course_title": null,
+  "brand_accent": "#22D3EE",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Here is the core question for Studio Smoke. We will solve it on the board \u2014 then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Studio Smoke",
+        "subhead": "Full theory \u00b7 studio lecture",
+        "badge": "SalesNest"
+      },
+      "phase": "hook",
+      "audio_path": "pipeline-audio/scene_01.wav",
+      "audio_duration_seconds": 6.277333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Three deliverables for this session: Lead with buyer pain before features. Hatch simulates real objections. CRM sync proves re\u2026; Apply the idea on your next call; and Apply the idea on your next call.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Learning objectives",
+        "bullets": [
+          "Lead with buyer pain before features. Hatch simulates real objections. CRM sync proves re\u2026",
+          "Apply the idea on your next call",
+          "Apply the idea on your next call"
+        ]
+      },
+      "phase": "hook",
+      "audio_path": "pipeline-audio/scene_02.wav",
+      "audio_duration_seconds": 13.509375,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "diagram",
+      "narration": "Here is the mental model. We move from their world, to the teaching point, to proof you can say aloud.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "Lesson architecture",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Their world"
+          },
+          {
+            "id": "n2",
+            "label": "Lead with buyer pain before\u2026"
+          },
+          {
+            "id": "n3",
+            "label": "Say it"
+          }
+        ],
+        "edges": []
+      },
+      "phase": "model",
+      "audio_path": "pipeline-audio/scene_03.wav",
+      "audio_duration_seconds": 6.16,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Teaching point 1: Lead with buyer pain before features. Hatch simulates real objections. CRM sync proves readiness. Practice beats slides. Measure ramp reduction.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 1",
+        "bullets": [
+          "Lead with buyer pain before features. Hatch simulates real objections. CRM sync proves re\u2026",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "pipeline-audio/scene_04.wav",
+      "audio_duration_seconds": 12.448,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "comparison",
+      "narration": "Same moment, two paths. Cross out the weak open \u2014 lead with the strong line.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "comparison",
+        "headline": "Wrong vs right",
+        "left_label": "Weak",
+        "right_label": "Strong",
+        "left_points": [
+          "Our platform is just another training tool.",
+          "Features first",
+          "Generic claim"
+        ],
+        "right_points": [
+          "Lead with buyer pain before features. Hatch simulates real objections. CRM sync proves readiness. Practice beats slides. Measure ramp reduc\u2026",
+          "Buyer world first",
+          "Concrete outcome"
+        ]
+      },
+      "phase": "application",
+      "audio_path": "pipeline-audio/scene_05.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    }
+  ]
+}

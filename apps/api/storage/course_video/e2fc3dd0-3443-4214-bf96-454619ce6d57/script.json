@@ -1,0 +1,83 @@
+{
+  "version": "1",
+  "module_id": "529c0fea-f36b-4800-afb2-d68e7f45700c",
+  "module_title": "Role-Playing Advanced Sales Scenarios",
+  "course_title": null,
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Watch this skill first — then dig into the reading on Role-Playing Advanced Sales Scenarios.",
+      "duration_hint_seconds": 5.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Role-Playing Advanced Sales Scenarios",
+        "subhead": "Role-play glimpse before the theory",
+        "badge": "Lesson"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/e2fc3dd0-3443-4214-bf96-454619ce6d57/audio/scene_01.wav",
+      "audio_duration_seconds": 5.226666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "See how Role-Playing Advanced Sales Scenarios shows up in a real conversation.",
+      "duration_hint_seconds": 9.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Handling Objections with Confidence",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Handling Objections with Confidence"
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "Walk me through how that shows up for us."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/e2fc3dd0-3443-4214-bf96-454619ce6d57/audio/scene_02.wav",
+      "audio_duration_seconds": 4.309375,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Pause on the aha — this is the move to practice.",
+      "duration_hint_seconds": 7.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "The move",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Apply Role-Playing Advanced Sales Scenarios on the next call.",
+        "action": "Carries the beat into the next question"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/e2fc3dd0-3443-4214-bf96-454619ce6d57/audio/scene_03.wav",
+      "audio_duration_seconds": 2.9760416666666667,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "recap",
+      "narration": "Next, read the full theory so you can explain this in your own words.",
+      "duration_hint_seconds": 6.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Before you read",
+        "takeaways": [
+          "Handling Objections with Confidence",
+          "Practice the dialogue out loud",
+          "Then open the theory screen"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/e2fc3dd0-3443-4214-bf96-454619ce6d57/audio/scene_04.wav",
+      "audio_duration_seconds": 3.5360416666666667,
+      "words": []
+    }
+  ]
+}

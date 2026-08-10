@@ -1,0 +1,321 @@
+{
+  "version": "1",
+  "module_id": "aa121f9d-ec05-4477-810c-8ca991656444",
+  "module_title": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+  "course_title": "Test-video course",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "This lesson is Teach how to tailor messaging based on buyer personas in competitive scenarios.. We'll learn every key idea through real conversation moments \u2014 then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "subhead": "Full theory \u00b7 role-play format",
+        "badge": "Lesson"
+      },
+      "audio_path": "pipeline-audio/scene_01.wav",
+      "audio_duration_seconds": 10.88,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "Teaching point 1: Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_02.wav",
+      "audio_duration_seconds": 10.309375,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Lock this in: Teach how to tailor messaging based on buyer personas in competitive scenarios. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_03.wav",
+      "audio_duration_seconds": 8.890666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "role_play",
+      "narration": "Teaching point 3: Understanding your buyer persona is crucial in competitive scenarios. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Understanding your buyer persona is crucial in competitive scenarios.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Understanding your buyer persona is crucial in competitive scenarios."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_04.wav",
+      "audio_duration_seconds": 7.968,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "role_play",
+      "narration": "Coach check \u2014 same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first \u2014 open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it \u2014 I'll lead with: Understanding your buyer persona is crucial in competitive scenarios."
+        }
+      },
+      "audio_path": "pipeline-audio/scene_05.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "glimpse",
+      "narration": "Lock this in: Each persona has unique pain points and motivations that influence their decision-making process. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Each persona has unique pain points and motivations that influence their decisi\u2026",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Each persona has unique pain points and motivations that influence their decision-making process.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_06.wav",
+      "audio_duration_seconds": 10.389375,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "role_play",
+      "narration": "Teaching point 5: Tailoring your messaging to address these specifics can create a stronger connection. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Tailoring your messaging to address these specifics can create a stronger connection.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Tailoring your messaging to address these specifics can create a stronger connection."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_07.wav",
+      "audio_duration_seconds": 8.448,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this in: When competing against other solutions, highlight how SalesNest directly addresses the pain points of your buyer persona. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "When competing against other solutions, highlight how SalesNest directly addres\u2026",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "When competing against other solutions, highlight how SalesNest directly addresses the pain points of your buyer persona.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_08.wav",
+      "audio_duration_seconds": 10.768,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "role_play",
+      "narration": "Coach check \u2014 same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first \u2014 open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it \u2014 I'll lead with: When competing against other solutions, highlight how SalesNest directly addresses the pa\u2026"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_09.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "role_play",
+      "narration": "Teaching point 7: For example, if you're speaking to a Sales Enablement Manager, emphasize our automated training modules that save time and reduce manual workload. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "For example, if you're speaking to a Sales Enablement Manager, emphasize our automated tr\u2026",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "For example, if you're speaking to a Sales Enablement Manager, emphasize our automated training modules that save time and reduce manual workload."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_10.wav",
+      "audio_duration_seconds": 12.608,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this in: Say this when discussing how SalesNest saves time for Sales Enablement Managers: Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Say this when discussing how SalesNest saves time for Sales Enablement Managers:",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Say this when discussing how SalesNest saves time for Sales Enablement Managers:",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_11.wav",
+      "audio_duration_seconds": 8.970666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "role_play",
+      "narration": "Teaching point 9: \"With SalesNest, you can automate your training materials, cutting down the hours spent on manual updates. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "\"With SalesNest, you can automate your training materials, cutting down the hours spent o\u2026",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "\"With SalesNest, you can automate your training materials, cutting down the hours spent on manual updates."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_12.wav",
+      "audio_duration_seconds": 9.808,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Coach check \u2014 same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first \u2014 open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it \u2014 I'll lead with: \"With SalesNest, you can automate your training materials, cutting down the hours spent o\u2026"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_13.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "glimpse",
+      "narration": "Lock this in: This means more time for you to focus on coaching your team effectively.\" Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "This means more time for you to focus on coaching your team effectively.\"",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "This means more time for you to focus on coaching your team effectively.\"",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_14.wav",
+      "audio_duration_seconds": 7.866666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "recap",
+      "narration": "You just learned the full lesson through role-play. Skim the written theory next if you want the notes \u2014 then continue.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+          "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+          "Understanding your buyer persona is crucial in competitive scenarios.",
+          "Each persona has unique pain points and motivations that influence their decision-making\u2026",
+          "Tailoring your messaging to address these specifics can create a stronger connection."
+        ]
+      },
+      "audio_path": "pipeline-audio/scene_15.wav",
+      "audio_duration_seconds": 6.650666666666667,
+      "words": []
+    }
+  ]
+}

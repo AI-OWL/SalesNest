@@ -1,0 +1,676 @@
+{
+  "version": "1",
+  "module_id": "77df165d-88a9-4595-b3ad-4034aaac4db9",
+  "module_title": "Understanding Buyer Personas",
+  "course_title": "existing 1",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Welcome to the module on Buyer Personas. Understanding these distinct personality types can enhance your sales effectiveness.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Understanding Buyer Personas",
+        "subhead": "Enhance Your Sales Effectiveness",
+        "badge": null
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/23badc85-bace-4fc2-b46d-5c022f0d695f/audio/scene_01.wav",
+      "audio_duration_seconds": 10.0,
+      "words": [
+        {
+          "word": "Welcome",
+          "start": 0.15,
+          "end": 0.675
+        },
+        {
+          "word": "to",
+          "start": 0.721,
+          "end": 1.246
+        },
+        {
+          "word": "the",
+          "start": 1.291,
+          "end": 1.816
+        },
+        {
+          "word": "module",
+          "start": 1.862,
+          "end": 2.387
+        },
+        {
+          "word": "on",
+          "start": 2.432,
+          "end": 2.957
+        },
+        {
+          "word": "Buyer",
+          "start": 3.003,
+          "end": 3.528
+        },
+        {
+          "word": "Personas.",
+          "start": 3.574,
+          "end": 4.098
+        },
+        {
+          "word": "Understanding",
+          "start": 4.144,
+          "end": 4.669
+        },
+        {
+          "word": "these",
+          "start": 4.715,
+          "end": 5.24
+        },
+        {
+          "word": "distinct",
+          "start": 5.285,
+          "end": 5.81
+        },
+        {
+          "word": "personality",
+          "start": 5.856,
+          "end": 6.381
+        },
+        {
+          "word": "types",
+          "start": 6.426,
+          "end": 6.951
+        },
+        {
+          "word": "can",
+          "start": 6.997,
+          "end": 7.522
+        },
+        {
+          "word": "enhance",
+          "start": 7.568,
+          "end": 8.093
+        },
+        {
+          "word": "your",
+          "start": 8.138,
+          "end": 8.663
+        },
+        {
+          "word": "sales",
+          "start": 8.709,
+          "end": 9.234
+        },
+        {
+          "word": "effectiveness.",
+          "start": 9.279,
+          "end": 9.804
+        }
+      ]
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "In this module, we will cover three key buyer personas: Analytical, Driver, and Amiable. Each has unique preferences and objections.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Key Buyer Personas",
+        "bullets": [
+          "Analytical: Data-driven and detail-oriented.",
+          "Driver: Results-focused and decisive.",
+          "Amiable: Relationship-oriented and collaborative."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/23badc85-bace-4fc2-b46d-5c022f0d695f/audio/scene_02.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "In",
+          "start": 0.15,
+          "end": 0.826
+        },
+        {
+          "word": "this",
+          "start": 0.885,
+          "end": 1.561
+        },
+        {
+          "word": "module,",
+          "start": 1.62,
+          "end": 2.296
+        },
+        {
+          "word": "we",
+          "start": 2.355,
+          "end": 3.031
+        },
+        {
+          "word": "will",
+          "start": 3.09,
+          "end": 3.766
+        },
+        {
+          "word": "cover",
+          "start": 3.825,
+          "end": 4.501
+        },
+        {
+          "word": "three",
+          "start": 4.56,
+          "end": 5.236
+        },
+        {
+          "word": "key",
+          "start": 5.295,
+          "end": 5.971
+        },
+        {
+          "word": "buyer",
+          "start": 6.03,
+          "end": 6.706
+        },
+        {
+          "word": "personas:",
+          "start": 6.765,
+          "end": 7.441
+        },
+        {
+          "word": "Analytical,",
+          "start": 7.5,
+          "end": 8.176
+        },
+        {
+          "word": "Driver,",
+          "start": 8.235,
+          "end": 8.911
+        },
+        {
+          "word": "and",
+          "start": 8.97,
+          "end": 9.646
+        },
+        {
+          "word": "Amiable.",
+          "start": 9.705,
+          "end": 10.381
+        },
+        {
+          "word": "Each",
+          "start": 10.44,
+          "end": 11.116
+        },
+        {
+          "word": "has",
+          "start": 11.175,
+          "end": 11.851
+        },
+        {
+          "word": "unique",
+          "start": 11.91,
+          "end": 12.586
+        },
+        {
+          "word": "preferences",
+          "start": 12.645,
+          "end": 13.321
+        },
+        {
+          "word": "and",
+          "start": 13.38,
+          "end": 14.056
+        },
+        {
+          "word": "objections.",
+          "start": 14.115,
+          "end": 14.791
+        }
+      ]
+    },
+    {
+      "id": "scene_03",
+      "type": "bullets",
+      "narration": "Understanding these personas allows you to tailor your sales approach. Adapt your pitch to meet their specific needs.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Tailoring Your Approach",
+        "bullets": [
+          "Use data for Analytical buyers.",
+          "Emphasize results for Drivers.",
+          "Build rapport with Amiables."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/23badc85-bace-4fc2-b46d-5c022f0d695f/audio/scene_03.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "Understanding",
+          "start": 0.15,
+          "end": 0.901
+        },
+        {
+          "word": "these",
+          "start": 0.967,
+          "end": 1.718
+        },
+        {
+          "word": "personas",
+          "start": 1.783,
+          "end": 2.535
+        },
+        {
+          "word": "allows",
+          "start": 2.6,
+          "end": 3.351
+        },
+        {
+          "word": "you",
+          "start": 3.417,
+          "end": 4.168
+        },
+        {
+          "word": "to",
+          "start": 4.233,
+          "end": 4.985
+        },
+        {
+          "word": "tailor",
+          "start": 5.05,
+          "end": 5.801
+        },
+        {
+          "word": "your",
+          "start": 5.867,
+          "end": 6.618
+        },
+        {
+          "word": "sales",
+          "start": 6.683,
+          "end": 7.435
+        },
+        {
+          "word": "approach.",
+          "start": 7.5,
+          "end": 8.251
+        },
+        {
+          "word": "Adapt",
+          "start": 8.317,
+          "end": 9.068
+        },
+        {
+          "word": "your",
+          "start": 9.133,
+          "end": 9.885
+        },
+        {
+          "word": "pitch",
+          "start": 9.95,
+          "end": 10.701
+        },
+        {
+          "word": "to",
+          "start": 10.767,
+          "end": 11.518
+        },
+        {
+          "word": "meet",
+          "start": 11.583,
+          "end": 12.335
+        },
+        {
+          "word": "their",
+          "start": 12.4,
+          "end": 13.151
+        },
+        {
+          "word": "specific",
+          "start": 13.217,
+          "end": 13.968
+        },
+        {
+          "word": "needs.",
+          "start": 14.033,
+          "end": 14.785
+        }
+      ]
+    },
+    {
+      "id": "scene_04",
+      "type": "diagram",
+      "narration": "Here\u2019s a visual representation of the three personas and their characteristics. Each persona influences how you should engage.",
+      "duration_hint_seconds": 20.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "Buyer Personas Overview",
+        "nodes": [
+          {
+            "id": "analytical",
+            "label": "Analytical"
+          },
+          {
+            "id": "driver",
+            "label": "Driver"
+          },
+          {
+            "id": "amiable",
+            "label": "Amiable"
+          }
+        ],
+        "edges": [
+          {
+            "from": "analytical",
+            "to": "driver",
+            "label": "Data-driven"
+          },
+          {
+            "from": "driver",
+            "to": "amiable",
+            "label": "Results-focused"
+          },
+          {
+            "from": "amiable",
+            "to": "analytical",
+            "label": "Relationship-oriented"
+          }
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/23badc85-bace-4fc2-b46d-5c022f0d695f/audio/scene_04.wav",
+      "audio_duration_seconds": 20.0,
+      "words": [
+        {
+          "word": "Here\u2019s",
+          "start": 0.15,
+          "end": 1.157
+        },
+        {
+          "word": "a",
+          "start": 1.244,
+          "end": 2.251
+        },
+        {
+          "word": "visual",
+          "start": 2.339,
+          "end": 3.346
+        },
+        {
+          "word": "representation",
+          "start": 3.433,
+          "end": 4.44
+        },
+        {
+          "word": "of",
+          "start": 4.528,
+          "end": 5.535
+        },
+        {
+          "word": "the",
+          "start": 5.622,
+          "end": 6.629
+        },
+        {
+          "word": "three",
+          "start": 6.717,
+          "end": 7.724
+        },
+        {
+          "word": "personas",
+          "start": 7.811,
+          "end": 8.818
+        },
+        {
+          "word": "and",
+          "start": 8.906,
+          "end": 9.912
+        },
+        {
+          "word": "their",
+          "start": 10.0,
+          "end": 11.007
+        },
+        {
+          "word": "characteristics.",
+          "start": 11.094,
+          "end": 12.101
+        },
+        {
+          "word": "Each",
+          "start": 12.189,
+          "end": 13.196
+        },
+        {
+          "word": "persona",
+          "start": 13.283,
+          "end": 14.29
+        },
+        {
+          "word": "influences",
+          "start": 14.378,
+          "end": 15.385
+        },
+        {
+          "word": "how",
+          "start": 15.472,
+          "end": 16.479
+        },
+        {
+          "word": "you",
+          "start": 16.567,
+          "end": 17.574
+        },
+        {
+          "word": "should",
+          "start": 17.661,
+          "end": 18.668
+        },
+        {
+          "word": "engage.",
+          "start": 18.756,
+          "end": 19.762
+        }
+      ]
+    },
+    {
+      "id": "scene_05",
+      "type": "bullets",
+      "narration": "Each persona comes with common objections. Prepare to address these effectively during your sales conversations.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Common Objections",
+        "bullets": [
+          "Analytical: 'I need more data.'",
+          "Driver: 'What are the results?'",
+          "Amiable: 'How will this affect my team?'"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/23badc85-bace-4fc2-b46d-5c022f0d695f/audio/scene_05.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "Each",
+          "start": 0.15,
+          "end": 1.052
+        },
+        {
+          "word": "persona",
+          "start": 1.13,
+          "end": 2.032
+        },
+        {
+          "word": "comes",
+          "start": 2.11,
+          "end": 3.012
+        },
+        {
+          "word": "with",
+          "start": 3.09,
+          "end": 3.992
+        },
+        {
+          "word": "common",
+          "start": 4.07,
+          "end": 4.972
+        },
+        {
+          "word": "objections.",
+          "start": 5.05,
+          "end": 5.952
+        },
+        {
+          "word": "Prepare",
+          "start": 6.03,
+          "end": 6.932
+        },
+        {
+          "word": "to",
+          "start": 7.01,
+          "end": 7.912
+        },
+        {
+          "word": "address",
+          "start": 7.99,
+          "end": 8.892
+        },
+        {
+          "word": "these",
+          "start": 8.97,
+          "end": 9.872
+        },
+        {
+          "word": "effectively",
+          "start": 9.95,
+          "end": 10.852
+        },
+        {
+          "word": "during",
+          "start": 10.93,
+          "end": 11.832
+        },
+        {
+          "word": "your",
+          "start": 11.91,
+          "end": 12.812
+        },
+        {
+          "word": "sales",
+          "start": 12.89,
+          "end": 13.792
+        },
+        {
+          "word": "conversations.",
+          "start": 13.87,
+          "end": 14.772
+        }
+      ]
+    },
+    {
+      "id": "scene_06",
+      "type": "recap",
+      "narration": "To recap, understanding buyer personas helps you tailor your sales approach, anticipate objections, and ultimately close more deals.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Key Takeaways",
+        "takeaways": [
+          "Identify the three key buyer personas.",
+          "Tailor your approach to each persona.",
+          "Prepare for common objections."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/23badc85-bace-4fc2-b46d-5c022f0d695f/audio/scene_06.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "To",
+          "start": 0.15,
+          "end": 0.901
+        },
+        {
+          "word": "recap,",
+          "start": 0.967,
+          "end": 1.718
+        },
+        {
+          "word": "understanding",
+          "start": 1.783,
+          "end": 2.535
+        },
+        {
+          "word": "buyer",
+          "start": 2.6,
+          "end": 3.351
+        },
+        {
+          "word": "personas",
+          "start": 3.417,
+          "end": 4.168
+        },
+        {
+          "word": "helps",
+          "start": 4.233,
+          "end": 4.985
+        },
+        {
+          "word": "you",
+          "start": 5.05,
+          "end": 5.801
+        },
+        {
+          "word": "tailor",
+          "start": 5.867,
+          "end": 6.618
+        },
+        {
+          "word": "your",
+          "start": 6.683,
+          "end": 7.435
+        },
+        {
+          "word": "sales",
+          "start": 7.5,
+          "end": 8.251
+        },
+        {
+          "word": "approach,",
+          "start": 8.317,
+          "end": 9.068
+        },
+        {
+          "word": "anticipate",
+          "start": 9.133,
+          "end": 9.885
+        },
+        {
+          "word": "objections,",
+          "start": 9.95,
+          "end": 10.701
+        },
+        {
+          "word": "and",
+          "start": 10.767,
+          "end": 11.518
+        },
+        {
+          "word": "ultimately",
+          "start": 11.583,
+          "end": 12.335
+        },
+        {
+          "word": "close",
+          "start": 12.4,
+          "end": 13.151
+        },
+        {
+          "word": "more",
+          "start": 13.217,
+          "end": 13.968
+        },
+        {
+          "word": "deals.",
+          "start": 14.033,
+          "end": 14.785
+        }
+      ]
+    }
+  ]
+}

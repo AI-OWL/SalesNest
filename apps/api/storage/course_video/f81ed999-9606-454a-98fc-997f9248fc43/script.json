@@ -1,0 +1,122 @@
+{
+  "version": "1",
+  "module_id": "67d00c83-828d-44a9-aef3-7b534ccf712f",
+  "module_title": "Company DNA — Overview",
+  "course_title": "SalesNest Onboarding",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Before you pitch SalesNest, watch how our DNA shows up in a real conversation.",
+      "duration_hint_seconds": 6.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Company DNA — Overview",
+        "subhead": "See it in a role-play, then read the theory",
+        "badge": "SalesNest"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/audio/scene_01.wav",
+      "audio_duration_seconds": 4.826666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "A strong opener surfaces the buyer's world first — not our feature list.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "First discovery call",
+        "beat": "Lead with their world",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "What changed that made ramp a priority this quarter?"
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "New hires take months to hit quota — we're bleeding time."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/audio/scene_02.wav",
+      "audio_duration_seconds": 4.458708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Our DNA is simple: practice the real job, not death by slides.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Practice over slides",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "If they learn by doing, ramp drops fast.",
+        "action": "Maps SalesNest role-play to their hiring pain"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/audio/scene_03.wav",
+      "audio_duration_seconds": 4.8213333333333335,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "role_play",
+      "narration": "Tie the product to a measurable outcome they already care about.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Value framing",
+        "beat": "Outcome, not features",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Teams using Hatch cut average ramp roughly in half."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "Show me that on my hiring cohort — then I'm listening."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/audio/scene_04.wav",
+      "audio_duration_seconds": 3.082708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "key_stat",
+      "narration": "Remember the proof point: about fifty percent faster ramp for new sales hires.",
+      "duration_hint_seconds": 7.0,
+      "visuals": {
+        "kind": "key_stat",
+        "stat": "50%",
+        "label": "Faster average ramp",
+        "context": "New sales hires practicing with SalesNest"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/audio/scene_05.wav",
+      "audio_duration_seconds": 4.773333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "recap",
+      "narration": "Next, read the Company DNA theory so you can explain this story in your own words.",
+      "duration_hint_seconds": 7.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Before you read",
+        "takeaways": [
+          "Open on their world, not our deck",
+          "Practice is the product story",
+          "Anchor to measurable ramp outcomes"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/audio/scene_06.wav",
+      "audio_duration_seconds": 4.597333333333333,
+      "words": []
+    }
+  ]
+}

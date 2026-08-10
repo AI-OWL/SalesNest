@@ -1,0 +1,631 @@
+{
+  "version": "1",
+  "module_id": "91b50cc7-788a-4ebf-b58b-df182def68ec",
+  "module_title": "Handling Objections Like a Pro",
+  "course_title": "existing 1",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Welcome to Handling Objections Like a Pro. Master advanced techniques for addressing objections during sales calls.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Handling Objections Like a Pro",
+        "subhead": "Master advanced techniques for sales success",
+        "badge": null
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/d1c43fc0-d225-4155-8e3e-ae1d95a45533/audio/scene_01.wav",
+      "audio_duration_seconds": 10.0,
+      "words": [
+        {
+          "word": "Welcome",
+          "start": 0.15,
+          "end": 0.708
+        },
+        {
+          "word": "to",
+          "start": 0.756,
+          "end": 1.314
+        },
+        {
+          "word": "Handling",
+          "start": 1.362,
+          "end": 1.92
+        },
+        {
+          "word": "Objections",
+          "start": 1.969,
+          "end": 2.526
+        },
+        {
+          "word": "Like",
+          "start": 2.575,
+          "end": 3.133
+        },
+        {
+          "word": "a",
+          "start": 3.181,
+          "end": 3.739
+        },
+        {
+          "word": "Pro.",
+          "start": 3.787,
+          "end": 4.345
+        },
+        {
+          "word": "Master",
+          "start": 4.394,
+          "end": 4.951
+        },
+        {
+          "word": "advanced",
+          "start": 5.0,
+          "end": 5.558
+        },
+        {
+          "word": "techniques",
+          "start": 5.606,
+          "end": 6.164
+        },
+        {
+          "word": "for",
+          "start": 6.213,
+          "end": 6.77
+        },
+        {
+          "word": "addressing",
+          "start": 6.819,
+          "end": 7.377
+        },
+        {
+          "word": "objections",
+          "start": 7.425,
+          "end": 7.983
+        },
+        {
+          "word": "during",
+          "start": 8.031,
+          "end": 8.589
+        },
+        {
+          "word": "sales",
+          "start": 8.637,
+          "end": 9.195
+        },
+        {
+          "word": "calls.",
+          "start": 9.244,
+          "end": 9.801
+        }
+      ]
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Objections are not roadblocks; they are opportunities. They reveal the buyer's true concerns and can build trust.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Understanding Objections",
+        "bullets": [
+          "Objections reveal buyer concerns.",
+          "They can build trust and rapport.",
+          "View them as opportunities."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/d1c43fc0-d225-4155-8e3e-ae1d95a45533/audio/scene_02.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "Objections",
+          "start": 0.15,
+          "end": 0.946
+        },
+        {
+          "word": "are",
+          "start": 1.015,
+          "end": 1.81
+        },
+        {
+          "word": "not",
+          "start": 1.879,
+          "end": 2.675
+        },
+        {
+          "word": "roadblocks;",
+          "start": 2.744,
+          "end": 3.54
+        },
+        {
+          "word": "they",
+          "start": 3.609,
+          "end": 4.404
+        },
+        {
+          "word": "are",
+          "start": 4.474,
+          "end": 5.269
+        },
+        {
+          "word": "opportunities.",
+          "start": 5.338,
+          "end": 6.134
+        },
+        {
+          "word": "They",
+          "start": 6.203,
+          "end": 6.998
+        },
+        {
+          "word": "reveal",
+          "start": 7.068,
+          "end": 7.863
+        },
+        {
+          "word": "the",
+          "start": 7.932,
+          "end": 8.728
+        },
+        {
+          "word": "buyer's",
+          "start": 8.797,
+          "end": 9.593
+        },
+        {
+          "word": "true",
+          "start": 9.662,
+          "end": 10.457
+        },
+        {
+          "word": "concerns",
+          "start": 10.526,
+          "end": 11.322
+        },
+        {
+          "word": "and",
+          "start": 11.391,
+          "end": 12.187
+        },
+        {
+          "word": "can",
+          "start": 12.256,
+          "end": 13.051
+        },
+        {
+          "word": "build",
+          "start": 13.121,
+          "end": 13.916
+        },
+        {
+          "word": "trust.",
+          "start": 13.985,
+          "end": 14.781
+        }
+      ]
+    },
+    {
+      "id": "scene_03",
+      "type": "bullets",
+      "narration": "Utilize our AI-powered platform to simulate real-life scenarios. This practice boosts your confidence and prepares you for challenging conversations.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "AI-Powered Practice",
+        "bullets": [
+          "Simulate real-life scenarios.",
+          "Practice responses in a safe environment.",
+          "Boost confidence for real calls."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/d1c43fc0-d225-4155-8e3e-ae1d95a45533/audio/scene_03.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "Utilize",
+          "start": 0.15,
+          "end": 0.862
+        },
+        {
+          "word": "our",
+          "start": 0.924,
+          "end": 1.635
+        },
+        {
+          "word": "AI-powered",
+          "start": 1.697,
+          "end": 2.409
+        },
+        {
+          "word": "platform",
+          "start": 2.471,
+          "end": 3.183
+        },
+        {
+          "word": "to",
+          "start": 3.245,
+          "end": 3.957
+        },
+        {
+          "word": "simulate",
+          "start": 4.018,
+          "end": 4.73
+        },
+        {
+          "word": "real-life",
+          "start": 4.792,
+          "end": 5.504
+        },
+        {
+          "word": "scenarios.",
+          "start": 5.566,
+          "end": 6.278
+        },
+        {
+          "word": "This",
+          "start": 6.339,
+          "end": 7.051
+        },
+        {
+          "word": "practice",
+          "start": 7.113,
+          "end": 7.825
+        },
+        {
+          "word": "boosts",
+          "start": 7.887,
+          "end": 8.599
+        },
+        {
+          "word": "your",
+          "start": 8.661,
+          "end": 9.372
+        },
+        {
+          "word": "confidence",
+          "start": 9.434,
+          "end": 10.146
+        },
+        {
+          "word": "and",
+          "start": 10.208,
+          "end": 10.92
+        },
+        {
+          "word": "prepares",
+          "start": 10.982,
+          "end": 11.693
+        },
+        {
+          "word": "you",
+          "start": 11.755,
+          "end": 12.467
+        },
+        {
+          "word": "for",
+          "start": 12.529,
+          "end": 13.241
+        },
+        {
+          "word": "challenging",
+          "start": 13.303,
+          "end": 14.014
+        },
+        {
+          "word": "conversations.",
+          "start": 14.076,
+          "end": 14.788
+        }
+      ]
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Empathy is crucial in addressing buyer concerns. It helps you connect and understand their perspective.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "The Power of Empathy",
+        "bullets": [
+          "Connect with buyers emotionally.",
+          "Understand their perspective.",
+          "Build stronger relationships."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/d1c43fc0-d225-4155-8e3e-ae1d95a45533/audio/scene_04.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "Empathy",
+          "start": 0.15,
+          "end": 1.052
+        },
+        {
+          "word": "is",
+          "start": 1.13,
+          "end": 2.032
+        },
+        {
+          "word": "crucial",
+          "start": 2.11,
+          "end": 3.012
+        },
+        {
+          "word": "in",
+          "start": 3.09,
+          "end": 3.992
+        },
+        {
+          "word": "addressing",
+          "start": 4.07,
+          "end": 4.972
+        },
+        {
+          "word": "buyer",
+          "start": 5.05,
+          "end": 5.952
+        },
+        {
+          "word": "concerns.",
+          "start": 6.03,
+          "end": 6.932
+        },
+        {
+          "word": "It",
+          "start": 7.01,
+          "end": 7.912
+        },
+        {
+          "word": "helps",
+          "start": 7.99,
+          "end": 8.892
+        },
+        {
+          "word": "you",
+          "start": 8.97,
+          "end": 9.872
+        },
+        {
+          "word": "connect",
+          "start": 9.95,
+          "end": 10.852
+        },
+        {
+          "word": "and",
+          "start": 10.93,
+          "end": 11.832
+        },
+        {
+          "word": "understand",
+          "start": 11.91,
+          "end": 12.812
+        },
+        {
+          "word": "their",
+          "start": 12.89,
+          "end": 13.792
+        },
+        {
+          "word": "perspective.",
+          "start": 13.87,
+          "end": 14.772
+        }
+      ]
+    },
+    {
+      "id": "scene_05",
+      "type": "bullets",
+      "narration": "Transform objections into opportunities. Use them to showcase SalesNest's unique value and how we solve specific pain points.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Transforming Objections",
+        "bullets": [
+          "Showcase unique value.",
+          "Address specific pain points.",
+          "Turn challenges into solutions."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/d1c43fc0-d225-4155-8e3e-ae1d95a45533/audio/scene_05.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "Transform",
+          "start": 0.15,
+          "end": 0.901
+        },
+        {
+          "word": "objections",
+          "start": 0.967,
+          "end": 1.718
+        },
+        {
+          "word": "into",
+          "start": 1.783,
+          "end": 2.535
+        },
+        {
+          "word": "opportunities.",
+          "start": 2.6,
+          "end": 3.351
+        },
+        {
+          "word": "Use",
+          "start": 3.417,
+          "end": 4.168
+        },
+        {
+          "word": "them",
+          "start": 4.233,
+          "end": 4.985
+        },
+        {
+          "word": "to",
+          "start": 5.05,
+          "end": 5.801
+        },
+        {
+          "word": "showcase",
+          "start": 5.867,
+          "end": 6.618
+        },
+        {
+          "word": "SalesNest's",
+          "start": 6.683,
+          "end": 7.435
+        },
+        {
+          "word": "unique",
+          "start": 7.5,
+          "end": 8.251
+        },
+        {
+          "word": "value",
+          "start": 8.317,
+          "end": 9.068
+        },
+        {
+          "word": "and",
+          "start": 9.133,
+          "end": 9.885
+        },
+        {
+          "word": "how",
+          "start": 9.95,
+          "end": 10.701
+        },
+        {
+          "word": "we",
+          "start": 10.767,
+          "end": 11.518
+        },
+        {
+          "word": "solve",
+          "start": 11.583,
+          "end": 12.335
+        },
+        {
+          "word": "specific",
+          "start": 12.4,
+          "end": 13.151
+        },
+        {
+          "word": "pain",
+          "start": 13.217,
+          "end": 13.968
+        },
+        {
+          "word": "points.",
+          "start": 14.033,
+          "end": 14.785
+        }
+      ]
+    },
+    {
+      "id": "scene_06",
+      "type": "recap",
+      "narration": "To recap, view objections as opportunities, practice with AI simulations, use empathy, and transform objections into value.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Key Takeaways",
+        "takeaways": [
+          "Objections reveal concerns.",
+          "Practice boosts confidence.",
+          "Empathy builds trust.",
+          "Transform objections into value."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/d1c43fc0-d225-4155-8e3e-ae1d95a45533/audio/scene_06.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "To",
+          "start": 0.15,
+          "end": 0.946
+        },
+        {
+          "word": "recap,",
+          "start": 1.015,
+          "end": 1.81
+        },
+        {
+          "word": "view",
+          "start": 1.879,
+          "end": 2.675
+        },
+        {
+          "word": "objections",
+          "start": 2.744,
+          "end": 3.54
+        },
+        {
+          "word": "as",
+          "start": 3.609,
+          "end": 4.404
+        },
+        {
+          "word": "opportunities,",
+          "start": 4.474,
+          "end": 5.269
+        },
+        {
+          "word": "practice",
+          "start": 5.338,
+          "end": 6.134
+        },
+        {
+          "word": "with",
+          "start": 6.203,
+          "end": 6.998
+        },
+        {
+          "word": "AI",
+          "start": 7.068,
+          "end": 7.863
+        },
+        {
+          "word": "simulations,",
+          "start": 7.932,
+          "end": 8.728
+        },
+        {
+          "word": "use",
+          "start": 8.797,
+          "end": 9.593
+        },
+        {
+          "word": "empathy,",
+          "start": 9.662,
+          "end": 10.457
+        },
+        {
+          "word": "and",
+          "start": 10.526,
+          "end": 11.322
+        },
+        {
+          "word": "transform",
+          "start": 11.391,
+          "end": 12.187
+        },
+        {
+          "word": "objections",
+          "start": 12.256,
+          "end": 13.051
+        },
+        {
+          "word": "into",
+          "start": 13.121,
+          "end": 13.916
+        },
+        {
+          "word": "value.",
+          "start": 13.985,
+          "end": 14.781
+        }
+      ]
+    }
+  ]
+}

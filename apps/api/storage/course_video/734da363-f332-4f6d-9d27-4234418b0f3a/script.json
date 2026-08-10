@@ -1,0 +1,321 @@
+{
+  "version": "1",
+  "module_id": "67d00c83-828d-44a9-aef3-7b534ccf712f",
+  "module_title": "The ideal customer profile and target market for SalesNest.",
+  "course_title": "Test-video course",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "This lesson is The ideal customer profile and target market for SalesNest.. We'll learn every key idea through real conversation moments — then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "The ideal customer profile and target market for SalesNest.",
+        "subhead": "Full theory · role-play format",
+        "badge": "Lesson"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_01.wav",
+      "audio_duration_seconds": 10.138708333333334,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "Teaching point 1: A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "A deep dive into SalesNest's core offerings and the unique value propositions that set us…",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_02.wav",
+      "audio_duration_seconds": 11.312041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Lock this in: The ideal customer profile and target market for SalesNest. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "The ideal customer profile and target market for SalesNest.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "The ideal customer profile and target market for SalesNest.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_03.wav",
+      "audio_duration_seconds": 7.968,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "role_play",
+      "narration": "Teaching point 3: Identifying the right market helps tailor your pitch. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Identifying the right market helps tailor your pitch.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Identifying the right market helps tailor your pitch."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_04.wav",
+      "audio_duration_seconds": 6.768,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "role_play",
+      "narration": "Coach check — same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first — open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it — I'll lead with: Identifying the right market helps tailor your pitch."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_05.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "glimpse",
+      "narration": "Lock this in: SalesNest focuses on B2B enterprise organizations. These companies typically have dedicated sales teams and face challenges in onboarding new hires. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "SalesNest focuses on B2B enterprise organizations. These companies typically ha…",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "SalesNest focuses on B2B enterprise organizations. These companies typically have dedicated sales teams and face challenges in onboarding new hires.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_06.wav",
+      "audio_duration_seconds": 14.090666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "role_play",
+      "narration": "Teaching point 5: Understanding buyer roles allows for more effective conversations. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Understanding buyer roles allows for more effective conversations.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Understanding buyer roles allows for more effective conversations."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_07.wav",
+      "audio_duration_seconds": 7.370666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this in: Our ideal customers are often Sales Enablement Managers, VPs of Sales, and CROs. They seek solutions to reduce ramp times and improve sales performance. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Our ideal customers are often Sales Enablement Managers, VPs of Sales, and CROs…",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Our ideal customers are often Sales Enablement Managers, VPs of Sales, and CROs. They seek solutions to reduce ramp times and improve sales performan…",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_08.wav",
+      "audio_duration_seconds": 14.768,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "role_play",
+      "narration": "Coach check — same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first — open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it — I'll lead with: Our ideal customers are often Sales Enablement Managers, VPs of Sales, and CROs. They see…"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_09.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "role_play",
+      "narration": "Teaching point 7: Say this when discussing our target market: Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Say this when discussing our target market:",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Say this when discussing our target market:"
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_10.wav",
+      "audio_duration_seconds": 6.341333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this in: This highlights our focus and the value we bring. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "This highlights our focus and the value we bring.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "This highlights our focus and the value we bring.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_11.wav",
+      "audio_duration_seconds": 7.530666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "role_play",
+      "narration": "Teaching point 9: We specialize in helping B2B enterprises streamline their onboarding processes, making it easier for sales teams to hit their targets faster. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "We specialize in helping B2B enterprises streamline their onboarding processes, making it…",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "We specialize in helping B2B enterprises streamline their onboarding processes, making it easier for sales teams to hit their targets faster."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_12.wav",
+      "audio_duration_seconds": 12.490666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Coach check — same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first — open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it — I'll lead with: We specialize in helping B2B enterprises streamline their onboarding processes, making it…"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_13.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "glimpse",
+      "narration": "Lock this in: This is too broad and doesn't reflect our specific focus. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "This is too broad and doesn't reflect our specific focus.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "This is too broad and doesn't reflect our specific focus.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_14.wav",
+      "audio_duration_seconds": 7.786666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "recap",
+      "narration": "You just learned the full lesson through role-play. Skim the written theory next if you want the notes — then continue.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us…",
+          "The ideal customer profile and target market for SalesNest.",
+          "Identifying the right market helps tailor your pitch.",
+          "SalesNest focuses on B2B enterprise organizations. These companies typically have dedicat…",
+          "Understanding buyer roles allows for more effective conversations."
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/734da363-f332-4f6d-9d27-4234418b0f3a/audio/scene_15.wav",
+      "audio_duration_seconds": 6.650666666666667,
+      "words": []
+    }
+  ]
+}

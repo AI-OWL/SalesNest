@@ -1,0 +1,301 @@
+{
+  "version": "1",
+  "module_id": "529c0fea-f36b-4800-afb2-d68e7f45700c",
+  "module_title": "Role-Playing Advanced Sales Scenarios",
+  "course_title": "Test-video course",
+  "brand_accent": "#22D3EE",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Here is the core question for Role-Playing Advanced Sales Scenarios. We will solve it on the board — then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Role-Playing Advanced Sales Scenarios",
+        "subhead": "Full theory · studio lecture",
+        "badge": "SalesNest"
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_01.wav",
+      "audio_duration_seconds": 7.68,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Three deliverables for this session: Explore advanced strategies for effectively managing objections and enhancing sales conve…; They indicate a buyer's hesitation or need for more information.; and Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate….",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Learning objectives",
+        "bullets": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+          "They indicate a buyer's hesitation or need for more information.",
+          "Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate…"
+        ]
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_02.wav",
+      "audio_duration_seconds": 16.730666666666668,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "diagram",
+      "narration": "Here is the mental model. We move from their world, to the teaching point, to proof you can say aloud.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "Lesson architecture",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Their world"
+          },
+          {
+            "id": "n2",
+            "label": "Explore advanced strategies…"
+          },
+          {
+            "id": "n3",
+            "label": "Say it"
+          }
+        ],
+        "edges": []
+      },
+      "phase": "model",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_03.wav",
+      "audio_duration_seconds": 6.16,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Teaching point 1: Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 1",
+        "bullets": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_04.wav",
+      "audio_duration_seconds": 7.973333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "glimpse",
+      "narration": "Lock this insight: They indicate a buyer's hesitation or need for more information.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "They indicate a buyer's hesitation or need for more information.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "They indicate a buyer's hesitation or need for more information.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_05.wav",
+      "audio_duration_seconds": 4.965375,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "quote",
+      "narration": "Say it this way: Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate value.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate value.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_06.wav",
+      "audio_duration_seconds": 6.544,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "bullets",
+      "narration": "Teaching point 4: For instance, if a buyer mentions cost, highlight the ROI they can expect from using SalesNest.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 4",
+        "bullets": [
+          "For instance, if a buyer mentions cost, highlight the ROI they can expect from using Sale…",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_07.wav",
+      "audio_duration_seconds": 7.408,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this insight: \"I understand that $200 per month per user might seem steep, but consider how SalesNest can reduce your onboarding time by up to 50%.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "\"I understand that $200 per month per user might seem steep, but consider how Sa",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "\"I understand that $200 per month per user might seem steep, but consider how SalesNest can reduce your onboarding time by up to 50%.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_08.wav",
+      "audio_duration_seconds": 10.528,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "quote",
+      "narration": "Say it this way: That means your new hires start contributing to revenue much faster.\"",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "That means your new hires start contributing to revenue much faster.\"",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_09.wav",
+      "audio_duration_seconds": 4.976041666666666,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "bullets",
+      "narration": "Teaching point 7: This response feels dismissive and doesn't address the buyer's concern.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 7",
+        "bullets": [
+          "This response feels dismissive and doesn't address the buyer's concern.",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_10.wav",
+      "audio_duration_seconds": 5.045375,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this insight: \"I get that it’s $200 a month, but that’s just how it is. We have a lot of features.\"",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "\"I get that it’s $200 a month, but that’s just how it is. We have a lot of featu",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "\"I get that it’s $200 a month, but that’s just how it is. We have a lot of features.\"",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_11.wav",
+      "audio_duration_seconds": 7.098708333333334,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "comparison",
+      "narration": "Same moment, two paths. Cross out the weak open — lead with the strong line.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "comparison",
+        "headline": "Wrong vs right",
+        "left_label": "Weak",
+        "right_label": "Strong",
+        "left_points": [
+          "Our platform is just another training tool.",
+          "Features first",
+          "Generic claim"
+        ],
+        "right_points": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects.",
+          "Buyer world first",
+          "Concrete outcome"
+        ]
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_12.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Listen to the dialogue. The rep stays in the buyer world, then lands the proof.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "They indicate a buyer's hesitation or need for more information.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — show me how it shows up for my team."
+        }
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_13.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "recap",
+      "narration": "Rapid recap of what you learned. Skim the written theory next if you want the notes — then continue.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+          "They indicate a buyer's hesitation or need for more information.",
+          "Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate…",
+          "For instance, if a buyer mentions cost, highlight the ROI they can expect from using Sale…",
+          "\"I understand that $200 per month per user might seem steep, but consider how SalesNest c…"
+        ]
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_14.wav",
+      "audio_duration_seconds": 5.888,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "glimpse",
+      "narration": "Self-check: can you explain the strongest point in one sentence without looking?",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Check yourself",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "In one line: Explore advanced strategies for effectively managing objections and enhancing sales conversations w…",
+        "action": "Pause the video and say it aloud"
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/8d2cb9ac-36e2-42d4-bcb7-df40042804fb/audio/scene_15.wav",
+      "audio_duration_seconds": 4.362708333333333,
+      "words": []
+    }
+  ]
+}

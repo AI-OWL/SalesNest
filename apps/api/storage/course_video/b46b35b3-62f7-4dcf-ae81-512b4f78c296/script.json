@@ -1,0 +1,321 @@
+{
+  "version": "1",
+  "module_id": "529c0fea-f36b-4800-afb2-d68e7f45700c",
+  "module_title": "Role-Playing Advanced Sales Scenarios",
+  "course_title": "Test-video course",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "This lesson is Role-Playing Advanced Sales Scenarios. We'll learn every key idea through real conversation moments — then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Role-Playing Advanced Sales Scenarios",
+        "subhead": "Full theory · role-play format",
+        "badge": "Lesson"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_01.wav",
+      "audio_duration_seconds": 8.96,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "Teaching point 1: Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_02.wav",
+      "audio_duration_seconds": 10.432041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Lock this in: Role-Playing Advanced Sales Scenarios Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Role-Playing Advanced Sales Scenarios",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Role-Playing Advanced Sales Scenarios",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_03.wav",
+      "audio_duration_seconds": 6.250666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "role_play",
+      "narration": "Teaching point 3: When you address objections, you build trust and rapport. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "When you address objections, you build trust and rapport.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "When you address objections, you build trust and rapport."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_04.wav",
+      "audio_duration_seconds": 6.709375,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "role_play",
+      "narration": "Coach check — same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first — open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it — I'll lead with: When you address objections, you build trust and rapport."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_05.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "glimpse",
+      "narration": "Lock this in: They indicate a buyer's hesitation or need for more information. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "They indicate a buyer's hesitation or need for more information.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "They indicate a buyer's hesitation or need for more information.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_06.wav",
+      "audio_duration_seconds": 7.930666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "role_play",
+      "narration": "Teaching point 5: Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate value. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate…",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate value."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_07.wav",
+      "audio_duration_seconds": 9.210666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this in: Concrete examples resonate better than vague promises. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Concrete examples resonate better than vague promises.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Concrete examples resonate better than vague promises.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_08.wav",
+      "audio_duration_seconds": 7.370666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "role_play",
+      "narration": "Coach check — same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first — open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it — I'll lead with: Concrete examples resonate better than vague promises."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_09.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "role_play",
+      "narration": "Teaching point 7: Use specific examples from your product to counter objections. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Use specific examples from your product to counter objections.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Use specific examples from your product to counter objections."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_10.wav",
+      "audio_duration_seconds": 7.349375,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this in: For instance, if a buyer mentions cost, highlight the ROI they can expect from using SalesNest. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "For instance, if a buyer mentions cost, highlight the ROI they can expect from…",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "For instance, if a buyer mentions cost, highlight the ROI they can expect from using SalesNest.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_11.wav",
+      "audio_duration_seconds": 10.688,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "role_play",
+      "narration": "Teaching point 9: This makes your response more compelling. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "This makes your response more compelling.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "This makes your response more compelling."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_12.wav",
+      "audio_duration_seconds": 5.952041666666666,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Coach check — same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first — open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it — I'll lead with: This makes your response more compelling."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_13.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "glimpse",
+      "narration": "Lock this in: Say this when they express concern about cost: Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Say this when they express concern about cost:",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Say this when they express concern about cost:",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_14.wav",
+      "audio_duration_seconds": 6.496041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "recap",
+      "narration": "You just learned the full lesson through role-play. Skim the written theory next if you want the notes — then continue.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+          "Role-Playing Advanced Sales Scenarios",
+          "When you address objections, you build trust and rapport.",
+          "They indicate a buyer's hesitation or need for more information.",
+          "Instead of avoiding them, embrace objections as opportunities to clarify and demonstrate…"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b46b35b3-62f7-4dcf-ae81-512b4f78c296/audio/scene_15.wav",
+      "audio_duration_seconds": 6.650666666666667,
+      "words": []
+    }
+  ]
+}

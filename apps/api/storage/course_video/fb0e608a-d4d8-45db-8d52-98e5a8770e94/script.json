@@ -1,0 +1,301 @@
+{
+  "version": "1",
+  "module_id": "529c0fea-f36b-4800-afb2-d68e7f45700c",
+  "module_title": "Strategies for Effective Objection Handling",
+  "course_title": "Test-video course",
+  "brand_accent": "#22D3EE",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Here is the core question for Strategies for Effective Objection Handling. We will solve it on the board — then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Strategies for Effective Objection Handling",
+        "subhead": "Full theory · studio lecture",
+        "badge": "SalesNest"
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_01.wav",
+      "audio_duration_seconds": 7.616041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Three deliverables for this session: Explore advanced strategies for effectively managing objections and enhancing sales conve…; Listen actively to uncover the real pain points.; and They often reveal the buyer's true concerns and can guide your response..",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Learning objectives",
+        "bullets": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+          "Listen actively to uncover the real pain points.",
+          "They often reveal the buyer's true concerns and can guide your response."
+        ]
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_02.wav",
+      "audio_duration_seconds": 15.034666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "diagram",
+      "narration": "Here is the mental model. We move from their world, to the teaching point, to proof you can say aloud.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "Lesson architecture",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Their world"
+          },
+          {
+            "id": "n2",
+            "label": "Explore advanced strategies…"
+          },
+          {
+            "id": "n3",
+            "label": "Say it"
+          }
+        ],
+        "edges": []
+      },
+      "phase": "model",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_03.wav",
+      "audio_duration_seconds": 6.16,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Teaching point 1: Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 1",
+        "bullets": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_04.wav",
+      "audio_duration_seconds": 7.973333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "glimpse",
+      "narration": "Lock this insight: Listen actively to uncover the real pain points.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Listen actively to uncover the real pain points.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Listen actively to uncover the real pain points.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_05.wav",
+      "audio_duration_seconds": 4.597333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "quote",
+      "narration": "Say it this way: They often reveal the buyer's true concerns and can guide your response.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "They often reveal the buyer's true concerns and can guide your response.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_06.wav",
+      "audio_duration_seconds": 5.290666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "bullets",
+      "narration": "Teaching point 4: When you listen carefully, you can tailor your pitch to address these specific issues.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 4",
+        "bullets": [
+          "When you listen carefully, you can tailor your pitch to address these specific issues.",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_07.wav",
+      "audio_duration_seconds": 5.68,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this insight: Empathetic responses can turn objections into opportunities.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Empathetic responses can turn objections into opportunities.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Empathetic responses can turn objections into opportunities.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_08.wav",
+      "audio_duration_seconds": 5.386666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "quote",
+      "narration": "Say it this way: Empathy is key in objection handling. Acknowledge the buyer's concerns before responding. This builds trust and shows that you value their perspective.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "Empathy is key in objection handling. Acknowledge the buyer's concerns before responding. This builds trust and shows that you value their perspective.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_09.wav",
+      "audio_duration_seconds": 10.56,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "bullets",
+      "narration": "Teaching point 7: \"I understand that $200 per month per user might seem high, but let me show you how SalesNest can reduce your ramp-up time and ultimately save you money by preventing lost leads.\"",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 7",
+        "bullets": [
+          "\"I understand that $200 per month per user might seem high, but let me show you how Sales…",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_10.wav",
+      "audio_duration_seconds": 12.72,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this insight: Avoid dismissing their concerns; it can alienate the buyer.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Avoid dismissing their concerns; it can alienate the buyer.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Avoid dismissing their concerns; it can alienate the buyer.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_11.wav",
+      "audio_duration_seconds": 4.602708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "comparison",
+      "narration": "Same moment, two paths. Cross out the weak open — lead with the strong line.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "comparison",
+        "headline": "Wrong vs right",
+        "left_label": "Weak",
+        "right_label": "Strong",
+        "left_points": [
+          "Our platform is just another training tool.",
+          "Features first",
+          "Generic claim"
+        ],
+        "right_points": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects.",
+          "Buyer world first",
+          "Concrete outcome"
+        ]
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_12.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Listen to the dialogue. The rep stays in the buyer world, then lands the proof.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Listen actively to uncover the real pain points.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Explore advanced strategies for effectively managing objections and enhancing sales conversations with prospects."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps — show me how it shows up for my team."
+        }
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_13.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "recap",
+      "narration": "Rapid recap of what you learned. Skim the written theory next if you want the notes — then continue.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "Explore advanced strategies for effectively managing objections and enhancing sales conve…",
+          "Listen actively to uncover the real pain points.",
+          "They often reveal the buyer's true concerns and can guide your response.",
+          "When you listen carefully, you can tailor your pitch to address these specific issues.",
+          "Empathetic responses can turn objections into opportunities."
+        ]
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_14.wav",
+      "audio_duration_seconds": 5.888,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "glimpse",
+      "narration": "Self-check: can you explain the strongest point in one sentence without looking?",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Check yourself",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "In one line: Explore advanced strategies for effectively managing objections and enhancing sales conversations w…",
+        "action": "Pause the video and say it aloud"
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/fb0e608a-d4d8-45db-8d52-98e5a8770e94/audio/scene_15.wav",
+      "audio_duration_seconds": 4.362708333333333,
+      "words": []
+    }
+  ]
+}

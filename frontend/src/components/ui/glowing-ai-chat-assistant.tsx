@@ -39,6 +39,8 @@ export type FloatingAiAssistantProps = {
   messagesEndRef?: RefObject<HTMLDivElement>
   inputRef?: RefObject<HTMLTextAreaElement>
   onCloseReset?: () => void
+  /** Lift the FAB above a fixed lesson footer (Continue bar). */
+  clearBottomFooter?: boolean
 }
 
 export function FloatingAiAssistant({
@@ -58,6 +60,7 @@ export function FloatingAiAssistant({
   messagesEndRef,
   inputRef,
   onCloseReset,
+  clearBottomFooter = false,
 }: FloatingAiAssistantProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const charCount = input.length
@@ -94,7 +97,13 @@ export function FloatingAiAssistant({
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-[70]">
+    <div
+      className={cn(
+        'fixed right-6 z-[60]',
+        /* Sit above lesson ActionBar (~4.25rem) so Continue stays clickable */
+        clearBottomFooter ? 'bottom-[5.25rem] sm:bottom-[5.5rem]' : 'bottom-6',
+      )}
+    >
       <button
         type="button"
         className={cn(

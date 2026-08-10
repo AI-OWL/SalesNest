@@ -83,12 +83,14 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
     if (res.ok) setModules((await res.json()) as TrainingModule[])
   }, [])
 
-  const refreshCoursesFromApi = useCallback(async (opts?: { skipEnsure?: boolean }) => {
+  const refreshCoursesFromApi = useCallback(async (opts?: { skipEnsure?: boolean; force?: boolean }) => {
     const warm = peekLibraryCoursesListCache()
     const isInitial = !coursesLoadedOnce.current
     if (isInitial && !warm) setCoursesLoading(true)
     try {
-      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({ force: true })
+      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({
+        force: opts?.force ?? false,
+      })
       setCourses(next)
       setCoursesLoadError(error)
       coursesLoadedOnce.current = true
@@ -100,6 +102,22 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
         )
       }
       if (!opts?.skipEnsure && !newHireEnsureAttempted.current && !error) {
+        // Skip the expensive ensure POST when a new-hire / Sales Ramp course already exists.
+        const hasNewHireCourse = next.some((c) => {
+          const audience = (c.library_audience || '').toLowerCase()
+          const title = (c.title || '').toLowerCase()
+          return (
+            audience === 'new_hire' ||
+            audience.includes('new_hire') ||
+            title.includes('new hire') ||
+            title.includes('sales ramp') ||
+            /_new_hire\b/.test(title)
+          )
+        })
+        if (hasNewHireCourse) {
+          newHireEnsureAttempted.current = true
+          return
+        }
         newHireEnsureAttempted.current = true
         const runEnsure = () => {
           void ensureNewHireProgram().then(async (ensured) => {
@@ -160,8 +178,8 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   useEffect(() => {
     if (!hasGeneratingCourse) return
     const id = window.setInterval(() => {
-      void refreshCoursesFromApi({ skipEnsure: true })
-    }, 4000)
+      void refreshCoursesFromApi({ skipEnsure: true, force: true })
+    }, 8_000)
     return () => window.clearInterval(id)
   }, [hasGeneratingCourse, refreshCoursesFromApi])
 

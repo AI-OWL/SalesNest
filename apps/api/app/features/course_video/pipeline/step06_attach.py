@@ -1,4 +1,4 @@
-"""Step 6 — upload MP4 and attach lesson_video block to the Hatch module."""
+"""Step 6 — upload MP4 and attach lesson_video immediately before a theory lesson."""
 
 from __future__ import annotations
 
@@ -8,8 +8,14 @@ from typing import Any, Optional
 from uuid import UUID
 
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.features.course_video.adapters.storage import storage_key_for_module, upload_mp4
+from app.features.course_video.lesson_targets import (
+    LESSON_VIDEO_BLOCK_TYPE,
+    preceding_video_for_theory,
+    sync_block_flow_from_blocks,
+)
 from app.features.course_video.schemas.scenes import VideoScript
 from app.models.hatch_module_content_blocks import (
     HatchModuleContentBlock,
@@ -18,8 +24,6 @@ from app.models.hatch_module_content_blocks import (
 from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
-
-LESSON_VIDEO_BLOCK_TYPE = "lesson_video"
 
 
 def attach_video_to_module(
@@ -31,13 +35,26 @@ def attach_video_to_module(
     job_id: UUID,
     local_mp4: Path,
     script: VideoScript,
+    source_block_id: Optional[UUID] = None,
 ) -> dict[str, Any]:
+    """
+    Upload MP4 and place/update a lesson_video block.
+
+    When source_block_id is set (per-lesson mode), the video is inserted
+    immediately before that theory/read block and tagged with sourceBlockId.
+    """
     key = storage_key_for_module(org_id, course_id, module_id, job_id)
     url = upload_mp4(local_mp4, key)
+    # Bust browser cache when the same storage key is overwritten across re-renders.
+    cache_bust = str(job_id).replace("-", "")[:12]
+    if "?" in url:
+        url = f"{url}&v={cache_bust}"
+    else:
+        url = f"{url}?v={cache_bust}"
 
     duration = sum(float(s.audio_duration_seconds or s.duration_hint_seconds) for s in script.scenes)
 
-    content = {
+    content: dict[str, Any] = {
         "title": script.module_title,
         "videoUrl": url,
         "storageKey": key,
@@ -54,73 +71,121 @@ def attach_video_to_module(
             for s in script.scenes
         ],
     }
+    if source_block_id:
+        content["sourceBlockId"] = str(source_block_id)
 
     module = db.query(HatchModule).filter(HatchModule.id == module_id).first()
     if not module:
         raise ValueError("Module missing during attach")
 
-    existing = (
-        db.query(HatchModuleContentBlock)
-        .filter(
-            HatchModuleContentBlock.module_id == module_id,
-            HatchModuleContentBlock.block_type == LESSON_VIDEO_BLOCK_TYPE,
-        )
-        .order_by(HatchModuleContentBlock.order_index.asc())
-        .first()
-    )
-
     title = clamp_hatch_block_title(f"Watch: {script.module_title}")
-    if existing:
-        existing.content = content
-        existing.title = title
-        block = existing
-    else:
-        # Insert after intro if present, else at start
-        intro = (
+    theory: Optional[HatchModuleContentBlock] = None
+    if source_block_id:
+        theory = (
             db.query(HatchModuleContentBlock)
             .filter(
+                HatchModuleContentBlock.id == source_block_id,
                 HatchModuleContentBlock.module_id == module_id,
-                HatchModuleContentBlock.block_type == "intro",
             )
             .first()
         )
-        order_index = (intro.order_index + 1) if intro else 0
-        # Shift later blocks
-        later = (
+        if not theory:
+            raise ValueError(f"Theory block {source_block_id} missing during attach")
+
+    if theory is not None:
+        existing = preceding_video_for_theory(db, theory)
+        if existing:
+            existing.content = content
+            existing.title = title
+            flag_modified(existing, "content")
+            block = existing
+        else:
+            order_index = int(theory.order_index)
+            later = (
+                db.query(HatchModuleContentBlock)
+                .filter(
+                    HatchModuleContentBlock.module_id == module_id,
+                    HatchModuleContentBlock.order_index >= order_index,
+                )
+                .all()
+            )
+            for b in later:
+                b.order_index = int(b.order_index) + 1
+            block = HatchModuleContentBlock(
+                module_id=module_id,
+                block_type=LESSON_VIDEO_BLOCK_TYPE,
+                order_index=order_index,
+                title=title,
+                content=content,
+            )
+            db.add(block)
+    else:
+        # Legacy: single module-level video after intro
+        existing = (
             db.query(HatchModuleContentBlock)
             .filter(
                 HatchModuleContentBlock.module_id == module_id,
-                HatchModuleContentBlock.order_index >= order_index,
+                HatchModuleContentBlock.block_type == LESSON_VIDEO_BLOCK_TYPE,
             )
-            .all()
+            .order_by(HatchModuleContentBlock.order_index.asc())
+            .first()
         )
-        for b in later:
-            b.order_index = int(b.order_index) + 1
-
-        block = HatchModuleContentBlock(
-            module_id=module_id,
-            block_type=LESSON_VIDEO_BLOCK_TYPE,
-            order_index=order_index,
-            title=title,
-            content=content,
-        )
-        db.add(block)
-
-    # Keep block_flow in sync when present
-    flow = list(module.block_flow or [])
-    if LESSON_VIDEO_BLOCK_TYPE not in flow:
-        if "intro" in flow:
-            idx = flow.index("intro") + 1
-            flow.insert(idx, LESSON_VIDEO_BLOCK_TYPE)
+        if existing:
+            existing.content = content
+            existing.title = title
+            flag_modified(existing, "content")
+            block = existing
         else:
-            flow.insert(0, LESSON_VIDEO_BLOCK_TYPE)
-        module.block_flow = flow
+            intro = (
+                db.query(HatchModuleContentBlock)
+                .filter(
+                    HatchModuleContentBlock.module_id == module_id,
+                    HatchModuleContentBlock.block_type == "intro",
+                )
+                .first()
+            )
+            order_index = (intro.order_index + 1) if intro else 0
+            later = (
+                db.query(HatchModuleContentBlock)
+                .filter(
+                    HatchModuleContentBlock.module_id == module_id,
+                    HatchModuleContentBlock.order_index >= order_index,
+                )
+                .all()
+            )
+            for b in later:
+                b.order_index = int(b.order_index) + 1
+            block = HatchModuleContentBlock(
+                module_id=module_id,
+                block_type=LESSON_VIDEO_BLOCK_TYPE,
+                order_index=order_index,
+                title=title,
+                content=content,
+            )
+            db.add(block)
 
     db.flush()
-    logger.info("Attached lesson_video block=%s module=%s url=%s", block.id, module_id, url)
+    blocks = (
+        db.query(HatchModuleContentBlock)
+        .filter(HatchModuleContentBlock.module_id == module_id)
+        .order_by(HatchModuleContentBlock.order_index.asc())
+        .all()
+    )
+    sync_block_flow_from_blocks(module, blocks)
+    flag_modified(module, "block_flow")
+
+    db.flush()
+    logger.info(
+        "Attached lesson_video block=%s module=%s source=%s url=%s",
+        block.id,
+        module_id,
+        source_block_id,
+        url,
+    )
     return {
         "content_block_id": block.id,
         "video_url": url,
         "storage_key": key,
         "duration_seconds": duration,
+        "source_block_id": source_block_id,
     }

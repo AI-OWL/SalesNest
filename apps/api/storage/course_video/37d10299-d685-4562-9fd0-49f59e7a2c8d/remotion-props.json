@@ -1,0 +1,301 @@
+{
+  "version": "1",
+  "module_id": "aa121f9d-ec05-4477-810c-8ca991656444",
+  "module_title": "Explore common objections sales reps face and how to effectively counter them.",
+  "course_title": "Test-video course",
+  "brand_accent": "#22D3EE",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Here is the core question for Explore common objections sales reps face and how to effectively counter them.. We will solve it on the board \u2014 then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Explore common objections sales reps face and how to effectively counter them.",
+        "subhead": "Full theory \u00b7 studio lecture",
+        "badge": "SalesNest"
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_01.wav",
+      "audio_duration_seconds": 9.936041666666666,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Three deliverables for this session: Learn how to position SalesNest effectively against competitors and articulate our unique\u2026; Explore common objections sales reps face and how to effectively counter them.; and Understanding the value proposition helps address pricing concerns..",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Learning objectives",
+        "bullets": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+          "Explore common objections sales reps face and how to effectively counter them.",
+          "Understanding the value proposition helps address pricing concerns."
+        ]
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_02.wav",
+      "audio_duration_seconds": 17.253333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "diagram",
+      "narration": "Here is the mental model. We move from their world, to the teaching point, to proof you can say aloud.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "Lesson architecture",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Their world"
+          },
+          {
+            "id": "n2",
+            "label": "Learn how to position Sales\u2026"
+          },
+          {
+            "id": "n3",
+            "label": "Say it"
+          }
+        ],
+        "edges": []
+      },
+      "phase": "model",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_03.wav",
+      "audio_duration_seconds": 6.16,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Teaching point 1: Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 1",
+        "bullets": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_04.wav",
+      "audio_duration_seconds": 7.856041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "glimpse",
+      "narration": "Lock this insight: Explore common objections sales reps face and how to effectively counter them.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Explore common objections sales reps face and how to effectively counter them.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Explore common objections sales reps face and how to effectively counter them.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_05.wav",
+      "audio_duration_seconds": 6.037333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "quote",
+      "narration": "Say it this way: Understanding the value proposition helps address pricing concerns.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "Understanding the value proposition helps address pricing concerns.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_06.wav",
+      "audio_duration_seconds": 5.093333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "bullets",
+      "narration": "Teaching point 4: Cost objections often arise when prospects perceive our pricing as a barrier.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 4",
+        "bullets": [
+          "Cost objections often arise when prospects perceive our pricing as a barrier.",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_07.wav",
+      "audio_duration_seconds": 5.84,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this insight: Highlight how our platform reduces ramp-up times and prevents lost revenue from untrained reps practicing on live prospects.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Highlight how our platform reduces ramp-up times and prevents lost revenue from ",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Highlight how our platform reduces ramp-up times and prevents lost revenue from untrained reps practicing on live prospects.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_08.wav",
+      "audio_duration_seconds": 9.136041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "quote",
+      "narration": "Say it this way: \"I understand that $200 per month per user might seem steep, but consider how quickly our platform can get your new hires up to speed, ultimately saving you revenue by preventing lost deals due to un\u2026",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "\"I understand that $200 per month per user might seem steep, but consider how quickly our platform can get your new hires up to speed, ultimately saving you revenue by preventing lost deals due to un\u2026",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_09.wav",
+      "audio_duration_seconds": 13.909375,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "bullets",
+      "narration": "Teaching point 7: This response lacks confidence and fails to articulate the value.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 7",
+        "bullets": [
+          "This response lacks confidence and fails to articulate the value.",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_10.wav",
+      "audio_duration_seconds": 5.210666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this insight: Positioning SalesNest as a complementary solution can alleviate concerns.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Positioning SalesNest as a complementary solution can alleviate concerns.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Positioning SalesNest as a complementary solution can alleviate concerns.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_11.wav",
+      "audio_duration_seconds": 6.053333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "comparison",
+      "narration": "Same moment, two paths. Cross out the weak open \u2014 lead with the strong line.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "comparison",
+        "headline": "Wrong vs right",
+        "left_label": "Weak",
+        "right_label": "Strong",
+        "left_points": [
+          "Our platform is just another training tool.",
+          "Features first",
+          "Generic claim"
+        ],
+        "right_points": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects.",
+          "Buyer world first",
+          "Concrete outcome"
+        ]
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_12.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Listen to the dialogue. The rep stays in the buyer world, then lands the proof.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Explore common objections sales reps face and how to effectively counter them.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 show me how it shows up for my team."
+        }
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_13.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "recap",
+      "narration": "Rapid recap of what you learned. Skim the written theory next if you want the notes \u2014 then continue.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+          "Explore common objections sales reps face and how to effectively counter them.",
+          "Understanding the value proposition helps address pricing concerns.",
+          "Cost objections often arise when prospects perceive our pricing as a barrier.",
+          "Highlight how our platform reduces ramp-up times and prevents lost revenue from untrained\u2026"
+        ]
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_14.wav",
+      "audio_duration_seconds": 5.888,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "glimpse",
+      "narration": "Self-check: can you explain the strongest point in one sentence without looking?",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Check yourself",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "In one line: Learn how to position SalesNest effectively against competitors and articulate our unique value to\u2026",
+        "action": "Pause the video and say it aloud"
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37d10299-d685-4562-9fd0-49f59e7a2c8d/audio/scene_15.wav",
+      "audio_duration_seconds": 4.362708333333333,
+      "words": []
+    }
+  ]
+}

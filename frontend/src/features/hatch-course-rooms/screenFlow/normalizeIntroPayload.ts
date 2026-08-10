@@ -137,5 +137,11 @@ export function normalizeIntroPayload(raw: Record<string, unknown>): IntroScreen
         : objectives.length
           ? "What you'll do"
           : "About this module",
+    estimatedMinutes:
+      typeof p.estimatedMinutes === "number" && Number.isFinite(p.estimatedMinutes)
+        ? Math.max(0, Math.round(p.estimatedMinutes))
+        : typeof p.estMinutes === "number" && Number.isFinite(p.estMinutes)
+          ? Math.max(0, Math.round(p.estMinutes as number))
+          : undefined,
   };
 }

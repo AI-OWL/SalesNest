@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:05,000
+Welcome to the Company DNA Overview of SalesNest.
+
+2
+00:00:05,000 --> 00:00:15,000
+SalesNest offers an AI-powered sales training platform. Our Core Experience, Hatch, tailors onboarding courses. We provide realistic role-play simulations for effective training.
+
+3
+00:00:15,000 --> 00:00:25,000
+Our platform integrates seamlessly with existing tech stacks. It logs training activity and evaluates reps objectively. This ensures measurable performance improvements.
+
+4
+00:00:25,000 --> 00:00:33,000
+SalesNest reduces new hire ramp times significantly, allowing teams to close deals more effectively.
+
+5
+00:00:33,000 --> 00:00:45,000
+SalesNest stands apart from competitors by focusing exclusively on B2B needs. Our simulations are tailored for enterprise sales teams, unlike generic training tools.
+
+6
+00:00:45,000 --> 00:00:55,000
+SalesNest transforms onboarding with AI-driven training. We focus on B2B sales needs, ensuring effective learning and measurable outcomes.

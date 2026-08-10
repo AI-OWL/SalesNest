@@ -1,0 +1,651 @@
+{
+  "version": "1",
+  "module_id": "2862a986-083e-43ff-963a-a82c747c5438",
+  "module_title": "Company DNA",
+  "course_title": "salesnest_new_hire",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Welcome to the Company DNA module. Let's explore who SalesNest is and how we empower sales teams.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Company DNA",
+        "subhead": "Understanding SalesNest's Identity",
+        "badge": null
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/2dc33954-4b08-49fd-bc79-da0070f179cf/audio/scene_01.wav",
+      "audio_duration_seconds": 10.0,
+      "words": [
+        {
+          "word": "Welcome",
+          "start": 0.15,
+          "end": 0.675
+        },
+        {
+          "word": "to",
+          "start": 0.721,
+          "end": 1.246
+        },
+        {
+          "word": "the",
+          "start": 1.291,
+          "end": 1.816
+        },
+        {
+          "word": "Company",
+          "start": 1.862,
+          "end": 2.387
+        },
+        {
+          "word": "DNA",
+          "start": 2.432,
+          "end": 2.957
+        },
+        {
+          "word": "module.",
+          "start": 3.003,
+          "end": 3.528
+        },
+        {
+          "word": "Let's",
+          "start": 3.574,
+          "end": 4.098
+        },
+        {
+          "word": "explore",
+          "start": 4.144,
+          "end": 4.669
+        },
+        {
+          "word": "who",
+          "start": 4.715,
+          "end": 5.24
+        },
+        {
+          "word": "SalesNest",
+          "start": 5.285,
+          "end": 5.81
+        },
+        {
+          "word": "is",
+          "start": 5.856,
+          "end": 6.381
+        },
+        {
+          "word": "and",
+          "start": 6.426,
+          "end": 6.951
+        },
+        {
+          "word": "how",
+          "start": 6.997,
+          "end": 7.522
+        },
+        {
+          "word": "we",
+          "start": 7.568,
+          "end": 8.093
+        },
+        {
+          "word": "empower",
+          "start": 8.138,
+          "end": 8.663
+        },
+        {
+          "word": "sales",
+          "start": 8.709,
+          "end": 9.234
+        },
+        {
+          "word": "teams.",
+          "start": 9.279,
+          "end": 9.804
+        }
+      ]
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "SalesNest transforms sales training through AI-powered simulations. We streamline onboarding for B2B enterprises.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "What We Do",
+        "bullets": [
+          "AI-powered sales training platform",
+          "Simulates real corporate conversations",
+          "Streamlines onboarding processes"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/2dc33954-4b08-49fd-bc79-da0070f179cf/audio/scene_02.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "SalesNest",
+          "start": 0.15,
+          "end": 1.19
+        },
+        {
+          "word": "transforms",
+          "start": 1.281,
+          "end": 2.321
+        },
+        {
+          "word": "sales",
+          "start": 2.412,
+          "end": 3.452
+        },
+        {
+          "word": "training",
+          "start": 3.542,
+          "end": 4.583
+        },
+        {
+          "word": "through",
+          "start": 4.673,
+          "end": 5.713
+        },
+        {
+          "word": "AI-powered",
+          "start": 5.804,
+          "end": 6.844
+        },
+        {
+          "word": "simulations.",
+          "start": 6.935,
+          "end": 7.975
+        },
+        {
+          "word": "We",
+          "start": 8.065,
+          "end": 9.106
+        },
+        {
+          "word": "streamline",
+          "start": 9.196,
+          "end": 10.236
+        },
+        {
+          "word": "onboarding",
+          "start": 10.327,
+          "end": 11.367
+        },
+        {
+          "word": "for",
+          "start": 11.458,
+          "end": 12.498
+        },
+        {
+          "word": "B2B",
+          "start": 12.588,
+          "end": 13.629
+        },
+        {
+          "word": "enterprises.",
+          "start": 13.719,
+          "end": 14.76
+        }
+      ]
+    },
+    {
+      "id": "scene_03",
+      "type": "bullets",
+      "narration": "Our platform helps new hires ramp up quickly, ensuring they are ready to engage with prospects effectively.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Our Impact",
+        "bullets": [
+          "Reduces time-to-ramp",
+          "Enhances team readiness",
+          "Protects valuable leads"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/2dc33954-4b08-49fd-bc79-da0070f179cf/audio/scene_03.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "Our",
+          "start": 0.15,
+          "end": 0.946
+        },
+        {
+          "word": "platform",
+          "start": 1.015,
+          "end": 1.81
+        },
+        {
+          "word": "helps",
+          "start": 1.879,
+          "end": 2.675
+        },
+        {
+          "word": "new",
+          "start": 2.744,
+          "end": 3.54
+        },
+        {
+          "word": "hires",
+          "start": 3.609,
+          "end": 4.404
+        },
+        {
+          "word": "ramp",
+          "start": 4.474,
+          "end": 5.269
+        },
+        {
+          "word": "up",
+          "start": 5.338,
+          "end": 6.134
+        },
+        {
+          "word": "quickly,",
+          "start": 6.203,
+          "end": 6.998
+        },
+        {
+          "word": "ensuring",
+          "start": 7.068,
+          "end": 7.863
+        },
+        {
+          "word": "they",
+          "start": 7.932,
+          "end": 8.728
+        },
+        {
+          "word": "are",
+          "start": 8.797,
+          "end": 9.593
+        },
+        {
+          "word": "ready",
+          "start": 9.662,
+          "end": 10.457
+        },
+        {
+          "word": "to",
+          "start": 10.526,
+          "end": 11.322
+        },
+        {
+          "word": "engage",
+          "start": 11.391,
+          "end": 12.187
+        },
+        {
+          "word": "with",
+          "start": 12.256,
+          "end": 13.051
+        },
+        {
+          "word": "prospects",
+          "start": 13.121,
+          "end": 13.916
+        },
+        {
+          "word": "effectively.",
+          "start": 13.985,
+          "end": 14.781
+        }
+      ]
+    },
+    {
+      "id": "scene_04",
+      "type": "diagram",
+      "narration": "The Hatch Workflow is central to our platform. It generates tailored training modules based on specific inputs.",
+      "duration_hint_seconds": 20.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "The Hatch Workflow",
+        "nodes": [
+          {
+            "id": "1",
+            "label": "Admin Inputs"
+          },
+          {
+            "id": "2",
+            "label": "Dynamic Generation"
+          },
+          {
+            "id": "3",
+            "label": "Tailored Curriculum"
+          }
+        ],
+        "edges": [
+          {
+            "from": "1",
+            "to": "2",
+            "label": null
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "label": null
+          }
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/2dc33954-4b08-49fd-bc79-da0070f179cf/audio/scene_04.wav",
+      "audio_duration_seconds": 20.0,
+      "words": [
+        {
+          "word": "The",
+          "start": 0.15,
+          "end": 1.216
+        },
+        {
+          "word": "Hatch",
+          "start": 1.309,
+          "end": 2.375
+        },
+        {
+          "word": "Workflow",
+          "start": 2.468,
+          "end": 3.534
+        },
+        {
+          "word": "is",
+          "start": 3.626,
+          "end": 4.693
+        },
+        {
+          "word": "central",
+          "start": 4.785,
+          "end": 5.851
+        },
+        {
+          "word": "to",
+          "start": 5.944,
+          "end": 7.01
+        },
+        {
+          "word": "our",
+          "start": 7.103,
+          "end": 8.169
+        },
+        {
+          "word": "platform.",
+          "start": 8.262,
+          "end": 9.328
+        },
+        {
+          "word": "It",
+          "start": 9.421,
+          "end": 10.487
+        },
+        {
+          "word": "generates",
+          "start": 10.579,
+          "end": 11.646
+        },
+        {
+          "word": "tailored",
+          "start": 11.738,
+          "end": 12.804
+        },
+        {
+          "word": "training",
+          "start": 12.897,
+          "end": 13.963
+        },
+        {
+          "word": "modules",
+          "start": 14.056,
+          "end": 15.122
+        },
+        {
+          "word": "based",
+          "start": 15.215,
+          "end": 16.281
+        },
+        {
+          "word": "on",
+          "start": 16.374,
+          "end": 17.44
+        },
+        {
+          "word": "specific",
+          "start": 17.532,
+          "end": 18.598
+        },
+        {
+          "word": "inputs.",
+          "start": 18.691,
+          "end": 19.757
+        }
+      ]
+    },
+    {
+      "id": "scene_05",
+      "type": "bullets",
+      "narration": "SalesNest integrates with existing B2B tech stacks, providing seamless analytics and performance tracking.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Key Features",
+        "bullets": [
+          "CRM integration",
+          "Performance analytics",
+          "Objective scoring rubric"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/2dc33954-4b08-49fd-bc79-da0070f179cf/audio/scene_05.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "SalesNest",
+          "start": 0.15,
+          "end": 1.19
+        },
+        {
+          "word": "integrates",
+          "start": 1.281,
+          "end": 2.321
+        },
+        {
+          "word": "with",
+          "start": 2.412,
+          "end": 3.452
+        },
+        {
+          "word": "existing",
+          "start": 3.542,
+          "end": 4.583
+        },
+        {
+          "word": "B2B",
+          "start": 4.673,
+          "end": 5.713
+        },
+        {
+          "word": "tech",
+          "start": 5.804,
+          "end": 6.844
+        },
+        {
+          "word": "stacks,",
+          "start": 6.935,
+          "end": 7.975
+        },
+        {
+          "word": "providing",
+          "start": 8.065,
+          "end": 9.106
+        },
+        {
+          "word": "seamless",
+          "start": 9.196,
+          "end": 10.236
+        },
+        {
+          "word": "analytics",
+          "start": 10.327,
+          "end": 11.367
+        },
+        {
+          "word": "and",
+          "start": 11.458,
+          "end": 12.498
+        },
+        {
+          "word": "performance",
+          "start": 12.588,
+          "end": 13.629
+        },
+        {
+          "word": "tracking.",
+          "start": 13.719,
+          "end": 14.76
+        }
+      ]
+    },
+    {
+      "id": "scene_06",
+      "type": "quote",
+      "narration": "SalesNest empowers teams to practice without risking valuable leads.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "Zero-risk mastery through realistic practice.",
+        "attribution": "SalesNest"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/2dc33954-4b08-49fd-bc79-da0070f179cf/audio/scene_06.wav",
+      "audio_duration_seconds": 10.0,
+      "words": [
+        {
+          "word": "SalesNest",
+          "start": 0.15,
+          "end": 1.142
+        },
+        {
+          "word": "empowers",
+          "start": 1.228,
+          "end": 2.219
+        },
+        {
+          "word": "teams",
+          "start": 2.306,
+          "end": 3.297
+        },
+        {
+          "word": "to",
+          "start": 3.383,
+          "end": 4.375
+        },
+        {
+          "word": "practice",
+          "start": 4.461,
+          "end": 5.453
+        },
+        {
+          "word": "without",
+          "start": 5.539,
+          "end": 6.53
+        },
+        {
+          "word": "risking",
+          "start": 6.617,
+          "end": 7.608
+        },
+        {
+          "word": "valuable",
+          "start": 7.694,
+          "end": 8.686
+        },
+        {
+          "word": "leads.",
+          "start": 8.772,
+          "end": 9.764
+        }
+      ]
+    },
+    {
+      "id": "scene_07",
+      "type": "recap",
+      "narration": "SalesNest transforms onboarding with AI simulations, reduces ramp times, and enhances sales readiness.",
+      "duration_hint_seconds": 15.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Key Takeaways",
+        "takeaways": [
+          "AI-driven training for B2B sales",
+          "Tailored onboarding experiences",
+          "Integration with existing systems"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/2dc33954-4b08-49fd-bc79-da0070f179cf/audio/scene_07.wav",
+      "audio_duration_seconds": 15.0,
+      "words": [
+        {
+          "word": "SalesNest",
+          "start": 0.15,
+          "end": 1.19
+        },
+        {
+          "word": "transforms",
+          "start": 1.281,
+          "end": 2.321
+        },
+        {
+          "word": "onboarding",
+          "start": 2.412,
+          "end": 3.452
+        },
+        {
+          "word": "with",
+          "start": 3.542,
+          "end": 4.583
+        },
+        {
+          "word": "AI",
+          "start": 4.673,
+          "end": 5.713
+        },
+        {
+          "word": "simulations,",
+          "start": 5.804,
+          "end": 6.844
+        },
+        {
+          "word": "reduces",
+          "start": 6.935,
+          "end": 7.975
+        },
+        {
+          "word": "ramp",
+          "start": 8.065,
+          "end": 9.106
+        },
+        {
+          "word": "times,",
+          "start": 9.196,
+          "end": 10.236
+        },
+        {
+          "word": "and",
+          "start": 10.327,
+          "end": 11.367
+        },
+        {
+          "word": "enhances",
+          "start": 11.458,
+          "end": 12.498
+        },
+        {
+          "word": "sales",
+          "start": 12.588,
+          "end": 13.629
+        },
+        {
+          "word": "readiness.",
+          "start": 13.719,
+          "end": 14.76
+        }
+      ]
+    }
+  ]
+}

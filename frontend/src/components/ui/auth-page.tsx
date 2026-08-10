@@ -19,7 +19,6 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
 import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate'
 import { inviteLandingHref } from '@/lib/auth/inviteAuth'
-import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
@@ -164,8 +163,7 @@ export function AuthPage() {
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
   const splashActive = useLoginSplashStore((s) => s.active)
   const { signIn, signInWithGoogle, beginCredentialLogin } = useAuthStore()
-  const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(isLocalMode)
-  const queryClient = useQueryClient()
+  const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(true)
 
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -182,30 +180,18 @@ export function AuthPage() {
   }, [hideLoginSplash])
 
   React.useEffect(() => {
-    if (isLocalMode) {
-      setLoginSurfaceReady(true)
-      return
-    }
+    // Show the form immediately — do not block typing on remote signOut (up to ~4s).
+    setLoginSurfaceReady(true)
+    if (isLocalMode) return
 
-    let cancelled = false
-    void (async () => {
-      setLoginSurfaceReady(false)
-      try {
-        await Promise.race([
-          beginCredentialLogin({ revokeRemoteSession: inviteSwitch }),
-          new Promise<void>((_, reject) =>
-            window.setTimeout(() => reject(new Error('login_prep_timeout')), 5000),
-          ),
-        ])
-      } catch {
-        /* still show the form — stale session cleanup is best-effort */
-      } finally {
-        if (!cancelled) setLoginSurfaceReady(true)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
+    void Promise.race([
+      beginCredentialLogin({ revokeRemoteSession: inviteSwitch }),
+      new Promise<void>((_, reject) =>
+        window.setTimeout(() => reject(new Error('login_prep_timeout')), 5000),
+      ),
+    ]).catch(() => {
+      /* stale session cleanup is best-effort */
+    })
   }, [beginCredentialLogin, inviteSwitch])
 
   React.useEffect(() => {
@@ -253,16 +239,33 @@ export function AuthPage() {
         return
       }
 
-      queryClient.clear()
+      // Keep warm React Query caches keyed by user id; a full clear makes the first
+      // post-login page refetch everything cold.
       showLoginSplash()
 
       const st = useAuthStore.getState()
-      const inviteBlock = await resolvePendingInviteLoginBlock(redirectTo, st.profile?.organization_id ?? null, {
-        profile: st.profile,
-        user: st.user,
-      })
+      // Invite check is only needed when org is unknown; skip the extra round-trip otherwise.
+      const inviteBlock = st.profile?.organization_id
+        ? null
+        : await resolvePendingInviteLoginBlock(redirectTo, null, {
+            profile: st.profile,
+            user: st.user,
+          })
       if (inviteBlock) {
         router.replace(inviteLandingHref(inviteBlock.inviteToken))
+        return
+      }
+
+      // Without a profile yet, land on /home (role redirect happens once profile hydrates).
+      // Do not run onboarding resolvers on a null profile — that wrongly sends completed users to /onboarding.
+      if (!st.profile) {
+        const safe =
+          typeof redirectTo === 'string' &&
+          redirectTo.startsWith('/') &&
+          !redirectTo.startsWith('//')
+            ? redirectTo
+            : '/home'
+        router.replace(safe)
         return
       }
 

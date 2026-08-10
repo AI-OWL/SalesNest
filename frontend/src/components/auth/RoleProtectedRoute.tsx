@@ -28,7 +28,14 @@ export function RoleProtectedRoute({
     }
   }, [profile, role, requiredRoles, fallbackPath, router]);
 
-  if (!initialized || loading || !profile) {
+  if (!initialized || loading) {
+    if (loadingFallback) return <>{loadingFallback}</>;
+    return <RouteMorphLoading variant="embedded" label="Loading" />;
+  }
+
+  // Role comes from the store as soon as profile hydrates; avoid a second full-screen
+  // gate when the parent ProtectedRoute already authenticated the session.
+  if (!profile) {
     if (loadingFallback) return <>{loadingFallback}</>;
     return <RouteMorphLoading variant="embedded" label="Loading" />;
   }

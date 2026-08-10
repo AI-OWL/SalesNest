@@ -19,13 +19,17 @@ from app.features.auth import AuthContext, require_admin
 from app.features.course_video.pipeline.orchestrator import run_video_job
 from app.features.course_video.pipeline.step01_script import generate_scene_script
 from app.features.course_video.schemas.api import (
+    CourseVideoEnqueueResponse,
     CourseVideoJobListResponse,
     CourseVideoJobResponse,
     CourseVideoScriptPreviewResponse,
+    CourseVideoStatusResponse,
+    StartCourseVideosRequest,
     StartModuleVideoRequest,
 )
-from app.features.course_video.service import CourseVideoService
+from app.features.course_video.service import CourseVideoService, ModuleAlreadyHasVideo
 from app.models.hatch_modules import HatchModule
+from app.models.hatch_courses import HatchCourse
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -40,6 +44,13 @@ def _uuid(raw: str, field: str) -> UUID:
 
 def _job_response(job) -> CourseVideoJobResponse:
     return CourseVideoJobResponse.model_validate(job)
+
+
+def _require_org_course(db, course_id: UUID, org_id: UUID) -> HatchCourse:
+    course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
+    if not course or str(course.organization_id) != str(org_id):
+        raise HTTPException(status_code=404, detail="Course not found")
+    return course
 
 
 @router.post(
@@ -61,27 +72,30 @@ async def start_module_video(
         module = db.query(HatchModule).filter(HatchModule.id == mid).first()
         if not module:
             raise HTTPException(status_code=404, detail="Module not found")
-        # Ensure module belongs to org via course
-        from app.models.hatch_courses import HatchCourse
-
         course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
         if not course or str(course.organization_id) != str(auth.org_id):
             raise HTTPException(status_code=404, detail="Module not found")
 
         svc = CourseVideoService(db)
-        job = svc.create_job(
-            org_id=UUID(str(auth.org_id)),
-            module_id=mid,
-            initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
-            force=body.force,
-        )
+        try:
+            job = svc.create_job(
+                org_id=UUID(str(auth.org_id)),
+                module_id=mid,
+                initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
+                force=body.force,
+            )
+        except ModuleAlreadyHasVideo:
+            raise HTTPException(
+                status_code=409,
+                detail="Module already has a lesson video. Pass force=true to regenerate.",
+            ) from None
         job_id = job.id
         resp = _job_response(job)
+        should_run = job.status == "queued"
 
-    # In-process when SQS not configured
     from app.config import settings
 
-    if not (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip():
+    if should_run and not (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip():
         background_tasks.add_task(_run_job_safe, job_id)
 
     return resp
@@ -123,6 +137,78 @@ async def get_video_job(
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
         return _job_response(job)
+
+
+@router.get(
+    "/courses/{course_id}/videos/status",
+    response_model=CourseVideoStatusResponse,
+)
+async def course_videos_status(
+    course_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """How many modules already have lesson videos vs still missing."""
+    cid = _uuid(course_id, "course_id")
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    with get_db_session() as db:
+        _require_org_course(db, cid, UUID(str(auth.org_id)))
+        status = CourseVideoService(db).course_video_status(
+            org_id=UUID(str(auth.org_id)),
+            course_id=cid,
+        )
+        return CourseVideoStatusResponse(**status)
+
+
+@router.post(
+    "/courses/{course_id}/videos",
+    response_model=CourseVideoEnqueueResponse,
+)
+async def start_course_videos(
+    course_id: str,
+    body: StartCourseVideosRequest,
+    background_tasks: BackgroundTasks,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """
+    Generate animated videos for modules on a course.
+
+    Default: only modules missing a playable lesson video.
+    Pass force=true to regenerate everything.
+    """
+    cid = _uuid(course_id, "course_id")
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+
+    org_id = UUID(str(auth.org_id))
+    with get_db_session() as db:
+        _require_org_course(db, cid, org_id)
+        svc = CourseVideoService(db)
+        jobs, skipped, failed = svc.enqueue_course_videos(
+            org_id=org_id,
+            course_id=cid,
+            initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
+            force=body.force,
+            only_missing=body.only_missing,
+        )
+        status = svc.course_video_status(org_id=org_id, course_id=cid)
+        run_ids = [j.id for j in jobs if j.status == "queued"]
+        resp = CourseVideoEnqueueResponse(
+            course_id=cid,
+            jobs=[_job_response(j) for j in jobs],
+            enqueued=len(jobs),
+            skipped=len(skipped),
+            failed=len(failed),
+            modules_missing_video=status["modules_missing_video"],
+        )
+
+    from app.config import settings
+
+    if run_ids and not (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip():
+        for jid in run_ids:
+            background_tasks.add_task(_run_job_safe, jid)
+
+    return resp
 
 
 @router.post(

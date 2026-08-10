@@ -32,3 +32,11 @@ CREATE INDEX IF NOT EXISTS ix_hatch_module_video_jobs_status
   ON hatch_module_video_jobs (status);
 CREATE INDEX IF NOT EXISTS ix_hatch_module_video_jobs_course
   ON hatch_module_video_jobs (course_id);
+
+-- Per-lesson videos: theory/read block this job dramatizes
+ALTER TABLE hatch_module_video_jobs
+  ADD COLUMN IF NOT EXISTS source_block_id UUID
+  REFERENCES hatch_module_content_blocks(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS ix_hatch_module_video_jobs_source_block
+  ON hatch_module_video_jobs (source_block_id);

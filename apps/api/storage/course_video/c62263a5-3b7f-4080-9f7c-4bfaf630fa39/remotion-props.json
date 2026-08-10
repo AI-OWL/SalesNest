@@ -1,0 +1,649 @@
+{
+  "version": "1",
+  "module_id": "3dad4e20-cdca-4cf6-9cdc-8aa39ab49180",
+  "module_title": "Advanced Product Knowledge",
+  "course_title": "existing 1",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Welcome to Advanced Product Knowledge. Let's deepen your understanding of SalesNest's offerings.",
+      "duration_hint_seconds": 6.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Advanced Product Knowledge",
+        "subhead": "Mastering SalesNest's Offerings",
+        "badge": null
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/c62263a5-3b7f-4080-9f7c-4bfaf630fa39/audio/scene_01.wav",
+      "audio_duration_seconds": 6.0,
+      "words": [
+        {
+          "word": "Welcome",
+          "start": 0.15,
+          "end": 0.587
+        },
+        {
+          "word": "to",
+          "start": 0.625,
+          "end": 1.062
+        },
+        {
+          "word": "Advanced",
+          "start": 1.1,
+          "end": 1.537
+        },
+        {
+          "word": "Product",
+          "start": 1.575,
+          "end": 2.012
+        },
+        {
+          "word": "Knowledge.",
+          "start": 2.05,
+          "end": 2.487
+        },
+        {
+          "word": "Let's",
+          "start": 2.525,
+          "end": 2.962
+        },
+        {
+          "word": "deepen",
+          "start": 3.0,
+          "end": 3.437
+        },
+        {
+          "word": "your",
+          "start": 3.475,
+          "end": 3.912
+        },
+        {
+          "word": "understanding",
+          "start": 3.95,
+          "end": 4.387
+        },
+        {
+          "word": "of",
+          "start": 4.425,
+          "end": 4.862
+        },
+        {
+          "word": "SalesNest's",
+          "start": 4.9,
+          "end": 5.337
+        },
+        {
+          "word": "offerings.",
+          "start": 5.375,
+          "end": 5.812
+        }
+      ]
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "In this module, you'll learn about the Core Experience, interactive AI roleplay, and CRM-integrated analytics.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "What You'll Learn",
+        "bullets": [
+          "Understanding the Core Experience",
+          "Engaging in interactive AI roleplay",
+          "Utilizing CRM-integrated analytics"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/c62263a5-3b7f-4080-9f7c-4bfaf630fa39/audio/scene_02.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "In",
+          "start": 0.15,
+          "end": 0.868
+        },
+        {
+          "word": "this",
+          "start": 0.93,
+          "end": 1.648
+        },
+        {
+          "word": "module,",
+          "start": 1.71,
+          "end": 2.428
+        },
+        {
+          "word": "you'll",
+          "start": 2.49,
+          "end": 3.208
+        },
+        {
+          "word": "learn",
+          "start": 3.27,
+          "end": 3.988
+        },
+        {
+          "word": "about",
+          "start": 4.05,
+          "end": 4.768
+        },
+        {
+          "word": "the",
+          "start": 4.83,
+          "end": 5.548
+        },
+        {
+          "word": "Core",
+          "start": 5.61,
+          "end": 6.328
+        },
+        {
+          "word": "Experience,",
+          "start": 6.39,
+          "end": 7.108
+        },
+        {
+          "word": "interactive",
+          "start": 7.17,
+          "end": 7.888
+        },
+        {
+          "word": "AI",
+          "start": 7.95,
+          "end": 8.668
+        },
+        {
+          "word": "roleplay,",
+          "start": 8.73,
+          "end": 9.448
+        },
+        {
+          "word": "and",
+          "start": 9.51,
+          "end": 10.228
+        },
+        {
+          "word": "CRM-integrated",
+          "start": 10.29,
+          "end": 11.008
+        },
+        {
+          "word": "analytics.",
+          "start": 11.07,
+          "end": 11.788
+        }
+      ]
+    },
+    {
+      "id": "scene_03",
+      "type": "bullets",
+      "narration": "The Core Experience transforms scattered onboarding materials into structured training workflows, enhancing efficiency.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "The Core Experience",
+        "bullets": [
+          "Centralized workflow for training",
+          "Customizable based on product details",
+          "Addresses common sales objections"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/c62263a5-3b7f-4080-9f7c-4bfaf630fa39/audio/scene_03.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "The",
+          "start": 0.15,
+          "end": 0.978
+        },
+        {
+          "word": "Core",
+          "start": 1.05,
+          "end": 1.878
+        },
+        {
+          "word": "Experience",
+          "start": 1.95,
+          "end": 2.778
+        },
+        {
+          "word": "transforms",
+          "start": 2.85,
+          "end": 3.678
+        },
+        {
+          "word": "scattered",
+          "start": 3.75,
+          "end": 4.578
+        },
+        {
+          "word": "onboarding",
+          "start": 4.65,
+          "end": 5.478
+        },
+        {
+          "word": "materials",
+          "start": 5.55,
+          "end": 6.378
+        },
+        {
+          "word": "into",
+          "start": 6.45,
+          "end": 7.278
+        },
+        {
+          "word": "structured",
+          "start": 7.35,
+          "end": 8.178
+        },
+        {
+          "word": "training",
+          "start": 8.25,
+          "end": 9.078
+        },
+        {
+          "word": "workflows,",
+          "start": 9.15,
+          "end": 9.978
+        },
+        {
+          "word": "enhancing",
+          "start": 10.05,
+          "end": 10.878
+        },
+        {
+          "word": "efficiency.",
+          "start": 10.95,
+          "end": 11.778
+        }
+      ]
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Interactive AI roleplay allows reps to practice real conversations, improving their skills in a risk-free environment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Interactive AI Roleplay",
+        "bullets": [
+          "Realistic verbal and text-based simulations",
+          "Dynamic buyer personas for contextual objections",
+          "Human-sounding voice bots"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/c62263a5-3b7f-4080-9f7c-4bfaf630fa39/audio/scene_04.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "Interactive",
+          "start": 0.15,
+          "end": 0.823
+        },
+        {
+          "word": "AI",
+          "start": 0.881,
+          "end": 1.554
+        },
+        {
+          "word": "roleplay",
+          "start": 1.612,
+          "end": 2.285
+        },
+        {
+          "word": "allows",
+          "start": 2.344,
+          "end": 3.016
+        },
+        {
+          "word": "reps",
+          "start": 3.075,
+          "end": 3.748
+        },
+        {
+          "word": "to",
+          "start": 3.806,
+          "end": 4.479
+        },
+        {
+          "word": "practice",
+          "start": 4.538,
+          "end": 5.21
+        },
+        {
+          "word": "real",
+          "start": 5.269,
+          "end": 5.942
+        },
+        {
+          "word": "conversations,",
+          "start": 6.0,
+          "end": 6.673
+        },
+        {
+          "word": "improving",
+          "start": 6.731,
+          "end": 7.404
+        },
+        {
+          "word": "their",
+          "start": 7.463,
+          "end": 8.135
+        },
+        {
+          "word": "skills",
+          "start": 8.194,
+          "end": 8.867
+        },
+        {
+          "word": "in",
+          "start": 8.925,
+          "end": 9.598
+        },
+        {
+          "word": "a",
+          "start": 9.656,
+          "end": 10.329
+        },
+        {
+          "word": "risk-free",
+          "start": 10.387,
+          "end": 11.06
+        },
+        {
+          "word": "environment.",
+          "start": 11.119,
+          "end": 11.791
+        }
+      ]
+    },
+    {
+      "id": "scene_05",
+      "type": "bullets",
+      "narration": "CRM-integrated analytics provide insights into training activity, helping track performance and improve outcomes.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "CRM-Integrated Analytics",
+        "bullets": [
+          "Integration with Salesforce and HubSpot",
+          "Objective scoring rubric for evaluations",
+          "Automated logging of training activity"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/c62263a5-3b7f-4080-9f7c-4bfaf630fa39/audio/scene_05.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "CRM-integrated",
+          "start": 0.15,
+          "end": 0.978
+        },
+        {
+          "word": "analytics",
+          "start": 1.05,
+          "end": 1.878
+        },
+        {
+          "word": "provide",
+          "start": 1.95,
+          "end": 2.778
+        },
+        {
+          "word": "insights",
+          "start": 2.85,
+          "end": 3.678
+        },
+        {
+          "word": "into",
+          "start": 3.75,
+          "end": 4.578
+        },
+        {
+          "word": "training",
+          "start": 4.65,
+          "end": 5.478
+        },
+        {
+          "word": "activity,",
+          "start": 5.55,
+          "end": 6.378
+        },
+        {
+          "word": "helping",
+          "start": 6.45,
+          "end": 7.278
+        },
+        {
+          "word": "track",
+          "start": 7.35,
+          "end": 8.178
+        },
+        {
+          "word": "performance",
+          "start": 8.25,
+          "end": 9.078
+        },
+        {
+          "word": "and",
+          "start": 9.15,
+          "end": 9.978
+        },
+        {
+          "word": "improve",
+          "start": 10.05,
+          "end": 10.878
+        },
+        {
+          "word": "outcomes.",
+          "start": 10.95,
+          "end": 11.778
+        }
+      ]
+    },
+    {
+      "id": "scene_06",
+      "type": "bullets",
+      "narration": "Navigating common buyer objections is crucial. With SalesNest, you can prepare effectively for any scenario.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Navigating Buyer Objections",
+        "bullets": [
+          "Practice handling budget concerns",
+          "Address implementation timelines",
+          "Overcome competitor comparisons"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/c62263a5-3b7f-4080-9f7c-4bfaf630fa39/audio/scene_06.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "Navigating",
+          "start": 0.15,
+          "end": 0.868
+        },
+        {
+          "word": "common",
+          "start": 0.93,
+          "end": 1.648
+        },
+        {
+          "word": "buyer",
+          "start": 1.71,
+          "end": 2.428
+        },
+        {
+          "word": "objections",
+          "start": 2.49,
+          "end": 3.208
+        },
+        {
+          "word": "is",
+          "start": 3.27,
+          "end": 3.988
+        },
+        {
+          "word": "crucial.",
+          "start": 4.05,
+          "end": 4.768
+        },
+        {
+          "word": "With",
+          "start": 4.83,
+          "end": 5.548
+        },
+        {
+          "word": "SalesNest,",
+          "start": 5.61,
+          "end": 6.328
+        },
+        {
+          "word": "you",
+          "start": 6.39,
+          "end": 7.108
+        },
+        {
+          "word": "can",
+          "start": 7.17,
+          "end": 7.888
+        },
+        {
+          "word": "prepare",
+          "start": 7.95,
+          "end": 8.668
+        },
+        {
+          "word": "effectively",
+          "start": 8.73,
+          "end": 9.448
+        },
+        {
+          "word": "for",
+          "start": 9.51,
+          "end": 10.228
+        },
+        {
+          "word": "any",
+          "start": 10.29,
+          "end": 11.008
+        },
+        {
+          "word": "scenario.",
+          "start": 11.07,
+          "end": 11.788
+        }
+      ]
+    },
+    {
+      "id": "scene_07",
+      "type": "recap",
+      "narration": "To recap, mastering SalesNest's features will enhance your sales effectiveness. Focus on the Core Experience, roleplay, and analytics.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Recap",
+        "takeaways": [
+          "Understand the Core Experience",
+          "Engage in realistic AI roleplay",
+          "Leverage CRM analytics for success"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/c62263a5-3b7f-4080-9f7c-4bfaf630fa39/audio/scene_07.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "To",
+          "start": 0.15,
+          "end": 0.748
+        },
+        {
+          "word": "recap,",
+          "start": 0.8,
+          "end": 1.398
+        },
+        {
+          "word": "mastering",
+          "start": 1.45,
+          "end": 2.048
+        },
+        {
+          "word": "SalesNest's",
+          "start": 2.1,
+          "end": 2.698
+        },
+        {
+          "word": "features",
+          "start": 2.75,
+          "end": 3.348
+        },
+        {
+          "word": "will",
+          "start": 3.4,
+          "end": 3.998
+        },
+        {
+          "word": "enhance",
+          "start": 4.05,
+          "end": 4.648
+        },
+        {
+          "word": "your",
+          "start": 4.7,
+          "end": 5.298
+        },
+        {
+          "word": "sales",
+          "start": 5.35,
+          "end": 5.948
+        },
+        {
+          "word": "effectiveness.",
+          "start": 6.0,
+          "end": 6.598
+        },
+        {
+          "word": "Focus",
+          "start": 6.65,
+          "end": 7.248
+        },
+        {
+          "word": "on",
+          "start": 7.3,
+          "end": 7.898
+        },
+        {
+          "word": "the",
+          "start": 7.95,
+          "end": 8.548
+        },
+        {
+          "word": "Core",
+          "start": 8.6,
+          "end": 9.198
+        },
+        {
+          "word": "Experience,",
+          "start": 9.25,
+          "end": 9.848
+        },
+        {
+          "word": "roleplay,",
+          "start": 9.9,
+          "end": 10.498
+        },
+        {
+          "word": "and",
+          "start": 10.55,
+          "end": 11.148
+        },
+        {
+          "word": "analytics.",
+          "start": 11.2,
+          "end": 11.798
+        }
+      ]
+    }
+  ]
+}

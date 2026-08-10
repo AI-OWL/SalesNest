@@ -19,7 +19,7 @@ import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
-import { SupportChatWidget } from '@/features/support-agent/SupportChatWidget';
+import dynamic from 'next/dynamic';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -30,6 +30,13 @@ import {
   trainingDashboardQueryKey,
   TRAINING_DASHBOARD_STALE_MS,
 } from '@/features/training/dashboardQuery';
+
+const SupportChatWidget = dynamic(
+  () =>
+    import('@/features/support-agent/SupportChatWidget').then((m) => m.SupportChatWidget),
+  { ssr: false },
+);
+
 const DNA_PREFETCH_ROLES = ['admin'] as const;
 
 export type AppShellProps = {

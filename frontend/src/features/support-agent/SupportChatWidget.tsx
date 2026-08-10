@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { FloatingAiAssistant } from '@/components/ui/glowing-ai-chat-assistant'
 import { useAuthStore } from '@/store/authStore'
 import {
@@ -23,6 +24,12 @@ const PRIORITIES: SupportPriority[] = ['P0', 'P1', 'P2', 'P3']
 
 export function SupportChatWidget() {
   const user = useAuthStore((s) => s.user)
+  const pathname = usePathname() || ''
+  // Lesson room uses a fixed Continue footer — keep Nestor clear of it.
+  const clearBottomFooter =
+    pathname.includes('/hatch/learn/modules/') ||
+    pathname.includes('/hatch/rooms/') ||
+    (pathname.includes('/library/') && pathname.includes('/preview'))
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -104,6 +111,7 @@ export function SupportChatWidget() {
       open={open}
       onOpenChange={setOpen}
       onCloseReset={resetConversation}
+      clearBottomFooter={clearBottomFooter}
       input={input}
       onInputChange={setInput}
       onSend={() => void send()}

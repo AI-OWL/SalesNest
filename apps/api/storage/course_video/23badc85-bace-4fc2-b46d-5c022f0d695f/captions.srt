@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:10,000
+Welcome to the module on Buyer Personas. Understanding these distinct personality types can enhance your sales effectiveness.
+
+2
+00:00:10,000 --> 00:00:25,000
+In this module, we will cover three key buyer personas: Analytical, Driver, and Amiable. Each has unique preferences and objections.
+
+3
+00:00:25,000 --> 00:00:40,000
+Understanding these personas allows you to tailor your sales approach. Adapt your pitch to meet their specific needs.
+
+4
+00:00:40,000 --> 00:01:00,000
+Here’s a visual representation of the three personas and their characteristics. Each persona influences how you should engage.
+
+5
+00:01:00,000 --> 00:01:15,000
+Each persona comes with common objections. Prepare to address these effectively during your sales conversations.
+
+6
+00:01:15,000 --> 00:01:30,000
+To recap, understanding buyer personas helps you tailor your sales approach, anticipate objections, and ultimately close more deals.

@@ -43,6 +43,36 @@ class CourseVideoJobListResponse(BaseModel):
     jobs: list[CourseVideoJobResponse]
 
 
+class StartCourseVideosRequest(BaseModel):
+    """Kick off renders for all (or missing) modules on a course."""
+
+    force: bool = Field(
+        default=False,
+        description="If true, regenerate even when a lesson video already exists.",
+    )
+    only_missing: bool = Field(
+        default=True,
+        description="When force=false, only enqueue modules without a playable video.",
+    )
+
+
+class CourseVideoStatusResponse(BaseModel):
+    course_id: UUID
+    modules_total: int
+    modules_with_video: int
+    modules_in_progress: int
+    modules_missing_video: int
+
+
+class CourseVideoEnqueueResponse(BaseModel):
+    course_id: UUID
+    jobs: list[CourseVideoJobResponse]
+    enqueued: int
+    skipped: int
+    failed: int
+    modules_missing_video: int
+
+
 class CourseVideoScriptPreviewResponse(BaseModel):
     """Debug / admin: show LLM scene JSON without rendering."""
 

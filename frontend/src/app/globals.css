@@ -1018,7 +1018,7 @@ html:not(.dark) .sn-dashboard {
 }
 
 .sn-dashboard .session-dash-row:hover {
-  background: hsl(var(--muted));
+  background: var(--muted);
 }
 
 /* ── Hatch setup wizard — align with app canvas / surfaces (calmer dark mode) ── */
@@ -1040,15 +1040,27 @@ html:not(.dark) .sn-dashboard {
   color: var(--t1);
 }
 
-/* ── Skeleton pulse ── */
+/* ── Skeleton pulse ──
+   Theme tokens (--muted, --background, …) are full colors (oklch/hex), not HSL channels.
+   Never wrap them in hsl() — that yields invalid CSS and invisible placeholders. */
 @keyframes snSkeleton {
-  0%, 100% { opacity: 0.4; }
-  50%       { opacity: 1.0; }
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
 }
 .sn-skeleton {
-  animation: snSkeleton 1.5s ease-in-out infinite;
   border-radius: 6px;
-  background: hsl(var(--muted));
+  background: linear-gradient(
+    90deg,
+    var(--bg-2, color-mix(in oklab, var(--muted) 70%, transparent)) 0%,
+    var(--bg-3, var(--muted)) 40%,
+    var(--bg-2, color-mix(in oklab, var(--muted) 70%, transparent)) 80%
+  );
+  background-size: 200% auto;
+  animation: snSkeleton 1.6s linear infinite;
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

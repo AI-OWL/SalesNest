@@ -1,0 +1,107 @@
+{
+  "version": "1",
+  "module_id": "67d00c83-828d-44a9-aef3-7b534ccf712f",
+  "module_title": "The ideal customer profile and target market for SalesNest.",
+  "course_title": "Test-video course",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "This lesson is The ideal customer profile and target market for SalesNest.. We'll learn it through real conversation moments \u2014 then you can reread the notes.",
+      "duration_hint_seconds": 7.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "The ideal customer profile and target market for SalesNest.",
+        "subhead": "Full theory \u00b7 role-play format",
+        "badge": "Lesson"
+      },
+      "audio_path": "pipeline-audio/scene_01.wav",
+      "audio_duration_seconds": 8.794666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "Here's the idea in action: A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market. Listen to how a strong rep works the moment.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "A deep dive into SalesNest's core offerings and the unique value propositions that set us\u2026",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That lands \u2014 show me how it shows up for my team."
+        }
+      },
+      "audio_path": "pipeline-audio/scene_02.wav",
+      "audio_duration_seconds": 12.730666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Lock this in: The ideal customer profile and target market for SalesNest. That's the teaching point \u2014 carry it into your next call.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "The ideal customer profile and target market for SalesNest.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "The ideal customer profile and target market for SalesNest.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_03.wav",
+      "audio_duration_seconds": 8.218708333333334,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "role_play",
+      "narration": "Here's the idea in action: Understanding Our Target Market Listen to how a strong rep works the moment.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Understanding Our Target Market",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Understanding Our Target Market"
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That lands \u2014 show me how it shows up for my team."
+        }
+      },
+      "audio_path": "pipeline-audio/scene_04.wav",
+      "audio_duration_seconds": 6.0906666666666665,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "recap",
+      "narration": "You just learned the full lesson through role-play. Skim the written theory next if you want the notes \u2014 then move on.",
+      "duration_hint_seconds": 9.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us\u2026",
+          "The ideal customer profile and target market for SalesNest.",
+          "Understanding Our Target Market"
+        ]
+      },
+      "audio_path": "pipeline-audio/scene_05.wav",
+      "audio_duration_seconds": 6.608,
+      "words": []
+    }
+  ]
+}

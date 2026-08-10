@@ -61,6 +61,10 @@ class Settings(BaseSettings):
     COURSE_VIDEO_WHISPERX_TIMEOUT_SECONDS: int = 300
     COURSE_VIDEO_WHISPERX_CMD: str = ""  # optional custom CLI; {audio} {narration_file}
     COURSE_VIDEO_AUTO_ENQUEUE: bool = True  # after Hatch content gen, queue module videos
+    # teaching_script = canonical mid-paced animated style for all courses
+    # llm = experimental LLM scene authoring (falls back to teaching_script on errors)
+    COURSE_VIDEO_SCRIPT_MODE: str = "teaching_script"
+    COURSE_VIDEO_SAY_RATE: int = 145  # macOS `say` words/minute when Kokoro unset
     COURSE_VIDEO_RENDER_MODE: str = "auto"  # auto | remotion | ffmpeg_fallback
     COURSE_VIDEO_REMOTION_DIR: str = ""  # empty → apps/course-video-remotion
     COURSE_VIDEO_S3_BUCKET: str = ""

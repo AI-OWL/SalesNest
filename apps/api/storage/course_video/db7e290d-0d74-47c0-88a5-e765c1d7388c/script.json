@@ -1,0 +1,598 @@
+{
+  "version": "1",
+  "module_id": "43bee94e-b8a4-48f2-8deb-b86bcd3c80ed",
+  "module_title": "Understanding Your Target Buyer Persona",
+  "course_title": "existing 1",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Welcome to Understanding Your Target Buyer Persona. Let's explore how to effectively engage with your ideal customers.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Understanding Your Target Buyer Persona",
+        "subhead": null,
+        "badge": null
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/db7e290d-0d74-47c0-88a5-e765c1d7388c/audio/scene_01.wav",
+      "audio_duration_seconds": 8.0,
+      "words": [
+        {
+          "word": "Welcome",
+          "start": 0.15,
+          "end": 0.567
+        },
+        {
+          "word": "to",
+          "start": 0.603,
+          "end": 1.02
+        },
+        {
+          "word": "Understanding",
+          "start": 1.056,
+          "end": 1.473
+        },
+        {
+          "word": "Your",
+          "start": 1.509,
+          "end": 1.926
+        },
+        {
+          "word": "Target",
+          "start": 1.962,
+          "end": 2.378
+        },
+        {
+          "word": "Buyer",
+          "start": 2.415,
+          "end": 2.831
+        },
+        {
+          "word": "Persona.",
+          "start": 2.868,
+          "end": 3.284
+        },
+        {
+          "word": "Let's",
+          "start": 3.321,
+          "end": 3.737
+        },
+        {
+          "word": "explore",
+          "start": 3.774,
+          "end": 4.19
+        },
+        {
+          "word": "how",
+          "start": 4.226,
+          "end": 4.643
+        },
+        {
+          "word": "to",
+          "start": 4.679,
+          "end": 5.096
+        },
+        {
+          "word": "effectively",
+          "start": 5.132,
+          "end": 5.549
+        },
+        {
+          "word": "engage",
+          "start": 5.585,
+          "end": 6.002
+        },
+        {
+          "word": "with",
+          "start": 6.038,
+          "end": 6.455
+        },
+        {
+          "word": "your",
+          "start": 6.491,
+          "end": 6.908
+        },
+        {
+          "word": "ideal",
+          "start": 6.944,
+          "end": 7.361
+        },
+        {
+          "word": "customers.",
+          "start": 7.397,
+          "end": 7.814
+        }
+      ]
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Identifying your ideal customer profile is crucial. Focus on B2B enterprise organizations with dedicated sales teams.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Ideal Customer Profile",
+        "bullets": [
+          "B2B enterprise organizations",
+          "Sales Enablement Managers",
+          "VPs of Sales",
+          "CROs",
+          "Revenue Operations Directors"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/db7e290d-0d74-47c0-88a5-e765c1d7388c/audio/scene_02.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "Identifying",
+          "start": 0.15,
+          "end": 0.823
+        },
+        {
+          "word": "your",
+          "start": 0.881,
+          "end": 1.554
+        },
+        {
+          "word": "ideal",
+          "start": 1.612,
+          "end": 2.285
+        },
+        {
+          "word": "customer",
+          "start": 2.344,
+          "end": 3.016
+        },
+        {
+          "word": "profile",
+          "start": 3.075,
+          "end": 3.748
+        },
+        {
+          "word": "is",
+          "start": 3.806,
+          "end": 4.479
+        },
+        {
+          "word": "crucial.",
+          "start": 4.538,
+          "end": 5.21
+        },
+        {
+          "word": "Focus",
+          "start": 5.269,
+          "end": 5.942
+        },
+        {
+          "word": "on",
+          "start": 6.0,
+          "end": 6.673
+        },
+        {
+          "word": "B2B",
+          "start": 6.731,
+          "end": 7.404
+        },
+        {
+          "word": "enterprise",
+          "start": 7.463,
+          "end": 8.135
+        },
+        {
+          "word": "organizations",
+          "start": 8.194,
+          "end": 8.867
+        },
+        {
+          "word": "with",
+          "start": 8.925,
+          "end": 9.598
+        },
+        {
+          "word": "dedicated",
+          "start": 9.656,
+          "end": 10.329
+        },
+        {
+          "word": "sales",
+          "start": 10.387,
+          "end": 11.06
+        },
+        {
+          "word": "teams.",
+          "start": 11.119,
+          "end": 11.791
+        }
+      ]
+    },
+    {
+      "id": "scene_03",
+      "type": "bullets",
+      "narration": "These buyers face specific challenges. Understanding their pain points helps tailor your approach.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Buyer Pain Points",
+        "bullets": [
+          "Long onboarding processes",
+          "Practicing on live prospects",
+          "Inefficiencies of manual training"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/db7e290d-0d74-47c0-88a5-e765c1d7388c/audio/scene_03.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "These",
+          "start": 0.15,
+          "end": 0.978
+        },
+        {
+          "word": "buyers",
+          "start": 1.05,
+          "end": 1.878
+        },
+        {
+          "word": "face",
+          "start": 1.95,
+          "end": 2.778
+        },
+        {
+          "word": "specific",
+          "start": 2.85,
+          "end": 3.678
+        },
+        {
+          "word": "challenges.",
+          "start": 3.75,
+          "end": 4.578
+        },
+        {
+          "word": "Understanding",
+          "start": 4.65,
+          "end": 5.478
+        },
+        {
+          "word": "their",
+          "start": 5.55,
+          "end": 6.378
+        },
+        {
+          "word": "pain",
+          "start": 6.45,
+          "end": 7.278
+        },
+        {
+          "word": "points",
+          "start": 7.35,
+          "end": 8.178
+        },
+        {
+          "word": "helps",
+          "start": 8.25,
+          "end": 9.078
+        },
+        {
+          "word": "tailor",
+          "start": 9.15,
+          "end": 9.978
+        },
+        {
+          "word": "your",
+          "start": 10.05,
+          "end": 10.878
+        },
+        {
+          "word": "approach.",
+          "start": 10.95,
+          "end": 11.778
+        }
+      ]
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Common objections include budget concerns and implementation fears. Address these directly to build trust.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Common Objections",
+        "bullets": [
+          "Budget constraints",
+          "Implementation time",
+          "Peer roleplay sufficiency"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/db7e290d-0d74-47c0-88a5-e765c1d7388c/audio/scene_04.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "Common",
+          "start": 0.15,
+          "end": 0.919
+        },
+        {
+          "word": "objections",
+          "start": 0.986,
+          "end": 1.755
+        },
+        {
+          "word": "include",
+          "start": 1.821,
+          "end": 2.59
+        },
+        {
+          "word": "budget",
+          "start": 2.657,
+          "end": 3.426
+        },
+        {
+          "word": "concerns",
+          "start": 3.493,
+          "end": 4.262
+        },
+        {
+          "word": "and",
+          "start": 4.329,
+          "end": 5.097
+        },
+        {
+          "word": "implementation",
+          "start": 5.164,
+          "end": 5.933
+        },
+        {
+          "word": "fears.",
+          "start": 6.0,
+          "end": 6.769
+        },
+        {
+          "word": "Address",
+          "start": 6.836,
+          "end": 7.605
+        },
+        {
+          "word": "these",
+          "start": 7.671,
+          "end": 8.44
+        },
+        {
+          "word": "directly",
+          "start": 8.507,
+          "end": 9.276
+        },
+        {
+          "word": "to",
+          "start": 9.343,
+          "end": 10.112
+        },
+        {
+          "word": "build",
+          "start": 10.179,
+          "end": 10.947
+        },
+        {
+          "word": "trust.",
+          "start": 11.014,
+          "end": 11.783
+        }
+      ]
+    },
+    {
+      "id": "scene_05",
+      "type": "bullets",
+      "narration": "To engage effectively, speak to their specific needs. Highlight how SalesNest addresses their challenges.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Engagement Strategies",
+        "bullets": [
+          "Highlight efficiency",
+          "Show measurable performance",
+          "Demonstrate reduced ramp times"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/db7e290d-0d74-47c0-88a5-e765c1d7388c/audio/scene_05.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "To",
+          "start": 0.15,
+          "end": 0.919
+        },
+        {
+          "word": "engage",
+          "start": 0.986,
+          "end": 1.755
+        },
+        {
+          "word": "effectively,",
+          "start": 1.821,
+          "end": 2.59
+        },
+        {
+          "word": "speak",
+          "start": 2.657,
+          "end": 3.426
+        },
+        {
+          "word": "to",
+          "start": 3.493,
+          "end": 4.262
+        },
+        {
+          "word": "their",
+          "start": 4.329,
+          "end": 5.097
+        },
+        {
+          "word": "specific",
+          "start": 5.164,
+          "end": 5.933
+        },
+        {
+          "word": "needs.",
+          "start": 6.0,
+          "end": 6.769
+        },
+        {
+          "word": "Highlight",
+          "start": 6.836,
+          "end": 7.605
+        },
+        {
+          "word": "how",
+          "start": 7.671,
+          "end": 8.44
+        },
+        {
+          "word": "SalesNest",
+          "start": 8.507,
+          "end": 9.276
+        },
+        {
+          "word": "addresses",
+          "start": 9.343,
+          "end": 10.112
+        },
+        {
+          "word": "their",
+          "start": 10.179,
+          "end": 10.947
+        },
+        {
+          "word": "challenges.",
+          "start": 11.014,
+          "end": 11.783
+        }
+      ]
+    },
+    {
+      "id": "scene_06",
+      "type": "recap",
+      "narration": "In summary, understand your target buyer persona, their pain points, and how to address objections. Tailor your engagement strategies for success.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Key Takeaways",
+        "takeaways": [
+          "Know your ideal customer",
+          "Address pain points",
+          "Overcome objections",
+          "Tailor your approach"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/db7e290d-0d74-47c0-88a5-e765c1d7388c/audio/scene_06.wav",
+      "audio_duration_seconds": 12.0,
+      "words": [
+        {
+          "word": "In",
+          "start": 0.15,
+          "end": 0.663
+        },
+        {
+          "word": "summary,",
+          "start": 0.707,
+          "end": 1.22
+        },
+        {
+          "word": "understand",
+          "start": 1.264,
+          "end": 1.777
+        },
+        {
+          "word": "your",
+          "start": 1.821,
+          "end": 2.334
+        },
+        {
+          "word": "target",
+          "start": 2.379,
+          "end": 2.891
+        },
+        {
+          "word": "buyer",
+          "start": 2.936,
+          "end": 3.448
+        },
+        {
+          "word": "persona,",
+          "start": 3.493,
+          "end": 4.005
+        },
+        {
+          "word": "their",
+          "start": 4.05,
+          "end": 4.563
+        },
+        {
+          "word": "pain",
+          "start": 4.607,
+          "end": 5.12
+        },
+        {
+          "word": "points,",
+          "start": 5.164,
+          "end": 5.677
+        },
+        {
+          "word": "and",
+          "start": 5.721,
+          "end": 6.234
+        },
+        {
+          "word": "how",
+          "start": 6.279,
+          "end": 6.791
+        },
+        {
+          "word": "to",
+          "start": 6.836,
+          "end": 7.348
+        },
+        {
+          "word": "address",
+          "start": 7.393,
+          "end": 7.905
+        },
+        {
+          "word": "objections.",
+          "start": 7.95,
+          "end": 8.463
+        },
+        {
+          "word": "Tailor",
+          "start": 8.507,
+          "end": 9.02
+        },
+        {
+          "word": "your",
+          "start": 9.064,
+          "end": 9.577
+        },
+        {
+          "word": "engagement",
+          "start": 9.621,
+          "end": 10.134
+        },
+        {
+          "word": "strategies",
+          "start": 10.179,
+          "end": 10.691
+        },
+        {
+          "word": "for",
+          "start": 10.736,
+          "end": 11.248
+        },
+        {
+          "word": "success.",
+          "start": 11.293,
+          "end": 11.805
+        }
+      ]
+    }
+  ]
+}

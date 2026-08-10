@@ -1,0 +1,301 @@
+{
+  "version": "1",
+  "module_id": "aa121f9d-ec05-4477-810c-8ca991656444",
+  "module_title": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+  "course_title": "Test-video course",
+  "brand_accent": "#22D3EE",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Here is the core question for Teach how to tailor messaging based on buyer personas in competitive scenarios.. We will solve it on the board \u2014 then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "subhead": "Full theory \u00b7 studio lecture",
+        "badge": "SalesNest"
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_01.wav",
+      "audio_duration_seconds": 9.616041666666666,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "bullets",
+      "narration": "Three deliverables for this session: Learn how to position SalesNest effectively against competitors and articulate our unique\u2026; Teach how to tailor messaging based on buyer personas in competitive scenarios.; and Understanding your buyer persona is crucial in competitive scenarios..",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Learning objectives",
+        "bullets": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+          "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+          "Understanding your buyer persona is crucial in competitive scenarios."
+        ]
+      },
+      "phase": "hook",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_02.wav",
+      "audio_duration_seconds": 16.858708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "diagram",
+      "narration": "Here is the mental model. We move from their world, to the teaching point, to proof you can say aloud.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "diagram",
+        "headline": "Lesson architecture",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "Their world"
+          },
+          {
+            "id": "n2",
+            "label": "Learn how to position Sales\u2026"
+          },
+          {
+            "id": "n3",
+            "label": "Say it"
+          }
+        ],
+        "edges": []
+      },
+      "phase": "model",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_03.wav",
+      "audio_duration_seconds": 6.16,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "bullets",
+      "narration": "Teaching point 1: Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 1",
+        "bullets": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_04.wav",
+      "audio_duration_seconds": 7.856041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "glimpse",
+      "narration": "Lock this insight: Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_05.wav",
+      "audio_duration_seconds": 5.824,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "quote",
+      "narration": "Say it this way: Understanding your buyer persona is crucial in competitive scenarios.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "Understanding your buyer persona is crucial in competitive scenarios.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_06.wav",
+      "audio_duration_seconds": 5.264,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "bullets",
+      "narration": "Teaching point 4: Each persona has unique pain points and motivations that influence their decision-making process.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 4",
+        "bullets": [
+          "Each persona has unique pain points and motivations that influence their decision-making\u2026",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_07.wav",
+      "audio_duration_seconds": 7.338708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this insight: Tailoring your messaging to address these specifics can create a stronger connection.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Tailoring your messaging to address these specifics can create a stronger connec",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "Tailoring your messaging to address these specifics can create a stronger connection.",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_08.wav",
+      "audio_duration_seconds": 6.042708333333334,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "quote",
+      "narration": "Say it this way: When competing against other solutions, highlight how SalesNest directly addresses the pain points of your buyer persona.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "quote",
+        "quote": "When competing against other solutions, highlight how SalesNest directly addresses the pain points of your buyer persona.",
+        "attribution": "Board line"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_09.wav",
+      "audio_duration_seconds": 7.530666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "bullets",
+      "narration": "Teaching point 7: For example, if you're speaking to a Sales Enablement Manager, emphasize our automated training modules that save time and reduce manual workload.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "bullets",
+        "headline": "Point 7",
+        "bullets": [
+          "For example, if you're speaking to a Sales Enablement Manager, emphasize our automated tr\u2026",
+          "Hold this on the next call"
+        ]
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_10.wav",
+      "audio_duration_seconds": 10.16,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this insight: \"With SalesNest, you can automate your training materials, cutting down the hours spent on manual updates. This means more time for you to focus on coaching your team effectively.\"",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "\"With SalesNest, you can automate your training materials, cutting down the hour",
+        "character_name": "Rep",
+        "character_role": "rep",
+        "thought": "\"With SalesNest, you can automate your training materials, cutting down the hours spent on manual updates. This means more time for you to focus on c\u2026",
+        "action": "Practices before pitching features"
+      },
+      "phase": "deep_dive",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_11.wav",
+      "audio_duration_seconds": 11.381333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "comparison",
+      "narration": "Same moment, two paths. Cross out the weak open \u2014 lead with the strong line.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "comparison",
+        "headline": "Wrong vs right",
+        "left_label": "Weak",
+        "right_label": "Strong",
+        "left_points": [
+          "Our platform is just another training tool.",
+          "Features first",
+          "Generic claim"
+        ],
+        "right_points": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects.",
+          "Buyer world first",
+          "Concrete outcome"
+        ]
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_12.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Listen to the dialogue. The rep stays in the buyer world, then lands the proof.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Learn how to position SalesNest effectively against competitors and articulate our unique value to prospects."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 show me how it shows up for my team."
+        }
+      },
+      "phase": "application",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_13.wav",
+      "audio_duration_seconds": 4.96,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "recap",
+      "narration": "Rapid recap of what you learned. Skim the written theory next if you want the notes \u2014 then continue.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "Learn how to position SalesNest effectively against competitors and articulate our unique\u2026",
+          "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+          "Understanding your buyer persona is crucial in competitive scenarios.",
+          "Each persona has unique pain points and motivations that influence their decision-making\u2026",
+          "Tailoring your messaging to address these specifics can create a stronger connection."
+        ]
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_14.wav",
+      "audio_duration_seconds": 5.888,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "glimpse",
+      "narration": "Self-check: can you explain the strongest point in one sentence without looking?",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Check yourself",
+        "character_name": "You",
+        "character_role": "rep",
+        "thought": "In one line: Learn how to position SalesNest effectively against competitors and articulate our unique value to\u2026",
+        "action": "Pause the video and say it aloud"
+      },
+      "phase": "synthesis",
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/b0b9e856-bc4e-4057-94c4-2795260ab7ef/audio/scene_15.wav",
+      "audio_duration_seconds": 4.362708333333333,
+      "words": []
+    }
+  ]
+}

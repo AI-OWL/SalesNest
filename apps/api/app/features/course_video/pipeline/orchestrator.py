@@ -65,7 +65,10 @@ async def run_video_job(job_id: UUID) -> None:
         try:
             _set_job(db, job, status="scripting", step_label="Generating scene script", progress_pct=5)
             script = await step01_script.generate_scene_script(
-                db, job.module_id, job.organization_id
+                db,
+                job.module_id,
+                job.organization_id,
+                source_block_id=getattr(job, "source_block_id", None),
             )
             script_path = work_dir / "script.json"
             script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
@@ -100,6 +103,7 @@ async def run_video_job(job_id: UUID) -> None:
                 job_id=job.id,
                 local_mp4=Path(mp4),
                 script=script,
+                source_block_id=getattr(job, "source_block_id", None),
             )
             _set_job(
                 db,

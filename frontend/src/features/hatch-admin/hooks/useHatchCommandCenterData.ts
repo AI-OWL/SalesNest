@@ -26,7 +26,6 @@ export function useHatchCommandCenterData() {
     loading,
     initialized,
     error,
-    fetchDashboard,
     fetchEnhancedDashboard,
   } = useHatchAdminStore();
   const [industryLine, setIndustryLine] = useState<string | null>(null);
@@ -36,6 +35,7 @@ export function useHatchCommandCenterData() {
   const [teamAnalyticsReady, setTeamAnalyticsReady] = useState(false);
   const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
   const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
   const loadStartedRef = useRef(false);
 
   useEffect(() => {
@@ -59,6 +59,7 @@ export function useHatchCommandCenterData() {
   useEffect(() => {
     if (!authReady) {
       loadStartedRef.current = false;
+      setLoadTimedOut(false);
       return;
     }
 
@@ -67,20 +68,32 @@ export function useHatchCommandCenterData() {
     if (loadStartedRef.current && state.initialized && !state.error) return;
 
     loadStartedRef.current = true;
-    let cancelled = false;
+    setLoadTimedOut(false);
 
     void (async () => {
-      // Single payload — enhanced includes checklist; avoid sequential basic→enhanced waterfall.
       const mid = useHatchAdminStore.getState();
       if (!mid.enhancedDashboard) {
         await mid.fetchEnhancedDashboard();
       }
     })();
 
+    // Soft ceiling so a hung request never leaves an empty greeting forever.
+    const timeoutId = window.setTimeout(() => {
+      const s = useHatchAdminStore.getState();
+      if (!s.enhancedDashboard && !s.dashboard && s.loading) {
+        setLoadTimedOut(true);
+        void s.fetchDashboard();
+      }
+    }, 18_000);
+
     return () => {
-      cancelled = true;
+      window.clearTimeout(timeoutId);
     };
   }, [authReady, enhancedDashboard, initialized, error]);
+
+  useEffect(() => {
+    if (enhancedDashboard || dashboard) setLoadTimedOut(false);
+  }, [enhancedDashboard, dashboard]);
 
   const refetchWorkspaceData = useCallback(async () => {
     const [taRes, progRes] = await Promise.all([
@@ -102,27 +115,37 @@ export function useHatchCommandCenterData() {
     };
     void run();
     const intervalId = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void refetchWorkspaceData();
     }, 60_000);
     const onEnrollmentsChanged = () => {
       void refetchWorkspaceData();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void refetchWorkspaceData();
+    };
     window.addEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onEnrollmentsChanged);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
       window.removeEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onEnrollmentsChanged);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [initialized, enhancedDashboard, dashboard, refetchWorkspaceData]);
 
   return {
     dashboard,
     enhancedDashboard,
-    loading: loading || !authReady,
+    loading: (loading || !authReady) && !loadTimedOut,
     initialized,
-    error: authReady && !dashboard && !enhancedDashboard ? error : null,
+    error:
+      authReady && !dashboard && !enhancedDashboard
+        ? error || (loadTimedOut ? 'Workspace is taking longer than usual to load.' : null)
+        : null,
     fetchEnhancedDashboard: async () => {
       loadStartedRef.current = false;
+      setLoadTimedOut(false);
       await useHatchAdminStore.getState().fetchEnhancedDashboard();
     },
     industryLine,

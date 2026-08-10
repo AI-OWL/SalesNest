@@ -48,13 +48,15 @@ def build_module_block_flow(
     module_title: str = "",
 ) -> List[str]:
     """
-    intro → N lesson reads → examples read → quiz → activity → voice cert → complete.
+    intro → (video → lesson read) × N → (video → examples read) → quiz → activity → cert → complete.
     """
     # Admin-selected lesson count from outline — no artificial cap.
     n = max(2, int(num_lessons or 3))
     act = activity or pick_module_activity(module_title)
-    inner: List[str] = ["read"] * n
-    inner.append("read")  # good/bad examples
+    inner: List[str] = []
+    for _ in range(n):
+        inner.extend(["lesson_video", "read"])
+    inner.extend(["lesson_video", "read"])  # good/bad examples
     inner.extend(["quiz", act])
     return ["intro", *inner, *PEDAGOGY_SUFFIX]
 

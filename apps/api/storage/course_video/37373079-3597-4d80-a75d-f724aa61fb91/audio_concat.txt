@@ -1,0 +1,7 @@
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37373079-3597-4d80-a75d-f724aa61fb91/audio/scene_01.wav'
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37373079-3597-4d80-a75d-f724aa61fb91/audio/scene_02.wav'
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37373079-3597-4d80-a75d-f724aa61fb91/audio/scene_03.wav'
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37373079-3597-4d80-a75d-f724aa61fb91/audio/scene_04.wav'
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37373079-3597-4d80-a75d-f724aa61fb91/audio/scene_05.wav'
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37373079-3597-4d80-a75d-f724aa61fb91/audio/scene_06.wav'
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/37373079-3597-4d80-a75d-f724aa61fb91/audio/scene_07.wav'

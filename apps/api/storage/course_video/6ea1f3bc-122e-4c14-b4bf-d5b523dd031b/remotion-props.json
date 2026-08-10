@@ -1,0 +1,321 @@
+{
+  "version": "1",
+  "module_id": "67d00c83-828d-44a9-aef3-7b534ccf712f",
+  "module_title": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+  "course_title": "Test-video course",
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "This lesson is Understanding SalesNest's product differentiation in the B2B SaaS space.. We'll learn every key idea through real conversation moments \u2014 then you can skim the written notes.",
+      "duration_hint_seconds": 8.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+        "subhead": "Full theory \u00b7 role-play format",
+        "badge": "Lesson"
+      },
+      "audio_path": "pipeline-audio/scene_01.wav",
+      "audio_duration_seconds": 11.178708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "Teaching point 1: A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "A deep dive into SalesNest's core offerings and the unique value propositions that set us\u2026",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "A deep dive into SalesNest's core offerings and the unique value propositions that set us apart in the B2B SaaS market."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_02.wav",
+      "audio_duration_seconds": 11.312041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Lock this in: Understanding SalesNest's product differentiation in the B2B SaaS space. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_03.wav",
+      "audio_duration_seconds": 9.269375,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "role_play",
+      "narration": "Teaching point 3: This simulation helps build confidence and competence. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "This simulation helps build confidence and competence.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "This simulation helps build confidence and competence."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_04.wav",
+      "audio_duration_seconds": 7.050666666666666,
+      "words": []
+    },
+    {
+      "id": "scene_05",
+      "type": "role_play",
+      "narration": "Coach check \u2014 same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first \u2014 open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it \u2014 I'll lead with: This simulation helps build confidence and competence."
+        }
+      },
+      "audio_path": "pipeline-audio/scene_05.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_06",
+      "type": "glimpse",
+      "narration": "Lock this in: SalesNest stands out in the B2B SaaS market by offering an AI-powered sales training platform that simulates real corporate prospect conversations. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "SalesNest stands out in the B2B SaaS market by offering an AI-powered sales tra\u2026",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "SalesNest stands out in the B2B SaaS market by offering an AI-powered sales training platform that simulates real corporate prospect conversations.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_06.wav",
+      "audio_duration_seconds": 13.930666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_07",
+      "type": "role_play",
+      "narration": "Teaching point 5: This unique feature allows reps to practice in a safe environment, enhancing their readiness for actual sales interactions. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "This unique feature allows reps to practice in a safe environment, enhancing their readin\u2026",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "This unique feature allows reps to practice in a safe environment, enhancing their readiness for actual sales interactions."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_07.wav",
+      "audio_duration_seconds": 10.992041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_08",
+      "type": "glimpse",
+      "narration": "Lock this in: The Core Experience, known as Hatch, allows administrators to input specific product details and common objections. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "The Core Experience, known as Hatch, allows administrators to input specific pr\u2026",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "The Core Experience, known as Hatch, allows administrators to input specific product details and common objections.",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_08.wav",
+      "audio_duration_seconds": 11.450666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_09",
+      "type": "role_play",
+      "narration": "Coach check \u2014 same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first \u2014 open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it \u2014 I'll lead with: The Core Experience, known as Hatch, allows administrators to input specific product deta\u2026"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_09.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_10",
+      "type": "role_play",
+      "narration": "Teaching point 7: This tailored approach ensures that training is relevant and directly applicable to the reps' selling environment. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "This tailored approach ensures that training is relevant and directly applicable to the r\u2026",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "This tailored approach ensures that training is relevant and directly applicable to the reps' selling environment."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_10.wav",
+      "audio_duration_seconds": 9.610666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_11",
+      "type": "glimpse",
+      "narration": "Lock this in: Say this when discussing our platform's benefits: Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "Say this when discussing our platform's benefits:",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Say this when discussing our platform's benefits:",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_11.wav",
+      "audio_duration_seconds": 6.736041666666667,
+      "words": []
+    },
+    {
+      "id": "scene_12",
+      "type": "role_play",
+      "narration": "Teaching point 9: Highlight the practical benefits of our platform. Watch how it sounds in a live moment.",
+      "duration_hint_seconds": 12.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Training call",
+        "beat": "Highlight the practical benefits of our platform.",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Highlight the practical benefits of our platform."
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "That helps \u2014 how does it show up for a team like ours?"
+        }
+      },
+      "audio_path": "pipeline-audio/scene_12.wav",
+      "audio_duration_seconds": 6.490666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_13",
+      "type": "role_play",
+      "narration": "Coach check \u2014 same moment, stronger path. Open on their world, then land the teaching point.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Coach pause",
+        "beat": "Wrong vs right",
+        "left": {
+          "name": "Sam",
+          "role": "mentor",
+          "line": "Don't dump features first \u2014 open on their world."
+        },
+        "right": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Got it \u2014 I'll lead with: Highlight the practical benefits of our platform."
+        }
+      },
+      "audio_path": "pipeline-audio/scene_13.wav",
+      "audio_duration_seconds": 5.882708333333333,
+      "words": []
+    },
+    {
+      "id": "scene_14",
+      "type": "glimpse",
+      "narration": "Lock this in: With SalesNest, your team can practice with realistic buyer personas and receive immediate feedback, which means they\u2019re ready to handle objections before they even meet a prospect. Carry that exact idea into your next call.",
+      "duration_hint_seconds": 11.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "With SalesNest, your team can practice with realistic buyer personas and receiv\u2026",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "With SalesNest, your team can practice with realistic buyer personas and receive immediate feedback, which means they\u2019re ready to handle objections b\u2026",
+        "action": "Practices the beat before pitching features"
+      },
+      "audio_path": "pipeline-audio/scene_14.wav",
+      "audio_duration_seconds": 14.250666666666667,
+      "words": []
+    },
+    {
+      "id": "scene_15",
+      "type": "recap",
+      "narration": "You just learned the full lesson through role-play. Skim the written theory next if you want the notes \u2014 then continue.",
+      "duration_hint_seconds": 10.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "What you learned",
+        "takeaways": [
+          "A deep dive into SalesNest's core offerings and the unique value propositions that set us\u2026",
+          "Understanding SalesNest's product differentiation in the B2B SaaS space.",
+          "This simulation helps build confidence and competence.",
+          "SalesNest stands out in the B2B SaaS market by offering an AI-powered sales training plat\u2026",
+          "This unique feature allows reps to practice in a safe environment, enhancing their readin\u2026"
+        ]
+      },
+      "audio_path": "pipeline-audio/scene_15.wav",
+      "audio_duration_seconds": 6.650666666666667,
+      "words": []
+    }
+  ]
+}

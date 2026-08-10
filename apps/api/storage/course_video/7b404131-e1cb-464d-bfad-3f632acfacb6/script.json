@@ -1,0 +1,83 @@
+{
+  "version": "1",
+  "module_id": "aa121f9d-ec05-4477-810c-8ca991656444",
+  "module_title": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+  "course_title": null,
+  "brand_accent": "#2563EB",
+  "scenes": [
+    {
+      "id": "scene_01",
+      "type": "title",
+      "narration": "Watch this skill first — then dig into the reading on Teach how to tailor messaging based on buyer personas in competitive scenarios..",
+      "duration_hint_seconds": 5.0,
+      "visuals": {
+        "kind": "title",
+        "headline": "Teach how to tailor messaging based on buyer personas in competitive scenarios.",
+        "subhead": "Role-play glimpse before the theory",
+        "badge": "Lesson"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/7b404131-e1cb-464d-bfad-3f632acfacb6/audio/scene_01.wav",
+      "audio_duration_seconds": 7.301333333333333,
+      "words": []
+    },
+    {
+      "id": "scene_02",
+      "type": "role_play",
+      "narration": "See how Teach how to tailor messaging based on buyer personas in competitive scenarios. shows up in a real conversation.",
+      "duration_hint_seconds": 9.0,
+      "visuals": {
+        "kind": "role_play",
+        "setting": "Live call",
+        "beat": "Tailoring Messaging for Buyer Personas",
+        "left": {
+          "name": "Alex",
+          "role": "rep",
+          "line": "Tailoring Messaging for Buyer Personas"
+        },
+        "right": {
+          "name": "Jordan",
+          "role": "buyer",
+          "line": "Walk me through how that shows up for us."
+        }
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/7b404131-e1cb-464d-bfad-3f632acfacb6/audio/scene_02.wav",
+      "audio_duration_seconds": 6.997333333333334,
+      "words": []
+    },
+    {
+      "id": "scene_03",
+      "type": "glimpse",
+      "narration": "Pause on the aha — this is the move to practice.",
+      "duration_hint_seconds": 7.0,
+      "visuals": {
+        "kind": "glimpse",
+        "headline": "The move",
+        "character_name": "Alex",
+        "character_role": "rep",
+        "thought": "Apply Teach how to tailor messaging based on buyer personas in competitive scenarios. on the next call.",
+        "action": "Carries the beat into the next question"
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/7b404131-e1cb-464d-bfad-3f632acfacb6/audio/scene_03.wav",
+      "audio_duration_seconds": 2.9760416666666667,
+      "words": []
+    },
+    {
+      "id": "scene_04",
+      "type": "recap",
+      "narration": "Next, read the full theory so you can explain this in your own words.",
+      "duration_hint_seconds": 6.0,
+      "visuals": {
+        "kind": "recap",
+        "headline": "Before you read",
+        "takeaways": [
+          "Tailoring Messaging for Buyer Personas",
+          "Practice the dialogue out loud",
+          "Then open the theory screen"
+        ]
+      },
+      "audio_path": "/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/7b404131-e1cb-464d-bfad-3f632acfacb6/audio/scene_04.wav",
+      "audio_duration_seconds": 3.5360416666666667,
+      "words": []
+    }
+  ]
+}

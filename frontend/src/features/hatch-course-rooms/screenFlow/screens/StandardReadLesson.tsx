@@ -163,21 +163,21 @@ function HighlightMomentCard({
   return (
     <article
       className={cn(
-        "h-full rounded-2xl border p-5 sm:p-6",
-        "shadow-[0_12px_32px_hsl(var(--foreground)/0.05)]",
-        isQuote
-          ? "border-[color:var(--bb)] border-l-4 border-l-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))]"
-          : "border-[color:var(--ab)] border-l-4 border-l-[color:var(--a)] bg-[color:color-mix(in_oklab,var(--a)_5%,var(--s1))]",
+        "h-full rounded-2xl border border-[color:var(--line2)] p-5 sm:p-6",
+        "bg-[color:var(--s2)]",
       )}
     >
       <h3
-        className="mb-3 text-lg font-bold text-[color:var(--t1)]"
+        className={cn(
+          "mb-3 text-lg font-bold",
+          isQuote ? "text-[color:var(--blue)]" : "text-[color:var(--a)]",
+        )}
         style={{ fontFamily: fontApp }}
       >
         {heading}
       </h3>
       {renderStyledBlock(moment.text, {
-        className: 'text-[15px] leading-[1.65] sm:text-base',
+        className: 'text-[15px] leading-[1.65] sm:text-base text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
       {moment.caption ? (

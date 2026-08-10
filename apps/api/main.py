@@ -87,6 +87,19 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Local course-video MP4s when COURSE_VIDEO_S3_BUCKET is unset
+from pathlib import Path as _Path
+
+from fastapi.staticfiles import StaticFiles
+
+_course_video_media = _Path(__file__).resolve().parent / "storage" / "course_video_media"
+_course_video_media.mkdir(parents=True, exist_ok=True)
+app.mount(
+    "/media/course-video",
+    StaticFiles(directory=str(_course_video_media)),
+    name="course-video-media",
+)
+
 # CORS configuration - allow both ports for development
 allowed_origins = [
     "http://localhost:3000",
@@ -116,12 +129,28 @@ app.add_middleware(
         "X-Correlation-ID",
         "X-Response-Time",
         "X-Total-Count",
+        "Accept-Ranges",
+        "Content-Range",
+        "Content-Length",
     ],
     max_age=600,
 )
 
+
+class _SkipMediaGZipMiddleware(GZipMiddleware):
+    """Do not gzip /media/* — browsers cannot play gzip-wrapped MP4s."""
+
+    async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
+        if scope["type"] == "http":
+            path = scope.get("path") or ""
+            if path.startswith("/media/"):
+                await self.app(scope, receive, send)
+                return
+        await super().__call__(scope, receive, send)
+
+
 # Compress JSON responses larger than 1KB (outer middleware runs first on request)
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(_SkipMediaGZipMiddleware, minimum_size=1000)
 app.add_middleware(RequestTracingMiddleware)
 
 

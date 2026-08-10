@@ -1,0 +1,13 @@
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/slides/00_scene_01.png'
+duration 4.827
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/slides/01_scene_02.png'
+duration 4.459
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/slides/02_scene_03.png'
+duration 4.821
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/slides/03_scene_04.png'
+duration 3.083
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/slides/04_scene_05.png'
+duration 4.773
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/slides/05_scene_06.png'
+duration 4.597
+file '/Users/mukeshreddy/Developer/AIOWL/SalesNest/apps/api/storage/course_video/f81ed999-9606-454a-98fc-997f9248fc43/slides/05_scene_06.png'

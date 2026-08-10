@@ -54,6 +54,11 @@ export interface ScreenContentProps {
    * persist progress or call real voice/mentor APIs.
    */
   previewInteractive?: boolean;
+  /** Intro overview: course position + timing for the briefing chrome. */
+  moduleIndex?: number | null;
+  totalModules?: number | null;
+  estimatedMinutes?: number | null;
+  overviewProgressPercent?: number;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -83,6 +88,10 @@ export function ScreenContent({
   onAssessmentUiPhaseChange,
   onBack,
   backLabel,
+  moduleIndex = null,
+  totalModules = null,
+  estimatedMinutes = null,
+  overviewProgressPercent = 0,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
     return (
@@ -105,6 +114,10 @@ export function ScreenContent({
           variant={variant}
           onBack={onBack}
           backLabel={backLabel}
+          moduleIndex={moduleIndex}
+          totalModules={totalModules}
+          estimatedMinutes={estimatedMinutes}
+          progressPercent={overviewProgressPercent}
         />
       );
     case "note_icp_verify":

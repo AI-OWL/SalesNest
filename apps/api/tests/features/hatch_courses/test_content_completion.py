@@ -20,6 +20,19 @@ def test_expected_block_count_ignores_empty_strings():
     assert expected_block_count(["intro", "", "read"]) == 2
 
 
+def test_expected_block_count_excludes_lesson_video():
+    flow = [
+        "intro",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "quiz",
+        "complete",
+    ]
+    assert expected_block_count(flow) == 5
+
+
 def test_module_has_complete_content_false_when_blocks_below_threshold():
     """Draft status does not block the check — insufficient blocks does."""
     module = SimpleNamespace(
@@ -49,8 +62,34 @@ def test_module_has_complete_content_passes_at_threshold():
     flow = ["intro", "read", "read", "read", "quiz", "activity_so_what", "complete"]
     module = SimpleNamespace(id=uuid4(), block_flow=flow, status="ready")
     db = MagicMock()
-    # 85% of 7 = 5.95 → threshold 6 (max(3, 5))
+    # 85% of 7 = 5.95 → threshold 5 (int), max(3, 5)=5 — wait int(7*0.85)=5
+    # Actually max(3, int(7*0.85)) = max(3, 5) = 5; test had 6 before with wrong comment
     db.query.return_value.filter.return_value.count.return_value = 6
+    assert module_has_complete_content(db, module) is True
+
+
+def test_module_has_complete_content_ignores_missing_lesson_videos():
+    """Sales Ramp outlines include lesson_video slots filled asynchronously."""
+    flow = [
+        "intro",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "quiz",
+        "activity_so_what",
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
+    # Pedagogical expected = 10; threshold = max(3, 8) = 8
+    module = SimpleNamespace(id=uuid4(), block_flow=flow, status="draft")
+    db = MagicMock()
+    db.query.return_value.filter.return_value.count.return_value = 10
     assert module_has_complete_content(db, module) is True
 
 
@@ -79,7 +118,21 @@ def test_get_block_flow_prefers_persisted_library_outline():
         "complete",
     ]
     module = SimpleNamespace(title="Discovery", block_flow=sales_ramp_flow)
-    assert gen._get_block_flow(module) == sales_ramp_flow
+    # Watch slots are injected before each theory/read for the video pipeline.
+    assert gen._get_block_flow(module) == [
+        "intro",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "lesson_video",
+        "read",
+        "quiz",
+        "activity_so_what",
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
 
 
 def test_get_block_flow_falls_back_to_new_hire_when_empty():

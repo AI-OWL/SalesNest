@@ -86,10 +86,12 @@ export default function TranscriptPage() {
     }
   };
 
-  const handleDownload = () => {
-    if (!transcript) return;
+  const hasTranscript = Boolean(transcript?.transcript?.length);
 
-    const content = transcript.transcript.map((msg, idx) => 
+  const handleDownload = () => {
+    if (!transcript?.transcript?.length) return;
+
+    const content = transcript.transcript.map((msg) =>
       `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`
     ).join('\n\n');
 
@@ -166,7 +168,9 @@ export default function TranscriptPage() {
 
                 <Button
                   onClick={handleDownload}
-                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2"
+                  disabled={!hasTranscript}
+                  title={hasTranscript ? 'Download transcript' : 'No transcript available to download'}
+                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2 disabled:pointer-events-none disabled:opacity-45"
                 >
                   <Download className="w-4 h-4" />
                   Download

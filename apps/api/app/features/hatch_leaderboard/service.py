@@ -162,13 +162,19 @@ def _resolve_viewer_leaderboard_enrollment(
     db: Session, data: HatchLearningData, user_id: str
 ) -> Optional[HatchEnrollment]:
     """
-    Enrollment used for Hatch leaderboard cohort (org + published course).
-    Matches list UI: prefer active enrollment when its course is published, else latest published enrollment.
+    Enrollment used for Hatch leaderboard cohort (org + course).
+
+    Prefer a published course among *all* active enrollments (not only the primary
+    row — primary can sit on an archived course after republish). Then any published
+    enrollment (including graduated). Finally fall back to the primary active
+    enrollment so practice cohorts still rank when the course was archived.
     """
-    viewer_enr = data.get_active_enrollment(user_id)
-    if viewer_enr and viewer_enr.course and viewer_enr.course.status == "published":
-        return viewer_enr
-    return (
+    actives = data.list_active_enrollments(user_id)
+    for enr in actives:
+        if enr.course and enr.course.status == "published":
+            return enr
+
+    published = (
         db.query(HatchEnrollment)
         .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
         .filter(
@@ -180,13 +186,21 @@ def _resolve_viewer_leaderboard_enrollment(
         .order_by(HatchEnrollment.updated_at.desc(), HatchEnrollment.created_at.desc())
         .first()
     )
+    if published:
+        return published
+
+    return actives[0] if actives else None
+
+
+# Back-compat alias for coaching nudge / older imports.
+resolve_viewer_dashboard_enrollment = _resolve_viewer_leaderboard_enrollment
 
 
 def build_hatch_leaderboard(
     user_id: str,
 ) -> Optional[Tuple[List[HatchLeaderboardRowResponse], int]]:
     """
-    Returns (rows sorted by rank, total_modules) for the viewer's org + published course cohort.
+    Returns (rows sorted by rank, total_modules) for the viewer's org + course cohort.
     """
     with get_db_session() as db:
         data = HatchLearningData(db)
@@ -194,7 +208,7 @@ def build_hatch_leaderboard(
         if not viewer_enr:
             return None
         course = viewer_enr.course
-        if not course or course.status != "published":
+        if not course:
             return None
 
         org_id = viewer_enr.organization_id
@@ -207,11 +221,9 @@ def build_hatch_leaderboard(
 
         enrollments = (
             db.query(HatchEnrollment)
-            .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
             .filter(
                 HatchEnrollment.organization_id == org_id,
                 HatchEnrollment.course_id == course_id,
-                HatchCourse.status == "published",
                 HatchEnrollment.status.in_(["enrolled", "in_progress", "completed", "graduated"]),
             )
             .all()
@@ -291,20 +303,18 @@ def assert_peer_in_cohort(viewer_id: str, target_user_id: str) -> Optional[str]:
     with get_db_session() as db:
         data = HatchLearningData(db)
         v_enr = _resolve_viewer_leaderboard_enrollment(db, data, viewer_id)
-        if not v_enr or not v_enr.course or v_enr.course.status != "published":
-            return "No active Hatch enrollment on a published program"
+        if not v_enr or not v_enr.course:
+            return "No active Hatch enrollment for leaderboard cohort"
         try:
             tid = UUID(target_user_id.strip())
         except ValueError:
             return "Invalid user id"
         target_enr = (
             db.query(HatchEnrollment)
-            .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
             .filter(
                 HatchEnrollment.user_id == tid,
                 HatchEnrollment.organization_id == v_enr.organization_id,
                 HatchEnrollment.course_id == v_enr.course_id,
-                HatchCourse.status == "published",
                 HatchEnrollment.status.in_(["enrolled", "in_progress", "completed", "graduated"]),
             )
             .first()
@@ -325,12 +335,10 @@ def build_peer_hatch_context(viewer_id: str, target_user_id: str) -> Optional[Di
         t_uid = UUID(target_user_id.strip())
         target_enr = (
             db.query(HatchEnrollment)
-            .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
             .filter(
                 HatchEnrollment.user_id == t_uid,
                 HatchEnrollment.organization_id == v_enr.organization_id,
                 HatchEnrollment.course_id == v_enr.course_id,
-                HatchCourse.status == "published",
                 HatchEnrollment.status.in_(["enrolled", "in_progress", "completed", "graduated"]),
             )
             .first()

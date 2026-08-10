@@ -15,10 +15,12 @@ import {
   GraduationCap,
   BarChart3,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnLeaderboardSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
-import { api } from '@/lib/api/authFetch';
+import { api, authFetch } from '@/lib/api/authFetch';
+import type { GamificationSummary } from '@/features/gamification/api';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
@@ -228,7 +230,7 @@ function EmptyPodiumCard({ place }: { place: 2 | 3 }) {
 }
 
 export default function HatchLeaderboardPage() {
-  const { user } = useAuthStore();
+  const { user, initialized } = useAuthStore();
   const [leaderboardData, setLeaderboardData] = useState<HatchLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -240,6 +242,18 @@ export default function HatchLeaderboardPage() {
   const [peerNotesMessage, setPeerNotesMessage] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<HatchLeaderboardEntry | null>(null);
   const LEADERBOARD_PER_PAGE = 12;
+
+  const { data: gamification } = useQuery({
+    queryKey: ['gamification-me', user?.id],
+    queryFn: async ({ signal }) => {
+      const r = await authFetch<GamificationSummary>('/api/gamification/me', { signal });
+      if (r.error || !r.data) return null;
+      return r.data;
+    },
+    enabled: Boolean(user?.id && initialized),
+    staleTime: 60_000,
+    retry: 1,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -276,6 +290,8 @@ export default function HatchLeaderboardPage() {
   }, []);
 
   const myEntry = useMemo(() => leaderboardData.find((e) => e.user_id === user?.id), [leaderboardData, user]);
+  const practiceXp = gamification?.xp_total ?? 0;
+  const noCohort = !loading && !loadError && leaderboardData.length === 0;
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return q ? leaderboardData.filter((r) => r.name.toLowerCase().includes(q)) : leaderboardData;
@@ -318,8 +334,16 @@ export default function HatchLeaderboardPage() {
       }
     }
 
-    const xpVal = e ? e.hatch_xp.toLocaleString() : '0';
-    const xpHint = e ? 'Lifetime XP in Hatch' : 'Earn XP from Hatch modules';
+    const xpVal = e
+      ? e.hatch_xp.toLocaleString()
+      : practiceXp > 0
+        ? practiceXp.toLocaleString()
+        : '0';
+    const xpHint = e
+      ? 'Course XP in Hatch'
+      : practiceXp > 0
+        ? 'Practice XP (enroll in a published course for rankings)'
+        : 'Earn XP from Hatch modules';
     const xpClass = 'text-[color:var(--t2)]';
 
     const readVal = e ? `${Math.round(e.quiz_avg_score)}%` : '0%';
@@ -360,11 +384,11 @@ export default function HatchLeaderboardPage() {
         Icon: Trophy,
         iconShell: REP_KPI_ICON_SHELL.orange },
       {
-        name: 'Hatch XP',
+        name: e ? 'Hatch XP' : 'Practice XP',
         value: xpVal,
         hint: xpHint,
         hintClass: xpClass,
-        isEmpty: !e,
+        isEmpty: !e && practiceXp <= 0,
         Icon: Zap,
         iconShell: REP_KPI_ICON_SHELL.sky },
       {
@@ -384,7 +408,7 @@ export default function HatchLeaderboardPage() {
         Icon: BookOpen,
         iconShell: REP_KPI_ICON_SHELL.neutral },
     ];
-  }, [myEntry]);
+  }, [myEntry, practiceXp]);
 
   useEffect(() => {
     setLeaderboardPage(1);
@@ -490,6 +514,30 @@ export default function HatchLeaderboardPage() {
             role="alert"
           >
             Rankings are temporarily unavailable. Please refresh the page or try again in a moment.
+          </div>
+        ) : null}
+
+        {noCohort ? (
+          <div
+            className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-100"
+            role="status"
+          >
+            {practiceXp > 0 ? (
+              <>
+                You have {practiceXp.toLocaleString()} practice XP from scored simulations, but you
+                are not on a Hatch course cohort yet. Ask your admin to publish the course and enroll
+                you, or open{' '}
+                <Link href={REP_HOME_PROGRAMS_PATH} className="font-semibold underline underline-offset-2">
+                  Course
+                </Link>{' '}
+                to continue a program.
+              </>
+            ) : (
+              <>
+                No Hatch rankings yet. Enroll in a published course to join the board, or complete
+                scored practice to start earning XP.
+              </>
+            )}
           </div>
         ) : null}
 

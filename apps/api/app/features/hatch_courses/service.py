@@ -408,7 +408,11 @@ class HatchCourseService:
                         "Mark all modules ready before publishing the course."
                     )
 
-            # Archive existing published courses
+            # Archive existing published courses; collect learners to migrate onto the new course.
+            from app.features.hatch_learning.data import HatchLearningData
+            from app.models.hatch_enrollments import HatchEnrollment
+
+            learning = HatchLearningData(db)
             existing_published = (
                 db.query(HatchCourse)
                 .filter(
@@ -418,7 +422,20 @@ class HatchCourseService:
                 )
                 .all()
             )
+            migrate_user_ids: set = set()
             for old_course in existing_published:
+                old_enrs = (
+                    db.query(HatchEnrollment.user_id)
+                    .filter(
+                        HatchEnrollment.course_id == old_course.id,
+                        HatchEnrollment.status.in_(
+                            ["enrolled", "in_progress", "completed", "graduated"]
+                        ),
+                    )
+                    .all()
+                )
+                for (uid,) in old_enrs:
+                    migrate_user_ids.add(uid)
                 old_course.status = "archived"
 
             course.status = "published"
@@ -437,10 +454,7 @@ class HatchCourseService:
                     progress["generate_curriculum"] = True
                     config.setup_checklist_progress = progress
 
-            # Auto-enroll users who need Hatch training (insert or reactivate graduated).
-            from app.features.hatch_learning.data import HatchLearningData
-
-            learning = HatchLearningData(db)
+            # Auto-enroll hatch_required users + anyone enrolled on the course(s) we just archived.
             users_needing_hatch = (
                 db.query(Profile)
                 .filter(
@@ -449,9 +463,19 @@ class HatchCourseService:
                 )
                 .all()
             )
+            enroll_user_ids = {u.id for u in users_needing_hatch} | migrate_user_ids
+            profiles_by_id = {
+                p.id: p
+                for p in db.query(Profile)
+                .filter(Profile.id.in_(list(enroll_user_ids)))
+                .all()
+            } if enroll_user_ids else {}
 
             enrolled_count = 0
-            for user in users_needing_hatch:
+            for uid in enroll_user_ids:
+                user = profiles_by_id.get(uid)
+                if not user:
+                    continue
                 existing = learning.get_any_enrollment_for_course(str(user.id), course.id)
                 already_active = bool(
                     existing and existing.status in ("enrolled", "in_progress", "completed")

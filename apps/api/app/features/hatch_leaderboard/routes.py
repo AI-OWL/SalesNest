@@ -49,10 +49,9 @@ def _require_salesrep(user) -> None:
 async def hatch_leaderboard(current_user=Depends(get_current_user)):
     result = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
     if result is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No active Hatch enrollment or course is not published",
-        )
+        # Empty board (not 404): practice/XP can exist without a Hatch enrollment.
+        # Frontend shows an enroll/publish CTA instead of a hard error.
+        return []
     rows, _total = result
     return rows
 

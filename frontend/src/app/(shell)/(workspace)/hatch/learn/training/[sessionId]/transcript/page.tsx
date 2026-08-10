@@ -71,8 +71,10 @@ export default function HatchLearnTranscriptPage() {
     }
   };
 
+  const hasTranscript = Boolean(transcript?.transcript?.length);
+
   const handleDownload = () => {
-    if (!transcript) return;
+    if (!transcript?.transcript?.length) return;
     const content = transcript.transcript
       .map((msg) => `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`)
       .join('\n\n');
@@ -130,7 +132,12 @@ export default function HatchLearnTranscriptPage() {
               </div>
             </div>
           </div>
-          <Button onClick={handleDownload} className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white">
+          <Button
+            onClick={handleDownload}
+            disabled={!hasTranscript}
+            title={hasTranscript ? 'Download transcript' : 'No transcript available to download'}
+            className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white disabled:pointer-events-none disabled:opacity-45"
+          >
             <Download className="mr-2 h-4 w-4" />
             Download Transcript
           </Button>

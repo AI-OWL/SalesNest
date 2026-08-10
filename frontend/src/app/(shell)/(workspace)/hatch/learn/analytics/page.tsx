@@ -84,7 +84,8 @@ function sessionScore(row: Record<string, unknown>): number | null {
 }
 
 function sessionTimeMs(row: Record<string, unknown>): number | null {
-  const s = String(row.completed_at ?? row.started_at ?? '');
+  // Match History: include created_at so sessions without completed_at still count.
+  const s = String(row.completed_at ?? row.started_at ?? row.created_at ?? '');
   if (!s) return null;
   const t = new Date(s).getTime();
   return Number.isNaN(t) ? null : t;
@@ -884,6 +885,19 @@ export default function HatchLearnAnalyticsPage() {
               <p className="mb-3 text-[12px] text-[color:var(--t2)]">
                 Showing {analyticsRangeMetricsCaption(dateRange).toLowerCase()} · compared to {comparisonLead}
               </p>
+              {periodSessions.length === 0 && allSessions.length > 0 ? (
+                <p
+                  className={cn(HATCH_ERROR_ALERT_BANNER_CLASS, 'mb-3')}
+                  role="status"
+                >
+                  No simulations in this date range ({allSessions.length} in History). Expand the
+                  range above, or open{' '}
+                  <Link href="/hatch/learn/history" className="font-semibold underline underline-offset-2">
+                    History
+                  </Link>{' '}
+                  for all-time sessions.
+                </p>
+              ) : null}
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 {[
                   {

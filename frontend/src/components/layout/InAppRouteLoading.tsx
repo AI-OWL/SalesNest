@@ -14,13 +14,12 @@ type InAppRouteLoadingProps = {
 
 /**
  * Route fallback while NextTopLoader handles navigation feedback.
- * Shows a simple progress track with a page-specific label.
+ * Embedded: top bar only (no mid-page dual loader).
  */
 export function InAppRouteLoading({
   label,
   embedded = false,
 }: InAppRouteLoadingProps) {
-  // RouteMorphLoading owns useAppTopLoader + inline progress track.
   const body = <RouteMorphLoading label={label} variant="embedded" />;
 
   if (embedded) return body;

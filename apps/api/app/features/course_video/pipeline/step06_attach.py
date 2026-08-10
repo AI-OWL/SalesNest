@@ -41,13 +41,10 @@ def attach_video_to_module(
     immediately before that theory/read block and tagged with sourceBlockId.
     """
     key = storage_key_for_module(org_id, course_id, module_id, job_id)
+    # Do not append ?v=… to signed CloudFront/S3 URLs — that invalidates the signature
+    # and the browser shows MEDIA_ELEMENT_ERROR: Format error (got 403 XML, not MP4).
+    # Keys already include job_id so re-renders are unique paths.
     url = upload_mp4(local_mp4, key)
-    # Bust browser cache when the same storage key is overwritten across re-renders.
-    cache_bust = str(job_id).replace("-", "")[:12]
-    if "?" in url:
-        url = f"{url}&v={cache_bust}"
-    else:
-        url = f"{url}?v={cache_bust}"
 
     duration = sum(
         float(s.audio_duration_seconds or s.duration_hint_seconds) for s in script.scenes

@@ -3,8 +3,8 @@ import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 
 /**
  * Load a Hatch course for library detail / post-generation "Open course".
- * Uses the real Hatch API (`GET /api/hatch/courses/:id`), not the Next `/api/library`
- * proxy (that proxy 404s when the frontend container cannot reach `API_URL`).
+ * Calls Hatch directly — `/api/library/courses` is only a Next alias and is not
+ * reached in production (ALB routes `/api/*` to the Python API).
  */
 export async function fetchLibraryCourseById<T = unknown>(
   courseId: string,
@@ -15,12 +15,10 @@ export async function fetchLibraryCourseById<T = unknown>(
     return { data: null, error: 'Invalid course id', status: 0 }
   }
 
-  const opts = {
+  return authFetch<T>(`/api/hatch/courses/${encodeURIComponent(id)}`, {
     ...init,
     timeoutMs: init?.timeoutMs ?? LIBRARY_API_TIMEOUT_MS,
-  }
-
-  return authFetch<T>(`/api/hatch/courses/${encodeURIComponent(id)}`, opts)
+  })
 }
 
 /** Confirm a course id resolves in the current workspace before offering navigation. */

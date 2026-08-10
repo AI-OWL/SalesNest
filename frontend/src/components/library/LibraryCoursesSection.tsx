@@ -200,6 +200,8 @@ export function LibraryCoursesSection({
     [modules],
   )
 
+  const moduleTitle = (id: string) => modules.find((m) => m.id === id)?.title ?? id
+
   const attachModule = async (courseId: string, moduleId: string) => {
     setBusy(true)
     try {
@@ -226,8 +228,6 @@ export function LibraryCoursesSection({
       setBusy(false)
     }
   }
-
-  const moduleTitle = (id: string) => modules.find((m) => m.id === id)?.title ?? id
 
   const hiddenShellCount = useMemo(() => countHiddenEmptyDraftShells(courses), [courses])
 

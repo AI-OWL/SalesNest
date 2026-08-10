@@ -11,6 +11,7 @@
 import { createLogger, withError } from '@/lib/logging'
 import { useAuthStore } from '@/store/authStore'
 import { isLocalMode } from '@/lib/auth/authMode'
+import { rewriteLibraryCoursesApiPath } from '@/lib/api/rewriteLibraryCoursesApiPath'
 
 const log = createLogger('api.authFetch')
 
@@ -165,11 +166,13 @@ export async function authFetch<T = unknown>(
       return `${window.location.origin}${path}`
     }
     /**
-     * Optional same-origin library proxies (`app/api/library/courses/*` → Hatch).
-     * Prefer calling `/api/hatch/courses/*` directly from the browser.
+     * Library course aliases → Hatch on the Python API.
+     * Do not keep these same-origin: prod ALB sends `/api/*` to FastAPI, where the
+     * Next `/api/library/courses` proxy routes are never reached.
      */
-    if (typeof window !== 'undefined' && path.startsWith('/api/library/courses')) {
-      return `${window.location.origin}${path}`
+    if (path.startsWith('/api/library/courses')) {
+      const method = String(fetchOptions.method || 'GET')
+      return `${API_URL}${rewriteLibraryCoursesApiPath(path, method)}`
     }
     /** Hatch learn (progress, modules, enrollments) — proxied for consistent auth in the browser. */
     if (typeof window !== 'undefined' && path.startsWith('/api/hatch/learn')) {

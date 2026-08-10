@@ -176,8 +176,7 @@ function friendlyLibraryListError(status: number, raw: string | null): string {
 
 /**
  * Loads Hatch-backed courses for the Library “Courses” tab.
- * Calls the real Hatch API (`GET /api/hatch/courses/list`) — same origin proxy
- * `/api/library/courses` is optional and was 404ing in some deploys.
+ * Uses Hatch `GET /api/hatch/courses/list` directly (prod ALB does not reach Next library proxies).
  */
 export async function fetchHatchCoursesForLibraryWithMeta(
   opts?: { force?: boolean },

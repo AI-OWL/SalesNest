@@ -4,7 +4,9 @@ from app.middleware.library_courses_path_rewrite import rewrite_library_courses_
 def test_list_and_create_aliases():
     assert rewrite_library_courses_path("/api/library/courses", "GET") == "/api/hatch/courses/list"
     assert rewrite_library_courses_path("/api/library/courses/", "GET") == "/api/hatch/courses/list"
-    assert rewrite_library_courses_path("/api/library/courses", "POST") == "/api/hatch/courses/create"
+    assert (
+        rewrite_library_courses_path("/api/library/courses", "POST") == "/api/hatch/courses/create"
+    )
 
 
 def test_course_id_and_nested_aliases():
@@ -20,5 +22,7 @@ def test_course_id_and_nested_aliases():
 
 
 def test_unrelated_paths_unchanged():
-    assert rewrite_library_courses_path("/api/hatch/courses/list", "GET") == "/api/hatch/courses/list"
+    assert (
+        rewrite_library_courses_path("/api/hatch/courses/list", "GET") == "/api/hatch/courses/list"
+    )
     assert rewrite_library_courses_path("/api/notifications", "GET") == "/api/notifications"

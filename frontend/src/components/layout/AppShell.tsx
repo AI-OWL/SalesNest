@@ -19,7 +19,7 @@ import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
-import { SupportChatWidget } from '@/features/support-agent/SupportChatWidget';
+import dynamic from 'next/dynamic';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -30,6 +30,13 @@ import {
   trainingDashboardQueryKey,
   TRAINING_DASHBOARD_STALE_MS,
 } from '@/features/training/dashboardQuery';
+
+const SupportChatWidget = dynamic(
+  () =>
+    import('@/features/support-agent/SupportChatWidget').then((m) => m.SupportChatWidget),
+  { ssr: false },
+);
+
 const DNA_PREFETCH_ROLES = ['admin'] as const;
 
 export type AppShellProps = {
@@ -132,11 +139,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const mainInner = (
     <div
       className={cn(
-        'flex min-h-0 w-full min-w-0 flex-1 flex-col',
-        // Enterprise shell: HatchAdminFooter sits below this as a flex sibling (viewport-docked,
-        // not position:fixed). Content must scroll here (or in a nested scrollport) so rows/
-        // pagination are never clipped under the disclaimer at 768–900px heights.
-        enterpriseFrame && 'overflow-x-hidden overflow-y-auto',
+        // h-0 + flex-1 creates a reliable scrollport inside the 100dvh shell.
+        'flex h-0 min-h-0 w-full min-w-0 flex-1 flex-col',
+        enterpriseFrame &&
+          'sn-v3-scrollbar overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y',
       )}
     >
       {children}

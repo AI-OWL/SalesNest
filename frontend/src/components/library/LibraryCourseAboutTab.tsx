@@ -1,7 +1,7 @@
 'use client'
 
 import type { LucideIcon } from 'lucide-react'
-import { Award, Calendar, FileText, GraduationCap, Layers, Mic, Users } from 'lucide-react'
+import { Award, Calendar, FileText, GraduationCap, Layers, Mic, Users, Video } from 'lucide-react'
 import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api'
 import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress'
 import { resolveCourseDuration, type CourseIncludes } from '@/lib/library/courseDetailDerivations'
@@ -38,6 +38,13 @@ const INCLUDE_STATS: {
   icon: LucideIcon
   iconShell: string
 }[] = [
+  {
+    key: 'lessonVideos',
+    label: 'Videos',
+    sublabel: 'Animated lesson videos',
+    icon: Video,
+    iconShell: 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/25',
+  },
   {
     key: 'rolePlays',
     label: 'Role plays',
@@ -94,7 +101,7 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
       <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
         What&apos;s included
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
         {stats.map((stat, index) => (
           <WorkspaceKpiStatisticCard
             key={stat.key}

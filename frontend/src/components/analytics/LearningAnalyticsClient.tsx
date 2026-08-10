@@ -260,7 +260,7 @@ export default function LearningAnalyticsClient() {
     !overviewPending && !overviewQuery.isError && noData;
 
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
         <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
           <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">

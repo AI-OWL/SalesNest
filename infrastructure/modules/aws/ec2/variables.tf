@@ -74,14 +74,27 @@ variable "security_group_ids" {
 }
 
 variable "ecr_repository_url" {
-  description = "ECR repository URL (without tag) for the container image"
+  description = "ECR repository URL (without tag). Ignored when container_image_uri is set."
   type        = string
+  default     = ""
 }
 
 variable "container_image_tag" {
   description = "Container image tag to run (e.g. latest, sha-abc123)"
   type        = string
   default     = "latest"
+}
+
+variable "container_image_uri" {
+  description = "Full image URI (e.g. ghcr.io/org/img:tag). When set, overrides ecr_repository_url:tag."
+  type        = string
+  default     = ""
+}
+
+variable "ecr_login" {
+  description = "Run aws ecr get-login-password in user_data. Set false for public GHCR images."
+  type        = bool
+  default     = true
 }
 
 variable "container_port" {
@@ -104,6 +117,12 @@ variable "container_name" {
 
 variable "container_run_options" {
   description = "Extra docker run flags (e.g. --env-file, --add-host)"
+  type        = string
+  default     = ""
+}
+
+variable "container_command" {
+  description = "Optional command appended after the image (e.g. python -m app.features.course_video.worker). Empty = image default CMD."
   type        = string
   default     = ""
 }

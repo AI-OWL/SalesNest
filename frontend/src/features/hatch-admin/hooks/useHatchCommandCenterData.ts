@@ -18,15 +18,17 @@ import {
 import { HATCH_ENROLLMENTS_CHANGED_EVENT } from '@/features/home/repHomeEnrollmentInvalidation';
 import type { TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 
+/** Soft ceiling — never leave Command Center on skeleton forever. */
+const DASHBOARD_SOFT_TIMEOUT_MS = 8_000;
+
 export function useHatchCommandCenterData() {
   const authReady = useAuthReadyForApi();
   const {
     dashboard,
     enhancedDashboard,
-    loading,
+    dashboardLoading,
     initialized,
     error,
-    fetchDashboard,
     fetchEnhancedDashboard,
   } = useHatchAdminStore();
   const [industryLine, setIndustryLine] = useState<string | null>(null);
@@ -36,7 +38,9 @@ export function useHatchCommandCenterData() {
   const [teamAnalyticsReady, setTeamAnalyticsReady] = useState(false);
   const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
   const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
   const loadStartedRef = useRef(false);
+  const softTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!authReady) return;
@@ -63,24 +67,44 @@ export function useHatchCommandCenterData() {
     }
 
     const state = useHatchAdminStore.getState();
-    if (state.enhancedDashboard) return;
-    if (loadStartedRef.current && state.initialized && !state.error) return;
+    if (state.enhancedDashboard || state.dashboard) {
+      setLoadTimedOut(false);
+      return;
+    }
+    if (loadStartedRef.current && state.initialized && !state.error && !state.dashboardLoading) {
+      return;
+    }
 
     loadStartedRef.current = true;
-    let cancelled = false;
+    setLoadTimedOut(false);
 
-    void (async () => {
-      // Single payload — enhanced includes checklist; avoid sequential basic→enhanced waterfall.
-      const mid = useHatchAdminStore.getState();
-      if (!mid.enhancedDashboard) {
-        await mid.fetchEnhancedDashboard();
+    void useHatchAdminStore.getState().fetchEnhancedDashboard();
+
+    if (softTimeoutRef.current) clearTimeout(softTimeoutRef.current);
+    softTimeoutRef.current = setTimeout(() => {
+      const s = useHatchAdminStore.getState();
+      if (s.enhancedDashboard || s.dashboard) {
+        setLoadTimedOut(false);
+        return;
       }
-    })();
+      // Stop blocking the UI; keep trying basic in background.
+      setLoadTimedOut(true);
+      if (!s.dashboard) {
+        void s.fetchDashboard();
+      }
+    }, DASHBOARD_SOFT_TIMEOUT_MS);
 
     return () => {
-      cancelled = true;
+      if (softTimeoutRef.current) {
+        clearTimeout(softTimeoutRef.current);
+        softTimeoutRef.current = null;
+      }
     };
-  }, [authReady, enhancedDashboard, initialized, error]);
+  }, [authReady, enhancedDashboard, dashboard, initialized, error, dashboardLoading]);
+
+  useEffect(() => {
+    if (enhancedDashboard || dashboard) setLoadTimedOut(false);
+  }, [enhancedDashboard, dashboard]);
 
   const refetchWorkspaceData = useCallback(async () => {
     const [taRes, progRes] = await Promise.all([
@@ -94,7 +118,9 @@ export function useHatchCommandCenterData() {
   }, [dateRange]);
 
   useEffect(() => {
-    if (!initialized || (!enhancedDashboard && !dashboard)) return;
+    // Analytics needs a dashboard shell; soft-timeout alone is not enough to query.
+    if (!enhancedDashboard && !dashboard) return;
+
     let cancelled = false;
     const run = async () => {
       await refetchWorkspaceData();
@@ -102,28 +128,44 @@ export function useHatchCommandCenterData() {
     };
     void run();
     const intervalId = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void refetchWorkspaceData();
     }, 60_000);
     const onEnrollmentsChanged = () => {
       void refetchWorkspaceData();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void refetchWorkspaceData();
+    };
     window.addEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onEnrollmentsChanged);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
       window.removeEventListener(HATCH_ENROLLMENTS_CHANGED_EVENT, onEnrollmentsChanged);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [initialized, enhancedDashboard, dashboard, refetchWorkspaceData]);
+  }, [enhancedDashboard, dashboard, refetchWorkspaceData]);
+
+  const hasDashboard = Boolean(enhancedDashboard || dashboard);
+  const showSkeleton =
+    !hasDashboard &&
+    !loadTimedOut &&
+    (dashboardLoading || !authReady || (!initialized && !error));
 
   return {
     dashboard,
     enhancedDashboard,
-    loading: loading || !authReady,
+    loading: showSkeleton,
     initialized,
-    error: authReady && !dashboard && !enhancedDashboard ? error : null,
+    error:
+      authReady && !hasDashboard && !showSkeleton
+        ? error || (loadTimedOut ? 'Workspace is taking longer than usual to load.' : null)
+        : null,
     fetchEnhancedDashboard: async () => {
       loadStartedRef.current = false;
-      await useHatchAdminStore.getState().fetchEnhancedDashboard();
+      setLoadTimedOut(false);
+      await useHatchAdminStore.getState().fetchEnhancedDashboard({ force: true });
     },
     industryLine,
     dateRange,

@@ -5,9 +5,13 @@ import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTok
 export const ENTERPRISE_PAGE_TYPOGRAPHY =
   'antialiased [font-family:var(--font-inter),system-ui,sans-serif] text-[color:var(--t1)]';
 
-/** Centered column: same horizontal rhythm as workspace + analytics. */
+/**
+ * Centered column for enterprise pages.
+ * Scroll lives on AppShell `mainInner` — do not add overflow-y-auto here or wheel
+ * events get trapped in a nested flex child and the page appears unscrollable.
+ */
 export const ENTERPRISE_MAIN_SCROLL_CLASS = cn(
-  'sn-scrollbar-none mx-auto flex min-h-0 w-full flex-1 flex-col gap-9 overflow-y-auto px-5 pb-10 pt-7 sm:px-7 sm:pb-12 sm:pt-8 lg:gap-10',
+  'mx-auto flex w-full flex-col gap-9 px-5 pb-10 pt-7 sm:px-7 sm:pb-12 sm:pt-8 lg:gap-10',
   WORKSPACE_CONTENT_MAX,
 );
 

@@ -25,7 +25,7 @@
 **/.turbo
 **/*.egg-info
 
-# Large local media — never needed in the API image
+# Large local media — never needed in the API image (S3/CloudFront in prod)
 apps/api/storage
 apps/api/storage/**
 apps/api/voice_sessions.db

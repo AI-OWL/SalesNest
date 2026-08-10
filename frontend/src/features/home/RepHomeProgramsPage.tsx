@@ -74,8 +74,8 @@ export function RepHomeProgramsPage() {
     enabled: Boolean(user?.id && authInitialized),
     staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     retry: 1,
   });

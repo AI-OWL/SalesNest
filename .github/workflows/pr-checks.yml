@@ -1,17 +1,19 @@
 # ------------------------------------------------------------------------------
-# CI: runs on every PR (before merge) and on push to main/develop.
+# CI: runs on every PR (any base) and on every branch push.
 # CD: ECR + EC2 deploy runs only after push to main, and only if all CI jobs pass.
 #
-# Branch protection: require status check "CI — all checks passed" (see .github/CI.md).
+# Branch protection: require status check "CI — all checks passed".
 # ------------------------------------------------------------------------------
 name: Pipeline
 
 on:
   pull_request:
-    branches: [main, develop]
+    # Any base branch (not only main/develop).
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main, develop]
+    # CI on every branch push; deploy jobs stay gated to main below.
+    branches:
+      - '**'
   workflow_dispatch:
 
 concurrency:
@@ -183,6 +185,16 @@ jobs:
       - name: Validate security module (from security-groups stack)
         run: |
           cd infrastructure/awsdev/us-east-2/common/security-groups
+          terraform init -backend=false
+          terraform validate
+      - name: Validate course-video stack
+        run: |
+          cd infrastructure/awsdev/us-east-2/services/course-video
+          terraform init -backend=false
+          terraform validate
+      - name: Validate kokoro-tts stack
+        run: |
+          cd infrastructure/awsdev/us-east-2/services/kokoro-tts
           terraform init -backend=false
           terraform validate
 
@@ -427,6 +439,10 @@ jobs:
           LIVEKIT_AGENT_NAME: ${{ vars.LIVEKIT_AGENT_NAME }}
           VOICE_AGENT_INTERNAL_SECRET: ${{ secrets.VOICE_AGENT_INTERNAL_SECRET }}
           DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+          COURSE_VIDEO_KOKORO_URL: ${{ vars.COURSE_VIDEO_KOKORO_URL }}
+          COURSE_VIDEO_KOKORO_VOICE: ${{ vars.COURSE_VIDEO_KOKORO_VOICE || 'af_heart' }}
+          COURSE_VIDEO_ENABLED: ${{ vars.COURSE_VIDEO_ENABLED || 'true' }}
+          COURSE_VIDEO_AUTO_ENQUEUE: ${{ vars.COURSE_VIDEO_AUTO_ENQUEUE || 'true' }}
         run: bash scripts/ci/deploy-backend-ssm.sh
 
   deploy-voice-agent:

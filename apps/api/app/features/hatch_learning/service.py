@@ -320,6 +320,12 @@ class HatchLearningService:
                     )
                     if fixed != (str(brief).strip() if brief else ""):
                         content = {**content, "scenarioBrief": fixed}
+                if block.block_type == "lesson_video" and isinstance(content, dict):
+                    from app.features.course_video.heal_attachments import (
+                        refresh_lesson_video_playback_url,
+                    )
+
+                    content = refresh_lesson_video_playback_url(content)
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,

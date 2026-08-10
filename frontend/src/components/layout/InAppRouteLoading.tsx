@@ -2,7 +2,6 @@
 
 import { AppShell } from '@/components/layout/AppShell';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import type { LoadingContext } from '@/lib/copy/loadingCopy';
 
 type InAppRouteLoadingProps = {
@@ -15,14 +14,13 @@ type InAppRouteLoadingProps = {
 
 /**
  * Route fallback while NextTopLoader handles navigation feedback.
- * Shows the shared morph animation with a page-specific label.
+ * Shows a simple progress track with a page-specific label.
  */
 export function InAppRouteLoading({
   label,
   embedded = false,
 }: InAppRouteLoadingProps) {
-  useAppTopLoader(true);
-
+  // RouteMorphLoading owns useAppTopLoader + inline progress track.
   const body = <RouteMorphLoading label={label} variant="embedded" />;
 
   if (embedded) return body;

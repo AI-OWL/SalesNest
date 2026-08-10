@@ -5,24 +5,40 @@ import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface TopProgressProps {
-  current: number;
-  total: number;
+  /**
+   * Real completion 0–100 from course/module work (completed lessons / total).
+   * Never invent a number — callers must pass measured progress.
+   */
+  progressPercent: number;
   onBack: () => void;
-  /** Optional title — only for admin/minimal contexts; learner chrome omits it. */
+  /** Module / lesson headline (e.g. "Module 1 — Introduction & Risk Landscape"). */
   title?: string;
-  /** Optional right-side content (sound + XP, etc.). */
+  /** Optional right-side content (e.g. theme toggle). */
   rightAction?: ReactNode;
-  /** When true, hide step count and progress bar — immersive mode (e.g. arena). */
+  /** When true, hide progress bar — immersive mode (e.g. arena). */
   minimal?: boolean;
   /**
    * Float over lesson content — transparent / soft fade, no solid bar or bottom rule.
    */
   overlay?: boolean;
   className?: string;
-  /** Override back button label (e.g. admin embedded preview: "Back to editor"). */
+  /** Override back button label (default: "Courses"). */
   backLabel?: string;
-  /** When true, screen title wraps (up to 2 lines) instead of truncating — e.g. admin embedded preview. */
+  /** When true, title wraps instead of truncating. */
   titleMultiline?: boolean;
+  /**
+   * @deprecated Screen-step counters are not shown; kept optional for call-site compatibility.
+   */
+  current?: number;
+  /**
+   * @deprecated Screen-step counters are not shown; kept optional for call-site compatibility.
+   */
+  total?: number;
+}
+
+function clampPct(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, Math.round(n)));
 }
 
 /**
@@ -30,8 +46,7 @@ export interface TopProgressProps {
  * Back to course · progress (n / total + bar) · sound / XP
  */
 export function TopProgress({
-  current,
-  total,
+  progressPercent,
   onBack,
   title,
   rightAction,
@@ -41,70 +56,71 @@ export function TopProgress({
   backLabel,
   titleMultiline = false,
 }: TopProgressProps) {
-  const progressPct = total > 0 ? (current / total) * 100 : 0;
-  const showProgress = !minimal && !overlay;
+  const pct = clampPct(progressPercent);
 
   return (
     <header
       className={cn(
-        "flex flex-col shrink-0",
-        overlay
-          ? "pointer-events-none absolute inset-x-0 top-0 z-40 border-0 bg-gradient-to-b from-[color:var(--bg)]/85 via-[color:var(--bg)]/35 to-transparent shadow-none"
-          : "border-b border-[color:var(--line2)] bg-[color:var(--s1)]",
+        "grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2",
+        "border-b border-[color:var(--line2)] bg-[color:var(--bg)] px-3 py-2 sm:gap-3 sm:px-5",
         className,
       )}
+      aria-label={minimal ? undefined : `Course progress ${pct}%`}
     >
-      <div
-        className={cn(
-          "pointer-events-auto flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5",
-          titleMultiline && title && !showProgress ? "items-start" : "items-center",
-        )}
-      >
+      <div className="flex min-w-0 items-center justify-start">
         <button
           type="button"
           onClick={onBack}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1.5 -ml-1 text-sm font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)]"
+          className={cn(
+            "inline-flex max-w-full shrink-0 items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium sm:text-[13px]",
+            "text-[color:var(--t3)] transition-colors",
+            "hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40",
+          )}
         >
-          <ArrowLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">
-            {backLabel ?? (minimal ? "Exit arena" : "Back to course")}
-          </span>
-          <span className="sm:hidden">Back</span>
+          <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{backLabel ?? (minimal ? "Exit arena" : "Courses")}</span>
         </button>
+      </div>
 
-        {showProgress ? (
-          <div className="mx-auto flex min-w-0 max-w-[14rem] flex-1 flex-col items-center gap-1.5 sm:max-w-xs">
-            <span className="text-[12px] font-semibold tabular-nums text-[color:var(--t2)]">
-              <span className="text-[color:var(--t1)]">{current}</span>
-              <span className="mx-1 font-normal text-[color:var(--t2)]">/</span>
-              {total}
+      <div className="flex min-w-0 items-center justify-center px-1">
+        {title ? (
+          <h1
+            className={cn(
+              "max-w-full text-center text-xs font-medium tracking-[-0.01em] text-[color:var(--t1)] sm:text-[13px]",
+              titleMultiline
+                ? "break-words leading-snug line-clamp-2"
+                : "truncate leading-tight",
+            )}
+            title={title}
+          >
+            {title}
+          </h1>
+        ) : null}
+      </div>
+
+      <div className="flex min-w-0 items-center justify-end gap-2">
+        {!minimal ? (
+          <div
+            className="flex items-center gap-1.5 sm:gap-2"
+            role="progressbar"
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${pct}% complete`}
+          >
+            <span className="text-[11px] font-semibold tabular-nums text-[color:var(--blue)] sm:text-xs">
+              {pct}%
             </span>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-[color:var(--s2)]">
+            <div className="h-1 w-14 overflow-hidden rounded-full bg-[color:var(--s4)] sm:h-1.5 sm:w-[88px]">
               <div
-                className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-300 ease-out"
-                style={{ width: `${progressPct}%` }}
+                className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500 ease-out"
+                style={{ width: `${pct}%` }}
               />
             </div>
           </div>
-        ) : title ? (
-          <span
-            className={cn(
-              "min-w-0 flex-1 text-sm font-medium text-[color:var(--t1)]",
-              titleMultiline
-                ? "break-words leading-snug line-clamp-2 sm:line-clamp-3"
-                : "truncate text-right",
-            )}
-            title={titleMultiline ? undefined : title}
-          >
-            {title}
-          </span>
-        ) : (
-          <div className="min-w-0 flex-1" />
-        )}
-
-        {rightAction ? (
-          <div className="flex shrink-0 items-center gap-2">{rightAction}</div>
         ) : null}
+        {rightAction ? <div className="flex items-center">{rightAction}</div> : null}
       </div>
     </header>
   );

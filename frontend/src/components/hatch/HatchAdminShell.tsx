@@ -19,8 +19,13 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();
-    void Promise.all([fetchCompanyDna({ prefetch: true }), fetchChecklist()]);
+    // Let Command Center claim DB connections first — DNA prefetch was racing it
+    // and contributing to multi-second hangs on cold start.
+    const timer = window.setTimeout(() => {
+      const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();
+      void Promise.all([fetchCompanyDna({ prefetch: true }), fetchChecklist()]);
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

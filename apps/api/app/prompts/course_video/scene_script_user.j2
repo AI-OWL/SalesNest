@@ -1,0 +1,17 @@
+Build a FULL studio-professor lecture scene plan for this Hatch lesson.
+
+COURSE: {{ course_title }}
+LESSON TITLE: {{ module_title }}
+{% if module_description %}MODULE DESCRIPTION: {{ module_description }}{% endif %}
+
+COMPANY / DNA CONTEXT:
+{{ company_context }}
+
+THIS LESSON'S COMPLETE THEORY (teach ALL of it on the glass board via the 5-phase arc):
+{{ module_content }}
+
+Return ONLY the JSON object described in the system instructions.
+
+Target ~{{ target_minutes }} minutes of spoken narration total.
+
+Layout note (for your planning only — do not put in JSON): stylized professor left third, digital glass board right two-thirds. Phases: hook → model → deep_dive → application → synthesis.

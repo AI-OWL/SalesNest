@@ -43,6 +43,8 @@ export interface Module {
   id: string;
   title: string;
   description: string;
+  /** 1-based position in the new-hire course (from hatch_modules.order_index). */
+  orderIndex?: number;
   difficulty: ModuleDifficulty;
   estMinutes: number;
   blocks: Block[];

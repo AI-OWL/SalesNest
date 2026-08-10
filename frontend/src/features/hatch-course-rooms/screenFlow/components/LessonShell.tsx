@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { TopProgress } from "./TopProgress";
 import { ActionBar } from "./ActionBar";
+import { LessonTopActions } from "./LessonTopActions";
 import { cn } from "@/lib/utils";
 
 export interface LessonShellProps {
@@ -28,7 +29,12 @@ export interface LessonShellProps {
   showContinue?: boolean;
   /** When true, top bar shows only Back + title (no progress bar). */
   minimalHeader?: boolean;
-  /** Optional right-side content for the top bar (e.g. theme toggle). */
+  /**
+   * Float the top nav over lesson content (no solid bar / bottom rule).
+   * Used sparingly (legacy); prefer the simple solid bar.
+   */
+  overlayHeader?: boolean;
+  /** Extra right-side content beyond the default sound + XP chrome. */
   topBarRightAction?: ReactNode;
   /** When true, hide the top progress header (intro owns its own chrome). */
   hideHeader?: boolean;
@@ -65,7 +71,10 @@ export function LessonShell({
   flushMainPad = false,
   showContinue = true,
   minimalHeader = false,
+  overlayHeader = false,
   topBarRightAction,
+  showLessonChrome = true,
+  moduleId,
   children,
   className,
   embedded = false,
@@ -100,7 +109,7 @@ export function LessonShell({
       ) : null}
       <main
         className={cn(
-          "hatch-course-screen-flow flex min-h-0 flex-col",
+          "hatch-course-screen-flow relative flex min-h-0 flex-col",
           flushMainPad ? "bg-[color:var(--bg)]" : "bg-[color:var(--s1)]",
           embedded
             ? "min-h-[min(520px,calc(100dvh-14rem))] flex-1 overflow-y-auto overflow-x-hidden sn-v3-scrollbar"
@@ -110,6 +119,7 @@ export function LessonShell({
           !hideFooter && !flushMainPad && "hatch-lesson-main",
           !hideFooter && flushMainPad === true && "hatch-lesson-main-flush",
           !hideFooter && flushMainPad === "none" && "hatch-lesson-main-flush-none",
+          overlayHeader && "pt-20 sm:pt-24",
         )}
       >
         {children}

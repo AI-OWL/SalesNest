@@ -40,6 +40,7 @@ import {
   useHatchCourseStore,
   type HatchModuleStatus,
 } from '@/store/hatchCourseStore';
+import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { EditorStyleNotepad } from './EditorStyleNotepad';
 import { LiveLessonPreview } from './LiveLessonPreview';
@@ -524,8 +525,20 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
   const handleStatusToggle = async () => {
     const next: HatchModuleStatus = status === 'ready' ? 'draft' : 'ready';
+    if (
+      next === 'ready' &&
+      editorModule &&
+      !moduleHasCompleteLessons(editorModule)
+    ) {
+      window.alert(
+        'This module cannot be marked ready until every lesson has content.',
+      );
+      return;
+    }
+    const previous = status;
     setStatus(next);
-    await updateModule(courseId, moduleId, { status: next });
+    const ok = await updateModule(courseId, moduleId, { status: next });
+    if (!ok) setStatus(previous);
   };
 
   const handleAddBlock = useCallback(

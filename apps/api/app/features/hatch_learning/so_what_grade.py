@@ -273,12 +273,10 @@ def _normalize_result(
     )
 
     # No dashes used as punctuation in learner-facing copy.
-    def _no_dash_punct(s: str) -> str:
-        s = s.replace(" — ", ". ").replace(" – ", ". ").replace(" - ", ". ")
-        return s.replace("—", ". ").replace("–", ". ")
+    from app.lib.human_copy import strip_dash_punctuation
 
-    feedback = _no_dash_punct(feedback)
-    tip = _no_dash_punct(tip)
+    feedback = strip_dash_punctuation(feedback)
+    tip = strip_dash_punctuation(tip)
     dna_alignment = str(raw.get("dna_alignment") or "").strip()
     return {
         "passed": passed,

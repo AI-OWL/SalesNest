@@ -3,9 +3,13 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useHatchLearnTheme } from "@/app/(shell)/(workspace)/hatch/learn/HatchLearnThemeContext";
 import { useHatchCourseRoomsStore } from "@/store/hatchCourseRoomsStore";
-import { getCompletedBlocks, setCallStatus } from "../progressStorage";
+import { getCompletedBlocks, setBlockCompleted, setCallStatus } from "../progressStorage";
 import type { Module } from "../types";
 import { useModuleFlow, ScreenFlowRenderer } from "../screenFlow";
+import {
+  isLastReadLessonPart,
+  parseReadLessonPartId,
+} from "../screenFlow/expandReadLessons";
 import { ArenaFlow } from "./ArenaFlow";
 import { ApplyModulePracticeGate } from "./ApplyModulePracticeGate";
 import { formatModuleHeaderTitle } from "../screenFlow/lessonTopBarProgress";
@@ -47,8 +51,13 @@ export function ModuleRoom({
   const course = useHatchCourseRoomsStore((s) => s.course);
   const [showPracticeGate, setShowPracticeGate] = useState(false);
   const [advancing, setAdvancing] = useState(false);
+  /** Bumps when lesson-part ids are marked complete locally (expanded reads). */
+  const [localCompletionTick, setLocalCompletionTick] = useState(0);
 
-  const flow = useModuleFlow(module);
+  const flow = useModuleFlow(module, {
+    courseTitle: course?.title,
+    courseId,
+  });
 
   const moduleOrder = useMemo(() => {
     const mods = course?.modules ?? [];
@@ -83,13 +92,35 @@ export function ModuleRoom({
       }
     }
     return Array.from(merged);
-  }, [courseId, module.blocks, module.blocksCompleted, module.id, module.progressStatus]);
+    // localCompletionTick: re-read localStorage after expanded read parts complete
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
+  }, [
+    courseId,
+    module.blocks,
+    module.blocksCompleted,
+    module.id,
+    module.progressStatus,
+    localCompletionTick,
+  ]);
 
   const handleBlockComplete = useCallback(
     (blockId: string) => {
-      completeBlock(blockId);
+      const parsed = parseReadLessonPartId(blockId);
+      if (!parsed) {
+        void completeBlock(blockId);
+        return;
+      }
+
+      // Expanded read lessons: track each part locally; API-complete the parent once.
+      setBlockCompleted(courseId, module.id, blockId, true);
+      setLocalCompletionTick((n) => n + 1);
+
+      const screen = flow.screens.find((s) => s.id === blockId);
+      if (isLastReadLessonPart(screen)) {
+        void completeBlock(parsed.parentId);
+      }
     },
-    [completeBlock],
+    [completeBlock, courseId, flow.screens, module.id],
   );
 
   useEffect(() => {

@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
 import type { SalesRampReadScreenType } from "./salesRampReadTypes";
+import type {
+  FillBlankScreen,
+  TrafficLightScreen,
+  PredictRevealScreen,
+  TuneTheLineScreen,
+  BuildResponseScreen,
+  CircleCategoryScreen,
+  RankPriorityScreen,
+} from "./checkpoints/checkpointTypes";
 
 /**
  * Data-driven screen flow for Product, ICP, Objections modules.
@@ -61,6 +70,13 @@ export type ScreenType =
   | "activity_push_or_pause"
   | "activity_wire_tap"
   | "activity_conversation_mix"
+  | "checkpoint_fill_blank"
+  | "checkpoint_traffic_light"
+  | "checkpoint_predict_reveal"
+  | "checkpoint_tune_the_line"
+  | "checkpoint_build_response"
+  | "checkpoint_circle_category"
+  | "checkpoint_rank_priority"
   | "read_personality_types"
   | "note_icp_verify"
   | "note_personality_adapt"
@@ -786,6 +802,13 @@ export type Screen =
   | PushOrPauseScreen
   | WireTapScreen
   | ConversationMixScreen
+  | FillBlankScreen
+  | TrafficLightScreen
+  | PredictRevealScreen
+  | TuneTheLineScreen
+  | BuildResponseScreen
+  | CircleCategoryScreen
+  | RankPriorityScreen
   | ArenaIntroScreen
   | SituationBriefScreen
   | SituationBrief2Screen
@@ -800,4 +823,10 @@ export type Screen =
 export interface ModuleFlowConfig {
   moduleId: string;
   screens: Screen[];
+  /** hatch_modules.order_index — used to scope interactive read / tutor shell pilots. */
+  moduleOrderIndex?: number;
+  /** Parent course title (e.g. salesnest_new_hire) — tutor-shell pilot gate. */
+  courseTitle?: string;
+  /** Parent course id — preferred tutor-shell pilot gate (stable vs title). */
+  courseId?: string;
 }

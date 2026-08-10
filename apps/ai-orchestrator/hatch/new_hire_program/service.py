@@ -209,6 +209,16 @@ def _ensure_lock_for(org_id: UUID) -> asyncio.Lock:
     return lock
 
 
+def _resolve_course_display_title(
+    organization_id: UUID, display_title: Optional[str] = None
+) -> str:
+    """Prefer admin-facing display title; fall back to `{org_slug}_new_hire`."""
+    cleaned = (display_title or "").strip()[:255]
+    if len(cleaned) >= 2:
+        return cleaned
+    return _course_title_from_dna(organization_id)
+
+
 async def ensure_new_hire_program(
     organization_id: UUID,
     user_id: UUID,
@@ -219,10 +229,17 @@ async def ensure_new_hire_program(
     regenerate_module_four: bool = False,
     regenerate_all_dna_modules: bool = False,
     background_content: bool = True,
+    display_title: Optional[str] = None,
+    create_new: bool = False,
 ) -> Dict[str, Any]:
     """
     Create or refresh the org new-hire course (13 modules). Regenerates DNA-backed
     modules when empty/stale or when explicit regenerate_* flags are set.
+
+    display_title: optional admin-facing name (wizard). When omitted, existing course
+    titles are preserved on refresh; new courses use `{org_slug}_new_hire`.
+    create_new: when True, always insert a new course row (wizard) instead of reusing
+    the org singleton — keeps prior library courses visible.
     """
     async with _ensure_lock_for(organization_id):
         return await _ensure_new_hire_program_locked(
@@ -234,6 +251,8 @@ async def ensure_new_hire_program(
             regenerate_module_four=regenerate_module_four,
             regenerate_all_dna_modules=regenerate_all_dna_modules,
             background_content=background_content,
+            display_title=display_title,
+            create_new=create_new,
         )
 
 
@@ -247,33 +266,45 @@ async def _ensure_new_hire_program_locked(
     regenerate_module_four: bool,
     regenerate_all_dna_modules: bool,
     background_content: bool,
+    display_title: Optional[str] = None,
+    create_new: bool = False,
 ) -> Dict[str, Any]:
     course_service = HatchCourseService()
     fingerprint = dna_content_fingerprint(organization_id)
+    preferred_title = _resolve_course_display_title(organization_id, display_title)
 
-    with get_db_session() as db:
-        existing = _find_new_hire_course(db, organization_id)
-        existing_course_id: Optional[UUID] = existing.id if existing else None
+    existing_course_id: Optional[UUID] = None
+    if not create_new:
+        with get_db_session() as db:
+            existing = _find_new_hire_course(db, organization_id)
+            existing_course_id = existing.id if existing else None
 
-    if existing_course_id:
+    if existing_course_id and not create_new:
         course_id = existing_course_id
-        course_service.update_course(
-            course_id,
-            organization_id,
-            {
-                "title": _course_title_from_dna(organization_id),
-                "library_audience": "new_hire",
-            },
-        )
+        # Preserve the admin-facing title on refresh. Only apply display_title when the
+        # caller explicitly provided one (wizard rename / first-time naming).
+        update_payload: Dict[str, Any] = {"library_audience": "new_hire"}
+        if display_title and len(display_title.strip()) >= 2:
+            update_payload["title"] = preferred_title
+        course_service.update_course(course_id, organization_id, update_payload)
     else:
         created = course_service.create_course(
             organization_id,
             user_id,
-            title=_course_title_from_dna(organization_id),
+            title=preferred_title,
             description=NEW_HIRE_COURSE_META["description"],
             library_audience="new_hire",
+            idempotent=False if create_new else True,
         )
         course_id = UUID(str(created["id"]))
+        # Belt-and-suspenders: new wizard courses stay draft (never Live) until publish.
+        if create_new:
+            with get_db_session() as db:
+                row = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
+                if row:
+                    row.status = "draft"
+                    row.published_at = None
+                    db.flush()
 
     with get_db_session() as db:
         module_count = db.query(HatchModule).filter(HatchModule.course_id == course_id).count()
@@ -281,9 +312,12 @@ async def _ensure_new_hire_program_locked(
     expected_modules = len(NEW_HIRE_MODULE_SPECS)
     if module_count != expected_modules:
         static_fallback = new_hire_static_course_template()
-        static_fallback["title"] = _course_title_from_dna(organization_id)
+        # Scaffolding title is only a fallback — create_modules_from_scaffolding preserves
+        # an existing non-empty course title.
+        static_fallback["title"] = preferred_title
         try:
             scaffolding = await _build_full_scaffolding(organization_id)
+            scaffolding["title"] = preferred_title
             if len(scaffolding.get("modules") or []) != expected_modules:
                 logger.warning(
                     "plan_block_flows returned %s modules, using static Sales Ramp template",
@@ -322,6 +356,11 @@ async def _ensure_new_hire_program_locked(
         course_row = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
         if course_row:
             course_row.is_active = True
+            # Wizard "create new" must never land as Live/published — keep as draft until
+            # an admin explicitly publishes.
+            if create_new:
+                course_row.status = "draft"
+                course_row.published_at = None
         cfg = db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
         if cfg:
             progress = dict(cfg.setup_checklist_progress or {})

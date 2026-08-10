@@ -84,9 +84,16 @@ function TensionDial({ level }: { level: TensionLevel }) {
 export interface ActivityPushOrPauseProps {
   screen: PushOrPauseScreen;
   onComplete: (passed?: boolean) => void;
+  onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
-export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseProps) {
+export function ActivityPushOrPause({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+}: ActivityPushOrPauseProps) {
   const scenarios = useMemo(
     () => screen.payload?.scenarios ?? [],
     [screen.payload?.scenarios],
@@ -128,6 +135,8 @@ export function ActivityPushOrPause({ screen, onComplete }: ActivityPushOrPauseP
     setBusy(true);
     setPicked(choice);
     const ok = choice === s.correct;
+    if (ok) onCorrect?.();
+    else onWrong?.();
     later(220, () => setShowFeedback(true));
     later(380, () => { if (ok) setCorrectCount(c => c + 1); });
     later(1500, () => {

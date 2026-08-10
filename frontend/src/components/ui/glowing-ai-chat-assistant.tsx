@@ -64,6 +64,7 @@ export function FloatingAiAssistant({
 }: FloatingAiAssistantProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const charCount = input.length
+  const aboveFooter = placement === 'above-lesson-footer'
 
   useEffect(() => {
     if (!open) return
@@ -143,7 +144,12 @@ export function FloatingAiAssistant({
           ref={panelRef}
           role="dialog"
           aria-label={`${title} support`}
-          className="absolute bottom-[4.5rem] right-0 flex h-[min(560px,calc(100dvh-7rem))] w-[min(400px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl"
+          className={cn(
+            'absolute right-0 flex w-[min(400px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl',
+            aboveFooter
+              ? 'bottom-[4.75rem] h-[min(520px,calc(100dvh-11rem))]'
+              : 'bottom-[4.5rem] h-[min(560px,calc(100dvh-7rem))]',
+          )}
           style={{
             animation: 'nestor-pop-in 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
             background:

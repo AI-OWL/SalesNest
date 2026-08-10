@@ -22,6 +22,7 @@ from .new_hire_course import (
     NEW_HIRE_COURSE_META,
     CourseProfile,
     default_content_types_for_title,
+    ensure_checkpoints_in_content_types,
     new_hire_static_course_template,
 )
 from .wizard_flow_signals import format_wizard_signals_for_prompt
@@ -279,9 +280,10 @@ VALID BLOCK TYPES (the ONLY strings allowed inside any content_types array):
 
 Before you finalize content_types for each module, think step by step (and write this in the "reasoning" field for that module):
 - What core skill or outcome must this module deliver for the rep?
-- How many read+quiz cycles does that complexity warrant (simple focused topic → fewer; several distinct sub-skills → more)?
+- How many short read+quiz cycles does that complexity warrant? Prefer MORE short reads (one idea each) over FEWER dense reads. Simple topic → a few short reads; several sub-skills → more short reads, never one long wall of text.
 - Which activity_* (and note_* / read_personality_types if needed) from VALID BLOCK TYPES best let the rep practice that specific skill — use multiple activities when the module genuinely covers multiple distinct practice needs, and fewer when one focused practice block suffices?
-- What total block count fits that complexity (shorter flows for tight modules, longer flows when multiple skills need separate practice)?
+- Where can a short checkpoint_* micro-check after a read reinforce a key concept without a full activity?
+- What total block count fits that complexity (shorter content per read, more screens when needed)?
 
 Your reasoning must be consistent with and justify the content_types you choose.
 
@@ -294,10 +296,13 @@ Rules for EVERY non-arena module's content_types array:
 1. First element MUST be "intro". Last element MUST be "complete". The last three elements MUST be exactly "module_assessment", then "module_assessment_report", then "complete" (voice assessment, in-module AI mentor debrief on that call, then completion). No blocks after "module_assessment" except that pair and "complete".
 2. Every string in that module's "activities" list from the manifest MUST appear in content_types, in the SAME RELATIVE ORDER as listed in the manifest (hard requirements).
 3. Immediately before EACH activity from the manifest (each activity_* , note_* , or read_personality_types), there MUST be at least one "read" followed immediately by one "quiz" (i.e. ... "read", "quiz", <that activity>, ...). If the activity is itself a note_* or read_personality_types, the same rule applies: read → quiz → that block.
-4. You MAY insert additional "read" and/or "quiz" blocks between activities for pacing; use judgment from activity complexity and company context.
+4. You MAY insert additional "read" and/or "quiz" blocks between activities for pacing; prefer additional SHORT reads (one idea each) over fewer dense reads. Use judgment from activity complexity and company context.
 5. You MAY also insert additional activity_* blocks from VALID BLOCK TYPES where they reinforce the module's learning goal — not just read/quiz blocks. Choose as many distinct activities as the module truly needs; a multi-skill module may require several activity blocks, a narrow module may need only one.
-6. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
-7. Use ONLY values from VALID BLOCK TYPES — no other strings.
+6. You MUST insert at least one checkpoint_* micro-check immediately after a "read" or
+   "quiz" in every non-arena module (prefer 1–2). Prefer variety — do not stack the same
+   checkpoint_* type back-to-back. All checkpoint_* types in VALID BLOCK TYPES are available.
+7. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
+8. Use ONLY values from VALID BLOCK TYPES — no other strings.
 
 {arena_exclusion_note}Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
 
@@ -401,6 +406,12 @@ Rules for EVERY non-arena module's content_types array:
                 manifest_mod["title"],
             )
             content_types = _default_flow_for_module(manifest_mod)
+
+        # Hard guarantee: every non-arena module gets at least one checkpoint_*.
+        content_types = ensure_checkpoints_in_content_types(
+            content_types,
+            rotation_offset=idx,
+        )
 
         logger.info(
             "[FlowPlanner] Module %r → %d blocks: %s",

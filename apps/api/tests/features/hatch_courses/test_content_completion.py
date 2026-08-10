@@ -10,6 +10,7 @@ import pytest
 
 from app.features.hatch_courses.ai_content_generator import ContentGenerator
 from app.features.hatch_courses.content_completion import (
+    block_content_is_populated,
     expected_block_count,
     module_has_complete_content,
 )
@@ -41,24 +42,47 @@ def test_module_has_complete_content_false_when_blocks_below_threshold():
         status="draft",
     )
     db = MagicMock()
-    # expected=5, threshold=max(3, 4)=4 — only 3 blocks is below threshold
-    db.query.return_value.filter.return_value.count.return_value = 3
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(3)
     assert module_has_complete_content(db, module) is False
 
 
-def test_module_has_complete_content_true_for_draft_when_blocks_meet_threshold():
-    """Content completeness ignores module.status (callers set status from this result)."""
+def test_module_has_complete_content_false_when_any_lesson_empty():
+    module = SimpleNamespace(
+        id=uuid4(),
+        block_flow=["intro", "read", "quiz"],
+        status="draft",
+    )
+    db = MagicMock()
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(3, empty_at=1)
+    assert module_has_complete_content(db, module) is False
+
+
+def test_module_has_complete_content_false_when_placeholder_lesson():
+    module = SimpleNamespace(
+        id=uuid4(),
+        block_flow=["intro", "read", "quiz"],
+        status="ready",
+    )
+    db = MagicMock()
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(
+        3, placeholder_at=1
+    )
+    assert module_has_complete_content(db, module) is False
+
+
+def test_module_has_complete_content_true_only_when_all_lessons_populated():
     module = SimpleNamespace(
         id=uuid4(),
         block_flow=["intro", "read", "read", "quiz", "complete"],
         status="draft",
     )
     db = MagicMock()
-    db.query.return_value.filter.return_value.count.return_value = 5
+    db.query.return_value.filter.return_value.all.return_value = _blocks_with_content(5)
     assert module_has_complete_content(db, module) is True
 
 
-def test_module_has_complete_content_passes_at_threshold():
+def test_module_has_complete_content_rejects_partial_ratio_shortcut():
+    """Former 85% threshold no longer marks incomplete modules ready."""
     flow = ["intro", "read", "read", "read", "quiz", "activity_so_what", "complete"]
     module = SimpleNamespace(id=uuid4(), block_flow=flow, status="ready")
     db = MagicMock()

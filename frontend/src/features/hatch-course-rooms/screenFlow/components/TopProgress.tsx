@@ -17,6 +17,10 @@ export interface TopProgressProps {
   rightAction?: ReactNode;
   /** When true, hide progress bar — immersive mode (e.g. arena). */
   minimal?: boolean;
+  /**
+   * Float over lesson content — transparent / soft fade, no solid bar or bottom rule.
+   */
+  overlay?: boolean;
   className?: string;
   /** Override back button label (default: "Courses"). */
   backLabel?: string;
@@ -37,12 +41,17 @@ function clampPct(n: number): number {
   return Math.min(100, Math.max(0, Math.round(n)));
 }
 
+/**
+ * Simple lesson top bar:
+ * Back to course · progress (n / total + bar) · sound / XP
+ */
 export function TopProgress({
   progressPercent,
   onBack,
   title,
   rightAction,
   minimal = false,
+  overlay = false,
   className,
   backLabel,
   titleMultiline = false,

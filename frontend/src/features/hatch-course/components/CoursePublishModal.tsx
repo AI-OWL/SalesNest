@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { Course } from '@/store/hatchCourseStore';
+import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete';
 
 interface CoursePublishModalProps {
   course: Course;
@@ -27,15 +28,11 @@ interface ChecklistItemResult {
 
 function getChecklist(course: Course): ChecklistItemResult[] {
   const hasModules = course.modules.length > 0;
-  const allModulesHaveBlocks = course.modules.every(
-    (m) => m.content_blocks && m.content_blocks.length > 0,
-  );
+  const allModulesHaveBlocks = course.modules.every((m) => moduleHasCompleteLessons(m));
   const modulesNotReady = course.modules.filter((m) => m.status !== 'ready');
   const allModulesReady = modulesNotReady.length === 0;
   const hasDescription = Boolean(course.description && course.description.trim().length > 0);
-  const draftWithoutContent = course.modules.filter(
-    (m) => m.status === 'draft' && !(m.content_blocks && m.content_blocks.length > 0),
-  );
+  const incomplete = course.modules.filter((m) => !moduleHasCompleteLessons(m));
 
   return [
     {
@@ -44,11 +41,11 @@ function getChecklist(course: Course): ChecklistItemResult[] {
       hint: hasModules ? undefined : 'Add modules from the curriculum before publishing.',
     },
     {
-      label: 'Every module has lessons',
+      label: 'Every module has all lessons with content',
       passed: hasModules && allModulesHaveBlocks,
       hint:
         hasModules && !allModulesHaveBlocks
-          ? `${draftWithoutContent.length || 'Some'} module(s) still need lessons — open the curriculum to finish.`
+          ? `${incomplete.length || 'Some'} module(s) still need every lesson filled — open the curriculum to finish.`
           : undefined,
     },
     {

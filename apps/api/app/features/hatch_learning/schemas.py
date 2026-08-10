@@ -393,6 +393,27 @@ class ModuleAssessmentMentorChatRequest(BaseModel):
     question: str = Field(default="", max_length=4000)
 
 
+class ReadBlockTutorChatRequest(BaseModel):
+    """Single-turn in-lesson Tutor question for a Hatch read block."""
+
+    block_id: UUID
+    question: str = Field(..., min_length=1, max_length=4000)
+    # Coach lines already heard on this screen — tutor must not repeat them.
+    recent_coach_lines: list[str] = Field(default_factory=list, max_length=8)
+    # Earlier chat turns on this screen (role + text) for stuck-topic teaching.
+    prior_chat: list[dict] = Field(default_factory=list, max_length=12)
+
+
+class ReadBlockTutorChatResponse(BaseModel):
+    """In-lesson Tutor answer — static screen or scoped generation."""
+
+    answer: str
+    # "static" = from screen LESSON_BLOCK; "generated" = fresh, scope-guarded
+    answer_source: str = "static"
+    request_type: Optional[str] = None
+    coverage: Optional[str] = None
+
+
 class ArenaProgressResponse(BaseModel):
     stages: list[dict]
     total_sessions: int
@@ -453,3 +474,40 @@ class SoWhatGradeResponse(BaseModel):
     feedback: str
     tip: str = ""
     dna_alignment: str = ""
+
+
+# --- Sandbox spoken script (/mockcourse only) ---
+
+
+class SandboxSpokenScriptRequest(BaseModel):
+    """Rewrite a static sandbox lesson section into a spoken coach script."""
+
+    heading: str = Field("", max_length=300)
+    body: str = Field(..., min_length=1, max_length=8000)
+    items: list[str] = Field(default_factory=list)
+    lesson_title: str = Field("", max_length=300)
+    cache_key: str = Field(
+        "",
+        max_length=200,
+        description="Optional client cache key (echoed back; unused server-side)",
+    )
+
+
+class SandboxSpokenScriptResponse(BaseModel):
+    """Beats are the canonical coach-texting units; spokenScript is a joined fallback."""
+
+    beats: list[str] = Field(default_factory=list)
+    spokenScript: str = ""
+    cache_key: str = ""
+
+
+class SandboxTtsRequest(BaseModel):
+    """One coach beat → OpenAI TTS mp3 (sandbox /mockcourse only)."""
+
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+class LearnTtsRequest(BaseModel):
+    """One coach beat → OpenAI TTS mp3 (production learn path)."""
+
+    text: str = Field(..., min_length=1, max_length=2000)

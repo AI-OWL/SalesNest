@@ -20,9 +20,105 @@ _FRAMEWORK_SUFFIX = [
     "complete",
 ]
 
+# Rotate through universal checkpoints when injecting into default flows.
+_CHECKPOINT_ROTATION = [
+    "checkpoint_fill_blank",
+    "checkpoint_predict_reveal",
+    "checkpoint_traffic_light",
+    "checkpoint_rank_priority",
+    "checkpoint_build_response",
+    "checkpoint_tune_the_line",
+    "checkpoint_circle_category",
+]
+
+
+def _is_read_block(block_type: str) -> bool:
+    return block_type == "read" or block_type.startswith("read_")
+
+
+def ensure_checkpoints_in_content_types(
+    content_types: List[str],
+    *,
+    min_count: int = 1,
+    max_count: int = 2,
+    rotation_offset: int = 0,
+) -> List[str]:
+    """
+    Guarantee micro-checkpoints appear in a module flow.
+
+    Rules (match document_module_generator validation):
+    - checkpoint_* must follow a read or quiz
+    - do not place before intro or inside the assessment tail
+    """
+    if not content_types:
+        return content_types
+
+    existing = sum(1 for t in content_types if t.startswith("checkpoint_"))
+    if existing >= min_count:
+        return list(content_types)
+
+    # Drop assessment/complete tail while we edit the learning body.
+    tail: List[str] = []
+    body = list(content_types)
+    while body and body[-1] in (
+        "complete",
+        "module_assessment_report",
+        "module_assessment",
+    ):
+        tail.insert(0, body.pop())
+
+    if not body:
+        return list(content_types)
+
+    out: List[str] = []
+    inserted = existing
+    rot = existing + max(0, rotation_offset)
+    for i, b in enumerate(body):
+        out.append(b)
+        if inserted >= max_count:
+            continue
+        if b.startswith("checkpoint_"):
+            continue
+        nxt = body[i + 1] if i + 1 < len(body) else None
+        if nxt and str(nxt).startswith("checkpoint_"):
+            continue
+
+        # Prefer: after first read; after a quiz; after a read that precedes an activity.
+        after_first_read = _is_read_block(b) and inserted == existing and existing == 0
+        after_quiz = b == "quiz"
+        before_activity = _is_read_block(b) and bool(nxt) and str(nxt).startswith("activity_")
+        if not (after_first_read or after_quiz or before_activity):
+            continue
+
+        cp = _CHECKPOINT_ROTATION[rot % len(_CHECKPOINT_ROTATION)]
+        out.append(cp)
+        rot += 1
+        inserted += 1
+
+    if inserted < min_count:
+        # Last resort: after the last read in the body.
+        for i in range(len(out) - 1, -1, -1):
+            if _is_read_block(out[i]) or out[i] == "quiz":
+                if i + 1 < len(out) and str(out[i + 1]).startswith("checkpoint_"):
+                    break
+                out.insert(
+                    i + 1,
+                    _CHECKPOINT_ROTATION[rot % len(_CHECKPOINT_ROTATION)],
+                )
+                break
+
+    return out + tail
+
 
 def _flow(*blocks: str) -> List[str]:
-    return ["intro", *blocks, *_FRAMEWORK_SUFFIX]
+    offset = sum(ord(c) for c in "".join(blocks)) % len(_CHECKPOINT_ROTATION)
+    body = ensure_checkpoints_in_content_types(
+        list(blocks),
+        min_count=1,
+        max_count=2,
+        rotation_offset=offset,
+    )
+    return ["intro", *body, *_FRAMEWORK_SUFFIX]
 
 
 NEW_HIRE_COURSE_META = {

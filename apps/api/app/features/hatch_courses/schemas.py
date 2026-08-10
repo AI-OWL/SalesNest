@@ -77,6 +77,13 @@ BLOCK_TYPE_LITERAL = Literal[
     "activity_push_or_pause",
     "activity_wire_tap",
     "activity_conversation_mix",
+    "checkpoint_fill_blank",
+    "checkpoint_traffic_light",
+    "checkpoint_predict_reveal",
+    "checkpoint_tune_the_line",
+    "checkpoint_build_response",
+    "checkpoint_circle_category",
+    "checkpoint_rank_priority",
     "read_personality_types",
     "note_icp_verify",
     "note_personality_adapt",
@@ -334,9 +341,9 @@ class CreateModuleFromDocumentRequest(BaseModel):
     document_text: str = Field(..., min_length=50, max_length=200_000)
     title_hint: Optional[str] = Field(None, max_length=500)
     block_count: Optional[int] = Field(
-        default=6,
+        default=8,
         ge=5,
-        le=7,
+        le=20,
         description="Number of screens in the module (intro through complete).",
     )
 

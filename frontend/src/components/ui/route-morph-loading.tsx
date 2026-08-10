@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils'
 export type RouteMorphLoadingProps = {
   label?: string
   /**
-   * `fullscreen` — auth / marketing (no app shell yet).
-   * `embedded` — inside AppShell main column only; keeps sidebar visible and avoids whole-page takeover.
+   * `fullscreen` — auth / marketing (no app shell yet): label + track centered.
+   * `embedded` — inside AppShell: top progress bar only (no mid-page dual loader).
    */
   variant?: 'fullscreen' | 'embedded'
   /** When false, skip driving NextTopLoader (parent already owns it). Default true. */
@@ -15,8 +15,8 @@ export type RouteMorphLoadingProps = {
 }
 
 /**
- * Simple page loader — top progress bar + short label.
- * No morph / ball animation. Uses NextTopLoader only (no second fixed bar).
+ * Page loader. In-app (`embedded`) drives NextTopLoader only — no second progress
+ * bar in the middle of the page. Fullscreen keeps a centered label for auth routes.
  */
 export function RouteMorphLoading({
   label = 'Loading',
@@ -26,13 +26,25 @@ export function RouteMorphLoading({
   const embedded = variant === 'embedded'
   useAppTopLoader(topLoader)
 
+  if (embedded) {
+    return (
+      <div
+        className="min-h-0 flex-1 bg-transparent"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        aria-label={label}
+      >
+        <span className="sr-only">{label}</span>
+      </div>
+    )
+  }
+
   return (
     <div
       className={cn(
         'relative flex w-full flex-col items-center justify-center px-4',
-        embedded
-          ? 'min-h-[min(280px,50dvh)] flex-1 bg-transparent py-12'
-          : 'min-h-[100dvh] bg-[var(--bg)]',
+        'min-h-[100dvh] bg-[var(--bg)]',
       )}
       role="status"
       aria-live="polite"

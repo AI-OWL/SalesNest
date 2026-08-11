@@ -14,6 +14,19 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 /** Don't leave the video buffering bar forever if metadata events are flaky. */
 const READY_FALLBACK_MS = 8_000;
 
+function isPlayableVideoUrl(raw: string): boolean {
+  if (!/^https?:\/\//i.test(raw)) return false;
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0") {
+      return typeof window !== "undefined" && window.location.hostname === "localhost";
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Learner watch step for pipeline-rendered module videos.
  * Fills the shell without page scroll; unlocks Continue after ~70% watched.
@@ -21,7 +34,8 @@ const READY_FALLBACK_MS = 8_000;
 export function LessonVideo({ screen, onComplete, preview }: LessonVideoProps) {
   const p = screen.payload ?? {};
   const title = p.title ?? "Module video";
-  const url = (p.videoUrl ?? p.video_url ?? "").toString().trim();
+  const rawUrl = (p.videoUrl ?? p.video_url ?? "").toString().trim();
+  const url = isPlayableVideoUrl(rawUrl) ? rawUrl : "";
   const [unlocked, setUnlocked] = useState(Boolean(preview) || !url);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);

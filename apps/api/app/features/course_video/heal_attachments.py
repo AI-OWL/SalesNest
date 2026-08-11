@@ -43,21 +43,32 @@ def _is_unplayable_remote_url(url: str) -> bool:
     )
 
 
+def _is_browser_playable_url(url: str) -> bool:
+    """Absolute http(s) URL that a production browser can load."""
+    if not url or _is_unplayable_remote_url(url):
+        return False
+    return url.startswith("https://") or url.startswith("http://")
+
+
 def _storage_key_from_media_url(url: str) -> str:
     """
-    Extract object key from a local media URL like:
-      http://localhost:8000/media/course-video/course-video/org/course/module/job.mp4?v=…
+    Extract object key from a persisted local/media/relative URL, e.g.:
+      http://localhost:8000/media/course-video/course-video/org/course/module/job.mp4
+      course-video/org/course/module/job.mp4
+      https://salesnest.org/hatch/learn/modules/course-video/org/course/module/job.mp4
     """
     if not url:
         return ""
     from urllib.parse import unquote, urlsplit
 
-    path = unquote(urlsplit(url).path or "")
+    raw = url.strip()
+    if raw.startswith("course-video/"):
+        return raw.split("?", 1)[0].lstrip("/")
+    path = unquote(urlsplit(raw).path or raw)
     marker = "/media/course-video/"
     idx = path.find(marker)
     if idx >= 0:
         return path[idx + len(marker) :].lstrip("/")
-    # Bare path under course-video/
     if "course-video/" in path:
         return path[path.find("course-video/") :].lstrip("/")
     return ""
@@ -66,24 +77,26 @@ def _storage_key_from_media_url(url: str) -> str:
 def _public_url_for_key(storage_key: str, job_id: UUID) -> str:
     """Build a browser-playable URL for an existing storage key (local or S3).
 
-    Never append extra query params to CloudFront/S3 signed URLs — that invalidates
-    the signature (403 XML/HTML) and browsers report MEDIA_ELEMENT_ERROR: Format error.
-    Cache busting is unnecessary: storage keys already include the job id.
+    Never return a bare object key — browsers resolve it against the current page
+    (`/hatch/learn/modules/course-video/...`) and show MEDIA_ELEMENT_ERROR.
+    Never append extra query params to CloudFront/S3 signed URLs.
     """
     _ = job_id  # kept for call-site compatibility
     key = (storage_key or "").strip().lstrip("/")
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
-    if bucket:
+    cdn = (getattr(settings, "COURSE_VIDEO_CLOUDFRONT_DOMAIN", None) or "").strip()
+    if bucket or cdn:
         signed = signed_playback_url(key, expires_seconds=7 * 24 * 3600)
-        if not signed:
-            raise RuntimeError(
-                f"S3 bucket is set but no signed playback URL could be minted for {key}"
-            )
-        return signed
+        if signed and _is_browser_playable_url(signed):
+            return signed
+        raise RuntimeError(
+            f"Could not mint a signed CloudFront/S3 playback URL for {key}. "
+            "Set COURSE_VIDEO_S3_BUCKET and COURSE_VIDEO_CLOUDFRONT_* on the API."
+        )
     public_base = (getattr(settings, "COURSE_VIDEO_PUBLIC_BASE_URL", None) or "").strip()
     if public_base:
         return f"{public_base.rstrip('/')}/{key}"
-    return key
+    raise RuntimeError(f"No playback host configured for storage key {key}")
 
 
 def _local_mp4_for_job(job: HatchModuleVideoJob) -> Optional[Path]:
@@ -124,12 +137,8 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
             continue
         content = dict(video.content) if isinstance(video.content, dict) else {}
         existing_url = str(content.get("videoUrl") or content.get("video_url") or "").strip()
-        # Localhost URLs are not playable in prod — treat as missing so we reattach/sign.
-        if (
-            existing_url
-            and not existing_url.startswith("s3://")
-            and not _is_unplayable_remote_url(existing_url)
-        ):
+        # Only skip heal when the stored URL is already browser-playable HTTPS/HTTP.
+        if existing_url and _is_browser_playable_url(existing_url):
             # Ensure sourceBlockId is tagged even when URL already present
             if not content.get("sourceBlockId"):
                 content["sourceBlockId"] = str(theory.id)
@@ -242,7 +251,6 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
     out = dict(content)
     key = str(out.get("storageKey") or out.get("storage_key") or "").strip()
     url = str(out.get("videoUrl") or out.get("video_url") or "").strip()
-    bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
 
     if url.startswith("s3://") and not key:
         parts = url[5:].split("/", 1)
@@ -250,10 +258,10 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
             key = parts[1]
             out["storageKey"] = key
 
-    # Recover key from local media URLs persisted during local renders.
-    if not key and (_is_unplayable_remote_url(url) or "/media/course-video/" in url):
-        key = _storage_key_from_media_url(url)
-        if key:
+    if not key or not _is_browser_playable_url(url):
+        recovered = _storage_key_from_media_url(url)
+        if recovered:
+            key = recovered
             out["storageKey"] = key
 
     if key:
@@ -264,27 +272,18 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
             except (ValueError, TypeError):
                 job_id = UUID(int=0)
             fresh = _public_url_for_key(key, job_id)
-            # If S3 is configured, never fall back to a localhost URL.
-            if bucket and _is_unplayable_remote_url(fresh):
-                out["videoUrl"] = ""
-            else:
-                out["videoUrl"] = fresh
+            out["videoUrl"] = fresh if _is_browser_playable_url(fresh) else ""
         except Exception:
             logger.exception("Failed to refresh playback URL for key=%s", key)
-            if url.startswith("s3://") or (bucket and _is_unplayable_remote_url(url)):
-                out["videoUrl"] = ""
-            else:
-                out["videoUrl"] = _strip_broken_cache_bust(url)
-    elif url.startswith("s3://") or (bucket and _is_unplayable_remote_url(url)):
+            out["videoUrl"] = (
+                "" if not _is_browser_playable_url(url) else _strip_broken_cache_bust(url)
+            )
+    elif not _is_browser_playable_url(url):
         out["videoUrl"] = ""
     else:
         # Legacy rows may have signed CF/S3 URLs with a trailing &v= cache-bust that
         # invalidates the signature — strip it so already-stored URLs can play.
-        cleaned = _strip_broken_cache_bust(url)
-        if bucket and _is_unplayable_remote_url(cleaned):
-            out["videoUrl"] = ""
-        else:
-            out["videoUrl"] = cleaned
+        out["videoUrl"] = _strip_broken_cache_bust(url)
     return out
 
 

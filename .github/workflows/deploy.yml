@@ -228,6 +228,10 @@ jobs:
           COURSE_VIDEO_KOKORO_VOICE: ${{ vars.COURSE_VIDEO_KOKORO_VOICE || 'af_heart' }}
           COURSE_VIDEO_ENABLED: ${{ vars.COURSE_VIDEO_ENABLED || 'true' }}
           COURSE_VIDEO_AUTO_ENQUEUE: ${{ vars.COURSE_VIDEO_AUTO_ENQUEUE || 'true' }}
+          COURSE_VIDEO_S3_BUCKET: ${{ vars.COURSE_VIDEO_S3_BUCKET }}
+          COURSE_VIDEO_CLOUDFRONT_DOMAIN: ${{ vars.COURSE_VIDEO_CLOUDFRONT_DOMAIN }}
+          COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID: ${{ vars.COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID }}
+          COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN: ${{ vars.COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN }}
         run: bash scripts/ci/deploy-backend-ssm.sh
 
   deploy-voice-agent:

@@ -11,6 +11,7 @@ from uuid import UUID
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_ai.llm import openai_chat_json
 
+from ..coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
 from ..new_hire_program.service import dna_content_fingerprint
 from .context_chunks import build_chunked_prompt
 
@@ -45,9 +46,14 @@ Return JSON:
   "question": "realistic scenario question",
   "options": ["4 options", "one clearly best"],
   "correctIndex": 0,
-  "feedbackRight": "short coach line",
-  "feedbackWrong": "short coach line"
-}}"""
+  "feedbackRight": "1-2 sentences: why the correct option is right (name the sales principle)",
+  "feedbackWrong": "1-2 sentences: why a wrong pick fails, then what to do instead"
+}}
+
+{COACH_FULL_CONTRACT}
+
+{COACH_QUIZ_FEEDBACK}
+"""
 
     try:
         parsed = await openai_chat_json(system, user, temperature=0.55, timeout=45.0)
@@ -80,8 +86,14 @@ Return JSON:
             "Talk about your quota",
         ],
         "correctIndex": 0,
-        "feedbackRight": "Clear and conversational — that's the bar.",
-        "feedbackWrong": "Lead with buyer language and invite dialogue.",
+        "feedbackRight": (
+            "Why this is correct: a short outcome in their language, then a question, "
+            "keeps the focus on the buyer and invites dialogue."
+        ),
+        "feedbackWrong": (
+            "Why that is wrong: dumping features or sending a deck skips discovery. "
+            "Lead with their outcome, then ask a question."
+        ),
         "dynamic": True,
         "dynamicPerLearner": True,
         "dna_fingerprint": fp,

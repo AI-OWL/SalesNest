@@ -1,5 +1,6 @@
 /**
- * Varied wrong-answer / retry phrasing for universal checkpoints.
+ * Varied wrong-answer nudges for universal checkpoints.
+ * Teacher voice: guide the thinking, never bare "try again".
  */
 
 export type CheckpointRetryKind =
@@ -12,34 +13,34 @@ export type CheckpointRetryKind =
 
 const VARIANTS: Record<CheckpointRetryKind, string[]> = {
   tap: [
-    'Not quite — try starting from what you already know.',
-    'Close, but walk me through how you got there.',
-    'Try thinking about it from a different angle.',
+    'Not quite. Start from what you already know about this buyer.',
+    'Close. Walk yourself through why that option felt right.',
+    'Almost. Look at it from the buyer side for a second.',
   ],
   'drag-zone': [
-    "Not quite — that line doesn't belong there. Try another bin.",
-    'Close — rethink what that reply actually does to the deal.',
-    'Try a different zone — what does that line really signal?',
+    "Not quite. That line doesn't belong there. What does it really signal?",
+    'Close. Rethink what that reply does to the deal.',
+    'Almost. Sort by the signal, not by how polished it sounds.',
   ],
   slider: [
-    'Close — nudge toward the middle zone and check again.',
-    'Almost — land in the marked band, then check.',
-    'Not there yet — slide until the tone sits in the sweet spot.',
+    'Close. Nudge toward the middle zone and check the tone.',
+    'Almost. Land in the marked band, then check.',
+    'Not there yet. Slide until the tone sits in the sweet spot.',
   ],
   'build-order': [
-    'Order slipped — cleared. Build it from the start.',
-    'Not that sequence — reset and try the next piece first.',
-    'Close — rethink which phrase comes before the rest.',
+    'Order slipped. Cleared. Build it from the first piece.',
+    'Not that sequence. Reset and lead with the opening move.',
+    'Close. Rethink which phrase comes before the rest.',
   ],
   rank: [
-    'Not quite — rethink which signal carries the most weight.',
-    'Close — what would you bet on first when qualifying?',
-    'Try again — reorder by importance, not by what sounds nice.',
+    'Not quite. Rethink which signal carries the most weight.',
+    'Close. What would you bet on first when qualifying?',
+    'Almost. Rank by importance to the deal, not by what sounds nice.',
   ],
   category: [
-    'Not that bucket — try again.',
-    'Close — what is the buyer really stuck on?',
-    'Try another category — name the objection type first.',
+    'Not that bucket. Name the objection type first.',
+    'Close. What is the buyer really stuck on?',
+    'Almost. Pick the category that matches the real friction.',
   ],
 };
 

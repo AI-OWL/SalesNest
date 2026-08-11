@@ -13,7 +13,12 @@ import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
 import { clearAssessmentQueryParams } from "./clearAssessmentQueryParams";
 import { isInteractiveReadPilotModule } from "./interactiveReadPilot";
 import { isTutorReadShellModule } from "./tutorShell/tutorReadShellPilot";
-import { contentHasSpokenBeats } from "./tutorShell/coach";
+import {
+  contentHasSpokenBeats,
+  LessonCoachFrame,
+  prefetchCoachBeat,
+  peekSpokenBeatsFromPayload,
+} from "./tutorShell/coach";
 import {
   clearModuleFlowIndex,
   getModuleAssessmentSessionId,
@@ -26,7 +31,6 @@ import {
   findScreenIndexForBlockId,
   parentBlockIdOfScreen,
 } from "./expandReadLessons";
-import { prefetchCoachBeat, peekSpokenBeatsFromPayload } from "./tutorShell/coach";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
@@ -238,7 +242,9 @@ export function ScreenFlowRenderer({
     if (!onBlockComplete || total <= 0) return;
     const idx = Math.min(currentIndex, total - 1);
     for (let i = 0; i < idx; i++) {
-      const id = screens[i]?.id?.trim();
+      const s = screens[i];
+      if (s?.type === "tutor_welcome") continue;
+      const id = s?.id?.trim();
       if (id) onBlockComplete(id);
     }
     // Only when entering / restoring a module — not on every index tick.
@@ -274,6 +280,7 @@ export function ScreenFlowRenderer({
   }, [currentIndex, tutorReadShellActive, clearTutorNav]);
   const isCompleteScreen = screen?.type === "complete";
   const isIntroScreen = screen?.type === "intro";
+  const isTutorWelcomeScreen = screen?.type === "tutor_welcome";
   const isArenaIntroScreen = screen?.type === "arena_intro";
   const isModuleAssessmentScreen = screen?.type === "module_assessment";
   const isModuleAssessmentReportScreen = screen?.type === "module_assessment_report";
@@ -288,6 +295,7 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor" ||
     isModuleAssessmentReportScreen ||
+    isTutorWelcomeScreen ||
     // Tutor-read shell paginates via Continue; unlock immediately.
     (isReadScreen && tutorReadShellActive) ||
     // Briefing: Continue starts the call (same as Start assessment).
@@ -303,16 +311,32 @@ export function ScreenFlowRenderer({
 
   const hideFooterForScreen =
     (isIntroScreen && !isArenaIntroScreen) ||
+    isTutorWelcomeScreen ||
     screen?.type === "situation_brief" ||
     screen?.type === "situation_brief_2";
   const hideFooter = uiTestMode ? false : hideFooterForScreen;
   const isLessonVideoScreen = screen?.type === "lesson_video";
   /** Call UI docks above ActionBar; mentor debrief owns its composer clearance.
    * Lesson video fills the viewport — no scroll pad. */
+  /** Screens that keep the persistent left coach panel / mascot. */
+  const lessonCoachEnabled =
+    !isLessonVideoScreen &&
+    !isTutorWelcomeScreen &&
+    !isModuleAssessmentScreen &&
+    !isModuleAssessmentReportScreen &&
+    screen?.type !== "arena_call" &&
+    screen?.type !== "arena_mentor" &&
+    !(isArenaIntroScreen && !uiTestMode);
+
   const flushMainPad: boolean | "none" =
     isModuleAssessmentReportScreen
       ? "none"
-      : isLessonVideoScreen || (isIntroScreen && !isArenaIntroScreen)
+      : // Coach frame + video/intro own scroll — keep shell from scrolling
+        // when the left panel focuses the chat input.
+        isLessonVideoScreen ||
+          (isIntroScreen && !isArenaIntroScreen) ||
+          isTutorWelcomeScreen ||
+          lessonCoachEnabled
         ? true
         : !uiTestMode &&
             isModuleAssessmentScreen &&
@@ -421,7 +445,7 @@ export function ScreenFlowRenderer({
 
     const leaving = screens[currentIndex];
     const leavingId = leaving?.id?.trim();
-    if (leavingId && onBlockComplete) {
+    if (leavingId && onBlockComplete && leaving?.type !== "tutor_welcome") {
       onBlockComplete(leavingId);
     }
 
@@ -578,91 +602,99 @@ export function ScreenFlowRenderer({
       flushMainPad={flushMainPad}
       showContinue={showContinue}
       minimalHeader={minimalHeader}
-      hideHeader={isIntroScreen && !isArenaIntroScreen}
+      hideHeader={
+        (isIntroScreen && !isArenaIntroScreen) || isTutorWelcomeScreen
+      }
       backLabel={backLabel}
     >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentIndex}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
-          transition={{ duration: 0.2 }}
-          className={
-            isLessonVideoScreen
-              ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
-              : isReadScreen
-                ? "w-full flex flex-col"
-                : isIntroScreen
-                  ? "w-full min-h-0 flex flex-col flex-1"
-                  : screen?.type === "arena_mentor" ||
-                      isModuleAssessmentScreen ||
-                      isModuleAssessmentReportScreen
-                    ? "w-full min-h-0 flex flex-col flex-1"
-                    : "w-full min-h-0 flex flex-col flex-1"
-          }
-        >
-          <div
+      <LessonCoachFrame
+        enabled={lessonCoachEnabled}
+        moduleId={flow.moduleId}
+      >
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -12 }}
+            transition={{ duration: 0.2 }}
             className={
-              isLessonVideoScreen
+              isLessonVideoScreen || lessonCoachEnabled
                 ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
                 : isReadScreen
-                  ? "w-full flex flex-col min-w-0"
-                  : screen?.type === "arena_mentor" ||
-                      isModuleAssessmentScreen ||
-                      isModuleAssessmentReportScreen
-                    ? "w-full flex-1 flex flex-col min-h-0"
-                    : isIntroScreen
-                      ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
-                      : isArenaScreen && !isArenaIntroScreen
-                        ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                        : "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                  ? "w-full flex flex-col"
+                  : isIntroScreen || isTutorWelcomeScreen
+                    ? "w-full min-h-0 flex flex-col flex-1"
+                    : screen?.type === "arena_mentor" ||
+                        isModuleAssessmentScreen ||
+                        isModuleAssessmentReportScreen
+                      ? "w-full min-h-0 flex flex-col flex-1"
+                      : "w-full min-h-0 flex flex-col flex-1"
             }
           >
-            {screen && (
-              <ScreenContent
-                screen={screen}
-                onStepComplete={handleStepComplete}
-                onWrong={handleWrong}
-                onCorrect={handleCorrect}
-                onEnterBuilding={isIntroScreen ? handleContinue : undefined}
-                onContinue={
-                  isCompleteScreen ||
-                  isModuleAssessmentScreen ||
-                  isModuleAssessmentReportScreen ||
-                  screen?.type === "situation_brief" ||
-                  screen?.type === "situation_brief_2"
-                    ? handleContinue
-                    : undefined
-                }
-                moduleId={flow.moduleId}
-                moduleAssessmentSessionId={moduleAssessmentSessionId}
-                onModuleAssessmentCallFinished={handleAssessmentCallFinished}
-                onRegisterAssessmentStartCall={registerAssessmentStartCall}
-                onRegisterAssessmentAbort={registerAssessmentAbort}
-                onAssessmentUiPhaseChange={setAssessmentUiPhase}
-                onBack={onBack}
-                backLabel={backLabel ?? "Back to course"}
-                moduleIndex={moduleIndex}
-                totalModules={totalModules}
-                estimatedMinutes={progressSource?.module.estMinutes ?? null}
-                overviewProgressPercent={
-                  moduleIndex != null && totalModules != null && totalModules > 0
-                    ? Math.min(
-                        100,
-                        Math.round(
-                          ((Math.max(0, moduleIndex - 1) + topProgressPct / 100) /
-                            totalModules) *
-                            100,
-                        ),
-                      )
-                    : topProgressPct
-                }
-              />
-            )}
-          </div>
-        </motion.div>
-      </AnimatePresence>
+            <div
+              className={
+                isLessonVideoScreen || lessonCoachEnabled
+                  ? "flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden"
+                  : isReadScreen
+                    ? "w-full flex flex-col min-w-0"
+                    : screen?.type === "arena_mentor" ||
+                        isModuleAssessmentScreen ||
+                        isModuleAssessmentReportScreen
+                      ? "w-full flex-1 flex flex-col min-h-0"
+                      : isIntroScreen || isTutorWelcomeScreen
+                        ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                        : isArenaScreen && !isArenaIntroScreen
+                          ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
+                          : "w-full flex-1 flex flex-col min-h-0 min-w-0"
+              }
+            >
+              {screen && (
+                <ScreenContent
+                  screen={screen}
+                  onStepComplete={handleStepComplete}
+                  onWrong={handleWrong}
+                  onCorrect={handleCorrect}
+                  onEnterBuilding={isIntroScreen ? handleContinue : undefined}
+                  onContinue={
+                    isCompleteScreen ||
+                    isModuleAssessmentScreen ||
+                    isModuleAssessmentReportScreen ||
+                    isTutorWelcomeScreen ||
+                    screen?.type === "situation_brief" ||
+                    screen?.type === "situation_brief_2"
+                      ? handleContinue
+                      : undefined
+                  }
+                  moduleId={flow.moduleId}
+                  moduleAssessmentSessionId={moduleAssessmentSessionId}
+                  onModuleAssessmentCallFinished={handleAssessmentCallFinished}
+                  onRegisterAssessmentStartCall={registerAssessmentStartCall}
+                  onRegisterAssessmentAbort={registerAssessmentAbort}
+                  onAssessmentUiPhaseChange={setAssessmentUiPhase}
+                  onBack={onBack}
+                  backLabel={backLabel ?? "Back to course"}
+                  moduleIndex={moduleIndex}
+                  totalModules={totalModules}
+                  estimatedMinutes={progressSource?.module.estMinutes ?? null}
+                  overviewProgressPercent={
+                    moduleIndex != null && totalModules != null && totalModules > 0
+                      ? Math.min(
+                          100,
+                          Math.round(
+                            ((Math.max(0, moduleIndex - 1) + topProgressPct / 100) /
+                              totalModules) *
+                              100,
+                          ),
+                        )
+                      : topProgressPct
+                  }
+                />
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </LessonCoachFrame>
     </LessonShell>
   );
 }
@@ -670,6 +702,7 @@ export function ScreenFlowRenderer({
 function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (!screen) return undefined;
   if (screen.type === "intro") return screen.payload.title;
+  if (screen.type === "tutor_welcome") return screen.payload.moduleTitle;
   if (screen.type === "arena_intro") return screen.payload.title;
   if (screen.type === "situation_brief")
     return `Situation brief · ${screen.payload.stageTitle}`;

@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { X } from 'lucide-react';
+import { Mic, MicOff, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { readBlockTutorChat } from '@/features/hatch-learning/api';
@@ -19,13 +19,20 @@ import {
   stopCoachSpeech,
   unlockCoachAudio,
 } from './speakBeats';
-import { chunkNarratableText } from './spokenBeats';
+import { chunkTutorChatSpeech } from './spokenBeats';
+import { useTutorSpeechInput } from './useTutorSpeechInput';
 
 const fontApp = 'var(--font-app)';
 const LOG = '[tutor-chat]';
 
 /** Left tutor column width — matches sandbox. */
 export const COACH_PANEL_WIDTH = 340;
+/** Right mirror pad when the panel is open — a bit less than the panel so center content can grow. */
+export const COACH_CONTENT_MIRROR_PAD = 284;
+/** Default centered lesson column width. */
+export const COACH_CONTENT_MAX = 640;
+/** Slightly wider lesson column while the left panel is open. */
+export const COACH_CONTENT_MAX_OPEN = 704;
 
 type ChatMessage = {
   id: string;
@@ -39,6 +46,8 @@ export interface CoachTranscriptPanelProps {
   blockId?: string;
   sectionHeading?: string;
   onClose: () => void;
+  /** When false, panel is hidden — pause mic but keep chat + voice ownership. */
+  open?: boolean;
   voiceBeats?: string[];
   activeBeatIndex?: number;
   avatarState?: TutorAvatarState;
@@ -47,9 +56,11 @@ export interface CoachTranscriptPanelProps {
   onAvatarStateChange?: (state: TutorAvatarState) => void;
   /**
    * When the learner asks a question, parent should suspend lesson TTS so the
-   * reply can own the coach voice. Cleared on panel reset, not mid-reply.
+   * reply can own the coach voice. Cleared on block reset, not when closing X.
    */
   onChatVoiceActive?: (active: boolean) => void;
+  /** Latest tutor chat line for the closed dock bubble (not lesson beats). */
+  onConversationPreview?: (text: string | null) => void;
 }
 
 function chatLog(
@@ -168,12 +179,14 @@ export function CoachTranscriptPanel({
   blockId,
   sectionHeading,
   onClose,
+  open = true,
   voiceBeats = [],
   activeBeatIndex = -1,
   avatarState = 'idle',
   onCelebrateComplete,
   onAvatarStateChange,
   onChatVoiceActive,
+  onConversationPreview,
 }: CoachTranscriptPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -187,6 +200,8 @@ export function CoachTranscriptPanel({
   onAvatarStateChangeRef.current = onAvatarStateChange;
   const onChatVoiceActiveRef = useRef(onChatVoiceActive);
   onChatVoiceActiveRef.current = onChatVoiceActive;
+  const onConversationPreviewRef = useRef(onConversationPreview);
+  onConversationPreviewRef.current = onConversationPreview;
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
 
@@ -231,22 +246,94 @@ export function CoachTranscriptPanel({
     onAvatarStateChangeRef.current?.(talking ? 'talking' : 'idle');
   }, []);
 
+  /** When true, keep listening after the tutor finishes speaking (voice conversation). */
+  const voiceConvoRef = useRef(false);
+  const [voiceConvoActive, setVoiceConvoActive] = useState(false);
+  const resumeListenRef = useRef<(() => void) | null>(null);
+  const submitQuestionRef = useRef<(text: string) => Promise<void>>(async () => undefined);
+
+  const setVoiceConvo = useCallback((on: boolean) => {
+    voiceConvoRef.current = on;
+    setVoiceConvoActive(on);
+  }, []);
+
+  /**
+   * Place one tutor line as its own bubble.
+   * Only fills an empty placeholder id — never grows/overwrites existing text.
+   */
+  const placeTutorLine = useCallback(
+    (text: string, emptyPlaceholderId?: string) => {
+      const line = text.trim();
+      if (!line) return;
+      replaceMessages('tutor_line', (prev) => {
+        if (emptyPlaceholderId) {
+          const i = prev.findIndex((m) => m.id === emptyPlaceholderId);
+          if (i >= 0 && !prev[i].text.trim()) {
+            const copy = [...prev];
+            copy[i] = { ...copy[i], text: line };
+            return copy;
+          }
+        }
+        // Always append a new bubble for later beats / when placeholder is gone.
+        return [...prev, { id: nextMsgId(), role: 'tutor', text: line }];
+      });
+    },
+    [replaceMessages, nextMsgId],
+  );
+
+  const setDockPreview = useCallback((text: string | null) => {
+    onConversationPreviewRef.current?.(text);
+  }, []);
+
   const speakReply = useCallback(
-    (answer: string) => {
-      if (!narrationEnabled) return;
-      const beats = chunkNarratableText(plainTeacherText(answer));
-      if (beats.length < 1) return;
+    (answer: string, firstMessageId?: string) => {
+      const full = plainTeacherText(answer);
+      // One sentence (or short chunk) per bubble — never accumulate into one message.
+      const beats = chunkTutorChatSpeech(full);
+      const lines = beats.length >= 1 ? beats : full ? [full] : [];
+
+      if (!narrationEnabled || lines.length < 1) {
+        if (lines.length <= 1) {
+          placeTutorLine(lines[0] || full, firstMessageId);
+        } else {
+          lines.forEach((line, i) =>
+            placeTutorLine(line, i === 0 ? firstMessageId : undefined),
+          );
+        }
+        setDockPreview(lines[lines.length - 1] || full);
+        if (voiceConvoRef.current) {
+          window.setTimeout(() => resumeListenRef.current?.(), 200);
+        }
+        return;
+      }
 
       unlockCoachAudio();
       stopCoachSpeech();
       const gen = ++chatSpeechGenRef.current;
-      if (beats[0]) prefetchCoachBeat(beats[0]);
-      if (beats[1]) prefetchCoachBeat(beats[1]);
+      if (lines[0]) prefetchCoachBeat(lines[0]);
+      if (lines[1]) prefetchCoachBeat(lines[1]);
 
-      speakCoachBeats(beats, {
-        onStart: () => {
+      const shown = new Set<number>();
+      const showBeat = (index: number) => {
+        const line = lines[index];
+        if (!line || shown.has(index)) return;
+        shown.add(index);
+        placeTutorLine(line, index === 0 ? firstMessageId : undefined);
+        setDockPreview(line);
+      };
+
+      showBeat(0);
+
+      speakCoachBeats(lines, {
+        onStart: (index) => {
           if (gen !== chatSpeechGenRef.current) return;
           setTalking(true);
+          showBeat(index);
+          if (lines[index + 1]) prefetchCoachBeat(lines[index + 1]);
+        },
+        onProgress: (index) => {
+          if (gen !== chatSpeechGenRef.current) return;
+          setDockPreview(lines[index] ?? '');
         },
         onBeatEnd: () => {
           if (gen !== chatSpeechGenRef.current) return;
@@ -255,14 +342,24 @@ export function CoachTranscriptPanel({
         onDone: () => {
           if (gen !== chatSpeechGenRef.current) return;
           setTalking(false);
+          lines.forEach((_, i) => showBeat(i));
+          setDockPreview(lines[lines.length - 1] ?? full);
+          if (voiceConvoRef.current) {
+            window.setTimeout(() => resumeListenRef.current?.(), 280);
+          }
         },
         onError: () => {
           if (gen !== chatSpeechGenRef.current) return;
           setTalking(false);
+          lines.forEach((_, i) => showBeat(i));
+          setDockPreview(lines[lines.length - 1] ?? full);
+          if (voiceConvoRef.current) {
+            window.setTimeout(() => resumeListenRef.current?.(), 280);
+          }
         },
       });
     },
-    [narrationEnabled, setTalking],
+    [narrationEnabled, setTalking, placeTutorLine, setDockPreview],
   );
 
   // Reset ONLY when the lesson/screen identity changes — never when parent
@@ -276,14 +373,16 @@ export function CoachTranscriptPanel({
     });
     requestGenRef.current += 1;
     chatSpeechGenRef.current += 1;
+    setVoiceConvo(false);
     setTalking(false);
     onChatVoiceActiveRef.current?.(false);
+    onConversationPreviewRef.current?.(null);
     setDraft('');
     setBusy(false);
     setTyping(false);
     replaceMessages('screen_reset', []);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: identity only
-  }, [resetKey, moduleId, blockId]);
+  }, [resetKey, moduleId, blockId, setVoiceConvo]);
 
   useEffect(() => {
     const mountId = mountIdRef.current;
@@ -292,27 +391,39 @@ export function CoachTranscriptPanel({
       chatLog('panel.unmount', { mount: mountId, resetKey });
       requestGenRef.current += 1;
       chatSpeechGenRef.current += 1;
-      onChatVoiceActiveRef.current?.(false);
+      // Do NOT clear chatOwnsVoice here — closing/remounting the panel must not
+      // resume lesson narration mid-conversation. Block reset handles clear.
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once
   }, []);
 
   useEffect(() => {
-    const t = window.setTimeout(() => inputRef.current?.focus(), 120);
+    // preventScroll: focusing the docked input must not scroll the lesson shell.
+    const t = window.setTimeout(
+      () => inputRef.current?.focus({ preventScroll: true }),
+      120,
+    );
     return () => window.clearTimeout(t);
   }, [resetKey]);
+
+  // Once the learner starts chatting, hide lesson voice beats so they don't
+  // keep popping into the panel above the conversation ("Alright. Let's keep going.").
+  const chatStarted = messages.some(
+    (m) => m.role === 'user' || (m.role === 'tutor' && m.text.trim()),
+  );
 
   const shownBeats =
     activeBeatIndex >= 0
       ? voiceBeats.slice(0, Math.min(activeBeatIndex + 1, voiceBeats.length))
       : voiceBeats.slice(0, Math.max(voiceBeats.length ? 1 : 0, 0));
 
-  // Keep coach lines as older history so the learner can scroll back to them.
-  const voiceMessages: ChatMessage[] = shownBeats.map((text, i) => ({
-    id: `voice-${resetKey}-${i}`,
-    role: 'tutor' as const,
-    text,
-  }));
+  const voiceMessages: ChatMessage[] = chatStarted
+    ? []
+    : shownBeats.map((text, i) => ({
+        id: `voice-${resetKey}-${i}`,
+        role: 'tutor' as const,
+        text,
+      }));
 
   const thread: ChatMessage[] = [...voiceMessages, ...messages];
   const showTyping = typing;
@@ -329,115 +440,214 @@ export function CoachTranscriptPanel({
     stickToBottomRef.current = distanceFromBottom < 56;
   }, []);
 
+  const chatMessageCount = messages.length;
+  const latestTutorLen =
+    [...messages].reverse().find((m) => m.role === 'tutor')?.text.length ?? 0;
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !stickToBottomRef.current) return;
-    el.scrollTop = el.scrollHeight;
-  }, [thread.length, busy, typing, activeBeatIndex]);
-
-  const submit = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || busy || typing) return;
-
-    const mid = moduleId?.trim() ?? '';
-    const bid = blockId?.trim() ?? '';
-    const reqId = ++requestGenRef.current;
-    chatLog('submit.start', {
-      mount: mountIdRef.current,
-      reqId,
-      question: preview(text),
+    // Keep pinned to the newest bubble so older lines scroll up.
+    requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
     });
+  }, [thread.length, chatMessageCount, busy, typing, activeBeatIndex, latestTutorLen]);
 
-    unlockCoachAudio();
-    // Take over voice as soon as the learner asks — don't keep lesson TTS under the reply.
-    onChatVoiceActiveRef.current?.(true);
-    stopCoachSpeech();
-    chatSpeechGenRef.current += 1;
-    setTalking(false);
+  const submitQuestion = useCallback(
+    async (raw: string) => {
+      const text = raw.trim();
+      if (!text || busy || typing) return;
 
-    const recentLines =
-      activeBeatIndex >= 0
-        ? voiceBeats.slice(0, Math.min(activeBeatIndex + 1, voiceBeats.length))
-        : voiceBeats.slice(0, Math.max(voiceBeats.length ? 1 : 0, 0));
+      const mid = moduleId?.trim() ?? '';
+      const bid = blockId?.trim() ?? '';
+      const reqId = ++requestGenRef.current;
+      chatLog('submit.start', {
+        mount: mountIdRef.current,
+        reqId,
+        question: preview(text),
+      });
+
+      unlockCoachAudio();
+      // Take over voice as soon as the learner asks — don't keep lesson TTS under the reply.
+      onChatVoiceActiveRef.current?.(true);
+      stopCoachSpeech();
+      chatSpeechGenRef.current += 1;
+      setTalking(false);
+
+      const recentLines =
+        activeBeatIndex >= 0
+          ? voiceBeats.slice(0, Math.min(activeBeatIndex + 1, voiceBeats.length))
+          : voiceBeats.slice(0, Math.max(voiceBeats.length ? 1 : 0, 0));
 
     if (!mid || !bid) {
       setDraft('');
       const fallback =
         "No worries — I can help once you're in a live lesson. For now, follow the coach lines above.";
+      const tutorId = nextMsgId();
       replaceMessages('preview_fallback', (prev) => [
         ...prev,
         { id: nextMsgId(), role: 'user', text },
-        { id: nextMsgId(), role: 'tutor', text: fallback },
+        { id: tutorId, role: 'tutor', text: '' },
       ]);
-      speakReply(fallback);
+      speakReply(fallback, tutorId);
       return;
     }
 
-    setDraft('');
-    setBusy(true);
-    setTyping(true);
-    replaceMessages('user_append', (prev) => [
-      ...prev,
-      { id: nextMsgId(), role: 'user', text },
-    ]);
+      setDraft('');
+      setBusy(true);
+      setTyping(true);
+      replaceMessages('user_append', (prev) => [
+        ...prev,
+        { id: nextMsgId(), role: 'user', text },
+      ]);
 
-    const priorChat = messages
-      .filter((m) => m.role === 'user' || m.role === 'tutor')
-      .map((m) => ({ role: m.role, text: m.text }));
+      // Coalesce consecutive tutor beat-bubbles so the API sees one reply turn.
+      const priorChat: { role: 'user' | 'tutor'; text: string }[] = [];
+      for (const m of messages) {
+        if (!m.text.trim()) continue;
+        const last = priorChat[priorChat.length - 1];
+        if (last && last.role === 'tutor' && m.role === 'tutor') {
+          last.text = `${last.text} ${m.text}`.trim();
+        } else {
+          priorChat.push({ role: m.role, text: m.text });
+        }
+      }
 
-    const { data, error } = await readBlockTutorChat(
-      mid,
-      bid,
-      text,
-      recentLines,
-      priorChat,
-    );
+      const { data, error } = await readBlockTutorChat(
+        mid,
+        bid,
+        text,
+        recentLines,
+        priorChat,
+      );
 
-    if (reqId !== requestGenRef.current) {
-      chatLog('submit.stale_ignored', {
+      if (reqId !== requestGenRef.current) {
+        chatLog('submit.stale_ignored', {
+          mount: mountIdRef.current,
+          reqId,
+          current: requestGenRef.current,
+          answer: preview(data?.answer || error || ''),
+        });
+        return;
+      }
+
+      setBusy(false);
+      setTyping(false);
+
+      const answer = plainTeacherText(
+        data?.answer ||
+          error ||
+          "Hmm, I couldn't get that through. Ask me again in a second — what part feels unclear?",
+      );
+      chatLog('submit.answer', {
         mount: mountIdRef.current,
         reqId,
-        current: requestGenRef.current,
-        answer: preview(data?.answer || error || ''),
+        answer_source: data?.answer_source || 'static',
+        request_type: data?.request_type || null,
+        coverage: data?.coverage || null,
+        preview: preview(answer),
       });
+      const tutorId = nextMsgId();
+      replaceMessages('tutor_append', (prev) => [
+        ...prev,
+        { id: tutorId, role: 'tutor', text: '' },
+      ]);
+      speakReply(answer, tutorId);
+    },
+    [
+      busy,
+      typing,
+      moduleId,
+      blockId,
+      nextMsgId,
+      speakReply,
+      voiceBeats,
+      activeBeatIndex,
+      messages,
+      replaceMessages,
+      setTalking,
+    ],
+  );
+
+  submitQuestionRef.current = submitQuestion;
+
+  const speech = useTutorSpeechInput({
+    enabled: !busy && !typing,
+    onInterim: (text) => setDraft(text),
+    onFinal: (text) => {
+      setDraft(text);
+      void submitQuestionRef.current(text);
+    },
+  });
+
+  resumeListenRef.current = () => {
+    if (!voiceConvoRef.current || busy || typing) return;
+    unlockCoachAudio();
+    speech.start();
+  };
+
+  useEffect(() => {
+    setVoiceConvo(false);
+    speech.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stop mic when lesson identity changes
+  }, [resetKey, moduleId, blockId]);
+
+  useEffect(() => {
+    if (busy || typing || chatTalking) {
+      speech.stop();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stop only on busy/talk transitions
+  }, [busy, typing, chatTalking]);
+
+  useEffect(() => {
+    return () => {
+      setVoiceConvo(false);
+      speech.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount cleanup
+  }, []);
+
+  const submit = useCallback(async () => {
+    // Typed send ends voice conversation mode.
+    setVoiceConvo(false);
+    speech.stop();
+    await submitQuestion(draft);
+  }, [draft, submitQuestion, speech, setVoiceConvo]);
+
+  const toggleVoice = useCallback(() => {
+    if (!speech.supported) {
+      speech.clearError();
       return;
     }
+    if (speech.listening || voiceConvoActive) {
+      setVoiceConvo(false);
+      speech.stop();
+      return;
+    }
+    unlockCoachAudio();
+    stopCoachSpeech();
+    onChatVoiceActiveRef.current?.(true);
+    chatSpeechGenRef.current += 1;
+    setTalking(false);
+    setVoiceConvo(true);
+    speech.clearError();
+    speech.start();
+  }, [speech, setTalking, voiceConvoActive, setVoiceConvo]);
 
-    setBusy(false);
-    setTyping(false);
+  // Panel closed (X) — pause mic / voice convo, but keep chat + lesson TTS suspended.
+  useEffect(() => {
+    if (open) return;
+    setVoiceConvo(false);
+    speech.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to open
+  }, [open, setVoiceConvo]);
 
-    const answer = plainTeacherText(
-      data?.answer ||
-        error ||
-        "Hmm, I couldn't get that through. Ask me again in a second — what part feels unclear?",
-    );
-    chatLog('submit.answer', {
-      mount: mountIdRef.current,
-      reqId,
-      answer_source: data?.answer_source || 'static',
-      request_type: data?.request_type || null,
-      coverage: data?.coverage || null,
-      preview: preview(answer),
-    });
-    replaceMessages('tutor_append', (prev) => [
-      ...prev,
-      { id: nextMsgId(), role: 'tutor', text: answer },
-    ]);
-    speakReply(answer);
-  }, [
-    draft,
-    busy,
-    typing,
-    moduleId,
-    blockId,
-    nextMsgId,
-    speakReply,
-    voiceBeats,
-    activeBeatIndex,
-    messages,
-    replaceMessages,
-    setTalking,
-  ]);
+  const handleClose = useCallback(() => {
+    setVoiceConvo(false);
+    speech.stop();
+    // Keep chatOwnsVoice true so lesson narration does not restart old beats.
+    onClose();
+  }, [onClose, speech, setVoiceConvo]);
 
   return (
     <aside
@@ -449,7 +659,7 @@ export function CoachTranscriptPanel({
       <div className="flex shrink-0 items-start px-2.5 pb-0.5 pt-2">
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           className="rounded-lg p-1.5 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
           aria-label="Close tutor panel"
         >
@@ -482,19 +692,20 @@ export function CoachTranscriptPanel({
         >
           {thread.length === 0 && !showTyping ? (
             <p className="px-1 pt-6 text-center text-[13px] text-[color:var(--t3)]">
-              Coach lines appear here as the lesson speaks. Ask if something
-              doesn’t make sense.
+              Ask me anything about this screen. Type or tap the mic.
             </p>
           ) : null}
-          {thread.map((m, i) => (
-            <ChatMessageBubble
-              key={m.id}
-              message={m}
-              index={i}
-              total={thread.length}
-              isLatest={i === thread.length - 1 && !showTyping}
-            />
-          ))}
+          {thread
+            .filter((m) => m.role === 'user' || m.text.trim())
+            .map((m, i, visible) => (
+              <ChatMessageBubble
+                key={m.id}
+                message={m}
+                index={i}
+                total={visible.length}
+                isLatest={i === visible.length - 1 && !showTyping}
+              />
+            ))}
           <AnimatePresence>
             {showTyping ? (
               <motion.div
@@ -513,7 +724,7 @@ export function CoachTranscriptPanel({
       </div>
 
       <form
-        className="relative flex shrink-0 flex-col gap-1.5 bg-[color:var(--bg)] px-2.5 pb-2.5 pt-1.5"
+        className="relative flex shrink-0 flex-col bg-[color:var(--bg)] px-2.5 pb-2.5 pt-0"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -523,33 +734,81 @@ export function CoachTranscriptPanel({
           size="sm"
           state={displayAvatarState}
           onCelebrateComplete={onCelebrateComplete}
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Close tutor panel"
-          className="self-start"
+          className="-mb-3 self-end"
         />
 
-        <div className="relative w-full min-w-0">
+        <div className="relative z-[1] flex w-full min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleVoice}
+            disabled={busy || typing || !speech.supported}
+            aria-pressed={speech.listening || voiceConvoActive}
+            aria-label={
+              speech.listening || voiceConvoActive
+                ? 'Stop voice conversation'
+                : speech.supported
+                  ? 'Talk to tutor'
+                  : 'Voice input not supported in this browser'
+            }
+            title={
+              speech.supported
+                ? speech.listening || voiceConvoActive
+                  ? 'Voice on — tap to stop'
+                  : 'Talk to tutor'
+                : 'Voice input not supported here — type instead'
+            }
+            className={cn(
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors',
+              speech.listening || voiceConvoActive
+                ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+              (busy || typing || !speech.supported) && 'opacity-50',
+            )}
+          >
+            {speech.listening ? (
+              <Mic className="h-4 w-4 animate-pulse" />
+            ) : speech.supported ? (
+              <Mic className="h-4 w-4" />
+            ) : (
+              <MicOff className="h-4 w-4" />
+            )}
+          </button>
+
           <input
             ref={inputRef}
             type="text"
             value={draft}
             disabled={busy || typing}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="How can I help?"
+            placeholder={
+              speech.listening ? 'Listening…' : 'How can I help?'
+            }
             aria-label={
               sectionHeading
                 ? `Ask about ${sectionHeading}`
                 : 'Ask the tutor'
             }
             className={cn(
-              'w-full rounded-full border border-[color:var(--line2)]',
+              'min-w-0 flex-1 rounded-full border border-[color:var(--line2)]',
               'bg-[color:var(--s1)] py-3 px-4 text-sm text-[color:var(--t1)]',
               'placeholder:text-[color:var(--t3)]',
               'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
               'disabled:opacity-60',
+              speech.listening && 'border-[color:var(--bb)]',
             )}
           />
         </div>
+        {speech.error ? (
+          <p className="mt-1 px-1 text-[11px] leading-snug text-[color:hsl(var(--destructive))]">
+            {speech.error}
+          </p>
+        ) : speech.listening ? (
+          <p className="mt-1 px-1 text-[11px] leading-snug text-[color:var(--t3)]">
+            Speak naturally. I&apos;ll answer out loud, then keep listening.
+          </p>
+        ) : null}
       </form>
     </aside>
   );

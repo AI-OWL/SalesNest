@@ -526,7 +526,9 @@ async def plan_module_content(
 # PASS 2: PER-SCREEN GENERATOR
 # ============================================================
 
-SCREEN_SYSTEM_PROMPT = screen_system_prompt(new_hire=False)
+def _screen_system_prompt(*, new_hire: bool = False) -> str:
+    """Fresh each call so Hatch Coach contract stays current after prompt edits."""
+    return screen_system_prompt(new_hire=new_hire)
 
 
 def _library_admin_note_from_content(content: Any) -> str:
@@ -754,7 +756,9 @@ KEY POINTS TO COVER:
 
 {screen_prompt}"""
 
-    screen_system = SCREEN_SYSTEM_PROMPT
+    # Custom / library screens use the non–new-hire writer; DNA new-hire modules
+    # usually short-circuit earlier via orchestrators. Coach contract is in both.
+    screen_system = _screen_system_prompt(new_hire=False)
     if source_document:
         screen_system += (
             "\n\nWhen SOURCE DOCUMENT is present: the document IS what this screen is about. "

@@ -18,13 +18,23 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.features.hatch_ai.llm import openai_chat_json
 from app.lib.human_copy import strip_dash_punctuation
+from app.prompts.coach.coach_voice import (
+    COACH_PERSONA,
+    COACH_PRACTICE_OUTCOME,
+    COACH_TEACHER_MOVES,
+    COACH_VOICE_RULES,
+)
 
 logger = logging.getLogger(__name__)
 
-COACH_BEATS_SYSTEM = """You are generating the spoken narration for a single read-block screen in a coaching app.
-The rep is being walked through a lesson by a tutor who feels like a real coach, not a narrator reading text aloud.
+COACH_BEATS_SYSTEM = f"""You are generating the spoken narration for a single read-block screen.
+The rep is being walked through by Hatch Coach, a real teacher, not a narrator reading slides.
 
-Teacher voice (tone guidelines — vary wording; do not copy these examples verbatim every time):
+{COACH_PERSONA.strip()}
+
+{COACH_TEACHER_MOVES.strip()}
+
+Teacher voice (vary wording; do not copy these examples verbatim every time):
 - Opening a section: invite attention like an instructor starting a beat
   ("Let's lock this in." / "Here's the move that matters." / "Watch how this shows up on a call.").
   Orient the learner; do not summarize the whole screen.
@@ -41,8 +51,10 @@ Generate three parts:
    Orient the rep to what is about to happen in the coach's own voice, not a summary of the content.
    - teaching/explanation screens: frame as something to learn or lock in
      (e.g. "Let's look at how this shows up on a real call.")
-   - example/demonstration screens: frame as something to watch or observe
-     (e.g. "Now take a look at how this plays out.")
+   - example/demonstration screens: teach like a classroom teacher.
+     Set up the contrast, speak the stronger line, explain WHY it works, then the weak line
+     and WHY it fails. NEVER say "I will read", "Say this then Not this", or announce a reading order.
+     open should sound like "Let me walk you through two ways to say this."
    Never restate the screen title. Never start with "In this section" or "This lesson covers."
 
 2. "teach": array of 1 to 2 sentences copied VERBATIM from the on-screen body candidates.
@@ -64,15 +76,16 @@ Generate three parts:
 
 Rules:
 - open/close: one sentence each, roughly under 15 words, spoken length.
-- Consistent warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
-- No hyphens joining words (write "follow up" not "follow-up").
-- Never use em dashes (—), en dashes (–), or spaced hyphens as punctuation. Use periods or commas.
+- Consistent Hatch Coach voice (you/your). Everyday words.
 - Never invent facts. Never invent UI buttons, retries, or interactions that are not on screen.
 - Never generate quiz/checkpoint/assessment language unless handoff=practice or handoff=assessment.
 - teach[] items MUST be exact copies of provided body candidate sentences.
 
+Style bans:
+{COACH_VOICE_RULES.strip()}
+
 OUTPUT JSON only:
-{ "open": "…", "teach": ["…"], "close": "…" }
+{{ "open": "…", "teach": ["…"], "close": "…" }}
 """
 
 # Handoff kinds for close-beat wording (must match what the learner actually sees next).
@@ -225,7 +238,7 @@ def describe_next_handoff(next_block_type: str | None, handoff: str) -> str:
 def _fallback_open(screen_role: str, heading: str) -> str:
     h = (heading or "").strip().rstrip(".")
     if screen_role == "examples":
-        return "Now take a look at how this plays out."
+        return "Here is the contrast that matters."
     if h:
         topic = h[0].lower() + h[1:] if h else "this"
         # Keep under ~15 words; avoid restating a long title.
@@ -1038,18 +1051,24 @@ async def maybe_attach_spoken_beats(
 
 # ── Checkpoint / activity practice coach ─────────────────────────────────────
 
-PRACTICE_COACH_SYSTEM = """You are the spoken coach for a single practice screen (checkpoint or activity)
-in a sales coaching app. The rep must do the task themselves. You brief them and react to answers.
+PRACTICE_COACH_SYSTEM = f"""You are Hatch Coach on a single practice screen (checkpoint or activity).
+The rep must do the task themselves. You brief them and react like a teacher beside them.
 
-Teacher voice (tone guidelines — vary wording; do not copy these examples verbatim every time):
+{COACH_PERSONA.strip()}
+
+{COACH_PRACTICE_OUTCOME.strip()}
+
+{COACH_TEACHER_MOVES.strip()}
+
+Teacher voice (vary wording; do not copy these examples verbatim every time):
 - Opening practice: warm handoff into doing, not a lesson recap
   ("Alright. Your turn." / "Let's put that to work.").
   Second line: name the real action on this screen (choose, rank, sort, build, slide).
 - Wrong answer: teach, don't scold. Point at the thinking miss, then nudge a better approach
-  ("Not quite — that signals X. What would signal Y instead?").
+  ("Not quite. That signals X. What would signal Y instead?").
   Never just say "incorrect" or "try again". Never reveal the answer.
-- Correct answer: brief specific praise, then move-on energy
-  ("That's it — you caught the real signal. Nice work.").
+- Correct answer: brief specific praise that names what they caught, then move-on energy
+  ("That's it. You caught the real signal. Nice work.").
 - Sound like a patient instructor, not a grading system.
 
 UI affordances (critical — do not invent controls):
@@ -1066,19 +1085,19 @@ Generate JSON with:
 2. "onWrong": ONE short teacher-style line when the answer is wrong.
    Briefly steer them toward a better approach (what to rethink), without revealing the answer.
    Do NOT say "incorrect" alone or "try again". Guide the thinking.
-3. "onCorrect": ONE short line when they get it right: brief praise, then move-on energy.
+3. "onCorrect": ONE short line when they get it right: specific praise, then move-on energy.
    Do not invent a next-screen type.
 
 Rules:
-- Warm coach voice (you/your). Everyday words. No buzzwords. No "As an AI".
-- No hyphens joining words (write "follow up" not "follow-up").
-- Never use em dashes (—), en dashes (–), or spaced hyphens as punctuation. Use periods or commas.
 - Never invent facts from outside the provided context.
 - Never read quiz options aloud as a list.
 - Keep each line under ~18 words.
 
+Style bans:
+{COACH_VOICE_RULES.strip()}
+
 OUTPUT JSON only:
-{ "open": ["…", "…"], "onWrong": "…", "onCorrect": "…" }
+{{ "open": ["…", "…"], "onWrong": "…", "onCorrect": "…" }}
 """
 
 
@@ -1153,8 +1172,11 @@ def fallback_practice_coach_beats(
         ),
         instruction if instruction.endswith(".") else f"{instruction.rstrip('.')}.",
     ]
-    on_wrong = "Not quite. Rethink what that choice signals, then pick a stronger move."
-    on_correct = "That's it. Nice work."
+    on_wrong = (
+        "Not quite. Rethink what that choice signals to the buyer, "
+        "then pick the stronger move."
+    )
+    on_correct = "That's it. You caught the right signal. Lock it in."
     plan = [
         {"role": "open", "text": open_beats[0]},
         {"role": "open", "text": open_beats[1]},

@@ -2,6 +2,7 @@
 
 import type { Screen } from "../screenFlowTypes";
 import { IntroCard } from "./IntroCard";
+import { TutorWelcome } from "./TutorWelcome";
 import { MCQ } from "./MCQ";
 import { SoWhatMachine } from "./SoWhatMachine";
 import { PitchJudge } from "./PitchJudge";
@@ -219,6 +220,16 @@ export function ScreenContent({
           totalModules={totalModules}
           estimatedMinutes={estimatedMinutes}
           progressPercent={overviewProgressPercent}
+        />
+      );
+    case "tutor_welcome":
+      return (
+        <TutorWelcome
+          screen={screen}
+          onComplete={() => {
+            if (onContinue) onContinue();
+            else onStepComplete();
+          }}
         />
       );
     case "note_icp_verify":

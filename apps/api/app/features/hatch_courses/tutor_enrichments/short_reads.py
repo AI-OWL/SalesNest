@@ -28,6 +28,16 @@ _META_CAPTION_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Rubric / essay critique — never learner-facing Hatch Coach copy.
+_STIFF_WHY_RE = re.compile(
+    r"\b("
+    r"this response|the response|lacks specificity|fails to connect|fail to connect|"
+    r"tangible benefits|does not connect|doesn't connect|lacks clarity|"
+    r"insufficient|inadequate|fails to|operational benefit|relevance to"
+    r")\b",
+    re.IGNORECASE,
+)
+
 
 def _trim_text(text: str, max_chars: int = MAX_SECTION_BODY_CHARS) -> str:
     t = humanize_display_text(text) or ""
@@ -55,10 +65,18 @@ def is_meta_caption(text: str) -> bool:
     return False
 
 
+def is_stiff_why_caption(text: str) -> bool:
+    """True for rubric/essay critique that must never reach learners."""
+    t = (text or "").strip()
+    if not t:
+        return True
+    return bool(_STIFF_WHY_RE.search(t))
+
+
 def sanitize_moment_caption(kind: Any, caption: Any) -> Optional[str]:
     """
     Captions are only for quote/avoid why-notes.
-    Never keep captions on teaching points, or meta "Focus on…" notes.
+    Never keep captions on teaching points, meta "Focus on…" notes, or stiff grading.
     """
     if not isinstance(caption, str):
         return None
@@ -70,7 +88,7 @@ def sanitize_moment_caption(kind: Any, caption: Any) -> Optional[str]:
         return None
     if kind_s not in ("quote", "avoid"):
         return None
-    if is_meta_caption(text):
+    if is_meta_caption(text) or is_stiff_why_caption(text):
         return None
     return _trim_text(text, 220)
 

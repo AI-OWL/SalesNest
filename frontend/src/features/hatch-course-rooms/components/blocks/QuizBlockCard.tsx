@@ -187,7 +187,7 @@ export function QuizBlockCard({
               <p className="text-base text-foreground leading-relaxed mb-5">
                 {" "}
                 {isCorrect
-                  ? (q.feedbackRight ?? "Well done.")
+                  ? (q.feedbackRight ?? "That's it. You caught the buyer focused move.")
                   : (q.feedbackWrong ?? "Try again.")}{" "}
               </p>{" "}
               <button

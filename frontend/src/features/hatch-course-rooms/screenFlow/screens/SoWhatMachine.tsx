@@ -310,10 +310,10 @@ export function SoWhatMachine({
         overflow: "hidden",
       }}
     >
-      <div style={{ flex: 1, overflowY: "auto", padding: "24px 20px 100px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "64px 24px 100px", display: "flex", flexDirection: "column", alignItems: "center" }}>
         <div style={{
           width: "100%",
-          maxWidth: 560,
+          maxWidth: 640,
           background: "var(--s1)",
           border: "1px solid var(--line2)",
           borderRadius: 14,
@@ -353,7 +353,7 @@ export function SoWhatMachine({
         </div>
 
         {!submitted && (
-          <div style={{ width: "100%", maxWidth: 560 }}>
+          <div style={{ width: "100%", maxWidth: 640 }}>
             <div style={{ display: "flex", gap: 10, alignItems: "stretch" }}>
               <input
                 type="text"
@@ -421,7 +421,7 @@ export function SoWhatMachine({
           </div>
         )}
 
-        <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", gap: 20, marginTop: 24 }}>
+        <div style={{ width: "100%", maxWidth: 640, display: "flex", flexDirection: "column", gap: 20, marginTop: 24 }}>
           <AnimatePresence>
             {phase === "so_what" && (
               <>

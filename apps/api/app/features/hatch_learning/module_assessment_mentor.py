@@ -6,7 +6,11 @@ import logging
 from typing import Any
 
 from app.features.hatch_learning.arena_engine import _call_llm
-from app.prompts.coach_voice import COACH_VOICE_RULES
+from app.prompts.coach_voice import (
+    COACH_PERSONA,
+    COACH_TEACHER_MOVES,
+    COACH_VOICE_RULES,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,9 +48,11 @@ async def run_module_assessment_mentor_turn(
 
     ctx = (company_context or "").strip()
     system_parts = [
-        "You are a sales manager debriefing a short voice practice call with your rep.",
+        "You are Hatch Coach debriefing a short voice practice call with your rep.",
+        COACH_PERSONA.strip(),
         "Ground every claim in the transcript when possible; if the transcript is empty or too thin, "
         "say so in one sentence and give 2-3 scenario-relevant tips without inventing call moments.",
+        COACH_TEACHER_MOVES.strip(),
         COACH_VOICE_RULES.strip(),
     ]
     if ctx:

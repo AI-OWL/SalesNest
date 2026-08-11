@@ -27,6 +27,7 @@ export function CoachNarrationController({
   onError,
   onNarrationStart,
   onNarrationEnd,
+  onNarrationComplete,
 }: {
   beats: string[];
   narrationOn: boolean;
@@ -36,6 +37,8 @@ export function CoachNarrationController({
   onNarrationStart?: () => void;
   /** Fires on beat gaps, soft-pause, chain end, or stop → idle. */
   onNarrationEnd?: () => void;
+  /** Fires once when the full beat chain finishes successfully. */
+  onNarrationComplete?: () => void;
 }) {
   const [playGeneration, setPlayGeneration] = useState(0);
   const beatsKey = beats.join('\u0001');
@@ -48,6 +51,8 @@ export function CoachNarrationController({
   onNarrationStartRef.current = onNarrationStart;
   const onNarrationEndRef = useRef(onNarrationEnd);
   onNarrationEndRef.current = onNarrationEnd;
+  const onNarrationCompleteRef = useRef(onNarrationComplete);
+  onNarrationCompleteRef.current = onNarrationComplete;
   const blockedRef = useRef(false);
   const audibleRef = useRef(false);
 
@@ -118,6 +123,7 @@ export function CoachNarrationController({
         onDone: () => {
           audibleRef.current = false;
           onNarrationEndRef.current?.();
+          if (!cancelled) onNarrationCompleteRef.current?.();
         },
         onError: (error) => {
           if (error === 'interrupted' || error === 'canceled') return;

@@ -369,8 +369,10 @@ BLOCK_CATALOG = {
             "Provide 3-4 options with exactly 1 correct. correctIndex is 0-based. "
             "Test judgment and application, not trivia or memorization. "
             "Make distractors plausible — they should sound reasonable but miss the mark. "
-            "feedbackRight and feedbackWrong: 1-2 sentences each, plain manager voice — "
-            "name what went wrong or why the right answer works; never use 'Correct!' or 'Not quite.' alone."
+            "feedbackRight and feedbackWrong: 1-2 sentences each in Hatch Coach teacher voice. "
+            "feedbackRight: explain WHY the correct option works (principle + buyer impact). "
+            "feedbackWrong: explain WHY the wrong approach fails, then the stronger move. "
+            "Never vague praise like 'Correct!' or 'Well done.' alone. Never 'review the lesson'."
         ),
         "example": {
             "question": "A prospect says: \"We've looked at a few tools already.\" What's your best response?",
@@ -380,8 +382,14 @@ BLOCK_CATALOG = {
                 "We have a dedicated integration team that handles everything.",
             ],
             "correctIndex": 1,
-            "feedbackRight": "Asking what's been missing keeps the focus on their needs and opens discovery.",
-            "feedbackWrong": "Leading with your product features can sound pitchy. Explore their experience first.",
+            "feedbackRight": (
+                "Why this is correct: asking what's been missing keeps the focus on their needs "
+                "and opens discovery."
+            ),
+            "feedbackWrong": (
+                "Why that is wrong: leading with your product can sound pitchy. "
+                "Explore their experience first."
+            ),
         },
     },
     # ── ACTIVITY: SO WHAT MACHINE ─────────────────────────

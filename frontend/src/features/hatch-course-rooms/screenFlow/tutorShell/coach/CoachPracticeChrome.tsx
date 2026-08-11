@@ -4,7 +4,7 @@
  * Shared coach chrome for checkpoints, quiz, and activities:
  * - frames the task with voice when narration is on
  * - on wrong/correct:
- *     reaction anim + short line ("Not quite right." / "Good work — keep it up.")
+ *     reaction anim + short line ("Not quite." / "Nice catch.")
  *     → pause → talking guidance
  */
 
@@ -15,8 +15,12 @@ import { CoachDock } from './CoachDock';
 import { CoachNarrationController } from './CoachNarrationController';
 import {
   CoachTranscriptPanel,
+  COACH_CONTENT_MAX,
+  COACH_CONTENT_MAX_OPEN,
+  COACH_CONTENT_MIRROR_PAD,
   COACH_PANEL_WIDTH,
 } from './CoachTranscriptPanel';
+import { useLessonCoachFrame } from './LessonCoachFrame';
 import type { TutorAvatarState } from './TutorAvatar';
 import {
   unlockCoachAudio,
@@ -317,13 +321,9 @@ export function CoachPracticeChrome({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- framing via framingKey
   }, [framingKey, blockId, blockType]);
 
+  // Keep chat mounted after first open so closing X does not wipe the conversation.
   useEffect(() => {
-    if (tutorOpen) {
-      setTutorMounted(true);
-      return;
-    }
-    const t = window.setTimeout(() => setTutorMounted(false), 200);
-    return () => window.clearTimeout(t);
+    if (tutorOpen) setTutorMounted(true);
   }, [tutorOpen]);
 
   useEffect(() => {
@@ -388,9 +388,106 @@ export function CoachPracticeChrome({
     );
   }, []);
 
+  const lessonCoach = useLessonCoachFrame();
+  const useSharedCoachFrame = Boolean(lessonCoach && showTutor);
+
+  useEffect(() => {
+    if (!useSharedCoachFrame || !lessonCoach) return;
+    lessonCoach.syncCoach({
+      resetKey: tutorResetKey,
+      moduleId,
+      blockId,
+      sectionHeading: title || instruction,
+      voiceBeats,
+      activeBeatIndex: voiceBeats.length ? activeBeatIndex : -1,
+      avatarState,
+      avatarReactionKey,
+      speechError: practiceVoiceOn ? speechError : null,
+      onCelebrateComplete: finishAvatarReaction,
+      onAvatarStateChange: handleAvatarStateChange,
+      onChatVoiceActive: setChatOwnsVoice,
+    });
+    return () => lessonCoach.syncCoach(null);
+  }, [
+    useSharedCoachFrame,
+    lessonCoach,
+    tutorResetKey,
+    moduleId,
+    blockId,
+    title,
+    instruction,
+    voiceBeats,
+    activeBeatIndex,
+    avatarState,
+    avatarReactionKey,
+    practiceVoiceOn,
+    speechError,
+    finishAvatarReaction,
+    handleAvatarStateChange,
+  ]);
+
+  useEffect(() => {
+    if (!useSharedCoachFrame || !lessonCoach) return;
+    setTutorOpen(lessonCoach.tutorOpen);
+  }, [useSharedCoachFrame, lessonCoach, lessonCoach?.tutorOpen]);
+
+  const narration =
+    showTutor && practiceVoiceOn && voiceBeats.length >= 1 && !directSpeech ? (
+      <CoachNarrationController
+        beats={voiceBeats}
+        narrationOn={practiceVoiceOn}
+        onSpeakingProgress={(index) => setActiveBeatIndex(index)}
+        onError={setSpeechError}
+        onNarrationStart={() => {
+          speakingRef.current = true;
+          // Keep wrong/correct clip — never stomp with talking mid-reaction.
+          setAvatarState((s) => {
+            if (reactingRef.current || s === 'wrong' || s === 'correct') {
+              return s;
+            }
+            return 'talking';
+          });
+        }}
+        onNarrationEnd={() => {
+          speakingRef.current = false;
+          setAvatarState((s) => {
+            if (reactingRef.current || s === 'correct' || s === 'wrong') {
+              return s;
+            }
+            return 'idle';
+          });
+          const waiter = talkWaiterRef.current;
+          talkWaiterRef.current = null;
+          waiter?.();
+        }}
+      />
+    ) : null;
+
+  // Shared lesson frame owns panel + centering.
+  if (useSharedCoachFrame) {
+    return (
+      <div
+        className="relative flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
+        data-coach-practice={blockType || 'practice'}
+        onPointerDownCapture={unlockCoachAudio}
+        onKeyDownCapture={unlockCoachAudio}
+      >
+        <div
+          className={cn(
+            'min-h-0 min-w-0 flex-1 overflow-y-auto',
+            'pb-[calc(4.75rem+7.5rem+env(safe-area-inset-bottom,0px))]',
+          )}
+        >
+          {children}
+        </div>
+        {narration}
+      </div>
+    );
+  }
+
   return (
     <div
-      className="relative flex min-h-0 w-full flex-1 flex-col"
+      className="relative flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
       data-coach-practice={blockType || 'practice'}
       onPointerDownCapture={showTutor ? unlockCoachAudio : undefined}
       onKeyDownCapture={showTutor ? unlockCoachAudio : undefined}
@@ -399,8 +496,11 @@ export function CoachPracticeChrome({
         {showTutor ? (
           <div
             className={cn(
-              'h-full shrink-0 overflow-hidden',
+              'h-full shrink-0 overflow-hidden border-r',
               'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+              tutorOpen
+                ? 'border-[color:var(--line2)]'
+                : 'border-transparent',
             )}
             style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
             aria-hidden={!tutorOpen}
@@ -412,6 +512,7 @@ export function CoachPracticeChrome({
                   moduleId={moduleId}
                   blockId={blockId}
                   sectionHeading={title || instruction}
+                  open={tutorOpen}
                   onClose={() => setTutorOpen(false)}
                   voiceBeats={voiceBeats}
                   activeBeatIndex={voiceBeats.length ? activeBeatIndex : -1}
@@ -429,43 +530,24 @@ export function CoachPracticeChrome({
           className={cn(
             'min-h-0 min-w-0 flex-1 overflow-y-auto',
             'pb-[calc(4.75rem+7.5rem+env(safe-area-inset-bottom,0px))]',
+            'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
           )}
+          style={{
+            paddingRight:
+              showTutor && tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,
+            ['--lesson-content-max' as string]: `${
+              showTutor && tutorOpen
+                ? COACH_CONTENT_MAX_OPEN
+                : COACH_CONTENT_MAX
+            }px`,
+          }}
         >
           {children}
         </div>
 
         {showTutor ? (
           <>
-            {practiceVoiceOn && voiceBeats.length >= 1 && !directSpeech ? (
-              <CoachNarrationController
-                beats={voiceBeats}
-                narrationOn={practiceVoiceOn}
-                onSpeakingProgress={(index) => setActiveBeatIndex(index)}
-                onError={setSpeechError}
-                onNarrationStart={() => {
-                  speakingRef.current = true;
-                  // Keep wrong/correct clip — never stomp with talking mid-reaction.
-                  setAvatarState((s) => {
-                    if (reactingRef.current || s === 'wrong' || s === 'correct') {
-                      return s;
-                    }
-                    return 'talking';
-                  });
-                }}
-                onNarrationEnd={() => {
-                  speakingRef.current = false;
-                  setAvatarState((s) => {
-                    if (reactingRef.current || s === 'correct' || s === 'wrong') {
-                      return s;
-                    }
-                    return 'idle';
-                  });
-                  const waiter = talkWaiterRef.current;
-                  talkWaiterRef.current = null;
-                  waiter?.();
-                }}
-              />
-            ) : null}
+            {narration}
             {!tutorOpen ? (
               <CoachDock
                 beats={voiceBeats}

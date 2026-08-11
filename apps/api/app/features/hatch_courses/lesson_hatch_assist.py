@@ -65,9 +65,13 @@ async def lesson_hatch_assist(
     content_json = json.dumps(content, ensure_ascii=False)[:14000]
 
     if mode == "ask":
+        from app.prompts.coach.coach_voice import COACH_FULL_CONTRACT
+
         system = (
-            "You are Hatch, a sales enablement coach. Answer the admin's question about "
-            "the highlighted lesson excerpt. Use Company DNA for facts. Be concise and practical."
+            "You are Hatch Coach helping an admin improve a lesson. "
+            "Answer about the highlighted excerpt. Use Company DNA for facts. "
+            "Keep the learner voice as a warm teacher: explain, guide, appreciate. "
+            f"Be concise and practical.\n\n{COACH_FULL_CONTRACT.strip()}"
         )
         user = f"""MODULE: {module_title}
 BLOCK TYPE: {block_type}
@@ -92,13 +96,17 @@ Return JSON: {{"answer": "your reply in markdown-safe plain text"}}"""
         }
 
     action_label = "rewrite" if mode == "rewrite" else "insert"
+    from app.prompts.coach.coach_voice import COACH_FULL_CONTRACT, COACH_VOICE_QUIZ_FEEDBACK
+
     system = (
-        "You are Hatch, editing one lesson block for a sales training course. "
+        "You are Hatch Coach editing one lesson block for a sales training course. "
         "Return ONLY valid JSON. Preserve the exact JSON schema and keys of the lesson content; "
         "only change copy related to the highlighted excerpt or add new sibling fields the schema allows. "
-        "Use Company DNA — specific product, ICP, objections. Tone: clear, speakable on live calls. "
-        "Never add moment captions on teaching points, and never emit meta notes like "
-        "'Focus on…' as learner-visible text."
+        "Use Company DNA — specific product, ICP, objections. "
+        "Learner voice: teach the why, guide when wrong, appreciate when correct. "
+        "Speakable on live calls. Never add moment captions on teaching points, and never emit "
+        "meta notes like 'Focus on…' as learner-visible text.\n\n"
+        f"{COACH_FULL_CONTRACT.strip()}\n\n{COACH_VOICE_QUIZ_FEEDBACK.strip()}"
     )
     instr = (user_message or "").strip() or (
         "Improve the highlighted text for a new sales rep — clearer and more buyer-focused."

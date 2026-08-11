@@ -88,6 +88,46 @@ export function fitsCleanCoachBeat(
 }
 
 /**
+ * Hard-split an oversized line at clause/word boundaries so the dock can
+ * advance while TTS keeps reading (never leave a 400+ char blob truncated).
+ */
+export function splitOversizedCoachLine(
+  text: string,
+  maxLen: number = COACH_BEAT_MAX_LEN,
+): string[] {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return [];
+  if (trimmed.length <= maxLen) return [trimmed];
+
+  const parts: string[] = [];
+  let rest = trimmed;
+  while (rest.length > maxLen) {
+    const window = rest.slice(0, maxLen + 1);
+    const clauseAt = Math.max(
+      window.lastIndexOf('; '),
+      window.lastIndexOf(': '),
+      window.lastIndexOf(', '),
+      window.lastIndexOf(' — '),
+      window.lastIndexOf(' - '),
+    );
+    const spaceAt = window.lastIndexOf(' ');
+    let cut = maxLen;
+    if (clauseAt > Math.floor(maxLen * 0.45)) {
+      cut = clauseAt + (window[clauseAt] === ' ' ? 0 : 1);
+    } else if (spaceAt > Math.floor(maxLen * 0.4)) {
+      cut = spaceAt;
+    }
+    cut = Math.max(1, Math.min(cut, rest.length));
+    const chunk = rest.slice(0, cut).trim();
+    if (chunk) parts.push(chunk);
+    else parts.push(rest.slice(0, maxLen));
+    rest = rest.slice(chunk ? cut : maxLen).trim();
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+
+/**
  * Pack narratable text into page/beat-sized chunks without mid-sentence scraps.
  * Oversized single sentences stay intact (lint flags them) — pagination must
  * split those earlier when possible.
@@ -101,6 +141,7 @@ export function chunkNarratableText(
   if (trimmed.length <= maxLen) return [trimmed];
 
   const sentences = splitBodyIntoSentences(trimmed);
+  // Lesson beats: keep oversized single sentences whole (linted upstream).
   if (sentences.length <= 1) return [trimmed];
 
   const buckets: string[] = [];
@@ -130,6 +171,22 @@ export function chunkNarratableText(
   }
   if (current) buckets.push(current);
   return buckets;
+}
+
+/**
+ * Live tutor chat: prefer one sentence per bubble so the panel scrolls like a
+ * real conversation (never one growing blob). Oversized sentences hard-split.
+ */
+export function chunkTutorChatSpeech(text: string): string[] {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return [];
+  const sentences = splitBodyIntoSentences(trimmed);
+  if (sentences.length >= 2) {
+    return sentences.flatMap((s) =>
+      splitOversizedCoachLine(s, COACH_CLEAN_BEAT_MAX_LEN),
+    );
+  }
+  return splitOversizedCoachLine(trimmed, COACH_BEAT_MAX_LEN);
 }
 
 /**
@@ -281,6 +338,47 @@ export function beatLooksLikeBody(beat: string, bodyLines: string[]): boolean {
   });
 }
 
+/** Meta stage-direction opens — never speak these; teach the contrast instead. */
+function isMetaExampleOpen(beat: string): boolean {
+  const t = (beat || '').trim().toLowerCase();
+  if (!t) return false;
+  return (
+    /\bi will read\b/.test(t) ||
+    /\bi'll read\b/.test(t) ||
+    /\bread the say this\b/.test(t) ||
+    /\bsay this,? then (the )?not this\b/.test(t) ||
+    /\bfirst.?then (the )?not this\b/.test(t) ||
+    /\bnow take a look\b/.test(t)
+  );
+}
+
+/** Rubric / essay critique — never speak this as the coach. */
+const STIFF_WHY_RE =
+  /\b(this response|the response|lacks specificity|fails to connect|fail to connect|tangible benefits|does not connect|doesn't connect|lacks clarity|insufficient|inadequate|fails to|operational benefit|relevance to)\b/i;
+
+function cleanWhyLine(
+  raw: string | undefined,
+  fallback: string,
+  tone: 'good' | 'bad' = 'good',
+): string {
+  const t = (raw || '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*[—–―]\s*/g, '. ')
+    .replace(/\s+-\s+/g, '. ')
+    .trim();
+  // Drop stiff grading language; use the teacher fallback instead.
+  if (!t || STIFF_WHY_RE.test(t)) return fallback;
+  // Captions are often fragments ("clear, conversational") — turn into a teach line.
+  if (t.length < 28 && !/[.!?]$/.test(t)) {
+    const bits = t.replace(/,/g, ' and ');
+    return tone === 'bad'
+      ? `That falls flat when it sounds ${bits}.`
+      : `That works when it stays ${bits}.`;
+  }
+  if (!/[.!?]$/.test(t)) return `${t}.`;
+  return t;
+}
+
 /** Default Say-this / Not-this opening lines (always spoken before the quotes). */
 export function exampleOpeningLines(opts: {
   hasGood: boolean;
@@ -291,37 +389,31 @@ export function exampleOpeningLines(opts: {
     opts.side ||
     (opts.hasGood && opts.hasBad ? 'pair' : opts.hasBad ? 'bad' : 'good');
   if (side === 'bad') {
-    return [
-      'Now take a look at what to avoid.',
-      'Hear why this version falls flat.',
-    ];
+    return ['Let me show you a line that loses the buyer.'];
   }
   if (side === 'good') {
-    return [
-      'Now take a look at how this plays out.',
-      'Listen to the stronger version.',
-    ];
+    return ['Let me show you a stronger way to say this.'];
   }
-  return [
-    'Now take a look at how this plays out.',
-    'I will read the Say this, then the Not this.',
-  ];
+  return ['Let me walk you through two ways to say this.'];
 }
 
 /**
- * Ensure an example page always starts with coach framing, then on-screen quotes.
- * Repairs locked/old payloads that jumped straight into the dialogue.
+ * Teacher-style Say this / Not this narration:
+ * set up → strong line → why it works → weak line → why it fails → takeaway.
+ * Never announces a reading order ("I will read Say this then Not this").
  */
 export function buildExamplePageSpokenBeats(opts: {
   good?: string;
   bad?: string;
+  goodWhy?: string;
+  badWhy?: string;
   stored?: string[];
   side?: 'good' | 'bad' | 'pair';
   close?: string;
 }): string[] {
   const good = (opts.good || '').trim();
   const bad = (opts.bad || '').trim();
-  const teach = [good, bad].filter(Boolean);
+  const quoteLines = [good, bad].filter(Boolean);
   const stored = normalizeSpokenBeats(opts.stored);
   const side =
     opts.side ||
@@ -335,10 +427,12 @@ export function buildExamplePageSpokenBeats(opts: {
   const defaultClose =
     (opts.close || '').trim() ||
     (side === 'pair'
-      ? 'Hold onto the stronger version.'
-      : "Alright. Let's keep going.");
+      ? 'Keep the stronger line. That is the move on a real call.'
+      : side === 'good'
+        ? 'Use that version. It keeps the buyer with you.'
+        : 'Avoid that version. It pushes the buyer away.');
 
-  if (!teach.length) {
+  if (!quoteLines.length) {
     return buildScopedPageBeats({
       open: defaultOpens,
       teach: [],
@@ -346,24 +440,55 @@ export function buildExamplePageSpokenBeats(opts: {
     });
   }
 
-  // Keep a stored open only when it is coach framing, not the quote itself.
   const storedOpen = stored[0] || '';
   const storedClose = stored.length > 1 ? stored[stored.length - 1] : '';
   const openIsFraming =
-    Boolean(storedOpen) && !beatLooksLikeBody(storedOpen, teach);
+    Boolean(storedOpen) &&
+    !beatLooksLikeBody(storedOpen, quoteLines) &&
+    !isMetaExampleOpen(storedOpen);
   const closeIsFraming =
     Boolean(storedClose) &&
     storedClose !== storedOpen &&
-    !beatLooksLikeBody(storedClose, teach);
+    !beatLooksLikeBody(storedClose, quoteLines) &&
+    !isMetaExampleOpen(storedClose);
 
-  const opens = openIsFraming
-    ? [storedOpen, ...defaultOpens.slice(1)].slice(0, 2)
-    : defaultOpens;
+  const open = openIsFraming ? storedOpen : defaultOpens[0];
+  const close = closeIsFraming ? storedClose : defaultClose;
+
+  const goodWhy = cleanWhyLine(
+    opts.goodWhy,
+    'That works because it stays clear and keeps the buyer in the conversation.',
+    'good',
+  );
+  const badWhy = cleanWhyLine(
+    opts.badWhy,
+    'That falls flat because it sounds pitchy and loses the buyer.',
+    'bad',
+  );
+
+  // Middle beats: teacher explains around each quote (not quote dump).
+  const teach: string[] = [];
+  if (side === 'pair' && good && bad) {
+    teach.push('Start with the stronger line.');
+    teach.push(good);
+    teach.push(goodWhy);
+    teach.push('Now the version that falls flat.');
+    teach.push(bad);
+    teach.push(badWhy);
+  } else if (good) {
+    teach.push('Listen to this line.');
+    teach.push(good);
+    teach.push(goodWhy);
+  } else if (bad) {
+    teach.push('Listen to what goes wrong here.');
+    teach.push(bad);
+    teach.push(badWhy);
+  }
 
   return buildScopedPageBeats({
-    open: opens,
+    open,
     teach,
-    close: closeIsFraming ? storedClose : defaultClose,
+    close,
   });
 }
 
@@ -461,7 +586,8 @@ export function alignSpokenCloseToNext(
 /** Strip coach lines that invent retry/continue buttons the UI does not have. */
 export function sanitizeCoachAffordanceLine(
   text: string,
-  fallback = 'Not quite. Rethink what that choice signals, then pick a stronger move.',
+  fallback =
+    'Not quite. Rethink what that choice signals to the buyer, then pick the stronger move.',
 ): string {
   const t = (text || '').trim();
   if (!t) return fallback;

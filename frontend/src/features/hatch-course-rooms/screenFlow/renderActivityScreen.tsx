@@ -73,7 +73,7 @@ export function renderActivityScreen<T extends Screen>(
   return (
     <div className="relative w-full">
       {body}
-      <div className="mx-auto w-full max-w-2xl px-4 pb-8 sm:px-8">
+      <div className="mx-auto w-full max-w-[var(--lesson-content-max,640px)] px-6 pb-8 sm:px-10 lg:px-12">
         <PendingLessonGenerateCard
           courseId={opts?.courseId}
           moduleId={opts?.moduleId}

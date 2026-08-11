@@ -34,6 +34,9 @@ export function CoachDock({
   avatarState = 'idle',
   avatarReactionKey = 0,
   onCelebrateComplete,
+  /** Override bubble (e.g. latest chat reply). When set, ignores lesson beats. */
+  previewText = null,
+  askHint = 'Tap to ask',
 }: {
   beats: string[];
   activeBeatIndex: number;
@@ -45,14 +48,26 @@ export function CoachDock({
   /** Bumped to re-fire Rive correct/wrong on repeat answers. */
   avatarReactionKey?: number;
   onCelebrateComplete?: () => void;
+  previewText?: string | null;
+  askHint?: string;
 }) {
   void _pulse;
   const currentIndex =
     activeBeatIndex >= 0
       ? Math.min(activeBeatIndex, Math.max(beats.length - 1, 0))
       : 0;
-  const current = beats.length > 0 ? beats[currentIndex] ?? null : null;
-  const display = current ? bubbleDisplayText(current) : null;
+  const hasChatPreview = Boolean(previewText && previewText.trim());
+  const current = hasChatPreview
+    ? previewText!.trim()
+    : beats.length > 0
+      ? beats[currentIndex] ?? null
+      : null;
+  // Chat spoken chunks are already short — show them in full. Lesson beats stay capped.
+  const display = current
+    ? hasChatPreview
+      ? current
+      : bubbleDisplayText(current)
+    : null;
   const showAskHint = avatarState === 'idle' || avatarState === 'talking';
 
   return (
@@ -77,7 +92,7 @@ export function CoachDock({
         <AnimatePresence initial={false}>
           {display ? (
             <motion.div
-              key={`current-${currentIndex}-${display.slice(0, 24)}`}
+              key={`current-${hasChatPreview ? 'chat' : currentIndex}-${display.slice(0, 24)}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, transition: { duration: 0.08 } }}
@@ -117,8 +132,8 @@ export function CoachDock({
           size="lg"
           reactionKey={avatarReactionKey}
           onClick={onOpenChat}
-          aria-label="Ask the tutor — tap to type a question"
-          title="Tap to ask a question"
+          aria-label={askHint}
+          title={askHint}
           onCelebrateComplete={onCelebrateComplete}
         />
 
@@ -139,7 +154,7 @@ export function CoachDock({
                 'transition-colors hover:text-[color:var(--blue)]',
               )}
             >
-              Tap to ask
+              {askHint}
             </motion.button>
           ) : null}
         </AnimatePresence>

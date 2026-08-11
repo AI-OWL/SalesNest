@@ -110,7 +110,7 @@ export function resolvePracticeCoachBeats(opts: {
     });
 
   // Empty stored → defaults come from buildOutcomeBeatScript split
-  // ("Not quite right." + guide / "Good work — keep it up." + guide).
+  // ("Not quite." + guide / "Nice catch." + guide).
   const wrongLines = sanitizeGuidance(storedWrong, DEFAULT_WRONG_REACTION_LINE);
   const correctLines = sanitizeGuidance(
     storedCorrect,

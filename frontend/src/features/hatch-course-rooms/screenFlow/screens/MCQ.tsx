@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import {
   fetchPersonalizedQuiz,
   submitPersonalizedQuiz,
 } from "@/features/hatch-learning/api";
+import { cn } from "@/lib/utils";
 import type { QuizScreen } from "../screenFlowTypes";
 
 type OptionItem = { text: string; correct?: boolean };
@@ -19,22 +20,59 @@ export interface MCQProps {
   onWrong?: () => void;
 }
 
+/** Drop dash/hyphen punctuation from feedback copy. */
+function cleanFeedbackText(raw: string): string {
+  return raw
+    .replace(/\s*[—–―]\s*/g, ". ")
+    .replace(/\s+-\s+/g, ". ")
+    .replace(/-/g, " ")
+    .replace(/\.\s*\./g, ".")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/** Generic / fluff lines that don't explain the principle. */
+function isVagueFeedback(raw: string | null | undefined): boolean {
+  const t = cleanFeedbackText(raw || "").toLowerCase();
+  if (!t) return true;
+  if (t.length < 24) return true;
+  if (
+    /^(right|correct|nice|great|good|yes)\b/.test(t) &&
+    t.length < 90
+  ) {
+    return true;
+  }
+  if (/clear,? customer.?focused,? and conversational/.test(t)) return true;
+  if (/review the lesson and try again/.test(t)) return true;
+  if (/simpler,? buyer.?centered approach/.test(t)) return true;
+  if (/that'?s the bar/.test(t)) return true;
+  if (/lead with buyer language and invite dialogue/.test(t)) return true;
+  return false;
+}
+
+function whyCorrectFallback(correctText: string): string {
+  const answer = cleanFeedbackText(correctText).replace(/\.$/, "");
+  if (!answer) {
+    return "Why this is correct: it keeps the buyer in the center and opens a real conversation instead of a pitch.";
+  }
+  return `Why this is correct: ${answer}. That move keeps the buyer in the center and invites dialogue.`;
+}
+
+function whyWrongFallback(wrongText: string, correctText: string): string {
+  const wrong = cleanFeedbackText(wrongText).replace(/\.$/, "");
+  const right = cleanFeedbackText(correctText).replace(/\.$/, "");
+  if (wrong && right) {
+    return `Why that is wrong: ${wrong} pulls attention off the buyer. Stronger move: ${right}.`;
+  }
+  if (right) {
+    return `Why that is wrong: that choice skips buyer focus. Stronger move: ${right}.`;
+  }
+  return "Why that is wrong: that choice skips buyer focus. Prefer a clearer conversational move that invites dialogue.";
+}
+
 /**
- * MCQ — "Choose Tactic" multiple-choice block
- *
- * Matches the SalesNest v4 .question + .options + .opt HTML exactly:
- *   - Barlow Condensed uppercase question
- *   - Clipped option rows with lettered key badge (A/B/C/D)
- *   - Correct → cyan border + bg, wrong → red border + bg + shake
- *   - Off (unchosen) options fade to 0.3 opacity after a choice is made
- *   - onComplete() fires once correct answer is selected
- *
- * Design tokens (defined in :root / global CSS):
- *   --navy3, --navy4
- *   --red, --red-glow
- *   --cyan, --cyan-glow
- *   --white, --muted, --border, --border2, --mono
- *   font: 'Barlow Condensed', 'Share Tech Mono'
+ * MCQ — choose one answer.
+ * Feedback is always a concrete why-correct / why-wrong explanation.
  */
 export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
   const isDynamic = Boolean(screen.payload.dynamicPerLearner);
@@ -81,8 +119,12 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
   const question = liveQuiz?.question ?? screen.payload.question;
   const rawOptions = liveQuiz?.options ?? screen.payload.options;
   const correctIndex = liveQuiz?.correctIndex ?? screen.payload.correctIndex ?? 0;
-  const feedbackRight = liveQuiz?.feedbackRight ?? screen.payload.feedbackRight;
-  const feedbackWrong = liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong;
+  const feedbackRightRaw =
+    liveQuiz?.feedbackRight ??
+    screen.payload.feedbackRight ??
+    (screen.payload as { explanation?: string }).explanation;
+  const feedbackWrongRaw =
+    liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong;
 
   const options = useMemo((): OptionItem[] => {
     if (!rawOptions?.length) return [];
@@ -98,12 +140,33 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     }));
   }, [rawOptions, correctIndex]);
 
+  const correctOptionText =
+    options.find((o) => o.correct)?.text ??
+    options[correctIndex]?.text ??
+    "";
+
   const [chosen, setChosen] = useState<number | null>(null);
-  /** When set, user picked wrong: we show feedback; they can Try again or Continue anyway. */
   const [wrongThenReveal, setWrongThenReveal] = useState<number | null>(null);
 
-  const answeredCorrect = chosen !== null && options[chosen].correct;
+  const answeredCorrect = chosen !== null && Boolean(options[chosen]?.correct);
   const answeredWrongReveal = wrongThenReveal !== null;
+  const answered = answeredCorrect || answeredWrongReveal;
+
+  const feedbackRight = useMemo(() => {
+    if (!isVagueFeedback(feedbackRightRaw)) {
+      return cleanFeedbackText(feedbackRightRaw || "");
+    }
+    return whyCorrectFallback(correctOptionText);
+  }, [feedbackRightRaw, correctOptionText]);
+
+  const feedbackWrong = useMemo(() => {
+    const wrongText =
+      wrongThenReveal != null ? options[wrongThenReveal]?.text ?? "" : "";
+    if (!isVagueFeedback(feedbackWrongRaw)) {
+      return cleanFeedbackText(feedbackWrongRaw || "");
+    }
+    return whyWrongFallback(wrongText, correctOptionText);
+  }, [feedbackWrongRaw, wrongThenReveal, options, correctOptionText]);
 
   function pick(idx: number) {
     if (answeredCorrect || answeredWrongReveal) return;
@@ -122,11 +185,9 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     }
   }
 
-  const answered = answeredCorrect || answeredWrongReveal;
-
   if (loading) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-[color:var(--muted-foreground)]">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-[color:var(--t2)]">
         <Loader2 className="h-8 w-8 animate-spin text-[color:var(--blue)]" />
         <p className="text-sm">Generating your personalized question…</p>
       </div>
@@ -143,50 +204,17 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "40px 20px 100px",
-        maxWidth: 760,
-        margin: "0 auto",
-        width: "100%",
-        gap: 20,
-      }}
+      transition={{ duration: 0.32, ease: "easeOut" }}
+      className="mx-auto flex w-full max-w-[var(--lesson-content-max,640px)] flex-1 flex-col items-center px-6 pb-[100px] pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24"
+      style={{ fontFamily: "var(--font-app)" }}
     >
-      {/* Question — uppercase, bold, white, centered */}
-      <h2
-        style={{
-          fontFamily: "var(--font-app)",
-          fontWeight: 800,
-          fontSize: "clamp(1.1rem, 3vw, 1.25rem)",
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
-          color: "hsl(var(--foreground))",
-          textAlign: "center",
-          marginBottom: 24,
-          lineHeight: 1.2,
-          maxWidth: 500,
-        }}
-      >
+      <h2 className="mb-8 max-w-[34rem] text-center text-[1.25rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.4rem]">
         {question}
       </h2>
 
-      {/* Options — dark boxes, light cyan border, soft shadow */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 680,
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
+      <div className="flex w-full flex-col gap-3">
         {options.map((opt: OptionItem, idx: number) => {
           const isChosen = chosen === idx;
           const isCorrectOption = Boolean(opt.correct);
@@ -210,69 +238,56 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
         })}
       </div>
 
-      {answeredCorrect && feedbackRight && (
-        <div
-          style={{
-            width: "100%",
-            maxWidth: 520,
-            marginTop: 8,
-            padding: "14px 18px",
-            borderRadius: 10,
-            background: "hsl(var(--success) / 0.1)",
-            border: "1px solid hsl(var(--success) / 0.35)",
-            fontSize: "0.875rem",
-            lineHeight: 1.55,
-            color: "hsl(var(--success))",
-            fontFamily: "var(--font-app)",
-          }}
-        >
-          {feedbackRight}
-        </div>
-      )}
+      {answeredCorrect ? (
+        <QuizFeedback tone="correct" body={feedbackRight} />
+      ) : null}
 
-      {answeredWrongReveal && (
-        <div style={{ width: "100%", maxWidth: 520, marginTop: 8, display: "flex", flexDirection: "column", gap: 12 }}>
-          {feedbackWrong && (
-            <div
-              style={{
-                padding: "14px 18px",
-                borderRadius: 10,
-                background: "hsl(var(--destructive) / 0.08)",
-                border: "1px solid hsl(var(--destructive) / 0.25)",
-                fontSize: "0.875rem",
-                lineHeight: 1.55,
-                color: "hsl(var(--destructive))",
-                fontFamily: "var(--font-app)",
-              }}
-            >
-              <strong style={{ display: "block", marginBottom: 4 }}>Why that&apos;s wrong</strong>
-              {feedbackWrong}
-            </div>
-          )}
-          {feedbackRight && (
-            <div
-              style={{
-                padding: "14px 18px",
-                borderRadius: 10,
-                background: "hsl(var(--success) / 0.1)",
-                border: "1px solid hsl(var(--success) / 0.35)",
-                fontSize: "0.875rem",
-                lineHeight: 1.55,
-                color: "hsl(var(--success))",
-                fontFamily: "var(--font-app)",
-              }}
-            >
-              <strong style={{ display: "block", marginBottom: 4 }}>Why it&apos;s correct</strong>
-              {feedbackRight}
-            </div>
-          )}
-        </div>
-      )}
+      {answeredWrongReveal ? (
+        <QuizFeedback tone="wrong" body={feedbackWrong} />
+      ) : null}
     </motion.div>
   );
 }
 
-// ── Single option row  ·  .opt ───────────────────────────────────────────────
+function QuizFeedback({
+  tone,
+  body,
+}: {
+  tone: "correct" | "wrong";
+  body: string;
+}) {
+  const text = body.trim();
+  if (!text) return null;
+  const isCorrect = tone === "correct";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      className="mt-8 w-full max-w-[34rem] text-left sm:text-center"
+      role="status"
+      aria-live="polite"
+    >
+      <p
+        className={cn(
+          "inline-flex items-center gap-1.5 text-sm font-semibold",
+          isCorrect ? "text-[color:var(--blue)]" : "text-[color:var(--t2)]",
+        )}
+      >
+        {isCorrect ? (
+          <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+        ) : (
+          <X className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+        )}
+        {isCorrect ? "Why it's correct" : "Why that's wrong"}
+      </p>
+      <p className="mt-2 text-[0.98rem] leading-relaxed text-[color:var(--t1)]">
+        {text}
+      </p>
+    </motion.div>
+  );
+}
 
 interface OptionProps {
   letter: string;
@@ -285,94 +300,52 @@ interface OptionProps {
 }
 
 function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: OptionProps) {
-  const borderColor = "var(--line2)";
-
-  const background = isCorrect
-    ? "color-mix(in oklab, var(--blue) 12%, var(--s1))"
-    : isWrong
-    ? "hsl(var(--destructive) / 0.06)"
-    : "var(--s1)";
-
-  const textColor = "hsl(var(--foreground))";
-
-  const keyBg = isCorrect
-    ? "color-mix(in oklab, var(--blue) 22%, var(--s2))"
-    : isWrong
-    ? "hsl(var(--destructive) / 0.2)"
-    : "var(--s2)";
-
-  const keyBorder = "var(--line2)";
-
-  const keyColor = isCorrect ? "var(--blue)" : isWrong ? "hsl(var(--destructive))" : "hsl(var(--foreground))";
-
   return (
     <motion.button
+      type="button"
       onClick={onClick}
+      disabled={disabled || isOff}
       animate={
         isWrong
-          ? { x: [0, -5, 5, -5, 5, 0] }
+          ? { x: [0, -4, 4, -3, 3, 0] }
           : isCorrect
-          ? { scale: [1, 1.06, 1], x: 0 }
-          : { x: 0, scale: 1 }
+            ? { scale: [1, 1.015, 1] }
+            : { x: 0, scale: 1 }
       }
       transition={
-        isWrong ? { duration: 0.3 } : isCorrect ? { duration: 0.35, ease: "easeOut" } : undefined
+        isWrong
+          ? { duration: 0.28 }
+          : isCorrect
+            ? { duration: 0.3, ease: "easeOut" }
+            : undefined
       }
-      style={{
-        background,
-        border: `1px solid ${borderColor}`,
-        borderRadius: 12,
-        boxShadow: "0 4px 14px hsl(var(--bg) / 0.35)",
-        padding: "16px 18px",
-        cursor: disabled || isOff ? "default" : "pointer",
-        fontSize: "0.9rem",
-        color: textColor,
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        textAlign: "left",
-        width: "100%",
-        transition: "border-color 0.12s, background 0.12s, box-shadow 0.12s, transform 0.12s",
-        opacity: isOff ? 0.4 : 1,
-        pointerEvents: disabled || isOff ? "none" : "auto",
-        fontFamily: "var(--font-app)",
-        outline: "none",
-        fontWeight: 400,
-      }}
-      whileHover={
-        !isCorrect && !isOff
-          ? {
-              borderColor: "var(--line2)",
-              boxShadow: "0 8px 20px hsl(var(--bg) / 0.45)",
-              y: -1,
-            }
-          : undefined
-      }
+      className={cn(
+        "flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35",
+        isCorrect &&
+          "border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]",
+        isWrong &&
+          "border-[color:hsl(var(--destructive)/0.35)] bg-[color:hsl(var(--destructive)/0.06)]",
+        !isCorrect &&
+          !isWrong &&
+          "border-[color:var(--line2)] bg-[color:var(--s1)] hover:border-[color:var(--line1)] hover:bg-[color:var(--s2)]",
+        isOff && "pointer-events-none opacity-40",
+        (disabled || isOff) && "cursor-default",
+      )}
     >
       <span
-        style={{
-          width: 32,
-          height: 32,
-          minWidth: 32,
-          minHeight: 32,
-          background: keyBg,
-          border: `1px solid ${keyBorder}`,
-          borderRadius: 8,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "var(--font-app)",
-          fontWeight: 700,
-          fontSize: "0.9rem",
-          flexShrink: 0,
-          color: keyColor,
-          transition: "background 0.12s, border-color 0.12s",
-        }}
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold",
+          isCorrect && "bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))] text-[color:var(--blue)]",
+          isWrong && "bg-[color:hsl(var(--destructive)/0.16)] text-[color:hsl(var(--destructive))]",
+          !isCorrect && !isWrong && "bg-[color:var(--s2)] text-[color:var(--t2)]",
+        )}
       >
-        {letter}
+        {isCorrect ? <Check className="h-4 w-4" strokeWidth={2.5} /> : letter}
       </span>
-
-      <span style={{ lineHeight: 1.55, flex: 1 }}>{text}</span>
+      <span className="flex-1 text-[0.95rem] leading-snug text-[color:var(--t1)]">
+        {text}
+      </span>
     </motion.button>
   );
 }

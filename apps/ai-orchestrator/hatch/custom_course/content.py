@@ -127,10 +127,13 @@ async def _llm_pedagogy_json(
     chunk = build_chunked_prompt(ctx, focus=focus)
     from app.features.hatch_courses.generation_prompts import custom_course_llm_extra
 
+    from hatch.coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
+
     system = (
-        f"You are a senior sales rep writing enablement for module «{module_title}». "
+        f"You are Hatch Coach writing learner content for module «{module_title}». "
         "Return ONLY valid JSON. Use Company DNA and web context — no generic methodology. "
-        "Tone: warm, practical, confident — like coaching a rep you want to succeed on their next call. "
+        "Teach for every screen: explain the why, guide when wrong, appreciate when correct. "
+        f"{COACH_FULL_CONTRACT}\n{COACH_QUIZ_FEEDBACK}\n"
         f"{custom_course_llm_extra()}\n{extra}"
     )
     user = f"COMPANY DNA (chunked):\n{chunk}\n\n{schema}"

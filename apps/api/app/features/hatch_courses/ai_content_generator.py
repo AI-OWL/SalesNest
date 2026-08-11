@@ -526,6 +526,7 @@ async def plan_module_content(
 # PASS 2: PER-SCREEN GENERATOR
 # ============================================================
 
+
 def _screen_system_prompt(*, new_hire: bool = False) -> str:
     """Fresh each call so Hatch Coach contract stays current after prompt edits."""
     return screen_system_prompt(new_hire=new_hire)

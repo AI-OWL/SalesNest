@@ -6,11 +6,7 @@ import logging
 from typing import Any
 
 from app.features.hatch_learning.arena_engine import _call_llm
-from app.prompts.coach_voice import (
-    COACH_PERSONA,
-    COACH_TEACHER_MOVES,
-    COACH_VOICE_RULES,
-)
+from app.prompts.coach_voice import COACH_PERSONA, COACH_TEACHER_MOVES, COACH_VOICE_RULES
 
 logger = logging.getLogger(__name__)
 

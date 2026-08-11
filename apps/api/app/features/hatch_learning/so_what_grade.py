@@ -9,11 +9,7 @@ from uuid import UUID
 
 from app.features.hatch_ai.llm import openai_chat_json
 from app.features.hatch_courses.context_builder import build_company_context
-from app.prompts.coach.coach_voice import (
-    COACH_PERSONA,
-    COACH_TEACHER_MOVES,
-    COACH_VOICE_RULES,
-)
+from app.prompts.coach.coach_voice import COACH_PERSONA, COACH_TEACHER_MOVES, COACH_VOICE_RULES
 
 logger = logging.getLogger(__name__)
 

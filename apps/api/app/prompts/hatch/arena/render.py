@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from app.prompts.coach.coach_voice import (
-    COACH_FULL_CONTRACT,
-    COACH_VOICE_RULES,
-)
+from app.prompts.coach.coach_voice import COACH_FULL_CONTRACT, COACH_VOICE_RULES
 from app.prompts.loader import render_prompt
 
 
@@ -76,9 +73,7 @@ def render_grade_call_prompt(
             "transcript_text": transcript_text,
             "duration_seconds": duration_seconds,
             "pass_threshold": pass_threshold,
-            "coach_voice_rules": (
-                f"{COACH_FULL_CONTRACT.strip()}\n\n{COACH_VOICE_RULES.strip()}"
-            ),
+            "coach_voice_rules": (f"{COACH_FULL_CONTRACT.strip()}\n\n{COACH_VOICE_RULES.strip()}"),
         },
     )
 
@@ -103,8 +98,6 @@ def render_mentor_system_prompt(
             "weaknesses_text": weaknesses_text,
             "moments_text": moments_text,
             "next_text": next_text,
-            "coach_voice_rules": (
-                f"{COACH_FULL_CONTRACT.strip()}\n\n{COACH_VOICE_RULES.strip()}"
-            ),
+            "coach_voice_rules": (f"{COACH_FULL_CONTRACT.strip()}\n\n{COACH_VOICE_RULES.strip()}"),
         },
     )

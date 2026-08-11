@@ -1173,8 +1173,7 @@ def fallback_practice_coach_beats(
         instruction if instruction.endswith(".") else f"{instruction.rstrip('.')}.",
     ]
     on_wrong = (
-        "Not quite. Rethink what that choice signals to the buyer, "
-        "then pick the stronger move."
+        "Not quite. Rethink what that choice signals to the buyer, " "then pick the stronger move."
     )
     on_correct = "That's it. You caught the right signal. Lock it in."
     plan = [

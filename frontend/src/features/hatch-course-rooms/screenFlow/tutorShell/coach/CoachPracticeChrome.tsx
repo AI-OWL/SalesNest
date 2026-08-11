@@ -124,11 +124,11 @@ export function CoachPracticeChrome({
   };
 
   /** Rive clip finished — do not flip to talking while still in reaction phase. */
-  const finishAvatarReaction = () => {
+  const finishAvatarReaction = useCallback(() => {
     const waiter = reactionAnimWaiterRef.current;
     reactionAnimWaiterRef.current = null;
     waiter?.();
-  };
+  }, []);
 
   const fireAvatar = (next: 'correct' | 'wrong') => {
     reactingRef.current = true;

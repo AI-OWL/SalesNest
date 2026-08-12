@@ -317,6 +317,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         'success',
       )
       // Poll until no in-progress / missing jobs settle
+      let settled = false
       for (let i = 0; i < 120; i++) {
         await new Promise((r) => setTimeout(r, 3000))
         const vs = await getCourseVideoStatus(courseId)
@@ -327,17 +328,24 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
             : null,
         )
         if (vs.modules_in_progress === 0) {
+          settled = true
           if (vs.modules_missing_video === 0) {
             showToast('Course videos ready.', 'success')
           } else {
             showToast(
-              `Finished with ${vs.modules_with_video} videos; ${vs.modules_missing_video} still missing.`,
+              `Finished with ${vs.modules_with_video} videos; ${vs.modules_missing_video} still missing. Open a lesson and click Generate, or try again.`,
               'error',
             )
           }
           await load({ silent: true })
           break
         }
+      }
+      if (!settled) {
+        showToast(
+          'Videos are still rendering in the background. Refresh this page in a few minutes.',
+          'error',
+        )
       }
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not start video generation.', 'error')

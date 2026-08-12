@@ -141,6 +141,8 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1500, 400 * (attempt + 1)),
   })
 
   const data = detailQuery.data?.payload ?? null

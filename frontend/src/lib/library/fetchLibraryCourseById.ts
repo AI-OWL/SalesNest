@@ -1,5 +1,8 @@
 import { authFetch, type AuthFetchResult } from '@/lib/api/authFetch'
-import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
+import {
+  LIBRARY_COURSE_DETAIL_TIMEOUT_MS,
+  LIBRARY_FETCH_RETRIES,
+} from '@/lib/library/libraryApiTimeouts'
 
 /**
  * Load a Hatch course for library detail / post-generation "Open course".
@@ -15,10 +18,23 @@ export async function fetchLibraryCourseById<T = unknown>(
     return { data: null, error: 'Invalid course id', status: 0 }
   }
 
-  return authFetch<T>(`/api/hatch/courses/${encodeURIComponent(id)}`, {
-    ...init,
-    timeoutMs: init?.timeoutMs ?? LIBRARY_API_TIMEOUT_MS,
-  })
+  const timeoutMs = init?.timeoutMs ?? LIBRARY_COURSE_DETAIL_TIMEOUT_MS
+  let last: AuthFetchResult<T> = { data: null, error: 'Could not load course', status: 0 }
+
+  for (let attempt = 0; attempt < LIBRARY_FETCH_RETRIES; attempt++) {
+    last = await authFetch<T>(`/api/hatch/courses/${encodeURIComponent(id)}`, {
+      ...init,
+      timeoutMs,
+    })
+    if (!last.error && last.data) return last
+    // Do not retry auth / permission failures.
+    if (last.status === 401 || last.status === 403 || last.status === 404) return last
+    if (attempt < LIBRARY_FETCH_RETRIES - 1) {
+      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)))
+    }
+  }
+
+  return last
 }
 
 /** Confirm a course id resolves in the current workspace before offering navigation. */

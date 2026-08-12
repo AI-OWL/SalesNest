@@ -142,20 +142,30 @@ def _storage_key_from_media_url(url: str) -> str:
     return ""
 
 
-def _public_url_for_key(storage_key: str, job_id: UUID) -> str:
+def _public_url_for_key(storage_key: str, job_id: UUID, *, verify_object: bool = True) -> str:
     """Build a browser-playable URL for an existing storage key (local or S3).
 
     Never return a bare object key — browsers resolve it against the current page
     (`/hatch/learn/modules/course-video/...`) and show MEDIA_ELEMENT_ERROR.
-    Never mint an S3/HMAC URL for a key that is not actually in the bucket —
-    that 302s to NoSuchKey XML and the player shows Format error.
+
+    When ``verify_object`` is True (heal / attach), skip minting if the object is
+    missing from S3 and disk. When False (course/module serialize for library),
+    mint a same-origin HMAC URL without a sync S3 HEAD — the media route checks
+    existence at play time. Skipping HEAD on GET /courses/{id} avoids 45s+ stalls.
     """
     key = (storage_key or "").strip().lstrip("/")
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
     local = _local_file_for_key(key, job_id)
 
     if bucket:
-        from app.features.course_video.adapters.storage import s3_object_exists
+        from app.features.course_video.adapters.storage import hmac_media_url, s3_object_exists
+
+        if not verify_object:
+            # Fast path for curriculum serialization — do not block the event loop.
+            signed = signed_playback_url(key, expires_seconds=7 * 24 * 3600)
+            if signed and _is_browser_playable_url(signed):
+                return signed
+            return hmac_media_url(key, expires_seconds=7 * 24 * 3600)
 
         on_s3 = False
         try:
@@ -311,15 +321,24 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
 
 
 def fail_stale_rendering_jobs(db: Session, *, older_than_hours: int = _STALE_RENDER_HOURS) -> int:
-    """Mark long-stuck rendering jobs as failed so heal/enqueue can recover."""
+    """Mark long-stuck rendering/queued jobs as failed so heal/enqueue can recover."""
     cutoff = datetime.now(timezone.utc) - timedelta(hours=older_than_hours)
+    queued_cutoff = datetime.now(timezone.utc) - timedelta(hours=min(2, older_than_hours))
     stuck = (
         db.query(HatchModuleVideoJob)
         .filter(
             HatchModuleVideoJob.status.in_(
-                ("rendering", "narrating", "captioning", "composing", "uploading")
+                ("rendering", "narrating", "captioning", "composing", "uploading", "scripting")
             ),
             HatchModuleVideoJob.updated_at < cutoff,
+        )
+        .all()
+    )
+    stuck_queued = (
+        db.query(HatchModuleVideoJob)
+        .filter(
+            HatchModuleVideoJob.status == "queued",
+            HatchModuleVideoJob.updated_at < queued_cutoff,
         )
         .all()
     )
@@ -327,16 +346,28 @@ def fail_stale_rendering_jobs(db: Session, *, older_than_hours: int = _STALE_REN
         job.status = "failed"
         job.step_label = "Stale render abandoned"
         job.error_detail = (job.error_detail or "")[:400] or "Render exceeded time limit"
-    if stuck:
+    for job in stuck_queued:
+        job.status = "failed"
+        job.step_label = "Worker never started"
+        job.error_detail = (job.error_detail or "")[
+            :400
+        ] or "Job stayed queued too long — render worker may be offline. Click Generate again."
+    total = len(stuck) + len(stuck_queued)
+    if total:
         db.flush()
-        logger.warning("Marked %s stale course-video jobs failed", len(stuck))
-    return len(stuck)
+        logger.warning("Marked %s stale course-video jobs failed", total)
+    return total
 
 
-def refresh_lesson_video_playback_url(content: dict) -> dict:
+def refresh_lesson_video_playback_url(content: dict, *, verify_object: bool = False) -> dict:
     """
     When serving a lesson_video block, refresh signed/local playback URLs from storageKey.
     Never leave browsers with unplayable s3:// or localhost URLs in production.
+
+    ``verify_object=False`` (default for course/module JSON) skips sync S3 HEAD so
+    library and course detail stay under the frontend timeout. The media route still
+    verifies the object when the learner presses play. Use ``verify_object=True``
+    when healing/attaching jobs.
     """
     if not isinstance(content, dict):
         return content
@@ -361,6 +392,12 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
             key = recovered
             out["storageKey"] = key
 
+    # Already a same-origin HMAC media URL — skip remint (avoids N× S3 HEAD on course GET).
+    # Still remint CloudFront / bare / broken URLs so playback stays on the media route.
+    if key and _is_same_origin_media_url(url) and not verify_object:
+        out["videoUrl"] = _strip_broken_cache_bust(url)
+        return out
+
     if key:
         try:
             job_id_raw = out.get("jobId") or out.get("job_id")
@@ -368,7 +405,7 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
                 job_id = UUID(str(job_id_raw)) if job_id_raw else UUID(int=0)
             except (ValueError, TypeError):
                 job_id = UUID(int=0)
-            fresh = _public_url_for_key(key, job_id)
+            fresh = _public_url_for_key(key, job_id, verify_object=verify_object)
             out["videoUrl"] = fresh if _is_browser_playable_url(fresh) else ""
         except Exception as exc:
             # Warning only — exception traces per block blocked the event loop and

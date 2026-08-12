@@ -30,21 +30,26 @@ def test_refresh_never_returns_bare_key_when_signing_fails():
             return_value=None,
         ),
         patch(
+            "app.features.course_video.adapters.storage.hmac_media_url",
+            return_value=SIGNED,
+        ),
+        patch(
             "app.features.course_video.adapters.storage.s3_object_exists",
-            return_value=True,
+            side_effect=AssertionError("no head on serialize"),
         ),
         patch("app.features.course_video.heal_attachments.settings") as s,
     ):
         s.COURSE_VIDEO_S3_BUCKET = "bucket"
         s.COURSE_VIDEO_CLOUDFRONT_DOMAIN = ""
         s.COURSE_VIDEO_PUBLIC_BASE_URL = ""
-        out = refresh_lesson_video_playback_url({"videoUrl": KEY})
-    assert out["videoUrl"] == ""
+        out = refresh_lesson_video_playback_url({"videoUrl": KEY}, verify_object=False)
+    assert out["videoUrl"] == SIGNED
     assert out["storageKey"] == KEY
+    assert not out["videoUrl"].startswith("course-video/")
 
 
 def test_refresh_clears_url_when_s3_object_missing():
-    """Missing S3 key must not mint a HMAC URL (browser would get NoSuchKey XML)."""
+    """Missing S3 key must not mint a HMAC URL when verify_object=True (heal path)."""
     with (
         patch(
             "app.features.course_video.adapters.storage.s3_object_exists",
@@ -61,9 +66,32 @@ def test_refresh_clears_url_when_s3_object_missing():
                 "videoUrl": KEY,
                 "storageKey": KEY,
                 "jobId": "6265f525-29b0-4355-bc41-632be9dc11fc",
-            }
+            },
+            verify_object=True,
         )
     assert out["videoUrl"] == ""
+
+
+def test_refresh_fast_path_mints_without_s3_head():
+    """Library course GET must not call s3_object_exists (event-loop stall)."""
+    with (
+        patch(
+            "app.features.course_video.heal_attachments.signed_playback_url",
+            return_value=SIGNED,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.s3_object_exists",
+            side_effect=AssertionError("s3_object_exists must not run on serialize path"),
+        ),
+        patch("app.features.course_video.heal_attachments.settings") as s,
+    ):
+        s.COURSE_VIDEO_S3_BUCKET = "bucket"
+        s.COURSE_VIDEO_PUBLIC_BASE_URL = ""
+        out = refresh_lesson_video_playback_url(
+            {"videoUrl": KEY, "storageKey": KEY},
+            verify_object=False,
+        )
+    assert out["videoUrl"] == SIGNED
 
 
 def test_refresh_remints_signed_url_from_bare_key():

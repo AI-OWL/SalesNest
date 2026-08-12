@@ -57,15 +57,40 @@ async def run_video_job(job_id: UUID) -> None:
         if not job:
             logger.error("Video job not found: %s", job_id)
             return
-        if job.status not in ("queued", "failed"):
-            logger.info("Skipping job %s status=%s", job_id, job.status)
+        # Atomic claim so SQS worker + API delayed fallback cannot double-run.
+        claimed = (
+            db.query(HatchModuleVideoJob)
+            .filter(
+                HatchModuleVideoJob.id == job_id,
+                HatchModuleVideoJob.status.in_(("queued", "failed")),
+            )
+            .update(
+                {
+                    "status": "scripting",
+                    "step_label": "Generating scene script",
+                    "progress_pct": 5,
+                    "updated_at": datetime.now(timezone.utc),
+                    "error_detail": None,
+                },
+                synchronize_session=False,
+            )
+        )
+        db.commit()
+        if not claimed:
+            fresh = db.query(HatchModuleVideoJob).filter(HatchModuleVideoJob.id == job_id).first()
+            logger.info(
+                "Skipping job %s status=%s (already claimed)",
+                job_id,
+                fresh.status if fresh else "missing",
+            )
+            return
+
+        job = db.query(HatchModuleVideoJob).filter(HatchModuleVideoJob.id == job_id).first()
+        if not job:
             return
 
         work_dir = work_dir_for_job(job.id)
         try:
-            _set_job(
-                db, job, status="scripting", step_label="Generating scene script", progress_pct=5
-            )
             script = await step01_script.generate_scene_script(
                 db,
                 job.module_id,

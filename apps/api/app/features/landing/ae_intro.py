@@ -1,7 +1,7 @@
 """Account-executive intro copy for the public landing orb."""
 
-# Warm AE pitch — ~45s at conversational pace. Kokoro `am_adam` = US male.
-AE_INTRO_VOICE = "am_adam"
+# Warm AE pitch — ~45s. Prefer am_michael (clear/upbeat); OpenAI fallback uses echo.
+AE_INTRO_VOICE = "am_michael"
 
 AE_INTRO_SCRIPT = (
     "Hi — I'm Alex, an account executive at SalesNest. "

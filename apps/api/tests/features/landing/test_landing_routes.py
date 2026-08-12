@@ -30,3 +30,13 @@ async def test_unknown_landing_voice_ids_404():
     with pytest.raises(HTTPException) as unknown_person:
         await landing_testimonial_voice("not-a-person")
     assert unknown_person.value.status_code == 404
+
+
+def test_condensed_feature_aliases_resolve():
+    from app.features.landing.features import get_feature
+
+    assert get_feature("hatch-roleplay")["id"] == "practice-and-coach"
+    assert get_feature("score-and-retry")["id"] == "practice-and-coach"
+    assert get_feature("hatch-coaching")["id"] == "practice-and-coach"
+    assert get_feature("course-generation")["id"] == "courses-from-dna"
+    assert get_feature("practice-and-coach")["id"] == "practice-and-coach"

@@ -218,44 +218,129 @@ def _local_mp4_for_job(job: HatchModuleVideoJob) -> Optional[Path]:
 
 def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
     """
-    For each theory lesson whose preceding lesson_video has an empty URL,
-    reattach the latest succeeded job for that source block.
-    Returns number of blocks healed.
+    For each theory lesson whose preceding lesson_video is empty or unplayable,
+    reattach the latest succeeded job (and remint a same-origin media URL).
+
+    Common prod failure: MP4 is already on S3 but the content block never got
+    storageKey/videoUrl (or still has a dead CloudFront URL).
     """
+    from app.features.course_video.adapters.storage import s3_object_exists
+
     healed = 0
     theories = list_theory_lessons(db, module_id)
+    claimed_job_ids: set[UUID] = set()
+
+    def _job_usable(job: HatchModuleVideoJob | None) -> bool:
+        return bool(
+            job
+            and job.id not in claimed_job_ids
+            and (job.storage_key or job.video_url or job.local_mp4_path)
+        )
+
+    def _pick_job(theory_id: UUID, video_id: UUID, content: dict) -> HatchModuleVideoJob | None:
+        job = (
+            db.query(HatchModuleVideoJob)
+            .filter(
+                HatchModuleVideoJob.module_id == module_id,
+                HatchModuleVideoJob.source_block_id == theory_id,
+                HatchModuleVideoJob.status == "succeeded",
+            )
+            .order_by(HatchModuleVideoJob.created_at.desc())
+            .first()
+        )
+        if _job_usable(job):
+            return job
+
+        job = (
+            db.query(HatchModuleVideoJob)
+            .filter(
+                HatchModuleVideoJob.module_id == module_id,
+                HatchModuleVideoJob.content_block_id == video_id,
+                HatchModuleVideoJob.status == "succeeded",
+            )
+            .order_by(HatchModuleVideoJob.created_at.desc())
+            .first()
+        )
+        if _job_usable(job):
+            return job
+
+        raw_job_id = str(content.get("jobId") or content.get("job_id") or "").strip()
+        if raw_job_id:
+            try:
+                jid = UUID(raw_job_id)
+            except ValueError:
+                jid = None
+            if jid:
+                job = (
+                    db.query(HatchModuleVideoJob)
+                    .filter(
+                        HatchModuleVideoJob.id == jid,
+                        HatchModuleVideoJob.status == "succeeded",
+                    )
+                    .first()
+                )
+                if _job_usable(job):
+                    return job
+
+        # Oldest unused succeeded job for this module (FIFO = lesson order).
+        orphans = (
+            db.query(HatchModuleVideoJob)
+            .filter(
+                HatchModuleVideoJob.module_id == module_id,
+                HatchModuleVideoJob.status == "succeeded",
+            )
+            .order_by(HatchModuleVideoJob.created_at.asc())
+            .all()
+        )
+        for candidate in orphans:
+            if _job_usable(candidate):
+                return candidate
+        return None
+
     for theory in theories:
         video = preceding_video_for_theory(db, theory)
         if not video:
             continue
         content = dict(video.content) if isinstance(video.content, dict) else {}
         existing_url = str(content.get("videoUrl") or content.get("video_url") or "").strip()
-        # Skip only when the URL is playable and is not a CloudFront signed URL.
-        # CF InvalidKey/Unknown Key is a valid https URL that still cannot play.
-        if (
+        existing_key = str(content.get("storageKey") or content.get("storage_key") or "").strip()
+
+        key_ok = False
+        if existing_key:
+            try:
+                key_ok = bool(s3_object_exists(existing_key))
+            except Exception:
+                key_ok = False
+            if not key_ok:
+                # Local disk fallback for keys that never uploaded.
+                local = _local_file_for_key(existing_key, UUID(int=0))
+                key_ok = bool(local and local.is_file())
+
+        playable = (
             existing_url
             and _is_browser_playable_url(existing_url)
             and "cloudfront.net" not in existing_url.lower()
             and "Key-Pair-Id=" not in existing_url
-        ):
+            and (key_ok or not existing_key)
+        )
+        # Healthy attach: keep it. Missing storageKey still falls through to remint from job.
+        if playable and existing_key and key_ok:
             if not content.get("sourceBlockId"):
                 content["sourceBlockId"] = str(theory.id)
                 video.content = content
                 flag_modified(video, "content")
+            raw_jid = str(content.get("jobId") or "").strip()
+            if raw_jid:
+                try:
+                    claimed_job_ids.add(UUID(raw_jid))
+                except ValueError:
+                    pass
             continue
 
-        job = (
-            db.query(HatchModuleVideoJob)
-            .filter(
-                HatchModuleVideoJob.module_id == module_id,
-                HatchModuleVideoJob.source_block_id == theory.id,
-                HatchModuleVideoJob.status == "succeeded",
-            )
-            .order_by(HatchModuleVideoJob.created_at.desc())
-            .first()
-        )
-        if not job or not (job.storage_key or job.video_url or job.local_mp4_path):
+        job = _pick_job(theory.id, video.id, content)
+        if not job:
             continue
+        claimed_job_ids.add(job.id)
 
         storage_key = (job.storage_key or "").strip()
         local_mp4 = _local_mp4_for_job(job)
@@ -268,23 +353,30 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
             elif storage_key:
                 bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
                 if local_mp4 and bucket:
-                    from app.features.course_video.adapters.storage import s3_object_exists
-
                     if not s3_object_exists(storage_key):
                         url = upload_mp4(local_mp4, storage_key)
                     else:
-                        url = _public_url_for_key(storage_key, job.id)
+                        url = _public_url_for_key(storage_key, job.id, verify_object=True)
                 elif local_mp4 and not bucket:
                     url = upload_mp4(local_mp4, storage_key)
                 else:
-                    url = _public_url_for_key(storage_key, job.id)
+                    url = _public_url_for_key(storage_key, job.id, verify_object=True)
             elif job.video_url and not str(job.video_url).startswith("s3://"):
-                url = str(job.video_url)
-                storage_key = storage_key or ""
+                # Prefer reminting from storage when possible; keep absolute only as last resort.
+                recovered = _storage_key_from_media_url(str(job.video_url))
+                if recovered:
+                    storage_key = recovered
+                    url = _public_url_for_key(storage_key, job.id, verify_object=True)
+                else:
+                    url = str(job.video_url)
+                    storage_key = storage_key or ""
             else:
                 continue
         except Exception:
             logger.exception("Heal attach failed for module=%s theory=%s", module_id, theory.id)
+            continue
+
+        if not url or not _is_browser_playable_url(url):
             continue
 
         content.update(
@@ -303,10 +395,12 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
         flag_modified(video, "content")
         if not job.content_block_id:
             job.content_block_id = video.id
-        if not job.video_url:
+        if not job.video_url or "cloudfront.net" in str(job.video_url).lower():
             job.video_url = url
         if storage_key and not job.storage_key:
             job.storage_key = storage_key
+        if not job.source_block_id:
+            job.source_block_id = theory.id
         healed += 1
         logger.info(
             "Healed lesson_video block=%s theory=%s url=%s",
@@ -374,28 +468,49 @@ def refresh_lesson_video_playback_url(content: dict, *, verify_object: bool = Fa
     out = dict(content)
     key = str(out.get("storageKey") or out.get("storage_key") or "").strip()
     url = str(out.get("videoUrl") or out.get("video_url") or "").strip()
+    logger.warning(
+        "[course-video-debug] refresh_playback in verify=%s key=%s url=%s playable=%s",
+        verify_object,
+        (key or "")[:120],
+        (url or "")[:160],
+        _is_browser_playable_url(url),
+    )
 
     if url.startswith("s3://") and not key:
         parts = url[5:].split("/", 1)
         if len(parts) == 2:
             key = parts[1]
             out["storageKey"] = key
+            logger.warning(
+                "[course-video-debug] refresh recovered key from s3:// url → %s", key[:120]
+            )
 
     if not key:
         recovered = _storage_key_from_media_url(url)
         if recovered:
             key = recovered
             out["storageKey"] = key
+            logger.warning(
+                "[course-video-debug] refresh recovered key from media url → %s", key[:120]
+            )
     elif not _is_browser_playable_url(url):
         recovered = _storage_key_from_media_url(url)
         if recovered:
             key = recovered
             out["storageKey"] = key
+            logger.warning(
+                "[course-video-debug] refresh recovered key from unplayable url → %s",
+                key[:120],
+            )
 
     # Already a same-origin HMAC media URL — remint only when verifying, otherwise
     # keep as-is for fast course list serialization.
     if key and _is_same_origin_media_url(url) and not verify_object:
         out["videoUrl"] = _strip_broken_cache_bust(url)
+        logger.warning(
+            "[course-video-debug] refresh keep existing HMAC (no verify) url=%s",
+            (out["videoUrl"] or "")[:160],
+        )
         return out
 
     if key:
@@ -406,20 +521,39 @@ def refresh_lesson_video_playback_url(content: dict, *, verify_object: bool = Fa
             except (ValueError, TypeError):
                 job_id = UUID(int=0)
             fresh = _public_url_for_key(key, job_id, verify_object=verify_object)
-            out["videoUrl"] = fresh if _is_browser_playable_url(fresh) else ""
+            playable = _is_browser_playable_url(fresh)
+            out["videoUrl"] = fresh if playable else ""
+            logger.warning(
+                "[course-video-debug] refresh minted verify=%s playable=%s fresh=%s",
+                verify_object,
+                playable,
+                (fresh or "")[:160],
+            )
         except Exception as exc:
             # Warning only — exception traces per block blocked the event loop and
             # made GET /hatch/courses/{id} miss the frontend library timeout.
-            logger.warning("Failed to refresh playback URL for key=%s: %s", key, exc)
+            logger.warning(
+                "[course-video-debug] Failed to refresh playback URL for key=%s: %s",
+                key,
+                exc,
+            )
             # Missing S3 object / heal failure → clear URL so learner UI shows Generate
             # instead of MEDIA_ELEMENT_ERROR: Format error on a dead HMAC link.
             out["videoUrl"] = ""
     elif not _is_browser_playable_url(url):
+        logger.warning(
+            "[course-video-debug] refresh cleared unplayable url with no key url=%s",
+            url[:160],
+        )
         out["videoUrl"] = ""
     else:
         # Legacy rows may have signed CF/S3 URLs with a trailing &v= cache-bust that
         # invalidates the signature — strip it so already-stored URLs can play.
         out["videoUrl"] = _strip_broken_cache_bust(url)
+        logger.warning(
+            "[course-video-debug] refresh kept legacy url after cache-bust strip url=%s",
+            (out["videoUrl"] or "")[:160],
+        )
     return out
 
 

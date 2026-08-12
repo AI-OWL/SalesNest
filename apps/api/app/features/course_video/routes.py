@@ -38,7 +38,7 @@ router = APIRouter()
 
 # Give the dedicated SQS worker a head start; if still queued, API runs the job
 # (ffmpeg fallback) so Generate does not hang forever when the worker is down.
-_INLINE_FALLBACK_DELAY_SEC = 45
+_INLINE_FALLBACK_DELAY_SEC = 20
 
 
 def _uuid(raw: str, field: str) -> UUID:
@@ -113,7 +113,14 @@ def _schedule_video_jobs(background_tasks: BackgroundTasks, run_ids: list[UUID])
         background_tasks.add_task(_run_job_if_still_queued, job_id, _INLINE_FALLBACK_DELAY_SEC)
 
 
-@router.get("/media/{object_key:path}")
+def _video_error_response(status_code: int):
+    """Empty video/mp4 — never JSON. JSON 403/404 makes <video> report Format error."""
+    from fastapi.responses import Response
+
+    return Response(status_code=status_code, media_type="video/mp4", content=b"")
+
+
+@router.api_route("/media/{object_key:path}", methods=["GET", "HEAD"])
 def play_course_video_media(
     object_key: str,
     request: Request,
@@ -126,37 +133,97 @@ def play_course_video_media(
     HMAC-signed (no Authorization header). Streams MP4 bytes from S3 (or local
     disk) with Range support — never 302 to a missing key (that returns XML and
     surfaces as MEDIA_ELEMENT_ERROR: Format error).
+
+    HEAD is required: some browsers probe with HEAD before Range GET; a JSON 405
+    also surfaces as Format error.
     """
     from fastapi.responses import FileResponse, Response, StreamingResponse
 
     from app.features.course_video.adapters.storage import (
         open_s3_mp4_stream,
-        s3_object_exists,
+        s3_object_content_length,
         verify_media_token,
     )
     from app.features.course_video.heal_attachments import _local_file_for_key
 
     key = (object_key or "").lstrip("/")
+    range_header = request.headers.get("range") if request.method == "GET" else None
+    logger.warning(
+        "[course-video-debug] media request method=%s key=%s exp=%s has_sig=%s range=%s ua=%s",
+        request.method,
+        key[:160],
+        exp,
+        bool(sig),
+        range_header,
+        (request.headers.get("user-agent") or "")[:80],
+    )
     if not key.startswith("course-video/") or ".." in key:
-        raise HTTPException(status_code=404, detail="Video not found")
+        logger.warning("[course-video-debug] media reject bad key=%s", key[:160])
+        return _video_error_response(404)
     if not verify_media_token(key, exp, sig):
-        raise HTTPException(status_code=403, detail="Playback link expired")
+        import time as _time
 
-    range_header = request.headers.get("range")
+        logger.warning(
+            "[course-video-debug] media HMAC failed key=%s exp=%s now=%s expired=%s sig_len=%s",
+            key[:160],
+            exp,
+            int(_time.time()),
+            bool(exp) and int(exp) < int(_time.time()),
+            len(sig or ""),
+        )
+        return _video_error_response(403)
 
+    # Prefer GetObject stream directly — do not require a separate HeadObject first
+    # (HEAD can fail on IAM edge cases while GET still works).
     try:
-        if s3_object_exists(key):
+        if request.method == "HEAD":
+            length = s3_object_content_length(key)
+            if length is not None:
+                return Response(
+                    status_code=200,
+                    media_type="video/mp4",
+                    headers={
+                        "Content-Length": str(length),
+                        "Accept-Ranges": "bytes",
+                        "Cache-Control": "private, max-age=300",
+                    },
+                )
+        else:
             streamed = open_s3_mp4_stream(key, range_header=range_header)
             if streamed is not None:
                 body, status, headers = streamed
+                logger.warning(
+                    "[course-video-debug] media streaming from S3 status=%s content_length=%s content_range=%s",
+                    status,
+                    headers.get("Content-Length"),
+                    headers.get("Content-Range"),
+                )
                 return StreamingResponse(
                     body, status_code=status, headers=headers, media_type="video/mp4"
                 )
+            logger.warning(
+                "[course-video-debug] media open_s3_mp4_stream returned None key=%s",
+                key[:160],
+            )
     except Exception:
-        logger.exception("S3 stream failed for %s", key)
+        logger.exception("[course-video-debug] S3 stream failed for %s", key)
 
     local = _local_file_for_key(key, UUID(int=0))
     if local and local.is_file():
+        logger.warning(
+            "[course-video-debug] media serving local file path=%s size=%s",
+            local,
+            local.stat().st_size,
+        )
+        if request.method == "HEAD":
+            return Response(
+                status_code=200,
+                media_type="video/mp4",
+                headers={
+                    "Content-Length": str(local.stat().st_size),
+                    "Accept-Ranges": "bytes",
+                },
+            )
         return FileResponse(
             path=str(local),
             media_type="video/mp4",
@@ -164,9 +231,12 @@ def play_course_video_media(
             headers={"Accept-Ranges": "bytes"},
         )
 
-    # Never return JSON to <video> — empty body with video/mp4 still fails cleanly
-    # but JSON 404 is what triggers MEDIA_ELEMENT_ERROR: Format error.
-    return Response(status_code=404, media_type="video/mp4", content=b"")
+    logger.warning(
+        "[course-video-debug] media 404 — not on S3 and no local file key=%s local=%s",
+        key[:160],
+        local,
+    )
+    return _video_error_response(404)
 
 
 @router.post(

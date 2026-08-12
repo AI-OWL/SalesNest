@@ -31,6 +31,16 @@ async function proxyMedia(
   const range = req.headers.get('range')
   if (range) headers.Range = range
 
+  console.log('[course-video-debug] media proxy request', {
+    method: req.method,
+    key: key.slice(0, 120),
+    hasExp: req.nextUrl.searchParams.has('exp'),
+    hasSig: req.nextUrl.searchParams.has('sig'),
+    range: range ?? null,
+    backendBase: backendBase(),
+    target: target.slice(0, 220),
+  })
+
   let upstream: Response
   try {
     upstream = await fetch(target, {
@@ -42,12 +52,28 @@ async function proxyMedia(
     })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Upstream unreachable'
+    console.error('[course-video-debug] media proxy upstream fetch failed', {
+      target: target.slice(0, 220),
+      msg,
+    })
     return NextResponse.json({ detail: msg }, { status: 502 })
   }
+
+  console.log('[course-video-debug] media proxy upstream response', {
+    status: upstream.status,
+    contentType: upstream.headers.get('content-type'),
+    contentLength: upstream.headers.get('content-length'),
+    contentRange: upstream.headers.get('content-range'),
+    location: upstream.headers.get('location')?.slice(0, 160) ?? null,
+  })
 
   if (upstream.status >= 300 && upstream.status < 400) {
     const location = upstream.headers.get('location')
     if (location) {
+      console.warn('[course-video-debug] media proxy following redirect', {
+        status: upstream.status,
+        location: location.slice(0, 160),
+      })
       return NextResponse.redirect(location, upstream.status as 302)
     }
   }
@@ -66,6 +92,13 @@ async function proxyMedia(
   }
   if (!outHeaders.has('content-type')) {
     outHeaders.set('content-type', 'video/mp4')
+  }
+
+  if (upstream.status >= 400) {
+    console.error('[course-video-debug] media proxy returning error status to <video>', {
+      status: upstream.status,
+      key: key.slice(0, 120),
+    })
   }
 
   return new NextResponse(upstream.body, {

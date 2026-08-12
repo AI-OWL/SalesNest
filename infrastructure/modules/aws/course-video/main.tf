@@ -251,6 +251,7 @@ data "aws_iam_policy_document" "api" {
     actions = [
       "s3:PutObject",
       "s3:GetObject",
+      "s3:HeadObject",
       "s3:DeleteObject",
       "s3:AbortMultipartUpload",
       "s3:ListBucket",
@@ -296,6 +297,7 @@ data "aws_iam_policy_document" "worker" {
     actions = [
       "s3:PutObject",
       "s3:GetObject",
+      "s3:HeadObject",
       "s3:DeleteObject",
       "s3:AbortMultipartUpload",
       "s3:ListBucket",

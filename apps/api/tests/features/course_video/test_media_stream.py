@@ -36,8 +36,28 @@ def test_open_s3_stream_returns_mp4_headers():
     assert b"".join(iterable).startswith(b"\x00\x00\x00\x18ftyp")
 
 
-def test_media_missing_returns_empty_mp4_not_json():
+def test_media_hmac_fail_returns_empty_mp4_not_json():
     req = MagicMock()
+    req.method = "GET"
+    req.headers = {}
+    with patch(
+        "app.features.course_video.adapters.storage.verify_media_token",
+        return_value=False,
+    ):
+        resp = play_course_video_media(
+            "course-video/org/c/m/j.mp4",
+            req,
+            exp=9999999999,
+            sig="bad",
+        )
+    assert resp.status_code == 403
+    assert resp.media_type == "video/mp4"
+    assert resp.body == b""
+
+
+def test_media_head_supported():
+    req = MagicMock()
+    req.method = "HEAD"
     req.headers = {}
     with (
         patch(
@@ -45,8 +65,33 @@ def test_media_missing_returns_empty_mp4_not_json():
             return_value=True,
         ),
         patch(
-            "app.features.course_video.adapters.storage.s3_object_exists",
-            return_value=False,
+            "app.features.course_video.adapters.storage.s3_object_content_length",
+            return_value=12,
+        ),
+    ):
+        resp = play_course_video_media(
+            "course-video/org/c/m/j.mp4",
+            req,
+            exp=9999999999,
+            sig="abc",
+        )
+    assert resp.status_code == 200
+    assert resp.media_type == "video/mp4"
+    assert resp.headers["Content-Length"] == "12"
+
+
+def test_media_missing_returns_empty_mp4_not_json():
+    req = MagicMock()
+    req.method = "GET"
+    req.headers = {}
+    with (
+        patch(
+            "app.features.course_video.adapters.storage.verify_media_token",
+            return_value=True,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.open_s3_mp4_stream",
+            return_value=None,
         ),
         patch(
             "app.features.course_video.heal_attachments._local_file_for_key",
@@ -66,16 +111,13 @@ def test_media_missing_returns_empty_mp4_not_json():
 
 def test_media_streams_when_s3_present():
     req = MagicMock()
+    req.method = "GET"
     req.headers = {}
     fake_body = iter([b"\x00\x00\x00\x18ftypmp42"])
 
     with (
         patch(
             "app.features.course_video.adapters.storage.verify_media_token",
-            return_value=True,
-        ),
-        patch(
-            "app.features.course_video.adapters.storage.s3_object_exists",
             return_value=True,
         ),
         patch(

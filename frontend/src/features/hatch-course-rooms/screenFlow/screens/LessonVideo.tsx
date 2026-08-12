@@ -26,7 +26,7 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 const READY_FALLBACK_MS = 8_000;
 const POLL_MS = 3_000;
 const POLL_MAX_MS = 15 * 60_000;
-const STUCK_QUEUED_MS = 90_000;
+const STUCK_QUEUED_MS = 45_000;
 
 const MEDIA_PATH_PREFIX = "/api/hatch/course-video/media/";
 
@@ -39,10 +39,19 @@ function normalizePlaybackUrl(raw: string): string {
   try {
     const parsed = new URL(trimmed);
     if (parsed.pathname.startsWith(MEDIA_PATH_PREFIX)) {
-      return `${parsed.pathname}${parsed.search}`;
+      const relative = `${parsed.pathname}${parsed.search}`;
+      console.log("[course-video-debug] normalizePlaybackUrl: absolutized HMAC → relative", {
+        host: parsed.hostname,
+        relative: relative.slice(0, 160),
+      });
+      return relative;
     }
     return trimmed;
-  } catch {
+  } catch (err) {
+    console.warn("[course-video-debug] normalizePlaybackUrl: URL parse failed", {
+      raw: trimmed.slice(0, 160),
+      err,
+    });
     return trimmed;
   }
 }
@@ -50,16 +59,39 @@ function normalizePlaybackUrl(raw: string): string {
 function isPlayableVideoUrl(raw: string): boolean {
   // Same-origin HMAC playback (API streams S3). No CloudFront.
   if (raw.startsWith(MEDIA_PATH_PREFIX)) return true;
-  if (!/^https?:\/\//i.test(raw)) return false;
+  if (!/^https?:\/\//i.test(raw)) {
+    console.warn("[course-video-debug] isPlayableVideoUrl: rejected non-http path", {
+      raw: raw.slice(0, 160),
+    });
+    return false;
+  }
   try {
     const parsed = new URL(raw);
     const host = parsed.hostname.toLowerCase();
-    if (host.includes("cloudfront.net")) return false;
+    if (host.includes("cloudfront.net")) {
+      console.warn("[course-video-debug] isPlayableVideoUrl: rejected CloudFront URL", {
+        host,
+        path: parsed.pathname.slice(0, 80),
+      });
+      return false;
+    }
     if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0") {
-      return typeof window !== "undefined" && window.location.hostname === "localhost";
+      const ok =
+        typeof window !== "undefined" && window.location.hostname === "localhost";
+      if (!ok) {
+        console.warn(
+          "[course-video-debug] isPlayableVideoUrl: rejected localhost URL in non-local page",
+          { host, pageHost: typeof window !== "undefined" ? window.location.hostname : "?" },
+        );
+      }
+      return ok;
     }
     return true;
-  } catch {
+  } catch (err) {
+    console.warn("[course-video-debug] isPlayableVideoUrl: URL parse failed", {
+      raw: raw.slice(0, 160),
+      err,
+    });
     return false;
   }
 }
@@ -80,8 +112,11 @@ export function LessonVideo({
   const canManage = useAuthStore((s) => s.role !== "salesrep");
   const p = screen.payload ?? {};
   const title = p.title ?? "Module video";
-  const rawUrl = normalizePlaybackUrl((p.videoUrl ?? p.video_url ?? "").toString());
+  const payloadRaw = (p.videoUrl ?? p.video_url ?? "").toString();
+  const rawUrl = normalizePlaybackUrl(payloadRaw);
   const payloadUrl = isPlayableVideoUrl(rawUrl) ? rawUrl : "";
+  const storageKey = (p as { storageKey?: string }).storageKey ?? null;
+  const jobId = (p as { jobId?: string }).jobId ?? null;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
@@ -96,6 +131,32 @@ export function LessonVideo({
   const [unlocked, setUnlocked] = useState(Boolean(preview) || !payloadUrl);
   const buffering = Boolean(url) && !ready;
   const showPlaceholder = !url;
+
+  useEffect(() => {
+    console.log("[course-video-debug] LessonVideo resolve", {
+      moduleId: moduleId ?? null,
+      screenId: screen.id,
+      title,
+      payloadRaw: payloadRaw.slice(0, 200),
+      rawUrl: rawUrl.slice(0, 200),
+      playable: Boolean(payloadUrl),
+      loadError,
+      showPlaceholder: !payloadUrl || Boolean(loadError),
+      storageKey,
+      jobId,
+      host: typeof window !== "undefined" ? window.location.host : "ssr",
+    });
+  }, [
+    moduleId,
+    screen.id,
+    title,
+    payloadRaw,
+    rawUrl,
+    payloadUrl,
+    loadError,
+    storageKey,
+    jobId,
+  ]);
 
   useEffect(() => {
     completedRef.current = false;
@@ -316,7 +377,16 @@ export function LessonVideo({
               if (el && el.playbackRate !== speed) setSpeed(el.playbackRate);
             }}
             onError={() => {
-              const err = videoRef.current?.error;
+              const el = videoRef.current;
+              const err = el?.error;
+              console.error("[course-video-debug] <video> onError", {
+                moduleId: moduleId ?? null,
+                src: (el?.currentSrc || url || "").slice(0, 220),
+                code: err?.code ?? null,
+                message: err?.message ?? null,
+                networkState: el?.networkState,
+                readyState: el?.readyState,
+              });
               setLoadError(
                 err?.message ||
                   `Playback failed (code ${err?.code ?? "?"}). The file may be missing from storage.`,

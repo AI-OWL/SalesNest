@@ -169,16 +169,36 @@ def cloudfront_signed_url(object_key: str, expires_seconds: int = 3600) -> Optio
 MEDIA_PATH_PREFIX = "/api/hatch/course-video/media"
 
 
-def _media_hmac_secret() -> bytes:
+def _media_hmac_secrets() -> list[bytes]:
+    """
+    Secrets accepted for media HMAC (mint uses the first).
+
+    Verify tries every configured secret so a worker that signed with
+    CREDENTIALS_ENCRYPTION_KEY still plays when the API prefers
+    COURSE_VIDEO_MEDIA_SIGNING_SECRET (or the reverse after a key rotate + remint).
+    """
+    found: list[bytes] = []
+    seen: set[bytes] = set()
     for attr in (
         "COURSE_VIDEO_MEDIA_SIGNING_SECRET",
         "CREDENTIALS_ENCRYPTION_KEY",
         "SUPABASE_JWT_SECRET",
     ):
         val = (getattr(settings, attr, None) or "").strip()
-        if val:
-            return val.encode("utf-8")
-    return b"salesnest-course-video-dev"
+        if not val:
+            continue
+        raw = val.encode("utf-8")
+        if raw in seen:
+            continue
+        seen.add(raw)
+        found.append(raw)
+    if not found:
+        found.append(b"salesnest-course-video-dev")
+    return found
+
+
+def _media_hmac_secret() -> bytes:
+    return _media_hmac_secrets()[0]
 
 
 def mint_media_token(object_key: str, expires_seconds: int = 3600) -> tuple[int, str]:
@@ -206,8 +226,12 @@ def verify_media_token(object_key: str, exp: int, sig: str) -> bool:
     if not sig or not object_key:
         return False
     msg = f"{object_key}\n{exp_i}".encode("utf-8")
-    expected = hmac.new(_media_hmac_secret(), msg, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, str(sig))
+    got = str(sig).strip().lower()
+    for secret in _media_hmac_secrets():
+        expected = hmac.new(secret, msg, hashlib.sha256).hexdigest()
+        if hmac.compare_digest(expected, got):
+            return True
+    return False
 
 
 def hmac_media_url(object_key: str, expires_seconds: int = 3600) -> str:
@@ -296,7 +320,8 @@ def signed_playback_url(storage_key: str, expires_seconds: int = 3600) -> Option
     Mint a browser-playable URL.
 
     Production: same-origin `/api/hatch/course-video/media/...` (HMAC). The
-    media route 302s to an S3 presigned GET. CloudFront is never used.
+    media route **streams** the MP4 from S3 (Range-aware). CloudFront is never used
+    for playback. S3 bucket CORS includes salesnest.org for legacy presigned GETs only.
     Local: COURSE_VIDEO_PUBLIC_BASE_URL when no bucket is configured.
     """
     bucket, key = _normalize_key(storage_key)

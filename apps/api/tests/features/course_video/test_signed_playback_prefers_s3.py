@@ -37,6 +37,22 @@ def test_media_token_roundtrip():
         assert not verify_media_token("course-video/a.mp4", int(qs["exp"][0]), "deadbeef")
 
 
+def test_media_token_accepts_secondary_secret():
+    """Worker may have signed with CREDENTIALS while API mints with MEDIA secret."""
+    import hashlib
+    import hmac
+    import time
+
+    key = "course-video/a.mp4"
+    exp = int(time.time()) + 120
+    sig = hmac.new(b"legacy-creds-key", f"{key}\n{exp}".encode(), hashlib.sha256).hexdigest()
+    with patch("app.features.course_video.adapters.storage.settings") as s:
+        s.COURSE_VIDEO_MEDIA_SIGNING_SECRET = "primary-media-secret"
+        s.CREDENTIALS_ENCRYPTION_KEY = "legacy-creds-key"
+        s.SUPABASE_JWT_SECRET = ""
+        assert verify_media_token(key, exp, sig)
+
+
 def test_prod_settings_fill_empty_s3_and_sqs():
     s = Settings.model_validate(
         {

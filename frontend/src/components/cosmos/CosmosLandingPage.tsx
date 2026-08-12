@@ -66,7 +66,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
             <TestimonialsSection />
           </CosmosFlowBoundary>
 
-          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Ship" chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Ship" gridAccent chromeWeight="soft" snap={false}>
             <CtaBlock />
           </CosmosFlowBoundary>
         </main>

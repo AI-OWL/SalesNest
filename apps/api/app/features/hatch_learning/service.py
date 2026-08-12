@@ -307,6 +307,18 @@ class HatchLearningService:
                 [str(bid) for bid in progress.content_blocks_completed] if progress else []
             )
 
+            # Reattach S3 MP4s that rendered but never landed on lesson_video blocks.
+            try:
+                from app.features.course_video.ensure_slots import ensure_lesson_video_slots
+
+                ensure_lesson_video_slots(db, module_id)
+                db.expire(module, ["content_blocks"])
+            except Exception:
+                logger.exception(
+                    "ensure_lesson_video_slots failed module=%s",
+                    module_id,
+                )
+
             blocks = []
             for block in sorted(module.content_blocks, key=lambda b: b.order_index):
                 content = block.content

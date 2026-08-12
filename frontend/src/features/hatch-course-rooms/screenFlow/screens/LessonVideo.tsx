@@ -48,7 +48,7 @@ function normalizePlaybackUrl(raw: string): string {
 }
 
 function isPlayableVideoUrl(raw: string): boolean {
-  // Same-origin HMAC playback (API 302 → S3). No CloudFront.
+  // Same-origin HMAC playback (API streams S3). No CloudFront.
   if (raw.startsWith(MEDIA_PATH_PREFIX)) return true;
   if (!/^https?:\/\//i.test(raw)) return false;
   try {
@@ -67,7 +67,7 @@ function isPlayableVideoUrl(raw: string): boolean {
 /**
  * Learner watch step for pipeline-rendered module videos.
  * Fills the shell without page scroll; unlocks Continue after ~70% watched.
- * Admins can regenerate when the MP4 is missing.
+ * Admins can regenerate when the MP4 is missing or unplayable.
  */
 export function LessonVideo({
   screen,
@@ -81,8 +81,7 @@ export function LessonVideo({
   const p = screen.payload ?? {};
   const title = p.title ?? "Module video";
   const rawUrl = normalizePlaybackUrl((p.videoUrl ?? p.video_url ?? "").toString());
-  const url = isPlayableVideoUrl(rawUrl) ? rawUrl : "";
-  const [unlocked, setUnlocked] = useState(Boolean(preview) || !url);
+  const payloadUrl = isPlayableVideoUrl(rawUrl) ? rawUrl : "";
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
@@ -92,25 +91,28 @@ export function LessonVideo({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const completedRef = useRef(false);
 
-  const buffering = Boolean(url) && !ready && !loadError;
-  const showMissing = !url;
+  // Format error / missing object → treat as no video (Generate UI), not a broken player.
+  const url = payloadUrl && !loadError && !regenBusy ? payloadUrl : "";
+  const [unlocked, setUnlocked] = useState(Boolean(preview) || !payloadUrl);
+  const buffering = Boolean(url) && !ready;
+  const showPlaceholder = !url;
 
   useEffect(() => {
     completedRef.current = false;
     setLoadError(null);
     setReady(false);
-    if (preview || !url) {
+    if (preview || !payloadUrl) {
       setUnlocked(true);
     } else {
       setUnlocked(false);
     }
-  }, [preview, url]);
+  }, [preview, payloadUrl]);
 
   useEffect(() => {
-    if (!url || ready || loadError) return;
+    if (!url || ready) return;
     const id = window.setTimeout(() => setReady(true), READY_FALLBACK_MS);
     return () => window.clearTimeout(id);
-  }, [url, ready, loadError]);
+  }, [url, ready]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -133,6 +135,7 @@ export function LessonVideo({
     if (!mid || regenBusy) return;
     setRegenBusy(true);
     setRegenError(null);
+    setLoadError(null);
     setRegenLabel("Queuing video…");
     const startedAt = Date.now();
     try {
@@ -148,18 +151,21 @@ export function LessonVideo({
       while (Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, POLL_MS));
         let anyActive = false;
-        let lastPct = 0;
-        let lastLabel = "Rendering…";
+        let bestPct = 0;
+        let bestLabel = "Rendering…";
         let anyFailed = false;
         let failDetail = "";
         let allQueuedAtZero = true;
         for (const id of [...watchIds]) {
           const job = await getVideoJob(id);
-          lastPct = Math.max(lastPct, job.progress_pct ?? 0);
-          if (job.step_label) lastLabel = job.step_label;
+          const pct = job.progress_pct ?? 0;
+          if (pct >= bestPct) {
+            bestPct = pct;
+            if (job.step_label) bestLabel = job.step_label;
+          }
           if (COURSE_VIDEO_ACTIVE_STATUSES.has(job.status)) {
             anyActive = true;
-            if (job.status !== "queued" || (job.progress_pct ?? 0) > 0) {
+            if (job.status !== "queued" || pct > 0) {
               allQueuedAtZero = false;
             }
           } else if (job.status === "failed") {
@@ -170,14 +176,13 @@ export function LessonVideo({
             watchIds.delete(id);
             allQueuedAtZero = false;
           } else {
-            // Unknown terminal-ish status — stop watching.
             watchIds.delete(id);
           }
         }
         if (allQueuedAtZero && Date.now() - startedAt > STUCK_QUEUED_MS) {
           setRegenLabel("Still queued — starting on the API…");
         } else {
-          setRegenLabel(`${lastLabel} (${lastPct}%)`);
+          setRegenLabel(`${bestLabel} (${bestPct}%)`);
         }
         if (!anyActive) {
           if (anyFailed) {
@@ -185,7 +190,6 @@ export function LessonVideo({
           }
           setRegenLabel("Refreshing lesson…");
           await onVideoGenerated?.();
-          // Fallback if parent didn't remount with a new URL
           window.location.reload();
           return;
         }
@@ -240,54 +244,65 @@ export function LessonVideo({
         ) : null}
       </div>
 
-      {url ? (
+      {showPlaceholder ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 text-center">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--t3)]">
+            {regenBusy ? (
+              <Loader2 className="size-6 animate-spin" aria-hidden />
+            ) : (
+              <Video className="size-6" aria-hidden />
+            )}
+          </div>
+          <div className="max-w-md space-y-1">
+            <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+              {regenBusy
+                ? "Generating lesson video"
+                : loadError
+                  ? "Video file is missing or unplayable"
+                  : "Video file is missing"}
+            </p>
+            <p className="text-sm leading-relaxed text-[color:var(--t2)]">
+              {regenBusy
+                ? regenLabel || "Rendering and uploading to storage…"
+                : canManage
+                  ? "Generate it here — Hatch will render the lesson video, store it in S3, and play it from there."
+                  : "Ask an admin to generate this lesson video from Library or this screen."}
+            </p>
+          </div>
+          {canManage && moduleId && !regenBusy ? (
+            <button
+              type="button"
+              onClick={() => void handleRegenerate()}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <RefreshCw className="size-4" aria-hidden />
+              {loadError || payloadUrl ? "Regenerate video" : "Generate video"}
+            </button>
+          ) : null}
+          {regenBusy ? (
+            <p className="text-sm font-medium text-[color:var(--blue)]" aria-live="polite">
+              {regenLabel || "Generating…"}
+            </p>
+          ) : null}
+          {regenError ? (
+            <p className="max-w-md text-sm text-red-500" role="alert">
+              {regenError}
+            </p>
+          ) : null}
+          {showPlaceholder && !canManage && !regenBusy ? (
+            <p className="text-xs text-[color:var(--t3)]">You can continue to the written lesson.</p>
+          ) : null}
+        </div>
+      ) : (
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-black">
           {buffering ? (
             <div className="absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-white/10">
               <div className="sn-route-loading-progress h-full w-2/5 bg-[color:var(--blue)]" />
             </div>
           ) : null}
-          {loadError ? (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-4 text-center text-sm text-white/80">
-              <p>Could not play this video.</p>
-              <p className="max-w-md text-xs text-white/50">{loadError}</p>
-              <a
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[color:var(--blue)] underline"
-              >
-                Open video file
-              </a>
-              {canManage && moduleId ? (
-                <button
-                  type="button"
-                  onClick={() => void handleRegenerate()}
-                  disabled={regenBusy}
-                  className="mt-2 inline-flex h-9 items-center gap-2 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
-                >
-                  {regenBusy ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden />
-                  ) : (
-                    <RefreshCw className="size-4" aria-hidden />
-                  )}
-                  {regenBusy ? regenLabel || "Generating…" : "Regenerate video"}
-                </button>
-              ) : null}
-              {regenError ? (
-                <p className="max-w-md text-xs text-red-300" role="alert">
-                  {regenError}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
           <video
             ref={videoRef}
-            className={
-              loadError
-                ? "pointer-events-none absolute inset-0 h-full w-full opacity-0"
-                : "h-full w-full object-contain"
-            }
+            className="h-full w-full object-contain"
             src={url}
             controls
             playsInline
@@ -304,7 +319,7 @@ export function LessonVideo({
               const err = videoRef.current?.error;
               setLoadError(
                 err?.message ||
-                  `Playback failed (code ${err?.code ?? "?"}). Check that the API is serving ${url}`,
+                  `Playback failed (code ${err?.code ?? "?"}). The file may be missing from storage.`,
               );
               setUnlocked(true);
             }}
@@ -315,43 +330,6 @@ export function LessonVideo({
             }}
             onEnded={() => setUnlocked(true)}
           />
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--t3)]">
-            <Video className="size-6" aria-hidden />
-          </div>
-          <div className="max-w-md space-y-1">
-            <p className="text-[15px] font-semibold text-[color:var(--t1)]">Video file is missing</p>
-            <p className="text-sm leading-relaxed text-[color:var(--t2)]">
-              {canManage
-                ? "Generate it here — Hatch will render the lesson video and attach it when ready."
-                : "Ask an admin to generate this lesson video from Library or this screen."}
-            </p>
-          </div>
-          {canManage && moduleId ? (
-            <button
-              type="button"
-              onClick={() => void handleRegenerate()}
-              disabled={regenBusy}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-            >
-              {regenBusy ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden />
-              ) : (
-                <RefreshCw className="size-4" aria-hidden />
-              )}
-              {regenBusy ? regenLabel || "Generating…" : "Generate video"}
-            </button>
-          ) : null}
-          {regenError ? (
-            <p className="max-w-md text-sm text-red-500" role="alert">
-              {regenError}
-            </p>
-          ) : null}
-          {showMissing && !canManage ? (
-            <p className="text-xs text-[color:var(--t3)]">You can continue to the written lesson.</p>
-          ) : null}
         </div>
       )}
 

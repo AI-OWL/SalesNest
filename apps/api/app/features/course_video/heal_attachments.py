@@ -392,8 +392,8 @@ def refresh_lesson_video_playback_url(content: dict, *, verify_object: bool = Fa
             key = recovered
             out["storageKey"] = key
 
-    # Already a same-origin HMAC media URL — skip remint (avoids N× S3 HEAD on course GET).
-    # Still remint CloudFront / bare / broken URLs so playback stays on the media route.
+    # Already a same-origin HMAC media URL — remint only when verifying, otherwise
+    # keep as-is for fast course list serialization.
     if key and _is_same_origin_media_url(url) and not verify_object:
         out["videoUrl"] = _strip_broken_cache_bust(url)
         return out
@@ -411,18 +411,9 @@ def refresh_lesson_video_playback_url(content: dict, *, verify_object: bool = Fa
             # Warning only — exception traces per block blocked the event loop and
             # made GET /hatch/courses/{id} miss the frontend library timeout.
             logger.warning("Failed to refresh playback URL for key=%s: %s", key, exc)
-            # Do not keep localhost/static URLs that already 404 — that surfaces as
-            # MEDIA_ELEMENT_ERROR: Format error. Clear so the learner UI asks to regenerate.
-            if (
-                _is_browser_playable_url(url)
-                and not _is_local_static_media_url(url)
-                and not _is_same_origin_media_url(url)
-                and "localhost" not in url.lower()
-                and "127.0.0.1" not in url.lower()
-            ):
-                out["videoUrl"] = _strip_broken_cache_bust(url)
-            else:
-                out["videoUrl"] = ""
+            # Missing S3 object / heal failure → clear URL so learner UI shows Generate
+            # instead of MEDIA_ELEMENT_ERROR: Format error on a dead HMAC link.
+            out["videoUrl"] = ""
     elif not _is_browser_playable_url(url):
         out["videoUrl"] = ""
     else:

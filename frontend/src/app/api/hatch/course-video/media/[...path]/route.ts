@@ -3,12 +3,11 @@ import { NextRequest, NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 
 /**
- * Same-origin course-video playback proxy.
+ * Same-origin course-video playback proxy (local/dev).
  *
- * The API mints `/api/hatch/course-video/media/...?exp&sig` for <video>.
- * Locally Next would otherwise return HTML 404 → MEDIA_ELEMENT_ERROR: Format error.
- * We forward to FastAPI with redirect:manual so the browser follows the 302 to S3
- * (Range requests stay on S3, not streamed through Next).
+ * Prod ALB routes `/api/*` to FastAPI directly. Locally Next would otherwise
+ * return HTML 404 → MEDIA_ELEMENT_ERROR: Format error. We forward to FastAPI
+ * and pass through the streamed MP4 (Range-aware).
  */
 
 function backendBase(): string {
@@ -24,17 +23,22 @@ async function proxyMedia(
 ): Promise<NextResponse> {
   const key = pathSegments.map((s) => encodeURIComponent(s)).join('/')
   if (!key) {
-    return NextResponse.json({ detail: 'Video not found' }, { status: 404 })
+    return new NextResponse(null, { status: 404, headers: { 'content-type': 'video/mp4' } })
   }
 
   const target = `${backendBase()}/api/hatch/course-video/media/${key}${req.nextUrl.search}`
+  const headers: HeadersInit = {}
+  const range = req.headers.get('range')
+  if (range) headers.Range = range
+
   let upstream: Response
   try {
     upstream = await fetch(target, {
       method: req.method,
+      headers,
       redirect: 'manual',
       cache: 'no-store',
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(60_000),
     })
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Upstream unreachable'
@@ -48,11 +52,26 @@ async function proxyMedia(
     }
   }
 
-  const body = await upstream.arrayBuffer()
-  const headers = new Headers()
-  const ct = upstream.headers.get('content-type')
-  if (ct) headers.set('content-type', ct)
-  return new NextResponse(body, { status: upstream.status, headers })
+  const outHeaders = new Headers()
+  for (const name of [
+    'content-type',
+    'content-length',
+    'content-range',
+    'accept-ranges',
+    'etag',
+    'cache-control',
+  ]) {
+    const v = upstream.headers.get(name)
+    if (v) outHeaders.set(name, v)
+  }
+  if (!outHeaders.has('content-type')) {
+    outHeaders.set('content-type', 'video/mp4')
+  }
+
+  return new NextResponse(upstream.body, {
+    status: upstream.status,
+    headers: outHeaders,
+  })
 }
 
 type RouteCtx = { params: { path: string[] } }

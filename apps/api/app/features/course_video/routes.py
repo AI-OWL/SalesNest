@@ -13,8 +13,7 @@ import asyncio
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 
 from app.database import get_db_session
 from app.features.auth import AuthContext, require_admin
@@ -117,20 +116,22 @@ def _schedule_video_jobs(background_tasks: BackgroundTasks, run_ids: list[UUID])
 @router.get("/media/{object_key:path}")
 def play_course_video_media(
     object_key: str,
+    request: Request,
     exp: int = Query(0),
     sig: str = Query(""),
 ):
     """
-    Same-origin playback. <video> cannot send Authorization, so this URL is
-    HMAC-signed. We 302 to a short-lived S3 presigned GET when the object
-    exists; otherwise serve a local MP4 if present. Never redirect to a
-    missing S3 key (NoSuchKey XML → MEDIA_ELEMENT_ERROR: Format error).
+    Same-origin playback for <video>.
+
+    HMAC-signed (no Authorization header). Streams MP4 bytes from S3 (or local
+    disk) with Range support — never 302 to a missing key (that returns XML and
+    surfaces as MEDIA_ELEMENT_ERROR: Format error).
     """
-    from fastapi.responses import FileResponse
+    from fastapi.responses import FileResponse, Response, StreamingResponse
 
     from app.features.course_video.adapters.storage import (
+        open_s3_mp4_stream,
         s3_object_exists,
-        s3_presigned_get,
         verify_media_token,
     )
     from app.features.course_video.heal_attachments import _local_file_for_key
@@ -141,19 +142,31 @@ def play_course_video_media(
     if not verify_media_token(key, exp, sig):
         raise HTTPException(status_code=403, detail="Playback link expired")
 
+    range_header = request.headers.get("range")
+
     try:
         if s3_object_exists(key):
-            url = s3_presigned_get(key, expires_seconds=3600)
-            if url:
-                return RedirectResponse(url, status_code=302)
+            streamed = open_s3_mp4_stream(key, range_header=range_header)
+            if streamed is not None:
+                body, status, headers = streamed
+                return StreamingResponse(
+                    body, status_code=status, headers=headers, media_type="video/mp4"
+                )
     except Exception:
-        logger.exception("S3 lookup/presign failed for %s", key)
+        logger.exception("S3 stream failed for %s", key)
 
     local = _local_file_for_key(key, UUID(int=0))
     if local and local.is_file():
-        return FileResponse(path=str(local), media_type="video/mp4", filename=local.name)
+        return FileResponse(
+            path=str(local),
+            media_type="video/mp4",
+            filename=local.name,
+            headers={"Accept-Ranges": "bytes"},
+        )
 
-    raise HTTPException(status_code=404, detail="Video not found")
+    # Never return JSON to <video> — empty body with video/mp4 still fails cleanly
+    # but JSON 404 is what triggers MEDIA_ELEMENT_ERROR: Format error.
+    return Response(status_code=404, media_type="video/mp4", content=b"")
 
 
 @router.post(

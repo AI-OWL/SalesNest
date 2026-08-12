@@ -1,8 +1,10 @@
 """Store + serve rendered MP4 (local disk or private S3).
 
 Playback does **not** use CloudFront. The API mints a same-origin HMAC URL;
-the browser hits `/api/hatch/course-video/media/...` and we 302 to an S3
-presigned GET. That needs only the media bucket + instance IAM `s3:GetObject`.
+the browser hits `/api/hatch/course-video/media/...` and we **stream** the MP4
+from S3 (Range-aware). That needs only the media bucket + instance IAM
+`s3:GetObject`. Streaming avoids MEDIA_ELEMENT_ERROR from S3 XML / CORS after
+a 302 redirect.
 """
 
 from __future__ import annotations
@@ -39,13 +41,18 @@ def storage_key_for_module(org_id: UUID, course_id: UUID, module_id: UUID, job_i
 def upload_mp4(local_path: Path, storage_key: str) -> str:
     """
     Upload to S3 when COURSE_VIDEO_S3_BUCKET is set.
-    Returns a same-origin HMAC playback URL (API 302 → S3), else a local media URL.
+    Returns a same-origin HMAC playback URL (API streams MP4), else a local media URL.
 
     Never returns a bare `s3://…` URI or a CloudFront URL.
     """
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
     if bucket:
         _put_s3(local_path, bucket, storage_key)
+        if not s3_object_exists(storage_key):
+            raise RuntimeError(
+                f"Upload reported success but s3://{bucket}/{storage_key} is not readable. "
+                "Check API IAM s3:PutObject/s3:GetObject/s3:HeadObject on the media bucket."
+            )
         signed = signed_playback_url(storage_key, expires_seconds=7 * 24 * 3600)
         if not signed:
             raise RuntimeError(
@@ -318,6 +325,78 @@ def s3_object_exists(storage_key: str) -> bool:
         return True
     except ClientError:
         return False
+
+
+def s3_object_content_length(storage_key: str) -> Optional[int]:
+    bucket, key = _normalize_key(storage_key)
+    if not bucket or not key:
+        return None
+    import boto3
+    from botocore.exceptions import ClientError
+
+    client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
+    try:
+        head = client.head_object(Bucket=bucket, Key=key)
+        return int(head.get("ContentLength") or 0)
+    except ClientError:
+        return None
+
+
+def open_s3_mp4_stream(storage_key: str, range_header: Optional[str] = None):
+    """
+    Open an S3 GetObject stream for same-origin <video> playback.
+
+    Returns (body_iterable, status_code, headers) or None if missing.
+    Streaming through the API avoids MEDIA_ELEMENT_ERROR from S3 XML / CORS
+    after a 302 redirect.
+    """
+    bucket, key = _normalize_key(storage_key)
+    if not bucket or not key:
+        return None
+    import boto3
+    from botocore.exceptions import ClientError
+
+    client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
+    params: dict = {"Bucket": bucket, "Key": key}
+    if range_header:
+        params["Range"] = range_header
+    try:
+        obj = client.get_object(**params)
+    except ClientError as exc:
+        code = (exc.response or {}).get("Error", {}).get("Code", "")
+        if code in ("404", "NoSuchKey", "NotFound", "InvalidRange"):
+            return None
+        raise
+
+    status = 206 if range_header and obj.get("ContentRange") else 200
+    headers = {
+        "Content-Type": "video/mp4",
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "private, max-age=300",
+    }
+    if obj.get("ContentLength") is not None:
+        headers["Content-Length"] = str(obj["ContentLength"])
+    if obj.get("ContentRange"):
+        headers["Content-Range"] = obj["ContentRange"]
+    if obj.get("ETag"):
+        headers["ETag"] = obj["ETag"]
+
+    body = obj["Body"]
+
+    def _iter():
+        try:
+            while True:
+                chunk = body.read(64 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            try:
+                body.close()
+            except Exception:
+                pass
+
+    return _iter(), status, headers
 
 
 def signed_get_url(storage_key: str, expires_seconds: int = 3600) -> Optional[str]:

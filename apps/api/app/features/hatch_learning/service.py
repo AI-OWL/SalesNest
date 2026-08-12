@@ -325,7 +325,7 @@ class HatchLearningService:
                         refresh_lesson_video_playback_url,
                     )
 
-                    content = refresh_lesson_video_playback_url(content)
+                    content = refresh_lesson_video_playback_url(content, verify_object=True)
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,

@@ -27,6 +27,9 @@ VALID_INDUSTRY_IDS: Final[tuple[str, ...]] = (
 )
 
 _ID_ALIASES: dict[str, str] = {
+    "cardealership": "automobile",
+    "cardealer": "automobile",
+    "autodealer": "automobile",
     "automotive": "automobile",
     "auto": "automobile",
     "cars": "automobile",

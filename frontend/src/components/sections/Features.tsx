@@ -2,22 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Activity,
   BarChart3,
-  Bot,
   BrainCircuit,
   Ellipsis,
-  FileText,
   Link2,
   Loader2,
   Mic2,
   Pause,
   Play,
-  Rocket,
   Sparkles,
-  Target,
-  Trophy,
-  UserCog,
   Volume2,
 } from 'lucide-react'
 import { BookDemoButton } from '@/components/landing/BookDemoButton'
@@ -38,16 +31,9 @@ import { cn } from '@/lib/utils'
 const ICONS: Record<LandingCapabilityIconKey, typeof BrainCircuit> = {
   brain: BrainCircuit,
   sparkles: Sparkles,
-  userCog: UserCog,
-  rocket: Rocket,
   mic2: Mic2,
-  target: Target,
-  fileText: FileText,
-  bot: Bot,
   barChart3: BarChart3,
   link2: Link2,
-  activity: Activity,
-  trophy: Trophy,
   ellipsis: Ellipsis,
 }
 
@@ -144,7 +130,7 @@ export function Features() {
       ? 'Alex is walking you through this'
       : playState === 'loading'
         ? 'Cueing Alex'
-        : 'About forty five seconds. Then book the demo.'
+        : 'About half a minute. Then book the demo.'
 
   return (
     <section
@@ -161,7 +147,7 @@ export function Features() {
             <em className="not-italic text-[#4f8ef7] [font-style:italic]">helps your team</em>
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-[color:var(--text-40)]">
-            Pick a feature. Hear Alex explain it. Book the walkthrough.
+            Six clear chapters. Hear Alex explain how we help. Book the walkthrough.
           </p>
         </div>
 

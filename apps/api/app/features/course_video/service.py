@@ -162,6 +162,9 @@ class CourseVideoService:
                 .first()
             )
             if active:
+                # Re-publish in case the original SQS message was lost.
+                if active.status == "queued":
+                    self._enqueue(active)
                 return active
 
             theory = (
@@ -193,12 +196,20 @@ class CourseVideoService:
                 .first()
             )
             if active:
+                if active.status == "queued":
+                    self._enqueue(active)
                 return active
             succeeded = self.latest_succeeded_job(module_id)
             if succeeded:
                 return succeeded
             if self.module_has_lesson_video(module_id):
                 raise ModuleAlreadyHasVideo(module_id)
+
+        if force:
+            self.supersede_active_jobs(
+                module_id=module_id,
+                source_block_id=source_block_id,
+            )
 
         job = HatchModuleVideoJob(
             organization_id=org_id,
@@ -347,11 +358,50 @@ class CourseVideoService:
                 failed.append(mod.id)
         return jobs, skipped, failed
 
-    def _enqueue(self, job: HatchModuleVideoJob) -> None:
+    def supersede_active_jobs(
+        self,
+        *,
+        module_id: UUID,
+        source_block_id: Optional[UUID] = None,
+        keep_job_id: Optional[UUID] = None,
+    ) -> int:
+        """Mark prior in-flight jobs failed so Generate/regenerate is not blocked by zombies."""
+        q = self.db.query(HatchModuleVideoJob).filter(
+            HatchModuleVideoJob.module_id == module_id,
+            HatchModuleVideoJob.status.in_(list(ACTIVE_STATUSES)),
+        )
+        if source_block_id is not None:
+            q = q.filter(HatchModuleVideoJob.source_block_id == source_block_id)
+        if keep_job_id is not None:
+            q = q.filter(HatchModuleVideoJob.id != keep_job_id)
+        rows = q.all()
+        for job in rows:
+            job.status = "failed"
+            job.step_label = "Superseded"
+            job.error_detail = "Superseded by a newer generate/regenerate request"
+            job.progress_pct = job.progress_pct or 0
+        if rows:
+            self.db.commit()
+            logger.info(
+                "Superseded %s active course-video job(s) for module=%s source=%s",
+                len(rows),
+                module_id,
+                source_block_id,
+            )
+        return len(rows)
+
+    def _enqueue(self, job: HatchModuleVideoJob) -> bool:
+        """
+        Publish job to SQS when configured.
+
+        Returns True when the message was sent (or intentionally skipped for local
+        DEBUG so FastAPI BackgroundTasks owns the run). Returns False when the
+        caller must run the job in-process.
+        """
         queue_url = (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip()
         frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
         # Local DEBUG: leave jobs for FastAPI BackgroundTasks so Generate works
-        # without an AWS worker. Prod still uses SQS.
+        # without an AWS worker. Prod still uses SQS (+ delayed API fallback).
         if getattr(settings, "DEBUG", False) and (
             "localhost" in frontend or "127.0.0.1" in frontend
         ):
@@ -359,7 +409,7 @@ class CourseVideoService:
                 "DEBUG local — course video job %s will run in-process (skip SQS)",
                 job.id,
             )
-            return
+            return False
         if queue_url:
             try:
                 import boto3
@@ -373,7 +423,9 @@ class CourseVideoService:
                     MessageBody=json.dumps({"job_id": str(job.id)}),
                 )
                 logger.info("Enqueued course video job %s to SQS", job.id)
-                return
+                return True
             except Exception:
                 logger.exception("SQS enqueue failed for %s — caller should run in-process", job.id)
+                return False
         logger.info("Course video job %s ready for in-process BackgroundTasks", job.id)
+        return False

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Loader2, RefreshCw, Video } from "lucide-react";
 import {
+  COURSE_VIDEO_ACTIVE_STATUSES,
   getVideoJob,
-  listModuleVideos,
   startModuleVideo,
 } from "@/features/hatch-course/api/courseVideoApi";
 import { useAuthStore } from "@/store/authStore";
@@ -26,6 +26,7 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 const READY_FALLBACK_MS = 8_000;
 const POLL_MS = 3_000;
 const POLL_MAX_MS = 15 * 60_000;
+const STUCK_QUEUED_MS = 90_000;
 
 const MEDIA_PATH_PREFIX = "/api/hatch/course-video/media/";
 
@@ -133,18 +134,14 @@ export function LessonVideo({
     setRegenBusy(true);
     setRegenError(null);
     setRegenLabel("Queuing video…");
+    const startedAt = Date.now();
     try {
       const started = await startModuleVideo(mid, true);
-      const watchIds = new Set<string>([started.id]);
-      try {
-        const listed = await listModuleVideos(mid);
-        for (const j of listed) {
-          if (j.status === "queued" || j.status === "running" || j.status === "rendering") {
-            watchIds.add(j.id);
-          }
-        }
-      } catch {
-        /* list is optional — still poll the started job */
+      const watchIds = new Set<string>(
+        (started.jobs?.length ? started.jobs : [started]).map((j) => j.id),
+      );
+      if (watchIds.size === 0) {
+        throw new Error("No video jobs were started.");
       }
 
       const deadline = Date.now() + POLL_MAX_MS;
@@ -155,24 +152,35 @@ export function LessonVideo({
         let lastLabel = "Rendering…";
         let anyFailed = false;
         let failDetail = "";
+        let allQueuedAtZero = true;
         for (const id of [...watchIds]) {
           const job = await getVideoJob(id);
           lastPct = Math.max(lastPct, job.progress_pct ?? 0);
           if (job.step_label) lastLabel = job.step_label;
-          if (job.status === "queued" || job.status === "running" || job.status === "rendering") {
+          if (COURSE_VIDEO_ACTIVE_STATUSES.has(job.status)) {
             anyActive = true;
+            if (job.status !== "queued" || (job.progress_pct ?? 0) > 0) {
+              allQueuedAtZero = false;
+            }
           } else if (job.status === "failed") {
             anyFailed = true;
-            failDetail = job.error_detail || "Video job failed.";
-          } else if (job.status === "succeeded" && job.video_url) {
+            failDetail = (job.error_detail || "Video job failed.").split("\n")[0].slice(0, 240);
             watchIds.delete(id);
           } else if (job.status === "succeeded") {
             watchIds.delete(id);
+            allQueuedAtZero = false;
+          } else {
+            // Unknown terminal-ish status — stop watching.
+            watchIds.delete(id);
           }
         }
-        setRegenLabel(`${lastLabel} (${lastPct}%)`);
+        if (allQueuedAtZero && Date.now() - startedAt > STUCK_QUEUED_MS) {
+          setRegenLabel("Still queued — starting on the API…");
+        } else {
+          setRegenLabel(`${lastLabel} (${lastPct}%)`);
+        }
         if (!anyActive) {
-          if (anyFailed && watchIds.size === 0) {
+          if (anyFailed) {
             throw new Error(failDetail || "Video generation failed.");
           }
           setRegenLabel("Refreshing lesson…");
@@ -182,7 +190,9 @@ export function LessonVideo({
           return;
         }
       }
-      throw new Error("Video is still rendering. Keep this tab open and refresh in a few minutes.");
+      throw new Error(
+        "Video is still rendering. Keep this tab open a bit longer, or refresh in a few minutes.",
+      );
     } catch (e) {
       setRegenError(e instanceof Error ? e.message : "Could not generate video.");
       setRegenLabel(null);

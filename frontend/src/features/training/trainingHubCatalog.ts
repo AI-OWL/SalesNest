@@ -89,34 +89,25 @@ export function isRealEstateIndustryScenario(tags: string[]): boolean {
   const t = tagSet(tags);
   if (isAutomobileScenario(tags)) return false;
   if (hasConflictingVertical(t)) return false;
+  // Keep RE-specific — bare "buyer"/"first-time"/"lead" also appear on auto cards.
   const reHints = [
     'real-estate',
-    'buyer',
-    'seller',
-    'lead',
     'investor',
     'listing',
-    'commercial',
     'commercial-re',
-    'leasing',
+    'commercial-leasing',
+    'office-leasing',
     'property-management',
     'landlord',
     'tenant',
     'hoa',
-    'archetype',
-    'first-time',
     'staging',
-    'negotiation',
-    'offer',
-    'financing',
-    'commission',
-    'referral',
-    'rental',
-    'cash',
     'wholesaler',
     'wholesale',
     'assignment',
+    'contract-assignment',
     'distressed',
+    'off-market',
     'real-estate-finance',
   ];
   if ([...t].some((x) => reHints.includes(x))) return true;

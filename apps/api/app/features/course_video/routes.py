@@ -9,6 +9,7 @@ HTTP API for Hatch module video generation.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from uuid import UUID
 
@@ -27,6 +28,7 @@ from app.features.course_video.schemas.api import (
     CourseVideoStatusResponse,
     StartCourseVideosRequest,
     StartModuleVideoRequest,
+    StartModuleVideoResponse,
 )
 from app.features.course_video.service import CourseVideoService, ModuleAlreadyHasVideo
 from app.models.hatch_courses import HatchCourse
@@ -34,6 +36,10 @@ from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+# Give the dedicated SQS worker a head start; if still queued, API runs the job
+# (ffmpeg fallback) so Generate does not hang forever when the worker is down.
+_INLINE_FALLBACK_DELAY_SEC = 45
 
 
 def _uuid(raw: str, field: str) -> UUID:
@@ -47,11 +53,65 @@ def _job_response(job) -> CourseVideoJobResponse:
     return CourseVideoJobResponse.model_validate(job)
 
 
+def _module_start_response(jobs: list) -> StartModuleVideoResponse:
+    first = _job_response(jobs[0])
+    return StartModuleVideoResponse(
+        jobs=[_job_response(j) for j in jobs],
+        enqueued=len(jobs),
+        id=first.id,
+        organization_id=first.organization_id,
+        course_id=first.course_id,
+        module_id=first.module_id,
+        status=first.status,
+        step_label=first.step_label,
+        progress_pct=first.progress_pct,
+        error_detail=first.error_detail,
+        video_url=first.video_url,
+        storage_key=first.storage_key,
+        duration_seconds=first.duration_seconds,
+        content_block_id=first.content_block_id,
+        scene_count=first.scene_count,
+        created_at=first.created_at,
+        updated_at=first.updated_at,
+        completed_at=first.completed_at,
+    )
+
+
 def _require_org_course(db, course_id: UUID, org_id: UUID) -> HatchCourse:
     course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
     if not course or str(course.organization_id) != str(org_id):
         raise HTTPException(status_code=404, detail="Course not found")
     return course
+
+
+def _sqs_configured() -> bool:
+    from app.config import settings
+
+    return bool((getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip())
+
+
+def _prefer_in_process_now() -> bool:
+    """Local DEBUG without waiting for SQS / dedicated worker."""
+    from app.config import settings
+
+    if _sqs_configured():
+        frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
+        return bool(getattr(settings, "DEBUG", False)) and (
+            "localhost" in frontend or "127.0.0.1" in frontend
+        )
+    return True
+
+
+def _schedule_video_jobs(background_tasks: BackgroundTasks, run_ids: list[UUID]) -> None:
+    if not run_ids:
+        return
+    if _prefer_in_process_now():
+        for job_id in run_ids:
+            background_tasks.add_task(_run_job_safe, job_id)
+        return
+    # Prod: SQS first, then delayed API fallback if the worker never claims the job.
+    for job_id in run_ids:
+        background_tasks.add_task(_run_job_if_still_queued, job_id, _INLINE_FALLBACK_DELAY_SEC)
 
 
 @router.get("/media/{object_key:path}")
@@ -98,7 +158,7 @@ def play_course_video_media(
 
 @router.post(
     "/modules/{module_id}/videos",
-    response_model=CourseVideoJobResponse,
+    response_model=StartModuleVideoResponse,
 )
 async def start_module_video(
     module_id: str,
@@ -138,20 +198,9 @@ async def start_module_video(
                 detail="All lessons already have playable videos. Pass force=true to regenerate.",
             )
         run_ids = [j.id for j in jobs if j.status == "queued"]
-        resp = _job_response(jobs[0])
+        resp = _module_start_response(jobs)
 
-    from app.config import settings
-
-    sqs = (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip()
-    frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
-    run_local = (not sqs) or (
-        bool(getattr(settings, "DEBUG", False))
-        and ("localhost" in frontend or "127.0.0.1" in frontend)
-    )
-    if run_ids and run_local:
-        for job_id in run_ids:
-            background_tasks.add_task(_run_job_safe, job_id)
-
+    _schedule_video_jobs(background_tasks, run_ids)
     return resp
 
 
@@ -160,6 +209,28 @@ async def _run_job_safe(job_id: UUID) -> None:
         await run_video_job(job_id)
     except Exception:
         logger.exception("Background video job crashed: %s", job_id)
+
+
+async def _run_job_if_still_queued(
+    job_id: UUID, delay_sec: float = _INLINE_FALLBACK_DELAY_SEC
+) -> None:
+    """SQS primary; if the worker never claims the job, render in-process."""
+    try:
+        await asyncio.sleep(max(0.0, float(delay_sec)))
+        from app.models.hatch_module_video_job import HatchModuleVideoJob
+
+        with get_db_session() as db:
+            job = db.query(HatchModuleVideoJob).filter(HatchModuleVideoJob.id == job_id).first()
+            if not job or job.status != "queued":
+                return
+        logger.warning(
+            "Course video job %s still queued after %.0fs — running API inline fallback",
+            job_id,
+            delay_sec,
+        )
+        await run_video_job(job_id)
+    except Exception:
+        logger.exception("Inline fallback video job crashed: %s", job_id)
 
 
 @router.get(
@@ -256,18 +327,7 @@ async def start_course_videos(
             modules_missing_video=status["modules_missing_video"],
         )
 
-    from app.config import settings
-
-    sqs = (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip()
-    frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
-    run_local = (not sqs) or (
-        bool(getattr(settings, "DEBUG", False))
-        and ("localhost" in frontend or "127.0.0.1" in frontend)
-    )
-    if run_ids and run_local:
-        for jid in run_ids:
-            background_tasks.add_task(_run_job_safe, jid)
-
+    _schedule_video_jobs(background_tasks, run_ids)
     return resp
 
 

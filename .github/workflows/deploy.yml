@@ -60,6 +60,14 @@ jobs:
             -f apps/api/Dockerfile -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest .
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:latest
+          # Dedicated Remotion/ffmpeg worker (same repo, different entrypoint)
+          docker build --provenance=false --sbom=false \
+            -f apps/api/Dockerfile.course-video-worker \
+            --build-arg BASE_IMAGE=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG \
+            -t $ECR_REGISTRY/$ECR_REPO:course-video-worker-$IMAGE_TAG \
+            -t $ECR_REGISTRY/$ECR_REPO:course-video-worker .
+          docker push $ECR_REGISTRY/$ECR_REPO:course-video-worker-$IMAGE_TAG
+          docker push $ECR_REGISTRY/$ECR_REPO:course-video-worker
           echo "image=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
   build-and-push-frontend:

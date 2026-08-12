@@ -132,22 +132,44 @@ async def enqueue_module_videos_async(
         return job_ids
 
     queue = (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip()
-    if queue:
+    frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
+    local_debug = bool(getattr(settings, "DEBUG", False)) and (
+        "localhost" in frontend or "127.0.0.1" in frontend
+    )
+
+    if not queue or local_debug:
+        if not run_inline:
+            for jid in job_ids:
+                asyncio.create_task(
+                    _run_video_job_safe(jid),
+                    name=f"course-video-{jid}",
+                )
+            logger.info(
+                "Scheduled %d in-process course video job(s) in background for course %s",
+                len(job_ids),
+                course_id,
+            )
+            return job_ids
+
+        for jid in job_ids:
+            await _run_video_job_safe(jid)
         return job_ids
 
-    if not run_inline:
-        for jid in job_ids:
-            asyncio.create_task(
-                _run_video_job_safe(jid),
-                name=f"course-video-{jid}",
-            )
-        logger.info(
-            "Scheduled %d in-process course video job(s) in background for course %s",
-            len(job_ids),
-            course_id,
+    # Prod with SQS: give the worker a head start, then API inline fallback.
+    async def _delayed(jid: UUID) -> None:
+        await asyncio.sleep(45)
+        from app.models.hatch_module_video_job import HatchModuleVideoJob
+
+        with get_db_session() as db:
+            job = db.query(HatchModuleVideoJob).filter(HatchModuleVideoJob.id == jid).first()
+            if not job or job.status != "queued":
+                return
+        logger.warning(
+            "Auto-enqueued job %s still queued after 45s — API inline fallback",
+            jid,
         )
-        return job_ids
+        await _run_video_job_safe(jid)
 
     for jid in job_ids:
-        await _run_video_job_safe(jid)
+        asyncio.create_task(_delayed(jid), name=f"course-video-fallback-{jid}")
     return job_ids

@@ -3,6 +3,7 @@ from .api import (
     CourseVideoJobResponse,
     CourseVideoScriptPreviewResponse,
     StartModuleVideoRequest,
+    StartModuleVideoResponse,
 )
 from .scenes import SceneType, VideoScene, VideoScript, WordTimestamp
 
@@ -12,6 +13,7 @@ __all__ = [
     "CourseVideoScriptPreviewResponse",
     "SceneType",
     "StartModuleVideoRequest",
+    "StartModuleVideoResponse",
     "VideoScene",
     "VideoScript",
     "WordTimestamp",

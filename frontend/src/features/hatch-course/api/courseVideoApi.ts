@@ -23,6 +23,11 @@ export type CourseVideoJob = {
   completed_at?: string | null
 }
 
+export type StartModuleVideoResult = CourseVideoJob & {
+  jobs?: CourseVideoJob[]
+  enqueued?: number
+}
+
 export type CourseVideoStatus = {
   course_id: string
   modules_total: number
@@ -40,13 +45,24 @@ export type CourseVideoEnqueueResult = {
   modules_missing_video: number
 }
 
+/** Pipeline statuses that mean "still working" (must match API ACTIVE_STATUSES). */
+export const COURSE_VIDEO_ACTIVE_STATUSES = new Set([
+  'queued',
+  'scripting',
+  'narrating',
+  'captioning',
+  'composing',
+  'rendering',
+  'uploading',
+])
+
 const BASE = '/api/hatch/course-video'
 
 export async function startModuleVideo(
   moduleId: string,
   force = false,
-): Promise<CourseVideoJob> {
-  const { data, error, status } = await api.post<CourseVideoJob>(
+): Promise<StartModuleVideoResult> {
+  const { data, error, status } = await api.post<StartModuleVideoResult>(
     `${BASE}/modules/${moduleId}/videos`,
     { force },
   )

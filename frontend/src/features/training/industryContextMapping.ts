@@ -29,6 +29,6 @@ export const HUB_TO_DASHBOARD_INDUSTRY: Record<string, string> = {
   insurance: 'financial_services',
   finance: 'financial_services',
   healthcare: 'healthcare',
-  retail: 'real_estate',
+  retail: 'consumer_retail',
   recruiting: 'recruitment',
 };

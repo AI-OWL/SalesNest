@@ -18,11 +18,13 @@ _CACHE_DIR = Path("/tmp/salesnest-landing-tts")
 _MEM: dict[str, bytes] = {}
 
 KOKORO_VOICE = {
-    "male": "am_adam",
+    # Clear, conversational US male — avoid flat/depressed delivery.
+    "male": "am_michael",
     "female": "af_heart",
 }
 OPENAI_VOICE = {
-    "male": "onyx",
+    # Platform default male for informative/upbeat (onyx reads too heavy/monotone).
+    "male": "echo",
     "female": "nova",
 }
 
@@ -57,8 +59,8 @@ async def synthesize_kokoro_mp3(text: str, voice: str) -> bytes:
 async def synthesize_openai_mp3(
     text: str,
     *,
-    openai_voice: str = "onyx",
-    speed: float = 0.95,
+    openai_voice: str = "echo",
+    speed: float = 1.05,
     timeout: httpx.Timeout | None = None,
 ) -> bytes:
     api_key = (getattr(settings, "OPENAI_API_KEY", None) or "").strip()
@@ -87,7 +89,8 @@ async def landing_mp3(
     text: str, *, gender: str, cache_ns: str, skip_kokoro: bool = False
 ) -> Response:
     gender = "female" if gender == "female" else "male"
-    key = cache_key("v3", cache_ns, gender, text)
+    # v4: echo/am_michael + condensed feature scripts — bust prior onyx caches.
+    key = cache_key("v4", cache_ns, gender, text)
     cached = _MEM.get(key)
     if cached:
         return Response(
@@ -111,7 +114,7 @@ async def landing_mp3(
         data = await synthesize_openai_mp3(
             text,
             openai_voice=OPENAI_VOICE[gender],
-            speed=1.0,
+            speed=1.05,
             timeout=httpx.Timeout(12.0, connect=3.0),
         )
     else:

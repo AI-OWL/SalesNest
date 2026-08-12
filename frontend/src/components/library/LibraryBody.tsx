@@ -16,6 +16,7 @@ import {
 } from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
 import { useResumeLibraryCourseJob } from '@/lib/library/useResumeLibraryCourseJob'
+import { useAuthStore } from '@/store/authStore'
 
 type LibraryBodyProps = {
   initialModules: TrainingModule[]
@@ -36,6 +37,8 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const authInitialized = useAuthStore((s) => s.initialized)
+  const userId = useAuthStore((s) => s.user?.id)
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
   const cachedList = peekLibraryCoursesListCache()
   const [courses, setCourses] = useState<LibraryCourse[]>(
@@ -159,6 +162,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   })
 
   useEffect(() => {
+    if (!authInitialized || !userId) return
     const warm = peekLibraryCoursesListCache()
     if (warm && typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -168,7 +172,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
       )
     }
     void refreshCoursesFromApi()
-  }, [refreshCoursesFromApi])
+  }, [authInitialized, userId, refreshCoursesFromApi])
 
   const hasGeneratingCourse = useMemo(
     () => courses.some((c) => c.generation_status === 'queued' || c.generation_status === 'running'),

@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
+export const dynamic = 'force-dynamic'
+
 function apiBase() {
   return (
     process.env.API_URL ||

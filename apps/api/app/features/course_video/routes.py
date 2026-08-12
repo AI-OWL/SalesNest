@@ -12,7 +12,8 @@ from __future__ import annotations
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi.responses import RedirectResponse
 
 from app.database import get_db_session
 from app.features.auth import AuthContext, require_admin
@@ -53,6 +54,48 @@ def _require_org_course(db, course_id: UUID, org_id: UUID) -> HatchCourse:
     return course
 
 
+@router.get("/media/{object_key:path}")
+def play_course_video_media(
+    object_key: str,
+    exp: int = Query(0),
+    sig: str = Query(""),
+):
+    """
+    Same-origin playback. <video> cannot send Authorization, so this URL is
+    HMAC-signed. We 302 to a short-lived S3 presigned GET when the object
+    exists; otherwise serve a local MP4 if present. Never redirect to a
+    missing S3 key (NoSuchKey XML → MEDIA_ELEMENT_ERROR: Format error).
+    """
+    from fastapi.responses import FileResponse
+
+    from app.features.course_video.adapters.storage import (
+        s3_object_exists,
+        s3_presigned_get,
+        verify_media_token,
+    )
+    from app.features.course_video.heal_attachments import _local_file_for_key
+
+    key = (object_key or "").lstrip("/")
+    if not key.startswith("course-video/") or ".." in key:
+        raise HTTPException(status_code=404, detail="Video not found")
+    if not verify_media_token(key, exp, sig):
+        raise HTTPException(status_code=403, detail="Playback link expired")
+
+    try:
+        if s3_object_exists(key):
+            url = s3_presigned_get(key, expires_seconds=3600)
+            if url:
+                return RedirectResponse(url, status_code=302)
+    except Exception:
+        logger.exception("S3 lookup/presign failed for %s", key)
+
+    local = _local_file_for_key(key, UUID(int=0))
+    if local and local.is_file():
+        return FileResponse(path=str(local), media_type="video/mp4", filename=local.name)
+
+    raise HTTPException(status_code=404, detail="Video not found")
+
+
 @router.post(
     "/modules/{module_id}/videos",
     response_model=CourseVideoJobResponse,
@@ -63,7 +106,7 @@ async def start_module_video(
     background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Generate an animated training video for a Hatch module (async job)."""
+    """Generate animated training video(s) for a Hatch module (async job)."""
     mid = _uuid(module_id, "module_id")
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
@@ -78,7 +121,7 @@ async def start_module_video(
 
         svc = CourseVideoService(db)
         try:
-            job = svc.create_job(
+            jobs = svc.create_jobs_for_module(
                 org_id=UUID(str(auth.org_id)),
                 module_id=mid,
                 initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
@@ -89,14 +132,25 @@ async def start_module_video(
                 status_code=409,
                 detail="Module already has a lesson video. Pass force=true to regenerate.",
             ) from None
-        job_id = job.id
-        resp = _job_response(job)
-        should_run = job.status == "queued"
+        if not jobs:
+            raise HTTPException(
+                status_code=409,
+                detail="All lessons already have playable videos. Pass force=true to regenerate.",
+            )
+        run_ids = [j.id for j in jobs if j.status == "queued"]
+        resp = _job_response(jobs[0])
 
     from app.config import settings
 
-    if should_run and not (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip():
-        background_tasks.add_task(_run_job_safe, job_id)
+    sqs = (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip()
+    frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
+    run_local = (not sqs) or (
+        bool(getattr(settings, "DEBUG", False))
+        and ("localhost" in frontend or "127.0.0.1" in frontend)
+    )
+    if run_ids and run_local:
+        for job_id in run_ids:
+            background_tasks.add_task(_run_job_safe, job_id)
 
     return resp
 
@@ -204,7 +258,13 @@ async def start_course_videos(
 
     from app.config import settings
 
-    if run_ids and not (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip():
+    sqs = (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip()
+    frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
+    run_local = (not sqs) or (
+        bool(getattr(settings, "DEBUG", False))
+        and ("localhost" in frontend or "127.0.0.1" in frontend)
+    )
+    if run_ids and run_local:
         for jid in run_ids:
             background_tasks.add_task(_run_job_safe, jid)
 

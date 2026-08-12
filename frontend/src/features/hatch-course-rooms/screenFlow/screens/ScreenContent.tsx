@@ -592,6 +592,9 @@ export function ScreenContent({
         <LessonVideo
           screen={screen}
           preview={preview}
+          moduleId={moduleId}
+          courseId={courseId}
+          onVideoGenerated={onLessonContentGenerated}
           onComplete={() => onStepComplete(true)}
         />
       );

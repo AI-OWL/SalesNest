@@ -22,6 +22,16 @@ from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
 
+
+def _sqs_region(queue_url: str, fallback: Optional[str] = None) -> str:
+    """Prefer the region embedded in the queue URL (sqs.us-east-2.amazonaws.com)."""
+    host = (queue_url or "").split("/")[2] if "://" in (queue_url or "") else ""
+    parts = host.split(".")
+    if len(parts) >= 2 and parts[0] == "sqs":
+        return parts[1]
+    return (fallback or "us-east-2").strip() or "us-east-2"
+
+
 ACTIVE_STATUSES = {
     "queued",
     "scripting",
@@ -339,12 +349,24 @@ class CourseVideoService:
 
     def _enqueue(self, job: HatchModuleVideoJob) -> None:
         queue_url = (getattr(settings, "COURSE_VIDEO_SQS_QUEUE_URL", None) or "").strip()
+        frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
+        # Local DEBUG: leave jobs for FastAPI BackgroundTasks so Generate works
+        # without an AWS worker. Prod still uses SQS.
+        if getattr(settings, "DEBUG", False) and (
+            "localhost" in frontend or "127.0.0.1" in frontend
+        ):
+            logger.info(
+                "DEBUG local — course video job %s will run in-process (skip SQS)",
+                job.id,
+            )
+            return
         if queue_url:
             try:
                 import boto3
 
                 client = boto3.client(
-                    "sqs", region_name=(settings.AWS_REGION or "us-east-1").strip()
+                    "sqs",
+                    region_name=_sqs_region(queue_url, getattr(settings, "AWS_REGION", None)),
                 )
                 client.send_message(
                     QueueUrl=queue_url,

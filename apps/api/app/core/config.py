@@ -4,8 +4,16 @@ Application Configuration
 
 from typing import Optional
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
+
+# awsdev us-east-2 course-video stack (terraform output). Used when prod env
+# forgets to pass these — empty GitHub vars previously left the API with no
+# bucket/queue, so lesson videos never uploaded and CloudFront URLs went stale.
+_AWSDEV_COURSE_VIDEO_S3_BUCKET = "salesnest-dev-course-video-528757816162"
+_AWSDEV_COURSE_VIDEO_SQS_QUEUE_URL = (
+    "https://sqs.us-east-2.amazonaws.com/528757816162/salesnest-dev-course-video-jobs"
+)
 
 
 class Settings(BaseSettings):
@@ -68,6 +76,8 @@ class Settings(BaseSettings):
     COURSE_VIDEO_RENDER_MODE: str = "auto"  # auto | remotion | ffmpeg_fallback
     COURSE_VIDEO_REMOTION_DIR: str = ""  # empty → apps/course-video-remotion
     COURSE_VIDEO_S3_BUCKET: str = ""
+    # Optional HMAC override for /api/hatch/course-video/media (else CREDENTIALS_ENCRYPTION_KEY / JWT)
+    COURSE_VIDEO_MEDIA_SIGNING_SECRET: str = ""
     COURSE_VIDEO_CLOUDFRONT_DOMAIN: str = ""
     COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID: str = ""
     # Secrets Manager ARN with JSON {key_pair_id, private_key} — preferred in AWS
@@ -214,6 +224,25 @@ class Settings(BaseSettings):
     JIRA_API_TOKEN: str = ""
     JIRA_PROJECT_KEY: str = ""
     JIRA_ISSUE_TYPE: str = "Task"
+
+    @model_validator(mode="after")
+    def apply_course_video_aws_defaults(self):
+        """
+        Production must talk to the course-video S3 bucket + SQS queue.
+        Deploy used to write COURSE_VIDEO_S3_BUCKET= (empty) when GitHub vars
+        were unset, which disabled uploads and left stale CloudFront URLs.
+        Local scripts that export empty strings still win when DEBUG=True and
+        FRONTEND_URL is not salesnest.org.
+        """
+        frontend = (self.FRONTEND_URL or "").lower()
+        is_prod = (not self.DEBUG) or ("salesnest.org" in frontend)
+        if not is_prod:
+            return self
+        if not (self.COURSE_VIDEO_S3_BUCKET or "").strip():
+            self.COURSE_VIDEO_S3_BUCKET = _AWSDEV_COURSE_VIDEO_S3_BUCKET
+        if not (self.COURSE_VIDEO_SQS_QUEUE_URL or "").strip():
+            self.COURSE_VIDEO_SQS_QUEUE_URL = _AWSDEV_COURSE_VIDEO_SQS_QUEUE_URL
+        return self
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

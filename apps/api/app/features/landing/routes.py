@@ -1,4 +1,7 @@
-"""Public landing endpoints (no auth)."""
+"""Public landing endpoints (no auth).
+
+Mounted at /api/landing (browser + prod ALB) and /api/public/landing (compat).
+"""
 
 from __future__ import annotations
 

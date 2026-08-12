@@ -238,6 +238,7 @@ def play_course_video_media(
     )
     return _video_error_response(404)
 
+
 @router.post(
     "/modules/{module_id}/videos",
     response_model=StartModuleVideoResponse,

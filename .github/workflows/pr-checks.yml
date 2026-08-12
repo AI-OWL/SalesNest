@@ -173,31 +173,44 @@ jobs:
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.5.0
-      - name: Validate bootstrap
+      # registry.terraform.io is flaky from GitHub runners (connection reset / 503).
+      # Retry init before validate; validate itself does not hit the registry.
+      - name: Validate Terraform stacks
         run: |
-          cd infrastructure/bootstrap
-          terraform init -backend=false
-          terraform validate
-      - name: Validate network module (from network stack)
-        run: |
-          cd infrastructure/awsdev/us-east-2/network
-          terraform init -backend=false
-          terraform validate
-      - name: Validate security module (from security-groups stack)
-        run: |
-          cd infrastructure/awsdev/us-east-2/common/security-groups
-          terraform init -backend=false
-          terraform validate
-      - name: Validate course-video stack
-        run: |
-          cd infrastructure/awsdev/us-east-2/services/course-video
-          terraform init -backend=false
-          terraform validate
-      - name: Validate kokoro-tts stack
-        run: |
-          cd infrastructure/awsdev/us-east-2/services/kokoro-tts
-          terraform init -backend=false
-          terraform validate
+          set -euo pipefail
+          tf_init() {
+            local attempt=1
+            local max=5
+            local delay=10
+            while true; do
+              if terraform init -backend=false -input=false; then
+                return 0
+              fi
+              if [ "$attempt" -ge "$max" ]; then
+                echo "::error::terraform init failed after ${max} attempts in $(pwd)"
+                return 1
+              fi
+              echo "::warning::terraform init failed (attempt ${attempt}/${max}); retrying in ${delay}s…"
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+              rm -rf .terraform
+            done
+          }
+          validate_stack() {
+            local dir="$1"
+            echo "::group::Validate ${dir}"
+            cd "$GITHUB_WORKSPACE/$dir"
+            tf_init
+            terraform validate
+            cd "$GITHUB_WORKSPACE"
+            echo "::endgroup::"
+          }
+          validate_stack infrastructure/bootstrap
+          validate_stack infrastructure/awsdev/us-east-2/network
+          validate_stack infrastructure/awsdev/us-east-2/common/security-groups
+          validate_stack infrastructure/awsdev/us-east-2/services/course-video
+          validate_stack infrastructure/awsdev/us-east-2/services/kokoro-tts
 
   # ---- Single gate for branch protection (require this check on PRs) ----
   ci-success:

@@ -28,6 +28,29 @@ import {
 } from "./expandReadLessons";
 import { prefetchCoachBeat, peekSpokenBeatsFromPayload } from "./tutorShell/coach";
 
+/** Sum lesson_video duration for the module overview "Video ~N min" stat. */
+function sumLessonVideoMinutes(screens: Screen[]): number | null {
+  let seconds = 0;
+  let found = false;
+  for (const screen of screens) {
+    if (screen.type !== "lesson_video") continue;
+    found = true;
+    const payload = "payload" in screen ? screen.payload : null;
+    const raw =
+      payload && typeof payload === "object" && "durationSec" in payload
+        ? (payload as { durationSec?: unknown }).durationSec
+        : undefined;
+    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+      seconds += raw;
+    } else {
+      // Placeholder when the MP4 isn't attached yet — still set expectation.
+      seconds += 8 * 60;
+    }
+  }
+  if (!found) return null;
+  return Math.max(1, Math.round(seconds / 60));
+}
+
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
     !screen ||
@@ -648,6 +671,7 @@ export function ScreenFlowRenderer({
                 moduleIndex={moduleIndex}
                 totalModules={totalModules}
                 estimatedMinutes={progressSource?.module.estMinutes ?? null}
+                videoMinutes={sumLessonVideoMinutes(screens)}
                 overviewProgressPercent={
                   moduleIndex != null && totalModules != null && totalModules > 0
                     ? Math.min(

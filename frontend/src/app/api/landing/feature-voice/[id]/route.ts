@@ -13,7 +13,7 @@ export async function GET(
     'http://127.0.0.1:8000'
   ).replace(/\/$/, '')
 
-  const upstream = await fetch(`${base}/api/public/landing/feature-voice/${id}`, {
+  const upstream = await fetch(`${base}/api/landing/feature-voice/${id}`, {
     method: 'GET',
     next: { revalidate: 86400 },
     signal: AbortSignal.timeout(45_000),

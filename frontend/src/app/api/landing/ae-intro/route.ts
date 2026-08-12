@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest) {
 
   let upstream: Response
   try {
-    upstream = await fetch(`${base}/api/public/landing/ae-intro`, {
+    upstream = await fetch(`${base}/api/landing/ae-intro`, {
       method: 'GET',
       cache: 'no-store',
       signal: AbortSignal.timeout(90_000),

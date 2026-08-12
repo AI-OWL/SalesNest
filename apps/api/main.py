@@ -340,6 +340,13 @@ app.include_router(
     prefix="/api/hatch/course-video",
     tags=["Course Video"],
 )
+# Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
+# service, so those paths must exist here — Next.js landing proxies are local-only.
+app.include_router(
+    landing_routes.router,
+    prefix="/api/landing",
+    tags=["Landing"],
+)
 app.include_router(
     landing_routes.router,
     prefix="/api/public/landing",

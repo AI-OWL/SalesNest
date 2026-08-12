@@ -12,7 +12,7 @@ function apiBase() {
 
 export async function POST(req: NextRequest) {
   const body = await req.text()
-  const upstream = await fetch(`${apiBase()}/api/public/landing/voice-practice/speak`, {
+  const upstream = await fetch(`${apiBase()}/api/landing/voice-practice/speak`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,

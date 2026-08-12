@@ -13,7 +13,7 @@ function apiBase() {
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const id = encodeURIComponent(params.id || '')
   const upstream = await fetch(
-    `${apiBase()}/api/public/landing/voice-practice/opening/${id}`,
+    `${apiBase()}/api/landing/voice-practice/opening/${id}`,
     { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(60_000) },
   )
   if (!upstream.ok) {

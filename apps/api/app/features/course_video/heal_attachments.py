@@ -374,28 +374,49 @@ def refresh_lesson_video_playback_url(content: dict, *, verify_object: bool = Fa
     out = dict(content)
     key = str(out.get("storageKey") or out.get("storage_key") or "").strip()
     url = str(out.get("videoUrl") or out.get("video_url") or "").strip()
+    logger.warning(
+        "[course-video-debug] refresh_playback in verify=%s key=%s url=%s playable=%s",
+        verify_object,
+        (key or "")[:120],
+        (url or "")[:160],
+        _is_browser_playable_url(url),
+    )
 
     if url.startswith("s3://") and not key:
         parts = url[5:].split("/", 1)
         if len(parts) == 2:
             key = parts[1]
             out["storageKey"] = key
+            logger.warning(
+                "[course-video-debug] refresh recovered key from s3:// url → %s", key[:120]
+            )
 
     if not key:
         recovered = _storage_key_from_media_url(url)
         if recovered:
             key = recovered
             out["storageKey"] = key
+            logger.warning(
+                "[course-video-debug] refresh recovered key from media url → %s", key[:120]
+            )
     elif not _is_browser_playable_url(url):
         recovered = _storage_key_from_media_url(url)
         if recovered:
             key = recovered
             out["storageKey"] = key
+            logger.warning(
+                "[course-video-debug] refresh recovered key from unplayable url → %s",
+                key[:120],
+            )
 
     # Already a same-origin HMAC media URL — remint only when verifying, otherwise
     # keep as-is for fast course list serialization.
     if key and _is_same_origin_media_url(url) and not verify_object:
         out["videoUrl"] = _strip_broken_cache_bust(url)
+        logger.warning(
+            "[course-video-debug] refresh keep existing HMAC (no verify) url=%s",
+            (out["videoUrl"] or "")[:160],
+        )
         return out
 
     if key:
@@ -406,20 +427,39 @@ def refresh_lesson_video_playback_url(content: dict, *, verify_object: bool = Fa
             except (ValueError, TypeError):
                 job_id = UUID(int=0)
             fresh = _public_url_for_key(key, job_id, verify_object=verify_object)
-            out["videoUrl"] = fresh if _is_browser_playable_url(fresh) else ""
+            playable = _is_browser_playable_url(fresh)
+            out["videoUrl"] = fresh if playable else ""
+            logger.warning(
+                "[course-video-debug] refresh minted verify=%s playable=%s fresh=%s",
+                verify_object,
+                playable,
+                (fresh or "")[:160],
+            )
         except Exception as exc:
             # Warning only — exception traces per block blocked the event loop and
             # made GET /hatch/courses/{id} miss the frontend library timeout.
-            logger.warning("Failed to refresh playback URL for key=%s: %s", key, exc)
+            logger.warning(
+                "[course-video-debug] Failed to refresh playback URL for key=%s: %s",
+                key,
+                exc,
+            )
             # Missing S3 object / heal failure → clear URL so learner UI shows Generate
             # instead of MEDIA_ELEMENT_ERROR: Format error on a dead HMAC link.
             out["videoUrl"] = ""
     elif not _is_browser_playable_url(url):
+        logger.warning(
+            "[course-video-debug] refresh cleared unplayable url with no key url=%s",
+            url[:160],
+        )
         out["videoUrl"] = ""
     else:
         # Legacy rows may have signed CF/S3 URLs with a trailing &v= cache-bust that
         # invalidates the signature — strip it so already-stored URLs can play.
         out["videoUrl"] = _strip_broken_cache_bust(url)
+        logger.warning(
+            "[course-video-debug] refresh kept legacy url after cache-bust strip url=%s",
+            (out["videoUrl"] or "")[:160],
+        )
     return out
 
 

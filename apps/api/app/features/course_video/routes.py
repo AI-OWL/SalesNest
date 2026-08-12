@@ -137,26 +137,61 @@ def play_course_video_media(
     from app.features.course_video.heal_attachments import _local_file_for_key
 
     key = (object_key or "").lstrip("/")
+    range_header = request.headers.get("range")
+    logger.warning(
+        "[course-video-debug] media request key=%s exp=%s has_sig=%s range=%s ua=%s",
+        key[:160],
+        exp,
+        bool(sig),
+        range_header,
+        (request.headers.get("user-agent") or "")[:80],
+    )
     if not key.startswith("course-video/") or ".." in key:
+        logger.warning("[course-video-debug] media reject bad key=%s", key[:160])
         raise HTTPException(status_code=404, detail="Video not found")
     if not verify_media_token(key, exp, sig):
+        import time as _time
+
+        logger.warning(
+            "[course-video-debug] media HMAC failed key=%s exp=%s now=%s expired=%s sig_len=%s",
+            key[:160],
+            exp,
+            int(_time.time()),
+            bool(exp) and int(exp) < int(_time.time()),
+            len(sig or ""),
+        )
         raise HTTPException(status_code=403, detail="Playback link expired")
 
-    range_header = request.headers.get("range")
-
     try:
-        if s3_object_exists(key):
+        on_s3 = s3_object_exists(key)
+        logger.warning("[course-video-debug] media s3_object_exists=%s key=%s", on_s3, key[:160])
+        if on_s3:
             streamed = open_s3_mp4_stream(key, range_header=range_header)
             if streamed is not None:
                 body, status, headers = streamed
+                logger.warning(
+                    "[course-video-debug] media streaming from S3 status=%s content_length=%s content_range=%s",
+                    status,
+                    headers.get("Content-Length"),
+                    headers.get("Content-Range"),
+                )
                 return StreamingResponse(
                     body, status_code=status, headers=headers, media_type="video/mp4"
                 )
+            logger.warning(
+                "[course-video-debug] media S3 exists but open_s3_mp4_stream returned None key=%s",
+                key[:160],
+            )
     except Exception:
-        logger.exception("S3 stream failed for %s", key)
+        logger.exception("[course-video-debug] S3 stream failed for %s", key)
 
     local = _local_file_for_key(key, UUID(int=0))
     if local and local.is_file():
+        logger.warning(
+            "[course-video-debug] media serving local file path=%s size=%s",
+            local,
+            local.stat().st_size,
+        )
         return FileResponse(
             path=str(local),
             media_type="video/mp4",
@@ -166,6 +201,11 @@ def play_course_video_media(
 
     # Never return JSON to <video> — empty body with video/mp4 still fails cleanly
     # but JSON 404 is what triggers MEDIA_ELEMENT_ERROR: Format error.
+    logger.warning(
+        "[course-video-debug] media 404 — not on S3 and no local file key=%s local=%s",
+        key[:160],
+        local,
+    )
     return Response(status_code=404, media_type="video/mp4", content=b"")
 
 

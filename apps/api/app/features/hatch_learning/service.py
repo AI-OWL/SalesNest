@@ -325,7 +325,25 @@ class HatchLearningService:
                         refresh_lesson_video_playback_url,
                     )
 
+                    _before_url = str(
+                        content.get("videoUrl") or content.get("video_url") or ""
+                    ).strip()
+                    _before_key = str(
+                        content.get("storageKey") or content.get("storage_key") or ""
+                    ).strip()
                     content = refresh_lesson_video_playback_url(content, verify_object=True)
+                    _after_url = str(
+                        content.get("videoUrl") or content.get("video_url") or ""
+                    ).strip()
+                    logger.warning(
+                        "[course-video-debug] module detail lesson_video block=%s "
+                        "before_url=%s before_key=%s after_url=%s cleared=%s",
+                        block.id,
+                        _before_url[:160],
+                        _before_key[:120],
+                        _after_url[:160],
+                        bool(_before_url) and not _after_url,
+                    )
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,

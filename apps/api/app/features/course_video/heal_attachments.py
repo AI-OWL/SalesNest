@@ -30,9 +30,32 @@ logger = logging.getLogger(__name__)
 _STALE_RENDER_HOURS = 6
 
 
-def _is_unplayable_remote_url(url: str) -> bool:
-    """True for localhost / loopback URLs that browsers on salesnest.org cannot load."""
+_MEDIA_PATH_MARKER = "/api/hatch/course-video/media/"
+_LOCAL_STATIC_MARKER = "/media/course-video/"
+
+
+def _is_same_origin_media_url(url: str) -> bool:
+    """HMAC media route — playable in prod and local (may be absolute localhost)."""
     if not url:
+        return False
+    normalized = url.replace("\\", "/")
+    if normalized.startswith(_MEDIA_PATH_MARKER):
+        return True
+    lower = normalized.lower()
+    return _MEDIA_PATH_MARKER in lower and "cloudfront.net" not in lower
+
+
+def _is_local_static_media_url(url: str) -> bool:
+    """FastAPI StaticFiles mount at /media/course-video (local/dev)."""
+    return bool(url) and _LOCAL_STATIC_MARKER in url.replace("\\", "/")
+
+
+def _is_unplayable_remote_url(url: str) -> bool:
+    """True for localhost / loopback / CloudFront URLs browsers should not keep."""
+    if not url:
+        return False
+    # Same-origin HMAC or local static media are playable even on localhost hosts.
+    if _is_same_origin_media_url(url) or _is_local_static_media_url(url):
         return False
     lower = url.lower()
     return (
@@ -40,14 +63,55 @@ def _is_unplayable_remote_url(url: str) -> bool:
         or "://127.0.0.1" in lower
         or "://0.0.0.0" in lower
         or "://[::1]" in lower
+        or "cloudfront.net" in lower
+        or "key-pair-id=" in lower
     )
 
 
 def _is_browser_playable_url(url: str) -> bool:
-    """Absolute http(s) URL that a production browser can load."""
-    if not url or _is_unplayable_remote_url(url):
+    """http(s) or same-origin HMAC / local static media path a browser can load."""
+    if not url:
+        return False
+    if _is_same_origin_media_url(url) or _is_local_static_media_url(url):
+        return True
+    if _is_unplayable_remote_url(url):
         return False
     return url.startswith("https://") or url.startswith("http://")
+
+
+def _media_root() -> Path:
+    return Path(
+        (getattr(settings, "COURSE_VIDEO_LOCAL_MEDIA_DIR", None) or "").strip()
+        or str(Path(__file__).resolve().parents[3] / "storage" / "course_video_media")
+    )
+
+
+def _work_mp4_for_job_id(job_id: UUID) -> Optional[Path]:
+    if not job_id or job_id.int == 0:
+        return None
+    work = (
+        Path(
+            (getattr(settings, "COURSE_VIDEO_WORK_DIR", None) or "").strip()
+            or str(Path(__file__).resolve().parents[3] / "storage" / "course_video")
+        )
+        / str(job_id)
+        / "output.mp4"
+    )
+    return work if work.is_file() else None
+
+
+def _local_file_for_key(key: str, job_id: UUID) -> Optional[Path]:
+    candidate = _media_root() / key.lstrip("/")
+    if candidate.is_file():
+        return candidate
+    return _work_mp4_for_job_id(job_id)
+
+
+def _local_public_url_for_key(key: str) -> str:
+    public_base = (getattr(settings, "COURSE_VIDEO_PUBLIC_BASE_URL", None) or "").strip()
+    if not public_base:
+        public_base = "http://127.0.0.1:8000/media/course-video"
+    return f"{public_base.rstrip('/')}/{key.lstrip('/')}"
 
 
 def _storage_key_from_media_url(url: str) -> str:
@@ -69,6 +133,10 @@ def _storage_key_from_media_url(url: str) -> str:
     idx = path.find(marker)
     if idx >= 0:
         return path[idx + len(marker) :].lstrip("/")
+    if _MEDIA_PATH_MARKER.rstrip("/") in path:
+        idx = path.find("course-video/")
+        if idx >= 0:
+            return path[idx:].lstrip("/").split("?", 1)[0]
     if "course-video/" in path:
         return path[path.find("course-video/") :].lstrip("/")
     return ""
@@ -79,23 +147,50 @@ def _public_url_for_key(storage_key: str, job_id: UUID) -> str:
 
     Never return a bare object key — browsers resolve it against the current page
     (`/hatch/learn/modules/course-video/...`) and show MEDIA_ELEMENT_ERROR.
-    Never append extra query params to CloudFront/S3 signed URLs.
+    Never mint an S3/HMAC URL for a key that is not actually in the bucket —
+    that 302s to NoSuchKey XML and the player shows Format error.
     """
-    _ = job_id  # kept for call-site compatibility
     key = (storage_key or "").strip().lstrip("/")
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
-    cdn = (getattr(settings, "COURSE_VIDEO_CLOUDFRONT_DOMAIN", None) or "").strip()
-    if bucket or cdn:
-        signed = signed_playback_url(key, expires_seconds=7 * 24 * 3600)
-        if signed and _is_browser_playable_url(signed):
-            return signed
-        raise RuntimeError(
-            f"Could not mint a signed CloudFront/S3 playback URL for {key}. "
-            "Set COURSE_VIDEO_S3_BUCKET and COURSE_VIDEO_CLOUDFRONT_* on the API."
-        )
+    local = _local_file_for_key(key, job_id)
+
+    if bucket:
+        from app.features.course_video.adapters.storage import s3_object_exists
+
+        on_s3 = False
+        try:
+            on_s3 = bool(s3_object_exists(key))
+        except Exception as exc:
+            logger.warning("s3_object_exists failed for %s: %s", key, exc)
+
+        if on_s3:
+            signed = signed_playback_url(key, expires_seconds=7 * 24 * 3600)
+            if signed and _is_browser_playable_url(signed):
+                return signed
+            raise RuntimeError(
+                f"Could not mint an S3 playback URL for {key}. "
+                "Set COURSE_VIDEO_S3_BUCKET on the API."
+            )
+
+        # Bucket configured but object missing (common in local after renders
+        # that never uploaded). Prefer a real local file over a broken S3 link.
+        if local and local.is_file():
+            dest = _media_root() / key
+            if local.resolve() != dest.resolve():
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if not dest.is_file():
+                    import shutil
+
+                    shutil.copy2(local, dest)
+            return _local_public_url_for_key(key)
+
+        raise RuntimeError(f"Video object missing from S3 and disk: {key}")
+
     public_base = (getattr(settings, "COURSE_VIDEO_PUBLIC_BASE_URL", None) or "").strip()
     if public_base:
         return f"{public_base.rstrip('/')}/{key}"
+    if local and local.is_file():
+        return _local_public_url_for_key(key)
     raise RuntimeError(f"No playback host configured for storage key {key}")
 
 
@@ -105,22 +200,10 @@ def _local_mp4_for_job(job: HatchModuleVideoJob) -> Optional[Path]:
         if p.is_file():
             return p
     if job.storage_key:
-        media_root = Path(
-            (getattr(settings, "COURSE_VIDEO_LOCAL_MEDIA_DIR", None) or "").strip()
-            or str(Path(__file__).resolve().parents[3] / "storage" / "course_video_media")
-        )
-        candidate = media_root / job.storage_key
+        candidate = _media_root() / job.storage_key
         if candidate.is_file():
             return candidate
-    work = (
-        Path(
-            (getattr(settings, "COURSE_VIDEO_WORK_DIR", None) or "").strip()
-            or str(Path(__file__).resolve().parents[3] / "storage" / "course_video")
-        )
-        / str(job.id)
-        / "output.mp4"
-    )
-    return work if work.is_file() else None
+    return _work_mp4_for_job_id(job.id)
 
 
 def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
@@ -137,9 +220,14 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
             continue
         content = dict(video.content) if isinstance(video.content, dict) else {}
         existing_url = str(content.get("videoUrl") or content.get("video_url") or "").strip()
-        # Only skip heal when the stored URL is already browser-playable HTTPS/HTTP.
-        if existing_url and _is_browser_playable_url(existing_url):
-            # Ensure sourceBlockId is tagged even when URL already present
+        # Skip only when the URL is playable and is not a CloudFront signed URL.
+        # CF InvalidKey/Unknown Key is a valid https URL that still cannot play.
+        if (
+            existing_url
+            and _is_browser_playable_url(existing_url)
+            and "cloudfront.net" not in existing_url.lower()
+            and "Key-Pair-Id=" not in existing_url
+        ):
             if not content.get("sourceBlockId"):
                 content["sourceBlockId"] = str(theory.id)
                 video.content = content
@@ -168,14 +256,18 @@ def heal_module_video_attachments(db: Session, module_id: UUID) -> int:
                 )
                 url = upload_mp4(local_mp4, storage_key)
             elif storage_key:
-                # Prefer re-minting playable URL from key (local or signed S3/CF).
-                url = _public_url_for_key(storage_key, job.id)
-                # If local disk missing but we still have a local file path, re-copy.
-                if (
-                    not (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
-                    and local_mp4
-                ):
+                bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
+                if local_mp4 and bucket:
+                    from app.features.course_video.adapters.storage import s3_object_exists
+
+                    if not s3_object_exists(storage_key):
+                        url = upload_mp4(local_mp4, storage_key)
+                    else:
+                        url = _public_url_for_key(storage_key, job.id)
+                elif local_mp4 and not bucket:
                     url = upload_mp4(local_mp4, storage_key)
+                else:
+                    url = _public_url_for_key(storage_key, job.id)
             elif job.video_url and not str(job.video_url).startswith("s3://"):
                 url = str(job.video_url)
                 storage_key = storage_key or ""
@@ -258,7 +350,12 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
             key = parts[1]
             out["storageKey"] = key
 
-    if not key or not _is_browser_playable_url(url):
+    if not key:
+        recovered = _storage_key_from_media_url(url)
+        if recovered:
+            key = recovered
+            out["storageKey"] = key
+    elif not _is_browser_playable_url(url):
         recovered = _storage_key_from_media_url(url)
         if recovered:
             key = recovered
@@ -273,11 +370,22 @@ def refresh_lesson_video_playback_url(content: dict) -> dict:
                 job_id = UUID(int=0)
             fresh = _public_url_for_key(key, job_id)
             out["videoUrl"] = fresh if _is_browser_playable_url(fresh) else ""
-        except Exception:
-            logger.exception("Failed to refresh playback URL for key=%s", key)
-            out["videoUrl"] = (
-                "" if not _is_browser_playable_url(url) else _strip_broken_cache_bust(url)
-            )
+        except Exception as exc:
+            # Warning only — exception traces per block blocked the event loop and
+            # made GET /hatch/courses/{id} miss the frontend library timeout.
+            logger.warning("Failed to refresh playback URL for key=%s: %s", key, exc)
+            # Do not keep localhost/static URLs that already 404 — that surfaces as
+            # MEDIA_ELEMENT_ERROR: Format error. Clear so the learner UI asks to regenerate.
+            if (
+                _is_browser_playable_url(url)
+                and not _is_local_static_media_url(url)
+                and not _is_same_origin_media_url(url)
+                and "localhost" not in url.lower()
+                and "127.0.0.1" not in url.lower()
+            ):
+                out["videoUrl"] = _strip_broken_cache_bust(url)
+            else:
+                out["videoUrl"] = ""
     elif not _is_browser_playable_url(url):
         out["videoUrl"] = ""
     else:

@@ -636,6 +636,8 @@ export function ScreenFlowRenderer({
                     : undefined
                 }
                 moduleId={flow.moduleId}
+                courseId={flow.courseId}
+                onLessonContentGenerated={onLessonContentGenerated}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}

@@ -39,6 +39,64 @@ def _video_url(block: Optional[HatchModuleContentBlock]) -> str:
     return str(block.content.get("videoUrl") or block.content.get("video_url") or "").strip()
 
 
+def _storage_key_from_block(block: Optional[HatchModuleContentBlock]) -> str:
+    if not block or not isinstance(block.content, dict):
+        return ""
+    key = str(block.content.get("storageKey") or block.content.get("storage_key") or "").strip()
+    if key:
+        return key.lstrip("/")
+    url = _video_url(block)
+    if "course-video/" in url:
+        from urllib.parse import unquote, urlsplit
+
+        path = unquote(urlsplit(url).path or url)
+        idx = path.find("course-video/")
+        if idx >= 0:
+            return path[idx:].lstrip("/").split("?", 1)[0]
+    return ""
+
+
+def _media_object_exists(storage_key: str, job_id: Optional[UUID] = None) -> bool:
+    """True when the MP4 is on S3 or local disk — not merely referenced."""
+    key = (storage_key or "").strip().lstrip("/")
+    if not key:
+        return False
+    try:
+        from app.config import settings
+        from app.features.course_video.adapters.storage import s3_object_exists
+
+        bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
+        if bucket and s3_object_exists(key):
+            return True
+    except Exception:
+        pass
+    try:
+        from pathlib import Path
+
+        from app.config import settings
+
+        media_root = Path(
+            (getattr(settings, "COURSE_VIDEO_LOCAL_MEDIA_DIR", None) or "").strip()
+            or str(Path(__file__).resolve().parents[3] / "storage" / "course_video_media")
+        )
+        if (media_root / key).is_file():
+            return True
+        if job_id:
+            work = (
+                Path(
+                    (getattr(settings, "COURSE_VIDEO_WORK_DIR", None) or "").strip()
+                    or str(Path(__file__).resolve().parents[3] / "storage" / "course_video")
+                )
+                / str(job_id)
+                / "output.mp4"
+            )
+            if work.is_file():
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def _source_id_from_video(block: HatchModuleContentBlock) -> Optional[UUID]:
     if not isinstance(block.content, dict):
         return None
@@ -81,7 +139,41 @@ def preceding_video_for_theory(
 
 
 def theory_has_playable_video(db: Session, theory: HatchModuleContentBlock) -> bool:
-    return bool(_video_url(preceding_video_for_theory(db, theory)))
+    """
+    True only when a preceding lesson_video points at a real playable file.
+
+    Non-empty broken URLs (localhost 404, CloudFront, missing S3 keys) must return
+    False so Generate/regenerate still enqueues jobs.
+    """
+    video = preceding_video_for_theory(db, theory)
+    if not video:
+        return False
+    url = _video_url(video)
+    key = _storage_key_from_block(video)
+    job_id = None
+    if isinstance(video.content, dict):
+        raw = video.content.get("jobId") or video.content.get("job_id")
+        if raw:
+            try:
+                job_id = UUID(str(raw))
+            except (ValueError, TypeError):
+                job_id = None
+
+    if key:
+        return _media_object_exists(key, job_id)
+
+    if not url:
+        return False
+    lower = url.lower()
+    if "cloudfront.net" in lower or "key-pair-id=" in lower:
+        return False
+    if "://localhost" in lower or "://127.0.0.1" in lower:
+        return False
+    return (
+        url.startswith("https://")
+        or url.startswith("http://")
+        or url.startswith("/api/hatch/course-video/media/")
+    )
 
 
 def module_lessons_missing_video(db: Session, module_id: UUID) -> list[HatchModuleContentBlock]:

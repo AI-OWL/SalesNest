@@ -148,10 +148,21 @@ async def synthesize_scene_wav(
         "response_format": "wav",
     }
     timeout = float(getattr(settings, "COURSE_VIDEO_KOKORO_TIMEOUT_SECONDS", 120) or 120)
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        r = await client.post(url, json=payload)
-        r.raise_for_status()
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_bytes(r.content)
-    _pad_wav_silence(out_path, pad_seconds=1.2)
-    return wav_duration_seconds(out_path)
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            r = await client.post(url, json=payload)
+            r.raise_for_status()
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(r.content)
+        _pad_wav_silence(out_path, pad_seconds=1.2)
+        return wav_duration_seconds(out_path)
+    except Exception as exc:
+        logger.warning(
+            "Kokoro unreachable (%s) — falling back to local TTS for %s", exc, out_path.name
+        )
+        spoken = _try_macos_say(narration, out_path)
+        if spoken is not None:
+            return spoken
+        seconds = duration_hint or estimate_speech_seconds(narration)
+        _write_silent_wav(out_path, seconds)
+        return seconds

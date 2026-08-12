@@ -1,4 +1,9 @@
-"""Store + serve rendered MP4 (local disk or S3 + CloudFront signed URLs)."""
+"""Store + serve rendered MP4 (local disk or private S3).
+
+Playback does **not** use CloudFront. The API mints a same-origin HMAC URL;
+the browser hits `/api/hatch/course-video/media/...` and we 302 to an S3
+presigned GET. That needs only the media bucket + instance IAM `s3:GetObject`.
+"""
 
 from __future__ import annotations
 
@@ -34,10 +39,9 @@ def storage_key_for_module(org_id: UUID, course_id: UUID, module_id: UUID, job_i
 def upload_mp4(local_path: Path, storage_key: str) -> str:
     """
     Upload to S3 when COURSE_VIDEO_S3_BUCKET is set.
-    Returns a CloudFront **signed** URL when CDN + signing key are configured,
-    else an S3 presigned URL, else a local public/media URL.
+    Returns a same-origin HMAC playback URL (API 302 → S3), else a local media URL.
 
-    Never returns a bare `s3://…` URI — browsers cannot play those.
+    Never returns a bare `s3://…` URI or a CloudFront URL.
     """
     bucket = (getattr(settings, "COURSE_VIDEO_S3_BUCKET", None) or "").strip()
     if bucket:
@@ -45,8 +49,8 @@ def upload_mp4(local_path: Path, storage_key: str) -> str:
         signed = signed_playback_url(storage_key, expires_seconds=7 * 24 * 3600)
         if not signed:
             raise RuntimeError(
-                "COURSE_VIDEO_S3_BUCKET is set but no CloudFront/S3 signed URL could be minted. "
-                "Configure COURSE_VIDEO_CLOUDFRONT_* signing or AWS credentials for presigned GETs."
+                "COURSE_VIDEO_S3_BUCKET is set but no S3 playback URL could be minted. "
+                "Give the API instance s3:GetObject on the media bucket."
             )
         return signed
 
@@ -155,27 +159,165 @@ def cloudfront_signed_url(object_key: str, expires_seconds: int = 3600) -> Optio
         return None
 
 
-def signed_playback_url(storage_key: str, expires_seconds: int = 3600) -> Optional[str]:
-    """Prefer CloudFront signed URL; fall back to S3 presigned GET."""
+MEDIA_PATH_PREFIX = "/api/hatch/course-video/media"
+
+
+def _media_hmac_secret() -> bytes:
+    for attr in (
+        "COURSE_VIDEO_MEDIA_SIGNING_SECRET",
+        "CREDENTIALS_ENCRYPTION_KEY",
+        "SUPABASE_JWT_SECRET",
+    ):
+        val = (getattr(settings, attr, None) or "").strip()
+        if val:
+            return val.encode("utf-8")
+    return b"salesnest-course-video-dev"
+
+
+def mint_media_token(object_key: str, expires_seconds: int = 3600) -> tuple[int, str]:
+    import hashlib
+    import hmac
+    import time
+
+    exp = int(time.time()) + max(60, int(expires_seconds))
+    msg = f"{object_key}\n{exp}".encode("utf-8")
+    sig = hmac.new(_media_hmac_secret(), msg, hashlib.sha256).hexdigest()
+    return exp, sig
+
+
+def verify_media_token(object_key: str, exp: int, sig: str) -> bool:
+    import hashlib
+    import hmac
+    import time
+
+    try:
+        exp_i = int(exp)
+    except (TypeError, ValueError):
+        return False
+    if exp_i < int(time.time()):
+        return False
+    if not sig or not object_key:
+        return False
+    msg = f"{object_key}\n{exp_i}".encode("utf-8")
+    expected = hmac.new(_media_hmac_secret(), msg, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, str(sig))
+
+
+def hmac_media_url(object_key: str, expires_seconds: int = 3600) -> str:
+    """Same-origin URL the <video> element can load (no Authorization header).
+
+    Always return a root-relative path. Absolute FRONTEND_URL hosts break local
+    Next (no /api proxy) and are unnecessary in prod where ALB serves /api/*.
+    """
+    from urllib.parse import urlencode
+
+    key = object_key.lstrip("/")
+    exp, sig = mint_media_token(key, expires_seconds)
+    qs = urlencode({"exp": exp, "sig": sig})
+    return f"{MEDIA_PATH_PREFIX}/{key}?{qs}"
+
+
+def s3_presigned_get(storage_key: str, expires_seconds: int = 3600) -> Optional[str]:
     bucket, key = _normalize_key(storage_key)
-    if not key:
+    if not bucket or not key:
         return None
+    return _s3_presigned_get(bucket, key, expires_seconds)
 
-    cf = cloudfront_signed_url(key, expires_seconds=expires_seconds)
-    if cf:
-        return cf
 
-    if not bucket:
-        return None
+def _s3_presigned_get(bucket: str, key: str, expires_seconds: int) -> Optional[str]:
     import boto3
 
     region = (settings.AWS_REGION or "us-east-2").strip()
     client = boto3.client("s3", region_name=region)
+    _ensure_media_bucket_cors(bucket)
     return client.generate_presigned_url(
         "get_object",
-        Params={"Bucket": bucket, "Key": key},
+        Params={
+            "Bucket": bucket,
+            "Key": key,
+            "ResponseContentType": "video/mp4",
+        },
         ExpiresIn=expires_seconds,
     )
+
+
+@lru_cache(maxsize=8)
+def _ensure_media_bucket_cors(bucket: str) -> bool:
+    """Allow the SalesNest origin to play presigned S3 MP4s (Range requests)."""
+    import boto3
+
+    origins = {
+        "https://salesnest.org",
+        "https://www.salesnest.org",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    }
+    frontend = (getattr(settings, "FRONTEND_URL", None) or "").strip().rstrip("/")
+    if frontend:
+        origins.add(frontend)
+    try:
+        client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
+        client.put_bucket_cors(
+            Bucket=bucket,
+            CORSConfiguration={
+                "CORSRules": [
+                    {
+                        "AllowedHeaders": ["*"],
+                        "AllowedMethods": ["GET", "HEAD"],
+                        "AllowedOrigins": sorted(origins),
+                        "ExposeHeaders": [
+                            "Accept-Ranges",
+                            "Content-Length",
+                            "Content-Range",
+                            "Content-Type",
+                            "ETag",
+                        ],
+                        "MaxAgeSeconds": 3600,
+                    }
+                ]
+            },
+        )
+        logger.info("Applied course-video S3 CORS on %s", bucket)
+        return True
+    except Exception:
+        logger.warning("Could not put CORS on %s (need s3:PutBucketCors)", bucket, exc_info=True)
+        return False
+
+
+def signed_playback_url(storage_key: str, expires_seconds: int = 3600) -> Optional[str]:
+    """
+    Mint a browser-playable URL.
+
+    Production: same-origin `/api/hatch/course-video/media/...` (HMAC). The
+    media route 302s to an S3 presigned GET. CloudFront is never used.
+    Local: COURSE_VIDEO_PUBLIC_BASE_URL when no bucket is configured.
+    """
+    bucket, key = _normalize_key(storage_key)
+    if not key:
+        return None
+
+    if bucket:
+        return hmac_media_url(key, expires_seconds=expires_seconds)
+
+    public_base = (getattr(settings, "COURSE_VIDEO_PUBLIC_BASE_URL", None) or "").strip()
+    if public_base:
+        return f"{public_base.rstrip('/')}/{key}"
+    return None
+
+
+def s3_object_exists(storage_key: str) -> bool:
+    bucket, key = _normalize_key(storage_key)
+    if not bucket or not key:
+        return False
+    import boto3
+    from botocore.exceptions import ClientError
+
+    client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
+    try:
+        client.head_object(Bucket=bucket, Key=key)
+        return True
+    except ClientError:
+        return False
 
 
 def signed_get_url(storage_key: str, expires_seconds: int = 3600) -> Optional[str]:

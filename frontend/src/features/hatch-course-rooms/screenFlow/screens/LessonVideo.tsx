@@ -26,7 +26,7 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 const READY_FALLBACK_MS = 8_000;
 const POLL_MS = 3_000;
 const POLL_MAX_MS = 15 * 60_000;
-const STUCK_QUEUED_MS = 90_000;
+const STUCK_QUEUED_MS = 45_000;
 
 const MEDIA_PATH_PREFIX = "/api/hatch/course-video/media/";
 

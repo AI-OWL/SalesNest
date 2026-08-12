@@ -115,6 +115,8 @@ export function LessonVideo({
   const payloadRaw = (p.videoUrl ?? p.video_url ?? "").toString();
   const rawUrl = normalizePlaybackUrl(payloadRaw);
   const payloadUrl = isPlayableVideoUrl(rawUrl) ? rawUrl : "";
+  const storageKey = (p as { storageKey?: string }).storageKey ?? null;
+  const jobId = (p as { jobId?: string }).jobId ?? null;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
@@ -140,8 +142,8 @@ export function LessonVideo({
       playable: Boolean(payloadUrl),
       loadError,
       showPlaceholder: !payloadUrl || Boolean(loadError),
-      storageKey: (p as { storageKey?: string }).storageKey ?? null,
-      jobId: (p as { jobId?: string }).jobId ?? null,
+      storageKey,
+      jobId,
       host: typeof window !== "undefined" ? window.location.host : "ssr",
     });
   }, [
@@ -152,7 +154,8 @@ export function LessonVideo({
     rawUrl,
     payloadUrl,
     loadError,
-    p,
+    storageKey,
+    jobId,
   ]);
 
   useEffect(() => {

@@ -20,6 +20,7 @@ jobs:
       contents: read
     outputs:
       backend_image: ${{ steps.meta-backend.outputs.image }}
+      course_video_worker_image: ${{ steps.meta-backend.outputs.course_video_worker_image }}
 
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +61,7 @@ jobs:
             -f apps/api/Dockerfile -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest .
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:latest
-          # Dedicated Remotion/ffmpeg worker (same repo, different entrypoint)
+          # Dedicated WhisperX/ffmpeg worker (same ECR repo, different tag + entrypoint)
           docker build --provenance=false --sbom=false \
             -f apps/api/Dockerfile.course-video-worker \
             --build-arg BASE_IMAGE=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG \
@@ -69,6 +70,7 @@ jobs:
           docker push $ECR_REGISTRY/$ECR_REPO:course-video-worker-$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:course-video-worker
           echo "image=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG" >> $GITHUB_OUTPUT
+          echo "course_video_worker_image=$ECR_REGISTRY/$ECR_REPO:course-video-worker" >> $GITHUB_OUTPUT
 
   build-and-push-frontend:
     name: Build and Push Frontend to ECR
@@ -242,6 +244,51 @@ jobs:
           COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID: ${{ vars.COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID }}
           COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN: ${{ vars.COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN }}
         run: bash scripts/ci/deploy-backend-ssm.sh
+
+  deploy-course-video-worker:
+    name: Deploy Course Video Worker to EC2 (ASG)
+    runs-on: ubuntu-latest
+    needs: build-and-push-backend
+    concurrency:
+      group: deploy-course-video-worker-ec2
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy course-video-worker via SSM (ASG tag)
+        env:
+          AWS_REGION: ${{ env.AWS_REGION }}
+          DEPLOY_IMAGE: ${{ needs.build-and-push-backend.outputs.course_video_worker_image }}
+          DB_MODE: ${{ vars.DB_MODE }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CREDENTIALS_ENCRYPTION_KEY: ${{ secrets.CREDENTIALS_ENCRYPTION_KEY }}
+          COURSE_VIDEO_S3_BUCKET: ${{ vars.COURSE_VIDEO_S3_BUCKET || 'salesnest-dev-course-video-528757816162' }}
+          COURSE_VIDEO_SQS_QUEUE_URL: ${{ vars.COURSE_VIDEO_SQS_QUEUE_URL || 'https://sqs.us-east-2.amazonaws.com/528757816162/salesnest-dev-course-video-jobs' }}
+          COURSE_VIDEO_VISIBILITY_TIMEOUT_SECONDS: ${{ vars.COURSE_VIDEO_VISIBILITY_TIMEOUT_SECONDS || '900' }}
+          COURSE_VIDEO_AUTO_ENQUEUE: ${{ vars.COURSE_VIDEO_AUTO_ENQUEUE || 'true' }}
+          COURSE_VIDEO_ENABLED: ${{ vars.COURSE_VIDEO_ENABLED || 'true' }}
+          COURSE_VIDEO_RENDER_MODE: ${{ vars.COURSE_VIDEO_RENDER_MODE || 'auto' }}
+          COURSE_VIDEO_SCRIPT_MODE: ${{ vars.COURSE_VIDEO_SCRIPT_MODE || 'teaching_script' }}
+          COURSE_VIDEO_SAY_RATE: ${{ vars.COURSE_VIDEO_SAY_RATE || '145' }}
+          COURSE_VIDEO_CAPTION_BACKEND: whisperx
+          COURSE_VIDEO_WHISPERX_MODEL: ${{ vars.COURSE_VIDEO_WHISPERX_MODEL || 'base' }}
+          COURSE_VIDEO_WHISPERX_DEVICE: ${{ vars.COURSE_VIDEO_WHISPERX_DEVICE || 'cpu' }}
+          COURSE_VIDEO_WHISPERX_COMPUTE_TYPE: ${{ vars.COURSE_VIDEO_WHISPERX_COMPUTE_TYPE || 'int8' }}
+          COURSE_VIDEO_KOKORO_URL: ${{ vars.COURSE_VIDEO_KOKORO_URL }}
+          COURSE_VIDEO_KOKORO_VOICE: ${{ vars.COURSE_VIDEO_KOKORO_VOICE || 'af_heart' }}
+          COURSE_VIDEO_KOKORO_TIMEOUT_SECONDS: ${{ vars.COURSE_VIDEO_KOKORO_TIMEOUT_SECONDS || '120' }}
+        run: bash scripts/ci/deploy-course-video-worker-ssm.sh
 
   deploy-voice-agent:
     name: Deploy Voice Agent to EC2

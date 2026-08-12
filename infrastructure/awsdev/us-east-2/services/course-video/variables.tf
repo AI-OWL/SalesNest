@@ -52,8 +52,9 @@ variable "worker_instance_type" {
 }
 
 variable "worker_container_image_tag" {
-  type    = string
-  default = "latest"
+  type        = string
+  default     = "course-video-worker"
+  description = "ECR tag for the dedicated WhisperX worker image (not the API :latest tag)"
 }
 
 variable "worker_desired_capacity" {

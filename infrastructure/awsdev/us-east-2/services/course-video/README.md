@@ -50,7 +50,13 @@ docker build -f apps/api/Dockerfile.course-video-worker \
   -t <account>.dkr.ecr.us-east-2.amazonaws.com/salesnest-api:course-video-worker .
 ```
 
-Point the ASG/container at that tag (or bake into deploy). Without WhisperX packages installed, the worker falls back to heuristic captions.
+Point the ASG/container at tag `course-video-worker` (Terraform default
+`worker_container_image_tag`). Without WhisperX packages installed, the worker
+falls back to heuristic captions.
+
+CI builds this image on every main deploy and SSM-deploys it to the ASG via
+`scripts/ci/deploy-course-video-worker-ssm.sh` (targets
+`tag:aws:autoscaling:groupName`).
 
 ## Disable dedicated worker (run consumer on backend only)
 

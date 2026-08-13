@@ -26,12 +26,9 @@ from app.features.feedback.repository import (
     get_training_session_owner_sync,
     insert_feedback_sync,
 )
-from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     leaderboard_org_id_for_auth,
     leaderboard_top_rows,
-    streak_ends_at_iso,
-    summary_for_auth,
 )
 from app.features.training.frustration_persist import fetch_frustration_summary_sync
 from app.models.session_transcripts import SessionTranscript
@@ -174,29 +171,19 @@ async def training_dashboard(
 
     async def summary_json():
         try:
-            from app.features.gamification.user_summary import summary_cached_for_auth
+            from app.features.gamification.user_summary import (
+                summary_cached_for_auth,
+                summary_for_auth,
+            )
 
+            # Home view: fast cached read. Full view: sync streak + recompute XP/level.
+            # Never invent xp_total=0 on failure — that overwrites real XP in the UI.
             builder = summary_cached_for_auth if home_view else summary_for_auth
             s = await run_in_threadpool(builder, auth)
             return s.model_dump(mode="json")
         except Exception:
             logger.exception("training_dashboard: gamification summary failed for user %s", uid)
-            return GamificationSummary(
-                user_id=uid,
-                xp_total=0,
-                level=1,
-                xp_in_level=0,
-                xp_to_next=100,
-                streak_current=0,
-                streak_longest=0,
-                total_sessions=0,
-                average_score=0,
-                best_score=0,
-                rank=None,
-                streak_week_days=[False] * 7,
-                streak_ends_at=streak_ends_at_iso(),
-                streak_was_reset=False,
-            ).model_dump(mode="json")
+            return None
 
     if home_view:
         recent_sessions, gamification = await asyncio.gather(recent(), summary_json())
@@ -221,12 +208,14 @@ async def training_dashboard(
                     "status": d.get("status"),
                 }
             )
-        slim_gamification = {
-            "user_id": gamification.get("user_id"),
-            "xp_total": gamification.get("xp_total"),
-            "streak_current": gamification.get("streak_current"),
-            "streak_ends_at": gamification.get("streak_ends_at"),
-        }
+        slim_gamification = None
+        if isinstance(gamification, dict):
+            slim_gamification = {
+                "user_id": gamification.get("user_id"),
+                "xp_total": gamification.get("xp_total"),
+                "streak_current": gamification.get("streak_current"),
+                "streak_ends_at": gamification.get("streak_ends_at"),
+            }
         return {
             "recent_sessions": slim_sessions,
             "gamification": slim_gamification,

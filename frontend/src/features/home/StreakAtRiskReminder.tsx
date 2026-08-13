@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { pickAuthoritativeGamification } from '@/features/gamification/pickAuthoritativeGamification';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 import { cn } from '@/lib/utils';
@@ -55,7 +56,7 @@ export function StreakAtRiskReminder() {
     staleTime: 60_000,
   });
 
-  const summary = trainingDash?.gamification ?? storeSummary;
+  const summary = pickAuthoritativeGamification(storeSummary, trainingDash?.gamification);
   const streak = summary?.streak_current ?? 0;
   const endsAt = summary?.streak_ends_at ?? null;
 

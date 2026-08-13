@@ -2,9 +2,9 @@
 
 import { Flame } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { pickAuthoritativeGamification } from '@/features/gamification/pickAuthoritativeGamification';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 
@@ -13,8 +13,7 @@ type SidebarRepProgressProps = {
 };
 
 /**
- * Persistent XP + streak for sales reps , lives above the profile footer
- * so the home header stays focused on what to do next.
+ * Persistent XP + streak for sales reps — store is SSOT; dashboard is a hint only.
  */
 export function SidebarRepProgress({ collapsed }: SidebarRepProgressProps) {
   const { user, initialized: authInitialized } = useAuthStore();
@@ -27,7 +26,7 @@ export function SidebarRepProgress({ collapsed }: SidebarRepProgressProps) {
     staleTime: 60_000,
   });
 
-  const summary = trainingDash?.gamification ?? storeSummary;
+  const summary = pickAuthoritativeGamification(storeSummary, trainingDash?.gamification);
   const xp = summary?.xp_total ?? 0;
   const streak = summary?.streak_current ?? 0;
 

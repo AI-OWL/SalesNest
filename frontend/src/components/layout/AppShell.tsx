@@ -65,11 +65,8 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   useEffect(() => {
     if (!user || initialized || initRef.current) return;
     initRef.current = true;
-    // Defer XP/achievements so workspace dashboard gets DB connections first.
-    const t = window.setTimeout(() => {
-      initialize();
-    }, 5_000);
-    return () => window.clearTimeout(t);
+    // Load XP/streak SSOT immediately so the sidebar never races a zero dashboard payload.
+    void initialize();
   }, [user, initialized, initialize]);
 
   // Warm nav caches well after first paint so login + home are not competing for bandwidth.

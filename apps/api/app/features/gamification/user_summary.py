@@ -1,5 +1,23 @@
 """
 Build gamification summary for a user — shared by /gamification/me and training dashboard.
+
+Source of truth
+---------------
+XP
+  Sum of `xp_events` persisted on `user_gamification.xp_total` via
+  `GamificationEngine._recompute_and_persist_level`. Awards come from daily login
+  (`register_login`) and scored training (`award_training_xp_from_score`).
+
+Streak (`streak_current`)
+  Consecutive UTC calendar days with *trained* activity: training XP events and/or
+  Hatch module progress (`trained_dates_for_user` / `sync_voice_practice_streak`).
+  Login XP alone does **not** extend the practice streak.
+
+API contract
+------------
+`GET /api/gamification/me` and `POST /api/gamification/login` are the read path.
+Training dashboard may *mirror* this summary but must never invent xp_total=0 on
+errors (that overwrites real XP in the client).
 """
 
 from __future__ import annotations

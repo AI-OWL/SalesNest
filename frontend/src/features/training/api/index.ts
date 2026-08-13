@@ -11,7 +11,8 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 /** Aggregated payload for home dashboard (one round-trip). */
 export interface TrainingDashboardResponse {
   recent_sessions: Record<string, unknown>[]
-  gamification: GamificationSummary
+  /** Null when summary failed — never treat missing/null as xp_total: 0. */
+  gamification: GamificationSummary | null
   leaderboard_top?: Array<{
     user_id: string
     name: string

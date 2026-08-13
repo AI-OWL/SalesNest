@@ -21,13 +21,19 @@ fi
 echo "[deploy-worker] ecr login"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$(echo "$IMAGE" | cut -d/ -f1)"
 
+echo "[deploy-worker] disk before"
+df -h / || true
+docker system df 2>/dev/null || true
+docker update --restart=no "$CONTAINER_NAME" 2>/dev/null || true
+docker stop -t 20 "$CONTAINER_NAME" 2>/dev/null || true
+docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+docker image prune -af >/dev/null 2>&1 || true
+docker builder prune -af >/dev/null 2>&1 || true
+
 echo "[deploy-worker] pull $IMAGE"
 docker pull "$IMAGE"
 
 echo "[deploy-worker] replace container"
-docker update --restart=no "$CONTAINER_NAME" 2>/dev/null || true
-docker stop -t 20 "$CONTAINER_NAME" 2>/dev/null || true
-docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
 
 docker run -d --name "$CONTAINER_NAME" --restart unless-stopped \
   --env-file "$ENV_FILE" \

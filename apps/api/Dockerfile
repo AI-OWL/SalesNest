@@ -17,7 +17,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY apps/api/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# CPU wheels only — default torch is CUDA (~2GB) and fills the backend EC2 disk on docker pull.
+RUN grep -vE '^(torch|torchaudio)([=<>!~]|$)' requirements.txt > /tmp/requirements-notorch.txt \
+    && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu \
+      "torch>=2.1.0,<3" "torchaudio>=2.1.0,<3" \
+    && pip install --no-cache-dir -r /tmp/requirements-notorch.txt
 
 # ------------------------------------------------------------------------------
 # Production stage

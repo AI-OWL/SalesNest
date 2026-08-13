@@ -56,19 +56,43 @@ COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN=${COURSE_VIDEO_CLOUDFRONT_SIGNING_SEC
 EOF
 chmod 600 "$RUNTIME_ENV"
 
+_disk() {
+  echo "[deploy] disk $(date -u +%H:%M:%SZ)"
+  df -h / || true
+  docker system df 2>/dev/null || true
+}
+
+_free_docker() {
+  echo "[deploy] pruning unused Docker data"
+  docker container prune -f >/dev/null 2>&1 || true
+  docker image prune -af >/dev/null 2>&1 || true
+  docker builder prune -af >/dev/null 2>&1 || true
+  docker volume prune -f >/dev/null 2>&1 || true
+}
+
 echo "[deploy] ecr login"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$(echo "$IMAGE" | cut -d/ -f1)"
 
-echo "[deploy] pull $IMAGE (service stays up until pull completes)"
+_disk
+# Pull needs several GB (torch layers). Free space BEFORE pull, not after.
+# If the root disk is already tight, stop the running API so its image can be deleted.
+avail_kb=$(df -Pk / | awk 'NR==2 { print $4 }')
+if [ "${avail_kb:-0}" -lt 8000000 ]; then
+  echo "[deploy] low disk (${avail_kb}K free) — stopping $CONTAINER_NAME to reclaim the old image"
+  docker update --restart=no "$CONTAINER_NAME" 2>/dev/null || true
+  docker stop -t 15 "$CONTAINER_NAME" 2>/dev/null || true
+  docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+fi
+_free_docker
+_disk
+
+echo "[deploy] pull $IMAGE"
 docker pull "$IMAGE"
 
-echo "[deploy] stop old container (disable auto-restart first)"
+echo "[deploy] stop old container (if still running)"
 docker update --restart=no "$CONTAINER_NAME" 2>/dev/null || true
 docker stop -t 10 "$CONTAINER_NAME" 2>/dev/null || true
 docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
-
-echo "[deploy] prune dangling images (keep disk headroom)"
-docker image prune -f >/dev/null 2>&1 || true
 
 echo "[deploy] start container"
 env_files=(--env-file "$RUNTIME_ENV")
@@ -80,5 +104,7 @@ docker run -d --name "$CONTAINER_NAME" --restart unless-stopped -p "$PORT:$PORT"
   "${env_files[@]}" \
   "$IMAGE"
 
+_free_docker
+_disk
 echo "[deploy] done"
 docker ps --filter "name=$CONTAINER_NAME"

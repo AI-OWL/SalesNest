@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy course-video SQS worker to the ASG-managed EC2 instance(s) via SSM.
-# Targets by ASG name (tag aws:autoscaling:groupName) — no hardcoded instance ID.
+# Targets by ASG name (tag aws:autoscaling:groupName), with instance-id fallback.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -9,59 +9,76 @@ IMAGE="${DEPLOY_IMAGE:?DEPLOY_IMAGE is required (…:course-video-worker)}"
 SSM_TIMEOUT_SECONDS="${SSM_TIMEOUT_SECONDS:-2400}"
 WAIT_SECONDS="${SSM_WAIT_SECONDS:-2280}"
 CONTAINER_NAME="course-video-worker"
+INSTANCE_NAME_TAG="salesnest-course-video-worker"
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "::error::jq is required"
   exit 1
 fi
 
-# --- Resolve ASG (salesnest-*-course-video-worker-*) ---------------------------
-resolve_asg_name() {
-  local name
-  name=$(aws autoscaling describe-auto-scaling-groups \
-    --region "$REGION" \
-    --query "AutoScalingGroups[?contains(AutoScalingGroupName, \`course-video-worker\`)].AutoScalingGroupName | [0]" \
-    --output text 2>/dev/null || echo "")
-  if [[ -n "$name" && "$name" != "None" && "$name" != "null" ]]; then
-    echo "$name"
-    return 0
-  fi
-  # Fallback: instance Name tag from Terraform (propagate_at_launch)
-  local instance_id
-  instance_id=$(aws ec2 describe-instances \
-    --region "$REGION" \
-    --filters \
-      "Name=tag:Name,Values=salesnest-course-video-worker" \
-      "Name=instance-state-name,Values=running,pending" \
-    --query 'Reservations[0].Instances[0].InstanceId' \
-    --output text 2>/dev/null || echo "")
-  if [[ -z "$instance_id" || "$instance_id" == "None" || "$instance_id" == "null" ]]; then
-    return 1
-  fi
-  name=$(aws ec2 describe-tags \
-    --region "$REGION" \
-    --filters "Name=resource-id,Values=$instance_id" "Name=key,Values=aws:autoscaling:groupName" \
-    --query 'Tags[0].Value' \
-    --output text 2>/dev/null || echo "")
-  if [[ -n "$name" && "$name" != "None" && "$name" != "null" ]]; then
-    echo "$name"
-    return 0
-  fi
-  return 1
-}
+# --- Resolve targets ----------------------------------------------------------
+# Prefer ASG name for --targets Key=tag:aws:autoscaling:groupName.
+# GitHub deploy role may lack autoscaling:Describe* — fall back to EC2 Name tag
+# (ec2:DescribeInstances is allowed) and read aws:autoscaling:groupName from
+# instance Tags in that same response. Last resort: SSM by instance id(s).
 
 ASG_NAME="${COURSE_VIDEO_WORKER_ASG_NAME:-}"
+INSTANCE_IDS_FALLBACK=""
+
 if [[ -z "$ASG_NAME" || "$ASG_NAME" == "None" ]]; then
-  ASG_NAME=$(resolve_asg_name || true)
+  set +e
+  asg_err=$(mktemp)
+  ASG_NAME=$(aws autoscaling describe-auto-scaling-groups \
+    --region "$REGION" \
+    --query "AutoScalingGroups[?contains(AutoScalingGroupName, \`course-video-worker\`)].AutoScalingGroupName | [0]" \
+    --output text 2>"$asg_err")
+  asg_rc=$?
+  set -e
+  if [[ $asg_rc -ne 0 || -z "$ASG_NAME" || "$ASG_NAME" == "None" || "$ASG_NAME" == "null" ]]; then
+    if [[ -s "$asg_err" ]]; then
+      echo "::warning::DescribeAutoScalingGroups failed (often missing IAM). Falling back to EC2 Name tag."
+      sed -n '1,5p' "$asg_err" || true
+    fi
+    ASG_NAME=""
+  fi
+  rm -f "$asg_err"
 fi
-if [[ -z "$ASG_NAME" || "$ASG_NAME" == "None" ]]; then
-  echo "::error::Could not resolve course-video-worker ASG (looked for name containing 'course-video-worker' or Name=salesnest-course-video-worker)."
-  echo "::error::Confirm terraform apply with enable_worker_ec2=true and that instances are InService."
+
+if [[ -z "$ASG_NAME" ]]; then
+  # DescribeInstances returns Tags — no ec2:DescribeTags needed.
+  mapfile -t rows < <(aws ec2 describe-instances \
+    --region "$REGION" \
+    --filters \
+      "Name=tag:Name,Values=${INSTANCE_NAME_TAG}" \
+      "Name=instance-state-name,Values=running,pending" \
+    --query 'Reservations[].Instances[].[InstanceId, Tags[?Key==`aws:autoscaling:groupName`].Value | [0]]' \
+    --output text)
+  for row in "${rows[@]:-}"; do
+    [[ -z "$row" || "$row" == "None" ]] && continue
+    iid=$(echo "$row" | awk '{print $1}')
+    gname=$(echo "$row" | awk '{print $2}')
+    [[ -z "$iid" || "$iid" == "None" ]] && continue
+    INSTANCE_IDS_FALLBACK+="${iid} "
+    if [[ -n "$gname" && "$gname" != "None" && "$gname" != "null" && -z "$ASG_NAME" ]]; then
+      ASG_NAME="$gname"
+    fi
+  done
+  INSTANCE_IDS_FALLBACK=$(echo "$INSTANCE_IDS_FALLBACK" | xargs || true)
+fi
+
+if [[ -z "$ASG_NAME" && -z "$INSTANCE_IDS_FALLBACK" ]]; then
+  echo "::error::Could not resolve course-video-worker targets."
+  echo "::error::Looked for ASG name containing 'course-video-worker' and EC2 Name=${INSTANCE_NAME_TAG}."
+  echo "::error::Confirm enable_worker_ec2=true and that the GitHub deploy role can ec2:DescribeInstances (and ideally autoscaling:DescribeAutoScalingGroups)."
   exit 1
 fi
-echo "Resolved course-video-worker ASG: $ASG_NAME"
 
-# Prefer floating :course-video-worker tag (user requirement); allow full URI override.
+if [[ -n "$ASG_NAME" ]]; then
+  echo "Resolved course-video-worker ASG: $ASG_NAME"
+else
+  echo "Resolved course-video-worker instance(s) (no ASG tag): $INSTANCE_IDS_FALLBACK"
+fi
+
 if [[ "$IMAGE" != *":course-video-worker"* ]]; then
   echo "::warning::DEPLOY_IMAGE=$IMAGE does not look like a :course-video-worker tag"
 fi
@@ -137,17 +154,28 @@ parameters_json=$(jq -n \
     ]
   }')
 
-CMD_ID=$(aws ssm send-command \
-  --region "$REGION" \
-  --targets "Key=tag:aws:autoscaling:groupName,Values=$ASG_NAME" \
-  --document-name "AWS-RunShellScript" \
-  --timeout-seconds "$SSM_TIMEOUT_SECONDS" \
-  --comment "GitHub Actions deploy course-video-worker" \
-  --parameters "$parameters_json" \
-  --query 'Command.CommandId' \
-  --output text)
+SSM_ARGS=(
+  --region "$REGION"
+  --document-name "AWS-RunShellScript"
+  --timeout-seconds "$SSM_TIMEOUT_SECONDS"
+  --comment "GitHub Actions deploy course-video-worker"
+  --parameters "$parameters_json"
+  --query "Command.CommandId"
+  --output text
+)
 
-echo "SSM CommandId=$CMD_ID (ASG=$ASG_NAME, waiting up to ${WAIT_SECONDS}s)…"
+if [[ -n "$ASG_NAME" ]]; then
+  CMD_ID=$(aws ssm send-command \
+    --targets "Key=tag:aws:autoscaling:groupName,Values=$ASG_NAME" \
+    "${SSM_ARGS[@]}")
+  echo "SSM CommandId=$CMD_ID (ASG=$ASG_NAME, waiting up to ${WAIT_SECONDS}s)…"
+else
+  # shellcheck disable=SC2086
+  CMD_ID=$(aws ssm send-command \
+    --instance-ids $INSTANCE_IDS_FALLBACK \
+    "${SSM_ARGS[@]}")
+  echo "SSM CommandId=$CMD_ID (instances=$INSTANCE_IDS_FALLBACK, waiting up to ${WAIT_SECONDS}s)…"
+fi
 
 INSTANCE_IDS=""
 for _ in $(seq 1 30); do
@@ -163,9 +191,14 @@ for _ in $(seq 1 30); do
 done
 
 if [[ -z "$INSTANCE_IDS" ]]; then
-  echo "::error::No SSM command invocations registered for CommandId=$CMD_ID (ASG=$ASG_NAME)."
-  echo "::error::Check that ASG instances have SSM Online and the aws:autoscaling:groupName tag."
-  exit 1
+  if [[ -n "$INSTANCE_IDS_FALLBACK" ]]; then
+    INSTANCE_IDS="$INSTANCE_IDS_FALLBACK"
+    echo "::warning::list-command-invocations empty; waiting on known instance id(s): $INSTANCE_IDS"
+  else
+    echo "::error::No SSM command invocations registered for CommandId=$CMD_ID (ASG=${ASG_NAME:-none})."
+    echo "::error::Check that instances have SSM Online and the aws:autoscaling:groupName tag."
+    exit 1
+  fi
 fi
 
 FAILED=0

@@ -155,18 +155,29 @@ export async function fetchLibraryCourseDetailBundle(
 ): Promise<LibraryCourseDetailBundle> {
   const { loadProgress = false, repView = false } = options
 
-  const courseRes = await fetchLibraryCourseById<HatchCourseWire>(courseId)
+  if (!loadProgress) {
+    const courseRes = await fetchLibraryCourseById<HatchCourseWire>(courseId)
+    if (courseRes.error || !courseRes.data) {
+      throw new Error(courseRes.error || 'Could not load course')
+    }
+    return {
+      course: normalizeHatchCourseDetail(courseRes.data, { repView }),
+      progress: null,
+    }
+  }
+
+  // Parallelize — sequential course→progress doubled cold-start wait.
+  const [courseRes, progRes] = await Promise.all([
+    fetchLibraryCourseById<HatchCourseWire>(courseId),
+    getProgress({ courseId }),
+  ])
+
   if (courseRes.error || !courseRes.data) {
     throw new Error(courseRes.error || 'Could not load course')
   }
 
   let course = normalizeHatchCourseDetail(courseRes.data, { repView })
 
-  if (!loadProgress) {
-    return { course, progress: null }
-  }
-
-  const progRes = await getProgress({ courseId })
   if (progRes.status === 404) {
     if (repView) {
       course = alignRepCourseModulesWithProgress(course, courseRes.data.modules, null)
@@ -174,7 +185,11 @@ export async function fetchLibraryCourseDetailBundle(
     return { course, progress: null }
   }
   if (progRes.error) {
-    throw new Error(progRes.error)
+    // Course still usable without progress — prefer showing curriculum over a hard fail.
+    if (repView) {
+      course = alignRepCourseModulesWithProgress(course, courseRes.data.modules, null)
+    }
+    return { course, progress: null }
   }
 
   const progress = progRes.data ?? null

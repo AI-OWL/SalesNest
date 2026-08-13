@@ -39,6 +39,30 @@ class CourseVideoJobResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class StartModuleVideoResponse(BaseModel):
+    """One or more per-lesson jobs created/reused for a module."""
+
+    jobs: list[CourseVideoJobResponse]
+    enqueued: int
+    # First job echoed for older clients that expected a single CourseVideoJobResponse shape.
+    id: UUID
+    organization_id: UUID
+    course_id: UUID
+    module_id: UUID
+    status: str
+    step_label: Optional[str] = None
+    progress_pct: int = 0
+    error_detail: Optional[str] = None
+    video_url: Optional[str] = None
+    storage_key: Optional[str] = None
+    duration_seconds: Optional[float] = None
+    content_block_id: Optional[UUID] = None
+    scene_count: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+    completed_at: Optional[datetime] = None
+
+
 class CourseVideoJobListResponse(BaseModel):
     jobs: list[CourseVideoJobResponse]
 

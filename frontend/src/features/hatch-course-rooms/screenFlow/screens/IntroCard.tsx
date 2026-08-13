@@ -20,25 +20,36 @@ export interface IntroCardProps {
   moduleIndex?: number | null;
   totalModules?: number | null;
   estimatedMinutes?: number | null;
+  /** Lesson video minutes when available from module screens. */
+  videoMinutes?: number | null;
   progressPercent?: number;
 }
 
 type ObjectiveItem = { num: string; text: string; tag: string };
 
 const DEFAULT_STEPS: ObjectiveItem[] = [
-  { num: "01", text: "Watch the lesson video, then review the key ideas", tag: "read" },
-  { num: "02", text: "Practice applying them in guided activities", tag: "apply" },
-  { num: "03", text: "Complete the voice assessment to finish", tag: "voice" },
+  { num: "01", text: "Watch the short lesson video", tag: "read" },
+  { num: "02", text: "Practice what you just learned", tag: "apply" },
+  { num: "03", text: "Finish with a quick voice check", tag: "voice" },
 ];
 
 function deriveLearningObjectives(p: ReturnType<typeof normalizeIntroPayload>): string[] {
   const fromOutcomes = p.companyOverview?.outcomes ?? [];
-  if (fromOutcomes.length) return fromOutcomes.slice(0, 3);
+  if (fromOutcomes.length) return fromOutcomes.slice(0, 4);
   const fromLearn = p.companyOverview?.learnItems ?? [];
-  if (fromLearn.length) return fromLearn.slice(0, 3);
+  if (fromLearn.length) return fromLearn.slice(0, 4);
   const fromWhat = p.whatYoullDo ?? [];
-  if (fromWhat.length) return fromWhat.slice(0, 3);
-  return [];
+  if (fromWhat.length) return fromWhat.slice(0, 4);
+  // Fall back to objective texts when CMS didn't ship a separate outcomes list.
+  const fromObjectives = (p.objectives ?? [])
+    .map((o) => o.text.trim())
+    .filter((t) => t.length > 12 && !/^watch the lesson/i.test(t));
+  if (fromObjectives.length) return fromObjectives.slice(0, 4);
+  return [
+    "Explain the key ideas in plain language",
+    "Practice them in a short activity",
+    "Show you're ready in a quick voice check",
+  ];
 }
 
 function deriveSteps(p: ReturnType<typeof normalizeIntroPayload>): ObjectiveItem[] {
@@ -73,6 +84,7 @@ export function IntroCard({
   moduleIndex = null,
   totalModules = null,
   estimatedMinutes = null,
+  videoMinutes = null,
   progressPercent = 0,
 }: IntroCardProps) {
   const p = useMemo(
@@ -138,6 +150,7 @@ export function IntroCard({
           : reward.text
       }
       estimatedMinutes={est}
+      videoMinutes={videoMinutes}
       moduleIndex={moduleIndex}
       totalModules={totalModules}
       progressPercent={progressPercent}

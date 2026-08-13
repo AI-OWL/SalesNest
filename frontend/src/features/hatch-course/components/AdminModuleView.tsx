@@ -624,19 +624,37 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       setVideoBusy(true);
       setVideoStatusLabel('Starting…');
       try {
-        let job = await startModuleVideo(moduleId, true);
-        setVideoStatusLabel(job.step_label || job.status);
-        while (!['succeeded', 'failed'].includes(job.status)) {
+        const started = await startModuleVideo(moduleId, true);
+        const watchIds = (started.jobs?.length ? started.jobs : [started]).map((j) => j.id);
+        let job = started;
+        const deadline = Date.now() + 15 * 60_000;
+        while (Date.now() < deadline) {
+          let anyActive = false;
+          let failDetail = '';
+          let last: typeof job = job;
+          for (const id of watchIds) {
+            last = await getVideoJob(id);
+            if (['queued', 'scripting', 'narrating', 'captioning', 'composing', 'rendering', 'uploading'].includes(last.status)) {
+              anyActive = true;
+            } else if (last.status === 'failed') {
+              failDetail = last.error_detail?.split('\n')[0]?.slice(0, 180) || 'Video generation failed';
+            }
+            setVideoStatusLabel(`${last.progress_pct}% · ${last.step_label || last.status}`);
+          }
+          job = last;
+          if (!anyActive) {
+            if (failDetail || job.status === 'failed') {
+              setSaveToast(failDetail || 'Video generation failed');
+            } else {
+              setSaveToast('Lesson video ready');
+              await fetchModule(moduleId, { force: true });
+            }
+            window.setTimeout(() => setSaveToast(null), 5000);
+            return;
+          }
           await new Promise((r) => setTimeout(r, 2500));
-          job = await getVideoJob(job.id);
-          setVideoStatusLabel(`${job.progress_pct}% · ${job.step_label || job.status}`);
         }
-        if (job.status === 'failed') {
-          setSaveToast(job.error_detail?.slice(0, 180) || 'Video generation failed');
-        } else {
-          setSaveToast('Lesson video ready');
-          await fetchModule(moduleId, { force: true });
-        }
+        setSaveToast('Video is still rendering — refresh in a few minutes.');
         window.setTimeout(() => setSaveToast(null), 5000);
       } catch (e) {
         setSaveToast(e instanceof Error ? e.message : 'Video generation failed');

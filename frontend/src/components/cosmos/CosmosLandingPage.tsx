@@ -13,7 +13,7 @@ import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
-const FLOW_TOTAL = 5
+const FLOW_TOTAL = 6
 
 type CosmosLandingPageProps = {
   heroSubtitle: string
@@ -44,7 +44,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={2} total={FLOW_TOTAL} label="Capabilities" chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary index={2} total={FLOW_TOTAL} label="Capabilities" gridAccent chromeWeight="soft" snap={false}>
             <Features />
           </CosmosFlowBoundary>
 
@@ -56,17 +56,19 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={4} total={FLOW_TOTAL} label="Voice" chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary index={4} total={FLOW_TOTAL} label="Voice" gridAccent chromeWeight="soft" snap={false}>
             <VoiceShowcase />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <TestimonialsSection />
+          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Proof" gridAccent chromeWeight="soft" snap={false}>
+            <TestimonialsSection />
+          </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Ship" gridAccent chromeWeight="full" snap={false}>
+          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Ship" gridAccent chromeWeight="full" snap={false}>
             <CtaBlock />
           </CosmosFlowBoundary>
         </main>

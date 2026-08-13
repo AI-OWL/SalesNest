@@ -66,6 +66,7 @@ from app.features.intelligence.company_intelligence_routes import (
 )
 from app.features.intelligence.location_routes import router as location_intel_router
 from app.features.invitations import routes as invitation_routes
+from app.features.landing import routes as landing_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.onboarding_rag import routes as onboarding_rag_routes
 from app.features.org_provision import routes as org_provision_routes
@@ -338,6 +339,18 @@ app.include_router(
     course_video_routes.router,
     prefix="/api/hatch/course-video",
     tags=["Course Video"],
+)
+# Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
+# service, so those paths must exist here — Next.js landing proxies are local-only.
+app.include_router(
+    landing_routes.router,
+    prefix="/api/landing",
+    tags=["Landing"],
+)
+app.include_router(
+    landing_routes.router,
+    prefix="/api/public/landing",
+    tags=["Landing"],
 )
 app.include_router(
     playground_routes.router,

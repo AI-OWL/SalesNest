@@ -28,8 +28,11 @@ ENV COURSE_VIDEO_CAPTION_BACKEND=whisperx \
     COURSE_VIDEO_WHISPERX_DEVICE=cpu \
     COURSE_VIDEO_WHISPERX_COMPUTE_TYPE=int8 \
     COURSE_VIDEO_AUTO_ENQUEUE=true \
-    COURSE_VIDEO_RENDER_MODE=auto
+    COURSE_VIDEO_RENDER_MODE=auto \
+    PYTHONPATH=/app:/training-hub:/ai-orchestrator
+
+RUN python -c "from app.features.course_video.worker import main; print('course_video worker import ok')"
 
 # Override API healthcheck / uvicorn — this image is a queue consumer
 HEALTHCHECK NONE
-CMD ["python", "-m", "app.features.course_video.worker"]
+CMD ["python", "course_video_worker.py"]

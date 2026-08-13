@@ -59,7 +59,26 @@ const nextConfig = {
       { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '/**' },
       { protocol: 'https', hostname: 'prod.spline.design', pathname: '/**' },
       { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/**' },
+      { protocol: 'https', hostname: 'plus.unsplash.com', pathname: '/**' },
     ],
+  },
+  /**
+   * Local/dev: <video> loads same-origin HMAC URLs under /api/hatch/course-video/media/*.
+   * Prod ALB already routes /api/* to FastAPI; locally Next must proxy or the player
+   * gets an HTML 404 and shows MEDIA_ELEMENT_ERROR: Format error.
+   */
+  async rewrites() {
+    const api = (
+      process.env.API_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      'http://127.0.0.1:8000'
+    ).replace(/\/$/, '')
+    return [
+      {
+        source: '/api/hatch/course-video/media/:path*',
+        destination: `${api}/api/hatch/course-video/media/:path*`,
+      },
+    ]
   },
 }
 

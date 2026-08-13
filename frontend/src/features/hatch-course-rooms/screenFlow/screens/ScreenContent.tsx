@@ -104,6 +104,7 @@ export interface ScreenContentProps {
   moduleIndex?: number | null;
   totalModules?: number | null;
   estimatedMinutes?: number | null;
+  videoMinutes?: number | null;
   overviewProgressPercent?: number;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
@@ -144,6 +145,7 @@ export function ScreenContent({
   moduleIndex = null,
   totalModules = null,
   estimatedMinutes = null,
+  videoMinutes = null,
   overviewProgressPercent = 0,
   nextScreenType = null,
 }: ScreenContentProps) {
@@ -219,6 +221,7 @@ export function ScreenContent({
           moduleIndex={moduleIndex}
           totalModules={totalModules}
           estimatedMinutes={estimatedMinutes}
+          videoMinutes={videoMinutes}
           progressPercent={overviewProgressPercent}
         />
       );
@@ -603,6 +606,9 @@ export function ScreenContent({
         <LessonVideo
           screen={screen}
           preview={preview}
+          moduleId={moduleId}
+          courseId={courseId}
+          onVideoGenerated={onLessonContentGenerated}
           onComplete={() => onStepComplete(true)}
         />
       );

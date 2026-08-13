@@ -9,6 +9,7 @@ import {
   Headphones,
   PencilLine,
   Play,
+  Video,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { renderStyledBlock } from '../renderInlineMarkup'
@@ -27,8 +28,8 @@ export type ModuleOverviewBriefingProps = {
   learningObjectives: string[]
   steps: ModuleOverviewStep[]
   rewardTitle?: string
-  rewardSubtitle?: string
   estimatedMinutes?: number | null
+  videoMinutes?: number | null
   moduleIndex?: number | null
   totalModules?: number | null
   progressPercent?: number
@@ -38,12 +39,9 @@ export type ModuleOverviewBriefingProps = {
   floorLabel?: string
 }
 
-const STEP_TAG_META: Record<
-  string,
-  { label: string; Icon: typeof BookOpen }
-> = {
-  read: { label: 'Read', Icon: BookOpen },
-  learn: { label: 'Read', Icon: BookOpen },
+const STEP_TAG_META: Record<string, { label: string; Icon: typeof BookOpen }> = {
+  read: { label: 'Watch', Icon: BookOpen },
+  learn: { label: 'Watch', Icon: BookOpen },
   apply: { label: 'Practice', Icon: PencilLine },
   practice: { label: 'Practice', Icon: PencilLine },
   voice: { label: 'Assess', Icon: Headphones },
@@ -53,10 +51,9 @@ const STEP_TAG_META: Record<
 
 function stepMeta(tag: string) {
   const key = tag.trim().toLowerCase().split(/[\s+/]+/)[0] || 'read'
-  return STEP_TAG_META[key] ?? { label: 'Read', Icon: BookOpen }
+  return STEP_TAG_META[key] ?? { label: 'Learn', Icon: BookOpen }
 }
 
-/** Soften ALL-CAPS CMS titles like "COMPANY" → "Company". */
 function humanizeTitle(raw: string): string {
   const t = raw.trim()
   if (!t) return 'Module'
@@ -70,21 +67,23 @@ function humanizeTitle(raw: string): string {
   return t
 }
 
-/** One short lead sentence — pinpointer, scannable. */
-function formatAboutLead(body: string): string | null {
+function formatAboutBody(body: string): string | null {
   const trimmed = body.trim().replace(/\s+/g, ' ')
   if (!trimmed) return null
-  const match = trimmed.match(/^(.{40,220}[.!?])(?:\s|$)/)
-  const lead = (match?.[1] ?? trimmed).trim()
-  if (lead.length <= 200) return lead
-  return `${lead.slice(0, 197).trim()}…`
+  if (trimmed.length <= 260) return trimmed
+  const cut = trimmed.slice(0, 257)
+  const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '))
+  if (lastStop > 90) return cut.slice(0, lastStop + 1).trim()
+  return `${cut.trim()}…`
 }
 
 const ease = [0.22, 1, 0.36, 1] as const
 
+const PANEL =
+  'flex h-full min-h-[280px] flex-col rounded-2xl bg-[color:var(--s2)] px-6 py-6 sm:min-h-[320px] sm:px-8 sm:py-7'
+
 /**
- * Module start screen — one job: orient → show the path → start.
- * No split hero, no mission/reward chrome, no empty left column.
+ * Pre-module briefing — full-page scroll; Start sits beside time/video under the description.
  */
 export function ModuleOverviewBriefing({
   title,
@@ -95,19 +94,23 @@ export function ModuleOverviewBriefing({
   steps,
   rewardTitle = 'Finish this module to unlock the next one',
   estimatedMinutes,
+  videoMinutes,
   moduleIndex,
   totalModules,
   progressPercent = 0,
   onEnter,
   onBack,
   backLabel = 'Back to course',
-  floorLabel = 'Module overview',
 }: ModuleOverviewBriefingProps) {
   const displayTitle = humanizeTitle(
     [title, titleAccent].filter(Boolean).join(' ').trim() || 'Module',
   )
-  const aboutLead = useMemo(() => formatAboutLead(aboutBody ?? ''), [aboutBody])
-  const summary = (tagline?.trim() || aboutLead || '').trim()
+  const overview = useMemo(() => {
+    const fromBody = formatAboutBody(aboutBody ?? '')
+    if (fromBody) return fromBody
+    return tagline?.trim() || null
+  }, [aboutBody, tagline])
+
   const objectives = learningObjectives.slice(0, 3)
   const pathSteps = steps.slice(0, 3)
   const pct = Math.min(100, Math.max(0, Math.round(progressPercent)))
@@ -118,195 +121,208 @@ export function ModuleOverviewBriefing({
         ? `Module ${moduleIndex}`
         : null
 
-  return (
-    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[color:var(--bg)]">
-      {/* Top bar — same density as in-lesson chrome */}
-      <header className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-3 border-b border-[color:var(--line2)] px-4 py-2.5 sm:px-6">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
-          >
-            <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{backLabel}</span>
-          </button>
-        ) : (
-          <span />
-        )}
-        <div
-          className="flex items-center gap-2.5"
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={moduleLabel ? `${moduleLabel}, ${pct}% through course` : `${pct}% complete`}
-        >
-          {moduleLabel ? (
-            <span className="text-[12px] font-medium tabular-nums text-[color:var(--t3)]">
-              {moduleLabel}
-            </span>
-          ) : null}
-          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s4)] sm:w-28">
-            <motion.div
-              className="h-full rounded-full bg-[color:var(--blue)]"
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 0.55, ease }}
-            />
-          </div>
-        </div>
-      </header>
+  const totalMin =
+    estimatedMinutes != null && estimatedMinutes > 0 ? estimatedMinutes : null
+  const videoMin = videoMinutes != null && videoMinutes > 0 ? videoMinutes : null
 
-      <div className="min-h-0 flex-1 overflow-y-auto sn-v3-scrollbar">
-        <div className="mx-auto flex w-full max-w-[560px] flex-col px-5 pb-8 pt-10 sm:px-6 sm:pt-12">
-          <motion.div
+  return (
+    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[color:var(--bg)]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 80% 50% at 50% -5%, color-mix(in oklab, var(--blue) 14%, transparent), transparent 70%)',
+        }}
+      />
+
+      {/* Single scroll surface — header scrolls with content */}
+      <div className="relative z-[1] min-h-0 flex-1 overflow-y-auto overscroll-contain sn-v3-scrollbar">
+        <header className="flex items-center justify-between gap-4 px-6 py-4 sm:px-10 lg:px-12">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-2 text-[14px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+            >
+              <ArrowLeft className="size-4 shrink-0" aria-hidden />
+              <span>{backLabel}</span>
+            </button>
+          ) : (
+            <span />
+          )}
+          <div
+            className="flex items-center gap-2.5"
+            role="progressbar"
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${pct}% through course`}
+          >
+            <div className="h-1.5 w-28 overflow-hidden rounded-full bg-[color:var(--s4)] sm:w-36">
+              <motion.div
+                className="h-full rounded-full bg-[color:var(--blue)]"
+                initial={{ width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={{ duration: 0.5, ease }}
+              />
+            </div>
+            <span className="text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
+              {pct}%
+            </span>
+          </div>
+        </header>
+
+        <div className="mx-auto flex w-full max-w-[1180px] flex-col px-6 pb-12 pt-1 sm:px-10 sm:pb-16 lg:px-12">
+          <motion.section
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease }}
+            aria-labelledby="module-about-heading"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
-              {/^mission briefing$/i.test(floorLabel.trim()) ? 'Module overview' : floorLabel}
-            </p>
-
-            <h1 className="mt-3 text-[30px] font-bold leading-[1.1] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[36px]">
+            <p className="text-[14px] font-medium text-[color:var(--t3)]">Before you start</p>
+            <h1
+              id="module-about-heading"
+              className="mt-2 max-w-3xl text-[36px] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[44px] lg:text-[48px]"
+            >
               {displayTitle}
             </h1>
 
-            {summary ? (
-              <div className="mt-3 text-[15px] leading-[1.55] text-[color:var(--t2)]">
-                {renderStyledBlock(summary, {
-                  className: 'text-[15px] leading-[1.55] text-[color:var(--t2)]',
+            {overview ? (
+              <div className="mt-4 max-w-3xl text-[17px] leading-[1.65] text-[color:var(--t2)] sm:text-[18px]">
+                {renderStyledBlock(overview, {
+                  className: 'text-[17px] leading-[1.65] text-[color:var(--t2)] sm:text-[18px]',
                 })}
               </div>
-            ) : null}
+            ) : (
+              <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-[color:var(--t2)] sm:text-[18px]">
+                Watch a short lesson, practice what you learned, then finish with a quick voice
+                check.
+              </p>
+            )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[color:var(--t3)]">
-              {estimatedMinutes != null && estimatedMinutes > 0 ? (
-                <span className="inline-flex items-center gap-1.5 text-[color:var(--t2)]">
-                  <Clock className="size-3.5" aria-hidden />
-                  About {estimatedMinutes} min
-                </span>
-              ) : null}
-              {pathSteps.length > 0 ? (
-                <>
-                  <span aria-hidden className="text-[color:var(--line2)]">
-                    ·
+            {/* Time / video on the left — Start module on the right */}
+            <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-[15px] text-[color:var(--t2)] sm:text-[16px]">
+                {moduleLabel ? <span>{moduleLabel}</span> : null}
+                {totalMin != null ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Clock className="size-4 text-[color:var(--blue)]" aria-hidden />
+                    About {totalMin} min
                   </span>
-                  <span>{pathSteps.length} steps</span>
-                </>
-              ) : null}
+                ) : null}
+                {videoMin != null ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Video className="size-4 text-[color:var(--blue)]" aria-hidden />
+                    {videoMin} min of video
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:items-end">
+                <button
+                  type="button"
+                  onClick={onEnter}
+                  className={cn(
+                    'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-6',
+                    'text-[15px] font-semibold text-white sm:min-w-[200px]',
+                    'bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)]',
+                    'transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/50',
+                  )}
+                >
+                  <Play className="size-4 fill-current" aria-hidden />
+                  Start module
+                </button>
+                <p className="text-center text-[13px] text-[color:var(--t3)] sm:text-right">
+                  {rewardTitle}
+                </p>
+              </div>
             </div>
-          </motion.div>
+          </motion.section>
 
-          {pathSteps.length > 0 ? (
-            <motion.section
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.06, ease }}
-              aria-labelledby="module-path-heading"
-              className="mt-9"
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.05, ease }}
+            aria-labelledby="module-plan-heading"
+            className="mt-10 sm:mt-12"
+          >
+            <h2
+              id="module-plan-heading"
+              className="text-[18px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[20px]"
             >
-              <h2
-                id="module-path-heading"
-                className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
-              >
-                Your path
-              </h2>
+              Your plan for this module
+            </h2>
+            <p className="mt-1.5 text-[15px] text-[color:var(--t3)] sm:text-[16px]">
+              Two parts: what you&apos;ll take away, and how you&apos;ll get there.
+            </p>
 
-              <ol className="mt-3 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-                {pathSteps.map((step, i) => {
-                  const meta = stepMeta(step.tag)
-                  const Icon = meta.Icon
-                  const isLast = i === pathSteps.length - 1
-                  return (
-                    <li
-                      key={`${step.num}-${meta.label}`}
-                      className={cn(
-                        'flex items-start gap-3.5 px-4 py-3.5 sm:px-5',
-                        !isLast && 'border-b border-[color:var(--line2)]',
-                      )}
-                    >
-                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[12px] font-bold tabular-nums text-[color:var(--t1)]">
-                        {i + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[15px] font-medium leading-snug text-[color:var(--t1)]">
-                          {step.text}
-                        </p>
-                        <span className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[color:var(--blue)]">
-                          <Icon className="size-3.5" aria-hidden />
-                          {meta.label}
-                        </span>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
-            </motion.section>
-          ) : null}
+            <div className="mt-6 grid grid-cols-1 items-stretch gap-5 md:mt-7 md:grid-cols-2 md:gap-6 lg:gap-8">
+              <article className={PANEL}>
+                <h3 className="shrink-0 text-[16px] font-semibold text-[color:var(--blue)] sm:text-[17px]">
+                  1. What you&apos;ll learn
+                </h3>
+                {objectives.length > 0 ? (
+                  <ul className="mt-5 flex flex-1 flex-col justify-start gap-5">
+                    {objectives.map((text, i) => (
+                      <li
+                        key={`${i}-${text.slice(0, 24)}`}
+                        className="flex gap-3.5 text-[16px] leading-[1.45] text-[color:var(--t1)] sm:text-[17px]"
+                      >
+                        <span
+                          aria-hidden
+                          className="mt-2.5 size-2 shrink-0 rounded-full bg-[color:var(--blue)]"
+                        />
+                        <span>{text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-5 text-[16px] leading-relaxed text-[color:var(--t2)] sm:text-[17px]">
+                    The key ideas for this topic, ready to use on your next call.
+                  </p>
+                )}
+              </article>
 
-          {objectives.length > 0 ? (
-            <motion.section
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.1, ease }}
-              aria-labelledby="module-outcomes-heading"
-              className="mt-8"
-            >
-              <h2
-                id="module-outcomes-heading"
-                className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
-              >
-                Outcomes
-              </h2>
-              <ul className="mt-3 space-y-2">
-                {objectives.map((text, i) => (
-                  <li
-                    key={`${i}-${text.slice(0, 28)}`}
-                    className="flex gap-2.5 text-[14px] leading-snug text-[color:var(--t2)]"
-                  >
-                    <span
-                      aria-hidden
-                      className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]"
-                    />
-                    <span>{text}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.section>
-          ) : null}
-
-          {/* Spacer so sticky CTA doesn't cover content */}
-          <div className="h-24 shrink-0" aria-hidden />
+              <article className={PANEL}>
+                <h3 className="shrink-0 text-[16px] font-semibold text-[color:var(--blue)] sm:text-[17px]">
+                  2. How you&apos;ll learn it
+                </h3>
+                {pathSteps.length > 0 ? (
+                  <ol className="mt-5 flex flex-1 flex-col justify-start gap-5">
+                    {pathSteps.map((step, i) => {
+                      const meta = stepMeta(step.tag)
+                      const Icon = meta.Icon
+                      return (
+                        <li key={`${step.num}-${i}`} className="flex gap-3.5">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[14px] font-bold tabular-nums text-[color:var(--t1)]">
+                            {i + 1}
+                          </span>
+                          <div className="min-w-0 flex-1 pt-1">
+                            <p className="text-[16px] font-medium leading-[1.45] text-[color:var(--t1)] sm:text-[17px]">
+                              {step.text}
+                            </p>
+                            <p className="mt-1.5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[color:var(--blue)]">
+                              <Icon className="size-4" aria-hidden />
+                              {meta.label}
+                            </p>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                ) : (
+                  <ol className="mt-5 space-y-4 text-[16px] text-[color:var(--t2)] sm:text-[17px]">
+                    <li>1. Watch the lesson</li>
+                    <li>2. Practice the skill</li>
+                    <li>3. Complete the voice check</li>
+                  </ol>
+                )}
+              </article>
+            </div>
+          </motion.section>
         </div>
       </div>
-
-      {/* Sticky primary action — always visible, pinpoints next action */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.12, ease }}
-        className="shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--bg)] px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6"
-      >
-        <div className="mx-auto w-full max-w-[560px]">
-          <button
-            type="button"
-            onClick={onEnter}
-            className={cn(
-              'inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-5',
-              'text-[14px] font-bold text-white',
-              'bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)]',
-              'shadow-[0_4px_14px_rgba(79,140,255,0.28)]',
-              'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/50',
-            )}
-          >
-            <Play className="size-4 fill-current" aria-hidden />
-            Start module
-          </button>
-          <p className="mt-2 text-center text-[12px] text-[color:var(--t3)]">{rewardTitle}</p>
-        </div>
-      </motion.div>
     </div>
   )
 }

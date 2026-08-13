@@ -48,6 +48,23 @@ resource "aws_s3_bucket_public_access_block" "media" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_cors_configuration" "media" {
+  bucket = aws_s3_bucket.media.id
+
+  cors_rule {
+    allowed_headers = ["*"]
+    allowed_methods = ["GET", "HEAD"]
+    allowed_origins = [
+      "https://salesnest.org",
+      "https://www.salesnest.org",
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+    ]
+    expose_headers  = ["Accept-Ranges", "Content-Length", "Content-Range", "Content-Type", "ETag"]
+    max_age_seconds = 3600
+  }
+}
+
 resource "aws_s3_bucket_lifecycle_configuration" "media" {
   bucket = aws_s3_bucket.media.id
 
@@ -234,6 +251,7 @@ data "aws_iam_policy_document" "api" {
     actions = [
       "s3:PutObject",
       "s3:GetObject",
+      "s3:HeadObject",
       "s3:DeleteObject",
       "s3:AbortMultipartUpload",
       "s3:ListBucket",
@@ -242,6 +260,13 @@ data "aws_iam_policy_document" "api" {
       aws_s3_bucket.media.arn,
       "${aws_s3_bucket.media.arn}/*",
     ]
+  }
+
+  statement {
+    sid       = "S3BucketCors"
+    effect    = "Allow"
+    actions   = ["s3:PutBucketCors", "s3:GetBucketCors"]
+    resources = [aws_s3_bucket.media.arn]
   }
 
   statement {
@@ -272,6 +297,7 @@ data "aws_iam_policy_document" "worker" {
     actions = [
       "s3:PutObject",
       "s3:GetObject",
+      "s3:HeadObject",
       "s3:DeleteObject",
       "s3:AbortMultipartUpload",
       "s3:ListBucket",

@@ -208,6 +208,7 @@ export function ModuleRoom({
         onBlockComplete={handleBlockComplete}
         initialBlockId={initialBlockId}
         backLabel={backLabel}
+        onLessonContentGenerated={onRefreshModule}
         completedBlockIds={completedBlockIds}
         moduleCompleteLabel={moduleCompleteLabel}
         headerTitle={headerTitle}

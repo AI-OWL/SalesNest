@@ -84,7 +84,29 @@ data "aws_iam_policy_document" "deploy" {
     sid    = "SSMGetCommand"
     effect = "Allow"
     actions = [
-      "ssm:GetCommandInvocation"
+      "ssm:GetCommandInvocation",
+      "ssm:ListCommandInvocations",
+      "ssm:DescribeInstanceInformation"
+    ]
+    resources = ["*"]
+  }
+  statement {
+    sid    = "EC2Describe"
+    effect = "Allow"
+    actions = [
+      "ec2:DescribeInstances",
+      "ec2:DescribeTags"
+    ]
+    resources = ["*"]
+  }
+  # Needed so deploy-course-video-worker can resolve the ASG by name
+  # (tag:aws:autoscaling:groupName targeting) without a hardcoded instance id.
+  statement {
+    sid    = "AutoScalingDescribe"
+    effect = "Allow"
+    actions = [
+      "autoscaling:DescribeAutoScalingGroups",
+      "autoscaling:DescribeAutoScalingInstances"
     ]
     resources = ["*"]
   }

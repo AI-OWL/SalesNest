@@ -11,11 +11,12 @@ import {
   ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
 import { AnalyticsDashboardSkeleton } from '@/components/analytics/AnalyticsDashboardSkeleton';
-import { MemberAnalyticsDashboard } from '@/components/analytics/MemberAnalyticsDashboard';
 import { MemberSearchPicker, type MemberOption } from '@/components/analytics/MemberSearchPicker';
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
-import { KpiMetricsStrip, kpiFromWorkspaceSnapshot } from '@/components/workspace/KPICards';
+import { ManagerIndividualPanel } from '@/components/analytics/manager/ManagerIndividualPanel';
+import { ManagerPerformanceView } from '@/components/analytics/manager/ManagerPerformanceView';
+import { ManagerStandupView } from '@/components/analytics/manager/ManagerStandupView';
 import {
   analyticsOverviewQueryKey,
   analyticsMemberQueryKey,
@@ -40,6 +41,8 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { isAnalyticsOverviewEmpty } from '@/lib/analytics/isAnalyticsOverviewEmpty';
 import { cn } from '@/lib/utils';
 
+type AnalyticsTab = 'standup' | 'performance' | 'individual';
+
 function repLabel(rep: HatchRepProgressRow): string {
   return rep.full_name?.trim() || rep.email?.split('@')[0]?.trim() || 'Member';
 }
@@ -54,7 +57,13 @@ export default function LearningAnalyticsClient() {
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const rangeDays = effectiveRangeDays(dateRange);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [tab, setTab] = useState<AnalyticsTab>('standup');
   const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  const openRep = (userId: string) => {
+    setSelectedMemberId(userId);
+    setTab('individual');
+  };
 
   const membersQuery = useQuery({
     queryKey: analyticsSearchableMembersQueryKey(),
@@ -83,11 +92,6 @@ export default function LearningAnalyticsClient() {
   const completion = overview?.completion_over_time ?? [];
   const workspaceKpis = overview?.workspace_kpis ?? null;
   const headlineEnrolled = workspaceKpis?.enrolled ?? overview?.total_enrolled ?? reps.length;
-
-  const overviewKpi = useMemo(
-    () => (workspaceKpis ? kpiFromWorkspaceSnapshot(workspaceKpis) : null),
-    [workspaceKpis],
-  );
 
   const progressByUserId = useMemo(
     () => new Map(reps.map((r) => [r.user_id, r])),
@@ -272,14 +276,20 @@ export default function LearningAnalyticsClient() {
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
             <div className="min-w-0 flex-1">
               <h1 className="text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-                {selectedDisplayName ? `${selectedDisplayName}'s analytics` : 'Team analytics'}
+                {tab === 'individual' && selectedDisplayName
+                  ? selectedDisplayName
+                  : tab === 'performance'
+                    ? 'Team performance'
+                    : 'Manager standup'}
               </h1>
-              <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-1.5 max-w-[56ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
                 {showEmptySetup
-                  ? 'Track completion, engagement, and bottlenecks once your team starts training.'
-                  : selectedDisplayName
-                    ? 'Progress, engagement, and bottlenecks in one view.'
-                    : 'Search a team member to drill in, or review team performance below.'}
+                  ? 'Track readiness and risk once your team starts training.'
+                  : tab === 'standup'
+                    ? 'Who to talk to, who can go live, and what to do next.'
+                    : tab === 'performance'
+                      ? 'Team trends and the people behind the numbers.'
+                      : 'Readiness, scores, scenarios, and courses still open.'}
               </p>
             </div>
 
@@ -289,7 +299,10 @@ export default function LearningAnalyticsClient() {
                   <MemberSearchPicker
                     members={memberOptions}
                     selectedId={selectedMemberId}
-                    onSelect={setSelectedMemberId}
+                    onSelect={(id) => {
+                      setSelectedMemberId(id);
+                      if (id) setTab('individual');
+                    }}
                     loading={membersQuery.isPending && !membersQuery.data}
                     loadError={
                       membersQuery.isError
@@ -361,27 +374,77 @@ export default function LearningAnalyticsClient() {
               overviewQuery.isFetching && !overviewPending ? 'opacity-90' : 'opacity-100',
             )}
           >
-            {overviewKpi ? (
-              <div className="mt-6">
-                <KpiMetricsStrip dateRange={dateRange} kpi={overviewKpi} rangeScoped />
-              </div>
+            <div
+              role="tablist"
+              aria-label="Analytics views"
+              className="mt-6 inline-flex flex-wrap gap-1 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-1"
+            >
+              {(
+                [
+                  ['standup', 'Standup'],
+                  ['performance', 'Team performance'],
+                  ['individual', 'Individual'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={cn(
+                    'rounded-[10px] px-4 py-2 text-[13px] font-semibold transition-colors',
+                    tab === id
+                      ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'standup' ? (
+              <ManagerStandupView
+                reps={reps}
+                heatmap={heatmap}
+                onOpenRep={openRep}
+                onAssignWeakSkill={() => {
+                  window.location.assign('/analytics/skills');
+                }}
+              />
             ) : null}
-            <MemberAnalyticsDashboard
-              memberId={selectedMemberId}
-              memberRep={selectedRep}
-              memberDetail={memberQuery.data?.detail ?? null}
-              memberSessions={memberQuery.data?.sessions ?? []}
-              reps={reps}
-              totalEnrolled={headlineEnrolled}
-              heatmap={
-                selectedMemberId
-                  ? heatmap.filter((h) => h.user_id === selectedMemberId)
-                  : heatmap
-              }
-              completion={completion}
-              rangeDays={rangeDays}
-              detailLoading={memberDetailLoading}
-            />
+
+            {tab === 'performance' ? (
+              <ManagerPerformanceView
+                reps={reps}
+                heatmap={heatmap}
+                completion={completion}
+                onOpenRep={openRep}
+              />
+            ) : null}
+
+            {tab === 'individual' ? (
+              selectedRep ? (
+                <ManagerIndividualPanel
+                  rep={selectedRep}
+                  detail={memberQuery.data?.detail ?? null}
+                  sessions={memberQuery.data?.sessions ?? []}
+                  voiceSessions={memberQuery.data?.voice_sessions ?? []}
+                  heatmap={heatmap}
+                  loading={memberDetailLoading}
+                />
+              ) : (
+                <section className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-8 p-10 text-center')}>
+                  <p className="text-[15px] font-medium text-[color:var(--t1)]">
+                    Search a rep above to see readiness end to end.
+                  </p>
+                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                    Course time, quizzes, voice drills, and every scenario report card.
+                  </p>
+                </section>
+              )
+            ) : null}
           </div>
         )}
 

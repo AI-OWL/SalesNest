@@ -14,9 +14,9 @@ export type AnalyticsPeriodDescriptor = {
 export const DEFAULT_ANALYTICS_DATE_RANGE: AnalyticsDateRange = { mode: 'preset', days: 30 };
 
 export const ANALYTICS_PRESET_OPTIONS: { days: AnalyticsPresetDays; label: string }[] = [
-  { days: 1, label: '1D' },
-  { days: 7, label: '7D' },
-  { days: 30, label: '30D' },
+  { days: 1, label: 'Today' },
+  { days: 7, label: 'Week' },
+  { days: 30, label: 'Month' },
   { days: 90, label: '90D' },
 ];
 

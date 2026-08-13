@@ -23,6 +23,7 @@ from app.models.hatch_modules import HatchModule
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from app.models.profiles import Profile
 from app.models.rep_flags import RepFlag
+from app.models.session_report_cards import SessionReportCard
 from app.models.session_scores import SessionScore
 from app.models.team_invitations import TeamInvitation
 from app.models.training_sessions import TrainingSession
@@ -38,6 +39,7 @@ from .monitoring_schemas import (
     CompletionPoint,
     HeatmapCell,
     MemberAnalyticsSliceResponse,
+    MemberVoiceSessionRow,
     ModuleActivityRow,
     ModuleAnalyticsResponse,
     ModuleCoachingBullet,
@@ -978,13 +980,122 @@ def _module_progress_summary(
         blocks_completed=blocks_completed,
         blocks_total=blocks_total,
         milestone_call_passed=p.milestone_call_passed if p else None,
+        milestone_call_score=p.milestone_call_score if p else None,
         assessment_quiz_passed=p.assessment_quiz_passed if p else None,
+        assessment_quiz_score=p.assessment_quiz_score if p else None,
+        assessment_quiz_attempts=(p.assessment_quiz_attempts or 0) if p else 0,
         time_spent_seconds=p.time_spent_seconds if p else 0,
+        started_at=p.started_at if p else None,
+        completed_at=p.completed_at if p else None,
         end_of_module_voice_enabled=ven,
         voice_practice_passed=vpass,
         voice_practice_attempts=vatt,
         voice_practice_last_score=vscore,
     )
+
+
+def _int_score(value: object) -> Optional[int]:
+    if value is None:
+        return None
+    try:
+        return int(max(0, min(100, round(float(value)))))
+    except (TypeError, ValueError):
+        return None
+
+
+def _scenario_title(session: TrainingSession) -> str:
+    meta = session.session_metadata if isinstance(session.session_metadata, dict) else {}
+    for key in ("scenario_title", "title", "scenario_name"):
+        raw = meta.get(key)
+        if isinstance(raw, str) and raw.strip():
+            return raw.strip()[:200]
+    persona = getattr(session, "persona", None)
+    name = getattr(persona, "name", None) if persona is not None else None
+    if isinstance(name, str) and name.strip():
+        return name.strip()[:200]
+    return "Voice practice"
+
+
+def _list_str(value: object) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for item in value:
+        if isinstance(item, str) and item.strip():
+            out.append(item.strip())
+        elif isinstance(item, dict):
+            text = item.get("text") or item.get("title") or item.get("point")
+            if isinstance(text, str) and text.strip():
+                out.append(text.strip())
+    return out[:6]
+
+
+def _member_voice_sessions(db, user_uuid: UUID) -> list[MemberVoiceSessionRow]:
+    rows = (
+        db.query(TrainingSession)
+        .options(joinedload(TrainingSession.scores), joinedload(TrainingSession.persona))
+        .filter(TrainingSession.user_id == user_uuid)
+        .order_by(TrainingSession.started_at.desc(), TrainingSession.created_at.desc())
+        .limit(40)
+        .all()
+    )
+    if not rows:
+        return []
+    ids = [s.id for s in rows]
+    cards = {
+        str(c.session_id): c
+        for c in db.query(SessionReportCard).filter(SessionReportCard.session_id.in_(ids)).all()
+    }
+    out: list[MemberVoiceSessionRow] = []
+    for session in rows:
+        card = cards.get(str(session.id))
+        scores = session.scores
+        started = session.started_at or session.created_at
+        started_iso = started.isoformat() if started else None
+        strengths = _list_str(getattr(scores, "strengths", None) if scores else None)
+        improvements = _list_str(getattr(scores, "improvements", None) if scores else None)
+        if card:
+            if not strengths:
+                strengths = _list_str(card.highlights_json)
+            if not improvements:
+                improvements = _list_str(card.priority_coaching_points_json)
+        out.append(
+            MemberVoiceSessionRow(
+                session_id=str(session.id),
+                title=(card.scenario_title.strip() if card and card.scenario_title else None)
+                or _scenario_title(session),
+                persona_name=(
+                    (card.persona_name.strip() if card and card.persona_name else None)
+                    or (
+                        getattr(session.persona, "name", None)
+                        if getattr(session, "persona", None) is not None
+                        else None
+                    )
+                ),
+                started_at=started_iso,
+                duration_seconds=int(
+                    (card.duration_seconds if card and card.duration_seconds else None)
+                    or session.duration_seconds
+                    or 0
+                ),
+                status=session.status or "completed",
+                overall_score=_int_score(card.overall_score if card else None)
+                if card and card.overall_score is not None
+                else _int_score(getattr(scores, "overall_score", None) if scores else None),
+                grade=card.overall_grade if card else None,
+                headline=card.headline if card else None,
+                summary=card.summary_paragraph if card else None,
+                tonality=_int_score(getattr(scores, "tonality_score", None) if scores else None),
+                pacing=_int_score(getattr(scores, "pacing_score", None) if scores else None),
+                objection_handling=_int_score(
+                    getattr(scores, "objection_handling_score", None) if scores else None
+                ),
+                talk_listen=_int_score(getattr(scores, "talk_listen_ratio", None) if scores else None),
+                strengths=strengths,
+                improvements=improvements,
+            )
+        )
+    return out
 
 
 class HatchMonitoringService:
@@ -1160,6 +1271,7 @@ class HatchMonitoringService:
                 progress_percent=round(progress_pct, 1),
                 total_time_spent_seconds=total_time,
             )
+            voice_sessions = _member_voice_sessions(db, target_uuid)
 
         skill = self.get_rep_skill_analytics(
             organization_id,
@@ -1171,6 +1283,7 @@ class HatchMonitoringService:
         return MemberAnalyticsSliceResponse(
             detail=detail,
             sessions=skill.sessions,
+            voice_sessions=voice_sessions,
             range_days=range_days,
             start_date=window.start.isoformat(),
             end_date=window.end.isoformat(),

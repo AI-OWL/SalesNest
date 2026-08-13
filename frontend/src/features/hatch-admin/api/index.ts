@@ -405,8 +405,13 @@ export interface HatchRepModuleProgressRow {
   blocks_completed: number;
   blocks_total: number;
   milestone_call_passed?: boolean | null;
+  milestone_call_score?: number | null;
   assessment_quiz_passed?: boolean | null;
+  assessment_quiz_score?: number | null;
+  assessment_quiz_attempts?: number;
   time_spent_seconds: number;
+  started_at?: string | null;
+  completed_at?: string | null;
   end_of_module_voice_enabled?: boolean;
   voice_practice_passed?: boolean | null;
   voice_practice_attempts?: number;
@@ -551,9 +556,29 @@ export type AnalyticsOverviewPayload = {
   end_date?: string | null;
 };
 
+export type MemberVoiceSessionRow = {
+  session_id: string;
+  title: string;
+  persona_name?: string | null;
+  started_at?: string | null;
+  duration_seconds: number;
+  status: string;
+  overall_score?: number | null;
+  grade?: string | null;
+  headline?: string | null;
+  summary?: string | null;
+  tonality?: number | null;
+  pacing?: number | null;
+  objection_handling?: number | null;
+  talk_listen?: number | null;
+  strengths: string[];
+  improvements: string[];
+};
+
 export type MemberAnalyticsSlicePayload = {
   detail: HatchRepDetailedProgressPayload | null;
   sessions: RepSkillSessionRow[];
+  voice_sessions?: MemberVoiceSessionRow[];
   range_days: number;
   start_date?: string | null;
   end_date?: string | null;

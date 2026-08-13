@@ -17,8 +17,13 @@ class ModuleProgressSummary(BaseModel):
     blocks_completed: int = 0
     blocks_total: int = 0
     milestone_call_passed: Optional[bool] = None
+    milestone_call_score: Optional[float] = None
     assessment_quiz_passed: Optional[bool] = None
+    assessment_quiz_score: Optional[float] = None
+    assessment_quiz_attempts: int = 0
     time_spent_seconds: int = 0
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
     # End-of-module voice practice (module_metadata.end_of_module_practice + progress.module_practice)
     end_of_module_voice_enabled: bool = False
     voice_practice_passed: Optional[bool] = None
@@ -160,11 +165,33 @@ class AnalyticsOverviewResponse(BaseModel):
     end_date: Optional[str] = None
 
 
+class MemberVoiceSessionRow(BaseModel):
+    """Training Hub voice practice + report-card snapshot for one rep."""
+
+    session_id: str
+    title: str
+    persona_name: Optional[str] = None
+    started_at: Optional[str] = None
+    duration_seconds: int = 0
+    status: str = "completed"
+    overall_score: Optional[int] = None
+    grade: Optional[str] = None
+    headline: Optional[str] = None
+    summary: Optional[str] = None
+    tonality: Optional[int] = None
+    pacing: Optional[int] = None
+    objection_handling: Optional[int] = None
+    talk_listen: Optional[int] = None
+    strengths: list[str] = []
+    improvements: list[str] = []
+
+
 class MemberAnalyticsSliceResponse(BaseModel):
     """Member drill-down without reloading the full team overview."""
 
     detail: Optional[RepDetailedProgress] = None
     sessions: list[RepSkillSessionRow] = []
+    voice_sessions: list[MemberVoiceSessionRow] = []
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None

@@ -75,18 +75,17 @@ export function SessionTranscriptView({
           </div>
         </div>
 
-        {onDownload && (
+        {onDownload && messages.some((msg) => Boolean(msg.text?.trim())) ? (
           <Button
             type="button"
             onClick={onDownload}
-            disabled={messages.length === 0}
             variant="outline"
-            className="h-9 shrink-0 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] shadow-none hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)] disabled:opacity-45"
+            className="h-9 shrink-0 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] shadow-none hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]"
           >
             <Download className="size-4 text-[color:var(--blue)]" aria-hidden />
             Download
           </Button>
-        )}
+        ) : null}
       </header>
 
       <TranscriptMessagePanel

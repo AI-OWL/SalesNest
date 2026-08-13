@@ -61,6 +61,7 @@ interface HatchLeaderboardEntry {
   change: number;
   total_modules: number;
   days_since_enrollment: number;
+  board_kind?: 'hatch' | 'practice' | string;
 }
 
 interface PeerInsightResponse {
@@ -129,10 +130,12 @@ function PodiumCard({
   entry,
   isMe,
   place,
+  practiceBoard,
   onOpen }: {
   entry: HatchLeaderboardEntry;
   isMe: boolean;
   place: 1 | 2 | 3;
+  practiceBoard?: boolean;
   onOpen: () => void;
 }) {
   const theme = PODIUM_THEME[place];
@@ -173,24 +176,32 @@ function PodiumCard({
           <div className="min-w-0">
             <p className="truncate text-base font-bold tracking-tight text-foreground">{entry.name}</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              {entry.modules_completed}/{entry.total_modules} scenarios
+              {practiceBoard
+                ? `${entry.modules_completed} scored simulation${entry.modules_completed === 1 ? '' : 's'}`
+                : `${entry.modules_completed}/${entry.total_modules} scenarios`}
             </p>
           </div>
         </div>
       </div>
       <div className={cn('space-y-3 rounded-lg p-3', theme.innerWell)}>
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-muted-foreground">Readiness avg</span>
+          <span className="font-medium text-muted-foreground">
+            {practiceBoard ? 'Avg score' : 'Readiness avg'}
+          </span>
           <span className={cn('font-bold tabular-nums', scoreHueClass(entry.quiz_avg_score))}>
             {Math.round(entry.quiz_avg_score)}%
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-muted-foreground">Hatch XP</span>
+          <span className="font-medium text-muted-foreground">
+            {practiceBoard ? 'Practice XP' : 'Hatch XP'}
+          </span>
           <span className={cn('font-bold tabular-nums', theme.xpClass)}>{entry.hatch_xp.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-muted-foreground">Blocks done</span>
+          <span className="font-medium text-muted-foreground">
+            {practiceBoard ? 'Simulations' : 'Blocks done'}
+          </span>
           <span className="font-bold tabular-nums text-foreground">{entry.blocks_completed.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between pt-2 text-xs">
@@ -291,6 +302,7 @@ export default function HatchLeaderboardPage() {
 
   const myEntry = useMemo(() => leaderboardData.find((e) => e.user_id === user?.id), [leaderboardData, user]);
   const practiceXp = gamification?.xp_total ?? 0;
+  const isPracticeBoard = leaderboardData.some((e) => e.board_kind === 'practice');
   const noCohort = !loading && !loadError && leaderboardData.length === 0;
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -340,14 +352,16 @@ export default function HatchLeaderboardPage() {
         ? practiceXp.toLocaleString()
         : '0';
     const xpHint = e
-      ? 'Course XP in Hatch'
+      ? isPracticeBoard
+        ? 'Practice XP from scored simulations'
+        : 'Course XP in Hatch'
       : practiceXp > 0
-        ? 'Practice XP (enroll in a published course for rankings)'
-        : 'Earn XP from Hatch modules';
+        ? 'Practice XP from scored simulations'
+        : 'Earn XP from scored practice';
     const xpClass = 'text-[color:var(--t2)]';
 
     const readVal = e ? `${Math.round(e.quiz_avg_score)}%` : '0%';
-    let readHint = 'Score scenarios to track readiness';
+    let readHint = isPracticeBoard ? 'Average simulation score' : 'Score scenarios to track readiness';
     let readClass = 'text-[color:var(--t2)]';
     if (e) {
       if (e.quiz_avg_score >= 75) {
@@ -362,10 +376,18 @@ export default function HatchLeaderboardPage() {
       }
     }
 
-    const scenVal = e ? `${e.modules_completed}/${e.total_modules}` : '0';
+    const scenVal = e
+      ? isPracticeBoard
+        ? String(e.modules_completed)
+        : `${e.modules_completed}/${e.total_modules}`
+      : '0';
     const scenPct =
       e && e.total_modules > 0 ? Math.round((e.modules_completed / e.total_modules) * 100) : 0;
-    const scenHint = e ? `${scenPct}% of catalog done` : 'Start your first scenario';
+    const scenHint = e
+      ? isPracticeBoard
+        ? 'Scored simulations completed'
+        : `${scenPct}% of catalog done`
+      : 'Start your first simulation';
     const scenClass = !e
       ? 'text-[color:var(--t2)]'
       : scenPct >= 80
@@ -384,7 +406,7 @@ export default function HatchLeaderboardPage() {
         Icon: Trophy,
         iconShell: REP_KPI_ICON_SHELL.orange },
       {
-        name: e ? 'Hatch XP' : 'Practice XP',
+        name: isPracticeBoard || !e ? 'Practice XP' : 'Hatch XP',
         value: xpVal,
         hint: xpHint,
         hintClass: xpClass,
@@ -400,7 +422,7 @@ export default function HatchLeaderboardPage() {
         Icon: Gauge,
         iconShell: REP_KPI_ICON_SHELL.violet },
       {
-        name: 'Scenarios done',
+        name: isPracticeBoard ? 'Simulations' : 'Scenarios done',
         value: scenVal,
         hint: scenHint,
         hintClass: scenClass,
@@ -408,7 +430,7 @@ export default function HatchLeaderboardPage() {
         Icon: BookOpen,
         iconShell: REP_KPI_ICON_SHELL.neutral },
     ];
-  }, [myEntry, practiceXp]);
+  }, [myEntry, practiceXp, isPracticeBoard]);
 
   useEffect(() => {
     setLeaderboardPage(1);
@@ -466,7 +488,11 @@ export default function HatchLeaderboardPage() {
         <RepPageHeader
           roleLabel="Analytics"
           pageTitle="Leaderboard"
-          subtitle="See how you stack up on XP, readiness, and scenarios , then tap anyone to compare playbooks."
+          subtitle={
+            isPracticeBoard
+              ? 'Ranked by practice XP from scored simulations — the same progress as History and XP milestones.'
+              : 'See how you stack up on XP, readiness, and scenarios , then tap anyone to compare playbooks.'
+          }
           belowSubtitle={
             <>
               <Link
@@ -605,7 +631,14 @@ export default function HatchLeaderboardPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
               {podiumSteps.map(({ entry, place }) =>
                 entry ? (
-                  <PodiumCard key={`${place}-${entry.user_id}`} entry={entry} place={place} isMe={entry.user_id === user?.id} onOpen={() => openPeerProfile(entry)} />
+                  <PodiumCard
+                    key={`${place}-${entry.user_id}`}
+                    entry={entry}
+                    place={place}
+                    isMe={entry.user_id === user?.id}
+                    practiceBoard={isPracticeBoard}
+                    onOpen={() => openPeerProfile(entry)}
+                  />
                 ) : place === 1 ? (
                   <div key={`empty-${place}`} />
                 ) : (
@@ -673,8 +706,12 @@ export default function HatchLeaderboardPage() {
                 <tr>
                   <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left align-middle')}>Rank</th>
                   <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left align-middle')}>Learner</th>
-                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Scenarios</th>
-                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Readiness</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>
+                    {isPracticeBoard ? 'Sims' : 'Scenarios'}
+                  </th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>
+                    {isPracticeBoard ? 'Avg score' : 'Readiness'}
+                  </th>
                   <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>XP</th>
                   <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Streak</th>
                   <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Δ</th>
@@ -811,8 +848,16 @@ export default function HatchLeaderboardPage() {
                     {[
                       { k: 'Rank', v: `#${selectedRow.rank}` },
                       { k: 'XP', v: selectedRow.hatch_xp.toLocaleString() },
-                      { k: 'Modules', v: `${selectedRow.modules_completed}/${selectedRow.total_modules}` },
-                      { k: 'Quiz avg', v: `${Math.round(selectedRow.quiz_avg_score)}%` },
+                      {
+                        k: isPracticeBoard ? 'Simulations' : 'Modules',
+                        v: isPracticeBoard
+                          ? String(selectedRow.modules_completed)
+                          : `${selectedRow.modules_completed}/${selectedRow.total_modules}`,
+                      },
+                      {
+                        k: isPracticeBoard ? 'Avg score' : 'Quiz avg',
+                        v: `${Math.round(selectedRow.quiz_avg_score)}%`,
+                      },
                     ].map((c) => (
                       <div key={c.k} className={LB_PROFILE_STAT}>
                         <p className={LB_PROFILE_STAT_LABEL}>{c.k}</p>

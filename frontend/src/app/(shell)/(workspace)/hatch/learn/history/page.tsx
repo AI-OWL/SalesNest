@@ -51,10 +51,14 @@ type SessionRecord = {
   dateLabel: string;
   dateMs: number | null;
   durationLabel: string;
+  durationSeconds: number;
+  status: string;
   score: number | null;
   transcriptHref: string;
   feedbackHref: string;
   feedbackReady: boolean;
+  /** Completed call still waiting on scoring. */
+  scoringPending: boolean;
   feedbackSnippet: string;
 };
 
@@ -95,6 +99,16 @@ function toSessionRecord(row: Record<string, unknown>, index: number): SessionRe
   const scoreRaw = row.overall_score ?? row.score;
   const score = typeof scoreRaw === 'number' ? Math.round(scoreRaw) : null;
   const analysisStatus = String(row.analysis_status ?? '').toLowerCase();
+  const status = String(row.status ?? '').toLowerCase();
+  const durationSeconds =
+    typeof row.duration_seconds === 'number'
+      ? row.duration_seconds
+      : typeof row.duration === 'number'
+        ? row.duration
+        : 0;
+  const feedbackReady = analysisStatus === 'completed' || score != null;
+  const scoringPending =
+    status === 'completed' && !feedbackReady && analysisStatus !== 'failed';
   return {
     id,
     title,
@@ -103,13 +117,14 @@ function toSessionRecord(row: Record<string, unknown>, index: number): SessionRe
         ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         : '--',
     dateMs: dt && !Number.isNaN(dt.getTime()) ? dt.getTime() : null,
-    durationLabel: formatDuration(
-      typeof row.duration_seconds === 'number' ? row.duration_seconds : undefined,
-    ),
+    durationLabel: formatDuration(durationSeconds),
+    durationSeconds,
+    status,
     score,
     transcriptHref: `/hatch/learn/training/${id}/transcript`,
     feedbackHref: `/hatch/learn/history/${id}`,
-    feedbackReady: analysisStatus === 'completed' || score != null,
+    feedbackReady,
+    scoringPending,
     feedbackSnippet:
       (typeof row.ai_headline === 'string' && row.ai_headline) ||
       (typeof row.summary === 'string' && row.summary) ||
@@ -183,7 +198,15 @@ export default function HatchLearnHistoryPage() {
           : [];
       const mapped = list
         .map((row, idx) => toSessionRecord(row, idx))
-        .filter((row): row is SessionRecord => Boolean(row));
+        .filter((row): row is SessionRecord => Boolean(row))
+        // Hide canceled / never-started practice attempts (preview back, mic cancel).
+        .filter((row) => {
+          if (row.status === 'abandoned') return false;
+          if (row.status === 'in_progress' && row.score == null && row.durationSeconds <= 0) {
+            return false;
+          }
+          return true;
+        });
       setSessions(mapped);
       setLoading(false);
     })();
@@ -606,9 +629,9 @@ export default function HatchLearnHistoryPage() {
                               <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
                                 {session.title}
                               </p>
-                              {!session.feedbackReady && (
+                              {session.scoringPending && (
                                 <span className={cn('shrink-0 rounded border bg-[color:var(--s3)] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', LINE)}>
-                                  Processing
+                                  Scoring
                                 </span>
                               )}
                             </div>

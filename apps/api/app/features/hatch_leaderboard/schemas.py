@@ -15,6 +15,8 @@ class HatchLeaderboardRowResponse(BaseModel):
     change: int = 0
     total_modules: int = 0
     days_since_enrollment: int = 1
+    # "hatch" = course cohort XP; "practice" = training session / gamification XP
+    board_kind: str = "hatch"
 
 
 class HatchFlashLearningRequest(BaseModel):

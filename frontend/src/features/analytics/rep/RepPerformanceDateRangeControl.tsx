@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarRange, Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
+  allTimeRange,
   analyticsRangeLabel,
   customRange,
   defaultCustomRange,
@@ -122,13 +123,18 @@ export function RepPerformanceDateRangeControl({
           {!customMode ? (
             <ul className="p-1.5">
               {REP_ANALYTICS_PRESET_OPTIONS.map((opt) => {
-                const candidate = presetRange(opt.days);
+                const candidate = opt.kind === 'all' ? allTimeRange() : presetRange(opt.days);
                 const active = isSameAnalyticsRange(value, candidate);
+                const key = opt.kind === 'all' ? 'all' : String(opt.days);
                 return (
-                  <li key={opt.days}>
+                  <li key={key}>
                     <button
                       type="button"
-                      onClick={() => selectPreset(opt.days)}
+                      onClick={() => {
+                        onChange(candidate);
+                        setOpen(false);
+                        setCustomMode(false);
+                      }}
                       className={cn(
                         repAnalyticsUi.interactive,
                         'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-[13px]',

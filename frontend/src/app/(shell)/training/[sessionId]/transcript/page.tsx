@@ -86,12 +86,14 @@ export default function TranscriptPage() {
     }
   };
 
-  const hasTranscript = Boolean(transcript?.transcript?.length);
+  const downloadableMessages =
+    transcript?.transcript?.filter((msg) => Boolean(msg.text?.trim())) ?? [];
+  const hasTranscript = downloadableMessages.length > 0;
 
   const handleDownload = () => {
-    if (!transcript?.transcript?.length) return;
+    if (!hasTranscript) return;
 
-    const content = transcript.transcript.map((msg) =>
+    const content = downloadableMessages.map((msg) =>
       `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`
     ).join('\n\n');
 
@@ -166,15 +168,16 @@ export default function TranscriptPage() {
                   </div>
                 </div>
 
-                <Button
-                  onClick={handleDownload}
-                  disabled={!hasTranscript}
-                  title={hasTranscript ? 'Download transcript' : 'No transcript available to download'}
-                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2 disabled:pointer-events-none disabled:opacity-45"
-                >
-                  <Download className="w-4 h-4" />
-                  Download
-                </Button>
+                {hasTranscript ? (
+                  <Button
+                    type="button"
+                    onClick={handleDownload}
+                    className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    Download
+                  </Button>
+                ) : null}
               </div>
             </div>
           </div>
@@ -182,14 +185,14 @@ export default function TranscriptPage() {
           {/* Transcript Messages */}
           <div className="max-w-[1400px] mx-auto px-8 py-8">
             <div className="space-y-6">
-              {transcript.transcript.length === 0 ? (
+              {!hasTranscript ? (
                 <div className="text-center py-16">
                   <div className="text-muted-foreground text-5xl mb-4">💬</div>
                   <h3 className="text-xl font-semibold text-foreground mb-2">No Transcript Available</h3>
                   <p className="text-muted-foreground">The conversation transcript is not available for this session.</p>
                 </div>
               ) : (
-                transcript.transcript.map((message, index) => (
+                downloadableMessages.map((message, index) => (
                   <div
                     key={index}
                     className={`flex gap-4 ${

@@ -151,11 +151,34 @@ def _skill_snapshot_from_avgs(
 
 
 def _analytics_window(
-    range_days: int = Query(30, ge=1, le=365),
+    range_days: int = Query(30, ge=1, le=3650),
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
+    all_time: bool = Query(False),
 ) -> AnalyticsWindow:
-    return resolve_analytics_window(range_days, start_date, end_date)
+    return resolve_analytics_window(
+        range_days, start_date, end_date, all_time=all_time
+    )
+
+
+def _session_event_at():
+    """Same event time History/client analytics use for practice sessions."""
+    return func.coalesce(
+        TrainingSession.completed_at,
+        TrainingSession.started_at,
+        TrainingSession.created_at,
+    )
+
+
+def _session_in_analytics_window(window: AnalyticsWindow, until: datetime):
+    """SQLAlchemy filter clauses: practice session event time inside analytics window."""
+    event_at = _session_event_at()
+    return (
+        TrainingSession.status != "abandoned",
+        event_at.isnot(None),
+        event_at >= window.start_dt,
+        event_at < until,
+    )
 
 
 def _window_until_exclusive(window: AnalyticsWindow) -> datetime:
@@ -177,6 +200,7 @@ def _query_skill_score_avgs(
     since: Optional[datetime] = None,
     until: Optional[datetime] = None,
 ):
+    event_at = _session_event_at()
     q = (
         db.query(
             func.avg(SessionScore.tonality_score),
@@ -188,14 +212,15 @@ def _query_skill_score_avgs(
         )
         .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
         .filter(TrainingSession.user_id == user_id)
+        .filter(TrainingSession.status != "abandoned")
         .filter(SessionScore.overall_score.isnot(None))
     )
     if since is not None:
-        q = q.filter(TrainingSession.completed_at.isnot(None))
-        q = q.filter(TrainingSession.completed_at >= since)
+        q = q.filter(event_at.isnot(None))
+        q = q.filter(event_at >= since)
     if until is not None:
-        q = q.filter(TrainingSession.completed_at.isnot(None))
-        q = q.filter(TrainingSession.completed_at < until)
+        q = q.filter(event_at.isnot(None))
+        q = q.filter(event_at < until)
     return q.first()
 
 
@@ -703,10 +728,9 @@ def _aggregate_call_profile(
         )
     )
     if window is not None:
-        feedback_q = feedback_q.filter(TrainingSession.completed_at.isnot(None))
-        feedback_q = feedback_q.filter(TrainingSession.completed_at >= window.start_dt)
-        feedback_q = feedback_q.filter(TrainingSession.completed_at < until)
-    feedback_rows = feedback_q.order_by(TrainingSession.completed_at.desc()).limit(120).all()
+        until = _window_until_exclusive(window)
+        feedback_q = feedback_q.filter(*_session_in_analytics_window(window, until))
+    feedback_rows = feedback_q.order_by(_session_event_at().desc()).limit(120).all()
 
     wpm_samples: List[float] = []
     filler_samples: List[float] = []
@@ -977,9 +1001,7 @@ async def analytics_persona_compatibility(
             .join(Persona, Persona.id == TrainingSession.persona_id)
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                *_session_in_analytics_window(window, until),
             )
             .all()
         )
@@ -1028,9 +1050,7 @@ async def analytics_friction_objections(
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                *_session_in_analytics_window(window, until),
             )
             .all()
         )
@@ -1131,9 +1151,7 @@ async def analytics_golden_patterns(
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                *_session_in_analytics_window(window, until),
             )
             .all()
         )
@@ -1194,14 +1212,16 @@ async def analytics_total_training_time(
 ):
     uid = str(current_user.id)
     until = _window_until_exclusive(window)
+    event_at = _session_event_at()
     with get_db_session() as db:
         total_seconds = (
             db.query(func.coalesce(func.sum(TrainingSession.duration_seconds), 0))
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                TrainingSession.status != "abandoned",
+                event_at.isnot(None),
+                event_at >= window.start_dt,
+                event_at < until,
             )
             .scalar()
         )
@@ -1288,26 +1308,27 @@ async def analytics_growth_timeline(current_user=Depends(get_current_user)):
 
     with get_db_session() as db:
         rows = (
-            db.query(TrainingSession.completed_at, SessionScore.overall_score)
+            db.query(_session_event_at().label("event_at"), SessionScore.overall_score)
             .join(SessionScore, SessionScore.session_id == TrainingSession.id)
             .filter(
                 TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
+                TrainingSession.status != "abandoned",
                 SessionScore.overall_score.isnot(None),
             )
-            .order_by(TrainingSession.completed_at.asc())
+            .order_by(_session_event_at().asc())
             .all()
         )
 
     points = []
-    for i, (completed_at, overall_score) in enumerate(rows):
-        if completed_at is None or overall_score is None:
+    for i, (event_at, overall_score) in enumerate(rows):
+        if event_at is None or overall_score is None:
             continue
+        event_date = event_at.date().isoformat() if hasattr(event_at, "date") else str(event_at)[:10]
         points.append(
             {
                 "session": f"#{i + 1}",
                 "score": int(round(float(overall_score))),
-                "date": completed_at.date().isoformat(),
+                "date": event_date,
             }
         )
 

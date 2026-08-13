@@ -71,11 +71,13 @@ export default function HatchLearnTranscriptPage() {
     }
   };
 
-  const hasTranscript = Boolean(transcript?.transcript?.length);
+  const downloadableMessages =
+    transcript?.transcript?.filter((msg) => Boolean(msg.text?.trim())) ?? [];
+  const hasTranscript = downloadableMessages.length > 0;
 
   const handleDownload = () => {
-    if (!transcript?.transcript?.length) return;
-    const content = transcript.transcript
+    if (!hasTranscript) return;
+    const content = downloadableMessages
       .map((msg) => `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`)
       .join('\n\n');
     const blob = new Blob([content], { type: 'text/plain' });
@@ -132,15 +134,16 @@ export default function HatchLearnTranscriptPage() {
               </div>
             </div>
           </div>
-          <Button
-            onClick={handleDownload}
-            disabled={!hasTranscript}
-            title={hasTranscript ? 'Download transcript' : 'No transcript available to download'}
-            className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white disabled:pointer-events-none disabled:opacity-45"
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Download Transcript
-          </Button>
+          {hasTranscript ? (
+            <Button
+              type="button"
+              onClick={handleDownload}
+              className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white"
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Download Transcript
+            </Button>
+          ) : null}
         </div>
 
         <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 md:p-6">
@@ -149,13 +152,13 @@ export default function HatchLearnTranscriptPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">Call Messages</p>
           </div>
           <div className="space-y-4">
-            {transcript.transcript.length === 0 ? (
+            {!hasTranscript ? (
               <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-16 text-center">
                 <h3 className="mb-2 text-xl font-semibold text-[color:var(--t1)]">No Transcript Available</h3>
                 <p className="text-[color:var(--t2)]">The conversation transcript is not available for this session.</p>
               </div>
             ) : (
-              transcript.transcript.map((message, index) => (
+              downloadableMessages.map((message, index) => (
                 <div key={index} className={`flex gap-4 ${message.speaker === 'user' ? 'justify-end' : 'justify-start'}`}>
                   {message.speaker === 'ai' && (
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">

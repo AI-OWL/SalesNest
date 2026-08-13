@@ -7,7 +7,6 @@ import { useAuthStore } from '@/store/authStore';
 import {
   getPlaygroundScenarios,
   generatePlaygroundScenarios,
-  startPlaygroundSession,
   type PlaygroundScenario,
 } from '../api';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
@@ -16,7 +15,7 @@ import { CustomScenarioInput } from './CustomScenarioInput';
 import { CallDirectionSelector, type CallDirection } from '@/features/training/components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from '@/features/training/components/TrainingCaseSelector';
 import { ScenarioPreviewDialog } from '@/features/training/components/ScenarioPreviewDialog';
-import { PracticeVoiceCallOverlay } from '@/features/training/components/PracticeVoiceCallOverlay';
+import { PracticeVoiceCallOverlay, type PendingPracticeStart } from '@/features/training/components/PracticeVoiceCallOverlay';
 
 export function PlaygroundView() {
   const router = useRouter();
@@ -31,14 +30,17 @@ export function PlaygroundView() {
   const [error, setError] = useState<string | null>(null);
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
+  const [pendingCall, setPendingCall] = useState<PendingPracticeStart | null>(null);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
   const [callToken, setCallToken] = useState<string | null>(null);
 
-  const beginPracticeCall = useCallback(async (sessionId: string) => {
+  const beginPendingPracticeCall = useCallback(async (pending: PendingPracticeStart) => {
     const token = await getToken();
     if (!token) return;
+    useVoiceSessionStore.getState().disconnect();
     setCallToken(token);
-    setActiveCallSessionId(sessionId);
+    setActiveCallSessionId(null);
+    setPendingCall(pending);
   }, [getToken]);
 
   const fetchScenarios = useCallback(async () => {
@@ -82,41 +84,27 @@ export function PlaygroundView() {
     if (!previewScenario) return;
     setPreviewStarting(true);
     try {
-      const token = await getToken();
-      if (!token) return;
-      useVoiceSessionStore.getState().disconnect();
-      const result = await startPlaygroundSession(
-        {
-          scenario_id: previewScenario.id,
-          call_direction: callPracticeDirection,
-          training_case: trainingPracticeCase,
-        },
-        token
-      );
+      await beginPendingPracticeCall({
+        scenario_id: previewScenario.id,
+        call_direction: callPracticeDirection,
+        training_case: trainingPracticeCase,
+      });
       setPreviewScenario(null);
-      await beginPracticeCall(result.session_id);
     } finally {
       setPreviewStarting(false);
     }
-  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+  }, [previewScenario, beginPendingPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
   }, []);
 
   const handleCustomSubmit = async (prompt: string) => {
-    const token = await getToken();
-    if (!token) return;
-    useVoiceSessionStore.getState().disconnect(); // Clear stale session state
-    const result = await startPlaygroundSession(
-      {
-        custom_prompt: prompt,
-        call_direction: callPracticeDirection,
-        training_case: trainingPracticeCase,
-      },
-      token
-    );
-    await beginPracticeCall(result.session_id);
+    await beginPendingPracticeCall({
+      custom_prompt: prompt,
+      call_direction: callPracticeDirection,
+      training_case: trainingPracticeCase,
+    });
   };
 
   // No Company DNA , show setup prompt
@@ -239,11 +227,17 @@ export function PlaygroundView() {
       />
 
       <PracticeVoiceCallOverlay
-        open={activeCallSessionId !== null}
-        sessionId={activeCallSessionId ?? ''}
+        open={pendingCall !== null || activeCallSessionId !== null}
+        sessionId={activeCallSessionId}
+        pendingStart={pendingCall}
         token={callToken}
         mode="ai-practice"
+        onSessionCreated={(id) => {
+          setActiveCallSessionId(id);
+          setPendingCall(null);
+        }}
         onClose={() => {
+          setPendingCall(null);
           setActiveCallSessionId(null);
           setCallToken(null);
         }}

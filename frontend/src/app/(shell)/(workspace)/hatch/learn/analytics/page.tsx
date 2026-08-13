@@ -41,7 +41,7 @@ import {
   analyticsRangeComparisonLead,
   analyticsRangeLabel,
   analyticsRangeMetricsCaption,
-  DEFAULT_ANALYTICS_DATE_RANGE,
+  DEFAULT_REP_LEARN_ANALYTICS_DATE_RANGE,
   effectiveRangeDays,
   type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { authFetch } from '@/lib/api/authFetch';
@@ -112,6 +112,31 @@ function buildPracticeVolume(
   sessions: Record<string, unknown>[],
   range: AnalyticsDateRange,
 ): PracticeVolPoint[] {
+  // All-time KPIs use every session; volume chart buckets from earliest session (weekly).
+  if (range.mode === 'all') {
+    const times = sessions
+      .map(sessionTimeMs)
+      .filter((t): t is number => t != null);
+    if (!times.length) return [];
+    const startMs = startOfLocalDay(Math.min(...times));
+    const endMs = endOfLocalDay(Date.now());
+    const inRange = sessionsInRange(sessions, startMs, endMs);
+    const out: PracticeVolPoint[] = [];
+    let w = startMs;
+    while (w <= endMs) {
+      const end = Math.min(w + 7 * DAY_MS, endMs + 1);
+      const count = inRange.filter((r) => {
+        const t = sessionTimeMs(r);
+        return t != null && t >= w && t < end;
+      }).length;
+      const d = new Date(w);
+      const label = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      out.push({ label, count, startMs: w });
+      w += 7 * DAY_MS;
+    }
+    return out;
+  }
+
   const { startMs, endMs } = analyticsRangeBounds(range);
   const days = effectiveRangeDays(range);
   const inRange = sessionsInRange(sessions, startMs, endMs);
@@ -147,6 +172,12 @@ function buildPracticeVolume(
       count,
       startMs: bs };
   });
+}
+
+function endOfLocalDay(ts: number) {
+  const d = new Date(ts);
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
 }
 
 /** Chronological scored sessions + 5-session rolling average within range. */
@@ -668,7 +699,7 @@ function insightModalToApiKind(m: InsightModalKey): 'style_fit' | 'weak_spots' |
 
 export default function HatchLearnAnalyticsPage() {
   const { user, initialized } = useAuthStore();
-  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_REP_LEARN_ANALYTICS_DATE_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
 
   const { data: g } = useQuery({
@@ -687,7 +718,19 @@ export default function HatchLearnAnalyticsPage() {
     queryFn: async ({ signal }) => {
       const res = await authFetch<unknown>('/api/training/sessions?limit=200', { signal });
       if (res.error || res.data == null) return [];
-      return normalizeSessionsPayload(res.data);
+      return normalizeSessionsPayload(res.data).filter((row) => {
+        const status = String(row.status ?? '').toLowerCase();
+        if (status === 'abandoned') return false;
+        const score = row.overall_score ?? row.score;
+        const duration =
+          typeof row.duration_seconds === 'number'
+            ? row.duration_seconds
+            : typeof row.duration === 'number'
+              ? row.duration
+              : 0;
+        if (status === 'in_progress' && score == null && duration <= 0) return false;
+        return true;
+      });
     },
     enabled: Boolean(user?.id && initialized),
     staleTime: 60_000 });

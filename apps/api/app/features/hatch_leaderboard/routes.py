@@ -27,6 +27,7 @@ from .service import (
     build_flash_learning_context,
     build_hatch_leaderboard,
     build_peer_hatch_context,
+    build_practice_leaderboard_rows,
     generate_flash_learning_llm,
 )
 
@@ -48,12 +49,13 @@ def _require_salesrep(user) -> None:
 @router.get("/leaderboard", response_model=List[HatchLeaderboardRowResponse])
 async def hatch_leaderboard(current_user=Depends(get_current_user)):
     result = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
-    if result is None:
-        # Empty board (not 404): practice/XP can exist without a Hatch enrollment.
-        # Frontend shows an enroll/publish CTA instead of a hard error.
-        return []
-    rows, _total = result
-    return rows
+    if result is not None:
+        rows, _total = result
+        if rows:
+            return rows
+    # No Hatch course cohort (or empty cohort): rank by practice XP — same truth as
+    # History scores and XP milestone notifications.
+    return await run_in_threadpool(build_practice_leaderboard_rows, str(current_user.id))
 
 
 @router.post("/leaderboard/insights/rank", response_model=LeaderboardRankInsightResponse)

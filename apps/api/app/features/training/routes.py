@@ -291,6 +291,20 @@ async def complete_training_session(
     return {"message": "Training session completed successfully"}
 
 
+@router.post("/sessions/{session_id}/abandon")
+async def abandon_training_session(
+    session_id: str,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """Mark an unfinished practice session as abandoned (cancel before/during connect)."""
+    engine = TrainingEngine(token=token)
+    success = await engine.abandon_session(session_id, user_id=str(current_user.id))
+    if not success:
+        raise HTTPException(status_code=404, detail="Training session not found")
+    return {"message": "Training session abandoned"}
+
+
 @router.get("/sessions/{session_id}/transcript")
 async def get_session_transcript(session_id: str, user=Depends(get_current_user)):
     """Get the conversation transcript for a training session"""

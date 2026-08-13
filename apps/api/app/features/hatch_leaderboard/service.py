@@ -296,6 +296,56 @@ def build_hatch_leaderboard(
         return (out, int(total_modules))
 
 
+def build_practice_leaderboard_rows(
+    user_id: str,
+    *,
+    limit: int = 100,
+) -> List[HatchLeaderboardRowResponse]:
+    """
+    Practice XP rankings (same source as History scores + XP notifications).
+
+    Used when the viewer has no Hatch course cohort so Learn leaderboard still
+    reflects real training progress instead of an empty/enrollment-gated board.
+    """
+    from app.features.gamification.data import GamificationData
+
+    with get_db_session() as db:
+        try:
+            uid = UUID(str(user_id).strip())
+        except ValueError:
+            return []
+        profile = db.query(Profile).filter(Profile.id == uid).first()
+        org_id = str(profile.organization_id) if profile and profile.organization_id else None
+
+    data = GamificationData()
+    if org_id:
+        raw = data.list_team_leaderboard(org_id, limit=limit)
+    else:
+        raw = data.list_leaderboard(limit=limit)
+
+    out: List[HatchLeaderboardRowResponse] = []
+    for i, r in enumerate(raw, start=1):
+        sessions = int(r.get("total_sessions") or 0)
+        avg = float(r.get("average_score") or 0)
+        out.append(
+            HatchLeaderboardRowResponse(
+                user_id=str(r["user_id"]),
+                name=str(r.get("name") or "Unknown"),
+                rank=i,
+                modules_completed=sessions,
+                quiz_avg_score=avg,
+                hatch_xp=int(r.get("xp_total") or 0),
+                blocks_completed=sessions,
+                streak=int(r.get("streak_current") or 0),
+                change=0,
+                total_modules=max(sessions, 1),
+                days_since_enrollment=1,
+                board_kind="practice",
+            )
+        )
+    return out
+
+
 def assert_peer_in_cohort(viewer_id: str, target_user_id: str) -> Optional[str]:
     """Returns error message if invalid, else None."""
     if str(viewer_id).strip() == str(target_user_id).strip():

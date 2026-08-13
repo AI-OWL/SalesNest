@@ -10,14 +10,33 @@ import { Card, CardContent } from '@/components/ui/card';
 import { MeetStyleCallSurface } from '@/features/voice/components/MeetStyleCallSurface';
 import { PracticeCenteredLoader } from '@/features/training/components/PracticePersonaCard';
 import { MicPermissionPrompt } from '@/features/training/components/MicPermissionPrompt';
+import {
+  abandonTrainingSession,
+} from '@/features/training/api';
+import {
+  startPlaygroundSession,
+} from '@/features/playground/api';
+import type { PlaygroundConfirmedScenario } from '@/features/training/api/playgroundScenarioDraft';
+
+export type PendingPracticeStart = {
+  scenario_id?: string;
+  custom_prompt?: string;
+  confirmed_scenario?: PlaygroundConfirmedScenario;
+  call_direction?: 'inbound' | 'outbound';
+  training_case?: 'worst_case' | 'typical' | 'best_case';
+};
 
 export type PracticeVoiceCallOverlayProps = {
   open: boolean;
-  sessionId: string;
+  /** Existing session (deep link / already created). */
+  sessionId?: string | null;
+  /** Create the DB session only after mic is granted (preview / composer start). */
+  pendingStart?: PendingPracticeStart | null;
   token: string | null;
   mode?: string | null;
   returnTo?: string | null;
   moduleId?: string | null;
+  onSessionCreated?: (sessionId: string) => void;
   onClose: () => void;
 };
 
@@ -37,28 +56,40 @@ function buildResultsPath(
 
 export function PracticeVoiceCallOverlay({
   open,
-  sessionId,
+  sessionId = null,
+  pendingStart = null,
   token,
   mode,
   returnTo,
   moduleId,
+  onSessionCreated,
   onClose,
 }: PracticeVoiceCallOverlayProps) {
   const router = useRouter();
 
+  const [resolvedSessionId, setResolvedSessionId] = useState<string | null>(sessionId);
   const [isMuted, setIsMuted] = useState(false);
   const [micPermission, setMicPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
   const [sessionTime, setSessionTime] = useState(0);
   const [isEnding, setIsEnding] = useState(false);
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const sessionEndedRef = useRef(false);
+  const everConnectedRef = useRef(false);
+  const creatingRef = useRef(false);
+  const abandonedRef = useRef(false);
+  const dismissedRef = useRef(false);
 
-  const navigateToResults = useCallback(() => {
-    if (sessionEndedRef.current) return;
-    sessionEndedRef.current = true;
-    router.push(buildResultsPath(sessionId, mode, returnTo, moduleId));
-  }, [router, sessionId, mode, returnTo, moduleId]);
+  const navigateToResults = useCallback(
+    (id: string) => {
+      if (sessionEndedRef.current) return;
+      sessionEndedRef.current = true;
+      router.push(buildResultsPath(id, mode, returnTo, moduleId));
+    },
+    [router, mode, returnTo, moduleId],
+  );
 
   const {
     isConnected,
@@ -75,20 +106,36 @@ export function PracticeVoiceCallOverlay({
     hangUp,
     reset,
   } = useLiveKitVoiceCall({
-    sessionId: open ? sessionId : null,
-    enabled: open && micPermission === 'granted' && Boolean(token),
-    onSessionSummary: navigateToResults,
+    sessionId: open && micPermission === 'granted' ? resolvedSessionId : null,
+    enabled: open && micPermission === 'granted' && Boolean(token) && Boolean(resolvedSessionId),
+    onSessionSummary: () => {
+      if (resolvedSessionId) navigateToResults(resolvedSessionId);
+    },
   });
+
+  useEffect(() => {
+    if (isConnected) everConnectedRef.current = true;
+  }, [isConnected]);
 
   useEffect(() => {
     if (!open) {
       sessionEndedRef.current = false;
+      everConnectedRef.current = false;
+      abandonedRef.current = false;
+      creatingRef.current = false;
       setMicPermission('pending');
       setIsMuted(false);
       setSessionTime(0);
       setIsEnding(false);
+      setIsCreatingSession(false);
+      setStartError(null);
+      setResolvedSessionId(sessionId ?? null);
       reset();
+      return;
     }
+    // Clear dismiss latch only when opening a new overlay attempt.
+    dismissedRef.current = false;
+    setResolvedSessionId(sessionId ?? null);
   }, [open, sessionId, reset]);
 
   useEffect(() => {
@@ -106,36 +153,99 @@ export function PracticeVoiceCallOverlay({
     }
   }, [isMuted, isConnected]);
 
+  const abandonIfNeeded = useCallback(async (id: string | null) => {
+    if (!id || !token || abandonedRef.current || everConnectedRef.current) return;
+    abandonedRef.current = true;
+    try {
+      await abandonTrainingSession(id, { token });
+    } catch {
+      // Best-effort cleanup; don't block closing the overlay.
+    }
+  }, [token]);
+
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
+    setStartError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
-      setMicPermission('granted');
     } catch {
       setMicPermission('denied');
+      return;
     }
-  }, []);
+
+    let id = resolvedSessionId;
+    if (!id && pendingStart && token) {
+      if (creatingRef.current) return;
+      creatingRef.current = true;
+      setIsCreatingSession(true);
+      try {
+        const result = await startPlaygroundSession(pendingStart, token);
+        id = result.session_id;
+        if (dismissedRef.current) {
+          await abandonIfNeeded(id);
+          return;
+        }
+        setResolvedSessionId(id);
+        onSessionCreated?.(id);
+      } catch (err) {
+        if (!dismissedRef.current) {
+          setStartError(err instanceof Error ? err.message : 'Failed to start practice session');
+        }
+        return;
+      } finally {
+        creatingRef.current = false;
+        setIsCreatingSession(false);
+      }
+    }
+
+    if (dismissedRef.current) return;
+
+    if (!id) {
+      setStartError('Could not start this practice session. Please try again.');
+      return;
+    }
+
+    setMicPermission('granted');
+  }, [resolvedSessionId, pendingStart, token, onSessionCreated, abandonIfNeeded]);
 
   const handleDismiss = useCallback(() => {
+    dismissedRef.current = true;
+    const id = resolvedSessionId;
     hangUp();
     reset();
+    if (everConnectedRef.current && id) {
+      navigateToResults(id);
+      return;
+    }
+    void abandonIfNeeded(id);
     onClose();
-  }, [hangUp, reset, onClose]);
+  }, [resolvedSessionId, hangUp, reset, navigateToResults, abandonIfNeeded, onClose]);
 
   const handleEndSession = useCallback(() => {
-    if (isEnding) return;
+    if (isEnding || !resolvedSessionId) return;
     setIsEnding(true);
     hangUp();
-    navigateToResults();
-  }, [isEnding, hangUp, navigateToResults]);
+    navigateToResults(resolvedSessionId);
+  }, [isEnding, resolvedSessionId, hangUp, navigateToResults]);
 
   if (!open || !mounted) return null;
 
-  const showMicDialog = micPermission === 'pending' || micPermission === 'denied';
+  const canPromptMic = Boolean(token) && (Boolean(resolvedSessionId) || Boolean(pendingStart));
+  const showMicDialog =
+    canPromptMic &&
+    !startError &&
+    (micPermission === 'pending' || micPermission === 'denied');
   const showConnecting =
-    micPermission === 'granted' && !connectionError && (!isConnected || !isWsReady);
+    micPermission === 'granted' &&
+    Boolean(resolvedSessionId) &&
+    !connectionError &&
+    (!isConnected || !isWsReady);
   const showActiveCall =
-    micPermission === 'granted' && !connectionError && isConnected && isWsReady;
+    micPermission === 'granted' &&
+    Boolean(resolvedSessionId) &&
+    !connectionError &&
+    isConnected &&
+    isWsReady;
 
   const overlay = (
     <div className="fixed inset-0 z-[200] flex flex-col bg-[color:var(--s1)]">
@@ -169,7 +279,7 @@ export function PracticeVoiceCallOverlay({
         </div>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          {showMicDialog && token ? (
+          {showMicDialog ? (
             <MicPermissionPrompt
               embedded
               state={micPermission === 'denied' ? 'denied' : 'pending'}
@@ -177,7 +287,8 @@ export function PracticeVoiceCallOverlay({
               onRetry={() => setMicPermission('pending')}
               onBack={handleDismiss}
               backLabel="Cancel"
-              preparing={false}
+              preparing={isCreatingSession}
+              starting={isCreatingSession}
             />
           ) : null}
 
@@ -198,7 +309,7 @@ export function PracticeVoiceCallOverlay({
             </div>
           ) : null}
 
-          {connectionError && micPermission === 'granted' ? (
+          {(startError || (connectionError && micPermission === 'granted')) ? (
             <Card className="relative max-w-md w-full border-[color:var(--line2)] bg-[color:var(--s2)] text-center shadow-2xl">
               <CardContent className="px-6 pb-6 pt-8">
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
@@ -206,8 +317,12 @@ export function PracticeVoiceCallOverlay({
                     ⚠️
                   </span>
                 </div>
-                <h2 className="text-lg font-semibold text-[color:var(--t1)]">Connection failed</h2>
-                <p className="mt-2 text-[13px] text-[color:var(--t2)]">{connectionError}</p>
+                <h2 className="text-lg font-semibold text-[color:var(--t1)]">
+                  {startError ? 'Couldn’t start practice' : 'Connection failed'}
+                </h2>
+                <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+                  {startError || connectionError}
+                </p>
                 <Button
                   onClick={handleDismiss}
                   className="mt-5 bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
@@ -218,7 +333,7 @@ export function PracticeVoiceCallOverlay({
             </Card>
           ) : null}
 
-          {!token && showMicDialog ? (
+          {!token && !startError ? (
             <div className="relative w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-8 text-center shadow-2xl">
               <div className="mx-auto h-10 w-10 animate-spin rounded-full border-[3px] border-[color:var(--line2)] border-t-[color:var(--blue)]" />
               <p className="mt-4 text-[15px] font-medium text-[color:var(--t1)]">Signing in…</p>

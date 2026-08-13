@@ -140,6 +140,7 @@ class TrainingData:
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
                         joinedload(TrainingSession.lead),
                     )
+                    .filter(TrainingSession.status != "abandoned")
                     .order_by(
                         TrainingSession.started_at.desc(),
                         TrainingSession.created_at.desc(),
@@ -166,6 +167,7 @@ class TrainingData:
                         joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.user_id == user_id)
+                    .filter(TrainingSession.status != "abandoned")
                     .order_by(
                         TrainingSession.started_at.desc(),
                         TrainingSession.created_at.desc(),
@@ -277,6 +279,30 @@ class TrainingData:
             completed_at=datetime.utcnow(),
             duration_seconds=duration_seconds,
         )
+
+    async def abandon_session(self, session_id: str, user_id: Optional[str] = None) -> bool:
+        """Mark an incomplete in-progress session as abandoned (cancel before a real call)."""
+        try:
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return False
+            with get_db_session() as db:
+                session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+                if not session:
+                    return False
+                if user_id is not None and str(session.user_id) != str(user_id):
+                    return False
+                if session.status != "in_progress":
+                    return session.status == "abandoned"
+                session.status = "abandoned"
+                session.completed_at = datetime.utcnow()
+                if session.duration_seconds is None:
+                    session.duration_seconds = 0
+                return True
+        except Exception as e:
+            print(f"Error abandoning session {session_id}: {e}")
+            return False
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:
         """

@@ -18,7 +18,6 @@ import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import {
   generatePlaygroundScenarios,
   getPlaygroundScenarios,
-  startPlaygroundSession,
   type PlaygroundScenario,
 } from '@/features/playground/api';
 import { ScenarioGrid } from '@/features/playground/components/ScenarioGrid';
@@ -41,7 +40,7 @@ import { type TrainingCallCase } from './components/TrainingCaseSelector';
 import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
 import { CustomPracticeComposer } from './components/CustomPracticeComposer';
 import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
-import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
+import { PracticeVoiceCallOverlay, type PendingPracticeStart } from './components/PracticeVoiceCallOverlay';
 import {
   createPlaygroundScenarioDraft,
   type PlaygroundConfirmedScenario,
@@ -100,6 +99,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [draftReviewOpen, setDraftReviewOpen] = useState(false);
   const [draftConfirming, setDraftConfirming] = useState(false);
   const [currentScenarioPage, setCurrentScenarioPage] = useState(1);
+  const [pendingCall, setPendingCall] = useState<PendingPracticeStart | null>(null);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
   const [callToken, setCallToken] = useState<string | null>(null);
 
@@ -261,39 +261,37 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     });
   }, [scenarios, router]);
 
-  const beginPracticeCall = useCallback(async (sessionId: string) => {
+  const beginPendingPracticeCall = useCallback(async (pending: PendingPracticeStart) => {
     const token = await getToken();
     if (!token) return;
+    useVoiceSessionStore.getState().disconnect();
     setCallToken(token);
-    setActiveCallSessionId(sessionId);
+    setActiveCallSessionId(null);
+    setPendingCall(pending);
   }, [getToken]);
 
   const handleConfirmPreviewStart = useCallback(async () => {
     if (!previewScenario) return;
     setPreviewStarting(true);
     try {
-      const token = await getToken();
-      if (!token) return;
-      useVoiceSessionStore.getState().disconnect();
-      const result = await startPlaygroundSession(
-        { scenario_id: previewScenario.id, call_direction: callPracticeDirection, training_case: trainingPracticeCase },
-        token,
-      );
+      await beginPendingPracticeCall({
+        scenario_id: previewScenario.id,
+        call_direction: callPracticeDirection,
+        training_case: trainingPracticeCase,
+      });
       setPreviewScenario(null);
-      await beginPracticeCall(result.session_id);
-    } finally { setPreviewStarting(false); }
-  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+    } finally {
+      setPreviewStarting(false);
+    }
+  }, [previewScenario, beginPendingPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
-    const token = await getToken();
-    if (!token) throw new Error('Not signed in');
-    useVoiceSessionStore.getState().disconnect();
-    const result = await startPlaygroundSession(
-      { custom_prompt: prompt, call_direction: callPracticeDirection, training_case: trainingPracticeCase },
-      token,
-    );
-    await beginPracticeCall(result.session_id);
-  }, [getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+    await beginPendingPracticeCall({
+      custom_prompt: prompt,
+      call_direction: callPracticeDirection,
+      training_case: trainingPracticeCase,
+    });
+  }, [beginPendingPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleBuildFromDocument = useCallback(async (input: { prompt: string; file: File }) => {
     const draft = await createPlaygroundScenarioDraft({
@@ -307,24 +305,17 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const handleConfirmDraft = useCallback(async (confirmed: PlaygroundConfirmedScenario) => {
     setDraftConfirming(true);
     try {
-      const token = await getToken();
-      if (!token) throw new Error('Not signed in');
-      useVoiceSessionStore.getState().disconnect();
-      const result = await startPlaygroundSession(
-        {
-          confirmed_scenario: confirmed,
-          call_direction: callPracticeDirection,
-          training_case: trainingPracticeCase,
-        },
-        token,
-      );
+      await beginPendingPracticeCall({
+        confirmed_scenario: confirmed,
+        call_direction: callPracticeDirection,
+        training_case: trainingPracticeCase,
+      });
       setDraftReviewOpen(false);
       setScenarioDraft(null);
-      await beginPracticeCall(result.session_id);
     } finally {
       setDraftConfirming(false);
     }
-  }, [getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+  }, [beginPendingPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const showRegeneratingNotice = showRegeneratingBanner && regenerate.isPending;
 
@@ -605,11 +596,17 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       />
 
       <PracticeVoiceCallOverlay
-        open={activeCallSessionId !== null}
-        sessionId={activeCallSessionId ?? ''}
+        open={pendingCall !== null || activeCallSessionId !== null}
+        sessionId={activeCallSessionId}
+        pendingStart={pendingCall}
         token={callToken}
         mode="ai-practice"
+        onSessionCreated={(id) => {
+          setActiveCallSessionId(id);
+          setPendingCall(null);
+        }}
         onClose={() => {
+          setPendingCall(null);
           setActiveCallSessionId(null);
           setCallToken(null);
         }}

@@ -132,6 +132,24 @@ export async function completeTrainingSession(
   void invalidateTrainingDashboard()
 }
 
+export async function abandonTrainingSession(
+  id: string,
+  options: ApiOptions
+): Promise<void> {
+  const { token } = options
+
+  const response = await fetch(`${API_URL}/api/training/sessions/${id}/abandon`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to abandon training session')
+  }
+  void invalidateTrainingDashboard()
+}
+
 /**
  * Score a completed training session using AI analysis.
  * This triggers transcript + audio analysis and returns detailed scores.

@@ -14,6 +14,7 @@ import {
   Rocket,
   UserPlus,
   Users,
+  Video,
 } from 'lucide-react'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import { getCachedLibraryCourse, setCachedLibraryCourse } from '@/lib/library/courseLessonNavCache'
@@ -27,6 +28,11 @@ import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollme
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal'
+import {
+  getCourseVideoStatus,
+  startCourseVideos,
+  type CourseVideoStatus,
+} from '@/features/hatch-course/api/courseVideoApi'
 import {
   normalizeHatchModuleStatus,
   useHatchCourseStore,
@@ -70,10 +76,10 @@ function statusPill(status: string) {
   return { label: 'Draft', className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
 }
 
-const PAGE_SHELL = 'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]'
+const PAGE_SHELL = 'w-full min-w-0 bg-[color:var(--bg)]'
 const PAGE_SCROLL = cn(
   ENTERPRISE_MAIN_SCROLL_CLASS,
-  'sn-v3-scrollbar gap-0 px-0 pb-12 pt-0 sm:pt-0 sm:pb-14',
+  'gap-0 px-0 pb-12 pt-0 sm:pt-0 sm:pb-14',
 )
 
 const BTN_SECONDARY =
@@ -162,6 +168,9 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const [enrollOpen, setEnrollOpen] = useState(false)
   const [goLiveOpen, setGoLiveOpen] = useState(false)
   const [restoring, setRestoring] = useState(false)
+  const [videoBusy, setVideoBusy] = useState(false)
+  const [videoStatus, setVideoStatus] = useState<CourseVideoStatus | null>(null)
+  const [videoStatusLabel, setVideoStatusLabel] = useState<string | null>(null)
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent === true
@@ -183,6 +192,12 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         status: res.data.status,
         modules: res.data.modules ?? [],
       })
+      try {
+        const vs = await getCourseVideoStatus(courseId)
+        setVideoStatus(vs)
+      } catch {
+        /* video status is optional if API not ready */
+      }
     } finally {
       if (!silent) setLoading(false)
     }
@@ -247,8 +262,6 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const learnerReviewHref = useMemo(() => {
     const firstWithLessons = sortedMods.find((m) => (m.content_blocks?.length ?? 0) > 0)
     if (!firstWithLessons) return null
-    // Full-module review: start at the flow beginning (no blockId deep-link).
-    // Deep-linking the first block re-applied on re-render and trapped Continue on intro.
     return buildLibraryLearnerPreviewHref({
       courseId,
       moduleId: firstWithLessons.id,
@@ -281,6 +294,66 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     await useHatchCourseStore.getState().fetchAllCourses()
     await load({ silent: true })
   }, [courseId, load, showToast])
+
+  const handleGenerateVideos = useCallback(async () => {
+    if (videoBusy) return
+    setVideoBusy(true)
+    setVideoStatusLabel('Queuing…')
+    try {
+      const result = await startCourseVideos(courseId, { onlyMissing: true, force: false })
+      if (result.enqueued === 0) {
+        showToast(
+          result.skipped > 0
+            ? 'All modules already have lesson videos.'
+            : 'No modules ready for video yet — generate lessons first.',
+          result.skipped > 0 ? 'success' : 'error',
+        )
+        const vs = await getCourseVideoStatus(courseId)
+        setVideoStatus(vs)
+        return
+      }
+      showToast(
+        `Generating videos for ${result.enqueued} module${result.enqueued === 1 ? '' : 's'}…`,
+        'success',
+      )
+      // Poll until no in-progress / missing jobs settle
+      let settled = false
+      for (let i = 0; i < 120; i++) {
+        await new Promise((r) => setTimeout(r, 3000))
+        const vs = await getCourseVideoStatus(courseId)
+        setVideoStatus(vs)
+        setVideoStatusLabel(
+          vs.modules_in_progress > 0
+            ? `Rendering ${vs.modules_with_video}/${vs.modules_total}…`
+            : null,
+        )
+        if (vs.modules_in_progress === 0) {
+          settled = true
+          if (vs.modules_missing_video === 0) {
+            showToast('Course videos ready.', 'success')
+          } else {
+            showToast(
+              `Finished with ${vs.modules_with_video} videos; ${vs.modules_missing_video} still missing. Open a lesson and click Generate, or try again.`,
+              'error',
+            )
+          }
+          await load({ silent: true })
+          break
+        }
+      }
+      if (!settled) {
+        showToast(
+          'Videos are still rendering in the background. Refresh this page in a few minutes.',
+          'error',
+        )
+      }
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not start video generation.', 'error')
+    } finally {
+      setVideoBusy(false)
+      setVideoStatusLabel(null)
+    }
+  }, [courseId, load, showToast, videoBusy])
 
   if (loading) {
     return (
@@ -323,6 +396,15 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const staleCount =
     data.stale_module_count ?? sortedMods.filter((m) => m.status === 'draft' && m.dna_stale).length
   const emptyLessonModules = sortedMods.filter((m) => (m.content_blocks?.length ?? 0) === 0).length
+  const modulesMissingVideo =
+    videoStatus?.modules_missing_video ??
+    sortedMods.filter(
+      (m) =>
+        (m.content_blocks?.length ?? 0) > 0 &&
+        !(m.content_blocks ?? []).some((b) => (b.block_type || '').toLowerCase() === 'lesson_video'),
+    ).length
+  // Always show for draft/live so admins can find it (not only when count > 0).
+  const showGenerateVideos = !isArchived
   const publishCoursePayload = toPublishCourse(data)
 
   return (
@@ -372,10 +454,36 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     Review as learner
                   </Link>
                 ) : null}
+                {showGenerateVideos ? (
+                  <button
+                    type="button"
+                    className={modulesMissingVideo > 0 || videoBusy ? BTN_PRIMARY : BTN_SECONDARY}
+                    disabled={videoBusy || (emptyLessonModules === sortedMods.length && sortedMods.length > 0)}
+                    onClick={() => void handleGenerateVideos()}
+                    title={
+                      emptyLessonModules === sortedMods.length && sortedMods.length > 0
+                        ? 'Generate lessons before videos'
+                        : modulesMissingVideo > 0
+                          ? `Generate animated videos for ${modulesMissingVideo} module${modulesMissingVideo === 1 ? '' : 's'} without one`
+                          : 'All modules already have videos — click to re-check'
+                    }
+                  >
+                    {videoBusy ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Video className="size-3.5" aria-hidden="true" />
+                    )}
+                    {videoBusy
+                      ? videoStatusLabel || 'Generating videos…'
+                      : modulesMissingVideo > 0
+                        ? `Generate videos (${modulesMissingVideo})`
+                        : 'Videos ready'}
+                  </button>
+                ) : null}
                 {isDraft ? (
                   <button
                     type="button"
-                    className={BTN_PRIMARY}
+                    className={modulesMissingVideo > 0 ? BTN_SECONDARY : BTN_PRIMARY}
                     onClick={() => setGoLiveOpen(true)}
                   >
                     <Rocket className="size-3.5" aria-hidden="true" />
@@ -416,12 +524,44 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               </p>
             ) : null}
 
-            {(emptyLessonModules > 0 || staleCount > 0) && (
+            {showGenerateVideos && modulesMissingVideo > 0 ? (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                    {modulesMissingVideo} module{modulesMissingVideo === 1 ? '' : 's'} need lesson videos
+                  </p>
+                  <p className="text-[12px] text-[color:var(--t2)]">
+                    Animated training videos are created from each module&apos;s theory content.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={BTN_PRIMARY}
+                  disabled={videoBusy || emptyLessonModules === sortedMods.length}
+                  onClick={() => void handleGenerateVideos()}
+                >
+                  {videoBusy ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Video className="size-3.5" aria-hidden="true" />
+                  )}
+                  {videoBusy ? videoStatusLabel || 'Generating…' : 'Generate videos'}
+                </button>
+              </div>
+            ) : null}
+
+            {(emptyLessonModules > 0 || staleCount > 0 || modulesMissingVideo > 0) && (
               <div className="mb-5 flex flex-wrap gap-2">
                 {emptyLessonModules > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)]">
                     <BookOpen className="size-3.5" aria-hidden="true" />
                     {emptyLessonModules} {emptyLessonModules === 1 ? 'module' : 'modules'} without lessons
+                  </span>
+                )}
+                {modulesMissingVideo > 0 && emptyLessonModules < sortedMods.length && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)]">
+                    <Video className="size-3.5" aria-hidden="true" />
+                    {modulesMissingVideo} {modulesMissingVideo === 1 ? 'module' : 'modules'} without video
                   </span>
                 )}
                 {staleCount > 0 && (

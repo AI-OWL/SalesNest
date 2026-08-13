@@ -22,6 +22,7 @@ import { SituationBrief } from "./SituationBrief";
 import { ArenaCall } from "./ArenaCall";
 import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
+import { LessonVideo } from "./LessonVideo";
 import { ModuleAssessment } from "./ModuleAssessment";
 import type { ModuleAssessmentUiPhase } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
@@ -98,6 +99,12 @@ export interface ScreenContentProps {
    * persist progress or call real voice/mentor APIs.
    */
   previewInteractive?: boolean;
+  /** Intro overview: course position + timing for the briefing chrome. */
+  moduleIndex?: number | null;
+  totalModules?: number | null;
+  estimatedMinutes?: number | null;
+  videoMinutes?: number | null;
+  overviewProgressPercent?: number;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -134,6 +141,11 @@ export function ScreenContent({
   onAssessmentUiPhaseChange,
   onBack,
   backLabel,
+  moduleIndex = null,
+  totalModules = null,
+  estimatedMinutes = null,
+  videoMinutes = null,
+  overviewProgressPercent = 0,
   nextScreenType = null,
 }: ScreenContentProps) {
   if (isReadScreenType(screen.type)) {
@@ -205,6 +217,11 @@ export function ScreenContent({
           variant={variant}
           onBack={onBack}
           backLabel={backLabel}
+          moduleIndex={moduleIndex}
+          totalModules={totalModules}
+          estimatedMinutes={estimatedMinutes}
+          videoMinutes={videoMinutes}
+          progressPercent={overviewProgressPercent}
         />
       );
     case "note_icp_verify":
@@ -571,6 +588,17 @@ export function ScreenContent({
           onComplete={() => {
             onContinue?.();
           }}
+        />
+      );
+    case "lesson_video":
+      return (
+        <LessonVideo
+          screen={screen}
+          preview={preview}
+          moduleId={moduleId}
+          courseId={courseId}
+          onVideoGenerated={onLessonContentGenerated}
+          onComplete={() => onStepComplete(true)}
         />
       );
     case "complete":

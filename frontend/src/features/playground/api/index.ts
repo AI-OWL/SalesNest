@@ -37,6 +37,8 @@ export interface PlaygroundScenario {
 export interface PlaygroundScenariosResponse {
   scenarios: PlaygroundScenario[];
   has_company_dna: boolean;
+  /** Training Hub vertical slug (e.g. automobile, real-estate) from org profile/DNA. */
+  hub_id?: string | null;
 }
 
 export interface PlaygroundStartResponse {

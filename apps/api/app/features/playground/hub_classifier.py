@@ -46,6 +46,7 @@ def _has_conflicting_vertical(t: Set[str]) -> bool:
 
 
 def _is_real_estate_industry(tags: List[str]) -> bool:
+    """RE-specific tags only — bare buyer/first-time/lead also appear on auto cards."""
     t = _norm_tags(tags)
     if _is_automobile(t):
         return False
@@ -53,32 +54,22 @@ def _is_real_estate_industry(tags: List[str]) -> bool:
         return False
     re_hints = (
         "real-estate",
-        "buyer",
-        "seller",
-        "lead",
         "investor",
         "listing",
-        "commercial",
         "commercial-re",
-        "leasing",
+        "commercial-leasing",
+        "office-leasing",
         "property-management",
         "landlord",
         "tenant",
         "hoa",
-        "archetype",
-        "first-time",
         "staging",
-        "negotiation",
-        "offer",
-        "financing",
-        "commission",
-        "referral",
-        "rental",
-        "cash",
         "wholesaler",
         "wholesale",
         "assignment",
+        "contract-assignment",
         "distressed",
+        "off-market",
         "real-estate-finance",
     )
     return any(x in t for x in re_hints)
@@ -127,7 +118,7 @@ def scenario_belongs_hub(tags: List[str], hub_id: str) -> bool:
     Return True if scenario tags belong in the Training Hub category for `hub_id`
     (same ids as frontend TRAINING_HUB_CATEGORIES).
     """
-    hid = (hub_id or "real-estate").strip().lower()
+    hid = (hub_id or "automobile").strip().lower()
     if hid == "automobile":
         return _is_automobile(_norm_tags(tags))
     if hid == "real-estate":
@@ -144,4 +135,4 @@ def scenario_belongs_hub(tags: List[str], hub_id: str) -> bool:
         return _is_retail(tags)
     if hid == "recruiting":
         return _is_recruiting(tags)
-    return _is_real_estate_industry(tags)
+    return _is_automobile(_norm_tags(tags))

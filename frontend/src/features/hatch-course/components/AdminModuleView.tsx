@@ -21,10 +21,15 @@ import {
   ListTree,
   RefreshCw,
   Type,
+  Video,
   X,
 } from 'lucide-react';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
+import {
+  getVideoJob,
+  startModuleVideo,
+} from '@/features/hatch-course/api/courseVideoApi';
 import {
   libraryCourseDetailHref,
   libraryModuleEditorHref,
@@ -55,7 +60,6 @@ import { ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-import UniqueLoading from '@/components/ui/morph-loading';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -163,6 +167,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<HatchModuleStatus>('draft');
+  const [videoBusy, setVideoBusy] = useState(false);
+  const [videoStatusLabel, setVideoStatusLabel] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [addPopoverOpen, setAddPopoverOpen] = useState(false);
@@ -613,6 +619,53 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     });
   }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
+  const handleGenerateVideo = useCallback(() => {
+    void (async () => {
+      setVideoBusy(true);
+      setVideoStatusLabel('Starting…');
+      try {
+        const started = await startModuleVideo(moduleId, true);
+        const watchIds = (started.jobs?.length ? started.jobs : [started]).map((j) => j.id);
+        let job = started;
+        const deadline = Date.now() + 15 * 60_000;
+        while (Date.now() < deadline) {
+          let anyActive = false;
+          let failDetail = '';
+          let last: typeof job = job;
+          for (const id of watchIds) {
+            last = await getVideoJob(id);
+            if (['queued', 'scripting', 'narrating', 'captioning', 'composing', 'rendering', 'uploading'].includes(last.status)) {
+              anyActive = true;
+            } else if (last.status === 'failed') {
+              failDetail = last.error_detail?.split('\n')[0]?.slice(0, 180) || 'Video generation failed';
+            }
+            setVideoStatusLabel(`${last.progress_pct}% · ${last.step_label || last.status}`);
+          }
+          job = last;
+          if (!anyActive) {
+            if (failDetail || job.status === 'failed') {
+              setSaveToast(failDetail || 'Video generation failed');
+            } else {
+              setSaveToast('Lesson video ready');
+              await fetchModule(moduleId, { force: true });
+            }
+            window.setTimeout(() => setSaveToast(null), 5000);
+            return;
+          }
+          await new Promise((r) => setTimeout(r, 2500));
+        }
+        setSaveToast('Video is still rendering — refresh in a few minutes.');
+        window.setTimeout(() => setSaveToast(null), 5000);
+      } catch (e) {
+        setSaveToast(e instanceof Error ? e.message : 'Video generation failed');
+        window.setTimeout(() => setSaveToast(null), 5000);
+      } finally {
+        setVideoBusy(false);
+        setVideoStatusLabel(null);
+      }
+    })();
+  }, [moduleId, fetchModule]);
+
   if (moduleLoadPhase === 'loading') {
     return (
       <div className="flex min-h-[min(480px,70dvh)] flex-1 flex-col bg-[color:var(--bg)]">
@@ -673,7 +726,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           aria-labelledby="add-block-progress-title"
         >
           <div className="mx-4 flex w-full max-w-sm flex-col items-center rounded-2xl bg-[color:var(--s1)] p-8 text-center shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)]">
-            <UniqueLoading variant="morph" size="md" />
+            <div className="h-1 w-36 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
+              <div className="sn-route-loading-progress h-full w-2/5 rounded-full bg-[color:var(--blue)]" />
+            </div>
             <p id="add-block-progress-title" className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">
               Adding lesson…
             </p>
@@ -723,6 +778,19 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
             <span className="hidden sm:inline">
               {generatingContent ? 'Regenerating…' : 'Regenerate'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleGenerateVideo()}
+            disabled={videoBusy || sortedBlocks.length === 0}
+            title="Generate animated lesson video from module theory"
+            className={editorSecondaryBtnClass}
+          >
+            <Video className={cn('size-3.5', videoBusy && 'animate-pulse')} aria-hidden />
+            <span className="hidden sm:inline">
+              {videoBusy ? videoStatusLabel || 'Rendering…' : 'Generate video'}
             </span>
           </button>
 

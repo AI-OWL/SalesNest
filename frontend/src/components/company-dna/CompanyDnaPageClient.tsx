@@ -948,7 +948,7 @@ export function CompanyDnaPageClient() {
   if (isError || !dna) {
     const msg = error instanceof Error ? error.message : 'Could not load Company DNA.'
     return (
-      <div className={cn('flex min-h-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
           <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-6">
             <p className={DNA_LABEL_UPPER}>Workspace</p>
@@ -986,7 +986,7 @@ export function CompanyDnaPageClient() {
   const canBuildModules = score >= MODULE_SCORE_MIN
 
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
 
         <DnaPageHeader

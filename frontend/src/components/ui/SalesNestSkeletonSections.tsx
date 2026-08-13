@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 import { HATCH_METRIC_KPI_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
-import { SkBar, SkCard, SkCircle, SkRect, SkText, LoadingStatus } from '@/components/ui/SalesNestSkeleton';
+import { SkBar, SkCard, SkCircle, SkRect, SkText } from '@/components/ui/SalesNestSkeleton';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 const shellBorder = '1px solid var(--border-1)';
@@ -206,29 +206,18 @@ export function SkTable({ rows = 5, showFilter = true }: { rows?: number; showFi
   );
 }
 
-/** Inner layout only (use inside Hatch chrome; avoids double top bar with route `loading.tsx`). */
+/** Inner layout only — simple morph spinner (no dashboard skeleton chrome). */
 export function CommandCenterRouteSkeletonContent() {
-  return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-[18px] px-4 pb-2 pt-2 sm:px-6 lg:px-8">
-      <SkPageHeader />
-      <LoadingStatus page="Command Center" detail="fetching team metrics, pulse alerts, and skill data" />
-      <SkSetupBanner />
-      <SkMetricStrip />
-      <SkPathCards />
-      <SkChartRow />
-      <SkSkillRow />
-      <SkIntelFeed />
-    </div>
-  );
+  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
 }
 
-/** Full route loading , prefer `CommandCenterRouteSkeletonContent` inside AppShell; this keeps a compact spinner. */
+/** Full route loading — compact spinner inside AppShell. */
 export function CommandCenterRouteSkeleton() {
   return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
 }
 
 /**
- * Lightweight route transition , top sweep + centered spinner. Avoids dashboard-style chrome
+ * Lightweight route transition — top sweep + centered spinner. Avoids dashboard-style chrome
  * when navigating from marketing/auth into the app (or between public routes).
  */
 export function SalesNestMinimalRouteLoading() {
@@ -237,8 +226,8 @@ export function SalesNestMinimalRouteLoading() {
 
 /**
  * Route transition shell for `loading.tsx`.
- * - `variant="minimal"` (default): spinner only , use for most routes.
- * - `variant="workspace"`: metric strip + table , reserve for true dashboard first paint (e.g. `/home`).
+ * - `variant="minimal"` (default): spinner only — use for most routes.
+ * - `variant="workspace"`: metric strip + table — reserve for true dashboard first paint (e.g. `/home`).
  */
 export function SalesNestGenericRouteSkeleton({
   page,
@@ -255,7 +244,7 @@ export function SalesNestGenericRouteSkeleton({
     return (
       <>
         <span className="sr-only">
-          Loading {page} , {detail}
+          Loading {page} — {detail}
         </span>
         <SalesNestMinimalRouteLoading />
       </>

@@ -41,6 +41,10 @@ function isRetryableDashboardError(error: string | null, status?: number): boole
 
 let enhancedDashboardInflight: Promise<void> | null = null;
 let basicDashboardInflight: Promise<void> | null = null;
+let enhancedDashboardStartedAt = 0;
+
+/** Abandon a hung enhanced fetch so Retry / remount can start a fresh request. */
+const ENHANCED_INFLIGHT_STALE_MS = 20_000;
 
 interface HatchAdminState {
   // Data
@@ -53,6 +57,8 @@ interface HatchAdminState {
 
   // Loading states
   loading: boolean;
+  /** Dedicated to dashboard fetches — never flipped by Company DNA / config. */
+  dashboardLoading: boolean;
   saving: boolean;
   generatingInsights: boolean;
   generatingCurriculum: boolean;
@@ -64,7 +70,7 @@ interface HatchAdminState {
 
   // Actions
   fetchDashboard: () => Promise<void>;
-  fetchEnhancedDashboard: () => Promise<void>;
+  fetchEnhancedDashboard: (opts?: { force?: boolean }) => Promise<void>;
   fetchChecklist: () => Promise<void>;
   fetchCompanyDna: (opts?: { silent?: boolean; prefetch?: boolean }) => Promise<void>;
   fetchHatchConfig: () => Promise<void>;
@@ -89,6 +95,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   enhancedDashboard: null,
   coursePreview: null,
   loading: false,
+  dashboardLoading: false,
   saving: false,
   generatingInsights: false,
   generatingCurriculum: false,
@@ -101,30 +108,44 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   fetchDashboard: async () => {
     if (basicDashboardInflight) return basicDashboardInflight;
     basicDashboardInflight = (async () => {
-      set({ loading: true, error: null });
+      // Don't flip the shared loading flag if enhanced is already driving it.
+      if (!enhancedDashboardInflight) {
+        set({ loading: true, dashboardLoading: true, error: null });
+      }
       try {
         const result = await getDashboard();
         if (result.error) {
           const retryable = isRetryableDashboardError(result.error, result.status);
+          const enhancedBusy = Boolean(enhancedDashboardInflight);
           set({
-            error: result.error,
-            loading: false,
-            initialized: retryable ? get().initialized && Boolean(get().dashboard) : true,
+            // Keep waiting on enhanced — don't surface basic errors mid-flight.
+            error: enhancedBusy ? get().error : result.error,
+            loading: enhancedBusy ? true : false,
+            dashboardLoading: enhancedBusy ? true : false,
+            initialized: enhancedBusy
+              ? get().initialized
+              : retryable
+                ? get().initialized && Boolean(get().dashboard)
+                : true,
           });
           return;
         }
+        // Basic data is enough to paint — leave enhanced to upgrade in background.
         set({
           dashboard: result.data,
-          checklist: result.data?.checklist ?? null,
+          checklist: result.data?.checklist ?? get().checklist,
           loading: false,
+          dashboardLoading: false,
           initialized: true,
           error: null,
         });
       } catch {
+        const enhancedBusy = Boolean(enhancedDashboardInflight);
         set({
-          error: 'Failed to load dashboard',
-          loading: false,
-          initialized: Boolean(get().dashboard),
+          error: enhancedBusy ? get().error : 'Failed to load dashboard',
+          loading: enhancedBusy ? true : false,
+          dashboardLoading: enhancedBusy ? true : false,
+          initialized: enhancedBusy ? get().initialized : Boolean(get().dashboard),
         });
       }
     })().finally(() => {
@@ -133,10 +154,24 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     return basicDashboardInflight;
   },
 
-  fetchEnhancedDashboard: async () => {
-    if (enhancedDashboardInflight) return enhancedDashboardInflight;
+  fetchEnhancedDashboard: async (opts?: { force?: boolean }) => {
+    const force = Boolean(opts?.force);
+    if (
+      enhancedDashboardInflight &&
+      !force &&
+      Date.now() - enhancedDashboardStartedAt < ENHANCED_INFLIGHT_STALE_MS
+    ) {
+      return enhancedDashboardInflight;
+    }
+    // Stale / forced — drop the hung promise handle so a new request can start.
+    enhancedDashboardInflight = null;
+    enhancedDashboardStartedAt = Date.now();
     enhancedDashboardInflight = (async () => {
-      set({ loading: true, error: null });
+      set({ loading: true, dashboardLoading: true, error: null });
+      // Paint sooner: kick basic dashboard in parallel (enhanced may take several seconds).
+      if (!get().dashboard) {
+        void get().fetchDashboard();
+      }
       try {
         const result = await getEnhancedDashboard();
         if (result.error) {
@@ -149,6 +184,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
           set({
             error: afterBasic ? null : result.error,
             loading: false,
+            dashboardLoading: false,
             initialized: Boolean(afterBasic) || !retryable,
           });
           return;
@@ -158,6 +194,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
           dashboard: result.data,
           checklist: result.data?.checklist ?? null,
           loading: false,
+          dashboardLoading: false,
           initialized: true,
           error: null,
         });
@@ -168,11 +205,13 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
         set({
           error: get().dashboard ? null : 'Failed to load dashboard',
           loading: false,
+          dashboardLoading: false,
           initialized: Boolean(get().dashboard),
         });
       }
     })().finally(() => {
       enhancedDashboardInflight = null;
+      enhancedDashboardStartedAt = 0;
     });
     return enhancedDashboardInflight;
   },
@@ -319,6 +358,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
   reset: () => {
     enhancedDashboardInflight = null;
     basicDashboardInflight = null;
+    enhancedDashboardStartedAt = 0;
     set({
       companyDna: null,
       hatchConfig: null,
@@ -327,6 +367,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
       enhancedDashboard: null,
       coursePreview: null,
       loading: false,
+      dashboardLoading: false,
       saving: false,
       generatingInsights: false,
       generatingCurriculum: false,

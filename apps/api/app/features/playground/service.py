@@ -1095,6 +1095,38 @@ class PlaygroundService:
         ind_id = onboarding_industry_context_id(profile.onboarding_data)
         return self._INDUSTRY_CONTEXT_TO_HUB.get(ind_id, "automobile")
 
+    def _hub_id_from_company_dna(self, org_id: Optional[UUID]) -> Optional[str]:
+        """Map Company DNA / org industry free-text → Training Hub slug when present."""
+        if org_id is None:
+            return None
+        from app.features.user.industry_resolution import resolve_industry_to_context
+        from app.models.company_dna import CompanyDna
+        from app.models.organizations import Organization
+
+        with get_db_session() as db:
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
+            raw = ""
+            if dna is not None:
+                raw = str(getattr(dna, "industry", None) or "").strip()
+            if not raw:
+                org = db.query(Organization).filter(Organization.id == org_id).first()
+                raw = str(getattr(org, "industry", None) or "").strip() if org else ""
+        if not raw:
+            return None
+        ind_id, _ = resolve_industry_to_context(raw)
+        return self._INDUSTRY_CONTEXT_TO_HUB.get(ind_id, "automobile")
+
+    def _hub_id_for_org(self, profile: Optional[Profile], org_id: Optional[UUID]) -> str:
+        """
+        Company DNA / org.industry is the business vertical when present so
+        Training Hub Focus Areas and generated scenarios match the client.
+        Fall back to onboarding industry_context, then automobile.
+        """
+        dna_hub = self._hub_id_from_company_dna(org_id)
+        if dna_hub:
+            return dna_hub
+        return self._hub_id_from_profile(profile)
+
     _HUB_TO_CATALOG_INDUSTRY: dict[str, Optional[str]] = {
         "automobile": "automobile",
         "real-estate": "real_estate",
@@ -1106,8 +1138,8 @@ class PlaygroundService:
         ind_key = raw.replace("-", "_")
         hid = self._INDUSTRY_CONTEXT_TO_HUB.get(ind_key)
         if hid is None:
-            hid = raw.replace("_", "-") if raw else "real-estate"
-        hid = (hid or "real-estate").strip().lower()
+            hid = raw.replace("_", "-") if raw else "automobile"
+        hid = (hid or "automobile").strip().lower()
 
         if hid == "automobile":
             from training_hub.data.automobile_scenarios import AUTOMOBILE_SCENARIOS
@@ -1189,12 +1221,12 @@ class PlaygroundService:
         self, org_id: Optional[UUID], user_id: Optional[UUID]
     ) -> PlaygroundScenariosListResponse:
         """Return scenario cards quickly; never block on AI generation (use POST /scenarios/generate)."""
-        hub_id = "real-estate"
+        hub_id = "automobile"
         profile: Optional[Profile] = None
         if user_id:
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == user_id).first()
-                hub_id = self._hub_id_from_profile(profile)
+                hub_id = self._hub_id_for_org(profile, org_id)
                 logger.info(
                     "[PLAYGROUND] hub_id resolved: %s | org_id: %s | user_id: %s",
                     hub_id,
@@ -1208,6 +1240,7 @@ class PlaygroundService:
             return PlaygroundScenariosListResponse(
                 scenarios=predefined_cards,
                 has_company_dna=False,
+                hub_id=hub_id,
             )
 
         archetype_responses = self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
@@ -1259,6 +1292,7 @@ class PlaygroundService:
         return PlaygroundScenariosListResponse(
             scenarios=all_scenarios,
             has_company_dna=self._has_company_dna(org_id),
+            hub_id=hub_id,
         )
 
     def _ensure_archetypes(self, org_id: UUID) -> List[PlaygroundScenarioResponse]:
@@ -1400,7 +1434,7 @@ class PlaygroundService:
         if hub_id is None and user_id is not None:
             with get_db_session() as db:
                 prof = db.query(Profile).filter(Profile.id == user_id).first()
-                hub_id = self._hub_id_from_profile(prof)
+                hub_id = self._hub_id_for_org(prof, org_id)
         if not hub_id:
             hub_id = "automobile"
 
@@ -1438,11 +1472,12 @@ class PlaygroundService:
         return PlaygroundScenariosListResponse(
             scenarios=merged,
             has_company_dna=self._has_company_dna(org_id),
+            hub_id=hub_id,
         )
 
     def _ensure_min_tags_for_hub(self, p: dict, hub_id: str) -> None:
         """Mutate persona dict so Training Hub filters always recognize the vertical."""
-        hid = (hub_id or "real-estate").strip().lower()
+        hid = (hub_id or "automobile").strip().lower()
         tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
         if hid == "automobile":
             for req in ("automobile", "automotive", "dealership"):
@@ -1451,9 +1486,9 @@ class PlaygroundService:
         elif hid == "real-estate":
             if not any(
                 x in [t.lower() for t in tags]
-                for x in ("real-estate", "buyer", "seller", "lead", "investor", "listing")
+                for x in ("real-estate", "listing", "investor", "wholesaler", "commercial-re")
             ):
-                tags.extend(["real-estate", "buyer"])
+                tags.extend(["real-estate", "listing"])
         elif hid == "saas":
             if "saas" not in [t.lower() for t in tags]:
                 tags.extend(["saas", "b2b"])
@@ -1840,7 +1875,7 @@ class PlaygroundService:
             )
 
     def _default_context_for_hub(self, hub_id: str) -> str:
-        hid = (hub_id or "real-estate").strip().lower()
+        hid = (hub_id or "automobile").strip().lower()
         if hid == "automobile":
             return (
                 "Automotive retail / dealership practice. The user is a sales professional on the showroom "
@@ -1882,7 +1917,7 @@ class PlaygroundService:
             "pricing, objections, negotiations, referrals."
         )
 
-    def _get_company_context(self, org_id: Optional[UUID], hub_id: str = "real-estate") -> str:
+    def _get_company_context(self, org_id: Optional[UUID], hub_id: str = "automobile") -> str:
         """Company DNA if set, else a hub-appropriate default (signup industry)."""
         if org_id is None:
             return self._default_context_for_hub(hub_id)

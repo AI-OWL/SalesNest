@@ -41,6 +41,10 @@ class PlaygroundScenarioResponse(BaseModel):
 class PlaygroundScenariosListResponse(BaseModel):
     scenarios: List[PlaygroundScenarioResponse]
     has_company_dna: bool = False
+    hub_id: Optional[str] = Field(
+        None,
+        description="Resolved Training Hub vertical (automobile, real-estate, …).",
+    )
 
 
 class PlaygroundStartRequest(BaseModel):

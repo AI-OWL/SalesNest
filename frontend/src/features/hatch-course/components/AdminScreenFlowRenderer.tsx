@@ -116,6 +116,9 @@ export function AdminScreenFlowRenderer({
   }, [screen, currentIndex, onActiveScreenChange]);
 
   const screenTitle = getScreenTitle(screen);
+  // Admin preview: show position through this module's real screens (not a fake course %).
+  const previewProgressPct =
+    total > 0 ? Math.min(100, Math.max(0, Math.round(((currentIndex + 1) / total) * 100))) : 0;
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
   const isArenaExperienceScreen =
     screen?.type === "situation_brief" ||
@@ -141,6 +144,8 @@ export function AdminScreenFlowRenderer({
 
   return (
     <LessonShell
+      progressPercent={previewProgressPct}
+      headerTitle={screenTitle}
       currentIndex={currentIndex}
       totalScreens={total}
       screenTitle={screenTitle}

@@ -20,6 +20,7 @@ import {
   Check,
   RotateCw,
   Download,
+  Sparkles,
   Brain,
   Target,
   ThumbsUp,
@@ -114,17 +115,17 @@ interface TranscriptMessage {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] = [
-  { key: 'tonality', label: 'Tonality', color: '#3B82F6' },
-  { key: 'pacing', label: 'Pacing', color: '#0D9488' },
-  { key: 'objection_handling',label: 'Objection handling', color: '#E53935' },
+  { key: 'tonality',          label: 'Tonality',            color: '#3B82F6' },
+  { key: 'pacing',            label: 'Pacing',                color: '#0D9488' },
+  { key: 'objection_handling',label: 'Objection handling',  color: '#E53935' },
   { key: 'talk_listen_ratio', label: 'Talk listen balance', color: '#22C55E' },
-  { key: 'overall', label: 'Overall score', color: '#F59E0B' },
+  { key: 'overall',           label: 'Overall score',       color: '#F59E0B' },
 ];
 
 function scoreTier(s: number) {
-  if (s >= 80) return { label: 'Crushing it', color: '#22C55E' };
-  if (s >= 65) return { label: 'Solid work', color: '#3B82F6' };
-  if (s >= 50) return { label: 'Getting there', color: '#F59E0B' };
+  if (s >= 80) return { label: 'Crushing it',     color: '#22C55E' };
+  if (s >= 65) return { label: 'Solid work',      color: '#3B82F6' };
+  if (s >= 50) return { label: 'Getting there',   color: '#F59E0B' };
   return           { label: 'Keep practicing', color: '#E53935' };
 }
 
@@ -201,7 +202,7 @@ function computeSkillSpread(scores: SessionScores) {
   return { strongest: dims[0]!, stretch: dims[dims.length - 1]!, dims };
 }
 
-/** Plain-language AI debrief from scored dimensions + narrative lists , no extra research required. */
+/** Plain-language AI debrief from scored dimensions + narrative lists — no extra research required. */
 function buildDebriefNarrative(
   overall: number,
   tier: { label: string; color: string },
@@ -614,7 +615,7 @@ function appendSessionIdToReturnPath(pathWithQuery: string, sessionId: string): 
   return `${path}?${sp.toString()}`;
 }
 
-// ── Main component (parent must wrap in Suspense , useSearchParams) ───────────
+// ── Main component (parent must wrap in Suspense — useSearchParams) ───────────
 
 function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const router        = useRouter();
@@ -623,7 +624,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const { getToken }  = useAuthStore();
   const { refresh: refreshGamification } = useGamificationStore();
 
-  /** Client pages must read dynamic segments from useParams , props.params is often empty here. */
+  /** Client pages must read dynamic segments from useParams — props.params is often empty here. */
   const routeSessionId = routeParams?.sessionId;
   const sessionIdFromRoute =
     typeof routeSessionId === 'string'
@@ -643,19 +644,19 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const urlMode = searchParams.get('mode');
   const urlHatchModuleAssessment = urlMode === 'hatch_module_assessment';
 
-  const [session, setSession]           = useState<SessionData | null>(null);
-  const [lead, setLead]              = useState<LeadData | null>(null);
-  const [persona, setPersona]           = useState<PersonaData | null>(null);
-  const [scoreData, setScoreData]         = useState<ScoreData | null>(null);
-  const [transcript, setTranscript]        = useState<TranscriptMessage[]>([]);
-  const [isLoading, setIsLoading]         = useState(true);
-  const [isGenerating, setIsGenerating]      = useState(false);
-  const [scoringError, setScoringError]      = useState<string | null>(null);
-  const [loadError, setLoadError]         = useState<string | null>(null);
+  const [session,           setSession]           = useState<SessionData | null>(null);
+  const [lead,              setLead]              = useState<LeadData | null>(null);
+  const [persona,           setPersona]           = useState<PersonaData | null>(null);
+  const [scoreData,         setScoreData]         = useState<ScoreData | null>(null);
+  const [transcript,        setTranscript]        = useState<TranscriptMessage[]>([]);
+  const [isLoading,         setIsLoading]         = useState(true);
+  const [isGenerating,      setIsGenerating]      = useState(false);
+  const [scoringError,      setScoringError]      = useState<string | null>(null);
+  const [loadError,         setLoadError]         = useState<string | null>(null);
 
   const scoreTriggeredRef = useRef(false);
 
-  /** Hatch module assessment: never show Training Hub results , send rep back into the module flow. */
+  /** Hatch module assessment: never show Training Hub results — send rep back into the module flow. */
   useLayoutEffect(() => {
     if (!urlHatchModuleAssessment || !sessionId) return;
     const base =
@@ -697,7 +698,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   }, [scoreData, sessionId, searchParams, getToken]);
 
   const triggerScoring = useCallback(async (opts?: { force?: boolean }) => {
-    if (!sessionId) return;
+    if (!sessionId) return false;
     setIsGenerating(true);
     setScoringError(null);
     try {
@@ -711,18 +712,24 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         const err =
           typeof res.error === 'string' ? res.error : "Couldn't analyse this session.";
         const low = err.toLowerCase();
+        const recoverable =
+          low.includes('transcript unavailable') ||
+          low.includes('session not found') ||
+          low.includes('timed out') ||
+          low.includes('cancelled') ||
+          res.status === 404;
         setScoringError(
           low.includes('too short')
             ? 'Your call was too short to grade. Try a longer conversation next time.'
-            : low.includes('transcript unavailable') || low.includes('session not found')
-              ? "Analysis isn't ready yet , wait a few seconds and tap Retry."
-              : low.includes('timed out') || low.includes('cancelled')
-                ? 'Analysis is taking longer than usual. Tap Retry , your transcript is saved.'
-                : err
+            : recoverable
+              ? "Analysis isn't ready yet — we'll keep checking. You can also tap Retry."
+              : err
         );
-      } else if (res.data) {
+        return false;
+      }
+      if (res.data) {
         setScoreData(res.data);
-        // Refresh gamification so streaks/XP reflect the completed training call immediately.
+        setScoringError(null);
         if ((res.data.xp_awarded ?? 0) > 0) {
           try {
             await refreshGamification();
@@ -730,9 +737,12 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             // Non-fatal; results page should still render.
           }
         }
+        return true;
       }
+      return false;
     } catch {
       setScoringError("Analysis couldn't complete.");
+      return false;
     } finally {
       setIsGenerating(false);
     }
@@ -770,7 +780,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         const s = sessionRes.data;
         setSession(s);
 
-        // Lead & persona in parallel
         await Promise.all([
           s.lead_id
             ? api.get<LeadData>(`/api/intelligence/leads/${s.lead_id}`).then(r => { if (r.data) setLead(r.data); })
@@ -780,12 +789,12 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             : Promise.resolve(),
         ]);
 
-        // Scores
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
           setScoreData(scoresRes.data.scores);
         } else if (!scoreTriggeredRef.current) {
+          // Kick scoring once; resilient poll below retries if this races transcript flush.
           scoreTriggeredRef.current = true;
-          await triggerScoring();
+          void triggerScoring();
         }
 
       } catch (e) {
@@ -798,40 +807,77 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     void load();
   }, [sessionId, getToken, triggerScoring, searchParams]);
 
-  // Poll for persisted scores while the transcript flushes or scoring finishes in the background.
+  // Poll scores (and re-trigger scoring) until ready — do not gate on session.status.
+  // Hang-up navigates here before the voice agent finishes persisting transcript/status.
   useEffect(() => {
     if (!sessionId || isLoading || scoreData) return;
-    if (session?.status !== 'completed') return;
 
     let cancelled = false;
     let n = 0;
-    const max = 36;
-    const id = setInterval(async () => {
-      if (cancelled) return;
+    const max = 60; // ~2 minutes at 2s
+    let tickInFlight = false;
+    let postInFlight = false;
+
+    const tick = async () => {
+      if (cancelled || tickInFlight) return;
+      tickInFlight = true;
       n += 1;
-      if (n > max) {
-        clearInterval(id);
-        return;
-      }
       try {
+        if (n === 1 || n % 5 === 0) {
+          const sessionRes = await api.get<SessionData>(`/api/training/sessions/${sessionId}`);
+          if (sessionRes.data) setSession(sessionRes.data);
+        }
+
         const scoresRes = await api.get<{ status: string; scores?: ScoreData }>(
           `/api/scoring/sessions/${sessionId}/scores`
         );
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
           setScoreData(scoresRes.data.scores);
           setScoringError(null);
-          clearInterval(id);
+          setIsGenerating(false);
+          return;
+        }
+
+        // Re-POST on a backoff schedule so an early race with transcript flush recovers.
+        const shouldRetryPost =
+          !postInFlight && (n === 1 || n === 4 || n === 10 || n === 20 || n === 35 || n === 50);
+        if (shouldRetryPost) {
+          postInFlight = true;
+          scoreTriggeredRef.current = true;
+          try {
+            await triggerScoring();
+          } finally {
+            postInFlight = false;
+          }
         }
       } catch {
-        /* ignore */
+        /* ignore transient poll errors */
+      } finally {
+        tickInFlight = false;
+        if (!cancelled && n >= max) {
+          setIsGenerating(false);
+          setScoringError((prev) =>
+            prev ??
+              'Analysis is taking longer than usual. Tap Retry — your transcript is saved.',
+          );
+        }
       }
+    };
+
+    void tick();
+    const id = setInterval(() => {
+      if (n >= max) {
+        clearInterval(id);
+        return;
+      }
+      void tick();
     }, 2000);
 
     return () => {
       cancelled = true;
       clearInterval(id);
     };
-  }, [sessionId, session?.status, isLoading, scoreData]);
+  }, [sessionId, isLoading, scoreData, triggerScoring]);
 
   // Poll transcript while analysis is still running (call just ended).
   useEffect(() => {
@@ -840,7 +886,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
     let cancelled = false;
     let n = 0;
-    const max = 24;
+    const max = 40;
     const id = setInterval(async () => {
       if (cancelled) return;
       n += 1;
@@ -1080,6 +1126,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 )}
                 title="Run Hatch scoring again from your saved replay"
               >
+                <Sparkles className="mr-2 h-4 w-4 text-[color:var(--blue)]" />
                 Score it again
               </Button>
             )}

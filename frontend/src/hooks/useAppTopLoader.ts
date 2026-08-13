@@ -1,66 +1,66 @@
-'use client';
+'use client'
 
-import { useEffect, useRef } from 'react';
-import {
-  acquireAppTopLoaderHold,
-  ensureNProgressHoldPatch,
-  releaseAppTopLoaderHold,
-} from '@/lib/topLoader/appTopLoaderHold';
+import { useEffect, useRef } from 'react'
+import { useTopLoader } from 'nextjs-toploader'
+import { beginAppTopLoader, endAppTopLoader } from '@/lib/appTopLoaderGate'
 
-/** Delay release so shell loading can hand off to page data hold without a done→restart flash. */
-const DONE_DELAY_MS = 180;
+const DONE_DELAY_MS = 120
 
 /**
  * Keeps the global top progress bar in sync with a boolean loading flag.
- * Uses a shared hold so NextTopLoader's route-commit `done()` cannot flash-clear
- * the bar while a page wait is still active.
+ * Always finishes this caller's hold on deactivate or unmount.
  */
 export function useAppTopLoader(active: boolean) {
-  const holdingRef = useRef(false);
-  const doneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loader = useTopLoader()
+  const loaderRef = useRef(loader)
+  loaderRef.current = loader
+  const holdingRef = useRef(false)
+  const doneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    ensureNProgressHoldPatch();
-
-    const clearDoneTimer = () => {
-      if (doneTimerRef.current) {
-        clearTimeout(doneTimerRef.current);
-        doneTimerRef.current = null;
-      }
-    };
-
     const release = () => {
-      if (!holdingRef.current) return;
-      holdingRef.current = false;
-      releaseAppTopLoaderHold();
-    };
-
-    const scheduleRelease = () => {
-      clearDoneTimer();
-      doneTimerRef.current = setTimeout(() => {
-        doneTimerRef.current = null;
-        release();
-      }, DONE_DELAY_MS);
-    };
+      if (doneTimerRef.current) {
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
+      }
+      if (!holdingRef.current) return
+      holdingRef.current = false
+      endAppTopLoader(loaderRef.current)
+    }
 
     if (active) {
-      clearDoneTimer();
-      if (!holdingRef.current) {
-        holdingRef.current = true;
-        acquireAppTopLoaderHold();
+      if (doneTimerRef.current) {
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
       }
-      return () => {
-        scheduleRelease();
-      };
+      if (!holdingRef.current) {
+        holdingRef.current = true
+        beginAppTopLoader(loaderRef.current)
+      }
+      return release
     }
 
-    if (holdingRef.current) {
-      scheduleRelease();
-    }
+    if (!holdingRef.current) return
 
+    doneTimerRef.current = setTimeout(release, DONE_DELAY_MS)
     return () => {
-      clearDoneTimer();
-      release();
-    };
-  }, [active]);
+      if (doneTimerRef.current) {
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
+      }
+    }
+  }, [active])
+
+  useEffect(() => {
+    return () => {
+      if (doneTimerRef.current) {
+        clearTimeout(doneTimerRef.current)
+        doneTimerRef.current = null
+      }
+      if (holdingRef.current) {
+        holdingRef.current = false
+        endAppTopLoader(loaderRef.current)
+      }
+    }
+  }, [])
 }

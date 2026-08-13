@@ -19,7 +19,7 @@ import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
-import { SupportChatWidget } from '@/features/support-agent/SupportChatWidget';
+import dynamic from 'next/dynamic';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -30,13 +30,20 @@ import {
   trainingDashboardQueryKey,
   TRAINING_DASHBOARD_STALE_MS,
 } from '@/features/training/dashboardQuery';
+
+const SupportChatWidget = dynamic(
+  () =>
+    import('@/features/support-agent/SupportChatWidget').then((m) => m.SupportChatWidget),
+  { ssr: false },
+);
+
 const DNA_PREFETCH_ROLES = ['admin'] as const;
 
 export type AppShellProps = {
   children: React.ReactNode;
   /**
    * Dashboard / operator group: main column stays `bg-background` full width (no `sn-v3-canvas` seam).
-   * Horizontal rhythm comes from `SnHatchPageCanvas` / page chrome , avoid double inset here.
+   * Horizontal rhythm comes from `SnHatchPageCanvas` / page chrome — avoid double inset here.
    */
   enterpriseFrame?: boolean;
 };
@@ -65,24 +72,24 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     return () => window.clearTimeout(t);
   }, [user, initialized, initialize]);
 
-  // Warm nav caches soon after paint. Rep home is critical , do not wait 8s.
+  // Warm nav caches well after first paint so login + home are not competing for bandwidth.
   useEffect(() => {
     const uid = user?.id;
     if (!uid || navPrefetchRef.current || role == null) return;
     navPrefetchRef.current = true;
 
     const run = () => {
-      if (role === 'salesrep') {
-        void prefetchRepHomeCourseData(queryClient, uid).catch(() => {
-          /* home row handles errors */
-        });
-      }
       const common = { staleTime: TRAINING_DASHBOARD_STALE_MS } as const;
       void queryClient.prefetchQuery({
         queryKey: trainingDashboardQueryKey(uid),
         queryFn: ({ signal }) => getTrainingDashboard(signal),
         ...common,
       });
+      if (role === 'salesrep') {
+        void prefetchRepHomeCourseData(queryClient, uid).catch(() => {
+          /* home row handles errors */
+        });
+      }
       if (role === 'admin') {
         window.setTimeout(() => {
           prefetchLibraryNav();
@@ -91,8 +98,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       }
     };
 
-    // Reps: warm home immediately. Others: short idle so dashboard paints first.
-    const idleMs = role === 'salesrep' ? 200 : 2_500;
+    const idleMs = 8_000;
     const schedule =
       typeof window !== 'undefined' && 'requestIdleCallback' in window
         ? (fn: () => void) => {
@@ -133,11 +139,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const mainInner = (
     <div
       className={cn(
-        'flex min-h-0 w-full min-w-0 flex-1 flex-col',
-        // Enterprise shell: HatchAdminFooter sits below this as a flex sibling (viewport-docked,
-        // not position:fixed). Content must scroll here (or in a nested scrollport) so rows/
-        // pagination are never clipped under the disclaimer at 768 to 900px heights.
-        enterpriseFrame && 'overflow-x-hidden overflow-y-auto',
+        // h-0 + flex-1 creates a reliable scrollport inside the 100dvh shell.
+        'flex h-0 min-h-0 w-full min-w-0 flex-1 flex-col',
+        enterpriseFrame &&
+          'sn-v3-scrollbar overflow-x-hidden overflow-y-auto overscroll-y-contain touch-pan-y',
       )}
     >
       {children}

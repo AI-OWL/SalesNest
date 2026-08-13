@@ -1,24 +1,22 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard';
 import { greetingFirstNameFromAuth } from '@/lib/utils/display';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
+import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
 import { HatchManagerCommandCenter } from '@/features/hatch-admin/components/HatchManagerCommandCenter';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
 import { DashboardSetupBanner } from '@/components/dashboard/DashboardSetupBanner';
 import { Button } from '@/components/ui/button';
-import { useLoginSplashStore } from '@/store/loginSplashStore';
-import { useAppTopLoader } from '@/hooks/useAppTopLoader';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 
 export type HatchDashboardVariant = 'legacy' | 'enterprise';
 
 function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
   const { user, profile } = useAuthStore();
-  const hideLoginSplash = useLoginSplashStore((s) => s.hide);
   const {
     dashboard,
     enhancedDashboard,
@@ -35,33 +33,30 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
   } = useHatchCommandCenterData();
 
   const nameFromAuth = user ? greetingFirstNameFromAuth(user, profile) : 'there';
-  const waitingForWorkspace = loading && !enhancedDashboard && !dashboard;
-  const workspaceFailed = Boolean(error && !enhancedDashboard && !dashboard);
 
-  useAppTopLoader(waitingForWorkspace);
-
-  // Dismiss login splash once workspace paints (or errors) , seamless login → shell handoff.
-  // Top bar is driven by AuthLoginSplashHost while splash is active.
-  useEffect(() => {
-    if (waitingForWorkspace) return;
-    hideLoginSplash();
-  }, [waitingForWorkspace, hideLoginSplash]);
-
-  if (waitingForWorkspace) {
+  // Full command-center skeleton — greeting-only paint left an empty canvas when
+  // .sn-skeleton used invalid hsl(oklch(...)) backgrounds.
+  if (loading && !enhancedDashboard && !dashboard) {
     return (
-      <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true">
-        <span className="sr-only">Loading workspace</span>
-      </div>
+      <HatchLeadLibraryPageChrome
+        className="flex min-h-0 flex-1 flex-col"
+        contentClassName={variant === 'enterprise' ? undefined : 'space-y-4 pb-10'}
+        flat={variant === 'enterprise'}
+      >
+        <div aria-busy aria-label="Loading workspace">
+          <RouteMorphLoading label="Loading workspace" variant="embedded" />
+        </div>
+      </HatchLeadLibraryPageChrome>
     );
   }
 
-  if (workspaceFailed) {
+  if (error && !enhancedDashboard && !dashboard) {
     return (
       <HatchLeadLibraryPageChrome>
         <div className="py-20 text-center">
           <p className="text-amber-600 dark:text-amber-400">{error}</p>
           <p className="mt-2 text-sm text-[color:var(--t2)]">
-            We&apos;re still waking up your workspace , try again in a moment.
+            We&apos;re still waking up your workspace — try again in a moment.
           </p>
           <Button variant="outline" className="mt-4 rounded-xl" onClick={() => void fetchEnhancedDashboard()}>
             Retry
@@ -138,15 +133,8 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
 
 export function HatchDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
   const role = useAuthRole();
-  const hideLoginSplash = useLoginSplashStore((s) => s.hide);
-
-  useEffect(() => {
-    if (role === 'salesrep') hideLoginSplash();
-  }, [role, hideLoginSplash]);
-
-  // Role resolves with auth; keep main empty (top bar from session/nav). Avoid a second loader instance.
   if (role == null) {
-    return null;
+    return <HatchAdminPageSkeleton label="Loading dashboard" />;
   }
   if (role === 'salesrep') {
     return (

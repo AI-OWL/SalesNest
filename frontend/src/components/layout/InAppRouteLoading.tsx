@@ -1,21 +1,28 @@
 'use client';
 
+import { AppShell } from '@/components/layout/AppShell';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import type { LoadingContext } from '@/lib/copy/loadingCopy';
-import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 
 type InAppRouteLoadingProps = {
-  label?: string;
+  label: string;
   /** Set when parent layout already mounts AppShell (e.g. `(shell)/layout`). */
   embedded?: boolean;
-  /** Kept for call-site compatibility; shell transitions no longer use layout skeletons. */
+  /** Kept for call-site compatibility; morph loading uses `label` instead of layout skeletons. */
   skeleton?: LoadingContext;
 };
 
 /**
- * In-shell route / Suspense fallback — top blue bar only (no center morph).
- * Always drives the top bar so page switches feel continuous.
+ * Route fallback while NextTopLoader handles navigation feedback.
+ * Embedded: top bar only (no mid-page dual loader).
  */
-export function InAppRouteLoading({ label = 'Loading' }: InAppRouteLoadingProps) {
-  useAppTopLoader(true);
-  return <span className="sr-only">{label}</span>;
+export function InAppRouteLoading({
+  label,
+  embedded = false,
+}: InAppRouteLoadingProps) {
+  const body = <RouteMorphLoading label={label} variant="embedded" />;
+
+  if (embedded) return body;
+
+  return <AppShell enterpriseFrame>{body}</AppShell>;
 }

@@ -16,7 +16,7 @@ import {
 } from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
 import { useResumeLibraryCourseJob } from '@/lib/library/useResumeLibraryCourseJob'
-import { useAppTopLoader } from '@/hooks/useAppTopLoader'
+import { useAuthStore } from '@/store/authStore'
 
 type LibraryBodyProps = {
   initialModules: TrainingModule[]
@@ -37,6 +37,8 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const authInitialized = useAuthStore((s) => s.initialized)
+  const userId = useAuthStore((s) => s.user?.id)
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
   const cachedList = peekLibraryCoursesListCache()
   const [courses, setCourses] = useState<LibraryCourse[]>(
@@ -84,12 +86,14 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
     if (res.ok) setModules((await res.json()) as TrainingModule[])
   }, [])
 
-  const refreshCoursesFromApi = useCallback(async (opts?: { skipEnsure?: boolean }) => {
+  const refreshCoursesFromApi = useCallback(async (opts?: { skipEnsure?: boolean; force?: boolean }) => {
     const warm = peekLibraryCoursesListCache()
     const isInitial = !coursesLoadedOnce.current
     if (isInitial && !warm) setCoursesLoading(true)
     try {
-      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({ force: true })
+      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta({
+        force: opts?.force ?? false,
+      })
       setCourses(next)
       setCoursesLoadError(error)
       coursesLoadedOnce.current = true
@@ -101,6 +105,22 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
         )
       }
       if (!opts?.skipEnsure && !newHireEnsureAttempted.current && !error) {
+        // Skip the expensive ensure POST when a new-hire / Sales Ramp course already exists.
+        const hasNewHireCourse = next.some((c) => {
+          const audience = (c.library_audience || '').toLowerCase()
+          const title = (c.title || '').toLowerCase()
+          return (
+            audience === 'new_hire' ||
+            audience.includes('new_hire') ||
+            title.includes('new hire') ||
+            title.includes('sales ramp') ||
+            /_new_hire\b/.test(title)
+          )
+        })
+        if (hasNewHireCourse) {
+          newHireEnsureAttempted.current = true
+          return
+        }
         newHireEnsureAttempted.current = true
         const runEnsure = () => {
           void ensureNewHireProgram().then(async (ensured) => {
@@ -142,6 +162,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   })
 
   useEffect(() => {
+    if (!authInitialized || !userId) return
     const warm = peekLibraryCoursesListCache()
     if (warm && typeof window !== 'undefined') {
       window.dispatchEvent(
@@ -151,7 +172,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
       )
     }
     void refreshCoursesFromApi()
-  }, [refreshCoursesFromApi])
+  }, [authInitialized, userId, refreshCoursesFromApi])
 
   const hasGeneratingCourse = useMemo(
     () => courses.some((c) => c.generation_status === 'queued' || c.generation_status === 'running'),
@@ -161,8 +182,8 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
   useEffect(() => {
     if (!hasGeneratingCourse) return
     const id = window.setInterval(() => {
-      void refreshCoursesFromApi({ skipEnsure: true })
-    }, 4000)
+      void refreshCoursesFromApi({ skipEnsure: true, force: true })
+    }, 8_000)
     return () => window.clearInterval(id)
   }, [hasGeneratingCourse, refreshCoursesFromApi])
 
@@ -173,7 +194,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
       setGenerationToast(
         detail?.success
           ? 'Your course finished generating. It is in your library now.'
-          : 'Course outline is in your library , open it to finish lesson generation.',
+          : 'Course outline is in your library — open it to finish lesson generation.',
       )
     }
     window.addEventListener('library-course-generation-complete', onComplete)
@@ -211,26 +232,15 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           ? ('archived' as const)
           : ('catalog' as const)
 
-  const initialCoursesPending = coursesLoading && courses.length === 0
-  useAppTopLoader(initialCoursesPending)
-
-  if (initialCoursesPending) {
-    return (
-      <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true">
-        <span className="sr-only">Loading library</span>
-      </div>
-    )
-  }
-
   return (
-    <div className="sn-library-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
-      <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
+    <div className="sn-library-page w-full bg-[color:var(--bg)]">
+      <div className="w-full bg-[color:var(--bg)]">
         <PageHeader
           className="border-b border-[color:var(--line)] bg-transparent"
           relaxedTitleSpacing
           overline="Library"
           title="Training Library"
-          description="Create lessons for onboarding or programs, attach multiple modules to each lesson, pull context from Company DNA when it’s ready, and track how reps progress , all in one place."
+          description="Create lessons for onboarding or programs, attach multiple modules to each lesson, pull context from Company DNA when it’s ready, and track how reps progress — all in one place."
           backHref="/workspace"
           backLabel="Back to workspace"
           actions={
@@ -288,7 +298,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
             <div className="px-7 pt-1">
               <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13px] leading-snug text-[color:var(--t1)]">
-                  <span className="font-semibold">Coach in progress</span> , continue your new course session where you left off.
+                  <span className="font-semibold">Coach in progress</span> — continue your new course session where you left off.
                 </p>
                 <Link
                   href="/library/create?resume=1"

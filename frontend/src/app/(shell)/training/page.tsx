@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
+import { useIndustryContextStore } from '@/store/industryContextStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useGamificationStore } from '@/store/gamificationStore';
 import {
@@ -14,6 +15,7 @@ import {
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
+import { resolveDashboardIndustryToHub } from '@/features/training/industryContextMapping';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { useAppTopLoader } from '@/hooks/useAppTopLoader';
@@ -25,6 +27,8 @@ export default function PracticeHubPage() {
   const router = useRouter();
   const { user, role, getToken, initialized: authInitialized } = useAuthStore();
   const { summary, initialize, initialized } = useGamificationStore();
+  const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
+  const profileHubId = resolveDashboardIndustryToHub(activeIndustryContext.id);
 
   useEffect(() => {
     if (user && !initialized) void initialize();
@@ -56,8 +60,8 @@ export default function PracticeHubPage() {
   });
 
   const coachPlan = useMemo(
-    () => buildTrainingCoachPlan(dashboardSessions, summary),
-    [dashboardSessions, summary],
+    () => buildTrainingCoachPlan(dashboardSessions, summary, profileHubId),
+    [dashboardSessions, summary, profileHubId],
   );
 
   const pagePending =

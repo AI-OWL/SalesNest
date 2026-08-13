@@ -151,12 +151,13 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   }, [category, focusId]);
 
   const filteredScenarios = useMemo(() => {
+    // Never fall back to other industries — that caused RE focus chips with auto cards.
     const inCat = filterScenariosByCategory(scenarios, category);
-    const bucket = inCat.length > 0 ? inCat : scenarios;
-    if (!effectiveFocusId) return bucket;
+    if (!effectiveFocusId) return inCat;
     const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
-    const focused = sub ? filterScenariosBySubcategory(bucket, sub) : bucket;
-    return focused.length > 0 ? focused : bucket;
+    if (!sub) return inCat;
+    const focused = filterScenariosBySubcategory(inCat, sub);
+    return focused.length > 0 ? focused : inCat;
   }, [scenarios, category, effectiveFocusId]);
 
   const totalScenarioPages = Math.max(1, Math.ceil(filteredScenarios.length / SCENARIO_PAGE_SIZE));
@@ -174,32 +175,45 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     setCurrentScenarioPage(1);
   }, [industryId, effectiveFocusId, callPracticeDirection, trainingPracticeCase, scenarios.length]);
 
+  // Profile / DNA industry is the source of truth for Focus Area terminology.
   useEffect(() => {
-    if (!coachPreset || appliedCoachPreset.current) return;
-    appliedCoachPreset.current = true;
-    if (coachPreset.industryId && coachPreset.focusId) {
-      setIndustryId(coachPreset.industryId);
-      setFocusId('');
-    }
-    setTrainingPracticeCase(coachPreset.trainingPracticeCase);
-    setCallPracticeDirection(coachPreset.callPracticeDirection);
-    const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === coachPreset.industryId);
-    const sub = cat?.subcategories.find((s) => s.id === coachPreset.focusId);
-    setCoachBanner(
-      cat && sub
-        ? `${cat.label} · ${sub.label} · ${coachPreset.callPracticeDirection}`
-        : `${coachPreset.callPracticeDirection} (from your history)`,
-    );
-  }, [coachPreset]);
-
-  useEffect(() => {
-    if (coachPreset?.industryId && coachPreset?.focusId) return;
-    const hubId = resolveDashboardIndustryToHub(activeIndustryContext.id);
+    const hubId =
+      (typeof data?.hub_id === 'string' && data.hub_id.trim()
+        ? data.hub_id.trim().toLowerCase()
+        : null) || resolveDashboardIndustryToHub(activeIndustryContext.id);
     const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
     if (!cat) return;
     setIndustryId(hubId);
-    setFocusId('');
-  }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId]);
+    setFocusId((prev) => (cat.subcategories.some((s) => s.id === prev) ? prev : ''));
+  }, [activeIndustryContext.id, data?.hub_id]);
+
+  useEffect(() => {
+    if (!coachPreset || appliedCoachPreset.current) return;
+    appliedCoachPreset.current = true;
+    setTrainingPracticeCase(coachPreset.trainingPracticeCase);
+    setCallPracticeDirection(coachPreset.callPracticeDirection);
+
+    const profileCat =
+      TRAINING_HUB_CATEGORIES.find((c) => c.id === industryId) ??
+      TRAINING_HUB_CATEGORIES.find(
+        (c) => c.id === resolveDashboardIndustryToHub(activeIndustryContext.id),
+      );
+    // Only apply a coach focus chip when it belongs to the org's industry.
+    const focusOk =
+      Boolean(coachPreset.focusId) &&
+      Boolean(profileCat?.subcategories.some((s) => s.id === coachPreset.focusId));
+    if (focusOk && coachPreset.focusId) {
+      setFocusId(coachPreset.focusId);
+    }
+    const sub = profileCat?.subcategories.find((s) => s.id === (focusOk ? coachPreset.focusId : ''));
+    setCoachBanner(
+      profileCat && sub
+        ? `${profileCat.label} · ${sub.label} · ${coachPreset.callPracticeDirection}`
+        : profileCat
+          ? `${profileCat.label} · ${coachPreset.callPracticeDirection}`
+          : `${coachPreset.callPracticeDirection} (from your history)`,
+    );
+  }, [coachPreset, industryId, activeIndustryContext.id]);
 
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);

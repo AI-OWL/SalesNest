@@ -19,7 +19,6 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
 import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate'
 import { inviteLandingHref } from '@/lib/auth/inviteAuth'
-import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
@@ -32,7 +31,7 @@ import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 
 /**
- * Subtle animated curves for auth / marketing panels , calm, professional.
+ * Subtle animated curves for auth / marketing panels — calm, professional.
  * Respects `prefers-reduced-motion` (static strokes).
  */
 export function AuthFloatingPaths({ className }: { className?: string }) {
@@ -162,9 +161,9 @@ export function AuthPage() {
   const loginHint = loginHintFromSearchParams(searchParams)
   const showLoginSplash = useLoginSplashStore((s) => s.show)
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
+  const splashActive = useLoginSplashStore((s) => s.active)
   const { signIn, signInWithGoogle, beginCredentialLogin } = useAuthStore()
-  const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(isLocalMode)
-  const queryClient = useQueryClient()
+  const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(true)
 
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -174,37 +173,25 @@ export function AuthPage() {
   const [showPw, setShowPw] = React.useState(false)
   const [authOriginMismatch, setAuthOriginMismatch] = React.useState<string | null>(null)
 
-  useAppTopLoader(loading || googleLoading)
+  useAppTopLoader(loading || googleLoading || splashActive)
 
   React.useEffect(() => {
     hideLoginSplash()
   }, [hideLoginSplash])
 
   React.useEffect(() => {
-    if (isLocalMode) {
-      setLoginSurfaceReady(true)
-      return
-    }
+    // Show the form immediately — do not block typing on remote signOut (up to ~4s).
+    setLoginSurfaceReady(true)
+    if (isLocalMode) return
 
-    let cancelled = false
-    void (async () => {
-      setLoginSurfaceReady(false)
-      try {
-        await Promise.race([
-          beginCredentialLogin({ revokeRemoteSession: inviteSwitch }),
-          new Promise<void>((_, reject) =>
-            window.setTimeout(() => reject(new Error('login_prep_timeout')), 5000),
-          ),
-        ])
-      } catch {
-        /* still show the form , stale session cleanup is best-effort */
-      } finally {
-        if (!cancelled) setLoginSurfaceReady(true)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
+    void Promise.race([
+      beginCredentialLogin({ revokeRemoteSession: inviteSwitch }),
+      new Promise<void>((_, reject) =>
+        window.setTimeout(() => reject(new Error('login_prep_timeout')), 5000),
+      ),
+    ]).catch(() => {
+      /* stale session cleanup is best-effort */
+    })
   }, [beginCredentialLogin, inviteSwitch])
 
   React.useEffect(() => {
@@ -252,17 +239,33 @@ export function AuthPage() {
         return
       }
 
-      queryClient.clear()
+      // Keep warm React Query caches keyed by user id; a full clear makes the first
+      // post-login page refetch everything cold.
       showLoginSplash()
 
       const st = useAuthStore.getState()
-      const inviteBlock = await resolvePendingInviteLoginBlock(redirectTo, st.profile?.organization_id ?? null, {
-        profile: st.profile,
-        user: st.user,
-      })
+      // Invite check is only needed when org is unknown; skip the extra round-trip otherwise.
+      const inviteBlock = st.profile?.organization_id
+        ? null
+        : await resolvePendingInviteLoginBlock(redirectTo, null, {
+            profile: st.profile,
+            user: st.user,
+          })
       if (inviteBlock) {
-        hideLoginSplash()
         router.replace(inviteLandingHref(inviteBlock.inviteToken))
+        return
+      }
+
+      // Without a profile yet, land on /home (role redirect happens once profile hydrates).
+      // Do not run onboarding resolvers on a null profile — that wrongly sends completed users to /onboarding.
+      if (!st.profile) {
+        const safe =
+          typeof redirectTo === 'string' &&
+          redirectTo.startsWith('/') &&
+          !redirectTo.startsWith('//')
+            ? redirectTo
+            : '/home'
+        router.replace(safe)
         return
       }
 
@@ -312,7 +315,7 @@ export function AuthPage() {
           <div className="relative z-20 mt-auto shrink-0 pb-1 pt-4">
             <blockquote className="max-w-md space-y-1.5 text-pretty">
               <p className="text-sm font-medium leading-snug text-[color:var(--text)] lg:text-base">
-                &ldquo;Ramp programs finally feel repeatable , managers see readiness without living in spreadsheets.&rdquo;
+                &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
               </p>
               <p className="font-mono text-[11px] font-semibold text-[color:var(--text-subhead)]">
                 <span className="text-[color:var(--brand)]">Enablement lead</span> · GTM org
@@ -364,7 +367,7 @@ export function AuthPage() {
                 <AuthAlert variant="ok">
                   {loginHint
                     ? `Use ${loginHint} when Google asks which account to continue with.`
-                    : 'When Google opens, pick the account that should join this team , not your previous workspace.'}
+                    : 'When Google opens, pick the account that should join this team — not your previous workspace.'}
                 </AuthAlert>
               ) : null}
               {message ? <AuthAlert variant="ok">{message}</AuthAlert> : null}

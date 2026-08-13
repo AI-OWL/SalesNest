@@ -168,7 +168,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
 
   if (loading) {
     return (
-      <div className="sn-library-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
+      <div className="sn-library-page w-full bg-[color:var(--bg)]">
         <div className={`flex flex-1 flex-col gap-6 py-10 ${MODULE_PAGE_GUTTER}`}>
           <div className="h-3 w-40 animate-pulse rounded-md bg-[color:var(--s4)]" />
           <div className="h-48 animate-pulse rounded-2xl bg-[color:var(--s2)]" />
@@ -186,7 +186,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
 
   if (err || !mod) {
     return (
-      <div className="sn-library-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
+      <div className="sn-library-page w-full bg-[color:var(--bg)]">
         <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-6 px-6 py-16 text-center">
           <div className="flex size-14 items-center justify-center rounded-2xl bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_1px_0_rgba(0,0,0,0.35)]">
             <BookOpen className="size-7 text-[color:var(--t3)]" aria-hidden />
@@ -211,8 +211,8 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
   const hasLessons = mod.lessons.length > 0
 
   return (
-    <div className="sn-library-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
-      <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto">
+    <div className="sn-library-page w-full bg-[color:var(--bg)]">
+      <div className="w-full">
         <div className={`${MODULE_PAGE_GUTTER} pb-16 pt-5 sm:pb-20 sm:pt-7`}>
           <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-[12px] text-[color:var(--t3)]" aria-label="Breadcrumb">
             <Link href="/library" className="inline-flex items-center gap-1 font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]">

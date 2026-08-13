@@ -11,6 +11,7 @@
 import { createLogger, withError } from '@/lib/logging'
 import { useAuthStore } from '@/store/authStore'
 import { isLocalMode } from '@/lib/auth/authMode'
+import { rewriteLibraryCoursesApiPath } from '@/lib/api/rewriteLibraryCoursesApiPath'
 
 const log = createLogger('api.authFetch')
 
@@ -59,23 +60,31 @@ export async function getAuthToken(): Promise<string | null> {
   // Start a new refresh
   refreshPromise = (async () => {
     try {
-      // Wait for auth to finish initializing , with a 5s timeout so we never
+      const live = useAuthStore.getState()
+
+      // Wait for auth to finish initializing — with a 5s timeout so we never
       // hang forever after an OAuth redirect that reinitializes the store.
-      if (store.loading || !store.initialized) {
+      // If a session token is already present, skip the wait so post-login
+      // API fan-out is not serialized behind initialize().
+      if (live.loading || !live.initialized) {
+        if (isValidJWT(live.session?.access_token)) {
+          lastTokenFetch = Date.now()
+          return live.session.access_token
+        }
         await Promise.race([
           useAuthStore.getState().awaitInitialized(),
           new Promise<void>((resolve) => setTimeout(resolve, 5000)),
         ])
       }
-      
-      const token = await store.getToken()
+
+      const token = await useAuthStore.getState().getToken()
 
       if (!token) {
         log.warn('no_token_from_store', {
-          hasSession: !!store.session,
-          hasUser: !!store.user,
-          initialized: store.initialized,
-          loading: store.loading,
+          hasSession: !!useAuthStore.getState().session,
+          hasUser: !!useAuthStore.getState().user,
+          initialized: useAuthStore.getState().initialized,
+          loading: useAuthStore.getState().loading,
         })
       } else if (typeof token === 'string') {
         const parts = token.split('.')
@@ -156,15 +165,20 @@ export async function authFetch<T = unknown>(
     if (typeof window !== 'undefined' && path.startsWith('/api/notifications')) {
       return `${window.location.origin}${path}`
     }
-    /** Library course routes proxy to Hatch on the Python API (see `app/api/library/courses/*`). */
-    if (typeof window !== 'undefined' && path.startsWith('/api/library/courses')) {
-      return `${window.location.origin}${path}`
+    /**
+     * Library course aliases → Hatch on the Python API.
+     * Do not keep these same-origin: prod ALB sends `/api/*` to FastAPI, where the
+     * Next `/api/library/courses` proxy routes are never reached.
+     */
+    if (path.startsWith('/api/library/courses')) {
+      const method = String(fetchOptions.method || 'GET')
+      return `${API_URL}${rewriteLibraryCoursesApiPath(path, method)}`
     }
-    /** Hatch learn (progress, modules, enrollments) , proxied for consistent auth in the browser. */
+    /** Hatch learn (progress, modules, enrollments) — proxied for consistent auth in the browser. */
     if (typeof window !== 'undefined' && path.startsWith('/api/hatch/learn')) {
       return `${window.location.origin}${path}`
     }
-    /** Public invite validation , same-origin proxy avoids cross-origin latency on cold invite links. */
+    /** Public invite validation — same-origin proxy avoids cross-origin latency on cold invite links. */
     if (typeof window !== 'undefined' && path.startsWith('/api/invitations/validate/')) {
       return `${window.location.origin}${path}`
     }
@@ -253,7 +267,7 @@ export async function authFetch<T = unknown>(
       headers,
     })
 
-    // Handle 401 , refresh token and retry once (skip in local dev: dev-token never refreshes)
+    // Handle 401 — refresh token and retry once (skip in local dev: dev-token never refreshes)
     if (response.status === 401 && !skipAuth) {
       if (isLocalMode) {
         return { data: null, error: 'Not authenticated', status: 401 }
@@ -275,7 +289,7 @@ export async function authFetch<T = unknown>(
           const data = await retryResponse.json()
           return { data: data as T, error: null, status: retryResponse.status }
         }
-        // Retry also failed , fall through to sign out
+        // Retry also failed — fall through to sign out
         if (retryResponse.status === 401) {
           log.error('retry_still_401_sign_out', { endpoint })
           if (!onAuthRoute()) {
@@ -418,7 +432,7 @@ export async function authSSE(
       body: body ? JSON.stringify(body) : undefined,
     })
 
-    // Handle 401 , refresh token and retry once
+    // Handle 401 — refresh token and retry once
     if (response.status === 401) {
       if (isLocalMode) {
         onError?.('Not authenticated')

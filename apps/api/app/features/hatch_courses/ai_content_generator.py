@@ -693,6 +693,15 @@ async def _generate_single_screen_raw(
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
 
+    if block_type == "lesson_video":
+        # Pipeline attaches the real MP4 later; keep ordered slot in the flow.
+        return {
+            "title": f"Watch: {module_title}",
+            "videoUrl": "",
+            "durationSec": 0,
+            "source": "course_video_pipeline",
+        }
+
     screen_prompt = build_single_block_prompt(block_type)
 
     topic = brief.get("topic", f"Content for {block_type}")
@@ -1404,75 +1413,135 @@ class ContentGenerator:
         success_screens = sum(len(v) for v in results_by_module.values())
         logger.info(f"[Phase 2] Done — {success_screens}/{len(screen_tasks)} screens generated")
 
-        # ── PHASE 3: DB writes only ───────────────────────────────────────────
-        logger.info(f"[Phase 3] Writing results to DB for {len(plan_results)} modules...")
-        generated_modules = []
+        # ── PHASE 3a: Fill any missing screens + extras (no DB session held) ───
+        logger.info(f"[Phase 3] Preparing writes for {len(plan_results)} modules...")
+        write_payloads: List[tuple] = []
 
-        with get_db_session() as db:
-            for plan_result in plan_results:
-                if isinstance(plan_result, Exception):
-                    continue
-                plan, block_flow, briefs, source_document = plan_result
+        for plan_result in plan_results:
+            if isinstance(plan_result, Exception):
+                continue
+            plan, block_flow, briefs, source_document = plan_result
 
-                screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
-                generated_indices = {idx for idx, _, _, _ in screens}
+            screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
+            generated_indices = {idx for idx, _, _, _ in screens}
 
-                if len(generated_indices) < len(block_flow):
-                    for idx, block_type in enumerate(block_flow):
-                        if idx in generated_indices:
-                            continue
-                        brief = (
-                            briefs[idx]
-                            if idx < len(briefs)
-                            else {
-                                "block_type": block_type,
-                                "topic": f"Content for {block_type}",
-                                "key_points": [],
-                            }
-                        )
-                        try:
-                            payload = await generate_single_screen(
-                                api_key=self.api_key,
-                                block_type=block_type,
-                                brief=brief,
-                                company_context=company_context,
-                                module_title=plan.title,
-                                module_description=plan.description,
-                                block_flow=block_flow,
-                                block_index=idx,
-                                module_metadata=plan.module_metadata,
-                                preceding_context="",
-                                semaphore=None,
-                                source_document=source_document,
-                                organization_id=self.organization_id,
-                            )
-                            screens.append((idx, block_type, brief, payload))
-                        except Exception as e:
-                            logger.error(
-                                "[Phase 3] Retry screen %s for %s failed: %s",
-                                block_type,
-                                plan.title,
-                                e,
-                            )
-                            screens.append(
-                                (
-                                    idx,
-                                    block_type,
-                                    brief,
-                                    _get_placeholder(
-                                        block_type,
-                                        str(brief.get("topic") or plan.title),
-                                    ),
-                                )
-                            )
-                    screens = sorted(screens, key=lambda x: x[0])
-
-                if not screens:
-                    logger.warning(
-                        f"[Phase 3] No screens for module '{plan.title}' — skipping DB write"
+            if len(generated_indices) < len(block_flow):
+                for idx, block_type in enumerate(block_flow):
+                    if idx in generated_indices:
+                        continue
+                    brief = (
+                        briefs[idx]
+                        if idx < len(briefs)
+                        else {
+                            "block_type": block_type,
+                            "topic": f"Content for {block_type}",
+                            "key_points": [],
+                        }
                     )
-                    continue
+                    try:
+                        payload = await generate_single_screen(
+                            api_key=self.api_key,
+                            block_type=block_type,
+                            brief=brief,
+                            company_context=company_context,
+                            module_title=plan.title,
+                            module_description=plan.description,
+                            block_flow=block_flow,
+                            block_index=idx,
+                            module_metadata=plan.module_metadata,
+                            preceding_context="",
+                            semaphore=None,
+                            source_document=source_document,
+                            organization_id=self.organization_id,
+                        )
+                        screens.append((idx, block_type, brief, payload))
+                    except Exception as e:
+                        logger.error(
+                            "[Phase 3] Retry screen %s for %s failed: %s",
+                            block_type,
+                            plan.title,
+                            e,
+                        )
+                        screens.append(
+                            (
+                                idx,
+                                block_type,
+                                brief,
+                                _get_placeholder(
+                                    block_type,
+                                    str(brief.get("topic") or plan.title),
+                                ),
+                            )
+                        )
+                screens = sorted(screens, key=lambda x: x[0])
 
+            if not screens:
+                logger.warning(
+                    f"[Phase 3] No screens for module '{plan.title}' — skipping DB write"
+                )
+                continue
+
+            blocks_data = [
+                {
+                    "type": bt,
+                    "title": clamp_hatch_block_title(
+                        _strip_null_bytes(str(brief.get("topic") or bt))
+                    )
+                    or bt,
+                    "content": _strip_null_bytes(
+                        _finalize_block_content(
+                            bt,
+                            payload,
+                            str(brief.get("topic") or bt),
+                        )
+                    ),
+                }
+                for _, bt, brief, payload in screens
+            ]
+
+            milestone_config: Optional[dict] = None
+            assessment_config: Optional[dict] = None
+            extra_tasks = []
+            if plan.has_milestone_call:
+                extra_tasks.append(self._generate_milestone_config_for_plan(plan, company_context))
+            if plan.has_assessment_quiz:
+                extra_tasks.append(self._generate_assessment_config_for_plan(plan, company_context))
+            if extra_tasks:
+                extra_results = await asyncio.gather(*extra_tasks, return_exceptions=True)
+                ci = 0
+                if plan.has_milestone_call:
+                    milestone_config = (
+                        extra_results[ci] if not isinstance(extra_results[ci], Exception) else None
+                    )
+                    ci += 1
+                if plan.has_assessment_quiz:
+                    assessment_config = (
+                        extra_results[ci] if not isinstance(extra_results[ci], Exception) else None
+                    )
+
+            write_payloads.append(
+                (
+                    plan,
+                    [bt for _, bt, _, _ in screens],
+                    blocks_data,
+                    milestone_config,
+                    assessment_config,
+                )
+            )
+
+        # ── PHASE 3b: Short DB transaction — writes only ──────────────────────
+        generated_modules = []
+        written_module_ids: List[UUID] = []
+        with get_db_session() as db:
+            from app.features.hatch_courses.content_completion import module_has_complete_content
+
+            for (
+                plan,
+                actual_flow,
+                blocks_data,
+                milestone_config,
+                assessment_config,
+            ) in write_payloads:
                 module = (
                     db.query(HatchModule)
                     .filter(
@@ -1485,61 +1554,10 @@ class ContentGenerator:
                     logger.warning(f"[Phase 3] Module {plan.id} not found — skipping DB write")
                     continue
 
-                blocks_data = [
-                    {
-                        "type": bt,
-                        "title": clamp_hatch_block_title(
-                            _strip_null_bytes(str(brief.get("topic") or bt))
-                        )
-                        or bt,
-                        "content": _strip_null_bytes(
-                            _finalize_block_content(
-                                bt,
-                                payload,
-                                str(brief.get("topic") or bt),
-                            )
-                        ),
-                    }
-                    for _, bt, brief, payload in screens
-                ]
-
-                milestone_config: Optional[dict] = None
-                assessment_config: Optional[dict] = None
-                extra_tasks = []
-                if plan.has_milestone_call:
-                    extra_tasks.append(
-                        self._generate_milestone_config_for_plan(plan, company_context)
-                    )
-                if plan.has_assessment_quiz:
-                    extra_tasks.append(
-                        self._generate_assessment_config_for_plan(plan, company_context)
-                    )
-                if extra_tasks:
-                    extra_results = await asyncio.gather(*extra_tasks, return_exceptions=True)
-                    ci = 0
-                    if plan.has_milestone_call:
-                        milestone_config = (
-                            extra_results[ci]
-                            if not isinstance(extra_results[ci], Exception)
-                            else None
-                        )
-                        ci += 1
-                    if plan.has_assessment_quiz:
-                        assessment_config = (
-                            extra_results[ci]
-                            if not isinstance(extra_results[ci], Exception)
-                            else None
-                        )
-
-                actual_flow = [bt for _, bt, _, _ in screens]
                 module.block_flow = actual_flow
                 self._write_module_to_db(
                     db, module, blocks_data, milestone_config, assessment_config
                 )
-                from app.features.hatch_courses.content_completion import (
-                    module_has_complete_content,
-                )
-
                 module.status = "ready" if module_has_complete_content(db, module) else "draft"
                 if module.status != "ready":
                     logger.warning(
@@ -1547,16 +1565,45 @@ class ContentGenerator:
                         plan.title,
                         len(blocks_data),
                     )
-
-            db.flush()
-
-            for plan in module_plans:
-                module = db.query(HatchModule).filter(HatchModule.id == plan.id).first()
-                if module:
-                    db.refresh(module)
-                    generated_modules.append(HatchCourseService._serialize_module(module))
+                db.flush()
+                db.refresh(module)
+                generated_modules.append(HatchCourseService._serialize_module(module))
+                written_module_ids.append(plan.id)
 
         logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
+
+        # Ensure Watch slots exist, then enqueue videos without blocking on render.
+        try:
+            from app.features.course_video.auto_enqueue import enqueue_module_videos_async
+            from app.features.course_video.ensure_slots import ensure_lesson_video_slots
+
+            with get_db_session() as db:
+                for mid in written_module_ids:
+                    try:
+                        ensure_lesson_video_slots(db, mid)
+                    except Exception:
+                        logger.exception(
+                            "[generate_content] ensure_lesson_video_slots failed module=%s",
+                            mid,
+                        )
+
+            video_jobs = await enqueue_module_videos_async(
+                organization_id=self.organization_id,
+                course_id=self.course_id,
+                module_ids=written_module_ids or None,
+                run_inline=False,
+            )
+            if video_jobs:
+                logger.info(
+                    "[generate_content] Auto-enqueued %d course video job(s) for course %s",
+                    len(video_jobs),
+                    self.course_id,
+                )
+        except Exception as video_err:
+            logger.warning(
+                "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
+                video_err,
+            )
 
         return {
             "modules_generated": len(generated_modules),
@@ -1844,18 +1891,22 @@ class ContentGenerator:
         at outline time). Only fall back to the fixed new-hire template when no flow is
         stored — otherwise titles like "Discovery" would pick the 13-module template
         instead of the admin outline and lesson generation would fail completion checks.
+
+        Always ensure a lesson_video Watch step precedes each theory/read lesson.
         """
+        from app.features.course_video.lesson_targets import ensure_video_before_each_read_in_flow
+
         persisted = getattr(module, "block_flow", None)
         if isinstance(persisted, list) and len(persisted) > 0:
-            return list(persisted)
+            return ensure_video_before_each_read_in_flow([str(x) for x in persisted])
 
         from app.features.hatch_courses.new_hire_course import default_content_types_for_title
 
         title = module.title or ""
         flow = default_content_types_for_title(title)
         if flow:
-            return list(flow)
-        return ["intro", "read", "read", "quiz", "complete"]
+            return ensure_video_before_each_read_in_flow([str(x) for x in flow])
+        return ensure_video_before_each_read_in_flow(["intro", "read", "read", "quiz", "complete"])
 
     async def _generate_milestone_config_for_plan(
         self, plan: _ModuleGenPlan, company_context: str

@@ -48,6 +48,7 @@ from app.features.auth import routes as auth_routes
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
+from app.features.course_video import routes as course_video_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
@@ -65,6 +66,7 @@ from app.features.intelligence.company_intelligence_routes import (
 )
 from app.features.intelligence.location_routes import router as location_intel_router
 from app.features.invitations import routes as invitation_routes
+from app.features.landing import routes as landing_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.onboarding_rag import routes as onboarding_rag_routes
 from app.features.org_provision import routes as org_provision_routes
@@ -77,6 +79,7 @@ from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.workspace import routes as workspace_routes
+from app.middleware.library_courses_path_rewrite import LibraryCoursesPathRewriteMiddleware
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.voice.livekit.routes import router as voice_livekit_router
 
@@ -84,6 +87,19 @@ app = FastAPI(
     title="SalesNest API",
     description="AI-powered sales training platform",
     version="1.0.0",
+)
+
+# Local course-video MP4s when COURSE_VIDEO_S3_BUCKET is unset
+from pathlib import Path as _Path
+
+from fastapi.staticfiles import StaticFiles
+
+_course_video_media = _Path(__file__).resolve().parent / "storage" / "course_video_media"
+_course_video_media.mkdir(parents=True, exist_ok=True)
+app.mount(
+    "/media/course-video",
+    StaticFiles(directory=str(_course_video_media)),
+    name="course-video-media",
 )
 
 # CORS configuration - allow both ports for development
@@ -115,13 +131,31 @@ app.add_middleware(
         "X-Correlation-ID",
         "X-Response-Time",
         "X-Total-Count",
+        "Accept-Ranges",
+        "Content-Range",
+        "Content-Length",
     ],
     max_age=600,
 )
 
+
+class _SkipMediaGZipMiddleware(GZipMiddleware):
+    """Do not gzip /media/* — browsers cannot play gzip-wrapped MP4s."""
+
+    async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
+        if scope["type"] == "http":
+            path = scope.get("path") or ""
+            if path.startswith("/media/"):
+                await self.app(scope, receive, send)
+                return
+        await super().__call__(scope, receive, send)
+
+
 # Compress JSON responses larger than 1KB (outer middleware runs first on request)
-app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(_SkipMediaGZipMiddleware, minimum_size=1000)
 app.add_middleware(RequestTracingMiddleware)
+# Library UI aliases → Hatch (prod ALB sends /api/* here; Next proxies are not reached)
+app.add_middleware(LibraryCoursesPathRewriteMiddleware)
 
 
 @app.on_event("startup")
@@ -300,6 +334,23 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
+)
+app.include_router(
+    course_video_routes.router,
+    prefix="/api/hatch/course-video",
+    tags=["Course Video"],
+)
+# Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
+# service, so those paths must exist here — Next.js landing proxies are local-only.
+app.include_router(
+    landing_routes.router,
+    prefix="/api/landing",
+    tags=["Landing"],
+)
+app.include_router(
+    landing_routes.router,
+    prefix="/api/public/landing",
+    tags=["Landing"],
 )
 app.include_router(
     playground_routes.router,

@@ -11,9 +11,20 @@ locals {
   name            = "${var.project_name}-${var.environment}-${var.service_name}"
   instance_name   = var.instance_display_name != "" ? var.instance_display_name : local.name
   container_name  = var.container_name != "" ? var.container_name : var.service_name
-  image_uri       = "${var.ecr_repository_url}:${var.container_image_tag}"
+  image_uri = trimspace(var.container_image_uri) != "" ? trimspace(var.container_image_uri) : (
+    trimspace(var.ecr_repository_url) != "" ? "${var.ecr_repository_url}:${var.container_image_tag}" : ""
+  )
   port_publish    = var.expose_container_port ? "-p ${var.container_port}:${var.container_port}" : ""
   container_extra = trimspace(var.container_run_options)
+  container_cmd   = trimspace(var.container_command)
+  do_ecr_login    = var.ecr_login && trimspace(var.ecr_repository_url) != ""
+}
+
+check "container_image_configured" {
+  assert {
+    condition     = local.image_uri != ""
+    error_message = "Set container_image_uri or ecr_repository_url so the EC2 module knows which image to run."
+  }
 }
 
 # IAM role for EC2 (ECR pull + SSM for Run Command)
@@ -156,8 +167,10 @@ cat >/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWCONF
 CWCONFIG
 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
 
+%{ if local.do_ecr_login ~}
 # ECR login
 aws ecr get-login-password --region ${local.region} | docker login --username AWS --password-stdin ${local.account_id}.dkr.ecr.${local.region}.amazonaws.com
+%{ endif ~}
 
 ${var.user_data_extra}
 
@@ -170,7 +183,7 @@ docker system prune -f 2>/dev/null || true
 docker pull "$IMAGE" || true
 docker stop $CONTAINER_NAME 2>/dev/null || true
 docker rm $CONTAINER_NAME 2>/dev/null || true
-docker run -d --name $CONTAINER_NAME --restart unless-stopped ${local.port_publish} ${local.container_extra} "$IMAGE" || echo "[user-data] container start deferred — use SSM deploy"
+docker run -d --name $CONTAINER_NAME --restart unless-stopped ${local.port_publish} ${local.container_extra} "$IMAGE" ${local.container_cmd} || echo "[user-data] container start deferred — use SSM deploy"
 
 echo "[user-data] done $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 EOT
@@ -208,9 +221,11 @@ resource "aws_launch_template" "main" {
   }
 
   metadata_options {
-    http_endpoint          = "enabled"
-    http_tokens             = "required"
-    instance_metadata_tags = "enabled"
+    http_endpoint               = "enabled"
+    http_tokens                  = "required"
+    # Docker bridge adds a hop; hop_limit=1 blocks IMDSv2 from containers (NoCredentialsError → S3 404s).
+    http_put_response_hop_limit = 2
+    instance_metadata_tags      = "enabled"
   }
 
   block_device_mappings {

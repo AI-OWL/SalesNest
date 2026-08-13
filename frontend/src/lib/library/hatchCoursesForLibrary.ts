@@ -1,7 +1,10 @@
 import { authFetch } from '@/lib/api/authFetch'
 import { clearInflightDedupe, dedupeAsync } from '@/lib/async/inFlightDedupe'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
-import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
+import {
+  LIBRARY_API_TIMEOUT_MS,
+  LIBRARY_FETCH_RETRIES,
+} from '@/lib/library/libraryApiTimeouts'
 import { normalizeLibraryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
@@ -176,8 +179,8 @@ function friendlyLibraryListError(status: number, raw: string | null): string {
 
 /**
  * Loads Hatch-backed courses for the Library “Courses” tab.
- * Tries Next proxy `/api/library/courses` first, then direct `GET /api/hatch/courses/list`
- * (production fix when the frontend container has no `API_URL` for server-side proxy).
+ * Uses Hatch `GET /api/hatch/courses/list` directly (prod ALB does not reach Next library proxies).
+ * Retries once on timeout so a cold first hit does not strand the user on an empty error state.
  */
 export async function fetchHatchCoursesForLibraryWithMeta(
   opts?: { force?: boolean },
@@ -187,53 +190,50 @@ export async function fetchHatchCoursesForLibraryWithMeta(
     if (cached) return cached
   }
 
-  try {
-    return await dedupeAsync(
-    LIBRARY_COURSES_LIST_DEDUPE_KEY,
-    async () => {
-      const fetchOpts = { timeoutMs: LIBRARY_API_TIMEOUT_MS }
+  const runOnce = async (): Promise<FetchLibraryCoursesResult> => {
+    try {
+      return await dedupeAsync(
+        LIBRARY_COURSES_LIST_DEDUPE_KEY,
+        async () => {
+          const fetchOpts = { timeoutMs: LIBRARY_API_TIMEOUT_MS }
 
-      const proxied = await authFetch<unknown>('/api/library/courses', fetchOpts)
-      if (!proxied.error && proxied.data != null) {
-        const hit: FetchLibraryCoursesResult = {
-          courses: hatchCourseListRowsToLibraryCourses(proxied.data),
-          error: null,
-          source: 'proxy',
-        }
-        rememberLibraryListCache(hit)
-        return hit
-      }
+          const direct = await authFetch<unknown>('/api/hatch/courses/list', fetchOpts)
+          if (!direct.error && direct.data != null) {
+            const hit: FetchLibraryCoursesResult = {
+              courses: hatchCourseListRowsToLibraryCourses(direct.data),
+              error: null,
+              source: 'direct',
+            }
+            rememberLibraryListCache(hit)
+            return hit
+          }
 
-      const direct = await authFetch<unknown>('/api/hatch/courses/list', fetchOpts)
-      if (!direct.error && direct.data != null) {
-        const hit: FetchLibraryCoursesResult = {
-          courses: hatchCourseListRowsToLibraryCourses(direct.data),
-          error: null,
-          source: 'direct',
-        }
-        rememberLibraryListCache(hit)
-        return hit
-      }
-
-      const err = friendlyLibraryListError(
-        proxied.status || direct.status,
-        proxied.error || direct.error,
+          const err = friendlyLibraryListError(direct.status, direct.error)
+          return { courses: [], error: err, source: 'none' }
+        },
+        { timeoutMs: LIBRARY_API_TIMEOUT_MS + 4_000 },
       )
-      return { courses: [], error: err, source: 'none' }
-    },
-    // Proxy + direct fallback can each use LIBRARY_API_TIMEOUT_MS sequentially.
-    { timeoutMs: LIBRARY_API_TIMEOUT_MS * 2 + 4_000 },
-  )
-  } catch (e) {
-    const timedOut = e instanceof Error && /timed out/i.test(e.message)
-    return {
-      courses: [],
-      error: timedOut
-        ? 'Loading courses took too long. Check your connection and tap Retry.'
-        : 'Could not load courses from your workspace.',
-      source: 'none',
+    } catch (e) {
+      const timedOut = e instanceof Error && /timed out/i.test(e.message)
+      return {
+        courses: [],
+        error: timedOut
+          ? 'Loading courses took too long. Check your connection and tap Retry.'
+          : 'Could not load courses from your workspace.',
+        source: 'none',
+      }
     }
   }
+
+  let last = await runOnce()
+  for (let attempt = 1; attempt < LIBRARY_FETCH_RETRIES && last.error; attempt++) {
+    // Drop stale inflight so the retry is a clean request (not a timed-out sibling).
+    clearInflightDedupe(LIBRARY_COURSES_LIST_DEDUPE_KEY)
+    await new Promise((r) => setTimeout(r, 400 * attempt))
+    last = await runOnce()
+    if (!last.error) break
+  }
+  return last
 }
 
 /** @deprecated Prefer {@link fetchHatchCoursesForLibraryWithMeta} when surfacing errors in UI. */

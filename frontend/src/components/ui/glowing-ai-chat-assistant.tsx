@@ -40,11 +40,8 @@ export type FloatingAiAssistantProps = {
   messagesEndRef?: RefObject<HTMLDivElement>
   inputRef?: RefObject<HTMLTextAreaElement>
   onCloseReset?: () => void
-  /**
-   * `above-lesson-footer` — pin just above Hatch lesson ActionBar
-   * (learner course / sales-rep module flow).
-   */
-  placement?: 'default' | 'above-lesson-footer'
+  /** Lift the FAB above a fixed lesson footer (Continue bar). */
+  clearBottomFooter?: boolean
 }
 
 export function FloatingAiAssistant({
@@ -64,11 +61,11 @@ export function FloatingAiAssistant({
   messagesEndRef,
   inputRef,
   onCloseReset,
-  placement = 'default',
+  clearBottomFooter = false,
 }: FloatingAiAssistantProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const charCount = input.length
-  const aboveFooter = placement === 'above-lesson-footer'
+  const aboveFooter = clearBottomFooter
 
   useEffect(() => {
     if (!open) return
@@ -104,13 +101,10 @@ export function FloatingAiAssistant({
   return (
     <div
       className={cn(
-        'fixed right-4 sm:right-6',
-        aboveFooter
-          ? // Clear ActionBar (z-100, ~4.75rem) — same clearance as coach dock
-            'bottom-[calc(4.75rem+0.85rem+env(safe-area-inset-bottom,0px))] z-[110]'
-          : 'bottom-6 z-[70]',
+        'fixed right-6 z-[60]',
+        /* Sit above lesson ActionBar (~4.25rem) so Continue stays clickable */
+        clearBottomFooter ? 'bottom-[5.25rem] sm:bottom-[5.5rem]' : 'bottom-6',
       )}
-      data-nestor-placement={placement}
     >
       <button
         type="button"

@@ -42,9 +42,12 @@ function isLearnerCoursePath(pathname: string | null): boolean {
 
 export function SupportChatWidget() {
   const user = useAuthStore((s) => s.user)
-  const pathname = usePathname()
-  /** Sales-rep module flow + library “Review as learner” — pin above ActionBar. */
-  const aboveLessonFooter = isLearnerCoursePath(pathname)
+  const pathname = usePathname() || ''
+  // Lesson room uses a fixed Continue footer — keep Nestor clear of it.
+  const clearBottomFooter =
+    pathname.includes('/hatch/learn/modules/') ||
+    pathname.includes('/hatch/rooms/') ||
+    (pathname.includes('/library/') && pathname.includes('/preview'))
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -126,7 +129,7 @@ export function SupportChatWidget() {
       open={open}
       onOpenChange={setOpen}
       onCloseReset={resetConversation}
-      placement={aboveLessonFooter ? 'above-lesson-footer' : 'default'}
+      clearBottomFooter={clearBottomFooter}
       input={input}
       onInputChange={setInput}
       onSend={() => void send()}

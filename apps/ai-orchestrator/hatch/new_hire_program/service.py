@@ -154,9 +154,15 @@ async def run_new_hire_content_generation(
         job["modules_total"] = len(targets)
         job["modules_done"] = 0
 
+        course_id_for_videos = None
         for mid, title in targets:
             try:
                 await regenerate_dna_backed_module(organization_id, mid)
+                if course_id_for_videos is None:
+                    with get_db_session() as db:
+                        mod = db.query(HatchModule).filter(HatchModule.id == mid).first()
+                        if mod:
+                            course_id_for_videos = mod.course_id
             except Exception:
                 logger.exception(
                     "new_hire content generation failed for module %s (%s)",
@@ -164,6 +170,28 @@ async def run_new_hire_content_generation(
                     title,
                 )
             job["modules_done"] = int(job.get("modules_done") or 0) + 1
+
+        # Safety net: ContentGenerator auto-enqueues; this covers older callers /
+        # partial failures so every DNA-backed module still gets Watch videos.
+        if course_id_for_videos and targets:
+            try:
+                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
+
+                video_jobs = await enqueue_module_videos_async(
+                    organization_id=organization_id,
+                    course_id=course_id_for_videos,
+                    module_ids=[mid for mid, _ in targets],
+                    force=False,
+                )
+                if video_jobs:
+                    logger.info(
+                        "new_hire content generation: auto-enqueued %d video job(s)",
+                        len(video_jobs),
+                    )
+            except Exception:
+                logger.exception(
+                    "new_hire content generation: video auto-enqueue failed (non-fatal)"
+                )
 
         job["status"] = "complete"
     except Exception as e:

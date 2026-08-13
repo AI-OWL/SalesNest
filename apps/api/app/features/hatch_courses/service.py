@@ -1320,6 +1320,10 @@ class HatchCourseService:
             from app.features.hatch_courses.activity_payload_coerce import coerce_activity_payload
 
             content = coerce_activity_payload(block_type, content or {})
+        if block_type == "lesson_video" and isinstance(content, dict):
+            from app.features.course_video.heal_attachments import refresh_lesson_video_playback_url
+
+            content = refresh_lesson_video_playback_url(content)
         return {
             "id": str(block.id),
             "module_id": str(block.module_id),

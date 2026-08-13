@@ -65,8 +65,8 @@ export function RepHomeLearningResumeStrip({
     enabled: Boolean(stripEnabled && user?.id && authInitialized),
     staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
   });
 
@@ -95,8 +95,8 @@ export function RepHomeLearningResumeStrip({
     enabled: Boolean(stripEnabled && user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     placeholderData: (prev) => prev,
   });

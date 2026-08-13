@@ -94,7 +94,7 @@ export function ProtectedRoute({
       setProfileWaitTimedOut(false);
       return;
     }
-    const id = window.setTimeout(() => setProfileWaitTimedOut(true), 20_000);
+    const id = window.setTimeout(() => setProfileWaitTimedOut(true), 2_500);
     return () => window.clearTimeout(id);
   }, [authState, profile]);
 

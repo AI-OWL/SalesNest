@@ -55,7 +55,15 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 const SECTION_CLASS = 'w-full shrink-0 scroll-mt-[calc(52px+1.25rem)] sm:scroll-mt-28';
 
 function CourseMapLoading() {
-  return <RouteMorphLoading label="Loading your course map" variant="embedded" />;
+  return (
+    <div
+      className="flex w-full min-h-[calc(100dvh-10rem)] flex-1 items-center justify-center"
+      aria-busy="true"
+      aria-label="Loading your course map"
+    >
+      <RouteMorphLoading label="Loading your course map" variant="embedded" topLoader={false} />
+    </div>
+  );
 }
 
 export function RepHomeCourseMapRow() {
@@ -79,7 +87,7 @@ export function RepHomeCourseMapRow() {
     staleTime: REP_HOME_ENROLLMENTS_STALE_MS,
     gcTime: REP_HOME_GC_MS,
     refetchOnMount: false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     retry: 1,
   });
@@ -87,7 +95,7 @@ export function RepHomeCourseMapRow() {
   const libraryCatalogQuery = useQuery({
     queryKey: repHomeLibraryCatalogQueryKey(user?.id),
     queryFn: fetchHatchCoursesForLibrary,
-    enabled: Boolean(user?.id && authInitialized && coursesQuery.isSuccess),
+    enabled: Boolean(user?.id && authInitialized),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
     refetchOnMount: false,
@@ -134,9 +142,9 @@ export function RepHomeCourseMapRow() {
     enabled: Boolean(user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
     gcTime: REP_HOME_GC_MS,
-    // Progress changes when leaving a module room; always revalidate on return.
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+    // Prefer cache while navigating; enrollment events + reconnect revalidate.
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     refetchOnReconnect: true,
     placeholderData: (prev) => prev,
   });
@@ -176,7 +184,7 @@ export function RepHomeCourseMapRow() {
     };
   }, []);
 
-  /** First fetch only , show enrollments as soon as they land; progress fills in after. */
+  /** First fetch only — show enrollments as soon as they land; progress fills in after. */
   const showCourseMapLoading =
     !authInitialized || !user?.id || coursesQuery.isPending;
 

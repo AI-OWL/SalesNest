@@ -91,6 +91,8 @@ Do **not** commit `.env` or `.env.local` — see [`docs/SECRETS.md`](docs/SECRET
 
 ---
 
+Step-by-step local guide (env files, landing orb, troubleshooting): [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md).
+
 ## Running locally (daily dev)
 
 **One command — API + frontend:**
@@ -177,6 +179,7 @@ Production URLs and secrets are configured in GitHub repository variables/secret
 
 | Document | Contents |
 |----------|----------|
+| [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md) | **Local servers, env files, landing orb** |
 | [`docs/SECRETS.md`](docs/SECRETS.md) | **Env vars & GitHub secrets — read before pushing** |
 | [`frontend/README.md`](frontend/README.md) | Web app setup and structure |
 | [`apps/api/README.md`](apps/api/README.md) | API setup, Docker, tests |

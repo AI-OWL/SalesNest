@@ -500,7 +500,7 @@ function NotificationsContent() {
 
 export default function NotificationsPage() {
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <NotificationsContent />
     </div>
   );

@@ -7,9 +7,10 @@ import { LessonTopActions } from "./LessonTopActions";
 import { cn } from "@/lib/utils";
 
 export interface LessonShellProps {
-  currentIndex: number;
-  totalScreens: number;
-  screenTitle?: string;
+  /** Real 0–100 completion from course/module work (not screen index). */
+  progressPercent: number;
+  /** Header title — typically "Module N — Title". */
+  headerTitle?: string;
   onBack: () => void;
   onContinue: () => void;
   onStepBack?: () => void;
@@ -26,7 +27,7 @@ export interface LessonShellProps {
   flushMainPad?: boolean | "none";
   /** When false, footer keeps Back but hides Continue (e.g. mic permission). */
   showContinue?: boolean;
-  /** When true, top bar shows only Back + title (no step count, no progress bar). */
+  /** When true, top bar shows only Back + title (no progress bar). */
   minimalHeader?: boolean;
   /**
    * Float the top nav over lesson content (no solid bar / bottom rule).
@@ -35,6 +36,8 @@ export interface LessonShellProps {
   overlayHeader?: boolean;
   /** Extra right-side content beyond the default sound + XP chrome. */
   topBarRightAction?: ReactNode;
+  /** When true, hide the top progress header (intro owns its own chrome). */
+  hideHeader?: boolean;
   /** When false, hide default sound + XP (e.g. arena minimal). Default true. */
   showLessonChrome?: boolean;
   /** Session XP scope — resets when the module changes. */
@@ -50,11 +53,17 @@ export interface LessonShellProps {
   embeddedBackLabel?: string;
   /** Override top back label (e.g. library preview: "Back to lesson"). */
   backLabel?: string;
+  /** @deprecated Prefer headerTitle. */
+  screenTitle?: string;
+  /** @deprecated Screen index is not used for the progress bar. */
+  currentIndex?: number;
+  /** @deprecated Screen total is not used for the progress bar. */
+  totalScreens?: number;
 }
 
 export function LessonShell({
-  currentIndex,
-  totalScreens,
+  progressPercent,
+  headerTitle,
   screenTitle,
   onBack,
   onContinue,
@@ -75,7 +84,9 @@ export function LessonShell({
   embedded = false,
   embeddedBackLabel,
   backLabel,
+  hideHeader = false,
 }: LessonShellProps) {
+  const title = headerTitle ?? screenTitle;
   const chrome =
     showLessonChrome && !minimalHeader ? (
       <div className="flex items-center gap-2">
@@ -93,29 +104,31 @@ export function LessonShell({
         embedded
           ? "relative z-0 min-w-0 flex-1 overflow-hidden rounded-xl border border-[color:var(--line2)] shadow-sm"
           : "fixed inset-0 z-30 h-[100dvh] overflow-hidden",
-        className
+        className,
       )}
     >
-      <TopProgress
-        current={currentIndex + 1}
-        total={totalScreens}
-        onBack={onBack}
-        title={embedded ? screenTitle : undefined}
-        rightAction={chrome}
-        minimal={minimalHeader}
-        overlay={overlayHeader}
-        backLabel={
-          backLabel ?? (embedded ? (embeddedBackLabel ?? "Back to editor") : undefined)
-        }
-        titleMultiline={embedded}
-      />
+      {!hideHeader ? (
+        <TopProgress
+          progressPercent={progressPercent}
+          onBack={onBack}
+          title={title}
+          rightAction={chrome}
+          minimal={minimalHeader}
+          backLabel={
+            backLabel ?? (embedded ? (embeddedBackLabel ?? "Back to editor") : undefined)
+          }
+          titleMultiline={embedded}
+        />
+      ) : null}
       <main
         className={cn(
           "hatch-course-screen-flow relative flex min-h-0 flex-col",
           flushMainPad ? "bg-[color:var(--bg)]" : "bg-[color:var(--s1)]",
           embedded
             ? "min-h-[min(520px,calc(100dvh-14rem))] flex-1 overflow-y-auto overflow-x-hidden sn-v3-scrollbar"
-            : "min-h-0 flex-1 overflow-y-auto overflow-x-hidden",
+            : flushMainPad === true
+              ? "min-h-0 flex-1 overflow-hidden"
+              : "min-h-0 flex-1 overflow-y-auto overflow-x-hidden",
           !hideFooter && !flushMainPad && "hatch-lesson-main",
           !hideFooter && flushMainPad === true && "hatch-lesson-main-flush",
           !hideFooter && flushMainPad === "none" && "hatch-lesson-main-flush-none",

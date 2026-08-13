@@ -2,7 +2,17 @@
 
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
-/** Full-page Hatch admin wait , top progress bar only (no skeleton flash). */
-export function HatchAdminPageSkeleton({ label = 'Loading' }: { label?: string }) {
-  return <RouteMorphLoading label={label} />;
+/**
+ * In-shell loading: simple progress bar (same as RouteMorphLoading elsewhere).
+ */
+export function HatchAdminPageSkeleton({ label = 'Loading dashboard' }: { label?: string }) {
+  return (
+    <div
+      aria-busy
+      aria-label={label}
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]"
+    >
+      <RouteMorphLoading label={label} variant="embedded" />
+    </div>
+  );
 }

@@ -64,9 +64,6 @@ docker pull "$IMAGE"
 
 echo "[deploy] stop old container (disable auto-restart first)"
 docker update --restart=no "$CONTAINER_NAME" 2>/dev/null || true
-for id in $(docker ps -aq 2>/dev/null); do
-  docker update --restart=no "$id" 2>/dev/null || true
-done
 docker stop -t 10 "$CONTAINER_NAME" 2>/dev/null || true
 docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
 

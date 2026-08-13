@@ -27,7 +27,13 @@ def _poll_sqs_once() -> list[UUID]:
     import boto3
 
     queue_url = (settings.COURSE_VIDEO_SQS_QUEUE_URL or "").strip()
-    client = boto3.client("sqs", region_name=(settings.AWS_REGION or "us-east-1").strip())
+    from botocore.config import Config
+
+    client = boto3.client(
+        "sqs",
+        region_name=(settings.AWS_REGION or "us-east-2").strip(),
+        config=Config(connect_timeout=5, read_timeout=15, retries={"max_attempts": 2}),
+    )
     resp = client.receive_message(
         QueueUrl=queue_url,
         MaxNumberOfMessages=1,

@@ -55,9 +55,9 @@ def test_media_hmac_fail_returns_empty_mp4_not_json():
     assert resp.body == b""
 
 
-def test_media_head_supported():
+def test_media_redirects_to_presigned_s3():
     req = MagicMock()
-    req.method = "HEAD"
+    req.method = "GET"
     req.headers = {}
     with (
         patch(
@@ -65,8 +65,8 @@ def test_media_head_supported():
             return_value=True,
         ),
         patch(
-            "app.features.course_video.adapters.storage.s3_object_content_length",
-            return_value=12,
+            "app.features.course_video.adapters.storage.s3_presigned_get",
+            return_value="https://bucket.s3.us-east-2.amazonaws.com/course-video/a.mp4?X-Amz-Signature=x",
         ),
     ):
         resp = play_course_video_media(
@@ -75,9 +75,8 @@ def test_media_head_supported():
             exp=9999999999,
             sig="abc",
         )
-    assert resp.status_code == 200
-    assert resp.media_type == "video/mp4"
-    assert resp.headers["Content-Length"] == "12"
+    assert resp.status_code == 302
+    assert "X-Amz-Signature" in resp.headers["location"]
 
 
 def test_media_missing_returns_empty_mp4_not_json():
@@ -88,6 +87,10 @@ def test_media_missing_returns_empty_mp4_not_json():
         patch(
             "app.features.course_video.adapters.storage.verify_media_token",
             return_value=True,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.s3_presigned_get",
+            return_value=None,
         ),
         patch(
             "app.features.course_video.adapters.storage.open_s3_mp4_stream",
@@ -109,7 +112,7 @@ def test_media_missing_returns_empty_mp4_not_json():
     assert resp.body == b""
 
 
-def test_media_streams_when_s3_present():
+def test_media_streams_when_presign_unavailable():
     req = MagicMock()
     req.method = "GET"
     req.headers = {}
@@ -119,6 +122,10 @@ def test_media_streams_when_s3_present():
         patch(
             "app.features.course_video.adapters.storage.verify_media_token",
             return_value=True,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.s3_presigned_get",
+            return_value=None,
         ),
         patch(
             "app.features.course_video.adapters.storage.open_s3_mp4_stream",

@@ -118,7 +118,8 @@ cd apps/course-video-remotion && npm install && npm run studio
 
 ```bash
 cd apps/api
-python -m app.features.course_video.worker
+python course_video_worker.py
+# equivalent: python -m app.features.course_video.worker
 ```
 
 ## What you still need to wire in ops

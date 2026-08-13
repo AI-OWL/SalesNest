@@ -29,7 +29,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
-    PYTHONPATH=/training-hub:/ai-orchestrator:/app
+    PYTHONPATH=/app:/training-hub:/ai-orchestrator
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
@@ -44,7 +44,8 @@ COPY apps/api/ .
 COPY apps/training-hub/ /training-hub/
 COPY apps/ai-orchestrator/ /ai-orchestrator/
 
-RUN python -m playwright install-deps chromium 2>/dev/null || true \
+RUN python -c "from app.features.course_video.worker import main; print('course_video ok')" \
+    && python -m playwright install-deps chromium 2>/dev/null || true \
     && python -m playwright install chromium 2>/dev/null || true
 
 EXPOSE ${PORT}

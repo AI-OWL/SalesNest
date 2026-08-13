@@ -414,9 +414,16 @@ class CourseVideoService:
             try:
                 import boto3
 
+                from botocore.config import Config
+
                 client = boto3.client(
                     "sqs",
                     region_name=_sqs_region(queue_url, getattr(settings, "AWS_REGION", None)),
+                    config=Config(
+                        connect_timeout=3,
+                        read_timeout=8,
+                        retries={"max_attempts": 2, "mode": "standard"},
+                    ),
                 )
                 client.send_message(
                     QueueUrl=queue_url,

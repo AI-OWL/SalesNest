@@ -54,7 +54,11 @@ variable "worker_instance_type" {
 variable "worker_container_image_tag" {
   type        = string
   default     = "course-video-worker"
+<<<<<<< Updated upstream
   description = "ECR tag for the dedicated WhisperX worker image (not the API :latest tag)"
+=======
+  description = "ECR tag on the backend repo. Must be the worker image, not API :latest."
+>>>>>>> Stashed changes
 }
 
 variable "worker_desired_capacity" {

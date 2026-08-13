@@ -74,12 +74,25 @@ def upload_mp4(local_path: Path, storage_key: str) -> str:
     return str(dest)
 
 
-def _put_s3(local_path: Path, bucket: str, key: str) -> None:
+def _s3_client(*, connect_timeout: int = 3, read_timeout: int = 20):
     import boto3
+    from botocore.config import Config
 
     region = (settings.AWS_REGION or "us-east-2").strip()
-    client = boto3.client("s3", region_name=region)
+    return boto3.client(
+        "s3",
+        region_name=region,
+        config=Config(
+            connect_timeout=connect_timeout,
+            read_timeout=read_timeout,
+            retries={"max_attempts": 2, "mode": "standard"},
+        ),
+    )
+
+
+def _put_s3(local_path: Path, bucket: str, key: str) -> None:
     content_type = mimetypes.guess_type(str(local_path))[0] or "video/mp4"
+    client = _s3_client(connect_timeout=10, read_timeout=120)
     client.upload_file(str(local_path), bucket, key, ExtraArgs={"ContentType": content_type})
     logger.info("Uploaded course video s3://%s/%s", bucket, key)
 
@@ -256,11 +269,9 @@ def s3_presigned_get(storage_key: str, expires_seconds: int = 3600) -> Optional[
 
 
 def _s3_presigned_get(bucket: str, key: str, expires_seconds: int) -> Optional[str]:
-    import boto3
-
-    region = (settings.AWS_REGION or "us-east-2").strip()
-    client = boto3.client("s3", region_name=region)
-    _ensure_media_bucket_cors(bucket)
+    # Signing is local (no S3 network call). Do NOT PutBucketCors on the play
+    # path — that hung the API and ALB returned 502. CORS is set in terraform.
+    client = _s3_client()
     return client.generate_presigned_url(
         "get_object",
         Params={
@@ -275,8 +286,6 @@ def _s3_presigned_get(bucket: str, key: str, expires_seconds: int) -> Optional[s
 @lru_cache(maxsize=8)
 def _ensure_media_bucket_cors(bucket: str) -> bool:
     """Allow the SalesNest origin to play presigned S3 MP4s (Range requests)."""
-    import boto3
-
     origins = {
         "https://salesnest.org",
         "https://www.salesnest.org",
@@ -287,7 +296,7 @@ def _ensure_media_bucket_cors(bucket: str) -> bool:
     if frontend:
         origins.add(frontend)
     try:
-        client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
+        client = _s3_client(connect_timeout=3, read_timeout=5)
         client.put_bucket_cors(
             Bucket=bucket,
             CORSConfiguration={
@@ -341,12 +350,10 @@ def s3_object_exists(storage_key: str) -> bool:
     bucket, key = _normalize_key(storage_key)
     if not bucket or not key:
         return False
-    import boto3
     from botocore.exceptions import ClientError
 
-    client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
     try:
-        client.head_object(Bucket=bucket, Key=key)
+        _s3_client().head_object(Bucket=bucket, Key=key)
         return True
     except ClientError:
         return False
@@ -356,12 +363,10 @@ def s3_object_content_length(storage_key: str) -> Optional[int]:
     bucket, key = _normalize_key(storage_key)
     if not bucket or not key:
         return None
-    import boto3
     from botocore.exceptions import ClientError
 
-    client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
     try:
-        head = client.head_object(Bucket=bucket, Key=key)
+        head = _s3_client().head_object(Bucket=bucket, Key=key)
         return int(head.get("ContentLength") or 0)
     except ClientError:
         return None
@@ -378,10 +383,9 @@ def open_s3_mp4_stream(storage_key: str, range_header: Optional[str] = None):
     bucket, key = _normalize_key(storage_key)
     if not bucket or not key:
         return None
-    import boto3
     from botocore.exceptions import ClientError
 
-    client = boto3.client("s3", region_name=(settings.AWS_REGION or "us-east-2").strip())
+    client = _s3_client(connect_timeout=3, read_timeout=30)
     params: dict = {"Bucket": bucket, "Key": key}
     if range_header:
         params["Range"] = range_header

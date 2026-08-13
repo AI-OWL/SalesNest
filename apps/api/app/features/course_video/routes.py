@@ -130,18 +130,14 @@ def play_course_video_media(
     """
     Same-origin playback for <video>.
 
-    HMAC-signed (no Authorization header). Streams MP4 bytes from S3 (or local
-    disk) with Range support — never 302 to a missing key (that returns XML and
-    surfaces as MEDIA_ELEMENT_ERROR: Format error).
-
-    HEAD is required: some browsers probe with HEAD before Range GET; a JSON 405
-    also surfaces as Format error.
+    HMAC-signed (no Authorization header). Prefer a 302 to an S3 presigned GET
+    so the API/ALB never proxies 35MB (that 502s). Stream only as fallback.
     """
-    from fastapi.responses import FileResponse, Response, StreamingResponse
+    from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
     from app.features.course_video.adapters.storage import (
         open_s3_mp4_stream,
-        s3_object_content_length,
+        s3_presigned_get,
         verify_media_token,
     )
     from app.features.course_video.heal_attachments import _local_file_for_key
@@ -173,37 +169,29 @@ def play_course_video_media(
         )
         return _video_error_response(403)
 
-    # Prefer GetObject stream directly — do not require a separate HeadObject first
-    # (HEAD can fail on IAM edge cases while GET still works).
+    # Presign is local crypto — no S3/GetObject on the API. Browser fetches S3.
     try:
-        if request.method == "HEAD":
-            length = s3_object_content_length(key)
-            if length is not None:
-                return Response(
-                    status_code=200,
-                    media_type="video/mp4",
-                    headers={
-                        "Content-Length": str(length),
-                        "Accept-Ranges": "bytes",
-                        "Cache-Control": "private, max-age=300",
-                    },
-                )
-        else:
-            streamed = open_s3_mp4_stream(key, range_header=range_header)
-            if streamed is not None:
-                body, status, headers = streamed
-                logger.warning(
-                    "[course-video-debug] media streaming from S3 status=%s content_length=%s content_range=%s",
-                    status,
-                    headers.get("Content-Length"),
-                    headers.get("Content-Range"),
-                )
-                return StreamingResponse(
-                    body, status_code=status, headers=headers, media_type="video/mp4"
-                )
+        presigned = s3_presigned_get(key, expires_seconds=6 * 3600)
+        if presigned:
             logger.warning(
-                "[course-video-debug] media open_s3_mp4_stream returned None key=%s",
+                "[course-video-debug] media 302 presigned S3 key=%s",
                 key[:160],
+            )
+            return RedirectResponse(url=presigned, status_code=302)
+    except Exception:
+        logger.exception("[course-video-debug] presign failed key=%s", key[:160])
+
+    try:
+        streamed = open_s3_mp4_stream(key, range_header=range_header)
+        if streamed is not None:
+            body, status, headers = streamed
+            logger.warning(
+                "[course-video-debug] media streaming from S3 status=%s content_length=%s",
+                status,
+                headers.get("Content-Length"),
+            )
+            return StreamingResponse(
+                body, status_code=status, headers=headers, media_type="video/mp4"
             )
     except Exception:
         logger.exception("[course-video-debug] S3 stream failed for %s", key)

@@ -413,7 +413,6 @@ class CourseVideoService:
         if queue_url:
             try:
                 import boto3
-
                 from botocore.config import Config
 
                 client = boto3.client(

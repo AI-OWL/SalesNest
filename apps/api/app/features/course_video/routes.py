@@ -120,6 +120,32 @@ def _video_error_response(status_code: int):
     return Response(status_code=status_code, media_type="video/mp4", content=b"")
 
 
+def _local_playback_no_s3_redirect() -> bool:
+    """Local Next.js rewrite/proxy turns FastAPI 302→S3 into socket hang up (HTTP 500 on <video>)."""
+    from app.config import settings
+
+    if not getattr(settings, "DEBUG", False):
+        return False
+    frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
+    return "localhost" in frontend or "127.0.0.1" in frontend
+
+
+def _job_uuid_from_media_key(key: str) -> UUID:
+    stem = (key or "").rsplit("/", 1)[-1]
+    if stem.lower().endswith(".mp4"):
+        stem = stem[:-4]
+    try:
+        return UUID(stem)
+    except ValueError:
+        return UUID(int=0)
+
+
+def _normalize_media_key(object_key: str) -> str:
+    from urllib.parse import unquote
+
+    return unquote((object_key or "").lstrip("/"))
+
+
 @router.api_route("/media/{object_key:path}", methods=["GET", "HEAD"])
 def play_course_video_media(
     object_key: str,
@@ -130,8 +156,9 @@ def play_course_video_media(
     """
     Same-origin playback for <video>.
 
-    HMAC-signed (no Authorization header). Prefer a 302 to an S3 presigned GET
-    so the API/ALB never proxies 35MB (that 502s). Stream only as fallback.
+    HMAC-signed (no Authorization header). In production, prefer a 302 to an S3
+    presigned GET so the API/ALB never proxies 35MB. Locally, never 302 — Next's
+    rewrite proxy treats S3 redirects as a socket hang up (500 in the player).
     """
     from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
@@ -142,7 +169,7 @@ def play_course_video_media(
     )
     from app.features.course_video.heal_attachments import _local_file_for_key
 
-    key = (object_key or "").lstrip("/")
+    key = _normalize_media_key(object_key)
     range_header = request.headers.get("range") if request.method == "GET" else None
     logger.warning(
         "[course-video-debug] media request method=%s key=%s exp=%s has_sig=%s range=%s ua=%s",
@@ -169,35 +196,12 @@ def play_course_video_media(
         )
         return _video_error_response(403)
 
-    # Presign is local crypto — no S3/GetObject on the API. Browser fetches S3.
-    try:
-        presigned = s3_presigned_get(key, expires_seconds=6 * 3600)
-        if presigned:
-            logger.warning(
-                "[course-video-debug] media 302 presigned S3 key=%s",
-                key[:160],
-            )
-            return RedirectResponse(url=presigned, status_code=302)
-    except Exception:
-        logger.exception("[course-video-debug] presign failed key=%s", key[:160])
+    skip_redirect = _local_playback_no_s3_redirect()
 
-    try:
-        streamed = open_s3_mp4_stream(key, range_header=range_header)
-        if streamed is not None:
-            body, status, headers = streamed
-            logger.warning(
-                "[course-video-debug] media streaming from S3 status=%s content_length=%s",
-                status,
-                headers.get("Content-Length"),
-            )
-            return StreamingResponse(
-                body, status_code=status, headers=headers, media_type="video/mp4"
-            )
-    except Exception:
-        logger.exception("[course-video-debug] S3 stream failed for %s", key)
-
-    local = _local_file_for_key(key, UUID(int=0))
-    if local and local.is_file():
+    def _serve_local():
+        local = _local_file_for_key(key, _job_uuid_from_media_key(key))
+        if not (local and local.is_file()):
+            return None
         logger.warning(
             "[course-video-debug] media serving local file path=%s size=%s",
             local,
@@ -219,10 +223,46 @@ def play_course_video_media(
             headers={"Accept-Ranges": "bytes"},
         )
 
+    # Local: serve disk first so playback works right after regenerate without S3/IMDS.
+    if skip_redirect:
+        local_resp = _serve_local()
+        if local_resp is not None:
+            return local_resp
+
+    if not skip_redirect:
+        try:
+            presigned = s3_presigned_get(key, expires_seconds=6 * 3600)
+            if presigned:
+                logger.warning(
+                    "[course-video-debug] media 302 presigned S3 key=%s",
+                    key[:160],
+                )
+                return RedirectResponse(url=presigned, status_code=302)
+        except Exception:
+            logger.exception("[course-video-debug] presign failed key=%s", key[:160])
+
+    try:
+        streamed = open_s3_mp4_stream(key, range_header=range_header)
+        if streamed is not None:
+            body, status, headers = streamed
+            logger.warning(
+                "[course-video-debug] media streaming from S3 status=%s content_length=%s",
+                status,
+                headers.get("Content-Length"),
+            )
+            return StreamingResponse(
+                body, status_code=status, headers=headers, media_type="video/mp4"
+            )
+    except Exception:
+        logger.exception("[course-video-debug] S3 stream failed for %s", key)
+
+    local_resp = _serve_local()
+    if local_resp is not None:
+        return local_resp
+
     logger.warning(
-        "[course-video-debug] media 404 — not on S3 and no local file key=%s local=%s",
+        "[course-video-debug] media 404 — not on S3 and no local file key=%s",
         key[:160],
-        local,
     )
     return _video_error_response(404)
 

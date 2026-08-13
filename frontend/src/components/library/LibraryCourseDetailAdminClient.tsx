@@ -156,7 +156,7 @@ function toPublishCourse(data: HatchCourseDetailPayload): Course {
   }
 }
 
-/** Admin/owner library course detail — About above curriculum on one scrollable page. */
+/** Admin/owner library course detail , About above curriculum on one scrollable page. */
 export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string }) {
   const { toast, show: showToast } = useToast()
   const publishCourse = useHatchCourseStore((s) => s.publishCourse)

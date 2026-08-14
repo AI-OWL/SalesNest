@@ -27,7 +27,9 @@ def test_extracts_key_from_hmac_media_url():
     """HMAC paths contain /media/course-video/ as a substring — must keep the prefix."""
     assert _storage_key_from_media_url(SIGNED) == KEY
     assert (
-        _storage_key_from_media_url(f"http://localhost:3000/api/hatch/course-video/media/{KEY}?exp=1&sig=abc")
+        _storage_key_from_media_url(
+            f"http://localhost:3000/api/hatch/course-video/media/{KEY}?exp=1&sig=abc"
+        )
         == KEY
     )
 

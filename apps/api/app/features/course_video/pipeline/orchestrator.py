@@ -51,7 +51,7 @@ def _set_job(
 
 
 async def run_video_job(job_id: UUID) -> None:
-    """Execute the full pipeline for a queued job (BackgroundTasks or worker)."""
+    """Execute the full pipeline for a queued job (threadpool BackgroundTasks or worker)."""
     with get_db_session() as db:
         job = db.query(HatchModuleVideoJob).filter(HatchModuleVideoJob.id == job_id).first()
         if not job:

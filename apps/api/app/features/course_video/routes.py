@@ -106,6 +106,9 @@ def _schedule_video_jobs(background_tasks: BackgroundTasks, run_ids: list[UUID])
         return
     if _prefer_in_process_now():
         for job_id in run_ids:
+            # Sync task → Starlette run_in_threadpool. Must not be async: an
+            # async BackgroundTask runs on the uvicorn event loop and ffmpeg /
+            # remotion / macOS `say` then freeze every other API request.
             background_tasks.add_task(_run_job_safe, job_id)
         return
     # Prod: SQS first, then delayed API fallback if the worker never claims the job.
@@ -315,9 +318,11 @@ async def start_module_video(
     return resp
 
 
-async def _run_job_safe(job_id: UUID) -> None:
+def _run_job_safe(job_id: UUID) -> None:
+    """Run a video job on a worker thread (own event loop). Keep this sync."""
     try:
-        await run_video_job(job_id)
+        logger.info("Course video job %s running off the API event loop", job_id)
+        asyncio.run(run_video_job(job_id))
     except Exception:
         logger.exception("Background video job crashed: %s", job_id)
 
@@ -325,7 +330,7 @@ async def _run_job_safe(job_id: UUID) -> None:
 async def _run_job_if_still_queued(
     job_id: UUID, delay_sec: float = _INLINE_FALLBACK_DELAY_SEC
 ) -> None:
-    """SQS primary; if the worker never claims the job, render in-process."""
+    """SQS primary; if the worker never claims the job, render in a thread."""
     try:
         await asyncio.sleep(max(0.0, float(delay_sec)))
         from app.models.hatch_module_video_job import HatchModuleVideoJob
@@ -339,7 +344,7 @@ async def _run_job_if_still_queued(
             job_id,
             delay_sec,
         )
-        await run_video_job(job_id)
+        await asyncio.to_thread(_run_job_safe, job_id)
     except Exception:
         logger.exception("Inline fallback video job crashed: %s", job_id)
 

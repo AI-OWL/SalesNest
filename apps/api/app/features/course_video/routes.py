@@ -407,6 +407,24 @@ async def get_video_job(
 
 
 @router.get(
+    "/courses/{course_id}/videos",
+    response_model=CourseVideoJobListResponse,
+)
+async def list_course_videos(
+    course_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Recent video jobs for a course (newest first)."""
+    cid = _uuid(course_id, "course_id")
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    with get_db_session() as db:
+        _require_org_course(db, cid, UUID(str(auth.org_id)))
+        jobs = CourseVideoService(db).list_jobs_for_course(cid, UUID(str(auth.org_id)))
+        return CourseVideoJobListResponse(jobs=[_job_response(j) for j in jobs])
+
+
+@router.get(
     "/courses/{course_id}/videos/status",
     response_model=CourseVideoStatusResponse,
 )

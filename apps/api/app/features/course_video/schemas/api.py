@@ -94,6 +94,10 @@ class CourseVideoStatusResponse(BaseModel):
     modules_with_video: int
     modules_in_progress: int
     modules_missing_video: int
+    lessons_total: int = 0
+    lessons_with_video: int = 0
+    lessons_missing_video: int = 0
+    jobs_in_progress: int = 0
 
 
 class CourseVideoEnqueueResponse(BaseModel):

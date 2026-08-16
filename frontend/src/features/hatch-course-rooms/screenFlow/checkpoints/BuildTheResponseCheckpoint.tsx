@@ -51,16 +51,6 @@ export function BuildTheResponseCheckpoint({
   const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Build the response" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-2 text-sm text-[color:var(--t1)]">{config.prompt}</p>
-        <p className="mt-2 text-xs text-[color:var(--t2)]">{correct.join(' → ')}</p>
-      </CheckpointShell>
-    );
-  }
-
   if (correct.length < 2) {
     return (
       <CheckpointShell title="Checkpoint · Build the response" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>

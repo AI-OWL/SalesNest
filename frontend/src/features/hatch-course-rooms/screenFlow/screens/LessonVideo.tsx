@@ -144,6 +144,7 @@ export function LessonVideo({
   const payloadUrl = isPlayableVideoUrl(rawUrl) ? rawUrl : "";
   const storageKey = (p as { storageKey?: string }).storageKey ?? null;
   const jobId = (p as { jobId?: string }).jobId ?? null;
+  const sourceBlockId = (p.sourceBlockId || p.source_block_id || "").toString().trim() || null;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
@@ -240,7 +241,7 @@ export function LessonVideo({
     try {
       const started = await startModuleVideo(mid, {
         force: true,
-        sourceBlockId: (p.sourceBlockId || p.source_block_id || "").toString().trim() || null,
+        sourceBlockId,
         blockId: screen.id,
       });
       const listed = started.jobs?.length ? started.jobs : [started];
@@ -309,7 +310,7 @@ export function LessonVideo({
       setRegenLabel(null);
       setRegenBusy(false);
     }
-  }, [moduleId, onVideoGenerated, regenBusy]);
+  }, [moduleId, onVideoGenerated, regenBusy, sourceBlockId, screen.id]);
 
   return (
     <motion.div

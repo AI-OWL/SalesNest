@@ -10,6 +10,7 @@ import {
   FileText,
   Loader2,
   Play,
+  RefreshCw,
   RotateCcw,
   Rocket,
   UserPlus,
@@ -53,6 +54,15 @@ import {
   waitForHatchGeneration,
 } from '@/lib/library/courseAdminApi'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
 import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
@@ -171,6 +181,11 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const [videoBusy, setVideoBusy] = useState(false)
   const [videoStatus, setVideoStatus] = useState<CourseVideoStatus | null>(null)
   const [videoStatusLabel, setVideoStatusLabel] = useState<string | null>(null)
+  const [contentBusy, setContentBusy] = useState(false)
+  const [regenOpen, setRegenOpen] = useState(false)
+  const [regenMode, setRegenMode] = useState<'content_and_videos' | 'content' | 'videos'>(
+    'content_and_videos',
+  )
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent === true
@@ -295,31 +310,112 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     await load({ silent: true })
   }, [courseId, load, showToast])
 
-  const handleGenerateVideos = useCallback(async () => {
-    if (videoBusy) return
-    setVideoBusy(true)
-    setVideoStatusLabel('Queuing…')
-    try {
-      const result = await startCourseVideos(courseId, { onlyMissing: true, force: false })
-      if (result.enqueued === 0) {
+  const handleGenerateVideos = useCallback(
+    async (opts: { force: boolean; onlyMissing: boolean }) => {
+      if (videoBusy || contentBusy) return
+      setRegenOpen(false)
+      setVideoBusy(true)
+      setVideoStatusLabel('Queuing…')
+      try {
+        const result = await startCourseVideos(courseId, {
+          onlyMissing: opts.onlyMissing,
+          force: opts.force,
+        })
+        if (result.enqueued === 0) {
+          showToast(
+            result.skipped > 0
+              ? opts.force
+                ? 'No modules were ready to regenerate. Generate lessons first.'
+                : 'All modules already have lesson videos.'
+              : 'No modules ready for video yet — generate lessons first.',
+            result.skipped > 0 && !opts.force ? 'success' : 'error',
+          )
+          const vs = await getCourseVideoStatus(courseId)
+          setVideoStatus(vs)
+          return
+        }
         showToast(
-          result.skipped > 0
-            ? 'All modules already have lesson videos.'
-            : 'No modules ready for video yet — generate lessons first.',
-          result.skipped > 0 ? 'success' : 'error',
+          opts.force
+            ? `Regenerating videos for ${result.enqueued} module${result.enqueued === 1 ? '' : 's'}…`
+            : `Generating videos for ${result.enqueued} module${result.enqueued === 1 ? '' : 's'}…`,
+          'success',
         )
-        const vs = await getCourseVideoStatus(courseId)
-        setVideoStatus(vs)
+        let settled = false
+        for (let i = 0; i < 120; i++) {
+          await new Promise((r) => setTimeout(r, 3000))
+          const vs = await getCourseVideoStatus(courseId)
+          setVideoStatus(vs)
+          setVideoStatusLabel(
+            vs.modules_in_progress > 0
+              ? `Rendering ${vs.modules_with_video}/${vs.modules_total}…`
+              : null,
+          )
+          if (vs.modules_in_progress === 0) {
+            settled = true
+            if (vs.modules_missing_video === 0) {
+              showToast(opts.force ? 'Course videos replaced.' : 'Course videos ready.', 'success')
+            } else {
+              showToast(
+                `Finished with ${vs.modules_with_video} videos; ${vs.modules_missing_video} still missing.`,
+                'error',
+              )
+            }
+            await load({ silent: true })
+            break
+          }
+        }
+        if (!settled) {
+          showToast(
+            'Videos are still rendering in the background. Refresh this page in a few minutes.',
+            'error',
+          )
+        }
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : 'Could not start video generation.', 'error')
+      } finally {
+        setVideoBusy(false)
+        setVideoStatusLabel(null)
+      }
+    },
+    [courseId, contentBusy, load, showToast, videoBusy],
+  )
+
+  const handleRegenerateCourse = useCallback(async () => {
+    if (contentBusy || videoBusy) return
+    setRegenOpen(false)
+    if (regenMode === 'videos') {
+      await handleGenerateVideos({ force: true, onlyMissing: false })
+      return
+    }
+    setContentBusy(true)
+    setVideoStatusLabel(regenMode === 'content_and_videos' ? 'Rewriting lessons…' : 'Regenerating content…')
+    try {
+      const started = await generateHatchModuleContent(courseId, undefined, {
+        includeVideos: regenMode === 'content_and_videos',
+      })
+      if (!started.ok) {
+        showToast(started.error || 'Could not start regeneration.', 'error')
         return
       }
       showToast(
-        `Generating videos for ${result.enqueued} module${result.enqueued === 1 ? '' : 's'}…`,
+        regenMode === 'content_and_videos'
+          ? 'Regenerating course content and videos…'
+          : 'Regenerating lesson content…',
         'success',
       )
-      // Poll until no in-progress / missing jobs settle
+      const done = await waitForHatchGeneration(courseId)
+      await load({ silent: true })
+      if (!done) {
+        showToast('Content is still generating. Refresh this page in a few minutes.', 'error')
+        return
+      }
+      if (regenMode === 'content') {
+        showToast('Course content updated.', 'success')
+        return
+      }
+      setVideoBusy(true)
       let settled = false
       for (let i = 0; i < 120; i++) {
-        await new Promise((r) => setTimeout(r, 3000))
         const vs = await getCourseVideoStatus(courseId)
         setVideoStatus(vs)
         setVideoStatusLabel(
@@ -330,16 +426,17 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         if (vs.modules_in_progress === 0) {
           settled = true
           if (vs.modules_missing_video === 0) {
-            showToast('Course videos ready.', 'success')
+            showToast('Course content and videos updated.', 'success')
           } else {
             showToast(
-              `Finished with ${vs.modules_with_video} videos; ${vs.modules_missing_video} still missing. Open a lesson and click Generate, or try again.`,
+              `Content ready. ${vs.modules_with_video} videos done; ${vs.modules_missing_video} still missing.`,
               'error',
             )
           }
           await load({ silent: true })
           break
         }
+        await new Promise((r) => setTimeout(r, 3000))
       }
       if (!settled) {
         showToast(
@@ -348,12 +445,13 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         )
       }
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not start video generation.', 'error')
+      showToast(e instanceof Error ? e.message : 'Could not regenerate this course.', 'error')
     } finally {
+      setContentBusy(false)
       setVideoBusy(false)
       setVideoStatusLabel(null)
     }
-  }, [courseId, load, showToast, videoBusy])
+  }, [contentBusy, courseId, handleGenerateVideos, load, regenMode, showToast, videoBusy])
 
   if (loading) {
     return (
@@ -403,8 +501,9 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         (m.content_blocks?.length ?? 0) > 0 &&
         !(m.content_blocks ?? []).some((b) => (b.block_type || '').toLowerCase() === 'lesson_video'),
     ).length
-  // Always show for draft/live so admins can find it (not only when count > 0).
-  const showGenerateVideos = !isArchived
+  const noLessonsYet = emptyLessonModules === sortedMods.length && sortedMods.length > 0
+  const showRegenCourse = !isArchived
+  const regenBusy = contentBusy || videoBusy
   const publishCoursePayload = toPublishCourse(data)
 
   return (
@@ -454,30 +553,27 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     Review as learner
                   </Link>
                 ) : null}
-                {showGenerateVideos ? (
+                {showRegenCourse ? (
                   <button
                     type="button"
-                    className={modulesMissingVideo > 0 || videoBusy ? BTN_PRIMARY : BTN_SECONDARY}
-                    disabled={videoBusy || (emptyLessonModules === sortedMods.length && sortedMods.length > 0)}
-                    onClick={() => void handleGenerateVideos()}
+                    className={BTN_SECONDARY}
+                    disabled={regenBusy || noLessonsYet}
+                    onClick={() => {
+                      setRegenMode('content_and_videos')
+                      setRegenOpen(true)
+                    }}
                     title={
-                      emptyLessonModules === sortedMods.length && sortedMods.length > 0
-                        ? 'Generate lessons before videos'
-                        : modulesMissingVideo > 0
-                          ? `Generate animated videos for ${modulesMissingVideo} module${modulesMissingVideo === 1 ? '' : 's'} without one`
-                          : 'All modules already have videos — click to re-check'
+                      noLessonsYet
+                        ? 'Generate lessons before regenerating'
+                        : 'Rewrite content, videos, or both'
                     }
                   >
-                    {videoBusy ? (
+                    {regenBusy ? (
                       <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Video className="size-3.5" aria-hidden="true" />
+                      <RefreshCw className="size-3.5" aria-hidden="true" />
                     )}
-                    {videoBusy
-                      ? videoStatusLabel || 'Generating videos…'
-                      : modulesMissingVideo > 0
-                        ? `Generate videos (${modulesMissingVideo})`
-                        : 'Videos ready'}
+                    {regenBusy ? videoStatusLabel || 'Regenerating…' : 'Regenerate course'}
                   </button>
                 ) : null}
                 {isDraft ? (
@@ -524,28 +620,31 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               </p>
             ) : null}
 
-            {showGenerateVideos && modulesMissingVideo > 0 ? (
+            {showRegenCourse && modulesMissingVideo > 0 ? (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-[color:var(--t1)]">
                     {modulesMissingVideo} module{modulesMissingVideo === 1 ? '' : 's'} need lesson videos
                   </p>
                   <p className="text-[12px] text-[color:var(--t2)]">
-                    Animated training videos are created from each module&apos;s theory content.
+                    Use Regenerate course → Only videos to render the missing ones, or rebuild content too.
                   </p>
                 </div>
                 <button
                   type="button"
                   className={BTN_PRIMARY}
-                  disabled={videoBusy || emptyLessonModules === sortedMods.length}
-                  onClick={() => void handleGenerateVideos()}
+                  disabled={regenBusy || noLessonsYet}
+                  onClick={() => {
+                    setRegenMode('videos')
+                    setRegenOpen(true)
+                  }}
                 >
-                  {videoBusy ? (
+                  {regenBusy ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                   ) : (
                     <Video className="size-3.5" aria-hidden="true" />
                   )}
-                  {videoBusy ? videoStatusLabel || 'Generating…' : 'Generate videos'}
+                  {regenBusy ? videoStatusLabel || 'Regenerating…' : 'Regenerate course'}
                 </button>
               </div>
             ) : null}
@@ -618,6 +717,101 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
           onPublish={() => void handleGoLive()}
           publishing={publishing}
         />
+        <Dialog open={regenOpen} onOpenChange={(open) => !regenBusy && setRegenOpen(open)}>
+          <DialogContent
+            overlayClassName="bg-black/55 backdrop-blur-md"
+            className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[440px]"
+          >
+            <div className="border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
+              <DialogHeader className="gap-1.5 space-y-0 pr-8 text-left">
+                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                  Regenerate course
+                </DialogTitle>
+                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  Choose what to rebuild from Company DNA. Existing learner progress stays; content
+                  and videos are replaced when you pick them.
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+            <div className="flex flex-col gap-2 p-4">
+              {(
+                [
+                  {
+                    id: 'content_and_videos' as const,
+                    title: 'Course with videos',
+                    detail: 'Rewrite every lesson, then render new animated videos.',
+                    icon: <RefreshCw className="size-4" aria-hidden />,
+                  },
+                  {
+                    id: 'content' as const,
+                    title: 'Only content',
+                    detail: 'Rewrite reads, quizzes, and practice. Keep current videos.',
+                    icon: <FileText className="size-4" aria-hidden />,
+                  },
+                  {
+                    id: 'videos' as const,
+                    title: 'Only videos',
+                    detail: 'Replace lesson videos from the current content. Lessons stay as they are.',
+                    icon: <Video className="size-4" aria-hidden />,
+                  },
+                ] as const
+              ).map((opt) => {
+                const selected = regenMode === opt.id
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setRegenMode(opt.id)}
+                    className={cn(
+                      'flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors',
+                      selected
+                        ? 'border-[color:var(--blue)] bg-[color:var(--bt)]'
+                        : 'border-[color:var(--line)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
+                        selected
+                          ? 'bg-[color:var(--blue)] text-[color:var(--color-primary-text)]'
+                          : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
+                      )}
+                    >
+                      {opt.icon}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-semibold text-[color:var(--t1)]">
+                        {opt.title}
+                      </span>
+                      <span className="mt-0.5 block text-[12px] leading-relaxed text-[color:var(--t2)]">
+                        {opt.detail}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <DialogFooter className="!m-0 !gap-2 !rounded-none !border-t !border-[color:var(--line)] !bg-[color:var(--s2)]/40 !p-4 sm:!flex-row sm:!justify-end">
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-10 rounded-xl px-4 text-[color:var(--t2)]"
+                disabled={regenBusy}
+                onClick={() => setRegenOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                className="h-10 rounded-xl bg-[color:var(--blue)] px-5 font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+                disabled={regenBusy}
+                onClick={() => void handleRegenerateCourse()}
+              >
+                {regenBusy ? 'Starting…' : 'Regenerate'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         <Toast toast={toast} />
       </div>
     </CourseDetailShell>

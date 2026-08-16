@@ -1249,7 +1249,9 @@ class ContentGenerator:
     def _get_company_context(self) -> str:
         return build_company_context(self.organization_id)
 
-    async def generate_content(self, module_id: Optional[UUID] = None) -> dict:
+    async def generate_content(
+        self, module_id: Optional[UUID] = None, *, include_videos: bool = True
+    ) -> dict:
         """
         Generate content for all modules or a specific module.
 
@@ -1573,37 +1575,38 @@ class ContentGenerator:
         logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
 
         # Ensure Watch slots exist, then enqueue videos without blocking on render.
-        try:
-            from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-            from app.features.course_video.ensure_slots import ensure_lesson_video_slots
+        if include_videos:
+            try:
+                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
+                from app.features.course_video.ensure_slots import ensure_lesson_video_slots
 
-            with get_db_session() as db:
-                for mid in written_module_ids:
-                    try:
-                        ensure_lesson_video_slots(db, mid)
-                    except Exception:
-                        logger.exception(
-                            "[generate_content] ensure_lesson_video_slots failed module=%s",
-                            mid,
-                        )
+                with get_db_session() as db:
+                    for mid in written_module_ids:
+                        try:
+                            ensure_lesson_video_slots(db, mid)
+                        except Exception:
+                            logger.exception(
+                                "[generate_content] ensure_lesson_video_slots failed module=%s",
+                                mid,
+                            )
 
-            video_jobs = await enqueue_module_videos_async(
-                organization_id=self.organization_id,
-                course_id=self.course_id,
-                module_ids=written_module_ids or None,
-                run_inline=False,
-            )
-            if video_jobs:
-                logger.info(
-                    "[generate_content] Auto-enqueued %d course video job(s) for course %s",
-                    len(video_jobs),
-                    self.course_id,
+                video_jobs = await enqueue_module_videos_async(
+                    organization_id=self.organization_id,
+                    course_id=self.course_id,
+                    module_ids=written_module_ids or None,
+                    run_inline=False,
                 )
-        except Exception as video_err:
-            logger.warning(
-                "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
-                video_err,
-            )
+                if video_jobs:
+                    logger.info(
+                        "[generate_content] Auto-enqueued %d course video job(s) for course %s",
+                        len(video_jobs),
+                        self.course_id,
+                    )
+            except Exception as video_err:
+                logger.warning(
+                    "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
+                    video_err,
+                )
 
         return {
             "modules_generated": len(generated_modules),

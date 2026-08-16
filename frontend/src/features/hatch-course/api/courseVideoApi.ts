@@ -60,11 +60,21 @@ const BASE = '/api/hatch/course-video'
 
 export async function startModuleVideo(
   moduleId: string,
-  force = false,
+  opts: {
+    force?: boolean
+    sourceBlockId?: string | null
+    blockId?: string | null
+  } = {},
 ): Promise<StartModuleVideoResult> {
+  const body: Record<string, unknown> = { force: opts.force ?? false }
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  const source = opts.sourceBlockId?.trim()
+  const block = opts.blockId?.trim()
+  if (source && uuid.test(source)) body.source_block_id = source
+  if (block && uuid.test(block)) body.block_id = block
   const { data, error, status } = await api.post<StartModuleVideoResult>(
     `${BASE}/modules/${moduleId}/videos`,
-    { force },
+    body,
   )
   if (error || !data) {
     throw new Error(error || `Failed to start video job (${status})`)

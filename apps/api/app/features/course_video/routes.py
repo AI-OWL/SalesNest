@@ -295,12 +295,38 @@ async def start_module_video(
 
         svc = CourseVideoService(db)
         try:
-            jobs = svc.create_jobs_for_module(
-                org_id=UUID(str(auth.org_id)),
-                module_id=mid,
-                initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
-                force=body.force,
-            )
+            source_id = None
+            if body.source_block_id or body.block_id:
+                from app.features.course_video.lesson_targets import resolve_source_block_id
+
+                source_id = resolve_source_block_id(
+                    db,
+                    mid,
+                    source_block_id=body.source_block_id,
+                    block_id=body.block_id,
+                )
+                if source_id is None:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Could not determine which lesson video to regenerate.",
+                    )
+            if source_id is not None:
+                jobs = [
+                    svc.create_job(
+                        org_id=UUID(str(auth.org_id)),
+                        module_id=mid,
+                        initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
+                        force=body.force,
+                        source_block_id=source_id,
+                    )
+                ]
+            else:
+                jobs = svc.create_jobs_for_module(
+                    org_id=UUID(str(auth.org_id)),
+                    module_id=mid,
+                    initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
+                    force=body.force,
+                )
         except ModuleAlreadyHasVideo:
             raise HTTPException(
                 status_code=409,

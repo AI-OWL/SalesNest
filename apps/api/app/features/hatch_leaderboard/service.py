@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.gamification.xp_ledger import coerce_user_uuid, xp_totals_for_users
 from app.features.hatch_learning.data import HatchLearningData
 from app.features.team.org_rep_roster import list_invited_accepted_rep_ids
-from app.features.gamification.xp_ledger import coerce_user_uuid, xp_totals_for_users
 from app.models.gamification import UserGamification
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
@@ -181,7 +181,9 @@ def _cohort_context(
     quiz_avg, quiz_pts = _quiz_avg_and_points(progress_rows)
     course_xp = 100 * modules_done + quiz_pts
     readiness = float(training_avg) if training_avg else float(quiz_avg or 0.0)
-    streak = int(streak_days) or _longest_streak(_enrollment_activity_dates_from_progress(progress_rows))
+    streak = int(streak_days) or _longest_streak(
+        _enrollment_activity_dates_from_progress(progress_rows)
+    )
     days = _days_since_enrollment(enrollment.enrolled_at)
     speed = blocks / days
     return {
@@ -264,9 +266,7 @@ def _training_avg_by_user(db: Session, user_ids: List[UUID]) -> Dict[UUID, float
     return out
 
 
-def _gamification_by_user(
-    db: Session, user_ids: List[UUID]
-) -> Dict[UUID, Tuple[int, int]]:
+def _gamification_by_user(db: Session, user_ids: List[UUID]) -> Dict[UUID, Tuple[int, int]]:
     """Canonical XP + streak, keyed by UUID so enrollment lookups cannot miss."""
     uids: List[UUID] = []
     seen = set()

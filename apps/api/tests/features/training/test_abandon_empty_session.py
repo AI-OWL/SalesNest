@@ -21,10 +21,12 @@ def test_ghost_preview_rows_are_hidden():
         is False
     )
     assert (
-        is_visible_practice_session(status="abandoned", duration_seconds=0, has_score=False) is False
+        is_visible_practice_session(status="abandoned", duration_seconds=0, has_score=False)
+        is False
     )
     assert (
-        is_visible_practice_session(status="completed", duration_seconds=0, has_score=False) is False
+        is_visible_practice_session(status="completed", duration_seconds=0, has_score=False)
+        is False
     )
 
 

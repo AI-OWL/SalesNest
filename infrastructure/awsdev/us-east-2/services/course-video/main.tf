@@ -116,7 +116,7 @@ module "worker" {
   container_port        = 8080
   expose_container_port = false
   container_run_options = "--env-file /opt/salesnest/course-video-worker.env"
-  container_command     = "python -m app.features.course_video.worker"
+  container_command     = "python course_video_worker.py"
   key_name              = var.key_name
   associate_public_ip   = true
   aws_region            = var.aws_region

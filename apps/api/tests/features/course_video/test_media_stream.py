@@ -55,18 +55,63 @@ def test_media_hmac_fail_returns_empty_mp4_not_json():
     assert resp.body == b""
 
 
-def test_media_head_supported():
+def test_media_redirects_to_presigned_s3():
     req = MagicMock()
-    req.method = "HEAD"
+    req.method = "GET"
     req.headers = {}
     with (
+        patch(
+            "app.features.course_video.routes._local_playback_no_s3_redirect",
+            return_value=False,
+        ),
         patch(
             "app.features.course_video.adapters.storage.verify_media_token",
             return_value=True,
         ),
         patch(
-            "app.features.course_video.adapters.storage.s3_object_content_length",
-            return_value=12,
+            "app.features.course_video.adapters.storage.s3_presigned_get",
+            return_value="https://bucket.s3.us-east-2.amazonaws.com/course-video/a.mp4?X-Amz-Signature=x",
+        ),
+    ):
+        resp = play_course_video_media(
+            "course-video/org/c/m/j.mp4",
+            req,
+            exp=9999999999,
+            sig="abc",
+        )
+    assert resp.status_code == 302
+    assert "X-Amz-Signature" in resp.headers["location"]
+
+
+def test_media_local_debug_streams_instead_of_302():
+    req = MagicMock()
+    req.method = "GET"
+    req.headers = {}
+    fake_body = iter([b"\x00\x00\x00\x18ftypmp42"])
+    with (
+        patch(
+            "app.features.course_video.routes._local_playback_no_s3_redirect",
+            return_value=True,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.verify_media_token",
+            return_value=True,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.s3_presigned_get",
+            side_effect=AssertionError("local playback must not 302 to S3"),
+        ),
+        patch(
+            "app.features.course_video.heal_attachments._local_file_for_key",
+            return_value=None,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.open_s3_mp4_stream",
+            return_value=(
+                fake_body,
+                200,
+                {"Content-Type": "video/mp4", "Content-Length": "12", "Accept-Ranges": "bytes"},
+            ),
         ),
     ):
         resp = play_course_video_media(
@@ -77,7 +122,6 @@ def test_media_head_supported():
         )
     assert resp.status_code == 200
     assert resp.media_type == "video/mp4"
-    assert resp.headers["Content-Length"] == "12"
 
 
 def test_media_missing_returns_empty_mp4_not_json():
@@ -86,8 +130,16 @@ def test_media_missing_returns_empty_mp4_not_json():
     req.headers = {}
     with (
         patch(
+            "app.features.course_video.routes._local_playback_no_s3_redirect",
+            return_value=False,
+        ),
+        patch(
             "app.features.course_video.adapters.storage.verify_media_token",
             return_value=True,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.s3_presigned_get",
+            return_value=None,
         ),
         patch(
             "app.features.course_video.adapters.storage.open_s3_mp4_stream",
@@ -109,7 +161,7 @@ def test_media_missing_returns_empty_mp4_not_json():
     assert resp.body == b""
 
 
-def test_media_streams_when_s3_present():
+def test_media_streams_when_presign_unavailable():
     req = MagicMock()
     req.method = "GET"
     req.headers = {}
@@ -117,8 +169,16 @@ def test_media_streams_when_s3_present():
 
     with (
         patch(
+            "app.features.course_video.routes._local_playback_no_s3_redirect",
+            return_value=False,
+        ),
+        patch(
             "app.features.course_video.adapters.storage.verify_media_token",
             return_value=True,
+        ),
+        patch(
+            "app.features.course_video.adapters.storage.s3_presigned_get",
+            return_value=None,
         ),
         patch(
             "app.features.course_video.adapters.storage.open_s3_mp4_stream",

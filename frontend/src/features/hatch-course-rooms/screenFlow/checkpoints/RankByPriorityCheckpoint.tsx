@@ -58,20 +58,6 @@ export function RankByPriorityCheckpoint({
   const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-2 text-sm text-[color:var(--t1)]">{config.prompt}</p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[color:var(--t2)]">
-          {items.map((item) => (
-            <li key={item.id}>{item.text}</li>
-          ))}
-        </ol>
-      </CheckpointShell>
-    );
-  }
-
   if (items.length < 3) {
     return (
       <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>

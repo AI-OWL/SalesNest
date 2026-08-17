@@ -10,11 +10,19 @@ from pydantic import BaseModel, Field
 
 
 class StartModuleVideoRequest(BaseModel):
-    """Kick off render for one Hatch module."""
+    """Kick off render for one Hatch module, or a single lesson video."""
 
     force: bool = Field(
         default=False,
         description="If true, start a new job even when a succeeded video already exists.",
+    )
+    source_block_id: Optional[UUID] = Field(
+        default=None,
+        description="Theory/read block this video belongs to. When set, only that lesson is rendered.",
+    )
+    block_id: Optional[UUID] = Field(
+        default=None,
+        description="Current screen block (lesson_video or theory). Used to infer source_block_id.",
     )
 
 
@@ -86,6 +94,10 @@ class CourseVideoStatusResponse(BaseModel):
     modules_with_video: int
     modules_in_progress: int
     modules_missing_video: int
+    lessons_total: int = 0
+    lessons_with_video: int = 0
+    lessons_missing_video: int = 0
+    jobs_in_progress: int = 0
 
 
 class CourseVideoEnqueueResponse(BaseModel):

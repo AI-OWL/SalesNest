@@ -10,5 +10,6 @@ export function supportsInteractiveAdminPreview(screenType: string): boolean {
   if (screenType.startsWith("activity_")) return true;
   if (screenType.startsWith("arena_")) return true;
   if (screenType.startsWith("situation_brief")) return true;
+  if (screenType.startsWith("checkpoint_")) return true;
   return false;
 }

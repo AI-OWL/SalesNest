@@ -221,9 +221,11 @@ resource "aws_launch_template" "main" {
   }
 
   metadata_options {
-    http_endpoint          = "enabled"
-    http_tokens             = "required"
-    instance_metadata_tags = "enabled"
+    http_endpoint               = "enabled"
+    http_tokens                  = "required"
+    # Docker bridge adds a hop; hop_limit=1 blocks IMDSv2 from containers (NoCredentialsError → S3 404s).
+    http_put_response_hop_limit = 2
+    instance_metadata_tags      = "enabled"
   }
 
   block_device_mappings {

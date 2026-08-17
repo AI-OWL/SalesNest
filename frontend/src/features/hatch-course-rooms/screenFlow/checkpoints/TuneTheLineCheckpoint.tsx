@@ -53,18 +53,6 @@ export function TuneTheLineCheckpoint({
   );
   const inZone = value >= zoneMin && value <= zoneMax;
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Tune the line" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-2 text-xs text-[color:var(--t2)]">
-          {config.leftLabel} ↔ {config.rightLabel} · band {zoneMin}–{zoneMax}
-        </p>
-        <p className="mt-2 text-sm text-[color:var(--t1)]">{variants[1] ?? variants[0]}</p>
-      </CheckpointShell>
-    );
-  }
-
   if (variants.length < 3) {
     return (
       <CheckpointShell title="Checkpoint · Tune the line" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>

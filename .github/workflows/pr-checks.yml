@@ -496,6 +496,7 @@ jobs:
         env:
           AWS_REGION: ${{ env.AWS_REGION }}
           DEPLOY_IMAGE: ${{ needs.build-and-push-backend.outputs.course_video_worker_image }}
+          COURSE_VIDEO_WORKER_INSTANCE_ID: ${{ secrets.COURSE_VIDEO_WORKER_INSTANCE_ID }}
           DB_MODE: ${{ vars.DB_MODE }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

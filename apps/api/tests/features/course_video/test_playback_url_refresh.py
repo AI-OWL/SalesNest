@@ -23,6 +23,21 @@ def test_extracts_key_from_relative_page_url():
     assert _storage_key_from_media_url(url) == KEY
 
 
+def test_extracts_key_from_hmac_media_url():
+    """HMAC paths contain /media/course-video/ as a substring — must keep the prefix."""
+    assert _storage_key_from_media_url(SIGNED) == KEY
+    assert (
+        _storage_key_from_media_url(
+            f"http://localhost:3000/api/hatch/course-video/media/{KEY}?exp=1&sig=abc"
+        )
+        == KEY
+    )
+
+
+def test_extracts_key_from_local_static_url():
+    assert _storage_key_from_media_url(f"http://127.0.0.1:8000/media/course-video/{KEY}") == KEY
+
+
 def test_refresh_never_returns_bare_key_when_signing_fails():
     with (
         patch(

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
@@ -13,6 +15,38 @@ from app.config import settings
 from app.features.course_video.schemas.scenes import VideoScript
 
 logger = logging.getLogger(__name__)
+
+
+@lru_cache(maxsize=1)
+def _ffmpeg_major_version() -> Optional[int]:
+    try:
+        out = subprocess.run(
+            ["ffmpeg", "-version"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+        first = ((out.stdout or out.stderr or "").splitlines() or [""])[0]
+        m = re.search(r"version\s+n?(\d+)", first, re.IGNORECASE)
+        return int(m.group(1)) if m else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def _still_concat_timestamp_args() -> list[str]:
+    """Honor concat `duration` lines. FFmpeg 9 removed `-vsync` (exit 8)."""
+    major = _ffmpeg_major_version()
+    if major is not None and major < 6:
+        return ["-vsync", "vfr"]
+    return ["-fps_mode", "vfr"]
+
+
+def _run_ffmpeg(cmd: list[str], *, label: str) -> None:
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode == 0:
+        return
+    err = (result.stderr or result.stdout or "").strip()[-2000:]
+    raise RuntimeError(f"{label} failed (exit {result.returncode}): {err}")
 
 
 def remotion_project_dir() -> Optional[Path]:
@@ -136,7 +170,7 @@ def _render_ffmpeg_fallback(script: VideoScript, work_dir: Path, out_mp4: Path) 
     list_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     audio_out = work_dir / "narration.wav"
-    subprocess.run(
+    _run_ffmpeg(
         [
             "ffmpeg",
             "-y",
@@ -150,9 +184,7 @@ def _render_ffmpeg_fallback(script: VideoScript, work_dir: Path, out_mp4: Path) 
             "copy",
             str(audio_out),
         ],
-        check=True,
-        capture_output=True,
-        text=True,
+        label="ffmpeg audio concat",
     )
 
     slides_dir = work_dir / "slides"
@@ -249,29 +281,27 @@ def _render_ffmpeg_fallback(script: VideoScript, work_dir: Path, out_mp4: Path) 
 
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     video_only = work_dir / "slides.mp4"
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            str(concat_vid),
-            "-vsync",
-            "vfr",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:v",
-            "libx264",
-            str(video_only),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    subprocess.run(
+    slide_cmd_base = [
+        "ffmpeg",
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        str(concat_vid),
+    ]
+    slide_cmd_tail = ["-pix_fmt", "yuv420p", "-c:v", "libx264", "-an", str(video_only)]
+    ts_args = _still_concat_timestamp_args()
+    try:
+        _run_ffmpeg([*slide_cmd_base, *ts_args, *slide_cmd_tail], label="ffmpeg slide concat")
+    except RuntimeError as exc:
+        if "Unrecognized option" not in str(exc):
+            raise
+        alt = ["-vsync", "vfr"] if ts_args[:1] == ["-fps_mode"] else ["-fps_mode", "vfr"]
+        logger.warning("Retrying slide concat without %s → %s", ts_args, alt)
+        _run_ffmpeg([*slide_cmd_base, *alt, *slide_cmd_tail], label="ffmpeg slide concat")
+    _run_ffmpeg(
         [
             "ffmpeg",
             "-y",
@@ -286,9 +316,7 @@ def _render_ffmpeg_fallback(script: VideoScript, work_dir: Path, out_mp4: Path) 
             "-shortest",
             str(out_mp4),
         ],
-        check=True,
-        capture_output=True,
-        text=True,
+        label="ffmpeg mux",
     )
     return out_mp4
 

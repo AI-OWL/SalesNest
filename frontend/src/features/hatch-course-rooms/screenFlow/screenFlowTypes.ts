@@ -751,6 +751,8 @@ export interface LessonVideoScreen {
     source?: string;
     jobId?: string;
     posterUrl?: string;
+    sourceBlockId?: string;
+    source_block_id?: string;
   };
 }
 

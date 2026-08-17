@@ -4,10 +4,12 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { normalizeBlockContentForEditor } from '@/features/hatch-course-rooms/adapter';
+import { isCheckpointBlockType } from '@/features/hatch-course-rooms/screenFlow/checkpoints/checkpointTypes';
 import type { StandardReadMoment, StandardReadMomentKind } from '@/features/hatch-course-rooms/screenFlow/standardReadTypes';
 import type { CompanyExampleCard } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes';
 import { ExampleCardsEditor } from './ExampleCardsEditor';
 import { JsonContentEditor } from './JsonContentEditor';
+import { CheckpointBlockForm } from './CheckpointBlockForm';
 import { AdminLearnerStepPreview, isLearnerPreviewOnlyBlock } from './AdminLearnerStepPreview';
 import { ReadMomentsEditor } from './ReadMomentsEditor';
 import { EditorField } from './EditorField';
@@ -58,6 +60,13 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   read_personality_types: 'Read (personality types)',
   note_icp_verify: 'ICP checkpoint',
   note_personality_adapt: 'Personality mindset',
+  checkpoint_fill_blank: 'Fill in the blank',
+  checkpoint_traffic_light: 'Traffic light',
+  checkpoint_predict_reveal: 'Predict then reveal',
+  checkpoint_tune_the_line: 'Tune the line',
+  checkpoint_build_response: 'Build the response',
+  checkpoint_circle_category: 'Circle the category',
+  checkpoint_rank_priority: 'Rank by priority',
 };
 
 const fieldLabelClass = editorFieldLabel;
@@ -472,6 +481,7 @@ export function ContentBlockEditor({
       blockType === 'activity_qualification_funnel' ||
       blockType === 'note_icp_verify' ||
       blockType === 'note_personality_adapt' ||
+      isCheckpointBlockType(blockType) ||
       hasCatalogForm,
     [blockType, hasCatalogForm]
   );
@@ -693,11 +703,11 @@ export function ContentBlockEditor({
   ]);
 
   useEffect(() => {
-    // Catalog structured forms own draft/dirty via onDraftChange — don't overwrite them.
-    if (hasCatalogForm) return;
+    // Catalog / checkpoint structured forms own draft/dirty via onDraftChange — don't overwrite them.
+    if (hasCatalogForm || isCheckpointBlockType(blockType)) return;
     const next = buildDraftContent();
     onDraftChange?.(next);
-  }, [buildDraftContent, hasCatalogForm, onDraftChange]);
+  }, [blockType, buildDraftContent, hasCatalogForm, onDraftChange]);
 
   const handleSaveForm = async () => {
     const content = buildDraftContent();
@@ -1663,6 +1673,19 @@ export function ContentBlockEditor({
             {blockType === 'arena_mentor' && hasCatalogForm && (
               <ArenaMentorForm
                 blockId={block.id}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {isCheckpointBlockType(blockType) && (
+              <CheckpointBlockForm
+                blockId={block.id}
+                blockType={blockType}
                 content={blockContent as Record<string, unknown>}
                 saving={saving}
                 saved={saved}

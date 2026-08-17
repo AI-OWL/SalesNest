@@ -6,6 +6,8 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
+import pytest
+
 from app.features.course_video.heal_attachments import fail_stale_rendering_jobs
 from app.features.course_video.service import ACTIVE_STATUSES, CourseVideoService
 
@@ -35,6 +37,43 @@ def test_fail_stale_marks_old_queued_jobs():
     assert n == 1
     assert job.status == "failed"
     assert "Worker never started" in (job.step_label or "")
+
+
+def test_run_job_safe_is_sync_for_threadpool_background_tasks():
+    """Async BackgroundTasks would run ffmpeg/remotion on the uvicorn event loop."""
+    import inspect
+
+    from app.features.course_video.routes import _run_job_safe
+
+    assert not inspect.iscoroutinefunction(_run_job_safe)
+
+
+@pytest.mark.asyncio
+async def test_run_job_safe_does_not_block_the_event_loop(monkeypatch):
+    """Narration/render are blocking; they must not freeze unread-count / job polls."""
+    import asyncio
+    import time
+
+    from app.features.course_video import routes as routes_mod
+
+    async def blocking_job(_job_id):
+        time.sleep(0.25)
+
+    monkeypatch.setattr(routes_mod, "run_video_job", blocking_job)
+    ticks = 0
+
+    async def ticker():
+        nonlocal ticks
+        end = time.monotonic() + 0.2
+        while time.monotonic() < end:
+            ticks += 1
+            await asyncio.sleep(0.01)
+
+    await asyncio.gather(
+        asyncio.to_thread(routes_mod._run_job_safe, uuid4()),
+        ticker(),
+    )
+    assert ticks > 5
 
 
 def test_enqueue_returns_false_when_sqs_missing(monkeypatch):

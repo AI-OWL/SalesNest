@@ -63,23 +63,11 @@ const nextConfig = {
     ],
   },
   /**
-   * Local/dev: <video> loads same-origin HMAC URLs under /api/hatch/course-video/media/*.
-   * Prod ALB already routes /api/* to FastAPI; locally Next must proxy or the player
-   * gets an HTML 404 and shows MEDIA_ELEMENT_ERROR: Format error.
+   * Do not rewrite /api/hatch/course-video/media/*.mp4 here.
+   * Next treats `.mp4` as a missing static file and the rewrite proxy then
+   * prints "Failed to proxy … socket hang up" (HTTP 500 on <video>).
+   * Local playback goes through src/app/api/hatch/course-video/media/[...path]/route.ts.
    */
-  async rewrites() {
-    const api = (
-      process.env.API_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      'http://127.0.0.1:8000'
-    ).replace(/\/$/, '')
-    return [
-      {
-        source: '/api/hatch/course-video/media/:path*',
-        destination: `${api}/api/hatch/course-video/media/:path*`,
-      },
-    ]
-  },
 }
 
 module.exports = nextConfig

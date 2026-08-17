@@ -1,0 +1,112 @@
+"""Canonical XP — never drop a known total because one ledger is empty."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import Dict, Iterable
+from uuid import UUID
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.models import SessionScore, TrainingSession, UserGamification, XpEvent
+
+
+def coerce_user_uuid(user_id: object) -> UUID:
+    if isinstance(user_id, UUID):
+        return user_id
+    return UUID(str(user_id).strip())
+
+
+def xp_from_overall_score(overall: object) -> int:
+    """Same formula as awarding XP after a scored practice call."""
+    try:
+        score = float(overall or 0)
+    except (TypeError, ValueError):
+        score = 0.0
+    return min(150, max(0, int(round(score * 0.75))))
+
+
+def resolve_xp_total(
+    *,
+    ledger: int = 0,
+    persisted: int = 0,
+    from_scores: int = 0,
+) -> int:
+    """Pick the highest complete total. An empty xp_events table must not zero a real balance."""
+    return max(int(ledger or 0), int(persisted or 0), int(from_scores or 0))
+
+
+def _uuid_int_map(rows: Iterable) -> Dict[UUID, int]:
+    out: Dict[UUID, int] = {}
+    for user_id, amount in rows:
+        if user_id is None:
+            continue
+        try:
+            uid = coerce_user_uuid(user_id)
+        except ValueError:
+            continue
+        out[uid] = int(amount or 0)
+    return out
+
+
+def xp_totals_for_users(db: Session, user_ids: Iterable[object]) -> Dict[UUID, int]:
+    """Batch canonical XP for leaderboards and summaries."""
+    uids: list[UUID] = []
+    seen: set[UUID] = set()
+    for raw in user_ids:
+        if raw is None:
+            continue
+        try:
+            uid = coerce_user_uuid(raw)
+        except ValueError:
+            continue
+        if uid in seen:
+            continue
+        seen.add(uid)
+        uids.append(uid)
+    if not uids:
+        return {}
+
+    persisted = _uuid_int_map(
+        db.query(UserGamification.user_id, UserGamification.xp_total)
+        .filter(UserGamification.user_id.in_(uids))
+        .all()
+    )
+    ledger = _uuid_int_map(
+        db.query(XpEvent.user_id, func.coalesce(func.sum(XpEvent.xp_amount), 0))
+        .filter(XpEvent.user_id.in_(uids))
+        .group_by(XpEvent.user_id)
+        .all()
+    )
+    from_scores: Dict[UUID, int] = defaultdict(int)
+    score_rows = (
+        db.query(TrainingSession.user_id, SessionScore.overall_score)
+        .join(SessionScore, SessionScore.session_id == TrainingSession.id)
+        .filter(
+            TrainingSession.user_id.in_(uids),
+            TrainingSession.status == "completed",
+            SessionScore.overall_score.isnot(None),
+        )
+        .all()
+    )
+    for raw_uid, overall in score_rows:
+        try:
+            uid = coerce_user_uuid(raw_uid)
+        except ValueError:
+            continue
+        from_scores[uid] += xp_from_overall_score(overall)
+
+    return {
+        uid: resolve_xp_total(
+            ledger=ledger.get(uid, 0),
+            persisted=persisted.get(uid, 0),
+            from_scores=from_scores.get(uid, 0),
+        )
+        for uid in uids
+    }
+
+
+def xp_total_for_user(db: Session, user_id: object) -> int:
+    uid = coerce_user_uuid(user_id)
+    return xp_totals_for_users(db, [uid]).get(uid, 0)

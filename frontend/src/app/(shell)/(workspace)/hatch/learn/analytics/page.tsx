@@ -86,11 +86,29 @@ function sessionScore(row: Record<string, unknown>): number | null {
   return typeof v === 'number' ? Math.round(v) : null;
 }
 
+function firstTimestamp(row: Record<string, unknown>): string {
+  for (const key of ['completed_at', 'started_at', 'created_at'] as const) {
+    const v = row[key];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return '';
+}
+
 function sessionTimeMs(row: Record<string, unknown>): number | null {
-  const s = String(row.completed_at ?? row.started_at ?? '');
+  const s = firstTimestamp(row);
   if (!s) return null;
   const t = new Date(s).getTime();
   return Number.isNaN(t) ? null : t;
+}
+
+function isCompletedSimulation(row: Record<string, unknown>): boolean {
+  const status = String(row.status ?? '').toLowerCase();
+  if (status === 'abandoned') return false;
+  const duration = typeof row.duration_seconds === 'number' ? row.duration_seconds : 0;
+  const score = sessionScore(row);
+  if (duration <= 0 && score == null) return false;
+  if (status === 'completed') return true;
+  return score != null;
 }
 
 function startOfLocalDay(ts: number) {
@@ -106,7 +124,9 @@ function sessionsInRange(
 ) {
   return sessions.filter((r) => {
     const t = sessionTimeMs(r);
-    return t != null && t >= startMs && t <= endMs;
+    // Undated rows still happened — don't drop them from KPIs the way History lists them.
+    if (t == null) return true;
+    return t >= startMs && t <= endMs;
   });
 }
 
@@ -703,11 +723,13 @@ export default function HatchLearnAnalyticsPage() {
     retry: 1,
   });
 
-  const { data: allSessions = [] } = useQuery({
+  const { data: allSessions = [], isError: sessionsFailed } = useQuery({
     queryKey: ['analytics-training-sessions', user?.id],
     queryFn: async ({ signal }) => {
       const res = await authFetch<unknown>('/api/training/sessions?limit=200', { signal });
-      if (res.error || res.data == null) return [];
+      if (res.error || res.data == null) {
+        throw new Error(res.error || 'Failed to load sessions');
+      }
       return normalizeSessionsPayload(res.data);
     },
     enabled: Boolean(user?.id && initialized),
@@ -807,9 +829,17 @@ export default function HatchLearnAnalyticsPage() {
     () => sessionsInRange(allSessions, rangeBounds.startMs, rangeBounds.endMs),
     [allSessions, rangeBounds],
   );
+  const completedPeriodSessions = useMemo(
+    () => periodSessions.filter(isCompletedSimulation),
+    [periodSessions],
+  );
   const priorPeriodSessions = useMemo(
     () => sessionsInRange(allSessions, priorBounds.startMs, priorBounds.endMs),
     [allSessions, priorBounds],
+  );
+  const completedPriorPeriodSessions = useMemo(
+    () => priorPeriodSessions.filter(isCompletedSimulation),
+    [priorPeriodSessions],
   );
   const practiceVolume = useMemo(
     () => buildPracticeVolume(allSessions, dateRange),
@@ -850,7 +880,7 @@ export default function HatchLearnAnalyticsPage() {
   );
 
   const scoreDeltaRounded = Math.round(periodScoreDelta.delta);
-  const sessionD = periodSessions.length - priorPeriodSessions.length;
+  const sessionD = completedPeriodSessions.length - completedPriorPeriodSessions.length;
   const sessionChange =
     sessionD === 0 ? 'Same pace' : sessionD > 0 ? `+${sessionD} vs ${comparisonLead}` : `${sessionD} vs ${comparisonLead}`;
   const sessionDeltaClass =
@@ -879,7 +909,7 @@ export default function HatchLearnAnalyticsPage() {
         ? 'text-[color:var(--g)]'
         : 'text-red-400';
 
-  const isNewToAnalytics = (g?.total_sessions ?? allSessions.length) === 0;
+  const isNewToAnalytics = !allSessions.some(isCompletedSimulation);
 
   return (
     <HatchLearnDashboardShell>
@@ -910,6 +940,12 @@ export default function HatchLearnAnalyticsPage() {
               actions={<RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />}
             />
 
+            {sessionsFailed ? (
+              <div className={HATCH_ERROR_ALERT_BANNER_CLASS} role="alert">
+                Could not load practice sessions, so simulation counts may be incomplete. Refresh and try again.
+              </div>
+            ) : null}
+
             {/* ── KPI tiles (same shell as Learning Analytics / B2B program view) ─ */}
             <section aria-label="Summary metrics">
               <p className="mb-3 text-[12px] text-[color:var(--t2)]">
@@ -919,7 +955,7 @@ export default function HatchLearnAnalyticsPage() {
                 {[
                   {
                     name: 'Simulations completed',
-                    value: String(periodSessions.length),
+                    value: String(completedPeriodSessions.length),
                     change: sessionChange,
                     deltaClass: sessionDeltaClass,
                     Icon: Activity,

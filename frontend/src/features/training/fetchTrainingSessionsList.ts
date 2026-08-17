@@ -3,16 +3,28 @@
  */
 import { authFetch } from '@/lib/api/authFetch'
 
+/** Hide preview/cancel ghosts and abandoned rows; keep real scored or in-flight analysis. */
+export function isPracticeHistoryRow(row: Record<string, unknown>): boolean {
+  const status = String(row.status ?? '').toLowerCase()
+  if (status === 'abandoned') return false
+  const scoreRaw = row.overall_score ?? row.score
+  const hasScore = typeof scoreRaw === 'number'
+  const duration = typeof row.duration_seconds === 'number' ? row.duration_seconds : 0
+  if (!hasScore && duration <= 0) return false
+  return true
+}
+
 /** Normalize list payload whether the API returns a raw array or a wrapped object. */
 export function normalizeSessionsPayload(raw: unknown): Record<string, unknown>[] {
-  if (Array.isArray(raw)) return raw as Record<string, unknown>[]
-  if (raw && typeof raw === 'object') {
+  let list: Record<string, unknown>[] = []
+  if (Array.isArray(raw)) list = raw as Record<string, unknown>[]
+  else if (raw && typeof raw === 'object') {
     const o = raw as Record<string, unknown>
-    if (Array.isArray(o.sessions)) return o.sessions as Record<string, unknown>[]
-    if (Array.isArray(o.items)) return o.items as Record<string, unknown>[]
-    if (Array.isArray(o.data)) return o.data as Record<string, unknown>[]
+    if (Array.isArray(o.sessions)) list = o.sessions as Record<string, unknown>[]
+    else if (Array.isArray(o.items)) list = o.items as Record<string, unknown>[]
+    else if (Array.isArray(o.data)) list = o.data as Record<string, unknown>[]
   }
-  return []
+  return list.filter(isPracticeHistoryRow)
 }
 
 export async function fetchTrainingSessionsList(signal?: AbortSignal): Promise<Record<string, unknown>[]> {

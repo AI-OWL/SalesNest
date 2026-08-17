@@ -17,6 +17,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { useGamificationStore } from '@/store/gamificationStore';
 import { HatchLearnLeaderboardSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { api } from '@/lib/api/authFetch';
@@ -220,6 +221,7 @@ function EmptyPodiumCard({ place }: { place: 2 | 3 }) {
 
 export default function HatchLeaderboardPage() {
   const { user } = useAuthStore();
+  const { summary } = useGamificationStore();
   const [leaderboardData, setLeaderboardData] = useState<HatchLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -309,8 +311,9 @@ export default function HatchLeaderboardPage() {
       }
     }
 
-    const xpVal = e ? e.hatch_xp.toLocaleString() : '0';
-    const xpHint = e ? 'Lifetime XP in Hatch' : 'Earn XP from Hatch modules';
+    const xpAmount = Math.max(e?.hatch_xp ?? 0, summary?.xp_total ?? 0);
+    const xpVal = xpAmount > 0 ? xpAmount.toLocaleString() : '0';
+    const xpHint = xpAmount > 0 ? 'Lifetime XP' : 'Earn XP from scored practice';
     const xpClass = 'text-[color:var(--t2)]';
 
     const readVal = e ? `${Math.round(e.quiz_avg_score)}%` : '0%';
@@ -379,7 +382,7 @@ export default function HatchLeaderboardPage() {
         iconShell: REP_KPI_ICON_SHELL.neutral,
       },
     ];
-  }, [myEntry]);
+  }, [myEntry, summary?.xp_total]);
 
   useEffect(() => {
     setLeaderboardPage(1);

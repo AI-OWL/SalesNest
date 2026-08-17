@@ -1428,7 +1428,7 @@ class HatchLearningService:
     def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:
         """Rule-based coaching prompt for the Hatch Overview (no LLM).
 
-        Uses the same published-course enrollment as the Hatch leaderboard so nudge
+        Uses the same assigned-course enrollment as the Hatch leaderboard so nudge
         copy/links and cohort rankings never target different courses. Action links
         include ``course_id`` so navigation stays scoped.
         """
@@ -1444,7 +1444,7 @@ class HatchLearningService:
         if dash_enr:
             overview = self.get_progress(user_id, enrollment_id=dash_enr.id)
         else:
-            # No published enrollment — still nudge on primary active (no leaderboard).
+            # No assigned enrollment — still nudge on primary active (no leaderboard).
             overview = self.get_progress(user_id, allow_ambiguous_primary=True)
         if not overview:
             return None

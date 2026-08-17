@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authFetch } from '@/lib/api/authFetch';
+import { isPracticeHistoryRow } from '@/features/training/fetchTrainingSessionsList';
 import { cn } from '@/lib/utils';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
@@ -186,6 +187,7 @@ export default function HatchLearnHistoryPage() {
           ? ((res.data as Record<string, unknown>).sessions as Record<string, unknown>[])
           : [];
       const mapped = list
+        .filter(isPracticeHistoryRow)
         .map((row, idx) => toSessionRecord(row, idx))
         .filter((row): row is SessionRecord => Boolean(row));
       setSessions(mapped);

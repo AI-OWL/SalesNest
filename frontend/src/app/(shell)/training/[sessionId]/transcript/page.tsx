@@ -86,10 +86,14 @@ export default function TranscriptPage() {
     }
   };
 
-  const handleDownload = () => {
-    if (!transcript) return;
+  const hasTranscript = Boolean(
+    transcript?.transcript?.some((msg) => typeof msg.text === 'string' && msg.text.trim().length > 0),
+  );
 
-    const content = transcript.transcript.map((msg, idx) => 
+  const handleDownload = () => {
+    if (!transcript || !hasTranscript) return;
+
+    const content = transcript.transcript.map((msg) =>
       `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`
     ).join('\n\n');
 
@@ -166,7 +170,9 @@ export default function TranscriptPage() {
 
                 <Button
                   onClick={handleDownload}
-                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2"
+                  disabled={!hasTranscript}
+                  title={hasTranscript ? 'Download transcript' : 'No transcript available for this session'}
+                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2 disabled:opacity-45"
                 >
                   <Download className="w-4 h-4" />
                   Download
@@ -178,7 +184,7 @@ export default function TranscriptPage() {
           {/* Transcript Messages */}
           <div className="max-w-[1400px] mx-auto px-8 py-8">
             <div className="space-y-6">
-              {transcript.transcript.length === 0 ? (
+              {!hasTranscript ? (
                 <div className="text-center py-16">
                   <div className="text-muted-foreground text-5xl mb-4">💬</div>
                   <h3 className="text-xl font-semibold text-foreground mb-2">No Transcript Available</h3>

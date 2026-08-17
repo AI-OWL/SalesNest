@@ -12,6 +12,7 @@ from app.features.auth.context import AuthContext
 from app.features.gamification.data import GamificationData
 from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.engine import GamificationEngine
+from app.features.gamification.xp_ledger import xp_total_for_user
 from app.services.email_service import maybe_send_streak_at_risk_email
 
 
@@ -94,9 +95,11 @@ def summary_cached_for_auth(auth: AuthContext) -> GamificationSummary:
     uid = str(auth.user_id)
     data = GamificationData()
     row = data.get_or_create_user_gamification(uid)
+    with get_db_session() as db:
+        xp_total = xp_total_for_user(db, uid)
     base = GamificationSummary(
         user_id=uid,
-        xp_total=int(row.xp_total or 0),
+        xp_total=xp_total,
         level=int(row.level or 1),
         xp_in_level=int(row.xp_in_level or 0),
         xp_to_next=int(row.xp_to_next or 100),

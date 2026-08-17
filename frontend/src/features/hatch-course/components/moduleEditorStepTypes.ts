@@ -39,7 +39,7 @@ function kindToPillCategory(blockType: string): StepPillCategory {
   if (t.startsWith('read') || t === 'reading' || t === 'concept') return 'Read'
   if (t.startsWith('situation_brief') || t === 'arena_intro') return 'Brief'
   if (t === 'arena_call' || t === 'inline_call' || t === 'roleplay') return 'Call'
-  if (t.startsWith('note_')) return 'Checkpoint'
+  if (t.startsWith('note_') || t.startsWith('checkpoint_')) return 'Checkpoint'
   return 'Step'
 }
 

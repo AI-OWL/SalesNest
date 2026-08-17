@@ -26,11 +26,9 @@ from app.features.feedback.repository import (
     get_training_session_owner_sync,
     insert_feedback_sync,
 )
-from app.features.gamification.dto import GamificationSummary
 from app.features.gamification.user_summary import (
     leaderboard_org_id_for_auth,
     leaderboard_top_rows,
-    streak_ends_at_iso,
     summary_for_auth,
 )
 from app.features.training.frustration_persist import fetch_frustration_summary_sync
@@ -181,22 +179,7 @@ async def training_dashboard(
             return s.model_dump(mode="json")
         except Exception:
             logger.exception("training_dashboard: gamification summary failed for user %s", uid)
-            return GamificationSummary(
-                user_id=uid,
-                xp_total=0,
-                level=1,
-                xp_in_level=0,
-                xp_to_next=100,
-                streak_current=0,
-                streak_longest=0,
-                total_sessions=0,
-                average_score=0,
-                best_score=0,
-                rank=None,
-                streak_week_days=[False] * 7,
-                streak_ends_at=streak_ends_at_iso(),
-                streak_was_reset=False,
-            ).model_dump(mode="json")
+            return None
 
     if home_view:
         recent_sessions, gamification = await asyncio.gather(recent(), summary_json())
@@ -221,12 +204,14 @@ async def training_dashboard(
                     "status": d.get("status"),
                 }
             )
-        slim_gamification = {
-            "user_id": gamification.get("user_id"),
-            "xp_total": gamification.get("xp_total"),
-            "streak_current": gamification.get("streak_current"),
-            "streak_ends_at": gamification.get("streak_ends_at"),
-        }
+        slim_gamification = None
+        if isinstance(gamification, dict):
+            slim_gamification = {
+                "user_id": gamification.get("user_id"),
+                "xp_total": gamification.get("xp_total"),
+                "streak_current": gamification.get("streak_current"),
+                "streak_ends_at": gamification.get("streak_ends_at"),
+            }
         return {
             "recent_sessions": slim_sessions,
             "gamification": slim_gamification,
@@ -289,6 +274,26 @@ async def complete_training_session(
     if not success:
         raise HTTPException(status_code=404, detail="Training session not found")
     return {"message": "Training session completed successfully"}
+
+
+@router.post("/sessions/{session_id}/abandon")
+async def abandon_training_session(
+    session_id: str,
+    current_user=Depends(get_current_user),
+    token: str = Depends(get_token),
+):
+    """Drop a session that never became a real call (preview/cancel before connect)."""
+    engine = TrainingEngine(token=token)
+    session = await engine.get_session(session_id)
+    if not session or str(session.user_id) != str(current_user.id):
+        raise HTTPException(status_code=404, detail="Training session not found")
+    status = str(session.status or "").lower()
+    if status != "in_progress":
+        return {"ok": True, "status": session.status}
+    success = await engine.abandon_session(session_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Training session not found")
+    return {"ok": True, "status": "abandoned"}
 
 
 @router.get("/sessions/{session_id}/transcript")

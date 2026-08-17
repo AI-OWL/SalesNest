@@ -106,6 +106,9 @@ def _schedule_video_jobs(background_tasks: BackgroundTasks, run_ids: list[UUID])
         return
     if _prefer_in_process_now():
         for job_id in run_ids:
+            # Sync task → Starlette run_in_threadpool. Must not be async: an
+            # async BackgroundTask runs on the uvicorn event loop and ffmpeg /
+            # remotion / macOS `say` then freeze every other API request.
             background_tasks.add_task(_run_job_safe, job_id)
         return
     # Prod: SQS first, then delayed API fallback if the worker never claims the job.
@@ -120,6 +123,32 @@ def _video_error_response(status_code: int):
     return Response(status_code=status_code, media_type="video/mp4", content=b"")
 
 
+def _local_playback_no_s3_redirect() -> bool:
+    """Local Next.js rewrite/proxy turns FastAPI 302→S3 into socket hang up (HTTP 500 on <video>)."""
+    from app.config import settings
+
+    if not getattr(settings, "DEBUG", False):
+        return False
+    frontend = (getattr(settings, "FRONTEND_URL", None) or "").lower()
+    return "localhost" in frontend or "127.0.0.1" in frontend
+
+
+def _job_uuid_from_media_key(key: str) -> UUID:
+    stem = (key or "").rsplit("/", 1)[-1]
+    if stem.lower().endswith(".mp4"):
+        stem = stem[:-4]
+    try:
+        return UUID(stem)
+    except ValueError:
+        return UUID(int=0)
+
+
+def _normalize_media_key(object_key: str) -> str:
+    from urllib.parse import unquote
+
+    return unquote((object_key or "").lstrip("/"))
+
+
 @router.api_route("/media/{object_key:path}", methods=["GET", "HEAD"])
 def play_course_video_media(
     object_key: str,
@@ -130,8 +159,9 @@ def play_course_video_media(
     """
     Same-origin playback for <video>.
 
-    HMAC-signed (no Authorization header). Prefer a 302 to an S3 presigned GET
-    so the API/ALB never proxies 35MB (that 502s). Stream only as fallback.
+    HMAC-signed (no Authorization header). In production, prefer a 302 to an S3
+    presigned GET so the API/ALB never proxies 35MB. Locally, never 302 — Next's
+    rewrite proxy treats S3 redirects as a socket hang up (500 in the player).
     """
     from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
@@ -142,7 +172,7 @@ def play_course_video_media(
     )
     from app.features.course_video.heal_attachments import _local_file_for_key
 
-    key = (object_key or "").lstrip("/")
+    key = _normalize_media_key(object_key)
     range_header = request.headers.get("range") if request.method == "GET" else None
     logger.warning(
         "[course-video-debug] media request method=%s key=%s exp=%s has_sig=%s range=%s ua=%s",
@@ -169,35 +199,12 @@ def play_course_video_media(
         )
         return _video_error_response(403)
 
-    # Presign is local crypto — no S3/GetObject on the API. Browser fetches S3.
-    try:
-        presigned = s3_presigned_get(key, expires_seconds=6 * 3600)
-        if presigned:
-            logger.warning(
-                "[course-video-debug] media 302 presigned S3 key=%s",
-                key[:160],
-            )
-            return RedirectResponse(url=presigned, status_code=302)
-    except Exception:
-        logger.exception("[course-video-debug] presign failed key=%s", key[:160])
+    skip_redirect = _local_playback_no_s3_redirect()
 
-    try:
-        streamed = open_s3_mp4_stream(key, range_header=range_header)
-        if streamed is not None:
-            body, status, headers = streamed
-            logger.warning(
-                "[course-video-debug] media streaming from S3 status=%s content_length=%s",
-                status,
-                headers.get("Content-Length"),
-            )
-            return StreamingResponse(
-                body, status_code=status, headers=headers, media_type="video/mp4"
-            )
-    except Exception:
-        logger.exception("[course-video-debug] S3 stream failed for %s", key)
-
-    local = _local_file_for_key(key, UUID(int=0))
-    if local and local.is_file():
+    def _serve_local():
+        local = _local_file_for_key(key, _job_uuid_from_media_key(key))
+        if not (local and local.is_file()):
+            return None
         logger.warning(
             "[course-video-debug] media serving local file path=%s size=%s",
             local,
@@ -219,10 +226,46 @@ def play_course_video_media(
             headers={"Accept-Ranges": "bytes"},
         )
 
+    # Local: serve disk first so playback works right after regenerate without S3/IMDS.
+    if skip_redirect:
+        local_resp = _serve_local()
+        if local_resp is not None:
+            return local_resp
+
+    if not skip_redirect:
+        try:
+            presigned = s3_presigned_get(key, expires_seconds=6 * 3600)
+            if presigned:
+                logger.warning(
+                    "[course-video-debug] media 302 presigned S3 key=%s",
+                    key[:160],
+                )
+                return RedirectResponse(url=presigned, status_code=302)
+        except Exception:
+            logger.exception("[course-video-debug] presign failed key=%s", key[:160])
+
+    try:
+        streamed = open_s3_mp4_stream(key, range_header=range_header)
+        if streamed is not None:
+            body, status, headers = streamed
+            logger.warning(
+                "[course-video-debug] media streaming from S3 status=%s content_length=%s",
+                status,
+                headers.get("Content-Length"),
+            )
+            return StreamingResponse(
+                body, status_code=status, headers=headers, media_type="video/mp4"
+            )
+    except Exception:
+        logger.exception("[course-video-debug] S3 stream failed for %s", key)
+
+    local_resp = _serve_local()
+    if local_resp is not None:
+        return local_resp
+
     logger.warning(
-        "[course-video-debug] media 404 — not on S3 and no local file key=%s local=%s",
+        "[course-video-debug] media 404 — not on S3 and no local file key=%s",
         key[:160],
-        local,
     )
     return _video_error_response(404)
 
@@ -252,12 +295,38 @@ async def start_module_video(
 
         svc = CourseVideoService(db)
         try:
-            jobs = svc.create_jobs_for_module(
-                org_id=UUID(str(auth.org_id)),
-                module_id=mid,
-                initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
-                force=body.force,
-            )
+            source_id = None
+            if body.source_block_id or body.block_id:
+                from app.features.course_video.lesson_targets import resolve_source_block_id
+
+                source_id = resolve_source_block_id(
+                    db,
+                    mid,
+                    source_block_id=body.source_block_id,
+                    block_id=body.block_id,
+                )
+                if source_id is None:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Could not determine which lesson video to regenerate.",
+                    )
+            if source_id is not None:
+                jobs = [
+                    svc.create_job(
+                        org_id=UUID(str(auth.org_id)),
+                        module_id=mid,
+                        initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
+                        force=body.force,
+                        source_block_id=source_id,
+                    )
+                ]
+            else:
+                jobs = svc.create_jobs_for_module(
+                    org_id=UUID(str(auth.org_id)),
+                    module_id=mid,
+                    initiated_by_id=UUID(str(auth.user_id)) if auth.user_id else None,
+                    force=body.force,
+                )
         except ModuleAlreadyHasVideo:
             raise HTTPException(
                 status_code=409,
@@ -275,9 +344,11 @@ async def start_module_video(
     return resp
 
 
-async def _run_job_safe(job_id: UUID) -> None:
+def _run_job_safe(job_id: UUID) -> None:
+    """Run a video job on a worker thread (own event loop). Keep this sync."""
     try:
-        await run_video_job(job_id)
+        logger.info("Course video job %s running off the API event loop", job_id)
+        asyncio.run(run_video_job(job_id))
     except Exception:
         logger.exception("Background video job crashed: %s", job_id)
 
@@ -285,7 +356,7 @@ async def _run_job_safe(job_id: UUID) -> None:
 async def _run_job_if_still_queued(
     job_id: UUID, delay_sec: float = _INLINE_FALLBACK_DELAY_SEC
 ) -> None:
-    """SQS primary; if the worker never claims the job, render in-process."""
+    """SQS primary; if the worker never claims the job, render in a thread."""
     try:
         await asyncio.sleep(max(0.0, float(delay_sec)))
         from app.models.hatch_module_video_job import HatchModuleVideoJob
@@ -299,7 +370,7 @@ async def _run_job_if_still_queued(
             job_id,
             delay_sec,
         )
-        await run_video_job(job_id)
+        await asyncio.to_thread(_run_job_safe, job_id)
     except Exception:
         logger.exception("Inline fallback video job crashed: %s", job_id)
 
@@ -333,6 +404,24 @@ async def get_video_job(
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
         return _job_response(job)
+
+
+@router.get(
+    "/courses/{course_id}/videos",
+    response_model=CourseVideoJobListResponse,
+)
+async def list_course_videos(
+    course_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Recent video jobs for a course (newest first)."""
+    cid = _uuid(course_id, "course_id")
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    with get_db_session() as db:
+        _require_org_course(db, cid, UUID(str(auth.org_id)))
+        jobs = CourseVideoService(db).list_jobs_for_course(cid, UUID(str(auth.org_id)))
+        return CourseVideoJobListResponse(jobs=[_job_response(j) for j in jobs])
 
 
 @router.get(

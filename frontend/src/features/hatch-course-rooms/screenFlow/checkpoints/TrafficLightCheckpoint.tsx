@@ -118,16 +118,6 @@ export function TrafficLightCheckpoint({
     });
   }, [allPlaced, placements, items, onComplete]);
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Traffic light" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-2 text-sm text-[color:var(--t1)]">{config.prompt}</p>
-        <p className="mt-2 text-xs text-[color:var(--t2)]">{items.length} lines to sort</p>
-      </CheckpointShell>
-    );
-  }
-
   if (items.length < 3) {
     return (
       <CheckpointShell title="Checkpoint · Traffic light" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>

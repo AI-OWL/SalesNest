@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useLiveKitVoiceCall } from "@/features/voice/useLiveKitVoiceCall";
 import { setLiveKitMicrophoneEnabled } from "@/features/voice/livekit/liveKitVoiceTransport";
+import { abandonTrainingSession } from "@/features/training/api";
 import { Button } from "@/components/ui/button";
 import {
   MicPermissionPrompt,
@@ -43,6 +44,7 @@ export function ModuleAssessmentVoiceSession({
   const [sessionTime, setSessionTime] = useState(0);
   const [isEnding, setIsEnding] = useState(false);
   const sessionEndedRef = useRef(false);
+  const connectedOnceRef = useRef(false);
 
   useEffect(() => {
     onMicPermissionChange?.(micPermission);
@@ -75,6 +77,7 @@ export function ModuleAssessmentVoiceSession({
   useEffect(() => {
     reset();
     sessionEndedRef.current = false;
+    connectedOnceRef.current = false;
     setIsEnding(false);
     return () => {
       // Local disconnect only — hangUp on unmount ends the server session and
@@ -82,6 +85,10 @@ export function ModuleAssessmentVoiceSession({
       reset();
     };
   }, [sessionId, reset]);
+
+  useEffect(() => {
+    if (isConnected) connectedOnceRef.current = true;
+  }, [isConnected]);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,10 +135,14 @@ export function ModuleAssessmentVoiceSession({
   const handleExit = useCallback(() => {
     if (sessionEndedRef.current) return;
     sessionEndedRef.current = true;
+    const neverConnected = !connectedOnceRef.current;
     hangUp();
     reset();
+    if (neverConnected && sessionId) {
+      void abandonTrainingSession(sessionId).catch(() => undefined);
+    }
     onAbort();
-  }, [hangUp, reset, onAbort]);
+  }, [hangUp, reset, onAbort, sessionId]);
 
   useEffect(() => {
     if (!onRegisterAbort) return;

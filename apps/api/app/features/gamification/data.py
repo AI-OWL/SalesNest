@@ -51,12 +51,13 @@ class GamificationData:
         return out
 
     def get_or_create_user_gamification(self, user_id: str) -> UserGamification:
+        uid = uuid_lib.UUID(str(user_id).strip())
         with get_db_session() as db:
-            row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+            row = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
             if row:
                 db.expunge(row)
                 return row
-            row = UserGamification(user_id=user_id)
+            row = UserGamification(user_id=uid)
             db.add(row)
             db.commit()
             db.refresh(row)
@@ -79,17 +80,18 @@ class GamificationData:
         Returns (created, event_or_none).
         """
         metadata = metadata or {}
+        uid = uuid_lib.UUID(str(user_id).strip())
         with get_db_session() as db:
             existing = (
                 db.query(XpEvent)
-                .filter(XpEvent.user_id == user_id, XpEvent.event_key == event_key)
+                .filter(XpEvent.user_id == uid, XpEvent.event_key == event_key)
                 .first()
             )
             if existing:
                 return False, existing
 
             ev = XpEvent(
-                user_id=user_id,
+                user_id=uid,
                 event_key=event_key,
                 event_type=event_type,
                 source_type=source_type,
@@ -103,10 +105,11 @@ class GamificationData:
             return True, ev
 
     def sum_user_xp(self, user_id: str) -> int:
+        uid = uuid_lib.UUID(str(user_id).strip())
         with get_db_session() as db:
             total = (
                 db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
-                .filter(XpEvent.user_id == user_id)
+                .filter(XpEvent.user_id == uid)
                 .scalar()
             )
             return int(total or 0)

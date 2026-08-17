@@ -14,6 +14,7 @@ from app.config import settings
 from app.database import get_db_session
 from app.features.hatch_learning.data import HatchLearningData
 from app.features.team.org_rep_roster import list_invited_accepted_rep_ids
+from app.features.gamification.xp_ledger import coerce_user_uuid, xp_totals_for_users
 from app.models.gamification import UserGamification
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
@@ -266,17 +267,28 @@ def _training_avg_by_user(db: Session, user_ids: List[UUID]) -> Dict[UUID, float
 def _gamification_by_user(
     db: Session, user_ids: List[UUID]
 ) -> Dict[UUID, Tuple[int, int]]:
-    if not user_ids:
+    """Canonical XP + streak, keyed by UUID so enrollment lookups cannot miss."""
+    uids: List[UUID] = []
+    seen = set()
+    for raw in user_ids:
+        try:
+            uid = coerce_user_uuid(raw)
+        except ValueError:
+            continue
+        if uid in seen:
+            continue
+        seen.add(uid)
+        uids.append(uid)
+    if not uids:
         return {}
+    xp_map = xp_totals_for_users(db, uids)
     rows = (
-        db.query(UserGamification.user_id, UserGamification.xp_total, UserGamification.streak_current)
-        .filter(UserGamification.user_id.in_(user_ids))
+        db.query(UserGamification.user_id, UserGamification.streak_current)
+        .filter(UserGamification.user_id.in_(uids))
         .all()
     )
-    return {
-        uid: (int(xp or 0), int(streak or 0))
-        for uid, xp, streak in rows
-    }
+    streaks = {coerce_user_uuid(uid): int(streak or 0) for uid, streak in rows}
+    return {uid: (xp_map.get(uid, 0), streaks.get(uid, 0)) for uid in uids}
 
 
 def build_hatch_leaderboard(
@@ -349,7 +361,7 @@ def build_hatch_leaderboard(
             blocks_completed = sum(_blocks_done(p.content_blocks_completed) for p in rows)
             quiz_avg, quiz_pts = _quiz_avg_and_points(rows)
             readiness = training_avg.get(enr.user_id) or quiz_avg
-            xp_total, streak_current = gamification.get(enr.user_id, (0, 0))
+            xp_total, streak_current = gamification.get(coerce_user_uuid(enr.user_id), (0, 0))
             course_xp = 100 * modules_completed + quiz_pts
             hatch_xp = max(xp_total, course_xp)
             streak = streak_current or _longest_streak(_enrollment_activity_dates(db, enr.id))
@@ -469,8 +481,8 @@ def build_peer_hatch_context(viewer_id: str, target_user_id: str) -> Optional[Di
         stats_ids = [v_enr.user_id, target_enr.user_id]
         training_avg = _training_avg_by_user(db, stats_ids)
         gamification = _gamification_by_user(db, stats_ids)
-        v_xp, v_streak = gamification.get(v_enr.user_id, (0, 0))
-        t_xp, t_streak = gamification.get(target_enr.user_id, (0, 0))
+        v_xp, v_streak = gamification.get(coerce_user_uuid(v_enr.user_id), (0, 0))
+        t_xp, t_streak = gamification.get(coerce_user_uuid(target_enr.user_id), (0, 0))
 
         return {
             "viewer_name": _profile_name(db, UUID(viewer_id)),

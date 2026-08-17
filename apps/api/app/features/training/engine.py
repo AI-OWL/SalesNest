@@ -212,6 +212,10 @@ class TrainingEngine:
         # - Save scores to session_scores table
         return await self.data.complete_session(session_id, duration_seconds=duration_seconds)
 
+    async def abandon_session(self, session_id: str) -> bool:
+        """Abandon a session that never became a real practice attempt."""
+        return await self.data.abandon_session(session_id)
+
     async def start_voice_session(
         self,
         session_id: str,

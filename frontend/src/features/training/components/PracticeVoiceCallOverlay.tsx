@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { MeetStyleCallSurface } from '@/features/voice/components/MeetStyleCallSurface';
 import { PracticeCenteredLoader } from '@/features/training/components/PracticePersonaCard';
 import { MicPermissionPrompt } from '@/features/training/components/MicPermissionPrompt';
+import { abandonTrainingSession } from '@/features/training/api';
 
 export type PracticeVoiceCallOverlayProps = {
   open: boolean;
@@ -53,6 +54,7 @@ export function PracticeVoiceCallOverlay({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const sessionEndedRef = useRef(false);
+  const connectedOnceRef = useRef(false);
 
   const navigateToResults = useCallback(() => {
     if (sessionEndedRef.current) return;
@@ -83,6 +85,7 @@ export function PracticeVoiceCallOverlay({
   useEffect(() => {
     if (!open) {
       sessionEndedRef.current = false;
+      connectedOnceRef.current = false;
       setMicPermission('pending');
       setIsMuted(false);
       setSessionTime(0);
@@ -90,6 +93,10 @@ export function PracticeVoiceCallOverlay({
       reset();
     }
   }, [open, sessionId, reset]);
+
+  useEffect(() => {
+    if (isConnected) connectedOnceRef.current = true;
+  }, [isConnected]);
 
   useEffect(() => {
     if (open && isConnected) {
@@ -117,10 +124,14 @@ export function PracticeVoiceCallOverlay({
   }, []);
 
   const handleDismiss = useCallback(() => {
+    const neverConnected = !connectedOnceRef.current;
     hangUp();
     reset();
+    if (neverConnected && sessionId) {
+      void abandonTrainingSession(sessionId).catch(() => undefined);
+    }
     onClose();
-  }, [hangUp, reset, onClose]);
+  }, [hangUp, reset, onClose, sessionId]);
 
   const handleEndSession = useCallback(() => {
     if (isEnding) return;

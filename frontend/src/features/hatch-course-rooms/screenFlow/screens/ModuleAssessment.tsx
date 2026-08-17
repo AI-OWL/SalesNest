@@ -9,7 +9,7 @@ import { authFetch } from "@/lib/api/authFetch";
 import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
 import type { ModuleAssessmentScreen } from "../screenFlowTypes";
-import { setModuleAssessmentSessionId } from "../../progressStorage";
+import { setModuleAssessmentSessionId, clearModuleAssessmentSessionId } from "../../progressStorage";
 import { clearAssessmentQueryParams } from "../clearAssessmentQueryParams";
 import { ModuleAssessmentVoiceSession } from "./ModuleAssessmentVoiceSession";
 
@@ -213,11 +213,13 @@ function ModuleAssessmentInner({
   const handleVoiceAbort = useCallback(() => {
     // Hang-up is owned by ModuleAssessmentVoiceSession.handleExit (registered abort).
     // This only restores the briefing UI after a clean leave.
+    const sid = voiceSessionIdRef.current;
     voiceSessionIdRef.current = null;
     setVoiceSessionId(null);
     setMicPermission("pending");
     setVoicePhase("brief");
-  }, []);
+    if (moduleId && sid) clearModuleAssessmentSessionId(moduleId);
+  }, [moduleId]);
 
   useEffect(() => {
     if (!onUiPhaseChange) return;

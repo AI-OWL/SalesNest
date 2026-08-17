@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
+import { mergeGamificationSummary } from '@/features/gamification/mergeGamificationSummary';
 
 type SidebarRepProgressProps = {
   collapsed: boolean;
@@ -27,7 +28,7 @@ export function SidebarRepProgress({ collapsed }: SidebarRepProgressProps) {
     staleTime: 60_000,
   });
 
-  const summary = trainingDash?.gamification ?? storeSummary;
+  const summary = mergeGamificationSummary(trainingDash?.gamification, storeSummary);
   const xp = summary?.xp_total ?? 0;
   const streak = summary?.streak_current ?? 0;
 

@@ -15,6 +15,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
+import { mergeGamificationSummary } from '@/features/gamification/mergeGamificationSummary';
 import { cn } from '@/lib/utils';
 
 /** Session key: dismissed for this specific streak deadline (ISO string from API). */
@@ -55,7 +56,7 @@ export function StreakAtRiskReminder() {
     staleTime: 60_000,
   });
 
-  const summary = trainingDash?.gamification ?? storeSummary;
+  const summary = mergeGamificationSummary(trainingDash?.gamification, storeSummary);
   const streak = summary?.streak_current ?? 0;
   const endsAt = summary?.streak_ends_at ?? null;
 

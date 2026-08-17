@@ -103,8 +103,12 @@ function sessionTimeMs(row: Record<string, unknown>): number | null {
 
 function isCompletedSimulation(row: Record<string, unknown>): boolean {
   const status = String(row.status ?? '').toLowerCase();
+  if (status === 'abandoned') return false;
+  const duration = typeof row.duration_seconds === 'number' ? row.duration_seconds : 0;
+  const score = sessionScore(row);
+  if (duration <= 0 && score == null) return false;
   if (status === 'completed') return true;
-  return sessionScore(row) != null;
+  return score != null;
 }
 
 function startOfLocalDay(ts: number) {

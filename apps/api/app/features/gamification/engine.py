@@ -28,6 +28,7 @@ from app.models import (
 )
 
 from .data import GamificationData
+from .xp_ledger import coerce_user_uuid, xp_from_overall_score, xp_total_for_user
 
 logger = logging.getLogger(__name__)
 
@@ -171,23 +172,15 @@ class GamificationEngine:
             with get_db_session() as session:
                 return self._recompute_and_persist_level(user_id, db=session)
 
-        row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
+        uid = coerce_user_uuid(user_id)
+        row = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
         if not row:
-            row = UserGamification(user_id=user_id)
+            row = UserGamification(user_id=uid)
             db.add(row)
             db.flush()
 
-        # Source of truth: ledger sum - query within the same session
-        from sqlalchemy import func
-
-        from app.models import XpEvent
-
-        total = (
-            db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
-            .filter(XpEvent.user_id == user_id)
-            .scalar()
-            or 0
-        )
+        # Ledger, saved total, and scored-session reconstruction — never write a lower value.
+        total = xp_total_for_user(db, uid)
 
         level, xp_in_level, xp_to_next = level_from_total_xp(total)
         row.xp_total = total
@@ -313,9 +306,7 @@ class GamificationEngine:
             score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
             overall = int(float(score.overall_score or 0)) if score else 0
 
-        # Mirror frontend display logic: round(overall * 0.75)
-        xp_amount = max(0, int(round(overall * 0.75)))
-        xp_amount = min(xp_amount, 150)  # hard cap to prevent runaway
+        xp_amount = xp_from_overall_score(overall)
 
         with get_db_session() as db:
             previous_xp_total = int(

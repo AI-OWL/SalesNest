@@ -325,15 +325,15 @@ export default function TeamSkillsAnalyticsView() {
       },
       {
         title: 'Strongest dimension',
-        valueDisplay: strongestScore != null ? String(strongestScore) : '—',
+        valueDisplay: strongestScore != null ? String(strongestScore) : '0',
         comparisonLead: 'team high',
-        priorDisplay: strongestDim ?? '—',
+        priorDisplay: strongestDim ?? 'None',
         headerIcon: TrendingUp,
         headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.emerald,
       },
       {
         title: 'Coaching focus',
-        valueDisplay: focusPct != null ? String(focusPct) : '—',
+        valueDisplay: focusPct != null ? String(focusPct) : '0',
         comparisonLead: 'weakest area',
         priorDisplay: weakestDim ?? 'Run more sessions',
         headerIcon: Target,

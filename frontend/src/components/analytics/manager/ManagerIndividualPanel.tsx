@@ -1,8 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { motion } from 'framer-motion';
+import {
+  BarChart2,
+  BookOpen,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Mic,
+  Search,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -20,7 +30,30 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import {
+  A_BODY,
+  A_EYEBROW,
+  A_FOCUS,
+  A_META,
+  AnalyticsCard,
+  CardHeading,
+  CHART_AXIS,
+  CHART_CURSOR,
+  CHART_GRID,
+  CHART_H,
+  ChartTooltip,
+  EmptyPanel,
+  ProgressBar,
+  scoreTone,
+  scoreToneClass,
+  scoreToneSvg,
+  TONE,
+  ToneChip,
+  ViewMotion,
+  type AnalyticsTone,
+} from '@/components/analytics/analyticsUi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type {
   HatchRepDetailedProgressPayload,
   HatchRepModuleProgressRow,
@@ -34,13 +67,6 @@ import { cn } from '@/lib/utils';
 
 const STAGES: RampRow['stage'][] = ['Watch', 'Know', 'Practice', 'Certified', 'Live'];
 
-const CHART_TIP = {
-  background: 'var(--s1)',
-  border: '1px solid var(--line2)',
-  borderRadius: 12,
-  color: 'var(--t1)',
-};
-
 const RADAR_AXES = [
   { key: 'discovery', label: 'Discovery' },
   { key: 'objections', label: 'Objections' },
@@ -50,7 +76,16 @@ const RADAR_AXES = [
   { key: 'listening', label: 'Listening' },
 ] as const;
 
-function statusLabel(rep: HatchRepProgressRow): 'Ready' | 'Ramping' | 'At risk' | 'Inactive' {
+type RepStatus = 'Ready' | 'Ramping' | 'At risk' | 'Inactive';
+
+const STATUS_TONE: Record<RepStatus, AnalyticsTone> = {
+  Ready: 'green',
+  Ramping: 'amber',
+  'At risk': 'red',
+  Inactive: 'neutral',
+};
+
+function statusLabel(rep: HatchRepProgressRow): RepStatus {
   const enrolled = (rep.enrollment_status || '').toLowerCase();
   if (enrolled === 'graduated' || rep.graduated_at) {
     if (!rep.last_active_at) return 'Inactive';
@@ -110,19 +145,12 @@ function moduleProgress(m: HatchRepModuleProgressRow): {
   return { total, done, pct, kind };
 }
 
-function scoreTone(value: number | null | undefined): string {
-  if (value == null) return 'text-[color:var(--t3)]';
-  if (value >= 70) return 'text-emerald-400';
-  if (value >= 55) return 'text-amber-400';
-  return 'text-red-400';
-}
-
-function scoreFill(value: number | null | undefined): string {
-  if (value == null || value === 0) return 'var(--line)';
-  if (value >= 70) return '#34d399';
-  if (value >= 55) return '#fbbf24';
-  return '#f87171';
-}
+const MODULE_TONE: Record<ReturnType<typeof moduleProgress>['kind'], AnalyticsTone> = {
+  done: 'green',
+  active: 'info',
+  stuck: 'red',
+  idle: 'neutral',
+};
 
 function avg(nums: number[]): number | null {
   if (!nums.length) return null;
@@ -137,31 +165,6 @@ type Props = {
   heatmap: HatchTeamHeatmapCell[];
   loading?: boolean;
 };
-
-function Section({
-  title,
-  subtitle,
-  toolbar,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  toolbar?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 sm:p-8')}>
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <h3 className="text-[18px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">{title}</h3>
-          {subtitle ? <p className="mt-1 text-[14px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p> : null}
-        </div>
-        {toolbar ? <div className="w-full min-w-0 lg:max-w-[560px]">{toolbar}</div> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function FilterSearchBar({
   query,
@@ -179,28 +182,37 @@ function FilterSearchBar({
   placeholder: string;
 }) {
   return (
-    <div className="flex flex-col gap-3">
-      <label className="relative block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]" />
+    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-end">
+      <label className="relative block lg:w-[220px]">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]"
+          aria-hidden
+        />
         <input
           type="search"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
           placeholder={placeholder}
-          className="h-10 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] pl-10 pr-3 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+          className={cn(
+            'h-9 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3',
+            'text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]',
+            'transition-[border-color,box-shadow] focus:border-[color:var(--blue)] focus:shadow-[0_0_0_3px_var(--bt)]',
+          )}
         />
       </label>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1">
         {filters.map((f) => (
           <button
             key={f.id}
             type="button"
             onClick={() => onFilter(f.id)}
+            aria-pressed={active === f.id}
             className={cn(
-              'rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors',
+              'rounded-full px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+              A_FOCUS,
               active === f.id
-                ? 'bg-[color:var(--blue)] text-white'
-                : 'bg-[color:var(--s1)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
             )}
           >
             {f.label}
@@ -228,8 +240,8 @@ function PaginationBar({
   const start = page * pageSize + 1;
   const end = Math.min(total, (page + 1) * pageSize);
   return (
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--line2)] pt-4">
-      <p className="text-[13px] text-[color:var(--t3)]">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--line2)] pt-4">
+      <p className={A_META}>
         {start}–{end} of {total}
       </p>
       <div className="flex items-center gap-1">
@@ -237,35 +249,34 @@ function PaginationBar({
           type="button"
           disabled={page <= 0}
           onClick={() => onPage(page - 1)}
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-[color:var(--line2)] text-[color:var(--t1)] disabled:opacity-30"
+          className={cn(
+            'inline-flex size-8 items-center justify-center rounded-[8px] border border-[color:var(--line2)]',
+            'text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+            'disabled:pointer-events-none disabled:opacity-35',
+            A_FOCUS,
+          )}
           aria-label="Previous page"
         >
           <ChevronLeft className="size-4" />
         </button>
-        <span className="min-w-[4.5rem] text-center text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+        <span className="min-w-[4rem] text-center text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
           {page + 1} / {pageCount}
         </span>
         <button
           type="button"
           disabled={page >= pageCount - 1}
           onClick={() => onPage(page + 1)}
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-[color:var(--line2)] text-[color:var(--t1)] disabled:opacity-30"
+          className={cn(
+            'inline-flex size-8 items-center justify-center rounded-[8px] border border-[color:var(--line2)]',
+            'text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+            'disabled:pointer-events-none disabled:opacity-35',
+            A_FOCUS,
+          )}
           aria-label="Next page"
         >
           <ChevronRight className="size-4" />
         </button>
       </div>
-    </div>
-  );
-}
-
-function EmptyChart({ label }: { label: string }) {
-  return (
-    <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-6 text-center">
-      <p className="text-[14px] font-medium text-[color:var(--t1)]">{label}</p>
-      <p className="mt-1 max-w-[36ch] text-[13px] text-[color:var(--t3)]">
-        Charts fill in after the first scored quiz or voice call.
-      </p>
     </div>
   );
 }
@@ -370,103 +381,118 @@ function VoiceReportCard({ row }: { row: MemberVoiceSessionRow }) {
   const needs = row.improvements.length ? row.improvements.slice(0, 5) : narrative.needs;
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+    <article className="overflow-hidden rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/50">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-4 px-5 py-4 text-left"
+        aria-expanded={open}
+        className={cn(
+          'flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-[color:var(--s2)]',
+          A_FOCUS,
+        )}
       >
-        <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-[color:var(--s1)]">
-          <span className={cn('text-[18px] font-bold tabular-nums leading-none', scoreTone(row.overall_score))}>
+        <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)]">
+          <span
+            className={cn(
+              'text-[15px] font-semibold leading-none tabular-nums',
+              scoreToneClass(row.overall_score),
+            )}
+          >
             {row.overall_score ?? '—'}
           </span>
-          {row.grade ? <span className="mt-1 text-[11px] font-medium text-[color:var(--t3)]">{row.grade}</span> : null}
-        </div>
+          {row.grade ? (
+            <span className="mt-0.5 text-[10px] font-medium text-[color:var(--t3)]">{row.grade}</span>
+          ) : null}
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-[color:var(--t1)]">{row.title}</span>
-          <span className="mt-1 block text-[13px] text-[color:var(--t3)]">
+          <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
+            {row.title}
+          </span>
+          <span className={cn('mt-0.5 block truncate', A_META)}>
             {formatWhen(row.started_at)}
             {row.persona_name ? ` · ${row.persona_name}` : ''}
             {row.duration_seconds ? ` · ${formatDuration(row.duration_seconds)}` : ''}
           </span>
         </span>
-        <span className="shrink-0 text-[13px] font-medium text-[color:var(--blue)]">
-          {open ? 'Close' : 'Open'}
-        </span>
+        <ChevronDown
+          className={cn(
+            'size-4 shrink-0 text-[color:var(--t3)] transition-transform duration-200',
+            open && 'rotate-180',
+          )}
+          aria-hidden
+        />
       </button>
 
       {open ? (
-        <div className="space-y-6 border-t border-[color:var(--line2)] bg-[color:var(--s1)]/40 px-5 py-6">
+        <div className="space-y-5 border-t border-[color:var(--line2)] bg-[color:var(--s1)]/50 px-4 py-5">
           {headline ? (
-            <p className="text-[15px] font-medium leading-snug text-[color:var(--t1)]">{headline}</p>
+            <p className="text-[14px] font-medium leading-[1.5] text-[color:var(--t1)]">{headline}</p>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {dims.map((d) => (
-              <div key={d.label} className="rounded-xl bg-[color:var(--s2)] px-3 py-3">
-                <p className="text-[12px] text-[color:var(--t3)]">{d.label}</p>
-                <p className={cn('mt-1 text-[22px] font-semibold tabular-nums', scoreTone(d.value))}>
+              <div
+                key={d.label}
+                className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5"
+              >
+                <p className={A_META}>{d.label}</p>
+                <p
+                  className={cn(
+                    'mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.03em]',
+                    scoreToneClass(d.value),
+                  )}
+                >
                   {d.value ?? '—'}
                 </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[color:var(--s1)]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.max(0, Math.min(100, d.value ?? 0))}%`,
-                      background: scoreFill(d.value),
-                    }}
-                  />
-                </div>
+                <ProgressBar
+                  value={d.value ?? 0}
+                  tone={scoreTone(d.value)}
+                  size="sm"
+                  className="mt-2"
+                />
               </div>
             ))}
           </div>
 
           {narrative.overview ? (
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                What happened
-              </p>
-              <p className="mt-2 max-w-[62ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-                {narrative.overview}
-              </p>
+              <p className={A_EYEBROW}>What happened</p>
+              <p className={cn('mt-2 max-w-[68ch]', A_BODY)}>{narrative.overview}</p>
             </div>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-[color:var(--line2)] px-4 py-4">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                What worked
-              </p>
-              {worked.length ? (
-                <ul className="mt-3 space-y-2.5">
-                  {worked.map((item) => (
-                    <li key={item} className="flex gap-2.5 text-[14px] leading-relaxed text-[color:var(--t1)]">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-400" />
-                      <span>{stripMarkdown(item)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-[13px] text-[color:var(--t3)]">Nothing recorded.</p>
-              )}
-            </div>
-            <div className="rounded-xl border border-[color:var(--line2)] px-4 py-4">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                Fix next
-              </p>
-              {needs.length ? (
-                <ul className="mt-3 space-y-2.5">
-                  {needs.map((item) => (
-                    <li key={item} className="flex gap-2.5 text-[14px] leading-relaxed text-[color:var(--t1)]">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-amber-400" />
-                      <span>{stripMarkdown(item)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-[13px] text-[color:var(--t3)]">Nothing recorded.</p>
-              )}
-            </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                { title: 'What worked', items: worked, tone: 'green' },
+                { title: 'Fix next', items: needs, tone: 'amber' },
+              ] as const
+            ).map((col) => (
+              <div
+                key={col.title}
+                className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3.5"
+              >
+                <p className={A_EYEBROW}>{col.title}</p>
+                {col.items.length ? (
+                  <ul className="mt-2.5 space-y-2">
+                    {col.items.map((item) => (
+                      <li key={item} className={cn('flex gap-2.5', A_BODY)}>
+                        <span
+                          className={cn(
+                            'mt-[7px] size-1.5 shrink-0 rounded-full',
+                            TONE[col.tone].rail,
+                          )}
+                          aria-hidden
+                        />
+                        <span>{stripMarkdown(item)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className={cn('mt-2.5', A_META)}>Nothing recorded.</p>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       ) : null}
@@ -476,55 +502,31 @@ function VoiceReportCard({ row }: { row: MemberVoiceSessionRow }) {
 
 function CourseCard({ module: m }: { module: HatchRepModuleProgressRow }) {
   const { total, done, pct, kind } = moduleProgress(m);
+  const tone = MODULE_TONE[kind];
   const quiz = m.assessment_quiz_score != null ? Math.round(m.assessment_quiz_score) : null;
   const voice = m.voice_practice_last_score != null ? Math.round(m.voice_practice_last_score) : null;
   const milestone = m.milestone_call_score != null ? Math.round(m.milestone_call_score) : null;
-  const bar =
-    kind === 'done' ? 'bg-emerald-400' : kind === 'stuck' ? 'bg-red-400' : kind === 'active' ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--line)]';
-  const chip =
-    kind === 'done'
-      ? 'bg-emerald-500/15 text-emerald-400'
-      : kind === 'stuck'
-        ? 'bg-red-500/15 text-red-400'
-        : kind === 'active'
-          ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-          : 'bg-[color:var(--s2)] text-[color:var(--t3)]';
 
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 shadow-[0_8px_24px_rgba(0,0,0,0.18)] sm:p-6">
-      <span
-        className={cn(
-          'absolute inset-y-0 left-0 w-1',
-          kind === 'done' ? 'bg-emerald-400' : kind === 'stuck' ? 'bg-red-400' : kind === 'active' ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--line)]',
-        )}
-      />
-      <div className="flex items-start justify-between gap-4 pl-2">
+    <article className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <p className="text-[14px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
               {m.module_title}
             </p>
-            <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', chip)}>
-              {moduleStatusLabel(m.status)}
-            </span>
+            <ToneChip tone={tone}>{moduleStatusLabel(m.status)}</ToneChip>
           </div>
-          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+          <p className={cn('mt-1', A_META)}>
             {formatDuration(m.time_spent_seconds)} spent · {done}/{total} lessons
           </p>
         </div>
-        <span className="shrink-0 text-[26px] font-semibold tabular-nums tracking-[-0.04em] text-[color:var(--t1)]">
+        <span className="shrink-0 text-[20px] font-semibold tabular-nums tracking-[-0.035em] text-[color:var(--t1)]">
           {pct}%
         </span>
       </div>
-      <div className="mt-4 ml-2 h-2.5 overflow-hidden rounded-full bg-[color:var(--s1)]">
-        <motion.div
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.55 }}
-          className={cn('h-full rounded-full', bar)}
-        />
-      </div>
-      <div className="mt-5 ml-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <ProgressBar value={pct} tone={tone} className="mt-3.5" />
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           { label: 'Quiz', value: quiz, empty: m.assessment_quiz_passed === false ? 'Fail' : '—' },
           {
@@ -537,16 +539,25 @@ function CourseCard({ module: m }: { module: HatchRepModuleProgressRow }) {
             value: milestone,
             empty: m.milestone_call_passed === false ? 'Fail' : '—',
           },
-          { label: 'Last activity', value: null as number | null, empty: formatWhen(m.completed_at || m.started_at) },
+          {
+            label: 'Last activity',
+            value: null as number | null,
+            empty: formatWhen(m.completed_at || m.started_at),
+          },
         ].map((cell) => (
           <div
             key={cell.label}
-            className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3"
+            className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
               {cell.label}
             </p>
-            <p className={cn('mt-1 text-[16px] font-semibold tabular-nums', scoreTone(cell.value))}>
+            <p
+              className={cn(
+                'mt-1 text-[14px] font-semibold tabular-nums',
+                cell.value != null ? scoreToneClass(cell.value) : 'text-[color:var(--t2)]',
+              )}
+            >
               {cell.value != null ? cell.value : cell.empty}
             </p>
           </div>
@@ -595,7 +606,8 @@ export function ManagerIndividualPanel({
       if (courseFilter === 'done') return kind === 'done';
       if (courseFilter === 'active') return kind === 'active';
       if (courseFilter === 'idle') return kind === 'idle';
-      if (courseFilter === 'voice') return Boolean(m.end_of_module_voice_enabled) && m.voice_practice_last_score == null;
+      if (courseFilter === 'voice')
+        return Boolean(m.end_of_module_voice_enabled) && m.voice_practice_last_score == null;
       return true;
     });
   }, [modules, courseQuery, courseFilter]);
@@ -646,17 +658,29 @@ export function ManagerIndividualPanel({
 
   const radar = useMemo(() => {
     const discovery = avg(
-      myHeat.filter((h) => !h.format || h.format === 'async').map((h) => h.score ?? 0).filter((n) => n > 0),
+      myHeat
+        .filter((h) => !h.format || h.format === 'async')
+        .map((h) => h.score ?? 0)
+        .filter((n) => n > 0),
     );
     const objections = avg([
-      ...myHeat.filter((h) => h.format === 'live_sim').map((h) => h.score ?? 0).filter((n) => n > 0),
+      ...myHeat
+        .filter((h) => h.format === 'live_sim')
+        .map((h) => h.score ?? 0)
+        .filter((n) => n > 0),
       ...voiceSessions.map((s) => s.objection_handling).filter((n): n is number => n != null && n > 0),
     ]);
     const closing = avg(
-      myHeat.filter((h) => h.format === 'milestone').map((h) => h.score ?? 0).filter((n) => n > 0),
+      myHeat
+        .filter((h) => h.format === 'milestone')
+        .map((h) => h.score ?? 0)
+        .filter((n) => n > 0),
     );
     const knowledge = avg([
-      ...myHeat.filter((h) => h.format === 'quiz').map((h) => h.score ?? 0).filter((n) => n > 0),
+      ...myHeat
+        .filter((h) => h.format === 'quiz')
+        .map((h) => h.score ?? 0)
+        .filter((n) => n > 0),
       ...modules.map((m) => m.assessment_quiz_score).filter((n): n is number => n != null && n > 0),
     ]);
     const pacing = avg(voiceSessions.map((s) => s.pacing).filter((n): n is number => n != null && n > 0));
@@ -693,283 +717,347 @@ export function ManagerIndividualPanel({
           : 'Keep a weekly live-call review on the books';
 
   const kpis = [
-    { label: 'Time in course', value: formatDuration(timeSpent), hint: 'Watch + practice time' },
-    { label: 'Course complete', value: `${coursePct}%`, hint: `${modulesDone} of ${modulesTotal || 0} modules` },
-    { label: 'Voice sessions', value: String(voiceSessions.length), hint: 'Training hub scenarios' },
-    { label: 'Call score', value: callScore == null ? '—' : String(callScore), hint: 'Average scored calls' },
-  ];
+    {
+      label: 'Time in course',
+      value: formatDuration(timeSpent),
+      hint: 'Watch + practice time',
+      headerIcon: Clock,
+      headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.sky,
+    },
+    {
+      label: 'Course complete',
+      value: `${coursePct}%`,
+      hint: `${modulesDone} of ${modulesTotal || 0} modules`,
+      headerIcon: BookOpen,
+      headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.violet,
+    },
+    {
+      label: 'Voice sessions',
+      value: String(voiceSessions.length),
+      hint: 'Training hub scenarios',
+      headerIcon: Mic,
+      headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.orange,
+    },
+    {
+      label: 'Call score',
+      value: callScore == null ? '0' : String(callScore),
+      hint: 'Average scored calls',
+      headerIcon: Target,
+      headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.emerald,
+    },
+  ] as const;
 
   return (
-    <div className="mt-8 space-y-6">
-      <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 sm:p-8')}>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-[color:var(--t3)]">
-              Individual
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h2 className="text-[28px] font-semibold tracking-[-0.04em] text-[color:var(--t1)]">{name}</h2>
-              <span
-                className={cn(
-                  'rounded-full px-3 py-1 text-[12px] font-semibold',
-                  status === 'Ready'
-                    ? 'bg-emerald-500/15 text-emerald-400'
-                    : status === 'At risk'
-                      ? 'bg-red-500/15 text-red-400'
-                      : status === 'Inactive'
-                        ? 'bg-[color:var(--s2)] text-[color:var(--t2)]'
-                        : 'bg-amber-500/15 text-amber-400',
-                )}
-              >
-                {status}
-              </span>
+    <ViewMotion>
+      <AnalyticsCard>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)]">
+                {name}
+              </h2>
+              <ToneChip tone={STATUS_TONE[status]}>{status}</ToneChip>
+              {coachingOpen ? <ToneChip tone="info">Coaching open</ToneChip> : null}
             </div>
-            <p className="mt-3 max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-              Next: {nextAction}
-              {coachingOpen ? ' · Assigned coaching still open.' : ''}
+            <p className={cn('mt-2.5 max-w-[56ch]', A_BODY)}>
+              <span className="font-medium text-[color:var(--t1)]">Next:</span> {nextAction}
             </p>
           </div>
-          <ol className="flex flex-wrap gap-2">
-            {STAGES.map((s, i) => (
-              <li
-                key={s}
-                className={cn(
-                  'rounded-full px-3 py-1.5 text-[12px] font-medium',
-                  i < stageIndex
-                    ? 'bg-[color:var(--s2)] text-[color:var(--t1)]'
-                    : i === stageIndex
-                      ? 'bg-[color:var(--blue)] text-white'
-                      : 'bg-[color:var(--s1)] text-[color:var(--t3)]',
-                )}
-              >
-                {s}
-              </li>
-            ))}
-          </ol>
+
+          <div className="shrink-0">
+            <p className={cn('mb-2', A_EYEBROW)}>Ramp stage</p>
+            <ol className="flex flex-wrap items-center gap-1">
+              {STAGES.map((s, i) => (
+                <li
+                  key={s}
+                  aria-current={i === stageIndex ? 'step' : undefined}
+                  className={cn(
+                    'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                    i < stageIndex
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t2)]'
+                      : i === stageIndex
+                        ? 'bg-[color:var(--blue)] text-white'
+                        : 'text-[color:var(--t3)]',
+                  )}
+                >
+                  {s}
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
+      </AnalyticsCard>
+
+      <section
+        aria-label="Individual key metrics"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+      >
+        {kpis.map((kpi, i) => (
+          <WorkspaceKpiStatisticCard
+            key={kpi.label}
+            title={kpi.label}
+            valueDisplay={kpi.value}
+            priorDisplay={kpi.hint}
+            motionDelayMs={i * 55}
+            headerIcon={kpi.headerIcon}
+            headerIconShellClassName={kpi.headerIconShellClassName}
+          />
+        ))}
       </section>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-            <p className="text-[13px] text-[color:var(--t3)]">{kpi.label}</p>
-            <p className="mt-2 text-[28px] font-semibold tabular-nums tracking-[-0.04em] text-[color:var(--t1)]">
-              {kpi.value}
-            </p>
-            <p className="mt-2 text-[12px] text-[color:var(--t3)]">{kpi.hint}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Section title="Skill radar" subtitle="1:1 view — discovery, objections, close, knowledge, pacing, listening.">
-          <div className="h-[360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <AnalyticsCard>
+          <CardHeading
+            icon={Target}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
+            title="Skill radar"
+            subtitle="Discovery, objections, close, knowledge, pacing and listening at a glance."
+          />
+          <div className={cn('mt-5', CHART_H.md)}>
             {hasRadarScores ? (
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart data={radar} cx="50%" cy="50%" outerRadius="72%">
+                <RadarChart data={radar} cx="50%" cy="50%" outerRadius="70%">
                   <PolarGrid stroke="var(--line2)" />
-                  <PolarAngleAxis dataKey="skill" tick={{ fill: 'var(--t2)', fontSize: 12 }} />
+                  <PolarAngleAxis dataKey="skill" tick={{ fill: 'var(--t2)', fontSize: 11 }} />
                   <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                   <Radar
                     dataKey="score"
                     stroke="var(--blue)"
                     fill="var(--blue)"
-                    fillOpacity={0.28}
+                    fillOpacity={0.2}
                     strokeWidth={2}
                     animationDuration={700}
                   />
-                  <Tooltip cursor={false} contentStyle={CHART_TIP} />
+                  <Tooltip cursor={false} content={<ChartTooltip valueLabel="Score" />} />
                 </RadarChart>
               </ResponsiveContainer>
             ) : (
-              <EmptyChart label="No skill scores yet" />
+              <EmptyPanel
+                title="No skill scores yet"
+                hint="Charts fill in after the first scored quiz or voice call."
+                minHeight={0}
+              />
             )}
           </div>
           {hasRadarScores ? (
-            <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+            <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-1.5 border-t border-[color:var(--line2)] pt-4 sm:grid-cols-3">
               {radar.map((r) => (
-                <li key={r.skill} className="flex items-center justify-between text-[13px]">
-                  <span className="text-[color:var(--t2)]">{r.skill}</span>
-                  <span className={cn('font-semibold tabular-nums', scoreTone(r.score))}>{r.score}</span>
+                <li key={r.skill} className="flex items-center justify-between gap-2 text-[12px]">
+                  <span className="min-w-0 truncate text-[color:var(--t2)]">{r.skill}</span>
+                  <span className={cn('font-semibold tabular-nums', scoreToneClass(r.score))}>
+                    {r.score}
+                  </span>
                 </li>
               ))}
             </ul>
           ) : null}
-        </Section>
+        </AnalyticsCard>
 
-        <Section title="Score over time" subtitle="Course scores and voice practice in this date range.">
-          <div className="h-[360px]">
+        <AnalyticsCard>
+          <CardHeading
+            icon={TrendingUp}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+            title="Score over time"
+            subtitle="Course scores and voice practice in this date range."
+          />
+          <div className={cn('mt-5', CHART_H.md)}>
             {scoreSeries.length === 0 ? (
-              <EmptyChart label="No scored sessions yet" />
+              <EmptyPanel
+                title="No scored sessions yet"
+                hint="Charts fill in after the first scored quiz or voice call."
+                minHeight={0}
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={scoreSeries} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
+                <AreaChart data={scoreSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="mgrIndScoreFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.35} />
+                      <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.24} />
                       <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fill: 'var(--t3)', fontSize: 12 }} tickLine={false} axisLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fill: 'var(--t3)', fontSize: 12 }} tickLine={false} axisLine={false} width={32} />
+                  <CartesianGrid {...CHART_GRID} vertical={false} />
+                  <XAxis dataKey="label" {...CHART_AXIS} minTickGap={20} />
+                  <YAxis domain={[0, 100]} width={32} {...CHART_AXIS} />
                   <Tooltip
-                    cursor={{ stroke: 'var(--line2)', strokeWidth: 1 }}
-                    formatter={(v) => [v, 'Score']}
-                    labelFormatter={(_, payload) => {
-                      const row = payload?.[0]?.payload as { name?: string; label?: string } | undefined;
-                      return row?.name ? `${row.name} · ${row.label}` : row?.label ?? '';
-                    }}
-                    contentStyle={CHART_TIP}
+                    cursor={CHART_CURSOR}
+                    content={<ChartTooltip valueLabel="Score" titleKey="name" />}
                   />
                   <Area
                     type="monotone"
                     dataKey="score"
                     stroke="var(--blue)"
-                    strokeWidth={3}
+                    strokeWidth={2}
                     fill="url(#mgrIndScoreFill)"
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--s1)' }}
                     animationDuration={700}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             )}
           </div>
-        </Section>
+        </AnalyticsCard>
       </div>
 
-      <Section title="Skill mix" subtitle="Same skills as the radar, as bars — easier to compare at a glance.">
-        {hasRadarScores ? (
-          <div className="h-[280px]">
+      <AnalyticsCard>
+        <CardHeading
+          icon={BarChart2}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
+          title="Skill mix"
+          subtitle="The same skills as the radar, as bars — easier to compare at a glance."
+        />
+        <div className={cn('mt-5', CHART_H.sm)}>
+          {hasRadarScores ? (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={radar} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }} barCategoryGap="28%">
-                <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tick={{ fill: 'var(--t3)', fontSize: 12 }} />
+              <BarChart
+                data={radar}
+                layout="vertical"
+                margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                barCategoryGap="30%"
+              >
+                <CartesianGrid {...CHART_GRID} horizontal={false} />
+                <XAxis type="number" domain={[0, 100]} {...CHART_AXIS} />
                 <YAxis
                   type="category"
                   dataKey="skill"
-                  width={100}
-                  tick={{ fill: 'var(--t1)', fontSize: 13 }}
-                  tickLine={false}
-                  axisLine={false}
+                  width={96}
+                  {...CHART_AXIS}
+                  tick={{ fill: 'var(--t2)', fontSize: 12 }}
                 />
-                <Tooltip
-                  cursor={false}
-                  formatter={(v) => [v, 'Score']}
-                  contentStyle={CHART_TIP}
-                />
-                <Bar dataKey="score" radius={[0, 6, 6, 0]} maxBarSize={22} animationDuration={650}>
+                <Tooltip cursor={false} content={<ChartTooltip valueLabel="Score" />} />
+                <Bar dataKey="score" radius={[0, 4, 4, 0]} maxBarSize={16} animationDuration={650}>
                   {radar.map((row) => (
-                    <Cell key={row.skill} fill={scoreFill(row.score || null)} />
+                    <Cell key={row.skill} fill={scoreToneSvg(row.score || null)} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        ) : (
-          <EmptyChart label="No skill mix yet" />
-        )}
-      </Section>
+          ) : (
+            <EmptyPanel
+              title="No skill mix yet"
+              hint="Charts fill in after the first scored quiz or voice call."
+              minHeight={0}
+            />
+          )}
+        </div>
+      </AnalyticsCard>
 
-      <Section
-        title="Course progress"
-        subtitle="Search a module, filter by status, then open the ones that need you."
-        toolbar={
-          modules.length > 0 ? (
-            <FilterSearchBar
-              query={courseQuery}
-              onQuery={(v) => {
-                setCourseQuery(v);
-                setCoursePage(0);
-              }}
-              filters={[
-                { id: 'all', label: 'All' },
-                { id: 'active', label: 'In progress' },
-                { id: 'done', label: 'Done' },
-                { id: 'idle', label: 'Not started' },
-                { id: 'voice', label: 'Voice open' },
-              ]}
-              active={courseFilter}
-              onFilter={(id) => {
-                setCourseFilter(id);
-                setCoursePage(0);
-              }}
-              placeholder="Search modules"
+      <AnalyticsCard>
+        <CardHeading
+          icon={BookOpen}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
+          title="Course progress"
+          subtitle="Search a module, filter by status, then open the ones that need you."
+          action={
+            modules.length > 0 ? (
+              <FilterSearchBar
+                query={courseQuery}
+                onQuery={(v) => {
+                  setCourseQuery(v);
+                  setCoursePage(0);
+                }}
+                filters={[
+                  { id: 'all', label: 'All' },
+                  { id: 'active', label: 'In progress' },
+                  { id: 'done', label: 'Done' },
+                  { id: 'idle', label: 'Not started' },
+                  { id: 'voice', label: 'Voice open' },
+                ]}
+                active={courseFilter}
+                onFilter={(id) => {
+                  setCourseFilter(id);
+                  setCoursePage(0);
+                }}
+                placeholder="Search modules"
+              />
+            ) : null
+          }
+        />
+        <div className="mt-5">
+          {loading && modules.length === 0 ? (
+            <p className={A_META}>Loading course…</p>
+          ) : modules.length === 0 ? (
+            <EmptyPanel
+              title="No course assigned yet"
+              hint="Assign a course from the library to start tracking progress."
             />
-          ) : null
-        }
-      >
-        {loading && modules.length === 0 ? (
-          <p className="text-[14px] text-[color:var(--t3)]">Loading course…</p>
-        ) : modules.length === 0 ? (
-          <EmptyChart label="No course assigned yet" />
-        ) : filteredModules.length === 0 ? (
-          <p className="py-10 text-center text-[14px] text-[color:var(--t3)]">No modules match that search.</p>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 gap-4">
-              {courseSlice.map((m) => (
-                <CourseCard key={m.module_id} module={m} />
-              ))}
-            </div>
-            <PaginationBar
-              page={Math.min(coursePage, coursePageCount - 1)}
-              pageCount={coursePageCount}
-              total={filteredModules.length}
-              pageSize={COURSE_PAGE}
-              onPage={setCoursePage}
-            />
-          </>
-        )}
-      </Section>
+          ) : filteredModules.length === 0 ? (
+            <EmptyPanel title="No modules match that search" minHeight={132} />
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3">
+                {courseSlice.map((m) => (
+                  <CourseCard key={m.module_id} module={m} />
+                ))}
+              </div>
+              <PaginationBar
+                page={Math.min(coursePage, coursePageCount - 1)}
+                pageCount={coursePageCount}
+                total={filteredModules.length}
+                pageSize={COURSE_PAGE}
+                onPage={setCoursePage}
+              />
+            </>
+          )}
+        </div>
+      </AnalyticsCard>
 
-      <Section
-        title="Training hub · report cards"
-        subtitle="Find a scenario, filter by score, then open the report card."
-        toolbar={
-          voiceSessions.length > 0 ? (
-            <FilterSearchBar
-              query={voiceQuery}
-              onQuery={(v) => {
-                setVoiceQuery(v);
-                setVoicePage(0);
-              }}
-              filters={[
-                { id: 'all', label: 'All' },
-                { id: 'scored', label: 'Scored' },
-                { id: 'low', label: 'Needs work' },
-                { id: 'open', label: 'No score' },
-              ]}
-              active={voiceFilter}
-              onFilter={(id) => {
-                setVoiceFilter(id);
-                setVoicePage(0);
-              }}
-              placeholder="Search scenarios"
+      <AnalyticsCard>
+        <CardHeading
+          icon={Mic}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
+          title="Training hub report cards"
+          subtitle="Find a scenario, filter by score, then open the report card."
+          action={
+            voiceSessions.length > 0 ? (
+              <FilterSearchBar
+                query={voiceQuery}
+                onQuery={(v) => {
+                  setVoiceQuery(v);
+                  setVoicePage(0);
+                }}
+                filters={[
+                  { id: 'all', label: 'All' },
+                  { id: 'scored', label: 'Scored' },
+                  { id: 'low', label: 'Needs work' },
+                  { id: 'open', label: 'No score' },
+                ]}
+                active={voiceFilter}
+                onFilter={(id) => {
+                  setVoiceFilter(id);
+                  setVoicePage(0);
+                }}
+                placeholder="Search scenarios"
+              />
+            ) : null
+          }
+        />
+        <div className="mt-5">
+          {voiceSessions.length === 0 ? (
+            <EmptyPanel
+              title="No voice scenarios yet"
+              hint="Report cards appear once this rep completes a training hub scenario."
             />
-          ) : null
-        }
-      >
-        {voiceSessions.length === 0 ? (
-          <EmptyChart label="No voice scenarios yet" />
-        ) : filteredVoice.length === 0 ? (
-          <p className="py-10 text-center text-[14px] text-[color:var(--t3)]">No scenarios match that search.</p>
-        ) : (
-          <>
-            <div className="space-y-3">
-              {voiceSlice.map((row) => (
-                <VoiceReportCard key={row.session_id} row={row} />
-              ))}
-            </div>
-            <PaginationBar
-              page={Math.min(voicePage, voicePageCount - 1)}
-              pageCount={voicePageCount}
-              total={filteredVoice.length}
-              pageSize={VOICE_PAGE}
-              onPage={setVoicePage}
-            />
-          </>
-        )}
-      </Section>
-    </div>
+          ) : filteredVoice.length === 0 ? (
+            <EmptyPanel title="No scenarios match that search" minHeight={132} />
+          ) : (
+            <>
+              <div className="space-y-2.5">
+                {voiceSlice.map((row) => (
+                  <VoiceReportCard key={row.session_id} row={row} />
+                ))}
+              </div>
+              <PaginationBar
+                page={Math.min(voicePage, voicePageCount - 1)}
+                pageCount={voicePageCount}
+                total={filteredVoice.length}
+                pageSize={VOICE_PAGE}
+                onPage={setVoicePage}
+              />
+            </>
+          )}
+        </div>
+      </AnalyticsCard>
+    </ViewMotion>
   );
 }

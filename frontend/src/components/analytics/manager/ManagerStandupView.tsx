@@ -2,8 +2,39 @@
 
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  Clock,
+  Gauge,
+  GraduationCap,
+  Repeat,
+  Target,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  A_BODY,
+  A_FOCUS,
+  A_ITEM,
+  A_META,
+  A_STAGGER,
+  AllClearNote,
+  AnalyticsCard,
+  CardHeading,
+  CountPill,
+  IconWell,
+  ListPanel,
+  ProgressBar,
+  ToneChip,
+  ViewMotion,
+  type AnalyticsTone,
+} from '@/components/analytics/analyticsUi';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { HatchRepProgressRow, HatchTeamHeatmapCell } from '@/features/hatch-admin/api';
 import {
   buildManagerBrief,
@@ -11,44 +42,29 @@ import {
   type QueuePriority,
   type SnapshotStat,
   type TrafficTile,
-  type TrafficTone,
 } from '@/lib/analytics/buildManagerBrief';
 import { cn } from '@/lib/utils';
 
-const TONE: Record<TrafficTone, { text: string; bar: string; chip: string; dot: string }> = {
-  green: {
-    text: 'text-emerald-500',
-    bar: 'bg-emerald-500',
-    chip: 'bg-emerald-500/12 text-emerald-500',
-    dot: 'bg-emerald-500',
-  },
-  yellow: {
-    text: 'text-amber-500',
-    bar: 'bg-amber-500',
-    chip: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
-    dot: 'bg-amber-500',
-  },
-  red: {
-    text: 'text-red-500',
-    bar: 'bg-red-500',
-    chip: 'bg-red-500/12 text-red-500',
-    dot: 'bg-red-500',
-  },
-  neutral: {
-    text: 'text-[color:var(--t2)]',
-    bar: 'bg-[color:var(--line)]',
-    chip: 'bg-[color:var(--s2)] text-[color:var(--t2)]',
-    dot: 'bg-[color:var(--t3)]',
-  },
+const TILE_META: Record<TrafficTile['id'], { icon: LucideIcon; shell: string }> = {
+  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.emerald },
+  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.orange },
+  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.sky },
+  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.violet },
+  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.amber },
 };
 
-const PRIORITY: Record<QueuePriority, { label: string; className: string }> = {
-  talk: { label: 'Talk today', className: 'bg-red-500/12 text-red-500' },
-  unblock: { label: 'Unblock', className: 'bg-amber-500/12 text-amber-600 dark:text-amber-400' },
-  practice: { label: 'Assign practice', className: 'bg-[color:var(--bt)] text-[color:var(--blue)]' },
+const SNAP_META: Record<string, { icon: LucideIcon; shell: string }> = {
+  practiced: { icon: Activity, shell: WORKSPACE_KPI_ICON_SHELL.sky },
+  idle_certified: { icon: Clock, shell: WORKSPACE_KPI_ICON_SHELL.amber },
+  drills: { icon: BookOpen, shell: WORKSPACE_KPI_ICON_SHELL.orange },
+  repeat: { icon: Repeat, shell: WORKSPACE_KPI_ICON_SHELL.violet },
 };
 
-const STAGES = ['Watch', 'Know', 'Practice', 'Certified', 'Live'] as const;
+const PRIORITY: Record<QueuePriority, { label: string; tone: AnalyticsTone; bar: string }> = {
+  talk: { label: 'Talk today', tone: 'red', bar: 'var(--r)' },
+  unblock: { label: 'Unblock', tone: 'amber', bar: 'var(--a)' },
+  practice: { label: 'Assign practice', tone: 'info', bar: 'var(--blue)' },
+};
 
 type Props = {
   reps: HatchRepProgressRow[];
@@ -57,369 +73,465 @@ type Props = {
   onAssignWeakSkill?: (skillName: string) => void;
 };
 
-function PeopleList({
+function ReadinessKpiCards({
+  tiles,
+  activeId,
+  onSelect,
+}: {
+  tiles: TrafficTile[];
+  activeId: TrafficTile['id'] | null;
+  onSelect: (id: TrafficTile['id']) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+      {tiles.map((tile, i) => {
+        const meta = TILE_META[tile.id];
+        return (
+          <WorkspaceKpiStatisticCard
+            key={tile.id}
+            title={tile.label}
+            valueDisplay={tile.value}
+            priorDisplay={tile.hint}
+            motionDelayMs={i * 55}
+            headerIcon={meta.icon}
+            headerIconShellClassName={meta.shell}
+            selected={activeId === tile.id}
+            onClick={() => onSelect(tile.id)}
+            ariaLabel={`${tile.label}: ${tile.value}. ${tile.actionHint}`}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+/** Names behind the selected metric, kept directly under the row that opened it. */
+function DrilldownPanel({
   title,
+  description,
   people,
   empty,
   onOpenRep,
 }: {
   title: string;
+  description: string;
   people: BriefPerson[];
   empty: string;
   onOpenRep: (userId: string) => void;
 }) {
-  if (people.length === 0) {
-    return <p className="px-1 py-2 text-[14px] text-[color:var(--t2)]">{empty}</p>;
-  }
   return (
-    <div>
-      <p className="mb-2 text-[12px] font-medium text-[color:var(--t3)]">{title}</p>
-      <ul className="divide-y divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)]">
-        {people.map((p) => (
-          <li key={`${p.userId}-${p.why}`}>
-            <button
-              type="button"
-              onClick={() => onOpenRep(p.userId)}
-              className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-[color:var(--s2)]"
-            >
-              <span className="min-w-0">
-                <span className="block truncate font-semibold text-[color:var(--t1)]">{p.name}</span>
-                <span className="mt-0.5 block truncate text-[13px] text-[color:var(--t2)]">{p.why}</span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-[color:var(--blue)]">
-                Open
-                <ArrowRight className="size-3.5" />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ListPanel
+      icon={Activity}
+      iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
+      title={title}
+      description={description}
+      count={people.length}
+      className="mt-3"
+    >
+      {people.length === 0 ? (
+        <p className={cn('px-5 py-6 sm:px-6', A_META)}>{empty}</p>
+      ) : (
+        <ul>
+          {people.map((p, i) => (
+            <li key={`${p.userId}-${p.why}-${i}`} className="border-b border-[color:var(--line2)] last:border-b-0">
+              <button
+                type="button"
+                onClick={() => onOpenRep(p.userId)}
+                className={cn(
+                  'group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors sm:px-6',
+                  'hover:bg-[color:var(--s2)]/55',
+                  A_FOCUS,
+                )}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                    {p.name}
+                  </span>
+                  <span className={cn('mt-0.5 block truncate', A_META)}>{p.why}</span>
+                </span>
+                <ArrowRight
+                  className="size-4 shrink-0 text-[color:var(--t3)] transition-colors group-hover:text-[color:var(--blue)]"
+                  aria-hidden
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ListPanel>
   );
 }
 
 export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill }: Props) {
   const brief = useMemo(() => buildManagerBrief(reps, heatmap), [reps, heatmap]);
-  const [openTile, setOpenTile] = useState<TrafficTile['id'] | null>(
-    brief.tiles.find((t) => t.tone === 'red')?.id ?? 'at_risk',
-  );
+  const [openTile, setOpenTile] = useState<TrafficTile['id'] | null>(null);
   const [openSnap, setOpenSnap] = useState<string | null>(null);
 
   const activeTile = brief.tiles.find((t) => t.id === openTile) ?? null;
-  const activeSnap: SnapshotStat | null =
-    brief.snapshot.find((s) => s.id === openSnap) ?? null;
+  const activeSnap: SnapshotStat | null = brief.snapshot.find((s) => s.id === openSnap) ?? null;
+  const maxBehindCount = Math.max(1, ...brief.lackingCourses.map((c) => c.behindCount));
 
   return (
-    <div className="mt-8 space-y-10">
-      <section>
-        <div className="mb-5 max-w-[62ch]">
-          <h2 className="text-[22px] font-semibold tracking-[-0.04em] text-[color:var(--t1)]">
-            {brief.headline}
-          </h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
-            Green is fine. Red is a person. Click a number, then open the name.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {brief.tiles.map((tile, i) => {
-            const tone = TONE[tile.tone];
-            const selected = openTile === tile.id;
-            return (
-              <motion.button
-                key={tile.id}
-                type="button"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03, duration: 0.24 }}
-                onClick={() => {
-                  setOpenSnap(null);
-                  setOpenTile(selected ? null : tile.id);
-                }}
-                className={cn(
-                  ENTERPRISE_SURFACE_STATIC,
-                  'relative overflow-hidden p-5 text-left transition-shadow',
-                  selected && 'ring-2 ring-[color:var(--blue)]/35',
-                )}
-              >
-                <span className={cn('absolute inset-y-0 left-0 w-1', tone.bar)} />
-                <span className="text-[13px] font-medium text-[color:var(--t2)]">{tile.label}</span>
-                <span className={cn('mt-2 block text-[2.15rem] font-bold leading-none tabular-nums tracking-[-0.05em]', tone.text)}>
-                  {tile.value}
-                </span>
-                <span className="mt-3 block text-[12px] leading-snug text-[color:var(--t3)]">
-                  {tile.hint}
-                </span>
-              </motion.button>
-            );
-          })}
-        </div>
-
-        {activeTile ? (
-          <div className="mt-4">
-            <PeopleList
-              title={`${activeTile.actionHint} · ${activeTile.people.length}`}
-              people={activeTile.people}
-              empty={
-                activeTile.tone === 'green'
-                  ? 'Nothing to do here.'
-                  : 'No names for this number yet.'
-              }
-              onOpenRep={onOpenRep}
-            />
+    <ViewMotion>
+      {/*
+        Redesigned as a grid of standalone person cards instead of rows
+        inside one bordered panel — the opposite structure from Readiness
+        below (which is now a row-list), so the two sections read as
+        distinct components rather than the same shape reused.
+      */}
+      <motion.section aria-label="Talk to these people today" variants={A_ITEM}>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="size-4 text-[color:var(--t2)]" aria-hidden />
+            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              Talk to these people today
+            </h2>
+            {brief.morningQueue.length > 0 ? <CountPill>{brief.morningQueue.length}</CountPill> : null}
           </div>
-        ) : null}
-      </section>
-
-      <section>
-        <h3 className="text-[17px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
-          Also watch
-        </h3>
-        <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-          Extra signals. Same rule — click a number for names.
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {brief.snapshot.map((stat) => {
-            const tone = TONE[stat.tone];
-            const selected = openSnap === stat.id;
-            return (
-              <button
-                key={stat.id}
-                type="button"
-                onClick={() => {
-                  setOpenTile(null);
-                  setOpenSnap(selected ? null : stat.id);
-                }}
-                className={cn(
-                  ENTERPRISE_SURFACE_STATIC,
-                  'px-5 py-4 text-left',
-                  selected && 'ring-2 ring-[color:var(--blue)]/35',
-                )}
-              >
-                <span className="flex items-center gap-2 text-[13px] text-[color:var(--t2)]">
-                  <span className={cn('size-1.5 rounded-full', tone.dot)} />
-                  {stat.label}
-                </span>
-                <span className={cn('mt-2 block text-[1.75rem] font-bold tabular-nums tracking-[-0.04em]', tone.text)}>
-                  {stat.value}
-                </span>
-                <span className="mt-1 block text-[12px] text-[color:var(--t3)]">{stat.hint}</span>
-              </button>
-            );
-          })}
+          <p className={cn('hidden sm:block', A_META)}>One action each. If this list is empty, skip standup.</p>
         </div>
-        {activeSnap ? (
-          <div className="mt-4">
-            <PeopleList
-              title={activeSnap.label}
-              people={activeSnap.people}
-              empty="Nobody in this list."
-              onOpenRep={onOpenRep}
-            />
-          </div>
-        ) : null}
-      </section>
 
-      <section className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
-        <div className="px-6 py-5 sm:px-7">
-          <h3 className="text-[17px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
-            Talk to these people today
-          </h3>
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-            One action each. If this list is empty, skip standup.
-          </p>
-        </div>
         {brief.morningQueue.length === 0 ? (
-          <div className="flex items-center gap-3 border-t border-[color:var(--line2)] px-6 py-10 text-[15px] text-emerald-500 sm:px-7">
-            <CheckCircle2 className="size-5" />
-            Nobody needs you this morning.
-          </div>
+          <AnalyticsCard>
+            <AllClearNote>Nobody needs you this morning.</AllClearNote>
+          </AnalyticsCard>
         ) : (
-          <ul className="border-t border-[color:var(--line2)]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {brief.morningQueue.map((row) => {
               const chip = PRIORITY[row.priority];
               return (
-                <li key={row.userId} className="border-b border-[color:var(--line2)] last:border-b-0">
-                  <button
-                    type="button"
-                    onClick={() => onOpenRep(row.userId)}
-                    className="flex w-full flex-col gap-3 px-6 py-5 text-left hover:bg-[color:var(--s2)] sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-7"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[15px] font-semibold text-[color:var(--t1)]">{row.name}</span>
-                        <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', chip.className)}>
-                          {chip.label}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-[14px] leading-relaxed text-[color:var(--t2)]">{row.why}</p>
-                      <p className="mt-1 text-[14px] font-medium text-[color:var(--t1)]">{row.action}</p>
+                <button
+                  key={row.userId}
+                  type="button"
+                  onClick={() => onOpenRep(row.userId)}
+                  className={cn(
+                    ENTERPRISE_SURFACE_STATIC,
+                    'group flex flex-col gap-3 p-4 text-left transition-colors hover:border-[color:var(--line)]',
+                    A_FOCUS,
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-[11.5px] font-semibold text-[color:var(--t2)]">
+                        {initials(row.name)}
+                      </span>
+                      <span className="text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                        {row.name}
+                      </span>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-[color:var(--blue)]">
-                      Open page
-                      <ArrowRight className="size-3.5" />
+                    <span
+                      className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.04em]"
+                      style={{ color: chip.bar }}
+                    >
+                      {chip.label}
                     </span>
-                  </button>
-                </li>
+                  </div>
+                  <p className={A_BODY}>{row.why}</p>
+                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{row.action}</p>
+                  <span className="mt-auto flex items-center justify-end gap-1.5 pt-1 text-[13px] font-semibold text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]">
+                    Open
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </span>
+                </button>
               );
             })}
-          </ul>
+          </div>
         )}
-      </section>
+      </motion.section>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 sm:p-7')}>
-          <h3 className="text-[17px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
-            Where calls are weak
-          </h3>
-          <p className="mt-2 max-w-[48ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-            {brief.skillLeak?.sentence ??
-              'Not enough scored practice yet. Run a few mocks this week.'}
-          </p>
+      <motion.section aria-label="Readiness metrics" variants={A_ITEM}>
+        <div className="mb-3 flex items-baseline justify-between gap-4">
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            Readiness
+          </h2>
+          <p className={A_META}>Select a metric to see the names behind it</p>
+        </div>
+
+        <ReadinessKpiCards
+          tiles={brief.tiles}
+          activeId={openTile}
+          onSelect={(id) => {
+            setOpenSnap(null);
+            setOpenTile(openTile === id ? null : id);
+          }}
+        />
+
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            activeTile ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+          )}
+        >
+          <div className="overflow-hidden">
+            {activeTile ? (
+              <DrilldownPanel
+                title={activeTile.label}
+                description={activeTile.actionHint}
+                people={activeTile.people}
+                empty={
+                  activeTile.tone === 'green' ? 'Nothing to do here.' : 'No names for this number yet.'
+                }
+                onOpenRep={onOpenRep}
+              />
+            ) : null}
+          </div>
+        </div>
+      </motion.section>
+
+      <motion.div className="grid grid-cols-1 gap-4 xl:grid-cols-2" variants={A_STAGGER}>
+        <AnalyticsCard className="flex flex-col">
+          <CardHeading
+            icon={Gauge}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
+            title="Where calls are weak"
+            subtitle={
+              brief.skillLeak
+                ? `${brief.skillLeak.weakest.name} is the skill to fix first.`
+                : 'Not enough scored practice yet. Run a few mocks this week.'
+            }
+          />
           {brief.skillLeak ? (
-            <div className="mt-6 space-y-5">
-              {[
-                { ...brief.skillLeak.strongest, label: 'Strong' },
-                { ...brief.skillLeak.ok, label: 'Okay' },
-                { ...brief.skillLeak.weakest, label: 'Fix first' },
-              ].map((bar) => (
-                <div key={`${bar.label}-${bar.name}`}>
-                  <div className="mb-2 flex items-baseline justify-between gap-3">
-                    <span className="text-[14px] text-[color:var(--t1)]">
-                      <span className="text-[color:var(--t3)]">{bar.label}</span>
-                      <span className="mx-2 text-[color:var(--line)]">·</span>
-                      {bar.name}
+            <div className="mt-5 space-y-4">
+              <div>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-[13px] text-[color:var(--t1)]">
+                    {brief.skillLeak.weakest.name}
+                    <ToneChip tone="amber">Fix first</ToneChip>
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                      {brief.skillLeak.weakest.score}
                     </span>
-                    <span className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
-                      {bar.score}
-                    </span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-[color:var(--s2)]">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${Math.max(4, Math.min(100, bar.score))}%` }}
-                      transition={{ duration: 0.65, ease: 'easeOut' }}
+                    <button
+                      type="button"
+                      onClick={() => onAssignWeakSkill?.(brief.skillLeak!.weakest.name)}
                       className={cn(
-                        'h-full rounded-full',
-                        bar.label === 'Fix first'
-                          ? 'bg-red-500'
-                          : bar.label === 'Okay'
-                            ? 'bg-amber-400'
-                            : 'bg-emerald-500',
+                        'inline-flex h-8 items-center rounded-[8px] bg-[color:var(--blue)] px-3',
+                        'text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90',
+                        A_FOCUS,
                       )}
-                    />
+                    >
+                      Assign drill
+                    </button>
                   </div>
+                </div>
+                <ProgressBar value={brief.skillLeak.weakest.score} tone="amber" size="sm" />
+              </div>
+
+              {(
+                [
+                  { ...brief.skillLeak.strongest, label: 'Strong' },
+                  { ...brief.skillLeak.ok, label: 'Okay' },
+                ] as const
+              ).map((bar) => (
+                <div key={`${bar.label}-${bar.name}`}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <span className="text-[13px] text-[color:var(--t2)]">{bar.name}</span>
+                    <span className="text-[13px] tabular-nums text-[color:var(--t2)]">{bar.score}</span>
+                  </div>
+                  <ProgressBar value={bar.score} tone="neutral" size="sm" />
                 </div>
               ))}
-              <button
-                type="button"
-                onClick={() => onAssignWeakSkill?.(brief.skillLeak!.weakest.name)}
-                className="mt-1 inline-flex h-11 items-center rounded-xl bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:opacity-90"
-              >
-                Assign {brief.skillLeak.weakest.name} drill
-              </button>
             </div>
           ) : null}
-        </section>
+        </AnalyticsCard>
 
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
-          <div className="px-6 py-5 sm:px-7">
-            <h3 className="text-[17px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
-              New hires
-            </h3>
-            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-              Watch → Know → Practice → Certified → Live
-            </p>
-          </div>
+        <ListPanel
+          icon={UserPlus}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
+          title="New hires"
+          description="Watch → Know → Practice → Certified → Live"
+          count={brief.ramp.length}
+        >
           {brief.ramp.length === 0 ? (
-            <p className="border-t border-[color:var(--line2)] px-6 py-10 text-[14px] text-[color:var(--t2)] sm:px-7">
-              No new hires in the last 45 days.
-            </p>
+            <p className={cn('px-5 py-6 sm:px-6', A_META)}>No new hires in the last 45 days.</p>
           ) : (
-            <ul className="border-t border-[color:var(--line2)]">
-              {brief.ramp.map((row) => {
-                const idx = STAGES.indexOf(row.stage);
-                return (
-                  <li key={row.userId} className="border-b border-[color:var(--line2)] last:border-b-0">
-                    <button
-                      type="button"
-                      onClick={() => onOpenRep(row.userId)}
-                      className="flex w-full flex-col gap-3 px-6 py-4 text-left hover:bg-[color:var(--s2)] sm:px-7"
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr className="border-b border-[color:var(--line2)]">
+                  <th className="px-5 py-2 text-left font-medium text-[color:var(--t3)] sm:px-6">Name</th>
+                  <th className="px-3 py-2 text-left font-medium text-[color:var(--t3)]">Day</th>
+                  <th className="px-3 py-2 text-left font-medium text-[color:var(--t3)]">Stage</th>
+                  <th className="px-5 py-2 text-right font-medium text-[color:var(--t3)] sm:px-6">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {brief.ramp.map((row, i, arr) => (
+                  <tr
+                    key={row.userId}
+                    className={cn(i < arr.length - 1 && 'border-b border-[color:var(--line2)]')}
+                  >
+                    <td className="px-5 py-3 sm:px-6">
+                      <button
+                        type="button"
+                        onClick={() => onOpenRep(row.userId)}
+                        className={cn(
+                          'font-medium text-[color:var(--t1)] transition-colors hover:text-[color:var(--blue)]',
+                          A_FOCUS,
+                        )}
+                      >
+                        {row.name}
+                      </button>
+                    </td>
+                    <td className="px-3 py-3 tabular-nums text-[color:var(--t2)]">Day {row.day}</td>
+                    <td className="px-3 py-3 text-[color:var(--t2)]">{row.stage}</td>
+                    <td className="px-5 py-3 text-right sm:px-6">
+                      <span
+                        className={cn(
+                          'font-medium',
+                          row.onPlan ? 'text-[color:var(--g)]' : 'text-[color:var(--r)]',
+                        )}
+                      >
+                        {row.onPlan ? 'On plan' : 'Behind'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </ListPanel>
+      </motion.div>
+
+      <motion.section aria-label="Courses falling behind" variants={A_ITEM}>
+        <div className="mb-3 flex items-baseline justify-between gap-4">
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            Courses falling behind
+          </h2>
+          <p className={A_META}>Select a name to open their readiness page</p>
+        </div>
+
+        {brief.lackingCourses.length === 0 ? (
+          <AnalyticsCard>
+            <AllClearNote>
+              Every enrolled rep is keeping pace with their assigned modules.
+            </AllClearNote>
+          </AnalyticsCard>
+        ) : (
+          <AnalyticsCard className="p-0">
+            <ul>
+              {[...brief.lackingCourses]
+                .sort((a, b) => b.behindCount - a.behindCount)
+                .map((c, i, arr) => {
+                  const tone: AnalyticsTone = c.behindCount >= 3 ? 'red' : 'amber';
+                  return (
+                    <li
+                      key={c.moduleTitle}
+                      className={cn(
+                        'flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-6',
+                        i < arr.length - 1 && 'border-b border-[color:var(--line2)]',
+                      )}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-semibold text-[color:var(--t1)]">{row.name}</span>
-                        <span className="text-[13px] tabular-nums text-[color:var(--t3)]">Day {row.day}</span>
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <IconWell icon={BookOpen} shell={WORKSPACE_KPI_ICON_SHELL.neutral} />
+                        <p className="min-w-0 truncate text-[14px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+                          {c.moduleTitle}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-1">
-                        {STAGES.map((stage, i) => (
-                          <span
-                            key={stage}
-                            className={cn(
-                              'h-1.5 flex-1 rounded-full',
-                              i <= idx ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--s2)]',
-                            )}
-                          />
-                        ))}
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-[13px] text-[color:var(--t2)]">{row.stage}</span>
+
+                      <div className="flex shrink-0 items-center gap-3 sm:w-[220px]">
+                        <ProgressBar
+                          value={(c.behindCount / maxBehindCount) * 100}
+                          tone={tone}
+                          size="sm"
+                          className="flex-1"
+                        />
                         <span
                           className={cn(
-                            'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
-                            row.onPlan ? TONE.green.chip : TONE.red.chip,
+                            'shrink-0 text-[13px] font-medium tabular-nums',
+                            tone === 'red' ? 'text-[color:var(--r)]' : 'text-[color:var(--a)]',
                           )}
                         >
-                          {row.onPlan ? 'On plan' : 'Behind'}
+                          {c.behindCount} behind
                         </span>
                       </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
 
-      <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 sm:p-7')}>
-        <h3 className="text-[17px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
-          Courses falling behind
-        </h3>
-        <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-          Click a name to coach. Do not wait on completion %.
-        </p>
-        {brief.lackingCourses.length === 0 ? (
-          <p className="mt-6 text-[14px] text-emerald-500">Nobody is behind on a course.</p>
-        ) : (
-          <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-            {brief.lackingCourses.map((c) => (
-              <li
-                key={c.moduleTitle}
-                className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4"
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-semibold text-[color:var(--t1)]">{c.moduleTitle}</p>
-                  <p className="shrink-0 text-[13px] tabular-nums text-[color:var(--t3)]">
-                    {c.behindCount} behind
-                  </p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {c.people.map((p) => (
-                    <button
-                      key={p.userId}
-                      type="button"
-                      onClick={() => onOpenRep(p.userId)}
-                      className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1 text-[12px] font-medium text-[color:var(--t1)] hover:border-[color:var(--blue)] hover:text-[color:var(--blue)]"
-                    >
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
+                      <div className="flex shrink-0 flex-wrap gap-x-1 gap-y-1 sm:w-[200px] sm:justify-end">
+                        {c.people.map((p, pi) => (
+                          <button
+                            key={p.userId}
+                            type="button"
+                            onClick={() => onOpenRep(p.userId)}
+                            className={cn(
+                              'text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]',
+                              A_FOCUS,
+                            )}
+                          >
+                            {p.name}
+                            {pi < c.people.length - 1 ? ',' : ''}
+                          </button>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+            </ul>
+          </AnalyticsCard>
         )}
-      </section>
-    </div>
+      </motion.section>
+
+      <motion.section aria-label="Secondary signals" variants={A_ITEM}>
+        <div className="mb-3 flex items-baseline justify-between gap-4">
+          <h2 className="text-[13px] font-medium tracking-[-0.01em] text-[color:var(--t2)]">
+            Also watch
+          </h2>
+          <p className={A_META}>Same rule — select a number for the names</p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          {brief.snapshot.map((stat, i) => {
+            const meta = SNAP_META[stat.id] ?? {
+              icon: Activity,
+              shell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            };
+            return (
+              <WorkspaceKpiStatisticCard
+                key={stat.id}
+                title={stat.label}
+                valueDisplay={stat.value}
+                priorDisplay={stat.hint}
+                motionDelayMs={i * 55}
+                headerIcon={meta.icon}
+                headerIconShellClassName={meta.shell}
+                selected={openSnap === stat.id}
+                onClick={() => {
+                  setOpenTile(null);
+                  setOpenSnap(openSnap === stat.id ? null : stat.id);
+                }}
+                ariaLabel={`${stat.label}: ${stat.value}. ${stat.hint}`}
+              />
+            );
+          })}
+        </div>
+
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            activeSnap ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+          )}
+        >
+          <div className="overflow-hidden">
+            {activeSnap ? (
+              <DrilldownPanel
+                title={activeSnap.label}
+                description={activeSnap.hint}
+                people={activeSnap.people}
+                empty="Nobody in this list."
+                onOpenRep={onOpenRep}
+              />
+            ) : null}
+          </div>
+        </div>
+      </motion.section>
+    </ViewMotion>
   );
 }

@@ -3,6 +3,14 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
+  AlertTriangle,
+  BarChart2,
+  BookOpen,
+  Clock,
+  LineChart as LineChartIcon,
+  TrendingUp,
+} from 'lucide-react';
+import {
   Area,
   AreaChart,
   Bar,
@@ -16,17 +24,28 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import {
+  A_FOCUS,
+  A_META,
+  AllClearNote,
+  AnalyticsCard,
+  CardHeading,
+  CHART_AXIS,
+  CHART_CURSOR,
+  CHART_GRID,
+  CHART_H,
+  ChartTooltip,
+  EmptyPanel,
+  ProgressBar,
+  scoreToneClass,
+  scoreToneSvg,
+  ToneChip,
+  ViewMotion,
+} from '@/components/analytics/analyticsUi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import type { HatchRepProgressRow, HatchTeamHeatmapCell } from '@/features/hatch-admin/api';
 import { buildManagerBrief } from '@/lib/analytics/buildManagerBrief';
 import { cn } from '@/lib/utils';
-
-const CHART_TIP = {
-  background: 'var(--s1)',
-  border: '1px solid var(--line2)',
-  borderRadius: 12,
-  color: 'var(--t1)',
-};
 
 type Props = {
   reps: HatchRepProgressRow[];
@@ -82,215 +101,251 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
   );
 
   return (
-    <div className="mt-8 space-y-8">
-      <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 lg:p-8')}>
-        <h2 className="text-[20px] font-semibold tracking-[-0.04em] text-[color:var(--t1)]">
-          Team completion trend
-        </h2>
-        <p className="mt-1 text-[14px] text-[color:var(--t2)]">
-          Use this as context only — standup tiles tell you who is on fire.
-        </p>
-        <div className="mt-6 h-[380px]">
+    <ViewMotion>
+      <AnalyticsCard>
+        <CardHeading
+          icon={TrendingUp}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+          title="Team completion trend"
+          subtitle="Context only — the standup tiles tell you who needs attention today."
+        />
+        <div className={cn('mt-5', CHART_H.lg)}>
           {trend.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-[14px] text-[color:var(--t3)]">
-              No trend in this date range
-            </div>
+            <EmptyPanel
+              title="No trend in this date range"
+              hint="Widen the date range or wait for the first completions to land."
+              icon={LineChartIcon}
+              minHeight={0}
+            />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trend} margin={{ top: 12, right: 16, left: 0, bottom: 8 }}>
+              <AreaChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="mgrTeamFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.32} />
+                    <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.24} />
                     <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: 'var(--t3)', fontSize: 12 }} tickLine={false} axisLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fill: 'var(--t3)', fontSize: 12 }} tickLine={false} axisLine={false} width={36} />
-                <Tooltip contentStyle={CHART_TIP} />
+                <CartesianGrid {...CHART_GRID} vertical={false} />
+                <XAxis dataKey="label" {...CHART_AXIS} minTickGap={24} />
+                <YAxis
+                  domain={[0, 100]}
+                  width={34}
+                  tickFormatter={(v) => `${v}%`}
+                  {...CHART_AXIS}
+                />
+                <Tooltip
+                  cursor={CHART_CURSOR}
+                  content={<ChartTooltip valueLabel="Completion" suffix="%" />}
+                />
                 <Area
                   type="monotone"
                   dataKey="completion"
                   stroke="var(--blue)"
-                  strokeWidth={3}
+                  strokeWidth={2}
                   fill="url(#mgrTeamFill)"
-                  animationDuration={800}
+                  activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--s1)' }}
+                  animationDuration={700}
                 />
               </AreaChart>
             </ResponsiveContainer>
           )}
         </div>
-      </section>
+      </AnalyticsCard>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 lg:p-8')}>
-          <h2 className="text-[20px] font-semibold tracking-[-0.04em] text-[color:var(--t1)]">
-            Skill mix this range
-          </h2>
-          <p className="mt-1 text-[14px] text-[color:var(--t2)]">
-            {brief.skillLeak?.sentence ?? 'Not enough scored work to name a leak.'}
-          </p>
-          <div className="mt-6 h-[360px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <AnalyticsCard>
+          <CardHeading
+            icon={BarChart2}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
+            title="Skill mix this range"
+            subtitle={brief.skillLeak?.sentence ?? 'Not enough scored work to name a leak.'}
+          />
+          <div className={cn('mt-5', CHART_H.md)}>
             {skillBars.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-[14px] text-[color:var(--t3)]">
-                Run mocks to populate skills
-              </div>
+              <EmptyPanel
+                title="Run mocks to populate skills"
+                hint="Skill scores come from scored quizzes and voice practice."
+                minHeight={0}
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={skillBars} layout="vertical" margin={{ top: 8, right: 24, left: 8, bottom: 8 }}>
-                  <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" domain={[0, 100]} tick={{ fill: 'var(--t3)', fontSize: 12 }} />
+                <BarChart
+                  data={skillBars}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 0, bottom: 0 }}
+                  barCategoryGap="32%"
+                >
+                  <CartesianGrid {...CHART_GRID} horizontal={false} />
+                  <XAxis type="number" domain={[0, 100]} {...CHART_AXIS} />
                   <YAxis
                     type="category"
                     dataKey="name"
-                    width={140}
-                    tick={{ fill: 'var(--t1)', fontSize: 13 }}
-                    tickLine={false}
-                    axisLine={false}
+                    width={132}
+                    {...CHART_AXIS}
+                    tick={{ fill: 'var(--t2)', fontSize: 12 }}
                   />
-                  <Tooltip cursor={false} contentStyle={CHART_TIP} />
-                  <Bar dataKey="score" radius={[0, 8, 8, 0]} animationDuration={700} maxBarSize={22}>
+                  <Tooltip cursor={false} content={<ChartTooltip valueLabel="Score" />} />
+                  <Bar dataKey="score" radius={[0, 4, 4, 0]} animationDuration={650} maxBarSize={18}>
                     {skillBars.map((row) => (
-                      <Cell
-                        key={row.name}
-                        fill={
-                          row.score < 55 ? '#ef4444' : row.score < 70 ? '#f59e0b' : '#22c55e'
-                        }
-                      />
+                      <Cell key={row.name} fill={scoreToneSvg(row.score)} />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             )}
           </div>
-        </section>
+        </AnalyticsCard>
 
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 lg:p-8')}>
-          <h2 className="text-[20px] font-semibold tracking-[-0.04em] text-[color:var(--t1)]">
-            Lowest scored reps
-          </h2>
-          <p className="mt-1 text-[14px] text-[color:var(--t2)]">
-            Click a bar to open their readiness page.
-          </p>
-          <div className="mt-6 h-[360px]">
+        <AnalyticsCard>
+          <CardHeading
+            icon={AlertTriangle}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
+            title="Lowest scored reps"
+            subtitle="Ranked from weakest. Open anyone below to see their readiness page."
+          />
+          <div className={cn('mt-5', CHART_H.md)}>
             {qualityRows.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-[14px] text-[color:var(--t3)]">
-                No scored reps in this range
-              </div>
+              <EmptyPanel
+                title="No scored reps in this range"
+                hint="Scores appear once reps finish a graded quiz or voice call."
+                minHeight={0}
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={qualityRows} margin={{ top: 8, right: 12, left: 0, bottom: 48 }}>
-                  <CartesianGrid stroke="var(--line2)" strokeDasharray="3 3" vertical={false} />
+                <LineChart data={qualityRows} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid {...CHART_GRID} vertical={false} />
                   <XAxis
                     dataKey="name"
                     interval={0}
-                    angle={-28}
+                    angle={-30}
                     textAnchor="end"
-                    height={60}
-                    tick={{ fill: 'var(--t3)', fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
+                    height={72}
+                    {...CHART_AXIS}
+                    tick={{ fill: 'var(--t3)', fontSize: 10 }}
                   />
-                  <YAxis domain={[0, 100]} tick={{ fill: 'var(--t3)', fontSize: 12 }} tickLine={false} axisLine={false} width={32} />
-                  <Tooltip contentStyle={CHART_TIP} />
+                  <YAxis domain={[0, 100]} width={32} {...CHART_AXIS} />
+                  <Tooltip cursor={CHART_CURSOR} content={<ChartTooltip valueLabel="Score" />} />
                   <Line
                     type="monotone"
                     dataKey="score"
                     stroke="var(--blue)"
-                    strokeWidth={3}
-                    dot={{ r: 5, fill: 'var(--blue)' }}
-                    activeDot={{ r: 7 }}
-                    animationDuration={750}
+                    strokeWidth={2}
+                    dot={{ r: 3, fill: 'var(--blue)', strokeWidth: 0 }}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--s1)' }}
+                    animationDuration={700}
                   />
                 </LineChart>
               </ResponsiveContainer>
             )}
           </div>
-        </section>
+        </AnalyticsCard>
       </div>
 
       {qualityRows.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {qualityRows.slice(0, 6).map((row) => (
-            <li key={row.userId}>
-              <button
-                type="button"
-                onClick={() => onOpenRep(row.userId)}
-                className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3 text-left hover:border-[color:var(--blue)]"
-              >
-                <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
-                  {row.name}
-                </span>
-                <span
+        <section>
+          <p className={cn('mb-2.5', A_META)}>Jump to a rep</p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {qualityRows.slice(0, 6).map((row, i) => (
+              <li key={row.userId}>
+                <motion.button
+                  type="button"
+                  onClick={() => onOpenRep(row.userId)}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.08 + i * 0.04, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ y: -1 }}
                   className={cn(
-                    'mt-1 block text-[18px] font-bold tabular-nums',
-                    row.score < 55 ? 'text-red-400' : row.score < 70 ? 'text-amber-400' : 'text-emerald-400',
+                    'w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-left',
+                    'hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]',
+                    A_FOCUS,
                   )}
                 >
-                  {row.score}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <span className="block truncate text-[12px] font-medium text-[color:var(--t2)]">
+                    {row.name}
+                  </span>
+                  <span
+                    className={cn(
+                      'mt-0.5 block text-[18px] font-semibold tabular-nums tracking-[-0.03em]',
+                      scoreToneClass(row.score),
+                    )}
+                  >
+                    {row.score}
+                  </span>
+                </motion.button>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 lg:p-8')}>
-          <h2 className="text-[20px] font-semibold tracking-[-0.04em] text-[color:var(--t1)]">
-            Courses people are lacking
-          </h2>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <AnalyticsCard>
+          <CardHeading
+            icon={BookOpen}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
+            title="Courses people are lacking"
+            subtitle="Modules with the most reps stalled behind the rest of the team."
+          />
           {brief.lackingCourses.length === 0 ? (
-            <p className="mt-6 text-[14px] text-[color:var(--t2)]">Nobody is behind on a module.</p>
+            <AllClearNote>Nobody is behind on a module.</AllClearNote>
           ) : (
-            <ul className="mt-5 space-y-3">
+            <ul className="mt-5 space-y-4">
               {brief.lackingCourses.map((c, i) => (
                 <li key={c.moduleTitle}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                    <span className="font-medium text-[color:var(--t1)]">{c.moduleTitle}</span>
-                    <span className="text-[13px] tabular-nums text-[color:var(--t2)]">
+                  <div className="mb-2 flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
+                      {c.moduleTitle}
+                    </span>
+                    <span className={cn('shrink-0 tabular-nums', A_META)}>
                       {c.behindCount} behind
                     </span>
                   </div>
-                  <div className="h-3 overflow-hidden rounded-full bg-[color:var(--s2)]">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${Math.min(100, 20 + c.behindCount * 12)}%` }}
-                      transition={{ delay: i * 0.05, duration: 0.55 }}
-                      className="h-full rounded-full bg-red-500"
-                    />
-                  </div>
-                  <p className="mt-1.5 text-[12px] text-[color:var(--t3)]">
+                  <ProgressBar
+                    value={Math.min(100, 20 + c.behindCount * 12)}
+                    tone="red"
+                    delay={i * 0.05}
+                  />
+                  <p className={cn('mt-1.5 truncate', A_META)}>
                     {c.people.map((p) => p.name).join(', ')}
                   </p>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </AnalyticsCard>
 
-        <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6 lg:p-8')}>
-          <h2 className="text-[20px] font-semibold tracking-[-0.04em] text-[color:var(--t1)]">
-            Certified but idle
-          </h2>
-          <p className="mt-1 text-[14px] text-[color:var(--t2)]">
-            Silent killer — certified and not practicing this week.
-          </p>
+        <AnalyticsCard>
+          <CardHeading
+            icon={Clock}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
+            title="Certified but idle"
+            subtitle="The silent killer — certified reps who have not practiced this week."
+            action={
+              idleCertified.length > 0 ? (
+                <ToneChip tone="amber">{idleCertified.length} idle</ToneChip>
+              ) : null
+            }
+          />
           {idleCertified.length === 0 ? (
-            <p className="mt-8 text-[14px] text-emerald-400">Every certified rep practiced recently.</p>
+            <AllClearNote>Every certified rep practiced recently.</AllClearNote>
           ) : (
-            <ul className="mt-5 divide-y divide-[color:var(--line2)]">
+            <ul className="mt-3 divide-y divide-[color:var(--line2)]">
               {idleCertified.map((r) => (
                 <li key={r.user_id}>
                   <button
                     type="button"
                     onClick={() => onOpenRep(r.user_id)}
-                    className="flex w-full items-center justify-between py-3 text-left hover:opacity-90"
+                    className={cn(
+                      '-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-[8px] px-2 py-2.5 text-left',
+                      'transition-colors hover:bg-[color:var(--s2)]',
+                      A_FOCUS,
+                    )}
                   >
-                    <span className="font-semibold text-[color:var(--t1)]">
+                    <span className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
                       {r.full_name?.trim() || r.email?.split('@')[0]}
                     </span>
-                    <span className="text-[13px] text-[color:var(--t2)]">
+                    <span className={cn('shrink-0', A_META)}>
                       {r.last_active_at
                         ? `Last ${new Date(r.last_active_at).toLocaleDateString()}`
                         : 'Never active'}
@@ -300,8 +355,8 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
               ))}
             </ul>
           )}
-        </section>
+        </AnalyticsCard>
       </div>
-    </div>
+    </ViewMotion>
   );
 }

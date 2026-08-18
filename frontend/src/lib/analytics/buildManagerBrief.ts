@@ -40,6 +40,15 @@ export type SnapshotStat = {
   tone: TrafficTone;
   hint: string;
   people: BriefPerson[];
+  /**
+   * One entry per person behind `value`, largest first. Drives the card's
+   * distribution chart, so every bar is a measured quantity — empty when
+   * there is nothing to plot. `value` sets bar height; `display` is the
+   * readable quantity shown on hover, since the unit differs per stat.
+   */
+  series: { label: string; value: number; display: string }[];
+  /** Says what a bar height means, since the unit differs per stat. */
+  seriesCaption: string;
 };
 
 export type TrafficTile = {
@@ -135,9 +144,18 @@ function pushQueue(
 }
 
 export function buildManagerBrief(
-  reps: HatchRepProgressRow[],
+  repsInput: HatchRepProgressRow[],
   heatmap: HatchTeamHeatmapCell[],
 ): ManagerBrief {
+  // Upstream queries have been observed returning more than one row for the
+  // same rep (e.g. a join fan-out). Every list below is built directly from
+  // `reps` without its own dedup, so a duplicate row here silently becomes
+  // a duplicate person in every tile, the New hires panel, etc. — and two
+  // entries with the same userId + why collide on React key, which is what
+  // breaks the drilldown panel's render. Dedupe once, at the entry point,
+  // instead of patching each downstream list separately.
+  const reps = [...new Map(repsInput.map((r) => [r.user_id, r])).values()];
+
   const enrolled = reps.length;
   const certified = reps.filter(isGraduated);
   const assigned = enrolled;
@@ -296,13 +314,14 @@ export function buildManagerBrief(
       attempts: nextAttempts,
     });
   }
-  const repeatMissPeople: BriefPerson[] = [...failAttempts.entries()]
+  const repeatMisses = [...failAttempts.entries()]
     .filter(([, row]) => row.attempts >= 3)
-    .map(([key, row]) => ({
-      userId: key.split(':')[0]!,
-      name: row.name,
-      why: `${row.title} · ${row.attempts} attempts`,
-    }));
+    .sort((a, b) => b[1].attempts - a[1].attempts);
+  const repeatMissPeople: BriefPerson[] = repeatMisses.map(([key, row]) => ({
+    userId: key.split(':')[0]!,
+    name: row.name,
+    why: `${row.title} · ${row.attempts} attempts`,
+  }));
 
   const byFormat = new Map<string, number[]>();
   for (const h of heatmap) {
@@ -387,6 +406,17 @@ export function buildManagerBrief(
         name: repName(r),
         why: r.last_active_at ? `Last ${new Date(r.last_active_at).toLocaleDateString()}` : 'Active',
       })),
+      series: practicedWeek
+        .map((r) => {
+          const days = Math.min(7, daysSince(r.last_active_at) ?? 6);
+          return {
+            label: repName(r),
+            value: Math.max(1, 7 - days),
+            display: days <= 0 ? 'active today' : `active ${days}d ago`,
+          };
+        })
+        .sort((a, b) => b.value - a.value),
+      seriesCaption: 'One bar per rep — taller means practiced more recently',
     },
     {
       id: 'idle_certified',
@@ -399,6 +429,13 @@ export function buildManagerBrief(
         name: repName(r),
         why: `Quiet ${daysSince(r.last_active_at) ?? 7}+ days`,
       })),
+      series: certifiedIdle
+        .map((r) => {
+          const days = daysSince(r.last_active_at) ?? 7;
+          return { label: repName(r), value: days, display: `${days}d quiet` };
+        })
+        .sort((a, b) => b.value - a.value),
+      seriesCaption: 'One bar per rep — taller means quiet for longer',
     },
     {
       id: 'drills',
@@ -411,6 +448,13 @@ export function buildManagerBrief(
         name: repName(r),
         why: `${r.voice_practice_pending} open`,
       })),
+      series: openDrillPeople
+        .map((r) => {
+          const open = r.voice_practice_pending ?? 0;
+          return { label: repName(r), value: open, display: `${open} open` };
+        })
+        .sort((a, b) => b.value - a.value),
+      seriesCaption: 'One bar per rep — taller means more drills waiting',
     },
     {
       id: 'repeat',
@@ -419,6 +463,12 @@ export function buildManagerBrief(
       tone: repeatMissPeople.length === 0 ? 'green' : 'red',
       hint: 'Practicing the wrong thing',
       people: repeatMissPeople,
+      series: repeatMisses.map(([, row]) => ({
+        label: row.name,
+        value: row.attempts,
+        display: `${row.attempts} attempts · ${row.title}`,
+      })),
+      seriesCaption: 'One bar per stuck module — taller means more failed attempts',
     },
   ];
 
@@ -450,7 +500,7 @@ export function buildManagerBrief(
       {
         id: 'live_score',
         label: 'Call score',
-        value: liveScore > 0 ? String(liveScore) : '—',
+        value: liveScore > 0 ? String(liveScore) : '0',
         tone: liveTone,
         hint: 'Last 7 days',
         actionHint: 'Training % lies. Calls do not.',
@@ -465,7 +515,7 @@ export function buildManagerBrief(
       {
         id: 'ramp',
         label: 'New hires on plan',
-        value: rampRows.length ? `${rampPct}%` : '—',
+        value: rampRows.length ? `${rampPct}%` : '0%',
         tone: rampTone,
         hint: rampRows.length ? `${onPlanCount} of ${rampRows.length}` : 'No new hires',
         actionHint: 'Pipeline of future producers',

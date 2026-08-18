@@ -1079,9 +1079,11 @@ def _member_voice_sessions(db, user_uuid: UUID) -> list[MemberVoiceSessionRow]:
                     or 0
                 ),
                 status=session.status or "completed",
-                overall_score=_int_score(card.overall_score if card else None)
-                if card and card.overall_score is not None
-                else _int_score(getattr(scores, "overall_score", None) if scores else None),
+                overall_score=(
+                    _int_score(card.overall_score if card else None)
+                    if card and card.overall_score is not None
+                    else _int_score(getattr(scores, "overall_score", None) if scores else None)
+                ),
                 grade=card.overall_grade if card else None,
                 headline=card.headline if card else None,
                 summary=card.summary_paragraph if card else None,
@@ -1090,7 +1092,9 @@ def _member_voice_sessions(db, user_uuid: UUID) -> list[MemberVoiceSessionRow]:
                 objection_handling=_int_score(
                     getattr(scores, "objection_handling_score", None) if scores else None
                 ),
-                talk_listen=_int_score(getattr(scores, "talk_listen_ratio", None) if scores else None),
+                talk_listen=_int_score(
+                    getattr(scores, "talk_listen_ratio", None) if scores else None
+                ),
                 strengths=strengths,
                 improvements=improvements,
             )

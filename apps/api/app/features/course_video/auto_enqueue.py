@@ -34,10 +34,12 @@ def enqueue_module_videos(
     module_ids: Optional[Iterable[UUID]] = None,
     initiated_by_id: Optional[UUID] = None,
     force: bool = False,
+    source_block_ids: Optional[Iterable[UUID]] = None,
 ) -> list[UUID]:
     """
     Create per-lesson video jobs for one or all modules on a course.
     Skips lessons that already have a playable video unless force=True.
+    When source_block_ids is set, only those theory lessons are enqueued.
     Returns job ids that still need to run (queued / in-flight).
     """
     if not auto_enqueue_enabled():
@@ -58,8 +60,41 @@ def enqueue_module_videos(
             try:
                 from app.features.course_video.ensure_slots import ensure_lesson_video_slots
 
-                ensure_lesson_video_slots(db, mod.id)
+                ensure_lesson_video_slots(db, mod.id, heal_existing=not force)
                 db.commit()
+                wanted = {UUID(str(x)) for x in (source_block_ids or [])}
+                if wanted:
+                    for sid in wanted:
+                        from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+
+                        belongs = (
+                            db.query(HatchModuleContentBlock.id)
+                            .filter(
+                                HatchModuleContentBlock.id == sid,
+                                HatchModuleContentBlock.module_id == mod.id,
+                            )
+                            .first()
+                        )
+                        if not belongs:
+                            continue
+                        job = svc.create_job(
+                            org_id=organization_id,
+                            module_id=mod.id,
+                            initiated_by_id=initiated_by_id,
+                            force=force,
+                            source_block_id=sid,
+                        )
+                        if not force and job.status == "succeeded":
+                            continue
+                        job_ids.append(job.id)
+                        logger.info(
+                            "Auto-enqueued course video job=%s module=%s source=%s (%s)",
+                            job.id,
+                            mod.id,
+                            job.source_block_id,
+                            mod.title,
+                        )
+                    continue
                 if not force and svc.module_has_playable_video(mod.id):
                     logger.info(
                         "Auto-enqueue skip module=%s — all lessons already have video",
@@ -111,6 +146,7 @@ async def enqueue_module_videos_async(
     initiated_by_id: Optional[UUID] = None,
     force: bool = False,
     run_inline: bool = False,
+    source_block_ids: Optional[Iterable[UUID]] = None,
 ) -> list[UUID]:
     """
     Async wrapper: create jobs (SQS if configured).
@@ -127,6 +163,7 @@ async def enqueue_module_videos_async(
         module_ids=module_ids,
         initiated_by_id=initiated_by_id,
         force=force,
+        source_block_ids=source_block_ids,
     )
     if not job_ids:
         return job_ids

@@ -96,6 +96,7 @@ async def run_video_job(job_id: UUID) -> None:
                 job.module_id,
                 job.organization_id,
                 source_block_id=getattr(job, "source_block_id", None),
+                use_llm=getattr(job, "use_llm_script", False),
             )
             script_path = work_dir / "script.json"
             script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")

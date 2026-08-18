@@ -1588,7 +1588,7 @@ class ContentGenerator:
                 with get_db_session() as db:
                     for mid in written_module_ids:
                         try:
-                            ensure_lesson_video_slots(db, mid)
+                            ensure_lesson_video_slots(db, mid, heal_existing=False)
                         except Exception:
                             logger.exception(
                                 "[generate_content] ensure_lesson_video_slots failed module=%s",
@@ -1599,6 +1599,7 @@ class ContentGenerator:
                     organization_id=self.organization_id,
                     course_id=self.course_id,
                     module_ids=written_module_ids or None,
+                    force=True,
                     run_inline=False,
                 )
                 if video_jobs:
@@ -1871,6 +1872,26 @@ class ContentGenerator:
             db.refresh(module)
 
             serialized = HatchCourseService._serialize_module(module)
+
+        from app.features.course_video.lesson_targets import is_theory_lesson_type
+
+        if is_theory_lesson_type(block_type):
+            try:
+                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
+
+                await enqueue_module_videos_async(
+                    organization_id=self.organization_id,
+                    course_id=self.course_id,
+                    module_ids=[module_id],
+                    force=True,
+                    source_block_ids=[block_id],
+                    run_inline=False,
+                )
+            except Exception as video_err:
+                logger.warning(
+                    "[regenerate_single_block] Video enqueue failed (non-fatal): %s",
+                    video_err,
+                )
 
         return {
             "modules_generated": 1,

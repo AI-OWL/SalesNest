@@ -129,14 +129,16 @@ def _storage_key_from_media_url(url: str) -> str:
     if raw.startswith("course-video/"):
         return raw.split("?", 1)[0].lstrip("/")
     path = unquote(urlsplit(raw).path or raw)
-    marker = "/media/course-video/"
+    # HMAC URLs are /api/hatch/course-video/media/course-video/... — check that
+    # marker first. "/media/course-video/" is a substring of the HMAC path and
+    # would strip the required course-video/ prefix from the object key.
+    hmac_idx = path.find(_MEDIA_PATH_MARKER)
+    if hmac_idx >= 0:
+        return path[hmac_idx + len(_MEDIA_PATH_MARKER) :].lstrip("/").split("?", 1)[0]
+    marker = _LOCAL_STATIC_MARKER
     idx = path.find(marker)
     if idx >= 0:
         return path[idx + len(marker) :].lstrip("/")
-    if _MEDIA_PATH_MARKER.rstrip("/") in path:
-        idx = path.find("course-video/")
-        if idx >= 0:
-            return path[idx:].lstrip("/").split("?", 1)[0]
     if "course-video/" in path:
         return path[path.find("course-video/") :].lstrip("/")
     return ""

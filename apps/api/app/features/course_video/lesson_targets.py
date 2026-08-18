@@ -109,6 +109,56 @@ def _source_id_from_video(block: HatchModuleContentBlock) -> Optional[UUID]:
         return None
 
 
+def resolve_source_block_id(
+    db: Session,
+    module_id: UUID,
+    *,
+    source_block_id: Optional[UUID] = None,
+    block_id: Optional[UUID] = None,
+) -> Optional[UUID]:
+    """
+    Map a video (or theory) block to the theory lesson that should be rendered.
+
+    Prefer an explicit source_block_id; otherwise infer from the current screen's block.
+    """
+    if source_block_id is not None:
+        return source_block_id
+    if block_id is None:
+        return None
+    block = (
+        db.query(HatchModuleContentBlock)
+        .filter(
+            HatchModuleContentBlock.id == block_id,
+            HatchModuleContentBlock.module_id == module_id,
+        )
+        .first()
+    )
+    if not block:
+        return None
+    if is_theory_lesson_type(block.block_type):
+        return block.id
+    if (block.block_type or "").strip().lower() != LESSON_VIDEO_BLOCK_TYPE:
+        return None
+    tagged = _source_id_from_video(block)
+    if tagged:
+        return tagged
+    later = (
+        db.query(HatchModuleContentBlock)
+        .filter(
+            HatchModuleContentBlock.module_id == module_id,
+            HatchModuleContentBlock.order_index > int(block.order_index),
+        )
+        .order_by(HatchModuleContentBlock.order_index.asc())
+        .all()
+    )
+    for nxt in later:
+        if is_theory_lesson_type(nxt.block_type):
+            return nxt.id
+        if (nxt.block_type or "").strip().lower() == LESSON_VIDEO_BLOCK_TYPE:
+            break
+    return None
+
+
 def preceding_video_for_theory(
     db: Session,
     theory: HatchModuleContentBlock,

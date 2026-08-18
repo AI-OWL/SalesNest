@@ -11,7 +11,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 /** Aggregated payload for home dashboard (one round-trip). */
 export interface TrainingDashboardResponse {
   recent_sessions: Record<string, unknown>[]
-  gamification: GamificationSummary
+  gamification?: GamificationSummary | null
   leaderboard_top?: Array<{
     user_id: string
     name: string
@@ -128,6 +128,14 @@ export async function completeTrainingSession(
   })
   if (!response.ok) {
     throw new Error('Failed to complete training session')
+  }
+  void invalidateTrainingDashboard()
+}
+
+export async function abandonTrainingSession(id: string): Promise<void> {
+  const result = await authFetch(`/api/training/sessions/${id}/abandon`, { method: 'POST' })
+  if (result.error && result.status !== 404) {
+    throw new Error(result.error)
   }
   void invalidateTrainingDashboard()
 }

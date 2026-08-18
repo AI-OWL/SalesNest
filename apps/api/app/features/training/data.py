@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
@@ -14,6 +14,7 @@ from app.models import Persona, SessionScore, TrainingSession
 from app.models.session_transcripts import SessionTranscript
 
 from .dto import TrainingSessionCreate, TrainingSessionResponse
+from .session_visibility import is_visible_practice_session
 
 
 class TrainingData:
@@ -140,6 +141,13 @@ class TrainingData:
                         joinedload(TrainingSession.scores),  # ← ADDED: Load scores
                         joinedload(TrainingSession.lead),
                     )
+                    .filter(TrainingSession.status != "abandoned")
+                    .filter(
+                        or_(
+                            TrainingSession.status != "in_progress",
+                            TrainingSession.duration_seconds > 0,
+                        )
+                    )
                     .order_by(
                         TrainingSession.started_at.desc(),
                         TrainingSession.created_at.desc(),
@@ -147,7 +155,15 @@ class TrainingData:
                     .all()
                 )
 
-                return [self._model_to_response(s) for s in sessions]
+                return [
+                    self._model_to_response(s)
+                    for s in sessions
+                    if is_visible_practice_session(
+                        status=s.status,
+                        duration_seconds=s.duration_seconds,
+                        has_score=bool(s.scores and s.scores.overall_score is not None),
+                    )
+                ]
         except Exception as e:
             print(f"Error fetching sessions: {e}")
             return []
@@ -166,6 +182,13 @@ class TrainingData:
                         joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.user_id == user_id)
+                    .filter(TrainingSession.status != "abandoned")
+                    .filter(
+                        or_(
+                            TrainingSession.status != "in_progress",
+                            TrainingSession.duration_seconds > 0,
+                        )
+                    )
                     .order_by(
                         TrainingSession.started_at.desc(),
                         TrainingSession.created_at.desc(),
@@ -175,7 +198,15 @@ class TrainingData:
                     q = q.limit(limit)
                 sessions = q.all()
 
-                return [self._model_to_response(s) for s in sessions]
+                return [
+                    self._model_to_response(s)
+                    for s in sessions
+                    if is_visible_practice_session(
+                        status=s.status,
+                        duration_seconds=s.duration_seconds,
+                        has_score=bool(s.scores and s.scores.overall_score is not None),
+                    )
+                ]
         except Exception as e:
             print(f"Error fetching sessions for user {user_id}: {e}")
             return []
@@ -270,13 +301,46 @@ class TrainingData:
     async def complete_session(
         self, session_id: str, duration_seconds: Optional[int] = None
     ) -> bool:
-        """Update training session status to completed"""
-        return await self.update_session_status(
-            session_id,
-            status="completed",
-            completed_at=datetime.utcnow(),
-            duration_seconds=duration_seconds,
-        )
+        """Update training session status to completed. Does not resurrect abandoned rows."""
+        try:
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return False
+            with get_db_session() as db:
+                session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+                if not session:
+                    return False
+                if str(session.status or "").lower() == "abandoned":
+                    return True
+                session.status = "completed"
+                session.completed_at = datetime.utcnow()
+                if duration_seconds is not None:
+                    session.duration_seconds = duration_seconds
+                return True
+        except Exception as e:
+            print(f"Error completing session: {e}")
+            return False
+
+    async def abandon_session(self, session_id: str) -> bool:
+        """Mark a never-finished session abandoned so it does not appear as practice history."""
+        try:
+            try:
+                sid = UUID(str(session_id).strip())
+            except ValueError:
+                return False
+            with get_db_session() as db:
+                session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+                if not session:
+                    return False
+                status = str(session.status or "").lower()
+                if status != "in_progress":
+                    return True
+                session.status = "abandoned"
+                return True
+        except Exception as e:
+            print(f"Error abandoning session: {e}")
+            return False
 
     async def get_session_transcript(self, session_id: str) -> Optional[dict]:
         """

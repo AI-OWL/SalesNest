@@ -21,15 +21,10 @@ import {
   ListTree,
   RefreshCw,
   Type,
-  Video,
   X,
 } from 'lucide-react';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
-import {
-  getVideoJob,
-  startModuleVideo,
-} from '@/features/hatch-course/api/courseVideoApi';
 import {
   libraryCourseDetailHref,
   libraryModuleEditorHref,
@@ -167,14 +162,12 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<HatchModuleStatus>('draft');
-  const [videoBusy, setVideoBusy] = useState(false);
-  const [videoStatusLabel, setVideoStatusLabel] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [addPopoverOpen, setAddPopoverOpen] = useState(false);
   const [lessonDirty, setLessonDirty] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  /** Google Docs–style notepad — off until the user focuses the editor. */
+  /** Google Docs, style notepad , off until the user focuses the editor. */
   const [styleOpen, setStyleOpen] = useState(false);
   const [editorSplitPct, setEditorSplitPct] = useState(EDITOR_SPLIT_DEFAULT);
   const [draftContent, setDraftContent] = useState<Record<string, unknown> | null>(null);
@@ -261,11 +254,11 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     () => [...(editorModule?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
     [editorModule?.content_blocks],
   );
-
   const activeBlock = useMemo(
     () => sortedBlocks.find((b) => b.id === editingBlockId) ?? null,
     [sortedBlocks, editingBlockId],
   );
+  const activeIsVideo = (activeBlock?.block_type || '').toLowerCase() === 'lesson_video';
 
   const activeIndex = useMemo(
     () => sortedBlocks.findIndex((b) => b.id === editingBlockId),
@@ -280,6 +273,10 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   useEffect(() => {
     lessonDirtyRef.current = lessonDirty;
   }, [lessonDirty]);
+
+  useEffect(() => {
+    if (activeIsVideo) setStyleOpen(false);
+  }, [activeIsVideo]);
 
   useEffect(() => {
     setEditorSplitPct(readStoredEditorSplitPct());
@@ -619,52 +616,37 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     });
   }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
-  const handleGenerateVideo = useCallback(() => {
-    void (async () => {
-      setVideoBusy(true);
-      setVideoStatusLabel('Starting…');
-      try {
-        const started = await startModuleVideo(moduleId, true);
-        const watchIds = (started.jobs?.length ? started.jobs : [started]).map((j) => j.id);
-        let job = started;
-        const deadline = Date.now() + 15 * 60_000;
-        while (Date.now() < deadline) {
-          let anyActive = false;
-          let failDetail = '';
-          let last: typeof job = job;
-          for (const id of watchIds) {
-            last = await getVideoJob(id);
-            if (['queued', 'scripting', 'narrating', 'captioning', 'composing', 'rendering', 'uploading'].includes(last.status)) {
-              anyActive = true;
-            } else if (last.status === 'failed') {
-              failDetail = last.error_detail?.split('\n')[0]?.slice(0, 180) || 'Video generation failed';
-            }
-            setVideoStatusLabel(`${last.progress_pct}% · ${last.step_label || last.status}`);
-          }
-          job = last;
-          if (!anyActive) {
-            if (failDetail || job.status === 'failed') {
-              setSaveToast(failDetail || 'Video generation failed');
-            } else {
-              setSaveToast('Lesson video ready');
-              await fetchModule(moduleId, { force: true });
-            }
-            window.setTimeout(() => setSaveToast(null), 5000);
-            return;
-          }
-          await new Promise((r) => setTimeout(r, 2500));
+  const handleRegenerateLesson = useCallback(() => {
+    if (!activeBlock || activeIsVideo) return;
+    const blockId = activeBlock.id;
+    const runRegenerate = () => {
+      void (async () => {
+        const ok = await generateContent(courseId, moduleId, blockId);
+        if (ok) {
+          await fetchModule(moduleId, { force: true });
+          setSaveToast('Lesson regenerated');
+          window.setTimeout(() => setSaveToast(null), 4000);
         }
-        setSaveToast('Video is still rendering — refresh in a few minutes.');
-        window.setTimeout(() => setSaveToast(null), 5000);
-      } catch (e) {
-        setSaveToast(e instanceof Error ? e.message : 'Video generation failed');
-        window.setTimeout(() => setSaveToast(null), 5000);
-      } finally {
-        setVideoBusy(false);
-        setVideoStatusLabel(null);
-      }
-    })();
-  }, [moduleId, fetchModule]);
+      })();
+    };
+    openConfirm({
+      title: 'Regenerate this lesson?',
+      description: lessonDirtyRef.current
+        ? 'You have unsaved changes. Regenerating from Company DNA will replace this lesson and discard those edits.'
+        : 'Regenerate this lesson from Company DNA? Content on this screen may be replaced.',
+      confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
+      onConfirm: () => {
+        setLessonDirty(false);
+        setConfirmDialog(null);
+        runRegenerate();
+      },
+    });
+  }, [activeBlock, activeIsVideo, courseId, fetchModule, generateContent, moduleId, openConfirm]);
+
+  const handleVideoGenerated = useCallback(async () => {
+    setDraftContent(null);
+    await fetchModule(moduleId, { force: true });
+  }, [fetchModule, moduleId]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -767,31 +749,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             )}
           >
             {status === 'ready' ? 'Ready' : 'Draft'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleRegenerate()}
-            disabled={generatingContent}
-            className={editorSecondaryBtnClass}
-          >
-            <RefreshCw className={cn('size-3.5', generatingContent && 'animate-spin')} aria-hidden />
-            <span className="hidden sm:inline">
-              {generatingContent ? 'Regenerating…' : 'Regenerate'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleGenerateVideo()}
-            disabled={videoBusy || sortedBlocks.length === 0}
-            title="Generate animated lesson video from module theory"
-            className={editorSecondaryBtnClass}
-          >
-            <Video className={cn('size-3.5', videoBusy && 'animate-pulse')} aria-hidden />
-            <span className="hidden sm:inline">
-              {videoBusy ? videoStatusLabel || 'Rendering…' : 'Generate video'}
-            </span>
           </button>
 
           <button
@@ -931,6 +888,25 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             </div>
           ) : (
             <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+              {activeIsVideo && activeBlock ? (
+                <>
+                  <div className="flex h-14 shrink-0 items-center px-6">
+                    <ModuleEditorStepHeader
+                      blockType={activeBlock.block_type}
+                      stepIndex={activeIndex + 1}
+                      totalSteps={sortedBlocks.length}
+                    />
+                  </div>
+                  <LiveLessonPreview
+                    block={activeBlock}
+                    draftContent={null}
+                    moduleId={moduleId}
+                    fullBleed
+                    onVideoGenerated={handleVideoGenerated}
+                    className="min-h-0 min-w-0 flex-1"
+                  />
+                </>
+              ) : (
               <div
                 ref={splitRowRef}
                 className="flex min-h-0 w-full flex-1 overflow-hidden"
@@ -948,20 +924,37 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                           stepIndex={activeIndex + 1}
                           totalSteps={sortedBlocks.length}
                         />
-                        <button
-                          type="button"
-                          onClick={() => setStyleOpen((o) => !o)}
-                          aria-pressed={styleOpen}
-                          title="Format text"
-                          className={cn(
-                            'inline-flex size-8 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
-                            styleOpen
-                              ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-                              : 'text-[color:var(--t3)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-                          )}
-                        >
-                          <Type className="size-3.5" aria-hidden />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleRegenerateLesson()}
+                            disabled={generatingContent}
+                            title="Regenerate this lesson from Company DNA"
+                            className={editorSecondaryBtnClass}
+                          >
+                            <RefreshCw
+                              className={cn('size-3.5', generatingContent && 'animate-spin')}
+                              aria-hidden
+                            />
+                            <span className="hidden sm:inline">
+                              {generatingContent ? 'Regenerating…' : 'Regenerate'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStyleOpen((o) => !o)}
+                            aria-pressed={styleOpen}
+                            title="Format text"
+                            className={cn(
+                              'inline-flex size-8 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+                              styleOpen
+                                ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                                : 'text-[color:var(--t3)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+                            )}
+                          >
+                            <Type className="size-3.5" aria-hidden />
+                          </button>
+                        </div>
                       </div>
                       <EditorStyleNotepad open={styleOpen} onClose={() => setStyleOpen(false)} />
                       <div
@@ -1068,6 +1061,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   </div>
                 )}
               </div>
+              )}
 
               {(prevLesson || nextLesson || nextModule) && activeBlock ? (
                 <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--bg)] px-4 py-2.5">

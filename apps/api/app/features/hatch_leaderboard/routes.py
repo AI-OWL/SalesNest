@@ -47,13 +47,7 @@ def _require_salesrep(user) -> None:
 
 @router.get("/leaderboard", response_model=List[HatchLeaderboardRowResponse])
 async def hatch_leaderboard(current_user=Depends(get_current_user)):
-    result = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
-    if result is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No active Hatch enrollment or course is not published",
-        )
-    rows, _total = result
+    rows, _total = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
     return rows
 
 

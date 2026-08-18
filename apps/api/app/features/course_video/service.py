@@ -80,7 +80,7 @@ class CourseVideoService:
         )
 
     def list_jobs_for_course(
-        self, course_id: UUID, org_id: UUID, limit: int = 100
+        self, course_id: UUID, org_id: UUID, limit: int = 300
     ) -> list[HatchModuleVideoJob]:
         return (
             self.db.query(HatchModuleVideoJob)
@@ -292,12 +292,20 @@ class CourseVideoService:
                 )
                 .first()
             )
-            if self.module_has_playable_video(mod.id):
-                with_video += 1
-            elif active:
+            if active:
                 in_progress += 1
+            elif self.module_has_playable_video(mod.id):
+                with_video += 1
             else:
                 missing += 1
+        jobs_in_progress = (
+            self.db.query(HatchModuleVideoJob.id)
+            .filter(
+                HatchModuleVideoJob.course_id == course_id,
+                HatchModuleVideoJob.status.in_(list(ACTIVE_STATUSES)),
+            )
+            .count()
+        )
         return {
             "course_id": course_id,
             "modules_total": len(modules),
@@ -307,6 +315,7 @@ class CourseVideoService:
             "lessons_total": lessons_total,
             "lessons_with_video": lessons_with_video,
             "lessons_missing_video": lessons_missing,
+            "jobs_in_progress": jobs_in_progress,
         }
 
     def enqueue_course_videos(

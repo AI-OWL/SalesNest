@@ -18,14 +18,16 @@ export function BlockPreview({
   moduleId,
   preview = false,
   previewInteractive = false,
+  onVideoGenerated,
 }: {
   block: Block;
   moduleId?: string;
   preview?: boolean;
   previewInteractive?: boolean;
+  onVideoGenerated?: () => void | Promise<void>;
 }) {
   return (
-    <div className="w-full min-h-0 text-foreground">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col text-foreground">
       <ScreenContent
         screen={block}
         onStepComplete={noop}
@@ -37,6 +39,7 @@ export function BlockPreview({
         moduleId={moduleId}
         preview={preview}
         previewInteractive={previewInteractive}
+        onLessonContentGenerated={onVideoGenerated}
       />
     </div>
   );

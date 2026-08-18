@@ -71,8 +71,12 @@ export default function HatchLearnTranscriptPage() {
     }
   };
 
+  const hasTranscript = Boolean(
+    transcript?.transcript?.some((msg) => typeof msg.text === 'string' && msg.text.trim().length > 0),
+  );
+
   const handleDownload = () => {
-    if (!transcript) return;
+    if (!transcript || !hasTranscript) return;
     const content = transcript.transcript
       .map((msg) => `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`)
       .join('\n\n');
@@ -130,7 +134,12 @@ export default function HatchLearnTranscriptPage() {
               </div>
             </div>
           </div>
-          <Button onClick={handleDownload} className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white">
+          <Button
+            onClick={handleDownload}
+            disabled={!hasTranscript}
+            title={hasTranscript ? 'Download transcript' : 'No transcript available for this session'}
+            className="bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)] text-white disabled:opacity-45"
+          >
             <Download className="mr-2 h-4 w-4" />
             Download Transcript
           </Button>
@@ -142,7 +151,7 @@ export default function HatchLearnTranscriptPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">Call Messages</p>
           </div>
           <div className="space-y-4">
-            {transcript.transcript.length === 0 ? (
+            {!hasTranscript ? (
               <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-16 text-center">
                 <h3 className="mb-2 text-xl font-semibold text-[color:var(--t1)]">No Transcript Available</h3>
                 <p className="text-[color:var(--t2)]">The conversation transcript is not available for this session.</p>

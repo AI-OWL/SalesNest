@@ -38,16 +38,6 @@ export function CircleTheCategoryCheckpoint({
   const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Circle the category" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-3 text-sm text-[color:var(--t1)]">“{config.buyerLine}”</p>
-        <p className="mt-2 text-xs text-[color:var(--t2)]">{categories.join(' · ')}</p>
-      </CheckpointShell>
-    );
-  }
-
   if (categories.length < 3 || !config.buyerLine) {
     return (
       <CheckpointShell title="Checkpoint · Circle the category" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>

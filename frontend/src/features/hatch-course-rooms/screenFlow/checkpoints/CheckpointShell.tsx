@@ -91,6 +91,10 @@ export function CheckpointShell({
     </div>
   );
 
+  if (variant === 'admin') {
+    return body;
+  }
+
   return (
     <CoachPracticeChrome
       variant={variant}

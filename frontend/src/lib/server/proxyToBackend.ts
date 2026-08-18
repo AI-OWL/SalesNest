@@ -7,6 +7,15 @@ function backendBase(): string {
   )
 }
 
+function _proxyUpstreamFailure(err: unknown): NextResponse {
+  const name = err instanceof Error ? err.name : ''
+  const timedOut = name === 'TimeoutError' || name === 'AbortError'
+  return NextResponse.json(
+    { detail: timedOut ? 'Upstream request timed out' : 'Upstream request failed' },
+    { status: timedOut ? 504 : 502 },
+  )
+}
+
 /**
  * Forward an authenticated request to the Python API (Bearer from the incoming request).
  * Server should use `API_URL` (Docker internal) when set; falls back to `NEXT_PUBLIC_API_URL`.
@@ -38,17 +47,21 @@ export async function proxyBackendAuthRequest(
     body = init?.body !== undefined ? (init.body ?? undefined) : await req.text()
   }
 
-  const r = await fetch(target, {
-    method,
-    headers,
-    ...(body !== undefined ? { body } : {}),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(30_000),
-  })
+  try {
+    const r = await fetch(target, {
+      method,
+      headers,
+      ...(body !== undefined ? { body } : {}),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30_000),
+    })
 
-  const text = await r.text()
-  const ct = r.headers.get('content-type') || 'application/json'
-  return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+    const text = await r.text()
+    const ct = r.headers.get('content-type') || 'application/json'
+    return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+  } catch (err) {
+    return _proxyUpstreamFailure(err)
+  }
 }
 
 /** @deprecated Use {@link proxyBackendAuthRequest} — kept for notification route imports. */
@@ -66,13 +79,17 @@ export async function proxyBackendPublicRequest(
   const pathBase = normalizedPath.split('?')[0]?.split('#')[0] ?? normalizedPath
   const target = `${base}${pathBase}${u.search}`
 
-  const r = await fetch(target, {
-    method,
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15_000),
-  })
+  try {
+    const r = await fetch(target, {
+      method,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
+    })
 
-  const text = await r.text()
-  const ct = r.headers.get('content-type') || 'application/json'
-  return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+    const text = await r.text()
+    const ct = r.headers.get('content-type') || 'application/json'
+    return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+  } catch (err) {
+    return _proxyUpstreamFailure(err)
+  }
 }

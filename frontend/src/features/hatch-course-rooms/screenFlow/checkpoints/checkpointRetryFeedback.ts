@@ -23,9 +23,9 @@ const VARIANTS: Record<CheckpointRetryKind, string[]> = {
     'Almost. Sort by the signal, not by how polished it sounds.',
   ],
   slider: [
-    'Close. Nudge toward the middle zone and check the tone.',
-    'Almost. Land in the marked band, then check.',
-    'Not there yet. Slide until the tone sits in the sweet spot.',
+    'Close. Try the next take and listen for the one that does not overreach.',
+    'Almost. Step toward the other pole and lock the line you would actually say.',
+    'Not that take. Tune one step at a time until the tone sits in the middle.',
   ],
   'build-order': [
     'Order slipped. Cleared. Build it from the first piece.',

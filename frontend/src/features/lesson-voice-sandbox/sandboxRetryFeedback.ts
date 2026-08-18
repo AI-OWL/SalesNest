@@ -23,9 +23,9 @@ const VARIANTS: Record<SandboxRetryKind, string[]> = {
     'Try a different zone — what does that line really signal?',
   ],
   slider: [
-    'Close — nudge toward the middle zone and check again.',
-    'Almost — land in the marked band, then check.',
-    'Not there yet — slide until the tone sits in the sweet spot.',
+    'Close. Try the next take and listen for the one that does not overreach.',
+    'Almost. Step toward the other pole and lock the line you would actually say.',
+    'Not that take. Tune one step at a time until the tone sits in the middle.',
   ],
   'build-order': [
     'Order slipped — cleared. Build it from the start.',

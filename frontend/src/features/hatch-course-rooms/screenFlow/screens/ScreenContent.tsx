@@ -608,6 +608,7 @@ export function ScreenContent({
           preview={preview}
           moduleId={moduleId}
           courseId={courseId}
+          allowRegenerate={variant === "admin"}
           onVideoGenerated={onLessonContentGenerated}
           onComplete={() => onStepComplete(true)}
         />

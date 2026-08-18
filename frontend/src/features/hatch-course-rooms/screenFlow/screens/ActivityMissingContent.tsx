@@ -12,6 +12,7 @@ export interface ActivityMissingContentProps {
   moduleId?: string | null;
   blockId?: string | null;
   onLessonContentGenerated?: () => void | Promise<void>;
+  showGenerateButton?: boolean;
 }
 
 export function ActivityMissingContent({
@@ -21,6 +22,7 @@ export function ActivityMissingContent({
   moduleId,
   blockId,
   onLessonContentGenerated,
+  showGenerateButton = false,
 }: ActivityMissingContentProps) {
   const label = blockLabel(activityType);
 
@@ -83,7 +85,9 @@ export function ActivityMissingContent({
             color: "hsl(var(--muted-foreground))",
           }}
         >
-          Generate just this screen, or continue and come back later.
+          {showGenerateButton
+            ? "Generate just this screen, or continue and come back later."
+            : "This practice screen is still being prepared. Continue and come back later."}
         </p>
         <PendingLessonGenerateCard
           courseId={courseId}
@@ -91,6 +95,7 @@ export function ActivityMissingContent({
           blockId={blockId}
           title={label}
           onGenerated={onLessonContentGenerated}
+          showGenerateButton={showGenerateButton}
           className="mt-4"
         />
       </div>

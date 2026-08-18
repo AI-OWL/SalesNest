@@ -19,6 +19,8 @@ export interface LessonVideoProps {
   courseId?: string | null;
   /** Reload module screens after a new video is attached. */
   onVideoGenerated?: () => void | Promise<void>;
+  /** Only the admin editor / library lesson page — never learner or review-as-learner. */
+  allowRegenerate?: boolean;
 }
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
@@ -135,8 +137,10 @@ export function LessonVideo({
   moduleId,
   courseId: _courseId,
   onVideoGenerated,
+  allowRegenerate = false,
 }: LessonVideoProps) {
   const canManage = useAuthStore((s) => s.role !== "salesrep");
+  const showRegenerate = Boolean(allowRegenerate && canManage && moduleId);
   const p = screen.payload ?? {};
   const title = p.title ?? "Module video";
   const payloadRaw = (p.videoUrl ?? p.video_url ?? "").toString();
@@ -328,7 +332,7 @@ export function LessonVideo({
           </h2>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {canManage && moduleId && !regenBusy ? (
+          {showRegenerate && !regenBusy ? (
             <button
               type="button"
               onClick={() => void handleRegenerate()}
@@ -438,12 +442,12 @@ export function LessonVideo({
               {loadError ? "Video file is missing or unplayable" : "No video yet"}
             </p>
             <p className="text-sm leading-relaxed text-white/55">
-              {canManage
+              {showRegenerate
                 ? "Generate a new lesson video from this module’s content."
-                : "Ask an admin to generate this lesson video."}
+                : "This lesson video is not ready yet. Continue to the written lesson."}
             </p>
           </div>
-          {!canManage ? (
+          {!showRegenerate ? (
             <p className="text-xs text-white/35">You can continue to the written lesson.</p>
           ) : null}
         </div>

@@ -369,9 +369,10 @@ BLOCK_CATALOG = {
             "Provide 3-4 options with exactly 1 correct. correctIndex is 0-based. "
             "Test judgment and application, not trivia or memorization. "
             "Make distractors plausible — they should sound reasonable but miss the mark. "
-            "feedbackRight and feedbackWrong: 1-2 sentences each in Hatch Coach teacher voice. "
-            "feedbackRight: explain WHY the correct option works (principle + buyer impact). "
-            "feedbackWrong: explain WHY the wrong approach fails, then the stronger move. "
+            "feedbackRight and feedbackWrong: 1-2 sentences each, unique to THIS question and THESE options. "
+            "feedbackRight: why THIS correct option is the right move for THIS question (principle in this situation). "
+            "feedbackWrong: why a wrong option on THIS question fails, then the stronger move. "
+            "Never stock lines like 'keeps the buyer in the center' or 'invites dialogue'. "
             "Never vague praise like 'Correct!' or 'Well done.' alone. Never 'review the lesson'."
         ),
         "example": {
@@ -1408,7 +1409,7 @@ BLOCK_CATALOG = {
     # ── CHECKPOINT: TUNE THE LINE ─────────────────────────
     "checkpoint_tune_the_line": {
         "description": (
-            "Micro-checkpoint: slider between two poles; learner lands in the correct tone band."
+            "Micro-checkpoint: one reply morphs along a tone spectrum; learner stops on the in-zone variant."
         ),
         "content_schema": {
             "leftLabel": "string — left pole (e.g. Too soft)",

@@ -38,7 +38,7 @@ def custom_course_generation_rules() -> str:
 
 
 def build_senior_rep_persona(organization_id: UUID) -> str:
-    """Company-grounded Hatch Coach author voice (name kept for call-site compat)."""
+    """Company-grounded Hatch Coach author voice (includes hatch/tutor persona)."""
     ctx = build_full_generation_context(organization_id)
     company, industry = _parse_company_and_industry(ctx)
     industry_clean = re.sub(r"\s+", " ", industry).strip() or "B2B sales"

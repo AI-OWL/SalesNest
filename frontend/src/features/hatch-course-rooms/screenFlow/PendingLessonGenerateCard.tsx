@@ -18,6 +18,7 @@ export function PendingLessonGenerateCard({
   title,
   onGenerated,
   className,
+  showGenerateButton = true,
 }: {
   courseId?: string | null;
   moduleId?: string | null;
@@ -25,12 +26,16 @@ export function PendingLessonGenerateCard({
   title?: string | null;
   onGenerated?: () => void | Promise<void>;
   className?: string;
+  /** False in learner / review-as-learner views — even for admins. */
+  showGenerateButton?: boolean;
 }) {
   const canManage = useAuthStore((s) => s.role !== 'salesrep');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canGenerate = Boolean(canManage && courseId && moduleId && blockId);
+  const canGenerate = Boolean(
+    showGenerateButton && canManage && courseId && moduleId && blockId,
+  );
 
   const handleGenerate = useCallback(async () => {
     if (!courseId || !moduleId || !blockId || busy) return;

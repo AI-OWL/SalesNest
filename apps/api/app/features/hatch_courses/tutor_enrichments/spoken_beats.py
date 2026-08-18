@@ -28,7 +28,7 @@ from app.prompts.coach.coach_voice import (
 logger = logging.getLogger(__name__)
 
 COACH_BEATS_SYSTEM = f"""You are generating the spoken narration for a single read-block screen.
-The rep is being walked through by Hatch Coach, a real teacher, not a narrator reading slides.
+The rep is being walked through by Hatch Coach, a senior sales trainer, not a narrator reading slides.
 
 {COACH_PERSONA.strip()}
 
@@ -1143,7 +1143,7 @@ def _practice_task_summary(block_type: str, payload: Dict[str, Any]) -> Dict[str
         elif "build_response" in bt:
             instruction = "Build the strongest response from the chips."
         elif "tune_the_line" in bt:
-            instruction = "Tune the slider until the line feels right."
+            instruction = "Soften or firm the line until you would actually say it."
         elif "circle_category" in bt:
             instruction = "Tap the category that fits."
         elif bt.startswith("activity_"):

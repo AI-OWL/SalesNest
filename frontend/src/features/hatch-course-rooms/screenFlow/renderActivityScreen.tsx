@@ -44,6 +44,7 @@ export function renderActivityScreen<T extends Screen>(
         moduleId={opts?.moduleId}
         blockId={parentBlockIdOfScreen(screen) ?? screen.id}
         onLessonContentGenerated={opts?.onLessonContentGenerated}
+        showGenerateButton={opts?.variant === "admin"}
       />
     );
   }
@@ -79,6 +80,7 @@ export function renderActivityScreen<T extends Screen>(
           moduleId={opts?.moduleId}
           blockId={parentBlockIdOfScreen(screen) ?? screen.id}
           onGenerated={opts?.onLessonContentGenerated}
+          showGenerateButton={opts?.variant === "admin"}
         />
       </div>
     </div>

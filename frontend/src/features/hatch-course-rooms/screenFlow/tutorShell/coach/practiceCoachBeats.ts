@@ -44,7 +44,7 @@ function defaultInstruction(blockType: string): string {
   if (bt.includes('predict')) return 'Predict the outcome, then check the reveal.';
   if (bt.includes('rank')) return 'Rank these in the right priority order.';
   if (bt.includes('build_response')) return 'Build the strongest response from the chips.';
-  if (bt.includes('tune_the_line')) return 'Tune the slider until the line feels right.';
+  if (bt.includes('tune_the_line')) return 'Soften or firm the line until you would actually say it.';
   if (bt.includes('circle_category')) return 'Tap the category that fits.';
   if (bt.startsWith('activity_')) return 'Work the activity through. Decide, then lock it in.';
   return 'Work this practice through, then lock in your answer.';

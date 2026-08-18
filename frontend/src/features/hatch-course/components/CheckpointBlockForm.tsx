@@ -577,7 +577,7 @@ export function CheckpointBlockForm({
           </div>
           <StringListEditor
             label="Line variants"
-            hint="Shown along the slider. Keep 3–5 lines."
+            hint="One reply that morphs from left pole to right pole. Keep 3–5 lines."
             items={variants}
             onChange={setVariants}
             placeholder="Variant"

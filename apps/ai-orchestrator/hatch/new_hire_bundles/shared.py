@@ -58,26 +58,28 @@ def examples_lesson(
 
 
 def standard_quiz(question: str, options: List[str], correct: int = 0) -> Dict[str, Any]:
+    from app.features.hatch_learning.quiz_explain import grounded_quiz_fallback
+
     correct_text = ""
     if isinstance(options, list) and 0 <= correct < len(options):
-        correct_text = str(options[correct] or "").strip().rstrip(".")
-    why_right = (
-        f"Why this is correct: {correct_text}. That move keeps the buyer in the center "
-        "and invites a real conversation instead of a pitch."
-        if correct_text
-        else (
-            "Why this is correct: it keeps the buyer in the center and invites a real "
-            "conversation instead of pitching at them."
-        )
+        correct_text = str(options[correct] or "").strip()
+    distractor = ""
+    if isinstance(options, list):
+        for i, opt in enumerate(options):
+            if i != correct and str(opt or "").strip():
+                distractor = str(opt).strip()
+                break
+    why_right = grounded_quiz_fallback(
+        question=question,
+        chosen=correct_text,
+        correct=correct_text,
+        is_correct=True,
     )
-    why_wrong = (
-        f"Why that is wrong: that choice pulls attention off the buyer. "
-        f"Stronger move: {correct_text}."
-        if correct_text
-        else (
-            "Why that is wrong: that choice pulls attention off the buyer. "
-            "Prefer a clearer conversational move that invites dialogue."
-        )
+    why_wrong = grounded_quiz_fallback(
+        question=question,
+        chosen=distractor,
+        correct=correct_text,
+        is_correct=False,
     )
     return {
         "question": question,

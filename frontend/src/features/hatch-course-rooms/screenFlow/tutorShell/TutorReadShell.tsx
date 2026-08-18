@@ -574,6 +574,7 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
+                showGenerateButton={variant === 'admin'}
               />
             ) : null}
 
@@ -737,6 +738,7 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
+                showGenerateButton={variant === 'admin'}
               />
             ) : null}
           </motion.div>

@@ -42,7 +42,7 @@ export function coachPanelRailStyle(open: boolean): CSSProperties {
   return {
     width: open ? COACH_PANEL_WIDTH : 0,
     left: 'var(--hatch-coach-panel-left, 0px)',
-    top: 'var(--hatch-coach-panel-top, calc(3.5rem + 10px))',
+    top: 'var(--hatch-coach-panel-top, 3.5rem)',
     bottom: 'var(--hatch-coach-panel-bottom, 4.25rem)',
   };
 }

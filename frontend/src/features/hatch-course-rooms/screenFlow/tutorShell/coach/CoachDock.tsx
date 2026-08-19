@@ -36,7 +36,6 @@ export function CoachDock({
   onCelebrateComplete,
   /** Override bubble (e.g. latest chat reply). When set, ignores lesson beats. */
   previewText = null,
-  askHint = 'Tap to ask',
 }: {
   beats: string[];
   activeBeatIndex: number;
@@ -49,6 +48,7 @@ export function CoachDock({
   avatarReactionKey?: number;
   onCelebrateComplete?: () => void;
   previewText?: string | null;
+  /** @deprecated Hint chip removed; kept for call-site compat. */
   askHint?: string;
 }) {
   void _pulse;
@@ -68,10 +68,6 @@ export function CoachDock({
       ? current
       : bubbleDisplayText(current)
     : null;
-  const showAskHint =
-    avatarState === 'idle' ||
-    avatarState === 'talking' ||
-    avatarState === 'reading';
 
   return (
     <div
@@ -79,10 +75,17 @@ export function CoachDock({
         'flex max-w-full flex-col items-start gap-1.5',
         inLane
           ? 'pointer-events-auto w-full pb-1'
-          : // Clear ActionBar + “Tap to ask” under the feet
-            'pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-3 z-[110] max-w-[min(100%-1.5rem,20rem)] sm:left-5',
+          : 'pointer-events-none fixed left-3 z-[90] max-w-[min(100%-1.5rem,20rem)] sm:left-5',
       )}
-      style={{ fontFamily: fontApp }}
+      style={{
+        fontFamily: fontApp,
+        ...(!inLane
+          ? {
+              bottom:
+                'calc(var(--hatch-coach-panel-bottom, 4.25rem) + 4px)',
+            }
+          : {}),
+      }}
       data-tutor-coach-dock
     >
       <div
@@ -135,32 +138,10 @@ export function CoachDock({
           size="lg"
           reactionKey={avatarReactionKey}
           onClick={onOpenChat}
-          aria-label={askHint}
-          title={askHint}
+          aria-label="Open tutor chat"
+          title="Open tutor chat"
           onCelebrateComplete={onCelebrateComplete}
         />
-
-        <AnimatePresence initial={false}>
-          {showAskHint ? (
-            <motion.button
-              type="button"
-              key="ask-hint"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 2 }}
-              transition={{ duration: 0.2 }}
-              onClick={onOpenChat}
-              className={cn(
-                'absolute bottom-2 left-6 z-[1]',
-                'rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide',
-                'bg-[color:color-mix(in_oklab,var(--bg)_72%,transparent)] text-[color:var(--t2)]',
-                'transition-colors hover:text-[color:var(--blue)]',
-              )}
-            >
-              {askHint}
-            </motion.button>
-          ) : null}
-        </AnimatePresence>
       </div>
     </div>
   );

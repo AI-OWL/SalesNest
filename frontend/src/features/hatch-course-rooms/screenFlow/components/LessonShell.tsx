@@ -103,7 +103,7 @@ export function LessonShell({
       const box = root.getBoundingClientRect();
       const navBox = nav?.getBoundingClientRect();
       const footerBox = footer?.getBoundingClientRect();
-      const top = (navBox ? navBox.bottom : box.top) + 10;
+      const top = navBox ? navBox.bottom : box.top;
       const bottom = footerBox
         ? Math.max(0, window.innerHeight - footerBox.top)
         : Math.max(0, window.innerHeight - box.bottom);

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Left tutor panel — Brilliant-style (sandbox match):
+ * Right tutor panel — Brilliant-style (sandbox match):
  * voice beat history (old muted, present highlighted) + chat input.
  * Opening must not interrupt coach voice; sending a question may take over voice.
  */
@@ -25,12 +25,12 @@ import { useTutorSpeechInput } from './useTutorSpeechInput';
 const fontApp = 'var(--font-app)';
 const LOG = '[tutor-chat]';
 
-/** Left tutor column width — matches sandbox. */
+/** Right tutor column width — matches sandbox. */
 export const COACH_PANEL_WIDTH = 340;
 
 /** Pin the chat rail from the bottom of the lesson nav to the top of the footer. */
 export const COACH_PANEL_RAIL_CLASS =
-  'fixed z-[40] overflow-hidden border-r bg-[color:var(--bg)] ' +
+  'fixed z-[40] overflow-hidden border-l bg-[color:var(--bg)] ' +
   'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
 
 /** In-flow width slot so lesson content is not covered by the fixed panel. */
@@ -41,12 +41,12 @@ export const COACH_PANEL_PLACEHOLDER_CLASS =
 export function coachPanelRailStyle(open: boolean): CSSProperties {
   return {
     width: open ? COACH_PANEL_WIDTH : 0,
-    left: 'var(--hatch-coach-panel-left, 0px)',
+    right: 'var(--hatch-coach-panel-right, 0px)',
     top: 'var(--hatch-coach-panel-top, 3.5rem)',
     bottom: 'var(--hatch-coach-panel-bottom, 4.25rem)',
   };
 }
-/** Right mirror pad when the panel is open — a bit less than the panel so center content can grow. */
+/** Left mirror pad when the panel is open — a bit less than the panel so center content can grow. */
 export const COACH_CONTENT_MIRROR_PAD = 284;
 /** Default centered lesson column width. */
 export const COACH_CONTENT_MAX = 640;
@@ -685,7 +685,7 @@ export function CoachTranscriptPanel({
         type="button"
         onClick={handleClose}
         className={cn(
-          'absolute left-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full',
+          'absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full',
           'border border-[color:var(--line2)] bg-[color:var(--s1)]',
           'text-[color:var(--t1)] shadow-sm',
           'transition-colors hover:bg-[color:var(--s2)]',

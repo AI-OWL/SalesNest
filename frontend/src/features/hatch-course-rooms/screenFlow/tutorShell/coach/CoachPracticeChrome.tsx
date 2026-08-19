@@ -506,6 +506,25 @@ export function CoachPracticeChrome({
       onKeyDownCapture={showTutor ? unlockCoachAudio : undefined}
     >
       <div className="relative flex min-h-0 w-full flex-1 overflow-hidden">
+        <div
+          className={cn(
+            'min-h-0 min-w-0 flex-1 overflow-y-auto',
+            'pb-[calc(4.75rem+7.5rem+env(safe-area-inset-bottom,0px))]',
+            'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+          )}
+          style={{
+            paddingLeft:
+              showTutor && tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,
+            ['--lesson-content-max' as string]: `${
+              showTutor && tutorOpen
+                ? COACH_CONTENT_MAX_OPEN
+                : COACH_CONTENT_MAX
+            }px`,
+          }}
+        >
+          {children}
+        </div>
+
         {showTutor ? (
           <>
             <div
@@ -544,25 +563,6 @@ export function CoachPracticeChrome({
             </div>
           </>
         ) : null}
-
-        <div
-          className={cn(
-            'min-h-0 min-w-0 flex-1 overflow-y-auto',
-            'pb-[calc(4.75rem+7.5rem+env(safe-area-inset-bottom,0px))]',
-            'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
-          )}
-          style={{
-            paddingRight:
-              showTutor && tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,
-            ['--lesson-content-max' as string]: `${
-              showTutor && tutorOpen
-                ? COACH_CONTENT_MAX_OPEN
-                : COACH_CONTENT_MAX
-            }px`,
-          }}
-        >
-          {children}
-        </div>
 
         {showTutor ? (
           <>

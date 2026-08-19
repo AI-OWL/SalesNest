@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Coach bubble + avatar for the reserved left lane (not overlaid on lesson text).
+ * Coach bubble + avatar for the reserved right lane (not overlaid on lesson text).
  * Narration is owned by CoachNarrationController so opening chat keeps voice on.
  */
 
@@ -27,7 +27,7 @@ export function CoachDock({
   activeBeatIndex,
   speechError,
   onOpenChat,
-  /** When true, dock is laid out in a left column (not absolute over content). */
+  /** When true, dock is laid out in a column (not absolute over content). */
   inLane = false,
   /** @deprecated Pulse handled by TutorAvatar idle CSS; kept for call-site compat. */
   pulse: _pulse = true,
@@ -72,10 +72,10 @@ export function CoachDock({
   return (
     <div
       className={cn(
-        'flex max-w-full flex-col items-start gap-1.5',
+        'flex max-w-full flex-col items-end gap-1.5',
         inLane
           ? 'pointer-events-auto w-full pb-1'
-          : 'pointer-events-none fixed left-3 z-[90] max-w-[min(100%-1.5rem,20rem)] sm:left-5',
+          : 'pointer-events-none fixed right-3 z-[90] max-w-[min(100%-1.5rem,20rem)] sm:right-5',
       )}
       style={{
         fontFamily: fontApp,
@@ -89,7 +89,7 @@ export function CoachDock({
     >
       <div
         className={cn(
-          'flex w-full min-w-0 flex-col items-start pl-1',
+          'flex w-full min-w-0 flex-col items-end pr-1',
           !inLane && 'pointer-events-auto',
         )}
       >
@@ -103,7 +103,7 @@ export function CoachDock({
               exit={{ opacity: 0, transition: { duration: 0.08 } }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className={cn(
-                'relative max-w-[21rem] rounded-2xl rounded-bl-md border border-[color:var(--bb)] bg-[color:var(--s1)]',
+                'relative max-w-[21rem] rounded-2xl rounded-br-md border border-[color:var(--bb)] bg-[color:var(--s1)]',
                 'px-3.5 py-2.5 text-left text-[14px] font-medium leading-snug text-[color:var(--t1)]',
                 'shadow-[0_10px_28px_hsl(var(--foreground)/0.14)]',
               )}
@@ -119,7 +119,7 @@ export function CoachDock({
               ) : null}
               <span
                 aria-hidden
-                className="absolute -bottom-1.5 left-5 h-3 w-3 rotate-45 border-b border-r border-[color:var(--bb)] bg-[color:var(--s1)]"
+                className="absolute -bottom-1.5 right-5 h-3 w-3 rotate-45 border-b border-r border-[color:var(--bb)] bg-[color:var(--s1)]"
               />
             </motion.div>
           ) : null}

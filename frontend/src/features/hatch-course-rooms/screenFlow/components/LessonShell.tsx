@@ -109,6 +109,7 @@ export function LessonShell({
         : Math.max(0, window.innerHeight - box.bottom);
       const vars: Array<[string, string]> = [
         ["--hatch-coach-panel-left", `${box.left}px`],
+        ["--hatch-coach-panel-right", `${Math.max(0, window.innerWidth - box.right)}px`],
         ["--hatch-coach-panel-top", `${top}px`],
         ["--hatch-coach-panel-bottom", `${bottom}px`],
       ];
@@ -130,6 +131,7 @@ export function LessonShell({
       ro.disconnect();
       window.removeEventListener("resize", apply);
       document.documentElement.style.removeProperty("--hatch-coach-panel-left");
+      document.documentElement.style.removeProperty("--hatch-coach-panel-right");
       document.documentElement.style.removeProperty("--hatch-coach-panel-top");
       document.documentElement.style.removeProperty("--hatch-coach-panel-bottom");
     };

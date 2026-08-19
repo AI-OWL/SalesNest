@@ -163,6 +163,28 @@ export function LessonCoachFrame({
         onKeyDownCapture={unlockCoachAudio}
       >
         <div className="relative flex min-h-0 w-full flex-1 overflow-hidden">
+          {/*
+            Mirror most of the panel width as padding-left so mx-auto content
+            stays near the viewport midline. When open, shave a little pad and
+            widen --lesson-content-max so the column feels less empty on the left.
+          */}
+          <div
+            className={cn(
+              'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            )}
+            style={{
+              paddingLeft: tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,
+              ['--lesson-content-max' as string]: `${
+                tutorOpen ? COACH_CONTENT_MAX_OPEN : COACH_CONTENT_MAX
+              }px`,
+            }}
+          >
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+              {children}
+            </div>
+          </div>
+
           <div
             className={COACH_PANEL_PLACEHOLDER_CLASS}
             style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
@@ -198,28 +220,6 @@ export function LessonCoachFrame({
                 />
               </div>
             ) : null}
-          </div>
-
-          {/*
-            Mirror most of the panel width as padding-right so mx-auto content
-            stays near the viewport midline. When open, shave a little pad and
-            widen --lesson-content-max so the column feels less empty on the right.
-          */}
-          <div
-            className={cn(
-              'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
-              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
-            )}
-            style={{
-              paddingRight: tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,
-              ['--lesson-content-max' as string]: `${
-                tutorOpen ? COACH_CONTENT_MAX_OPEN : COACH_CONTENT_MAX
-              }px`,
-            }}
-          >
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-              {children}
-            </div>
           </div>
 
           {!tutorOpen ? (

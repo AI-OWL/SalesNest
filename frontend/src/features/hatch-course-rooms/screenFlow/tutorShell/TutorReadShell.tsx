@@ -639,6 +639,16 @@ export function TutorReadShell({
         onKeyDownCapture={unlockCoachAudio}
       >
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <main
+            className={cn(
+              'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
+              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            )}
+            style={{ paddingLeft: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+          >
+            {article}
+          </main>
+
           <div
             className={COACH_PANEL_PLACEHOLDER_CLASS}
             style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
@@ -673,16 +683,6 @@ export function TutorReadShell({
               </div>
             ) : null}
           </div>
-
-          <main
-            className={cn(
-              'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
-              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
-            )}
-            style={{ paddingRight: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
-          >
-            {article}
-          </main>
 
           {narration}
 

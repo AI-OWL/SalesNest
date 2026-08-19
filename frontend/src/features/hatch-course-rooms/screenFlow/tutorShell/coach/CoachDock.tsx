@@ -81,8 +81,7 @@ export function CoachDock({
         fontFamily: fontApp,
         ...(!inLane
           ? {
-              bottom:
-                'calc(var(--hatch-coach-panel-bottom, 4.25rem) + 4px)',
+              bottom: 'calc(var(--hatch-coach-panel-bottom, 4.25rem) + 20px)',
             }
           : {}),
       }}

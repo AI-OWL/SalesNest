@@ -122,7 +122,7 @@ export function TutorAvatar({
       style={{
         fontFamily: fontApp,
         width: px,
-        height: Math.round(px * 1.08),
+        height: px,
       }}
     >
       <span className={styles.stage} aria-hidden>

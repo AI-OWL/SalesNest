@@ -752,19 +752,19 @@ export function CoachTranscriptPanel({
       </div>
 
       <form
-        className="relative flex shrink-0 flex-col bg-[color:var(--bg)] px-2.5 pb-3 pt-0"
+        className="relative flex shrink-0 flex-col bg-[color:var(--bg)] px-2.5 pb-2 pt-0"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
         <TutorAvatar
-          size="sm"
+          size={240}
           state={displayAvatarState}
           onCelebrateComplete={onCelebrateComplete}
           onClick={handleClose}
           aria-label="Close tutor panel"
-          className="-mb-3 self-end"
+          className="mb-5 self-end"
         />
 
         <div className="relative z-[1] flex w-full min-w-0 items-center gap-1.5">

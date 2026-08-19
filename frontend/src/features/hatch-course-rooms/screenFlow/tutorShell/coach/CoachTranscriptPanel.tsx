@@ -312,6 +312,8 @@ export function CoachTranscriptPanel({
       const lines = beats.length >= 1 ? beats : full ? [full] : [];
 
       if (!narrationEnabled || lines.length < 1) {
+        setTalking(false);
+        setTyping(false);
         if (lines.length <= 1) {
           placeTutorLine(lines[0] || full, firstMessageId);
         } else {
@@ -341,11 +343,10 @@ export function CoachTranscriptPanel({
         setDockPreview(line);
       };
 
-      showBeat(0);
-
       speakCoachBeats(lines, {
         onStart: (index) => {
           if (gen !== chatSpeechGenRef.current) return;
+          setTyping(false);
           setTalking(true);
           showBeat(index);
           if (lines[index + 1]) prefetchCoachBeat(lines[index + 1]);
@@ -360,6 +361,7 @@ export function CoachTranscriptPanel({
         },
         onDone: () => {
           if (gen !== chatSpeechGenRef.current) return;
+          setTyping(false);
           setTalking(false);
           lines.forEach((_, i) => showBeat(i));
           setDockPreview(lines[lines.length - 1] ?? full);
@@ -369,6 +371,7 @@ export function CoachTranscriptPanel({
         },
         onError: () => {
           if (gen !== chatSpeechGenRef.current) return;
+          setTyping(false);
           setTalking(false);
           lines.forEach((_, i) => showBeat(i));
           setDockPreview(lines[lines.length - 1] ?? full);
@@ -434,7 +437,7 @@ export function CoachTranscriptPanel({
   const shownBeats =
     activeBeatIndex >= 0
       ? voiceBeats.slice(0, Math.min(activeBeatIndex + 1, voiceBeats.length))
-      : voiceBeats.slice(0, Math.max(voiceBeats.length ? 1 : 0, 0));
+      : [];
 
   const voiceMessages: ChatMessage[] = chatStarted
     ? []
@@ -548,7 +551,7 @@ export function CoachTranscriptPanel({
       }
 
       setBusy(false);
-      setTyping(false);
+      // Keep typing until the first spoken beat so text and voice appear together.
 
       const answer = plainTeacherText(
         data?.answer ||

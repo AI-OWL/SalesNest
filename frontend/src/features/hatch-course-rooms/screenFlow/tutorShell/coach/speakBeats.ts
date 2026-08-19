@@ -307,11 +307,10 @@ export function speakCoachBeats(
   // Kick first (and second) beat TTS immediately; play awaits the same in-flight promise.
   void fetchBeatMp3(lines[0]).catch(() => undefined);
   if (lines[1]) void fetchBeatMp3(lines[1]).catch(() => undefined);
-  handlers.onProgress?.(0, lines.length);
 
   /** Short teacher-like breath between beats — not a long gap. */
-  const PAUSE_BETWEEN_MS = 320;
-  const PAUSE_ON_ERROR_MS = 350;
+  const PAUSE_BETWEEN_MS = 280;
+  const PAUSE_ON_ERROR_MS = 220;
 
   const playAt = async (index: number) => {
     if (myId !== chainId) {
@@ -335,7 +334,6 @@ export function speakCoachBeats(
     const text = lines[index];
     const beatStarted = typeof performance !== 'undefined' ? performance.now() : Date.now();
     coachLog('speak.beat', { chain: myId, index, preview: preview(text) });
-    handlers.onProgress?.(index, lines.length);
 
     const nextText = index + 1 < lines.length ? lines[index + 1] : null;
     const nextPrefetch =
@@ -361,20 +359,25 @@ export function speakCoachBeats(
 
       const playStarted = typeof performance !== 'undefined' ? performance.now() : Date.now();
       await new Promise<void>((resolve, reject) => {
-        const onStart = () => {
+        let marked = false;
+        const markAudible = () => {
+          if (marked) return;
+          marked = true;
           const toAudibleMs = Math.round(
             (typeof performance !== 'undefined' ? performance.now() : Date.now()) - beatStarted,
           );
           coachLog('speak.audible', { chain: myId, index, toAudibleMs, bytes: blob.size });
           handlers.onStart?.(index, lines.length);
+          handlers.onProgress?.(index, lines.length);
         };
-        audio.addEventListener('play', onStart, { once: true });
+        audio.addEventListener('play', markAudible, { once: true });
         audio.onended = () => resolve();
         audio.onerror = () => reject(new Error('Audio element failed to play'));
         if (speechPaused) {
           // Stay parked until resume; play() will be kicked by setCoachSpeechPaused(false).
           return;
         }
+        markAudible();
         void audio.play().catch((err) => {
           reject(err instanceof Error ? err : new Error('Audio play blocked'));
         });

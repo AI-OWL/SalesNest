@@ -93,55 +93,51 @@ export function CoachNarrationController({
     let cancelled = false;
     let started = false;
 
-    const timer = window.setTimeout(() => {
-      if (cancelled) return;
-      started = true;
-      stopCoachSpeech();
-      setCoachSpeechPaused(
-        useHatchLearnerPreferencesStore.getState().narrationPaused,
-      );
-      const ok = speakCoachBeats(beats, {
-        onStart: (index, total) => {
-          blockedRef.current = false;
-          audibleRef.current = true;
-          onErrorRef.current?.(null);
-          if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
-            onNarrationStartRef.current?.();
-          }
-          onProgressRef.current?.(index, total);
-        },
-        onProgress: (index, total) => {
-          onProgressRef.current?.(index, total);
-        },
-        onBeatEnd: () => {
-          // Between beats (and while fetching the next) — idle, not frozen-talking.
-          audibleRef.current = false;
-          if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
-            onNarrationEndRef.current?.();
-          }
-        },
-        onDone: () => {
-          audibleRef.current = false;
+    started = true;
+    stopCoachSpeech();
+    setCoachSpeechPaused(
+      useHatchLearnerPreferencesStore.getState().narrationPaused,
+    );
+    const ok = speakCoachBeats(beats, {
+      onStart: (index, total) => {
+        blockedRef.current = false;
+        audibleRef.current = true;
+        onErrorRef.current?.(null);
+        if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
+          onNarrationStartRef.current?.();
+        }
+        onProgressRef.current?.(index, total);
+      },
+      onProgress: (index, total) => {
+        onProgressRef.current?.(index, total);
+      },
+      onBeatEnd: () => {
+        // Between beats (and while fetching the next) — idle, not frozen-talking.
+        audibleRef.current = false;
+        if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
           onNarrationEndRef.current?.();
-          if (!cancelled) onNarrationCompleteRef.current?.();
-        },
-        onError: (error) => {
-          if (error === 'interrupted' || error === 'canceled') return;
-          if (/not allowed|play\(\)|blocked/i.test(error)) {
-            blockedRef.current = true;
-          }
-          onErrorRef.current?.(error);
-        },
-      });
-      if (!ok) {
+        }
+      },
+      onDone: () => {
         audibleRef.current = false;
         onNarrationEndRef.current?.();
-      }
-    }, 40);
+        if (!cancelled) onNarrationCompleteRef.current?.();
+      },
+      onError: (error) => {
+        if (error === 'interrupted' || error === 'canceled') return;
+        if (/not allowed|play\(\)|blocked/i.test(error)) {
+          blockedRef.current = true;
+        }
+        onErrorRef.current?.(error);
+      },
+    });
+    if (!ok) {
+      audibleRef.current = false;
+      onNarrationEndRef.current?.();
+    }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
       if (started) {
         stopCoachSpeech();
         audibleRef.current = false;

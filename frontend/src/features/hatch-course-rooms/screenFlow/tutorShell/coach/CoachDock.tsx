@@ -55,11 +55,11 @@ export function CoachDock({
   const currentIndex =
     activeBeatIndex >= 0
       ? Math.min(activeBeatIndex, Math.max(beats.length - 1, 0))
-      : 0;
+      : -1;
   const hasChatPreview = Boolean(previewText && previewText.trim());
   const current = hasChatPreview
     ? previewText!.trim()
-    : beats.length > 0
+    : currentIndex >= 0 && beats.length > 0
       ? beats[currentIndex] ?? null
       : null;
   // Chat spoken chunks are already short — show them in full. Lesson beats stay capped.

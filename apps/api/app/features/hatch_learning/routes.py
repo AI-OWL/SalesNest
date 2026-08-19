@@ -1837,8 +1837,8 @@ async def hatch_sandbox_spoken_script(
 
 
 # Natural teacher pace (OpenAI allows 0.25–4.0; 1.0 is default).
-# Tuned in the 0.85–0.95 band — slower than the old 1.05 rush.
-_COACH_TTS_SPEED = 0.88
+# Slightly under 0.88 — still clear, less rushed.
+_COACH_TTS_SPEED = 0.80
 
 
 async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:

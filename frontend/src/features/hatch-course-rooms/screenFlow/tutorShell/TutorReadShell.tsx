@@ -352,8 +352,13 @@ export function TutorReadShell({
       setVisibleCount(0);
       return;
     }
-    setActiveBeatIndex(0);
-    setVisibleCount(1);
+    if (!narrationAllowed) {
+      setActiveBeatIndex(0);
+      setVisibleCount(spokenBeats.length ? 1 : 0);
+      return;
+    }
+    setActiveBeatIndex(-1);
+    setVisibleCount(0);
     // Prefetch ASAP — do not stop speech here; CoachNarrationController owns the chain.
     if (narrationAllowed && spokenBeats[0]) {
       prefetchCoachBeat(spokenBeats[0]);

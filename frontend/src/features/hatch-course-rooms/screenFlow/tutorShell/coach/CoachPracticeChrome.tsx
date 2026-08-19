@@ -195,7 +195,7 @@ export function CoachPracticeChrome({
     if (lines[0]) prefetchCoachBeat(lines[0]);
     if (lines[1]) prefetchCoachBeat(lines[1]);
     setVoiceBeats(lines);
-    setActiveBeatIndex(0);
+    setActiveBeatIndex(-1);
     await waitForTalkDone(signal);
   };
 
@@ -313,7 +313,7 @@ export function CoachPracticeChrome({
     setTutorMounted(false);
     setChatOwnsVoice(false);
     setVoiceBeats(resolved.framing);
-    setActiveBeatIndex(0);
+    setActiveBeatIndex(voiceOn ? -1 : 0);
     setSpeechError(null);
     setAvatarState('idle');
     setDirectSpeech(false);

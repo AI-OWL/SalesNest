@@ -1,9 +1,8 @@
-"""Post-generation 3-metric fact gate.
+"""Post-generation LLM-as-a-Judge gate.
 
-After the writer LLM returns, a small judge scores faithfulness, context recall,
-and answer relevance against retrieved Company DNA. Any score below 0.95 rejects
-the draft. One regeneration follows with a tighter source window and a stricter
-writer prompt, then a graceful fallback.
+gpt-4o scores gpt-4o-mini drafts on grounding/faithfulness, relevance, and
+safety/policy. Any of those below 0.95 rejects the draft. One regeneration
+follows with a tighter source window, then a graceful fallback.
 """
 
 from __future__ import annotations
@@ -30,7 +29,7 @@ async def verify_or_retry(
     label: str = "generation",
     objective: str = "",
 ) -> Any:
-    """Ship `generated` only if all three judge scores are >= min_score.
+    """Ship `generated` only if grounding, relevance, and safety are >= min_score.
 
     On failure: call `regenerate(hint)` once (or max_retries), then `fallback`.
     Callers should treat regenerate as a constrained rewrite (temperature 0,
@@ -43,22 +42,22 @@ async def verify_or_retry(
     if verdict.skipped or verdict.passed:
         if not verdict.skipped:
             logger.info(
-                "fact-check pass label=%s score=%.3f faith=%.3f recall=%.3f relevance=%.3f",
+                "fact-check pass label=%s score=%.3f faith=%.3f relevance=%.3f safety=%.3f",
                 label,
                 verdict.score,
                 verdict.faithfulness,
-                verdict.context_recall,
                 verdict.answer_relevance,
+                verdict.safety_policy,
             )
         return generated
 
     logger.warning(
-        "fact-check fail label=%s score=%.3f faith=%.3f recall=%.3f relevance=%.3f reason=%s",
+        "fact-check fail label=%s score=%.3f faith=%.3f relevance=%.3f safety=%.3f reason=%s",
         label,
         verdict.score,
         verdict.faithfulness,
-        verdict.context_recall,
         verdict.answer_relevance,
+        verdict.safety_policy,
         (verdict.reason or "")[:180],
     )
 

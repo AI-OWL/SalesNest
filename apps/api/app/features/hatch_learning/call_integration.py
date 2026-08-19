@@ -113,6 +113,18 @@ class HatchCallIntegration:
             db.add(session)
             db.flush()
 
+            try:
+                from app.enterprise.lineage import ARTIFACT_ROLEPLAY_PROMPT, record_from_company_dna
+
+                record_from_company_dna(
+                    db,
+                    organization_id=organization_id,
+                    artifact_kind=ARTIFACT_ROLEPLAY_PROMPT,
+                    artifact_id=session.id,
+                )
+            except Exception:
+                logger.warning("roleplay lineage skipped session=%s", session.id, exc_info=True)
+
             logger.info(f"Created hatch training session {session.id} for {call_type} call")
 
             return {

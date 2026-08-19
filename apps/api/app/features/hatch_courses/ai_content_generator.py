@@ -280,9 +280,17 @@ async def _call_llm(
     """
 
     async def _do_call(use_schema: bool):
+        from app.enterprise.safety_proxy import screen_payload, screen_text
+
+        safe_messages = []
+        for m in messages:
+            if isinstance(m.get("content"), str):
+                safe_messages.append({**m, "content": screen_text(m["content"], stage="input")})
+            else:
+                safe_messages.append(m)
         payload: Dict[str, Any] = {
             "model": model,
-            "messages": messages,
+            "messages": safe_messages,
             "response_format": {"type": "json_object"},
         }
         if use_schema and schema_model is not None:
@@ -316,6 +324,7 @@ async def _call_llm(
             data = response.json()
             content = data["choices"][0]["message"]["content"]
             parsed = json.loads(content)
+            parsed = screen_payload(parsed, stage="output")
             if schema_model is not None:
                 return schema_model.model_validate(parsed).model_dump()
             return parsed
@@ -616,17 +625,38 @@ async def _fact_check_screen_payload(
         return payload if isinstance(payload, dict) else {}
 
     topic = str((brief or {}).get("topic") or block_type)
+    from app.llm_guardrails.constants import FACT_CHECK_RETRY_CONTEXT_CHARS, FACT_CHECK_RETRY_TEMPERATURE
+    from app.llm_guardrails.fact_judge import tighten_text
+
+    objective_parts = [
+        module_title,
+        topic,
+        module_description,
+        MODULE_PURPOSES.get(module_title, ""),
+    ]
+    key_points = (brief or {}).get("key_points") or []
+    if isinstance(key_points, list):
+        objective_parts.append("; ".join(str(kp) for kp in key_points[:8] if kp))
+    objective = " ".join(p.strip() for p in objective_parts if p and str(p).strip())
 
     async def _regenerate(hint: str) -> Dict[str, Any]:
+        doc_budget = int(FACT_CHECK_RETRY_CONTEXT_CHARS * 0.7) if source_document else 0
+        ctx_budget = (
+            FACT_CHECK_RETRY_CONTEXT_CHARS - doc_budget
+            if source_document
+            else FACT_CHECK_RETRY_CONTEXT_CHARS
+        )
+        tight_doc = tighten_text(source_document or "", max_chars=doc_budget) if source_document else source_document
+        tight_company = tighten_text(company_context or "", max_chars=ctx_budget)
         return await _generate_single_screen_raw(
             api_key=api_key,
             block_type=block_type,
             brief=brief,
-            company_context=company_context,
+            company_context=tight_company or company_context,
             module_title=module_title,
             preceding_context=preceding_context,
             semaphore=semaphore,
-            source_document=source_document,
+            source_document=tight_doc or source_document,
             organization_id=organization_id,
             block_flow=block_flow,
             block_index=block_index,
@@ -634,6 +664,7 @@ async def _fact_check_screen_payload(
             module_description=module_description,
             admin_lesson_note=admin_lesson_note,
             retry_hint=hint,
+            generation_temperature=FACT_CHECK_RETRY_TEMPERATURE,
         )
 
     checked = await verify_or_retry(
@@ -642,6 +673,7 @@ async def _fact_check_screen_payload(
         regenerate=_regenerate,
         fallback=_get_placeholder(block_type, topic),
         label=f"hatch:{block_type}",
+        objective=objective,
     )
     return checked if isinstance(checked, dict) else payload
 
@@ -666,8 +698,9 @@ async def generate_single_screen(
     """
     Pass 2: Generate content for a single screen.
     Returns the payload dict. Newly generated read blocks also get spokenBeats.
-    After generation, claims are judged against company DNA / source documents.
-    Score below 0.95 retries once, then falls back to a safe placeholder.
+    After generation, claims are judged against company DNA / source documents
+    on faithfulness, context recall, and answer relevance. Score below 0.95
+    retries once with tighter DNA and temperature 0, then falls back to a safe placeholder.
     """
     payload = await _generate_single_screen_raw(
         api_key=api_key,
@@ -731,6 +764,7 @@ async def _generate_single_screen_raw(
     module_description: str = "",
     admin_lesson_note: str = "",
     retry_hint: str = "",
+    generation_temperature: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Pass 2 core generation (no spokenBeats enrichment)."""
     meta = module_metadata if isinstance(module_metadata, dict) else {}
@@ -921,6 +955,7 @@ KEY POINTS TO COVER:
             model="gpt-4o-mini",
             schema_model=quiz_schema,
             schema_name=quiz_schema_name,
+            temperature=generation_temperature,
         )
         normalized = _normalize_screen_payload(block_type, result)
         if block_type.startswith("activity_") and not _activity_payload_valid(
@@ -962,6 +997,7 @@ KEY POINTS TO COVER:
                     model="gpt-4o-mini",
                     schema_model=quiz_schema,
                     schema_name=quiz_schema_name,
+                    temperature=generation_temperature,
                 )
                 out = deliver_module_quiz(
                     _normalize_screen_payload(block_type, retry),

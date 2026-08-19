@@ -269,6 +269,12 @@ class OnboardingEngine:
                     if rag_row and rag_row.get("gap_report"):
                         onboarding_blob["gap_report"] = rag_row["gap_report"]
                     onboarding_blob["rag_session_id"] = rag_sid
+                    try:
+                        from app.enterprise.tenant import bind_vector_session_to_org
+
+                        bind_vector_session_to_org(rag_sid, organization.id)
+                    except Exception:
+                        logger.warning("RAG namespace bind skipped session=%s", rag_sid, exc_info=True)
                 except Exception:  # noqa: BLE001
                     logger.warning("Could not copy gap_report for session %s", rag_sid)
             profile.onboarding_data = onboarding_blob

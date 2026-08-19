@@ -6,8 +6,8 @@ Doors, in order:
    (`response_format={"type": "json_schema", "strict": true}`).
 2. Fast checks — deterministic Python (word counts, 4 options, 4–5 quiz questions,
    voice prompt must include objection triggers + scenario goals).
-3. Fact judge — gpt-4o-mini scores faithfulness, context recall, and answer
-   relevance vs retrieved Company DNA. Below 0.95 → one constrained retry
+3. Fact judge — gpt-4o scores gpt-4o-mini drafts on grounding, relevance, and
+   safety/policy vs retrieved Company DNA. Below 0.95 → one constrained retry
    (tighter DNA, temperature 0), then a graceful fallback.
 
 If a door fails, the content does not reach a learner or the video renderer.
@@ -26,6 +26,7 @@ from app.llm_guardrails.openai_strict import openai_response_format, to_openai_s
 from app.llm_guardrails.quiz_payload import extract_questions, to_block_payload
 from app.llm_guardrails.shapes import (
     AssessmentQuizShape,
+    ClaimCheck,
     FactJudgeScore,
     LlmVideoScriptShape,
     ModuleQuizShape,
@@ -37,6 +38,7 @@ __all__ = [
     "CheckFailure",
     "GuardrailFailure",
     "FactCheckVerdict",
+    "ClaimCheck",
     "FactJudgeScore",
     "ModuleQuizShape",
     "AssessmentQuizShape",

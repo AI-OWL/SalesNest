@@ -247,4 +247,16 @@ def persist_outline_to_hatch(
         )
         count += 1
     logger.info("library_course_hatch_persist: course=%s modules=%s", course_id, count)
+    try:
+        from app.enterprise.lineage import ARTIFACT_COURSE, record_from_company_dna
+
+        with get_db_session() as db:
+            record_from_company_dna(
+                db,
+                organization_id=organization_id,
+                artifact_kind=ARTIFACT_COURSE,
+                artifact_id=course_id,
+            )
+    except Exception:
+        logger.warning("library course lineage skipped course=%s", course_id, exc_info=True)
     return {"course_id": str(course_id), "module_count": count}

@@ -97,10 +97,16 @@ class Settings(BaseSettings):
     ENRICHMENT_MODEL: str = "gpt-4o-mini"
     DEFAULT_CHAT_MODEL: str = "gpt-4o-mini"
 
-    # Post-generation LLM-as-a-Judge (faithfulness, context recall, answer relevance).
+    # LLM-as-a-Judge: gpt-4o evaluates gpt-4o-mini drafts (grounding, relevance, safety).
     FACT_CHECK_ENABLED: bool = True
     FACT_CHECK_MIN_SCORE: float = 0.95
-    FACT_CHECK_MODEL: str = "gpt-4o-mini"
+    FACT_CHECK_MODEL: str = "gpt-4o"
+
+    # Inline LLM I/O proxy: PII/credentials always; optional Llama Guard / NeMo / moderation.
+    SAFETY_GUARD_ENABLED: bool = True
+    SAFETY_GUARD_PROVIDER: str = "inline"
+    LLAMA_GUARD_MODEL: str = ""
+    NEMO_GUARDRAILS_URL: str = ""
 
     # --- Onboarding RAG autofill (document-grounded field extraction) ---
     ONBOARDING_RAG_ENABLED: bool = True

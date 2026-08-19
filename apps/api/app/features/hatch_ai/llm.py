@@ -255,7 +255,10 @@ async def openai_chat_json(
     ``json_schema`` so the model cannot omit fields or return the wrong types.
     Falls back to ``json_object`` if the API rejects the schema.
     """
+    from app.enterprise.safety_proxy import screen_model_output, screen_prompt_pair
+
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
+    system, user = await screen_prompt_pair(system, user)
     payload: Dict[str, Any] = {
         "model": resolved_model,
         "messages": [
@@ -278,7 +281,7 @@ async def openai_chat_json(
         else:
             raise
     data = response.json()
-    content = data["choices"][0]["message"]["content"]
+    content = await screen_model_output(data["choices"][0]["message"]["content"] or "")
     return _parse_chat_json(content, schema_model)
 
 
@@ -292,7 +295,10 @@ def openai_chat_json_sync(
     schema_name: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Same contract as openai_chat_json, for use from threadpool / sync code paths."""
+    from app.enterprise.safety_proxy import screen_model_output_sync, screen_prompt_pair_sync
+
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
+    system, user = screen_prompt_pair_sync(system, user)
     payload: Dict[str, Any] = {
         "model": resolved_model,
         "messages": [
@@ -311,7 +317,7 @@ def openai_chat_json_sync(
         else:
             raise
     data = response.json()
-    content = data["choices"][0]["message"]["content"]
+    content = screen_model_output_sync(data["choices"][0]["message"]["content"] or "")
     return _parse_chat_json(content, schema_model)
 
 
@@ -322,6 +328,9 @@ async def openai_chat_text(
     temperature: float = 0.5,
 ) -> str:
     resolved_model = model if model is not None else settings.DEFAULT_CHAT_MODEL
+    from app.enterprise.safety_proxy import screen_model_output, screen_prompt_pair
+
+    system, user = await screen_prompt_pair(system, user)
     payload = {
         "model": resolved_model,
         "messages": [
@@ -332,7 +341,7 @@ async def openai_chat_text(
     }
     response = await _post_openai_chat(payload, timeout=90.0)
     data = response.json()
-    return (data["choices"][0]["message"]["content"] or "").strip()
+    return (await screen_model_output(data["choices"][0]["message"]["content"] or "")).strip()
 
 
 async def perplexity_company_brief(company_name: str, website: Optional[str]) -> str:

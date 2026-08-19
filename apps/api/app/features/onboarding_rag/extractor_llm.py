@@ -125,10 +125,11 @@ async def _call_extract(
     specs: Sequence[FieldSpec],
     context: str,
     retry_hint: str = "",
+    temperature: float = 0.2,
 ) -> Dict[str, Any]:
     system, user = _fields_prompt(group_name, specs, context, retry_hint)
     try:
-        parsed = await openai_chat_json(system, user, temperature=0.2, timeout=60.0)
+        parsed = await openai_chat_json(system, user, temperature=temperature, timeout=60.0)
     except Exception:
         logger.exception("onboarding_rag group extraction failed group=%s", group_name)
         return {}
@@ -142,8 +143,9 @@ async def extract_group(
 ) -> Dict[str, ExtractedField]:
     """Extract all fields in a group in one LLM call. Returns {field_key: ExtractedField}.
 
-    After generation, an LLM-as-a-Judge checks faithfulness and entailment against
-    the retrieved chunks. Score < 0.95 → one retry, then drop the group (graceful skip).
+    After generation, an LLM-as-a-Judge checks faithfulness, context recall, and
+    answer relevance against the retrieved chunks. Score < 0.95 → one constrained
+    retry (tighter chunks, temperature 0), then drop the group (graceful skip).
     """
     if not chunks:
         return {}
@@ -155,9 +157,27 @@ async def extract_group(
         return {}
 
     context_blocks = [c.text for c in chunks if getattr(c, "text", "")]
+    objective = f"{group_name}: " + "; ".join(f"{spec.key}: {spec.query}" for spec in specs)
 
     async def _regenerate(hint: str) -> Dict[str, ExtractedField]:
-        retry_parsed = await _call_extract(group_name, specs, context, retry_hint=hint)
+        from app.llm_guardrails.constants import FACT_CHECK_RETRY_CONTEXT_CHARS, FACT_CHECK_RETRY_TEMPERATURE
+
+        cited: set[int] = set()
+        for extracted in fields.values():
+            cited.update(getattr(extracted, "source_numbers", None) or [])
+        tight_chunks = [c for c in chunks if c.number in cited] if cited else list(chunks)[:3]
+        if not tight_chunks:
+            tight_chunks = list(chunks)[:3]
+        tight_context = build_context(tight_chunks)
+        if len(tight_context) > FACT_CHECK_RETRY_CONTEXT_CHARS:
+            tight_context = tight_context[:FACT_CHECK_RETRY_CONTEXT_CHARS]
+        retry_parsed = await _call_extract(
+            group_name,
+            specs,
+            tight_context or context,
+            retry_hint=hint,
+            temperature=FACT_CHECK_RETRY_TEMPERATURE,
+        )
         return _parse_extracted_fields(specs, retry_parsed)
 
     from app.llm_guardrails.verify_facts import verify_or_retry
@@ -168,6 +188,7 @@ async def extract_group(
         regenerate=_regenerate,
         fallback={},
         label=f"onboarding_rag:{group_name}",
+        objective=objective,
     )
     return verified if isinstance(verified, dict) else fields
 

@@ -68,4 +68,6 @@ def compose_training_system_prompt(
     )
 
     system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
-    return system_prompt.strip()
+    from app.enterprise.safety_proxy import screen_text
+
+    return screen_text(system_prompt.strip(), stage="roleplay_prompt")

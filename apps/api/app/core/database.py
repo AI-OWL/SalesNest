@@ -121,6 +121,9 @@ def get_db() -> Generator[Session, None, None]:
     """
     db = SessionLocal()
     try:
+        from app.enterprise.tenant import apply_tenant_guc
+
+        apply_tenant_guc(db)
         yield db
     finally:
         db.close()
@@ -137,6 +140,9 @@ def get_db_session() -> Generator[Session, None, None]:
     """
     db = SessionLocal()
     try:
+        from app.enterprise.tenant import apply_tenant_guc
+
+        apply_tenant_guc(db)
         yield db
         db.commit()
     except Exception:

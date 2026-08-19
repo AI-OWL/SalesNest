@@ -36,11 +36,12 @@ VOICE_GOAL_MARKERS = (
     "certification objectives",
 )
 
-# Post-generation LLM-as-a-Judge (3 metrics vs Company DNA / retrieved chunks).
+# Post-generation LLM-as-a-Judge. Writer stays gpt-4o-mini; the evaluator is a
+# higher-reasoning model (gpt-4o) scoring grounding, relevance, and safety.
 FACT_CHECK_PASS_SCORE = 0.95
 FACT_CHECK_MAX_RETRIES = 1
-FACT_CHECK_MODEL = "gpt-4o-mini"
-FACT_CHECK_TIMEOUT_SECONDS = 25.0
+FACT_CHECK_MODEL = "gpt-4o"
+FACT_CHECK_TIMEOUT_SECONDS = 40.0
 # Skip the judge when there is not enough source text to check against.
 FACT_CHECK_MIN_CONTEXT_CHARS = 80
 # Regeneration after a fail: lower temperature + smaller DNA window.

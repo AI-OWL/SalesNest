@@ -92,6 +92,15 @@ class TrainingData:
                     feedback = session.scores.feedback.get("summary")
                 elif isinstance(session.scores.feedback, str):
                     feedback = session.scores.feedback
+        else:
+            card = getattr(session, "report_card", None)
+            if card is not None and card.overall_score is not None:
+                overall_score = card.overall_score
+                if card.headline:
+                    strengths = [card.headline]
+                    feedback = card.headline
+                elif card.summary_paragraph:
+                    feedback = card.summary_paragraph
 
         lead_display_name, lead_company_name, lead_source = self._lead_enrichment(session)
         persona_name = None
@@ -138,7 +147,8 @@ class TrainingData:
                     db.query(TrainingSession)
                     .options(
                         joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),
+                        joinedload(TrainingSession.report_card),
                         joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.status != "abandoned")
@@ -161,7 +171,13 @@ class TrainingData:
                     if is_visible_practice_session(
                         status=s.status,
                         duration_seconds=s.duration_seconds,
-                        has_score=bool(s.scores and s.scores.overall_score is not None),
+                        has_score=bool(
+                            (s.scores and s.scores.overall_score is not None)
+                            or (
+                                getattr(s, "report_card", None) is not None
+                                and s.report_card.overall_score is not None
+                            )
+                        ),
                     )
                 ]
         except Exception as e:
@@ -178,7 +194,8 @@ class TrainingData:
                     db.query(TrainingSession)
                     .options(
                         joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),
+                        joinedload(TrainingSession.report_card),
                         joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.user_id == user_id)
@@ -204,7 +221,13 @@ class TrainingData:
                     if is_visible_practice_session(
                         status=s.status,
                         duration_seconds=s.duration_seconds,
-                        has_score=bool(s.scores and s.scores.overall_score is not None),
+                        has_score=bool(
+                            (s.scores and s.scores.overall_score is not None)
+                            or (
+                                getattr(s, "report_card", None) is not None
+                                and s.report_card.overall_score is not None
+                            )
+                        ),
                     )
                 ]
         except Exception as e:
@@ -254,7 +277,8 @@ class TrainingData:
                     db.query(TrainingSession)
                     .options(
                         joinedload(TrainingSession.persona),
-                        joinedload(TrainingSession.scores),  # ← ADDED: Load scores
+                        joinedload(TrainingSession.scores),
+                        joinedload(TrainingSession.report_card),
                         joinedload(TrainingSession.lead),
                     )
                     .filter(TrainingSession.id == sid)

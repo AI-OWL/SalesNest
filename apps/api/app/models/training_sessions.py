@@ -49,6 +49,12 @@ class TrainingSession(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
+    report_card = relationship(
+        "SessionReportCard",
+        back_populates="session",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
     ai_analyses = relationship("AIAnalysis", back_populates="session", cascade="all, delete-orphan")
     manager_feedbacks = relationship(
         "ManagerFeedback", back_populates="session", cascade="all, delete-orphan"

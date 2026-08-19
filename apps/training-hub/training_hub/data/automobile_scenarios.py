@@ -143,6 +143,64 @@ AUTOMOBILE_SCENARIOS: list[PredefinedScenario] = [
         tags=["automobile", "outbound", "internet-lead"],
     ),
     PredefinedScenario(
+        id="auto_phone_appointment_come_inside",
+        title="Phone: Get Them Inside",
+        industry=Industry.AUTOMOBILE,
+        focus_area=FocusArea.AUTOMOTIVE_RETAIL,
+        difficulty=Difficulty.EASY,
+        personality_type=PersonalityType.STEADY,
+        persona_name="Dana",
+        persona_age=36,
+        persona_gender="female",
+        card_description=(
+            "Short appointment call — she is nearby and wants to stay on the phone. "
+            "Win is getting her to walk in the door, not a long discovery."
+        ),
+        situation_brief=(
+            "Dana has a 2pm appointment (or is already in the lot / a minute away). "
+            "She called to ask if she really needs to come inside. This is a short call: "
+            "a few questions, a reason to visit, a verbal commit to walk in. "
+            "Do not turn it into a full product pitch or a price negotiation."
+        ),
+        user_role="sales consultant (phone — convert to showroom visit)",
+        persona_role="appointment / phone-up",
+        goals=[
+            "Confirm who she is here to see and what she wants to look at",
+            "Give one concrete reason coming inside is worth it",
+            "Get a verbal commit to walk in now (or at the set appointment time)",
+        ],
+        win_conditions=[
+            "Dana agrees to come inside / meet you at the desk",
+        ],
+        fail_conditions=[
+            "She stays phone-only and never commits to walking in",
+            "You quote out-the-door numbers instead of getting her in the door",
+        ],
+        emotional_profile=_ep(),
+        voice_directives=_vd_female(),
+        objections=_objs(
+            "I'm already here — can we just do this on the phone?",
+            "I only have a few minutes, do I really need to come in?",
+            "Just text me the payment and I'll decide later",
+        ),
+        opening_line=(
+            "Hi — I have an appointment at 2. I'm actually already nearby. "
+            "Do I need to come inside, or can we just talk numbers on the phone?"
+        ),
+        knowledge_context=(
+            "Appointment on the board; vehicle of interest on the lead; "
+            "goal is showroom visit, not a phone close."
+        ),
+        topics_to_avoid=["Long product dump", "Full out-the-door quote on the phone"],
+        coaching_tips=[
+            "Ask two or three short questions, then invite her in",
+            "Offer to meet her at the door / front desk",
+            "One reason to visit beats a price dump",
+        ],
+        estimated_duration_minutes=5,
+        tags=["automobile", "inbound", "appointment", "phone", "internet-lead"],
+    ),
+    PredefinedScenario(
         id="auto_trade_in_dispute",
         title="Trade-In Appraisal Objection",
         industry=Industry.AUTOMOBILE,

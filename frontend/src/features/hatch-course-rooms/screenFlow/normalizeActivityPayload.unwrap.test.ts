@@ -54,3 +54,28 @@ function runUnwrapViaNormalize(raw: Record<string, unknown>) {
 }
 
 console.log('normalizeActivityPayload unwrap tests passed');
+
+{
+  const nested = {
+    title: 'So What',
+    payload: {
+      featurePrompt: 'Name a feature.',
+      soWhatPrompts: ['Op', 'Strat', 'Core'],
+    },
+  };
+  const result = normalizeActivityPayload('activity_so_what', nested);
+  assert.equal(result.featurePrompt, 'Name a feature.');
+  assert.deepEqual(result.soWhatPrompts, ['Op', 'Strat', 'Core']);
+  assert.equal(activityPayloadHasContent('activity_so_what', result), true);
+}
+
+{
+  const raw = {
+    prompt: 'Type a feature.',
+    prompts: [{ text: 'So what for the buyer?' }, { question: 'So what if they skip it?' }],
+  };
+  const result = normalizeActivityPayload('activity_so_what', raw);
+  assert.equal(result.featurePrompt, 'Type a feature.');
+  assert.equal((result.soWhatPrompts as string[])[0], 'So what for the buyer?');
+  assert.equal((result.soWhatPrompts as string[]).length, 3);
+}

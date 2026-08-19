@@ -10,6 +10,7 @@ import type { CompanyExampleCard } from '@/features/hatch-course-rooms/screenFlo
 import { ExampleCardsEditor } from './ExampleCardsEditor';
 import { JsonContentEditor } from './JsonContentEditor';
 import { CheckpointBlockForm } from './CheckpointBlockForm';
+import { SoWhatBlockForm } from './SoWhatBlockForm';
 import { AdminLearnerStepPreview, isLearnerPreviewOnlyBlock } from './AdminLearnerStepPreview';
 import { ReadMomentsEditor } from './ReadMomentsEditor';
 import { EditorField } from './EditorField';
@@ -303,16 +304,6 @@ export function ContentBlockEditor({
         ];
   });
 
-  // activity_so_what
-  const [soWhatFeaturePrompt, setSoWhatFeaturePrompt] = useState(() =>
-    getString(blockContent as Record<string, unknown>, 'featurePrompt'),
-  );
-  const [soWhatPrompts, setSoWhatPrompts] = useState<[string, string, string]>(() => {
-    const arr = getArray(blockContent as Record<string, unknown>, 'soWhatPrompts');
-    const normalized = [0, 1, 2].map((i) => (typeof arr[i] === 'string' ? (arr[i] as string) : ''));
-    return [normalized[0], normalized[1], normalized[2]];
-  });
-
   // activity_pitch_judge
   type PitchItem = { text: string; isStrong: boolean; feedback?: string; tag?: string };
   const [pitches, setPitches] = useState<PitchItem[]>(() => {
@@ -568,17 +559,6 @@ export function ContentBlockEditor({
         profileSections,
         signalIndices,
       };
-    } else if (blockType === 'activity_so_what') {
-      const prompts: [string, string, string] = [
-        soWhatPrompts[0] ?? '',
-        soWhatPrompts[1] ?? '',
-        soWhatPrompts[2] ?? '',
-      ];
-      content = {
-        ...content,
-        featurePrompt: soWhatFeaturePrompt,
-        soWhatPrompts: prompts,
-      };
     } else if (blockType === 'activity_pitch_judge') {
       const cleaned = pitches.filter((p) => p.text.trim().length > 0);
       content = {
@@ -696,15 +676,13 @@ export function ContentBlockEditor({
     readEyebrow,
     readMoments,
     readTitle,
-    soWhatFeaturePrompt,
-    soWhatPrompts,
     usesCardsEditor,
     usesMomentsEditor,
   ]);
 
   useEffect(() => {
     // Catalog / checkpoint structured forms own draft/dirty via onDraftChange — don't overwrite them.
-    if (hasCatalogForm || isCheckpointBlockType(blockType)) return;
+    if (hasCatalogForm || isCheckpointBlockType(blockType) || blockType === 'activity_so_what') return;
     const next = buildDraftContent();
     onDraftChange?.(next);
   }, [blockType, buildDraftContent, hasCatalogForm, onDraftChange]);
@@ -1059,43 +1037,6 @@ export function ContentBlockEditor({
                 <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
               </div>
             )}
-            {blockType === 'activity_so_what' && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>Feature prompt</Label>
-                  <EditorExpandableTextarea
-                    modalTitle="Feature prompt"
-                    className={textareaClass}
-                    rows={2}
-                    value={soWhatFeaturePrompt}
-                    onChange={(e) => setSoWhatFeaturePrompt(e.target.value)}
-                    placeholder="Describe the feature the rep starts with"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className={fieldLabelClass}>So what prompts (ladder)</Label>
-                  {[0, 1, 2].map((idx) => (
-                    <input
-                      key={idx}
-                      className={inputClass}
-                      value={soWhatPrompts[idx]}
-                      onChange={(e) => {
-                        const next: [string, string, string] = [...soWhatPrompts] as [
-                          string,
-                          string,
-                          string,
-                        ];
-                        next[idx] = e.target.value;
-                        setSoWhatPrompts(next);
-                      }}
-                      placeholder={`Prompt ${idx + 1}`}
-                    />
-                  ))}
-                </div>
-                <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
-              </div>
-            )}
-
             {blockType === 'activity_pitch_judge' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -1686,6 +1627,18 @@ export function ContentBlockEditor({
               <CheckpointBlockForm
                 blockId={block.id}
                 blockType={blockType}
+                content={blockContent as Record<string, unknown>}
+                saving={saving}
+                saved={saved}
+                onDraftChange={onDraftChange}
+                onDirtyChange={onDirtyChange}
+                onSave={handleSaveJson}
+              />
+            )}
+
+            {blockType === 'activity_so_what' && (
+              <SoWhatBlockForm
+                blockId={block.id}
                 content={blockContent as Record<string, unknown>}
                 saving={saving}
                 saved={saved}

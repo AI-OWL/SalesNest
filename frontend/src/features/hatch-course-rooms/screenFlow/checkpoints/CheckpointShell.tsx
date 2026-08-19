@@ -67,8 +67,9 @@ export function CheckpointShell({
     <div
       className={cn(
         'mx-auto w-full max-w-[var(--lesson-content-max,640px)]',
-        'px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24',
-        'pb-4',
+        variant === 'admin'
+          ? 'px-1 pt-1 pb-2 sm:px-2'
+          : 'px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24 pb-4',
         className,
       )}
       style={{ fontFamily: fontApp }}

@@ -245,6 +245,7 @@ export interface ActivityConversationMixProps {
   onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
   onCorrect?: () => void;
+  variant?: "learner" | "admin";
 }
 
 export function ActivityConversationMix({
@@ -252,13 +253,14 @@ export function ActivityConversationMix({
   onComplete,
   onWrong,
   onCorrect,
+  variant = "learner",
 }: ActivityConversationMixProps) {
   const rounds = useMemo(
     () => screen.payload?.rounds ?? [],
     [screen.payload?.rounds],
   );
 
-  const [viewPhase, setViewPhase] = useState<ViewPhase>("brief");
+  const [viewPhase, setViewPhase] = useState<ViewPhase>(variant === "admin" ? "live" : "brief");
   const [rIdx, setRIdx] = useState(0);
   const [slots, setSlots] = useState<(string | null)[]>([null, null, null]);
   const [roundPhase, setRoundPhase] = useState<RoundPhase>("mix");

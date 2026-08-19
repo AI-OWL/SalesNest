@@ -19,6 +19,7 @@ export interface ObjectionAutopsyProps {
   onComplete: () => void;
   onWrong?: () => void;
   onCorrect?: () => void;
+  variant?: "learner" | "admin";
 }
 
 const fontApp = "var(--font-app)";
@@ -45,7 +46,13 @@ function normalizeTranscript(raw: ObjectionTranscriptLine[] | undefined): Normal
   );
 }
 
-export function ObjectionAutopsy({ screen, onComplete, onWrong, onCorrect }: ObjectionAutopsyProps) {
+export function ObjectionAutopsy({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+  variant = "learner",
+}: ObjectionAutopsyProps) {
   const { transcript: rawTranscript, killerLineIndex, verdict, caseLabel, caseSub } = screen.payload;
 
   const transcript = useMemo(() => normalizeTranscript(rawTranscript), [rawTranscript]);
@@ -54,7 +61,7 @@ export function ObjectionAutopsy({ screen, onComplete, onWrong, onCorrect }: Obj
     typeof verdict === "object" && verdict && "finding" in verdict ? verdict : null;
   const verdictStr = typeof verdict === "string" ? verdict : null;
 
-  const [viewPhase, setViewPhase] = useState<ViewPhase>("brief");
+  const [viewPhase, setViewPhase] = useState<ViewPhase>(variant === "admin" ? "live" : "brief");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [wrongIdx, setWrongIdx] = useState<number | null>(null);
   const [wrongCount, setWrongCount] = useState(0);

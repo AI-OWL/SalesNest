@@ -467,6 +467,15 @@ export function CoachPracticeChrome({
       />
     ) : null;
 
+  // Editor preview: no learner chrome, no overflow trap that hides the live activity.
+  if (variant === 'admin') {
+    return (
+      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-visible">
+        {children}
+      </div>
+    );
+  }
+
   // Shared lesson frame owns panel + centering.
   if (useSharedCoachFrame) {
     return (

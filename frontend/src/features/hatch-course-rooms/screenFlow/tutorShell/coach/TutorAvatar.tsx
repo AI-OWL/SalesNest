@@ -37,7 +37,7 @@ const CROSSFADE_MS = 200;
 
 const IMAGE_BY_STATE: Record<TutorAvatarState, string> = {
   idle: '/tutor/idle.png',
-  talking: '/tutor/talking.png',
+  talking: '/tutor/explaining.png',
   correct: '/tutor/happy_celebrate.png',
   wrong: '/tutor/sad.png',
   thinking: '/tutor/thinking.png',

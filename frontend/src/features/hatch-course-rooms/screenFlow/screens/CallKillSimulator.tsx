@@ -12,6 +12,7 @@ export interface CallKillSimulatorProps {
   onCorrect?: () => void;
   /** When false, hide the red ACTIVITY pill in the header (used in admin preview). */
   showActivityPill?: boolean;
+  variant?: "learner" | "admin";
 }
 
 type Message = { type: "prospect" | "me"; text: string };
@@ -37,7 +38,14 @@ function buildScript(payload: CallKillScreen["payload"]): Step[] {
   }));
 }
 
-export function CallKillSimulator({ screen, onComplete, onWrong, onCorrect, showActivityPill = true }: CallKillSimulatorProps) {
+export function CallKillSimulator({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+  showActivityPill = true,
+  variant = "learner",
+}: CallKillSimulatorProps) {
   const payload = screen.payload;
   const script = useMemo(() => buildScript(payload), [payload]);
 
@@ -46,14 +54,18 @@ export function CallKillSimulator({ screen, onComplete, onWrong, onCorrect, show
   const contactCompany = payload.contactCompany ?? "Momentum Corp";
   const contactAvatar  = payload.contactAvatar  ?? "👩‍💼";
   const successMessage = payload.successMessage ?? "Meeting booked!";
+  const isAdmin = variant === "admin";
+  const firstLine = script[0]?.prospect;
 
-  const [viewPhase,     setViewPhase]     = useState<ViewPhase>("brief");
-  const [messages,      setMessages]      = useState<Message[]>([]);
+  const [viewPhase,     setViewPhase]     = useState<ViewPhase>(isAdmin ? "live" : "brief");
+  const [messages,      setMessages]      = useState<Message[]>(
+    isAdmin && firstLine ? [{ type: "prospect", text: firstLine }] : [],
+  );
   const [stepIndex,     setStepIndex]     = useState(0);
   const [callPhase,     setCallPhase]     = useState<CallPhase>("active");
   const [deadReason,    setDeadReason]    = useState("");
   const [seconds,       setSeconds]       = useState(0);
-  const [choicesVisible,setChoicesVisible]= useState(false);
+  const [choicesVisible,setChoicesVisible]= useState(isAdmin);
 
   const chatRef     = useRef<HTMLDivElement>(null);
   const timerRef    = useRef<ReturnType<typeof setInterval>|null>(null);

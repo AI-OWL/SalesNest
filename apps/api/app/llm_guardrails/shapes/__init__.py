@@ -11,6 +11,7 @@ from app.llm_guardrails.shapes.quiz_shape import (
 )
 from app.llm_guardrails.shapes.video_script_shape import LlmVideoScriptShape, LlmVideoSceneShape
 from app.llm_guardrails.shapes.voice_prompt_shape import VoicePromptParts
+from app.llm_guardrails.shapes.judge_shape import ClaimCheck, FactJudgeScore
 
 __all__ = [
     "QuizQuestionShape",
@@ -19,4 +20,6 @@ __all__ = [
     "LlmVideoSceneShape",
     "LlmVideoScriptShape",
     "VoicePromptParts",
+    "ClaimCheck",
+    "FactJudgeScore",
 ]

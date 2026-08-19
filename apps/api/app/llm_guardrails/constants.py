@@ -35,3 +35,15 @@ VOICE_GOAL_MARKERS = (
     "what the rep must achieve",
     "certification objectives",
 )
+
+# Post-generation LLM-as-a-Judge (3 metrics vs Company DNA / retrieved chunks).
+FACT_CHECK_PASS_SCORE = 0.95
+FACT_CHECK_MAX_RETRIES = 1
+FACT_CHECK_MODEL = "gpt-4o-mini"
+FACT_CHECK_TIMEOUT_SECONDS = 25.0
+# Skip the judge when there is not enough source text to check against.
+FACT_CHECK_MIN_CONTEXT_CHARS = 80
+# Regeneration after a fail: lower temperature + smaller DNA window.
+FACT_CHECK_RETRY_TEMPERATURE = 0.0
+FACT_CHECK_RETRY_CONTEXT_CHARS = 4000
+

@@ -270,6 +270,7 @@ async def _call_llm(
     semaphore: Optional[asyncio.Semaphore] = None,
     schema_model: Optional[Any] = None,
     schema_name: Optional[str] = None,
+    temperature: Optional[float] = None,
 ) -> dict:
     """Make a single LLM API call. Returns parsed JSON.
 
@@ -290,6 +291,8 @@ async def _call_llm(
             payload["response_format"] = openai_response_format(
                 schema_model, name=schema_name or getattr(schema_model, "__name__", "payload")
             )
+        if temperature is not None and "gpt-5" not in model:
+            payload["temperature"] = temperature
         # reasoning_effort is a gpt-5 series only parameter
         if "gpt-5" in model:
             payload["reasoning_effort"] = "minimal"
@@ -569,6 +572,80 @@ def _library_admin_note_for_index(existing_blocks: Optional[List[Any]], block_in
     return _library_admin_note_from_content(getattr(sorted_blocks[block_index], "content", None))
 
 
+_FACT_CHECK_SKIP_TYPES = frozenset(
+    {
+        "intro",
+        "complete",
+        "lesson_video",
+        "module_assessment_report",
+        "arena_intro",
+    }
+)
+
+
+def _payload_looks_placeholder(payload: Any) -> bool:
+    blob = str(payload or "").lower()
+    return "content pending" in blob or "coming soon" in blob
+
+
+async def _fact_check_screen_payload(
+    payload: Dict[str, Any],
+    *,
+    api_key: str,
+    block_type: str,
+    brief: Dict[str, Any],
+    company_context: str,
+    module_title: str,
+    preceding_context: str,
+    semaphore: Optional[asyncio.Semaphore],
+    source_document: Optional[str],
+    organization_id: Optional[UUID],
+    block_flow: Optional[List[str]],
+    block_index: int,
+    module_metadata: Optional[Dict[str, Any]],
+    module_description: str,
+    admin_lesson_note: str,
+) -> Dict[str, Any]:
+    """LLM-as-a-Judge over Hatch screen copy vs retrieved company/document context."""
+    if block_type in _FACT_CHECK_SKIP_TYPES or _payload_looks_placeholder(payload):
+        return payload if isinstance(payload, dict) else {}
+    from app.llm_guardrails.verify_facts import context_from_sources, verify_or_retry
+
+    blocks = context_from_sources(source_document, company_context)
+    if not blocks:
+        return payload if isinstance(payload, dict) else {}
+
+    topic = str((brief or {}).get("topic") or block_type)
+
+    async def _regenerate(hint: str) -> Dict[str, Any]:
+        return await _generate_single_screen_raw(
+            api_key=api_key,
+            block_type=block_type,
+            brief=brief,
+            company_context=company_context,
+            module_title=module_title,
+            preceding_context=preceding_context,
+            semaphore=semaphore,
+            source_document=source_document,
+            organization_id=organization_id,
+            block_flow=block_flow,
+            block_index=block_index,
+            module_metadata=module_metadata,
+            module_description=module_description,
+            admin_lesson_note=admin_lesson_note,
+            retry_hint=hint,
+        )
+
+    checked = await verify_or_retry(
+        payload,
+        context_blocks=blocks,
+        regenerate=_regenerate,
+        fallback=_get_placeholder(block_type, topic),
+        label=f"hatch:{block_type}",
+    )
+    return checked if isinstance(checked, dict) else payload
+
+
 async def generate_single_screen(
     api_key: str,
     block_type: str,
@@ -589,8 +666,27 @@ async def generate_single_screen(
     """
     Pass 2: Generate content for a single screen.
     Returns the payload dict. Newly generated read blocks also get spokenBeats.
+    After generation, claims are judged against company DNA / source documents.
+    Score below 0.95 retries once, then falls back to a safe placeholder.
     """
     payload = await _generate_single_screen_raw(
+        api_key=api_key,
+        block_type=block_type,
+        brief=brief,
+        company_context=company_context,
+        module_title=module_title,
+        preceding_context=preceding_context,
+        semaphore=semaphore,
+        source_document=source_document,
+        organization_id=organization_id,
+        block_flow=block_flow,
+        block_index=block_index,
+        module_metadata=module_metadata,
+        module_description=module_description,
+        admin_lesson_note=admin_lesson_note,
+    )
+    payload = await _fact_check_screen_payload(
+        payload,
         api_key=api_key,
         block_type=block_type,
         brief=brief,
@@ -634,6 +730,7 @@ async def _generate_single_screen_raw(
     module_metadata: Optional[Dict[str, Any]] = None,
     module_description: str = "",
     admin_lesson_note: str = "",
+    retry_hint: str = "",
 ) -> Dict[str, Any]:
     """Pass 2 core generation (no spokenBeats enrichment)."""
     meta = module_metadata if isinstance(module_metadata, dict) else {}
@@ -783,6 +880,7 @@ KEY POINTS TO COVER:
 {kp_text}
 {admin_note_section}
 {f"WHAT CAME BEFORE IN THIS MODULE:{chr(10)}{preceding_context}" if preceding_context else "This is the first screen in the module."}
+{f"{chr(10)}{retry_hint}" if (retry_hint or "").strip() else ""}
 
 {screen_prompt}"""
 

@@ -1,16 +1,20 @@
 """Pre-delivery guardrails for LLM output.
 
-Two doors, in order:
+Doors, in order:
 
 1. Shape — OpenAI must return JSON that matches a Pydantic model
    (`response_format={"type": "json_schema", "strict": true}`).
 2. Fast checks — deterministic Python (word counts, 4 options, 4–5 quiz questions,
    voice prompt must include objection triggers + scenario goals).
+3. Fact judge — gpt-4o-mini scores faithfulness, context recall, and answer
+   relevance vs retrieved Company DNA. Below 0.95 → one constrained retry
+   (tighter DNA, temperature 0), then a graceful fallback.
 
-If either door fails, the content does not reach a learner or the video renderer.
+If a door fails, the content does not reach a learner or the video renderer.
 """
 
 from app.llm_guardrails.failures import CheckFailure, GuardrailFailure
+from app.llm_guardrails.fact_judge import FactCheckVerdict, score_claims
 from app.llm_guardrails.gate import (
     deliver_assessment_quiz,
     deliver_course_script,
@@ -22,14 +26,18 @@ from app.llm_guardrails.openai_strict import openai_response_format, to_openai_s
 from app.llm_guardrails.quiz_payload import extract_questions, to_block_payload
 from app.llm_guardrails.shapes import (
     AssessmentQuizShape,
+    FactJudgeScore,
     LlmVideoScriptShape,
     ModuleQuizShape,
     QuizQuestionShape,
 )
+from app.llm_guardrails.verify_facts import context_from_sources, verify_or_retry
 
 __all__ = [
     "CheckFailure",
     "GuardrailFailure",
+    "FactCheckVerdict",
+    "FactJudgeScore",
     "ModuleQuizShape",
     "AssessmentQuizShape",
     "QuizQuestionShape",
@@ -43,4 +51,7 @@ __all__ = [
     "to_block_payload",
     "openai_response_format",
     "to_openai_strict_schema",
+    "score_claims",
+    "verify_or_retry",
+    "context_from_sources",
 ]

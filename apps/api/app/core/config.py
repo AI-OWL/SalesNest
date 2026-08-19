@@ -97,6 +97,11 @@ class Settings(BaseSettings):
     ENRICHMENT_MODEL: str = "gpt-4o-mini"
     DEFAULT_CHAT_MODEL: str = "gpt-4o-mini"
 
+    # Post-generation LLM-as-a-Judge (faithfulness, context recall, answer relevance).
+    FACT_CHECK_ENABLED: bool = True
+    FACT_CHECK_MIN_SCORE: float = 0.95
+    FACT_CHECK_MODEL: str = "gpt-4o-mini"
+
     # --- Onboarding RAG autofill (document-grounded field extraction) ---
     ONBOARDING_RAG_ENABLED: bool = True
     # Embeddings model + dimensions. Must match migrations/onboarding_rag.sql vector(N).

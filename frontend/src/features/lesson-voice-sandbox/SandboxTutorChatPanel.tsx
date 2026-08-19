@@ -6,9 +6,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { X } from 'lucide-react';
+import { Mic, MicOff, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { useTutorSpeechInput } from '@/features/hatch-course-rooms/screenFlow/tutorShell/coach/useTutorSpeechInput';
 import { SandboxTutorAvatarFooter } from './SandboxTutorAvatar';
 import { SandboxTypingDots } from './SandboxTypingDots';
 import { sandboxMockTutorReply } from './sandboxMockTutorReply';
@@ -131,7 +132,10 @@ export function SandboxTutorChatPanel({
   }, [resetKey]);
 
   useEffect(() => {
-    const t = window.setTimeout(() => inputRef.current?.focus(), 120);
+    const t = window.setTimeout(
+      () => inputRef.current?.focus({ preventScroll: true }),
+      120,
+    );
     return () => window.clearTimeout(t);
   }, []);
 
@@ -154,24 +158,49 @@ export function SandboxTutorChatPanel({
     if (el) el.scrollTop = el.scrollHeight;
   }, [thread.length, busy, typing, activeBeatIndex]);
 
+  const submitQuestion = useCallback(
+    async (raw: string) => {
+      const text = raw.trim();
+      if (!text || busy || typing) return;
+
+      setDraft('');
+      setBusy(true);
+      setTyping(true);
+      setMessages((prev) => [...prev, { id: nextMsgId(), role: 'user', text }]);
+
+      const answer = await sandboxMockTutorReply(text, { sectionHeading });
+      setBusy(false);
+      setTyping(false);
+
+      setMessages((prev) => [
+        ...prev,
+        { id: nextMsgId(), role: 'tutor', text: answer },
+      ]);
+    },
+    [busy, typing, sectionHeading, nextMsgId],
+  );
+
+  const submitQuestionRef = useRef(submitQuestion);
+  submitQuestionRef.current = submitQuestion;
+
+  const speech = useTutorSpeechInput({
+    enabled: !busy && !typing,
+    onInterim: (text) => setDraft(text),
+    onFinal: (text) => {
+      setDraft(text);
+      void submitQuestionRef.current(text);
+    },
+  });
+
+  useEffect(() => {
+    speech.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey]);
+
   const submit = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || busy || typing) return;
-
-    setDraft('');
-    setBusy(true);
-    setTyping(true);
-    setMessages((prev) => [...prev, { id: nextMsgId(), role: 'user', text }]);
-
-    const answer = await sandboxMockTutorReply(text, { sectionHeading });
-    setBusy(false);
-    setTyping(false);
-
-    setMessages((prev) => [
-      ...prev,
-      { id: nextMsgId(), role: 'tutor', text: answer },
-    ]);
-  }, [draft, busy, typing, sectionHeading, nextMsgId]);
+    speech.stop();
+    await submitQuestion(draft);
+  }, [draft, submitQuestion, speech]);
 
   return (
     <aside
@@ -231,7 +260,7 @@ export function SandboxTutorChatPanel({
       </div>
 
       <form
-        className="flex shrink-0 items-center gap-2 bg-[color:var(--bg)] px-2.5 pb-2.5 pt-1.5"
+        className="flex shrink-0 flex-col gap-1.5 bg-[color:var(--bg)] px-2.5 pb-2.5 pt-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -239,23 +268,50 @@ export function SandboxTutorChatPanel({
       >
         <SandboxTutorAvatarFooter className="self-end" />
 
-        <div className="relative min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (speech.listening) speech.stop();
+              else speech.start();
+            }}
+            disabled={busy || typing || !speech.supported}
+            aria-pressed={speech.listening}
+            aria-label={speech.listening ? 'Stop listening' : 'Talk to tutor'}
+            className={cn(
+              'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors',
+              speech.listening
+                ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
+              (busy || typing || !speech.supported) && 'opacity-50',
+            )}
+          >
+            {speech.supported ? (
+              <Mic className={cn('h-4 w-4', speech.listening && 'animate-pulse')} />
+            ) : (
+              <MicOff className="h-4 w-4" />
+            )}
+          </button>
           <input
             ref={inputRef}
             type="text"
             value={draft}
             disabled={busy || typing}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="How can I help?"
+            placeholder={speech.listening ? 'Listening…' : 'How can I help?'}
             className={cn(
-              'w-full rounded-full border border-[color:var(--line2)]',
+              'min-w-0 flex-1 rounded-full border border-[color:var(--line2)]',
               'bg-[color:var(--s1)] py-2.5 px-4 text-sm text-[color:var(--t1)]',
               'placeholder:text-[color:var(--t3)]',
               'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
               'disabled:opacity-60',
+              speech.listening && 'border-[color:var(--bb)]',
             )}
           />
         </div>
+        {speech.error ? (
+          <p className="px-1 text-[11px] text-[color:hsl(var(--destructive))]">{speech.error}</p>
+        ) : null}
       </form>
     </aside>
   );

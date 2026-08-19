@@ -130,13 +130,13 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        padding: "34px 20px 100px",
+        padding: "64px 24px 100px",
         width: "100%",
         gap: 14,
       }}
     >
       {/* ── .pj-arena ── */}
-      <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+      <div style={{ width: "100%", maxWidth: 640, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
 
         {/* .pj-counter */}
         <div style={{ fontFamily: fontApp, fontSize: "0.68rem", color: "hsl(var(--muted-foreground))", letterSpacing: "0.18em", textAlign: "center" }}>

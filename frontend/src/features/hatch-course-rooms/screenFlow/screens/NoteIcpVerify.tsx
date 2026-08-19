@@ -49,7 +49,7 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        padding: "24px 18px 100px",
+        padding: "64px 24px 100px",
         width: "100%",
       }}
     >
@@ -59,7 +59,7 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
         transition={{ duration: 0.3 }}
         style={{
           width: "100%",
-          maxWidth: 440,
+          maxWidth: 640,
           borderRadius: 18,
           border: "1px solid var(--line2)",
           background: "var(--s1)",

@@ -2,10 +2,10 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Minus, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TuneTheLineConfig } from '../sandboxCheckpoints';
 import { SANDBOX_MOTION, settleTransition } from '../sandboxMotion';
-import { pickSandboxRetryNudge } from '../sandboxRetryFeedback';
 import { SandboxCheckpointShell } from './SandboxCheckpointShell';
 
 export interface TuneTheLineSliderCheckpointProps {
@@ -15,44 +15,52 @@ export interface TuneTheLineSliderCheckpointProps {
   variant?: 'learner' | 'admin';
 }
 
+function takeIsCorrect(index: number, count: number, zoneMin: number, zoneMax: number): boolean {
+  if (count <= 1) return true;
+  const lo = (index / count) * 100;
+  const hi = ((index + 1) / count) * 100;
+  return lo < zoneMax && hi > zoneMin;
+}
+
 export function TuneTheLineSliderCheckpoint({
   config,
   onComplete,
   onOutcome,
   variant = 'learner',
 }: TuneTheLineSliderCheckpointProps) {
-  const variants = config.variants.filter(Boolean).slice(0, 3);
-  const mid = Math.round(
-    (Math.min(config.correctMin, config.correctMax) +
-      Math.max(config.correctMin, config.correctMax)) /
-      2,
-  );
-  const [value, setValue] = useState(mid);
-  const [checked, setChecked] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const [nudge, setNudge] = useState<string | null>(null);
-  const doneRef = useRef(false);
-
-  const activeIndex = useMemo(() => {
-    if (variants.length <= 1) return 0;
-    if (variants.length === 2) return value < 50 ? 0 : 1;
-    if (value < 33) return 0;
-    if (value < 67) return 1;
-    return 2;
-  }, [value, variants.length]);
-
+  const variants = config.variants.filter(Boolean).slice(0, 5);
   const zoneMin = Math.min(config.correctMin, config.correctMax);
   const zoneMax = Math.max(config.correctMin, config.correctMax);
-  const inZone = value >= zoneMin && value <= zoneMax;
+  const winnerTarget = useMemo(() => {
+    const winners = variants
+      .map((_, i) => i)
+      .filter((i) => takeIsCorrect(i, variants.length, zoneMin, zoneMax));
+    if (!winners.length) return (variants.length - 1) / 2;
+    return winners.reduce((a, b) => a + b, 0) / winners.length;
+  }, [variants, zoneMin, zoneMax]);
+
+  const [index, setIndex] = useState(0);
+  const [nudge, setNudge] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
+  const doneRef = useRef(false);
 
   if (variant === 'admin') return null;
-  if (!variants.length) return null;
+  if (variants.length < 3) return null;
+
+  function morph(next: number) {
+    if (doneRef.current) return;
+    setIndex(Math.max(0, Math.min(variants.length - 1, next)));
+    setNudge(null);
+  }
 
   function check() {
     if (doneRef.current) return;
-    setChecked(true);
-    if (!inZone) {
-      setNudge(pickSandboxRetryNudge('slider'));
+    if (!takeIsCorrect(index, variants.length, zoneMin, zoneMax)) {
+      setNudge(
+        index < winnerTarget
+          ? 'Still a bit soft. Firm it one step and check again.'
+          : 'A bit too hard. Soften it one step and check again.',
+      );
       onOutcome?.('wrong');
       return;
     }
@@ -66,113 +74,55 @@ export function TuneTheLineSliderCheckpoint({
   return (
     <SandboxCheckpointShell title="Checkpoint · Tune the line">
       <p className="text-sm font-medium text-[color:var(--t1)]">
-        Drag the handle until the line sits in the sweet spot — not too soft, not too hard.
+        Same reply. Change the tone until you would actually say it.
       </p>
-
-      <div className="relative mt-4 min-h-[4.5rem] overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
-        <AnimatePresence mode="wait" initial={false}>
+      <div className="mt-4 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-5">
+        <AnimatePresence mode="wait">
           <motion.p
-            key={activeIndex}
-            className="text-[15px] leading-relaxed text-[color:var(--t1)]"
-            initial={{ opacity: 0, y: 6 }}
+            key={index}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: -8 }}
+            className="text-[15px] leading-relaxed text-[color:var(--t1)]"
           >
-            {variants[activeIndex]}
+            “{variants[index]}”
           </motion.p>
         </AnimatePresence>
       </div>
-
-      <div className="mt-5">
-        <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
-          <span>{config.leftLabel}</span>
-          <span>{config.rightLabel}</span>
-        </div>
-
-        <div className="relative px-1 pt-1 pb-3">
-          {/* Track */}
-          <div className="relative h-2 rounded-full bg-[color:var(--line2)]">
-            {/* Correct zone marker */}
-            <div
-              aria-hidden
-              className="absolute top-0 h-full rounded-full bg-[color:color-mix(in_oklab,var(--blue)_35%,transparent)]"
-              style={{
-                left: `${zoneMin}%`,
-                width: `${Math.max(zoneMax - zoneMin, 2)}%`,
-              }}
-            />
-          </div>
-
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={value}
-            disabled={locked}
-            onChange={(e) => {
-              if (doneRef.current) return;
-              setChecked(false);
-              setNudge(null);
-              setValue(Number(e.target.value));
-            }}
-            aria-label="Tone slider"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={value}
-            className={cn(
-              'sandbox-tune-slider absolute inset-x-0 top-1/2 z-[1] h-10 w-full -translate-y-1/2 cursor-grab appearance-none bg-transparent active:cursor-grabbing',
-              'disabled:cursor-default disabled:opacity-80',
-              /* WebKit thumb */
-              '[&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:w-7',
-              '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full',
-              '[&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[color:var(--bb)]',
-              '[&::-webkit-slider-thumb]:bg-[color:var(--bt)]',
-              '[&::-webkit-slider-thumb]:shadow-[0_2px_10px_hsl(var(--foreground)/0.18),0_0_0_3px_color-mix(in_oklab,var(--blue)_22%,transparent)]',
-              '[&::-webkit-slider-thumb]:transition-[box-shadow,transform] [&::-webkit-slider-thumb]:duration-150',
-              'enabled:active:[&::-webkit-slider-thumb]:scale-110',
-              /* Firefox thumb */
-              '[&::-moz-range-thumb]:h-7 [&::-moz-range-thumb]:w-7',
-              '[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2',
-              '[&::-moz-range-thumb]:border-[color:var(--bb)] [&::-moz-range-thumb]:bg-[color:var(--bt)]',
-              '[&::-moz-range-thumb]:shadow-[0_2px_10px_hsl(var(--foreground)/0.18)]',
-              /* Hide default track so custom track shows */
-              '[&::-webkit-slider-runnable-track]:h-2 [&::-webkit-slider-runnable-track]:bg-transparent',
-              '[&::-moz-range-track]:h-2 [&::-moz-range-track]:bg-transparent',
-            )}
-          />
-        </div>
-        <p className="text-center text-[11px] text-[color:var(--t2)]">
-          Drag the handle · blue band is the correct zone
-        </p>
+      <div className="mt-4 flex items-center gap-2">
+        <button
+          type="button"
+          disabled={locked || index === 0}
+          onClick={() => morph(index - 1)}
+          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[color:var(--line2)] py-3 text-sm font-semibold disabled:opacity-35"
+        >
+          <Minus className="size-4" aria-hidden />
+          Softer
+        </button>
+        <button
+          type="button"
+          disabled={locked || index === variants.length - 1}
+          onClick={() => morph(index + 1)}
+          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[color:var(--line2)] py-3 text-sm font-semibold disabled:opacity-35"
+        >
+          Firmer
+          <Plus className="size-4" aria-hidden />
+        </button>
       </div>
-
       <motion.button
         type="button"
-        onClick={check}
         disabled={locked}
-        animate={
-          locked ? { scale: [1, SANDBOX_MOTION.settleScale, 1] } : { scale: 1 }
-        }
+        onClick={check}
+        animate={locked ? { scale: [1, SANDBOX_MOTION.settleScale, 1] } : { scale: 1 }}
         transition={settleTransition}
         className={cn(
-          'mt-4 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
-          locked
-            ? 'bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] text-[color:var(--blue)]'
-            : 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]',
+          'mt-3 w-full rounded-xl py-2.5 text-sm font-semibold',
+          locked ? 'bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] text-[color:var(--blue)]' : 'bg-[color:var(--blue)] text-white',
         )}
       >
-        {locked ? 'Locked in' : 'Check'}
+        That is the one
       </motion.button>
-
-      {checked && !inZone && nudge ? (
-        <p className="mt-2 text-sm text-[color:var(--a)]">{nudge}</p>
-      ) : null}
-      {locked ? (
-        <p className="mt-2 text-sm text-[color:var(--blue)]">
-          That tone lands — direct without pushing.
-        </p>
-      ) : null}
+      {nudge && !locked ? <p className="mt-2 text-sm text-[color:var(--a)]">{nudge}</p> : null}
     </SandboxCheckpointShell>
   );
 }

@@ -1,5 +1,9 @@
 export { ScreenFlowRenderer } from "./ScreenFlowRenderer";
-export { useModuleFlow, ensureModuleAssessmentReportInFlow } from "./useModuleFlow";
+export {
+  useModuleFlow,
+  ensureModuleAssessmentReportInFlow,
+  ensureTutorWelcomeInFlow,
+} from "./useModuleFlow";
 export { LessonShell, TopProgress, ActionBar } from "./components";
 export { getFlowForModule, isScreenFlowModule, SCREEN_FLOW_MODULE_IDS } from "./screenFlowMockData";
 export { lessonUiTestFlow, LESSON_UI_TEST_MODULE_ID } from "./lessonUiTestFlow";

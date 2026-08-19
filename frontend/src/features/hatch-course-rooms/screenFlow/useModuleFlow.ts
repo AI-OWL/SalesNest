@@ -9,6 +9,7 @@ import type {
   ModuleAssessmentScreen,
   ModuleFlowConfig,
   Screen,
+  TutorWelcomeScreen,
 } from "./screenFlowTypes";
 import { getFlowForModule } from "./screenFlowMockData";
 import { expandReadBlocksIntoLessons } from "./expandReadLessons";
@@ -50,6 +51,37 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
   return out;
 }
 
+/**
+ * After the module overview intro, insert a teacher-style coach welcome
+ * (mascot greets, names the module, invites questions). Frontend-only —
+ * not persisted as a content block.
+ */
+export function ensureTutorWelcomeInFlow(screens: Screen[], moduleTitle: string): Screen[] {
+  if (screens.some((s) => s.type === "tutor_welcome")) return screens;
+  const introIdx = screens.findIndex((s) => s.type === "intro");
+  if (introIdx < 0) return screens;
+
+  const welcome: TutorWelcomeScreen = {
+    type: "tutor_welcome",
+    id: `${screens[introIdx].id}__tutor_welcome`,
+    payload: {
+      moduleTitle: moduleTitle.trim() || "this module",
+    },
+  };
+  const out = [...screens];
+  out.splice(introIdx + 1, 0, welcome);
+  return out;
+}
+
+function finalizeModuleScreens(screens: Screen[], moduleTitle: string): Screen[] {
+  return expandReadBlocksIntoLessons(
+    ensureTutorWelcomeInFlow(
+      ensureModuleAssessmentReportInFlow(screens, moduleTitle),
+      moduleTitle,
+    ),
+  );
+}
+
 export function useModuleFlow(
   module: Module,
   options?: { courseTitle?: string | null; courseId?: string | null },
@@ -65,9 +97,7 @@ export function useModuleFlow(
         moduleOrderIndex: module.orderIndex ?? mockFlow.moduleOrderIndex,
         courseTitle: courseTitle ?? mockFlow.courseTitle,
         courseId: courseId ?? mockFlow.courseId,
-        screens: expandReadBlocksIntoLessons(
-          ensureModuleAssessmentReportInFlow(mockFlow.screens, module.title),
-        ),
+        screens: finalizeModuleScreens(mockFlow.screens, module.title),
       };
     }
     return {
@@ -75,9 +105,7 @@ export function useModuleFlow(
       moduleOrderIndex: module.orderIndex,
       courseTitle: courseTitle ?? undefined,
       courseId: courseId ?? undefined,
-      screens: expandReadBlocksIntoLessons(
-        ensureModuleAssessmentReportInFlow(module.blocks, module.title),
-      ),
+      screens: finalizeModuleScreens(module.blocks, module.title),
     };
   }, [
     module.id,

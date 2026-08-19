@@ -58,12 +58,35 @@ def examples_lesson(
 
 
 def standard_quiz(question: str, options: List[str], correct: int = 0) -> Dict[str, Any]:
+    from app.features.hatch_learning.quiz_explain import grounded_quiz_fallback
+
+    correct_text = ""
+    if isinstance(options, list) and 0 <= correct < len(options):
+        correct_text = str(options[correct] or "").strip()
+    distractor = ""
+    if isinstance(options, list):
+        for i, opt in enumerate(options):
+            if i != correct and str(opt or "").strip():
+                distractor = str(opt).strip()
+                break
+    why_right = grounded_quiz_fallback(
+        question=question,
+        chosen=correct_text,
+        correct=correct_text,
+        is_correct=True,
+    )
+    why_wrong = grounded_quiz_fallback(
+        question=question,
+        chosen=distractor,
+        correct=correct_text,
+        is_correct=False,
+    )
     return {
         "question": question,
         "options": options,
         "correctIndex": correct,
-        "feedbackRight": "Right — clear, customer-focused, and conversational.",
-        "feedbackWrong": "Review the lesson and try again with a simpler, buyer-centered approach.",
+        "feedbackRight": why_right,
+        "feedbackWrong": why_wrong,
     }
 
 
@@ -116,11 +139,18 @@ async def llm_json_for_module(
     from app.features.hatch_courses.generation_prompts import build_senior_rep_persona
 
     persona = build_senior_rep_persona(organization_id)
+    from hatch.coach_voice import (
+        COACH_EXAMPLE_WHY,
+        COACH_FULL_CONTRACT,
+        COACH_QUIZ_FEEDBACK,
+    )
+
     system = (
-        f"You are a sales enablement writer for Module: {module_name}. "
+        f"You are Hatch Coach writing Module: {module_name}. "
         "Return ONLY valid JSON. Use Company DNA — no generic methodology. "
-        "Tone: clear, simple, conversational, customer-focused. "
-        f"{persona}\n{system_extra}"
+        "Teach for every screen: explain the why, guide when wrong, appreciate when correct. "
+        f"{COACH_FULL_CONTRACT}\n{persona}\n{COACH_QUIZ_FEEDBACK}\n"
+        f"{COACH_EXAMPLE_WHY}\n{system_extra}"
     )
     user = f"COMPANY DNA (chunked):\n{chunk}\n\n{user_schema}"
     try:

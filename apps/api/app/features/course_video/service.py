@@ -220,6 +220,7 @@ class CourseVideoService:
             step_label="Queued",
             progress_pct=0,
             source_block_id=source_block_id,
+            use_llm_script=bool(force),
         )
         self.db.add(job)
         self.db.commit()

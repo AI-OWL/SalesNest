@@ -366,12 +366,14 @@ def _write_slide_png(
     title_font = ImageFont.load_default()
     body_font = ImageFont.load_default()
     small_font = ImageFont.load_default()
+    title_font_path: Optional[str] = None
     for fp in font_paths:
         if Path(fp).is_file():
             try:
                 title_font = ImageFont.truetype(fp, 64)
                 body_font = ImageFont.truetype(fp, 36)
                 small_font = ImageFont.truetype(fp, 24)
+                title_font_path = fp
                 break
             except OSError:
                 continue
@@ -392,12 +394,19 @@ def _write_slide_png(
         display_headline = display_headline or "Wrong vs right"
 
     pad_x = 96
-    max_w_chars = max(28, (width - pad_x * 2) // 18)
+    max_headline_px = width - pad_x * 2
     items = [ln.strip() for ln in lines[:5] if ln.strip()]
-    headline_chunks = _wrap_text(display_headline, max_w_chars)
+    title_font, headline_chunks, title_size = _fit_headline(
+        draw,
+        display_headline,
+        font_path=title_font_path,
+        start_size=64,
+        max_width=max_headline_px,
+    )
+    line_gap = max(36, int(title_size * 1.12))
 
     # Center content vertically
-    title_h = len(headline_chunks) * 64 + (24 if items else 0)
+    title_h = len(headline_chunks) * line_gap + (24 if items else 0)
     card_h = 110 if items else 0
     gap = 16
     cards_h = len(items) * card_h + max(0, len(items) - 1) * gap
@@ -408,7 +417,7 @@ def _write_slide_png(
         bbox = draw.textbbox((0, 0), chunk, font=title_font)
         tw = bbox[2] - bbox[0]
         draw.text(((width - tw) // 2, y), chunk, fill=(248, 250, 252), font=title_font)
-        y += 64
+        y += line_gap
     y += 24 if items else 0
 
     if kind_l == "comparison" and len(items) >= 2:
@@ -450,8 +459,7 @@ def _write_slide_png(
             draw.text((bx - nw // 2, by - nh // 2 - 2), num, fill=(11, 14, 20), font=body_font)
             text_x = card_left + 84
 
-        text_max = max(20, (card_right - text_x - 28) // 16)
-        chunks = _wrap_text(line, text_max)[:3]
+        chunks = _wrap_text_px(draw, line, body_font, max(40, card_right - text_x - 36))[:3]
         line_h = 34
         text_block_h = len(chunks) * line_h
         ty = y + max(16, (card_h - text_block_h) // 2)
@@ -469,6 +477,53 @@ def _write_slide_png(
     else:
         img = img.convert("RGB")
     img.save(path, format="PNG")
+
+
+def _text_width(draw, text: str, font) -> int:
+    bbox = draw.textbbox((0, 0), text, font=font)
+    return max(0, bbox[2] - bbox[0])
+
+
+def _wrap_text_px(draw, text: str, font, max_width: int) -> list[str]:
+    """Word-wrap so each line's measured width stays within max_width."""
+    words = (text or "").split()
+    if not words:
+        return [""]
+    rows: list[str] = []
+    cur = words[0]
+    for w in words[1:]:
+        trial = f"{cur} {w}"
+        if _text_width(draw, trial, font) <= max_width:
+            cur = trial
+        else:
+            rows.append(cur)
+            cur = w
+    rows.append(cur)
+    return rows
+
+
+def _fit_headline(
+    draw,
+    text: str,
+    *,
+    font_path: Optional[str],
+    start_size: int,
+    max_width: int,
+    max_lines: int = 3,
+) -> tuple:
+    """Shrink + wrap until the headline fits inside the frame."""
+    from PIL import ImageFont
+
+    size = start_size
+    while size >= 28:
+        font = ImageFont.truetype(font_path, size) if font_path else ImageFont.load_default()
+        lines = _wrap_text_px(draw, text, font, max_width)
+        too_wide = any(_text_width(draw, ln, font) > max_width for ln in lines)
+        if not too_wide and len(lines) <= max_lines:
+            return font, lines, size
+        size -= 4
+    font = ImageFont.truetype(font_path, 28) if font_path else ImageFont.load_default()
+    return font, _wrap_text_px(draw, text, font, max_width)[:max_lines], 28
 
 
 def _wrap_text(text: str, max_chars: int) -> list[str]:

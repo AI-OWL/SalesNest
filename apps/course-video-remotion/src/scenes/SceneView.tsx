@@ -51,6 +51,68 @@ function Captions({ words }: { words?: WordTimestamp[] }) {
   );
 }
 
+const TEXT_WRAP: React.CSSProperties = {
+  width: '100%',
+  maxWidth: '100%',
+  minWidth: 0,
+  alignSelf: 'center',
+  marginLeft: 'auto',
+  marginRight: 'auto',
+  boxSizing: 'border-box',
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+  wordBreak: 'break-word',
+};
+
+const COLUMN: React.CSSProperties = {
+  ...TEXT_WRAP,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  textAlign: 'center',
+};
+
+function fitHeadlineSize(text: string, base: number): number {
+  const n = (text || '').trim().length;
+  if (n > 96) return Math.round(base * 0.55);
+  if (n > 72) return Math.round(base * 0.64);
+  if (n > 52) return Math.round(base * 0.74);
+  if (n > 36) return Math.round(base * 0.86);
+  return base;
+}
+
+/** Lesson titles are often 60–90 chars. Keep them inside the 1920 frame. */
+function Headline({
+  text,
+  baseSize,
+  as: Tag = 'h2',
+  style,
+}: {
+  text: string;
+  baseSize: number;
+  as?: 'h1' | 'h2' | 'p' | 'div';
+  style?: React.CSSProperties;
+}) {
+  return (
+    <Tag
+      style={{
+        ...TEXT_WRAP,
+        margin: 0,
+        fontSize: fitHeadlineSize(text, baseSize),
+        fontWeight: 900,
+        lineHeight: 1.2,
+        textAlign: 'center',
+        overflow: 'hidden',
+        paddingLeft: 8,
+        paddingRight: 8,
+        ...style,
+      }}
+    >
+      {text}
+    </Tag>
+  );
+}
+
 function Stage({ children }: { children: React.ReactNode }) {
   return (
     <AbsoluteFill
@@ -62,6 +124,9 @@ function Stage({ children }: { children: React.ReactNode }) {
         alignItems: 'center',
         fontFamily: 'Nunito, system-ui, sans-serif',
         color: WHITE,
+        width: '100%',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
       }}
     >
       {children}
@@ -174,7 +239,7 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
     case 'title':
       return (
         <Stage>
-          <div style={{ ...titleEnter, textAlign: 'center', maxWidth: 1180 }}>
+          <div style={{ ...titleEnter, ...COLUMN, maxWidth: 1180 }}>
             {visuals.badge ? (
               <div
                 style={{
@@ -192,18 +257,12 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
                 {visuals.badge.toUpperCase()}
               </div>
             ) : null}
-            <h1
-              style={{
-                margin: 0,
-                fontSize: 72,
-                fontWeight: 900,
-                lineHeight: 1.1,
-                letterSpacing: -0.5,
-                textShadow: '0 12px 48px rgba(0,0,0,0.35)',
-              }}
-            >
-              {visuals.headline}
-            </h1>
+            <Headline
+              as="h1"
+              text={visuals.headline}
+              baseSize={72}
+              style={{ letterSpacing: -0.5, textShadow: '0 12px 48px rgba(0,0,0,0.35)' }}
+            />
             {visuals.subhead ? (
               <p
                 style={{
@@ -229,16 +288,23 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
       const line = visuals.bullets[active] || visuals.bullets[0];
       return (
         <Stage>
-          <div style={{ ...titleEnter, textAlign: 'center', width: '100%', maxWidth: 1120 }}>
-            <p style={{ margin: 0, color: MUTED, fontSize: 24, fontWeight: 800, letterSpacing: 1.5 }}>
-              {visuals.headline.toUpperCase()}
-            </p>
+          <div style={{ ...titleEnter, ...COLUMN, maxWidth: 1120 }}>
+            <Headline
+              as="p"
+              text={visuals.headline.toUpperCase()}
+              baseSize={24}
+              style={{ color: MUTED, fontWeight: 800, letterSpacing: 1.2 }}
+            />
             <div
               style={{
                 ...enterStyle(frame, fps, 4),
+                width: '100%',
+                boxSizing: 'border-box',
                 marginTop: 36,
                 padding: '52px 56px',
                 borderRadius: 32,
+                textAlign: 'center',
+                transformOrigin: '50% 50%',
                 background: 'linear-gradient(145deg, rgba(34,211,238,0.16), rgba(15,23,42,0.55))',
                 border: `2px solid ${AMBER}88`,
                 boxShadow: '0 24px 80px rgba(0,0,0,0.35)',
@@ -247,7 +313,17 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
               <div style={{ color: AMBER, fontSize: 22, fontWeight: 900, marginBottom: 18 }}>
                 IDEA {active + 1} / {n}
               </div>
-              <div style={{ fontSize: 46, fontWeight: 800, lineHeight: 1.28 }}>{line}</div>
+              <div
+                style={{
+                  ...TEXT_WRAP,
+                  fontSize: fitHeadlineSize(line, 46),
+                  fontWeight: 800,
+                  lineHeight: 1.28,
+                  textAlign: 'center',
+                }}
+              >
+                {line}
+              </div>
             </div>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 30 }}>
               {visuals.bullets.map((_, i) => (
@@ -270,9 +346,9 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
     case 'diagram':
       return (
         <Stage>
-          <h2 style={{ ...titleEnter, margin: '0 0 44px', fontSize: 48, fontWeight: 900, textAlign: 'center' }}>
-            {visuals.headline}
-          </h2>
+          <div style={{ ...titleEnter, ...COLUMN, marginBottom: 44, maxWidth: 1180 }}>
+            <Headline text={visuals.headline} baseSize={48} />
+          </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 22, alignItems: 'center', justifyContent: 'center' }}>
             {visuals.nodes.map((n, i) => {
               const s = spring({ frame: frame - i * 8, fps, config: { damping: 13 } });
@@ -321,9 +397,17 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
     case 'quote':
       return (
         <Stage>
-          <div style={{ ...titleEnter, maxWidth: 1080, textAlign: 'center' }}>
+          <div style={{ ...titleEnter, ...COLUMN, maxWidth: 1080 }}>
             <div style={{ fontSize: 110, color: CYAN, lineHeight: 0.55, marginBottom: 16, opacity: 0.45 }}>"</div>
-            <blockquote style={{ margin: 0, fontSize: 48, fontWeight: 800, lineHeight: 1.28 }}>
+            <blockquote
+              style={{
+                ...TEXT_WRAP,
+                margin: 0,
+                fontSize: fitHeadlineSize(visuals.quote, 48),
+                fontWeight: 800,
+                lineHeight: 1.28,
+              }}
+            >
               {visuals.quote}
             </blockquote>
             {visuals.attribution ? (
@@ -352,9 +436,12 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
             >
               {visuals.stat}
             </div>
-            <div style={{ ...enterStyle(frame, fps, 8), color: WHITE, fontSize: 44, marginTop: 24, fontWeight: 800 }}>
-              {visuals.label}
-            </div>
+            <Headline
+              as="div"
+              text={visuals.label}
+              baseSize={44}
+              style={{ marginTop: 24, ...enterStyle(frame, fps, 8) }}
+            />
             {visuals.context ? (
               <p
                 style={{
@@ -380,8 +467,10 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
     case 'comparison':
       return (
         <Stage>
-          <h2 style={{ ...titleEnter, margin: '0 0 32px', fontSize: 44, fontWeight: 900 }}>{visuals.headline}</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28, width: '100%', maxWidth: 1240 }}>
+          <div style={{ ...titleEnter, ...COLUMN, marginBottom: 32, maxWidth: 1180 }}>
+            <Headline text={visuals.headline} baseSize={44} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28, width: '100%', maxWidth: 1240, alignSelf: 'center' }}>
             <div
               style={{
                 ...enterStyle(frame, fps, 4),
@@ -421,8 +510,20 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
     case 'recap':
       return (
         <Stage>
-          <h2 style={{ ...titleEnter, margin: '0 0 32px', fontSize: 48, fontWeight: 900 }}>{visuals.headline}</h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, width: '100%', maxWidth: 1040 }}>
+          <div style={{ ...titleEnter, ...COLUMN, marginBottom: 32, maxWidth: 1100 }}>
+            <Headline text={visuals.headline} baseSize={48} />
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 18,
+              width: '100%',
+              maxWidth: 1040,
+              minWidth: 0,
+              alignSelf: 'center',
+            }}
+          >
             {visuals.takeaways.map((t, i) => (
               <div
                 key={i}
@@ -430,7 +531,7 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
                   ...enterStyle(frame, fps, 6 + i * 6),
                   display: 'flex',
                   gap: 20,
-                  alignItems: 'center',
+                  alignItems: 'flex-start',
                   padding: '24px 28px',
                   borderRadius: 22,
                   background: 'rgba(34,211,238,0.1)',
@@ -454,7 +555,7 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
                 >
                   {i + 1}
                 </span>
-                <span style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.3 }}>{t}</span>
+                <span style={{ ...TEXT_WRAP, fontSize: 32, fontWeight: 700, lineHeight: 1.3 }}>{t}</span>
               </div>
             ))}
           </div>
@@ -466,7 +567,7 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
       const rightIn = enterStyle(frame, fps, 14);
       return (
         <Stage>
-          <div style={{ ...titleEnter, textAlign: 'center', marginBottom: 22 }}>
+          <div style={{ ...titleEnter, ...COLUMN, marginBottom: 22 }}>
             <div
               style={{
                 display: 'inline-block',
@@ -482,9 +583,7 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
             >
               ROLE PLAY: {visuals.setting.toUpperCase()}
             </div>
-            {visuals.beat ? (
-              <h2 style={{ margin: 0, fontSize: 38, fontWeight: 900 }}>{visuals.beat}</h2>
-            ) : null}
+            {visuals.beat ? <Headline text={visuals.beat} baseSize={38} /> : null}
           </div>
           <div
             style={{
@@ -547,7 +646,7 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
     case 'glimpse':
       return (
         <Stage>
-          <div style={{ ...titleEnter, textAlign: 'center', maxWidth: 1040 }}>
+          <div style={{ ...titleEnter, ...COLUMN, maxWidth: 1040 }}>
             <div
               style={{
                 display: 'inline-block',
@@ -563,7 +662,7 @@ function SceneContent({ visuals }: { visuals: SceneVisual }) {
             >
               PROBLEM TO INSIGHT
             </div>
-            <h2 style={{ margin: '0 0 30px', fontSize: 46, fontWeight: 900 }}>{visuals.headline}</h2>
+            <Headline text={visuals.headline} baseSize={46} style={{ marginBottom: 30 }} />
             <div
               style={{
                 ...enterStyle(frame, fps, 8),

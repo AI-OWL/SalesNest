@@ -9,6 +9,7 @@ const SYNTHETIC_SCREEN_TYPES = new Set([
   'module_complete',
   'complete',
   'celebration',
+  'tutor_welcome',
 ])
 
 function isWorkBlock(block: { id?: string; type?: string }): boolean {

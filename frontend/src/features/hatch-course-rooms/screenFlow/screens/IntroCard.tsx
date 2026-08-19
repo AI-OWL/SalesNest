@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import type { IntroScreen } from "../screenFlowTypes";
 import { normalizeIntroPayload } from "../normalizeIntroPayload";
 import { renderStyledBlock } from "../renderInlineMarkup";
+import { unlockCoachAudio } from "../tutorShell/coach";
 import { ModuleOverviewBriefing } from "./ModuleOverviewBriefing";
 
 export interface IntroCardProps {
@@ -157,6 +158,8 @@ export function IntroCard({
       onBack={onBack}
       backLabel={backLabel}
       onEnter={() => {
+        // Unlock TTS on this click so the coach welcome can speak next.
+        unlockCoachAudio();
         p.onEnter?.();
         onEnterBuilding?.();
       }}

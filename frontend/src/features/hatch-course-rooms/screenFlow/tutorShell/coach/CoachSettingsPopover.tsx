@@ -58,10 +58,10 @@ export function CoachSettingsPopover({
         }
         onClick={() => onOpenChange(!open)}
         className={cn(
-          'flex h-9 w-9 items-center justify-center rounded-lg border transition-colors',
+          'flex h-8 w-8 items-center justify-center rounded-md transition-colors',
           open || narrationPaused
-            ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
-            : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+            ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+            : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
         )}
       >
         {narrationPaused ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}

@@ -6,6 +6,11 @@ import re
 from uuid import UUID
 
 from app.features.company_dna.dna_generation_context import build_full_generation_context
+from app.prompts.coach.coach_voice import (
+    COACH_EXAMPLE_WHY,
+    COACH_FULL_CONTRACT,
+    COACH_VOICE_QUIZ_FEEDBACK,
+)
 from app.prompts.loader import load_text, render_prompt
 
 
@@ -33,6 +38,7 @@ def custom_course_generation_rules() -> str:
 
 
 def build_senior_rep_persona(organization_id: UUID) -> str:
+    """Company-grounded Hatch Coach author voice (includes hatch/tutor persona)."""
     ctx = build_full_generation_context(organization_id)
     company, industry = _parse_company_and_industry(ctx)
     industry_clean = re.sub(r"\s+", " ", industry).strip() or "B2B sales"
@@ -47,7 +53,13 @@ def planner_system_prompt(*, new_hire: bool = False) -> str:
 
 
 def screen_system_prompt(*, new_hire: bool = False) -> str:
-    return render_prompt("hatch/generation/screen_system.j2", {"new_hire": new_hire})
+    return render_prompt(
+        "hatch/generation/screen_system.j2",
+        {
+            "new_hire": new_hire,
+            "coach_full_contract": COACH_FULL_CONTRACT.strip(),
+        },
+    )
 
 
 def dna_bundle_enhancement_extra(module_title: str) -> str:
@@ -56,12 +68,19 @@ def dna_bundle_enhancement_extra(module_title: str) -> str:
         "Preserve JSON keys and structure; replace generic template text with company-specific "
         "copy, buyer scenarios, and objection language. Include good/bad example cards where "
         "the block is an examples lesson. "
+        "Write as Hatch Coach: explain, guide when wrong, appreciate when correct. "
+        f"{COACH_FULL_CONTRACT.strip()}\n"
+        f"{COACH_VOICE_QUIZ_FEEDBACK.strip()}\n"
         f"{module_framework()}"
     )
 
 
 def custom_course_llm_extra() -> str:
     return (
-        "Write as the senior rep persona. Ground every lesson in Company DNA. "
+        "Write as Hatch Coach. Ground every lesson in Company DNA. "
+        "Teach behavior: explain the why, guide when wrong, appreciate when correct. "
+        f"{COACH_FULL_CONTRACT.strip()}\n"
+        f"{COACH_VOICE_QUIZ_FEEDBACK.strip()}\n"
+        f"{COACH_EXAMPLE_WHY.strip()}\n"
         f"{module_framework()}\n{custom_course_generation_rules()}"
     )

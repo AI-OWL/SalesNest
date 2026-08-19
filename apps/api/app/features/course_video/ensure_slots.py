@@ -17,11 +17,14 @@ from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clam
 from app.models.hatch_modules import HatchModule
 
 
-def ensure_lesson_video_slots(db: Session, module_id: UUID) -> int:
+def ensure_lesson_video_slots(db: Session, module_id: UUID, *, heal_existing: bool = True) -> int:
     """
     Insert placeholder lesson_video blocks before any theory lesson that lacks one.
     Tags existing unpaired videos to the first theory lesson when needed.
     Returns number of placeholders inserted.
+
+    heal_existing=False after lesson content rewrite so old MP4s are not glued
+    back onto empty Watch slots (that made regenerate skip a new render).
     """
     module = db.query(HatchModule).filter(HatchModule.id == module_id).first()
     if not module:
@@ -87,8 +90,9 @@ def ensure_lesson_video_slots(db: Session, module_id: UUID) -> int:
     flag_modified(module, "block_flow")
     db.flush()
 
-    # Reconnect succeeded jobs onto empty placeholders (e.g. after regen races).
-    from app.features.course_video.heal_attachments import heal_module_video_attachments
+    if heal_existing:
+        # Reconnect succeeded jobs onto empty placeholders (missing files, not content regen).
+        from app.features.course_video.heal_attachments import heal_module_video_attachments
 
-    heal_module_video_attachments(db, module_id)
+        heal_module_video_attachments(db, module_id)
     return inserted

@@ -85,14 +85,14 @@ export function NotePersonalityAdapt({ screen, onComplete }: NotePersonalityAdap
 
   return (
     <div
-      className="flex w-full flex-1 flex-col items-center px-4 pb-28 pt-6 sm:px-6 sm:pt-8"
+      className="flex w-full flex-1 flex-col items-center px-6 pb-28 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24"
       style={{ fontFamily: fontApp }}
     >
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-[760px] px-1"
+        className="w-full max-w-[var(--lesson-content-max,640px)]"
       >
         <div className="mb-5 flex items-start gap-3.5 sm:gap-4">
           <div

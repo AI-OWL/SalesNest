@@ -526,7 +526,10 @@ async def plan_module_content(
 # PASS 2: PER-SCREEN GENERATOR
 # ============================================================
 
-SCREEN_SYSTEM_PROMPT = screen_system_prompt(new_hire=False)
+
+def _screen_system_prompt(*, new_hire: bool = False) -> str:
+    """Fresh each call so Hatch Coach contract stays current after prompt edits."""
+    return screen_system_prompt(new_hire=new_hire)
 
 
 def _library_admin_note_from_content(content: Any) -> str:
@@ -754,7 +757,9 @@ KEY POINTS TO COVER:
 
 {screen_prompt}"""
 
-    screen_system = SCREEN_SYSTEM_PROMPT
+    # Custom / library screens use the non–new-hire writer; DNA new-hire modules
+    # usually short-circuit earlier via orchestrators. Coach contract is in both.
+    screen_system = _screen_system_prompt(new_hire=False)
     if source_document:
         screen_system += (
             "\n\nWhen SOURCE DOCUMENT is present: the document IS what this screen is about. "
@@ -1583,7 +1588,7 @@ class ContentGenerator:
                 with get_db_session() as db:
                     for mid in written_module_ids:
                         try:
-                            ensure_lesson_video_slots(db, mid)
+                            ensure_lesson_video_slots(db, mid, heal_existing=False)
                         except Exception:
                             logger.exception(
                                 "[generate_content] ensure_lesson_video_slots failed module=%s",
@@ -1594,6 +1599,7 @@ class ContentGenerator:
                     organization_id=self.organization_id,
                     course_id=self.course_id,
                     module_ids=written_module_ids or None,
+                    force=True,
                     run_inline=False,
                 )
                 if video_jobs:
@@ -1866,6 +1872,26 @@ class ContentGenerator:
             db.refresh(module)
 
             serialized = HatchCourseService._serialize_module(module)
+
+        from app.features.course_video.lesson_targets import is_theory_lesson_type
+
+        if is_theory_lesson_type(block_type):
+            try:
+                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
+
+                await enqueue_module_videos_async(
+                    organization_id=self.organization_id,
+                    course_id=self.course_id,
+                    module_ids=[module_id],
+                    force=True,
+                    source_block_ids=[block_id],
+                    run_inline=False,
+                )
+            except Exception as video_err:
+                logger.warning(
+                    "[regenerate_single_block] Video enqueue failed (non-fatal): %s",
+                    video_err,
+                )
 
         return {
             "modules_generated": 1,

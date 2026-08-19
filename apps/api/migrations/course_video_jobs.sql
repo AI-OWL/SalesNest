@@ -40,3 +40,7 @@ ALTER TABLE hatch_module_video_jobs
 
 CREATE INDEX IF NOT EXISTS ix_hatch_module_video_jobs_source_block
   ON hatch_module_video_jobs (source_block_id);
+
+-- Explicit Regenerate uses the LLM script path; first-time generate stays templated.
+ALTER TABLE hatch_module_video_jobs
+  ADD COLUMN IF NOT EXISTS use_llm_script BOOLEAN NOT NULL DEFAULT FALSE;

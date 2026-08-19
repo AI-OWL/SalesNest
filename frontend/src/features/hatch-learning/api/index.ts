@@ -308,6 +308,26 @@ export async function submitPersonalizedQuiz(
   );
 }
 
+export async function explainQuizChoice(
+  moduleId: string,
+  payload: {
+    question: string
+    options: string[]
+    correctIndex: number
+    chosenIndex: number
+  },
+) {
+  return api.post<{ feedback: string; correct: boolean }>(
+    `/api/hatch/learn/modules/${moduleId}/quiz/explain`,
+    {
+      question: payload.question,
+      options: payload.options,
+      correct_index: payload.correctIndex,
+      chosen_index: payload.chosenIndex,
+    },
+  )
+}
+
 export async function submitAssessmentQuiz(moduleId: string, answers: QuizAnswer[]) {
   return api.post<QuizResult>(
     `/api/hatch/learn/modules/${moduleId}/quiz/submit`,

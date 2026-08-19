@@ -90,14 +90,16 @@ async def generate_scene_script(
     organization_id: UUID,
     *,
     source_block_id: Optional[UUID] = None,
+    use_llm: bool = False,
 ) -> VideoScript:
     source = extract_module_source(db, module_id, source_block_id=source_block_id)
     module = source["module"]
     course = source["course"]
     lesson_title = source.get("lesson_title") or module.title
 
+    use_llm_path = bool(use_llm) or _script_mode() == "llm"
     # Canonical product path: mid-paced animated sales training for every course.
-    if _script_mode() == "teaching_script":
+    if not use_llm_path:
         script = _teaching_script_for_source(source, module_id)
         logger.info(
             "Course video script mode=teaching_script module=%s lesson=%s scenes=%s",

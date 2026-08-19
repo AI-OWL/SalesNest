@@ -13,6 +13,7 @@ from uuid import UUID
 
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_ai.llm import openai_chat_json
+from hatch.coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
 
 logger = logging.getLogger(__name__)
 
@@ -227,8 +228,8 @@ def _heuristic_quiz() -> Dict[str, Any]:
             "List internal tools you use",
         ],
         "correctIndex": 0,
-        "feedbackRight": "Right — clarity, professionalism, and customer focus.",
-        "feedbackWrong": "Lead with scope, impact, and how you show up for buyers.",
+        "feedbackRight": "Why this is correct: clarity about scope and impact shows how you help buyers, not just what your title is.",
+        "feedbackWrong": "Why that is wrong: vague or internal framing skips the buyer. Lead with scope, impact, and how you show up for them.",
     }
 
 
@@ -319,7 +320,12 @@ Return JSON matching this structure:
 }}
 
 CERTIFICATION scenarioBrief MUST address the sales-rep trainee ("You're calling a buyer who…"),
-never the bot ("You are a buyer evaluating…"). Keep it scoped to role / impact / performance."""
+never the bot ("You are a buyer evaluating…"). Keep it scoped to role / impact / performance.
+
+{COACH_FULL_CONTRACT}
+
+{COACH_QUIZ_FEEDBACK}
+"""
 
     try:
         parsed = await openai_chat_json(system, user, temperature=0.28, timeout=90.0)

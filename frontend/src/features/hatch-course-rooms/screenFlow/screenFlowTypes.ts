@@ -25,6 +25,7 @@ import type {
 
 export type ScreenType =
   | "intro"
+  | "tutor_welcome"
   | "read"
   | "read_company_who_we_are"
   | "read_company_examples"
@@ -131,6 +132,18 @@ export interface IntroScreen {
   type: "intro";
   id: string;
   payload: IntroScreenPayload;
+}
+
+// ---------------------------------------------------------------------------
+// Tutor welcome (synthetic — injected after intro)
+// ---------------------------------------------------------------------------
+
+export interface TutorWelcomeScreen {
+  type: "tutor_welcome";
+  id: string;
+  payload: {
+    moduleTitle: string;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -779,6 +792,7 @@ export interface CompleteScreen {
 
 export type Screen =
   | IntroScreen
+  | TutorWelcomeScreen
   | ReadScreen
   | CompanyWhoWeAreScreen
   | CompanyExamplesScreen

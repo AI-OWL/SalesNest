@@ -8,6 +8,7 @@ import { adaptBlock } from '@/features/hatch-course-rooms/adapter';
 import {
   ensureModuleAssessmentReportInFlow,
   ensureTutorWelcomeInFlow,
+  isFirstCourseModule,
 } from '@/features/hatch-course-rooms/screenFlow/useModuleFlow';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 import { pickEditorModule } from '@/lib/hatch/pickEditorModule';
@@ -65,6 +66,7 @@ export function AdminModuleLearnerView({
         moduleData.title,
       ),
       moduleData.title,
+      { isFirstModule: isFirstCourseModule(moduleData.order_index) },
     );
 
     return {

@@ -297,6 +297,7 @@ export function ScreenFlowRenderer({
   }, [currentIndex, tutorReadShellActive, clearTutorNav]);
   const isCompleteScreen = screen?.type === "complete";
   const isIntroScreen = screen?.type === "intro";
+  const isTutorWelcomeScreen = screen?.type === "tutor_welcome";
   const isArenaIntroScreen = screen?.type === "arena_intro";
   const isModuleAssessmentScreen = screen?.type === "module_assessment";
   const isModuleAssessmentReportScreen = screen?.type === "module_assessment_report";
@@ -326,6 +327,7 @@ export function ScreenFlowRenderer({
 
   const hideFooterForScreen =
     (isIntroScreen && !isArenaIntroScreen) ||
+    isTutorWelcomeScreen ||
     screen?.type === "situation_brief" ||
     screen?.type === "situation_brief_2";
   const hideFooter = uiTestMode ? false : hideFooterForScreen;
@@ -335,7 +337,9 @@ export function ScreenFlowRenderer({
   const flushMainPad: boolean | "none" =
     isModuleAssessmentReportScreen
       ? "none"
-      : isLessonVideoScreen || (isIntroScreen && !isArenaIntroScreen)
+      : isLessonVideoScreen ||
+          isTutorWelcomeScreen ||
+          (isIntroScreen && !isArenaIntroScreen)
         ? true
         : !uiTestMode &&
             isModuleAssessmentScreen &&
@@ -601,7 +605,9 @@ export function ScreenFlowRenderer({
       flushMainPad={flushMainPad}
       showContinue={showContinue}
       minimalHeader={minimalHeader}
-      hideHeader={isIntroScreen && !isArenaIntroScreen}
+      hideHeader={
+        (isIntroScreen && !isArenaIntroScreen) || isTutorWelcomeScreen
+      }
       backLabel={backLabel}
     >
       <AnimatePresence mode="wait">
@@ -653,6 +659,7 @@ export function ScreenFlowRenderer({
                   isCompleteScreen ||
                   isModuleAssessmentScreen ||
                   isModuleAssessmentReportScreen ||
+                  isTutorWelcomeScreen ||
                   screen?.type === "situation_brief" ||
                   screen?.type === "situation_brief_2"
                     ? handleContinue

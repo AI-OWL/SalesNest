@@ -357,7 +357,7 @@ export function resolveTutorReadSections(
  * Pack greedily up to this budget — do not open a new page early for
  * beat-count or sentence boundaries while content still fits.
  */
-const MAX_TEACHING_CHARS = 900;
+const MAX_TEACHING_CHARS = 1600;
 
 /**
  * One clean coach teach beat (narration). Used when slicing spoken lines

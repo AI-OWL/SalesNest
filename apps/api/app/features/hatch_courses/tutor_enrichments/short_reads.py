@@ -13,12 +13,15 @@ from typing import Any, Dict, List, Optional
 
 from app.lib.human_copy import humanize_display_text, humanize_nested_strings
 
-MAX_SECTIONS = 2
-# ~1 solid paragraph (not a 2-4 line stub); still short of a wall of text.
-MAX_SECTION_BODY_CHARS = 900
-MAX_MOMENTS = 4
-MAX_GENERIC_BLOCKS = 3
-MAX_EXAMPLE_CARDS = 2
+MAX_SECTIONS = 6
+# A full teaching page — not a stub, still short of a wall of text.
+MAX_SECTION_BODY_CHARS = 2000
+MAX_MOMENTS = 10
+MAX_GENERIC_BLOCKS = 8
+MAX_EXAMPLE_CARDS = 5
+MAX_SECTION_ITEMS = 8
+MAX_CAPTION_CHARS = 400
+MAX_GOOD_BAD_CHARS = 800
 
 # Meta / prompt-leak captions that must never show to learners.
 _META_CAPTION_RE = re.compile(
@@ -90,7 +93,7 @@ def sanitize_moment_caption(kind: Any, caption: Any) -> Optional[str]:
         return None
     if is_meta_caption(text) or is_stiff_why_caption(text):
         return None
-    return _trim_text(text, 220)
+    return _trim_text(text, MAX_CAPTION_CHARS)
 
 
 def _sanitize_moment_row(row: Any) -> Any:
@@ -129,8 +132,8 @@ def _shorten_section_row(row: Any) -> Any:
     if "caption" in out:
         out.pop("caption", None)
     items = out.get("items")
-    if isinstance(items, list) and len(items) > 4:
-        out["items"] = items[:4]
+    if isinstance(items, list) and len(items) > MAX_SECTION_ITEMS:
+        out["items"] = items[:MAX_SECTION_ITEMS]
     return out
 
 
@@ -177,9 +180,9 @@ def shorten_read_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
                 if isinstance(bb.get("content"), str):
                     bb["content"] = _trim_text(bb["content"])
                 if isinstance(bb.get("good"), str):
-                    bb["good"] = _trim_text(bb["good"], 420)
+                    bb["good"] = _trim_text(bb["good"], MAX_GOOD_BAD_CHARS)
                 if isinstance(bb.get("bad"), str):
-                    bb["bad"] = _trim_text(bb["bad"], 420)
+                    bb["bad"] = _trim_text(bb["bad"], MAX_GOOD_BAD_CHARS)
                 # Never keep meta captions on generic blocks
                 if "caption" in bb and is_meta_caption(str(bb.get("caption") or "")):
                     bb.pop("caption", None)

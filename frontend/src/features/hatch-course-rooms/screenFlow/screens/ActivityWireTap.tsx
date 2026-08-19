@@ -23,7 +23,7 @@ export function ActivityWireTap({ screen, onComplete, variant = "learner" }: Act
   const prospectRole = screen.payload?.prospectRole ?? "";
   const signalBrief = screen.payload?.signalBrief ?? "";
   const totalDuration = screen.payload?.totalDuration ?? 20;
-  const lines = screen.payload?.lines ?? [];
+  const lines = useMemo(() => screen.payload?.lines ?? [], [screen.payload?.lines]);
   const signals = useMemo(() => screen.payload?.signals ?? [], [screen.payload?.signals]);
 
   const [phase,     setPhase]     = useState<"brief" | "live" | "results">(

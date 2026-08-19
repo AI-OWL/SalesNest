@@ -127,6 +127,7 @@ export function TutorAvatar({
     >
       <span className={styles.stage} aria-hidden>
         {outgoing ? (
+          // eslint-disable-next-line @next/next/no-img-element -- CSS crossfade of local public/tutor stills
           <img
             key={`out-${outgoing}`}
             src={IMAGE_BY_STATE[outgoing]}
@@ -135,6 +136,7 @@ export function TutorAvatar({
             draggable={false}
           />
         ) : null}
+        {/* eslint-disable-next-line @next/next/no-img-element -- CSS crossfade of local public/tutor stills */}
         <img
           key={`in-${shown}`}
           src={IMAGE_BY_STATE[shown]}

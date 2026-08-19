@@ -57,7 +57,6 @@ export function RankByPriorityCheckpoint({
   const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
-  const itemKey = correctOrder.join('|');
   useEffect(() => {
     doneRef.current = false;
     setStatus('idle');
@@ -71,7 +70,7 @@ export function RankByPriorityCheckpoint({
       shuffled = [...shuffled.slice(1), shuffled[0]];
     }
     setOrder(shuffled);
-  }, [itemKey]);
+  }, [correctOrder]);
 
   if (items.length === 0) {
     return (

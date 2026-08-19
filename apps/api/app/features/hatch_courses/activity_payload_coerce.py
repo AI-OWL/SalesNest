@@ -67,7 +67,11 @@ def _prompt_line(value: Any) -> str:
         return value.strip()
     if isinstance(value, dict):
         return str(
-            value.get("prompt") or value.get("text") or value.get("question") or value.get("body") or ""
+            value.get("prompt")
+            or value.get("text")
+            or value.get("question")
+            or value.get("body")
+            or ""
         ).strip()
     return str(value).strip() if value is not None else ""
 

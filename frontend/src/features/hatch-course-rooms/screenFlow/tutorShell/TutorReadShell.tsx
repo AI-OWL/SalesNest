@@ -574,7 +574,7 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
-                showGenerateButton={variant === 'admin'}
+                showGenerateButton={false}
               />
             ) : null}
 

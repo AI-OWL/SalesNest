@@ -17,9 +17,7 @@ from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clam
 from app.models.hatch_modules import HatchModule
 
 
-def ensure_lesson_video_slots(
-    db: Session, module_id: UUID, *, heal_existing: bool = True
-) -> int:
+def ensure_lesson_video_slots(db: Session, module_id: UUID, *, heal_existing: bool = True) -> int:
     """
     Insert placeholder lesson_video blocks before any theory lesson that lacks one.
     Tags existing unpaired videos to the first theory lesson when needed.

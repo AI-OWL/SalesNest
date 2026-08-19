@@ -127,8 +127,7 @@ async def explain_quiz_choice(
     )
 
     labeled = "\n".join(
-        f"{i}. {'CORRECT' if i == ci else 'option'} | {opt}"
-        for i, opt in enumerate(opts)
+        f"{i}. {'CORRECT' if i == ci else 'option'} | {opt}" for i, opt in enumerate(opts)
     )
     user = (
         f"MODULE: {(module_title or '').strip() or '(this lesson)'}\n"

@@ -58,5 +58,14 @@ def compose_training_system_prompt(
         if block:
             system_prompt = f"{system_prompt}\n\n{block}"
 
+    from app.llm_guardrails import ensure_voice_prompt, voice_parts_from_metadata
+
+    objections, goals = voice_parts_from_metadata(meta)
+    system_prompt = ensure_voice_prompt(
+        system_prompt,
+        objection_triggers=objections,
+        scenario_goals=goals,
+    )
+
     system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
     return system_prompt.strip()

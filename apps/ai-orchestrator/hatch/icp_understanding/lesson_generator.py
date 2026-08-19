@@ -584,6 +584,10 @@ never the bot ("You are a buyer evaluating…"). Keep it scoped to ICP / pains /
     except Exception as e:
         logger.warning("ICP bundle LLM failed, using heuristics: %s", e)
 
+    from app.llm_guardrails import deliver_module_quiz
+
+    bundle["quiz"] = deliver_module_quiz(bundle.get("quiz") or {}, topic=name)
+
     _BUNDLE_CACHE[cache_key] = bundle
     return bundle
 

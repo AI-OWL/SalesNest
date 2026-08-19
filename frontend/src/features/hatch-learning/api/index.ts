@@ -289,6 +289,15 @@ export interface PersonalizedQuizPayload {
   feedbackRight?: string | null;
   feedbackWrong?: string | null;
   dynamicPerLearner?: boolean;
+  questions?: Array<{
+    question: string;
+    options: string[];
+    correctIndex?: number;
+    correct_answer?: number;
+    explanation?: string;
+    feedbackRight?: string;
+    feedbackWrong?: string;
+  }>;
 }
 
 export async function fetchPersonalizedQuiz(moduleId: string, blockId: string) {

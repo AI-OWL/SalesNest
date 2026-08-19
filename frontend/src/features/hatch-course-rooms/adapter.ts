@@ -190,16 +190,21 @@ function contentToPayload(
       blocks: [{ type: 'paragraph' as const, content: body }],
     };
   }
-  // Legacy inline_quiz or quiz with questions[] → quiz payload
+  // Legacy inline_quiz or quiz with questions[] — keep the full set for MCQ.
   if ((rawType === 'inline_quiz' || rawType === 'quiz') && content.questions && Array.isArray(content.questions)) {
-    const q = (content.questions as Record<string, unknown>[])[0];
-    if (q) {
+    const questions = (content.questions as Record<string, unknown>[]).map((q) => ({
+      question: (q.scenario as string) ?? (q.question as string) ?? '',
+      options: (q.options as string[]) ?? [],
+      correctIndex: (q.correctIndex as number) ?? (q.correct_index as number) ?? (q.correct_answer as number) ?? 0,
+      feedbackRight: (q.feedbackRight as string) ?? (q.explanation as string) ?? '',
+      feedbackWrong: (q.feedbackWrong as string) ?? '',
+      explanation: (q.explanation as string) ?? (q.feedbackRight as string) ?? '',
+    }));
+    const first = questions[0];
+    if (first) {
       return {
-        question: (q.scenario as string) ?? (q.question as string) ?? '',
-        options: (q.options as string[]) ?? [],
-        correctIndex: (q.correctIndex as number) ?? (q.correct_index as number) ?? 0,
-        feedbackRight: (q.feedbackRight as string) ?? (q.explanation as string) ?? '',
-        feedbackWrong: (q.feedbackWrong as string) ?? '',
+        ...first,
+        questions,
       };
     }
   }

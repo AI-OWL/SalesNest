@@ -97,6 +97,8 @@ class HatchCallIntegration:
                     "module_id": str(module_id),
                     "block_id": str(block_id) if block_id else None,
                     "objectives": call_config.get("objectives", []),
+                    "scenario_goals": call_config.get("objectives", []),
+                    "objection_triggers": enriched.objection_patterns,
                     "persona": {
                         "name": enriched.name,
                         "role": enriched.role,
@@ -195,7 +197,9 @@ class HatchCallIntegration:
             objectives = []
         obj_lines = [str(o).strip() for o in objectives if str(o).strip()]
 
-        return render_hatch_call_persona_prompt(
+        from app.llm_guardrails import ensure_voice_prompt
+
+        prompt = render_hatch_call_persona_prompt(
             persona_name=persona.name,
             persona_role=persona.role,
             industry=persona.industry,
@@ -203,6 +207,11 @@ class HatchCallIntegration:
             background=persona.background,
             objections=list(persona.objection_patterns or []),
             objectives=obj_lines,
+        )
+        return ensure_voice_prompt(
+            prompt,
+            objection_triggers=list(persona.objection_patterns or []),
+            scenario_goals=obj_lines,
         )
 
     def get_session_result(self, session_id: UUID) -> HatchSessionResult:

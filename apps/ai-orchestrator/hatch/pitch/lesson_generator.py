@@ -492,6 +492,10 @@ CERTIFICATION SCOPE (strict):
     except Exception as e:
         logger.warning("Pitch bundle LLM failed, using heuristics: %s", e)
 
+    from app.llm_guardrails import deliver_module_quiz
+
+    bundle["quiz"] = deliver_module_quiz(bundle.get("quiz") or {}, topic=name)
+
     _BUNDLE_CACHE[cache_key] = bundle
     return bundle
 

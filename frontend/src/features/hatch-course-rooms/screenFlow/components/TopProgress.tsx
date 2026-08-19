@@ -66,7 +66,8 @@ export function TopProgress({
 
   return (
     <header
-      className={cn("relative shrink-0 bg-[color:var(--bg)]", className)}
+      data-hatch-lesson-nav
+      className={cn("relative z-[50] shrink-0 bg-[color:var(--bg)]", className)}
       aria-label={minimal ? undefined : `Course progress ${pct}%`}
     >
       <div className="flex items-center gap-4 px-4 py-3.5 sm:gap-6 sm:px-6 sm:py-4">

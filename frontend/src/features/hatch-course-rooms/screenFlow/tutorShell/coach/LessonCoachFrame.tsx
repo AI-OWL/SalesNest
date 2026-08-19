@@ -22,7 +22,10 @@ import {
   COACH_CONTENT_MAX,
   COACH_CONTENT_MAX_OPEN,
   COACH_CONTENT_MIRROR_PAD,
+  COACH_PANEL_PLACEHOLDER_CLASS,
+  COACH_PANEL_RAIL_CLASS,
   COACH_PANEL_WIDTH,
+  coachPanelRailStyle,
 } from './CoachTranscriptPanel';
 import type { TutorAvatarState } from './TutorAvatar';
 import { unlockCoachAudio } from './speakBeats';
@@ -161,14 +164,18 @@ export function LessonCoachFrame({
       >
         <div className="relative flex min-h-0 w-full flex-1 overflow-hidden">
           <div
+            className={COACH_PANEL_PLACEHOLDER_CLASS}
+            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            aria-hidden
+          />
+          <div
             className={cn(
-              'h-full shrink-0 overflow-hidden border-r',
-              'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+              COACH_PANEL_RAIL_CLASS,
               tutorOpen
                 ? 'border-[color:var(--line2)]'
-                : 'border-transparent',
+                : 'border-transparent pointer-events-none',
             )}
-            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            style={coachPanelRailStyle(tutorOpen)}
             aria-hidden={!tutorOpen}
           >
             {tutorMounted ? (

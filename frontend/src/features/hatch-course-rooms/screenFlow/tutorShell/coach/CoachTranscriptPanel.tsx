@@ -27,6 +27,25 @@ const LOG = '[tutor-chat]';
 
 /** Left tutor column width — matches sandbox. */
 export const COACH_PANEL_WIDTH = 340;
+
+/** Pin the chat rail from the bottom of the lesson nav to the top of the footer. */
+export const COACH_PANEL_RAIL_CLASS =
+  'fixed z-[40] overflow-hidden border-r bg-[color:var(--bg)] ' +
+  'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
+
+/** In-flow width slot so lesson content is not covered by the fixed panel. */
+export const COACH_PANEL_PLACEHOLDER_CLASS =
+  'shrink-0 self-stretch bg-[color:var(--bg)] ' +
+  'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
+
+export function coachPanelRailStyle(open: boolean): CSSProperties {
+  return {
+    width: open ? COACH_PANEL_WIDTH : 0,
+    left: 'var(--hatch-coach-panel-left, 0px)',
+    top: 'var(--hatch-coach-panel-top, calc(3.5rem + 10px))',
+    bottom: 'var(--hatch-coach-panel-bottom, 4.25rem)',
+  };
+}
 /** Right mirror pad when the panel is open — a bit less than the panel so center content can grow. */
 export const COACH_CONTENT_MIRROR_PAD = 284;
 /** Default centered lesson column width. */
@@ -657,23 +676,26 @@ export function CoachTranscriptPanel({
 
   return (
     <aside
-      className="flex h-full min-h-0 flex-col bg-[color:var(--bg)]"
+      className="relative flex h-full min-h-0 flex-col bg-[color:var(--bg)]"
       style={{ fontFamily: fontApp, width: COACH_PANEL_WIDTH }}
       aria-label="Tutor chat"
       data-tutor-chat-mount={mountIdRef.current}
     >
-      <div className="flex shrink-0 items-start px-2.5 pb-0.5 pt-2">
-        <button
-          type="button"
-          onClick={handleClose}
-          className="rounded-lg p-1.5 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
-          aria-label="Close tutor panel"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={handleClose}
+        className={cn(
+          'absolute left-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full',
+          'border border-[color:var(--line2)] bg-[color:var(--s1)]',
+          'text-[color:var(--t1)] shadow-sm',
+          'transition-colors hover:bg-[color:var(--s2)]',
+        )}
+        aria-label="Close tutor panel"
+      >
+        <X className="h-4 w-4" strokeWidth={2.25} />
+      </button>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden pt-12">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-8 bg-gradient-to-b from-[color:var(--bg)] to-transparent"
@@ -730,7 +752,7 @@ export function CoachTranscriptPanel({
       </div>
 
       <form
-        className="relative flex shrink-0 flex-col bg-[color:var(--bg)] px-2.5 pb-2.5 pt-0"
+        className="relative flex shrink-0 flex-col bg-[color:var(--bg)] px-2.5 pb-3 pt-0"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();

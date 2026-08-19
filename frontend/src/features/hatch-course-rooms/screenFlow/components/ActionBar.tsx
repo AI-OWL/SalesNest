@@ -33,6 +33,7 @@ export function ActionBar({
     <div
       role="toolbar"
       aria-label="Lesson actions"
+      data-hatch-lesson-footer
       className={cn(
         /* fixed only — do not add relative; it overrides fixed and breaks lesson layout vs hatch-lesson-main */
         "fixed bottom-0 left-0 right-0 z-[100] flex flex-wrap items-center gap-2 sm:gap-3",

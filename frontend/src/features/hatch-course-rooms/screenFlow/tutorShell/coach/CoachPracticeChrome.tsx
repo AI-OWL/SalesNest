@@ -18,7 +18,10 @@ import {
   COACH_CONTENT_MAX,
   COACH_CONTENT_MAX_OPEN,
   COACH_CONTENT_MIRROR_PAD,
+  COACH_PANEL_PLACEHOLDER_CLASS,
+  COACH_PANEL_RAIL_CLASS,
   COACH_PANEL_WIDTH,
+  coachPanelRailStyle,
 } from './CoachTranscriptPanel';
 import { useLessonCoachFrame } from './LessonCoachFrame';
 import type { TutorAvatarState } from './TutorAvatar';
@@ -496,36 +499,42 @@ export function CoachPracticeChrome({
     >
       <div className="relative flex min-h-0 w-full flex-1 overflow-hidden">
         {showTutor ? (
-          <div
-            className={cn(
-              'h-full shrink-0 overflow-hidden border-r',
-              'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
-              tutorOpen
-                ? 'border-[color:var(--line2)]'
-                : 'border-transparent',
-            )}
-            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
-            aria-hidden={!tutorOpen}
-          >
-            {tutorMounted ? (
-              <div className="h-full min-h-0" style={{ width: COACH_PANEL_WIDTH }}>
-                <CoachTranscriptPanel
-                  resetKey={tutorResetKey}
-                  moduleId={moduleId}
-                  blockId={blockId}
-                  sectionHeading={title || instruction}
-                  open={tutorOpen}
-                  onClose={() => setTutorOpen(false)}
-                  voiceBeats={voiceBeats}
-                  activeBeatIndex={voiceBeats.length ? activeBeatIndex : -1}
-                  avatarState={avatarState}
-                  onCelebrateComplete={finishAvatarReaction}
-                  onAvatarStateChange={handleAvatarStateChange}
-                  onChatVoiceActive={setChatOwnsVoice}
-                />
-              </div>
-            ) : null}
-          </div>
+          <>
+            <div
+              className={COACH_PANEL_PLACEHOLDER_CLASS}
+              style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+              aria-hidden
+            />
+            <div
+              className={cn(
+                COACH_PANEL_RAIL_CLASS,
+                tutorOpen
+                  ? 'border-[color:var(--line2)]'
+                  : 'border-transparent pointer-events-none',
+              )}
+              style={coachPanelRailStyle(tutorOpen)}
+              aria-hidden={!tutorOpen}
+            >
+              {tutorMounted ? (
+                <div className="h-full min-h-0" style={{ width: COACH_PANEL_WIDTH }}>
+                  <CoachTranscriptPanel
+                    resetKey={tutorResetKey}
+                    moduleId={moduleId}
+                    blockId={blockId}
+                    sectionHeading={title || instruction}
+                    open={tutorOpen}
+                    onClose={() => setTutorOpen(false)}
+                    voiceBeats={voiceBeats}
+                    activeBeatIndex={voiceBeats.length ? activeBeatIndex : -1}
+                    avatarState={avatarState}
+                    onCelebrateComplete={finishAvatarReaction}
+                    onAvatarStateChange={handleAvatarStateChange}
+                    onChatVoiceActive={setChatOwnsVoice}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </>
         ) : null}
 
         <div

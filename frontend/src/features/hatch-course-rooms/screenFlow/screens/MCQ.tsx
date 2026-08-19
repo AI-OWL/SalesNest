@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Loader2, X } from "lucide-react";
 import {
@@ -169,18 +169,21 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     return fromFlags >= 0 ? fromFlags : correctIndex;
   }, [options, correctIndex]);
 
-  function fallbackExplain(idx: number, isCorrect: boolean): string {
-    const stored = isCorrect ? feedbackRightRaw : feedbackWrongRaw;
-    if (!isVagueFeedback(stored)) {
-      return cleanFeedbackText(stripFeedbackHeading(stored || ""));
-    }
-    return groundedFallback(
-      question,
-      options[idx]?.text ?? "",
-      correctOptionText,
-      isCorrect,
-    );
-  }
+  const fallbackExplain = useCallback(
+    (idx: number, isCorrect: boolean): string => {
+      const stored = isCorrect ? feedbackRightRaw : feedbackWrongRaw;
+      if (!isVagueFeedback(stored)) {
+        return cleanFeedbackText(stripFeedbackHeading(stored || ""));
+      }
+      return groundedFallback(
+        question,
+        options[idx]?.text ?? "",
+        correctOptionText,
+        isCorrect,
+      );
+    },
+    [feedbackRightRaw, feedbackWrongRaw, question, options, correctOptionText],
+  );
 
   useEffect(() => {
     if (chosen === null || !options.length) return;
@@ -223,9 +226,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     question,
     resolvedCorrectIndex,
     moduleId,
-    correctOptionText,
-    feedbackRightRaw,
-    feedbackWrongRaw,
+    fallbackExplain,
   ]);
 
   function pick(idx: number) {

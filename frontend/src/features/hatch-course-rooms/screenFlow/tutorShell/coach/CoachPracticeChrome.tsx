@@ -412,7 +412,6 @@ export function CoachPracticeChrome({
       onAvatarStateChange: handleAvatarStateChange,
       onChatVoiceActive: setChatOwnsVoice,
     });
-    return () => lessonCoach.syncCoach(null);
   }, [
     useSharedCoachFrame,
     lessonCoach,

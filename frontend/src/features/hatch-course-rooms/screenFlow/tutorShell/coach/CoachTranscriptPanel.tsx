@@ -602,7 +602,7 @@ export function CoachTranscriptPanel({
       : chatTalking
         ? 'talking'
         : typing || busy
-          ? 'reading'
+          ? 'thinking'
           : avatarState;
 
   resumeListenRef.current = () => {

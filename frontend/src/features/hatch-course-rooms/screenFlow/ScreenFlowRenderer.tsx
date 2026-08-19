@@ -26,7 +26,7 @@ import {
   findScreenIndexForBlockId,
   parentBlockIdOfScreen,
 } from "./expandReadLessons";
-import { prefetchCoachBeat, peekSpokenBeatsFromPayload } from "./tutorShell/coach";
+import { prefetchCoachBeat, peekSpokenBeatsFromPayload, LessonCoachFrame } from "./tutorShell/coach";
 
 /** Sum lesson_video duration for the module overview "Video ~N min" stat. */
 function sumLessonVideoMinutes(screens: Screen[]): number | null {
@@ -610,13 +610,25 @@ export function ScreenFlowRenderer({
       }
       backLabel={backLabel}
     >
-      <AnimatePresence mode="wait">
+      <LessonCoachFrame
+        enabled={
+          !isIntroScreen &&
+          !isTutorWelcomeScreen &&
+          !isCompleteScreen &&
+          !isModuleAssessmentScreen &&
+          !isModuleAssessmentReportScreen &&
+          !isArenaScreen &&
+          screen?.type !== "lesson_video"
+        }
+        moduleId={flow.moduleId}
+      >
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
-          transition={{ duration: 0.2 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
           className={
             isLessonVideoScreen
               ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
@@ -696,6 +708,7 @@ export function ScreenFlowRenderer({
           </div>
         </motion.div>
       </AnimatePresence>
+      </LessonCoachFrame>
     </LessonShell>
   );
 }

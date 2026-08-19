@@ -479,9 +479,11 @@ export function TutorReadShell({
     setAvatarState((prev) =>
       s === 'talking'
         ? 'talking'
-        : prev === 'correct' || prev === 'wrong'
-          ? prev
-          : 'idle',
+        : s === 'reading'
+          ? 'reading'
+          : prev === 'correct' || prev === 'wrong'
+            ? prev
+            : 'idle',
     );
   }, []);
 

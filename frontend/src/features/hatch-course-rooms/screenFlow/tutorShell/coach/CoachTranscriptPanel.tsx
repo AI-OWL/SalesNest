@@ -427,9 +427,6 @@ export function CoachTranscriptPanel({
 
   const thread: ChatMessage[] = [...voiceMessages, ...messages];
   const showTyping = typing;
-  const displayAvatarState: TutorAvatarState = chatTalking
-    ? 'talking'
-    : avatarState;
 
   const stickToBottomRef = useRef(true);
 
@@ -579,6 +576,15 @@ export function CoachTranscriptPanel({
       void submitQuestionRef.current(text);
     },
   });
+
+  const displayAvatarState: TutorAvatarState =
+    avatarState === 'correct' || avatarState === 'wrong'
+      ? avatarState
+      : chatTalking
+        ? 'talking'
+        : typing || busy
+          ? 'reading'
+          : avatarState;
 
   resumeListenRef.current = () => {
     if (!voiceConvoRef.current || busy || typing) return;

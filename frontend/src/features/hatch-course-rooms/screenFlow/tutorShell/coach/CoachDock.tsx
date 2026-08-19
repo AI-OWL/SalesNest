@@ -68,7 +68,10 @@ export function CoachDock({
       ? current
       : bubbleDisplayText(current)
     : null;
-  const showAskHint = avatarState === 'idle' || avatarState === 'talking';
+  const showAskHint =
+    avatarState === 'idle' ||
+    avatarState === 'talking' ||
+    avatarState === 'reading';
 
   return (
     <div

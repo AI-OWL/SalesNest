@@ -428,6 +428,24 @@ class QuizExplainResponse(BaseModel):
     correct: bool
 
 
+class PracticeReactRequest(BaseModel):
+    """Live coach reaction for this practice attempt."""
+
+    outcome: str = Field(..., min_length=1, max_length=20)
+    attempt: int = Field(1, ge=1, le=8)
+    block_type: str = Field("", max_length=80)
+    title: str = Field("", max_length=400)
+    instruction: str = Field("", max_length=800)
+    choice: str = Field("", max_length=500)
+    payload: dict = Field(default_factory=dict)
+
+
+class PracticeReactResponse(BaseModel):
+    reaction: str
+    guide: str
+    outcome: str
+
+
 class ArenaProgressResponse(BaseModel):
     stages: list[dict]
     total_sessions: int

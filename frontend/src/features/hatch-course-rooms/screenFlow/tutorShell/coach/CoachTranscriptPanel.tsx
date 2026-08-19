@@ -25,12 +25,12 @@ import { useTutorSpeechInput } from './useTutorSpeechInput';
 const fontApp = 'var(--font-app)';
 const LOG = '[tutor-chat]';
 
-/** Right tutor column width — matches sandbox. */
-export const COACH_PANEL_WIDTH = 340;
+/** Right tutor column width — room for wrapped bubbles. */
+export const COACH_PANEL_WIDTH = 400;
 
 /** Pin the chat rail from the bottom of the lesson nav to the top of the footer. */
 export const COACH_PANEL_RAIL_CLASS =
-  'fixed z-[40] overflow-hidden border-l bg-[color:var(--bg)] ' +
+  'fixed z-[40] overflow-visible border-l bg-[color:var(--bg)] ' +
   'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
 
 /** In-flow width slot so lesson content is not covered by the fixed panel. */
@@ -47,7 +47,7 @@ export function coachPanelRailStyle(open: boolean): CSSProperties {
   };
 }
 /** Left mirror pad when the panel is open — a bit less than the panel so center content can grow. */
-export const COACH_CONTENT_MIRROR_PAD = 284;
+export const COACH_CONTENT_MIRROR_PAD = 320;
 /** Default centered lesson column width. */
 export const COACH_CONTENT_MAX = 640;
 /** Slightly wider lesson column while the left panel is open. */
@@ -109,66 +109,66 @@ function plainTeacherText(raw: string): string {
     .trim();
 }
 
-function messageFadeStyle(index: number, total: number): CSSProperties {
-  if (total <= 1) return {};
+function ageOpacity(index: number, total: number): number {
   const distanceFromLatest = total - 1 - index;
-  if (distanceFromLatest <= 0) return {};
-  const opacity = Math.max(0.38, 0.72 - distanceFromLatest * 0.12);
-  return { opacity };
+  if (distanceFromLatest <= 0) return 1;
+  return Math.max(0, 1 - distanceFromLatest * 0.4);
 }
 
 function ChatMessageBubble({
   message,
+  isLatest,
+  stackedWithPrev,
   index,
   total,
-  isLatest,
 }: {
   message: ChatMessage;
+  isLatest: boolean;
+  stackedWithPrev: boolean;
   index: number;
   total: number;
-  isLatest: boolean;
 }) {
   const isUser = message.role === 'user';
   const isLatestTutor = isLatest && !isUser;
-  const isOldTutor = !isUser && !isLatest;
+  const opacity = ageOpacity(index, total);
+  const fadedOut = opacity <= 0.02;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: 'easeOut' }}
+      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+      animate={{
+        opacity,
+        y: 0,
+        scale: 1,
+        filter: opacity < 0.45 ? 'blur(1.5px)' : 'blur(0px)',
+      }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        'transition-[opacity,filter] duration-300 ease-out',
         isUser ? 'flex justify-end' : 'flex justify-start',
+        stackedWithPrev ? 'mt-1' : 'mt-2.5 first:mt-0',
+        fadedOut && 'pointer-events-none select-none',
       )}
-      style={isLatest ? undefined : messageFadeStyle(index, total)}
-      aria-disabled={isOldTutor || undefined}
+      aria-hidden={fadedOut || undefined}
     >
       <div
         className={cn(
-          'max-w-[92%] text-[14px] leading-snug',
+          'max-w-[88%] min-w-0 break-words px-3.5 py-2 text-[14px] leading-[1.5]',
           isUser
             ? cn(
-                'rounded-xl rounded-br-md px-3 py-1.5',
-                'bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s3))]',
-                'text-[color:color-mix(in_oklab,var(--t1)_75%,var(--t2))]',
+                'rounded-[18px] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))]',
+                'text-[color:var(--t1)]',
+                stackedWithPrev ? 'rounded-tr-md' : 'rounded-br-md',
               )
-            : isLatestTutor
-              ? cn(
-                  'rounded-xl px-3 py-2',
-                  'border border-[color:var(--bb)] bg-[color:var(--s1)]',
-                  'text-[color:var(--t1)] font-medium',
-                  'shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_18%,transparent),0_0_20px_color-mix(in_oklab,var(--blue)_12%,transparent)]',
-                )
-              : cn(
-                  'rounded-xl px-3 py-2',
-                  'border border-transparent bg-transparent',
-                  'text-[color:var(--t3)]',
-                  'pointer-events-none select-none',
-                ),
+            : cn(
+                'rounded-[18px] rounded-bl-md',
+                stackedWithPrev && 'rounded-tl-md',
+                isLatestTutor
+                  ? 'border border-[color:color-mix(in_oklab,var(--blue)_26%,var(--line2))] bg-[color:color-mix(in_oklab,var(--s1)_90%,var(--blue))] font-medium text-[color:var(--t1)] shadow-[0_6px_18px_hsl(var(--foreground)/0.08)]'
+                  : 'border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
+              ),
         )}
       >
-        <p className="whitespace-pre-wrap">{message.text}</p>
+        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.text}</p>
       </div>
     </motion.div>
   );
@@ -177,15 +177,18 @@ function ChatMessageBubble({
 function TypingDots() {
   return (
     <div
-      className="flex items-center gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5"
+      className={cn(
+        'inline-flex items-center gap-1 rounded-[18px] rounded-bl-md',
+        'border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5',
+      )}
       aria-label="Tutor is typing"
       aria-live="polite"
     >
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--blue)] animate-pulse"
-          style={{ animationDelay: `${i * 120}ms` }}
+          className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--t3)] animate-pulse"
+          style={{ animationDelay: `${i * 140}ms` }}
         />
       ))}
     </div>
@@ -262,7 +265,7 @@ export function CoachTranscriptPanel({
 
   const setTalking = useCallback((talking: boolean) => {
     setChatTalking(talking);
-    onAvatarStateChangeRef.current?.(talking ? 'talking' : 'idle');
+    onAvatarStateChangeRef.current?.(talking ? 'talking' : 'reading');
   }, []);
 
   /** When true, keep listening after the tutor finishes speaking (voice conversation). */
@@ -355,14 +358,20 @@ export function CoachTranscriptPanel({
           if (gen !== chatSpeechGenRef.current) return;
           setDockPreview(lines[index] ?? '');
         },
-        onBeatEnd: () => {
+        onBeatEnd: (index, total) => {
           if (gen !== chatSpeechGenRef.current) return;
+          if (total > 0 && index < total - 1) {
+            setChatTalking(false);
+            onAvatarStateChangeRef.current?.('reading');
+            return;
+          }
           setTalking(false);
         },
         onDone: () => {
           if (gen !== chatSpeechGenRef.current) return;
           setTyping(false);
-          setTalking(false);
+          setChatTalking(false);
+          onAvatarStateChangeRef.current?.('idle');
           lines.forEach((_, i) => showBeat(i));
           setDockPreview(lines[lines.length - 1] ?? full);
           if (voiceConvoRef.current) {
@@ -608,6 +617,12 @@ export function CoachTranscriptPanel({
           ? 'thinking'
           : avatarState;
 
+  useEffect(() => {
+    if (typing || busy) {
+      onAvatarStateChangeRef.current?.('reading');
+    }
+  }, [typing, busy]);
+
   resumeListenRef.current = () => {
     if (!voiceConvoRef.current || busy || typing) return;
     unlockCoachAudio();
@@ -677,9 +692,32 @@ export function CoachTranscriptPanel({
     onClose();
   }, [onClose, speech, setVoiceConvo]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typingInField =
+        t &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.isContentEditable);
+      if (e.key === '/' && !typingInField) {
+        e.preventDefault();
+        inputRef.current?.focus();
+        return;
+      }
+      if ((e.key === 'v' || e.key === 'V') && !typingInField) {
+        e.preventDefault();
+        toggleVoice();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, toggleVoice]);
+
   return (
     <aside
-      className="relative flex h-full min-h-0 flex-col bg-[color:var(--bg)]"
+      className="relative flex h-full min-h-0 flex-col overflow-visible bg-transparent"
       style={{ fontFamily: fontApp, width: COACH_PANEL_WIDTH }}
       aria-label="Tutor chat"
       data-tutor-chat-mount={mountIdRef.current}
@@ -688,158 +726,177 @@ export function CoachTranscriptPanel({
         type="button"
         onClick={handleClose}
         className={cn(
-          'absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full',
-          'border border-[color:var(--line2)] bg-[color:var(--s1)]',
-          'text-[color:var(--t1)] shadow-sm',
-          'transition-colors hover:bg-[color:var(--s2)]',
+          'absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full',
+          'text-[color:var(--t3)]',
+          'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
         )}
         aria-label="Close tutor panel"
       >
         <X className="h-4 w-4" strokeWidth={2.25} />
       </button>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden pt-12">
+      <div className="relative min-h-0 flex-1 overflow-hidden pt-10">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-8 bg-gradient-to-b from-[color:var(--bg)] to-transparent"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-6 bg-gradient-to-t from-[color:var(--bg)] to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-24 bg-gradient-to-b from-[color:var(--bg)] from-35% to-transparent"
         />
         <div
           ref={scrollRef}
           onScroll={onThreadScroll}
           className={cn(
-            'h-full min-h-0 space-y-2.5 overflow-y-auto overflow-x-hidden overscroll-contain',
-            'px-3.5 pb-4 pt-2',
+            'flex h-full min-h-0 flex-col overflow-y-auto overflow-x-visible overscroll-contain',
+            'px-3 pb-10 pt-2',
             'touch-pan-y [scrollbar-gutter:stable]',
-            // Visible thin scrollbar so older messages are discoverable
+            '[-webkit-mask-image:linear-gradient(to_bottom,transparent_0,black_4.5rem,black_100%)]',
+            '[mask-image:linear-gradient(to_bottom,transparent_0,black_4.5rem,black_100%)]',
             '[&::-webkit-scrollbar]:w-1.5',
             '[&::-webkit-scrollbar-thumb]:rounded-full',
             '[&::-webkit-scrollbar-thumb]:bg-[color:color-mix(in_oklab,var(--t3)_45%,transparent)]',
             '[&::-webkit-scrollbar-track]:bg-transparent',
           )}
         >
-          {thread.length === 0 && !showTyping ? (
-            <p className="px-1 pt-6 text-center text-[13px] text-[color:var(--t3)]">
-              Ask me anything about this screen. Type or tap the mic.
-            </p>
-          ) : null}
-          {thread
-            .filter((m) => m.role === 'user' || m.text.trim())
-            .map((m, i, visible) => (
-              <ChatMessageBubble
-                key={m.id}
-                message={m}
-                index={i}
-                total={visible.length}
-                isLatest={i === visible.length - 1 && !showTyping}
-              />
-            ))}
-          <AnimatePresence>
-            {showTyping ? (
-              <motion.div
-                key="typing"
-                className="flex justify-start"
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
-              >
-                <TypingDots />
-              </motion.div>
+          <div className="mt-auto flex flex-col pb-8">
+            {thread.length === 0 && !showTyping ? (
+              <p className="px-1 pb-1 text-[13px] leading-relaxed text-[color:var(--t3)]">
+                Ask me anything about this screen.
+              </p>
             ) : null}
-          </AnimatePresence>
+            {thread
+              .filter((m) => m.role === 'user' || m.text.trim())
+              .map((m, i, visible) => (
+                <ChatMessageBubble
+                  key={m.id}
+                  message={m}
+                  index={i}
+                  total={visible.length + (showTyping ? 1 : 0)}
+                  stackedWithPrev={i > 0 && visible[i - 1].role === m.role}
+                  isLatest={i === visible.length - 1 && !showTyping}
+                />
+              ))}
+            <AnimatePresence>
+              {showTyping ? (
+                <motion.div
+                  key="typing"
+                  className="flex justify-start"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <TypingDots />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
       <form
-        className="relative flex shrink-0 flex-col bg-[color:var(--bg)] px-2.5 pb-2 pt-0"
+        className="relative flex shrink-0 flex-col overflow-visible pl-2 pr-0 pb-3 pt-5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <TutorAvatar
-          size={240}
-          state={displayAvatarState}
-          onCelebrateComplete={onCelebrateComplete}
-          onClick={handleClose}
-          aria-label="Close tutor panel"
-          className="mb-5 self-end"
-        />
-
-        <div className="relative z-[1] flex w-full min-w-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={toggleVoice}
-            disabled={busy || typing || !speech.supported}
-            aria-pressed={speech.listening || voiceConvoActive}
-            aria-label={
-              speech.listening || voiceConvoActive
-                ? 'Stop voice conversation'
-                : speech.supported
-                  ? 'Talk to tutor'
-                  : 'Voice input not supported in this browser'
-            }
-            title={
-              speech.supported
-                ? speech.listening || voiceConvoActive
-                  ? 'Voice on — tap to stop'
-                  : 'Talk to tutor'
-                : 'Voice input not supported here — type instead'
-            }
-            className={cn(
-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors',
-              speech.listening || voiceConvoActive
-                ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
-                : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
-              (busy || typing || !speech.supported) && 'opacity-50',
-            )}
+        <div className="relative min-h-[152px]">
+          <div className="absolute inset-x-0 bottom-3 z-0 pr-[5.25rem]">
+            <div className="relative flex w-full min-w-0 items-center">
+              <input
+                ref={inputRef}
+                type="text"
+                value={draft}
+                disabled={busy || typing}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={
+                  speech.listening ? 'Listening…' : 'How can I help?'
+                }
+                aria-label={
+                  sectionHeading
+                    ? `Ask about ${sectionHeading}`
+                    : 'Ask the tutor'
+                }
+                className={cn(
+                  'min-w-0 w-full rounded-full border border-[color:var(--line2)]',
+                  'bg-[color:var(--s1)] py-2.5 pl-11 pr-4 text-sm text-[color:var(--t1)]',
+                  'placeholder:text-[color:var(--t3)]',
+                  'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
+                  'disabled:opacity-60',
+                  speech.listening && 'border-[color:var(--bb)]',
+                )}
+              />
+              <button
+                type="button"
+                onClick={toggleVoice}
+                disabled={busy || typing || !speech.supported}
+                aria-pressed={speech.listening || voiceConvoActive}
+                aria-label={
+                  speech.listening || voiceConvoActive
+                    ? 'Stop voice conversation'
+                    : speech.supported
+                      ? 'Talk to tutor'
+                      : 'Voice input not supported in this browser'
+                }
+                title={
+                  speech.supported
+                    ? speech.listening || voiceConvoActive
+                      ? 'Voice on — tap to stop'
+                      : 'Talk to tutor'
+                    : 'Voice input not supported here — type instead'
+                }
+                className={cn(
+                  'absolute left-1 flex h-8 w-8 items-center justify-center rounded-full transition-colors',
+                  speech.listening || voiceConvoActive
+                    ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                    : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                  (busy || typing || !speech.supported) && 'opacity-50',
+                )}
+              >
+                {speech.listening ? (
+                  <Mic className="h-4 w-4 animate-pulse" />
+                ) : speech.supported ? (
+                  <Mic className="h-4 w-4" />
+                ) : (
+                  <MicOff className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+          <div
+            className="absolute bottom-3 z-20 shrink-0"
+            style={{ right: 'calc(-1 * var(--hatch-coach-panel-right, 0px))' }}
           >
-            {speech.listening ? (
-              <Mic className="h-4 w-4 animate-pulse" />
-            ) : speech.supported ? (
-              <Mic className="h-4 w-4" />
-            ) : (
-              <MicOff className="h-4 w-4" />
-            )}
-          </button>
-
-          <input
-            ref={inputRef}
-            type="text"
-            value={draft}
-            disabled={busy || typing}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={
-              speech.listening ? 'Listening…' : 'How can I help?'
-            }
-            aria-label={
-              sectionHeading
-                ? `Ask about ${sectionHeading}`
-                : 'Ask the tutor'
-            }
-            className={cn(
-              'min-w-0 flex-1 rounded-full border border-[color:var(--line2)]',
-              'bg-[color:var(--s1)] py-3 px-4 text-sm text-[color:var(--t1)]',
-              'placeholder:text-[color:var(--t3)]',
-              'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
-              'disabled:opacity-60',
-              speech.listening && 'border-[color:var(--bb)]',
-            )}
-          />
+            <TutorAvatar
+              tight
+              size={152}
+              state={displayAvatarState}
+              onCelebrateComplete={onCelebrateComplete}
+              onClick={handleClose}
+              aria-label="Close tutor panel"
+            />
+          </div>
         </div>
         {speech.error ? (
-          <p className="mt-1 px-1 text-[11px] leading-snug text-[color:hsl(var(--destructive))]">
+          <p className="mt-0.5 px-1 text-[11px] leading-snug text-[color:hsl(var(--destructive))]">
             {speech.error}
           </p>
-        ) : speech.listening ? (
-          <p className="mt-1 px-1 text-[11px] leading-snug text-[color:var(--t3)]">
-            Speak naturally. I&apos;ll answer out loud, then keep listening.
+        ) : (
+          <p className="mt-0.5 px-1 text-center text-[11px] leading-snug text-[color:var(--t3)]">
+            {speech.listening ? (
+              <>Speak naturally. I&apos;ll answer out loud, then keep listening.</>
+            ) : (
+              <>
+                to type{' '}
+                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-[10px]">
+                  /
+                </kbd>{' '}
+                · for voice{' '}
+                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-[10px]">
+                  v
+                </kbd>
+              </>
+            )}
           </p>
-        ) : null}
+        )}
       </form>
     </aside>
   );

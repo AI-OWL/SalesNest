@@ -35,6 +35,11 @@ def quiz_feedback() -> str:
     return load_text(f"{_TUTOR}/quiz_feedback.j2")
 
 
+def practice_react_system() -> str:
+    """Live checkpoint / activity reaction for this attempt."""
+    return render_prompt(f"{_TUTOR}/practice_react.j2")
+
+
 def quiz_explain_system() -> str:
     """Live MCQ why-correct / why-wrong (chosen option + this question)."""
     return render_prompt(f"{_TUTOR}/quiz_explain.j2")

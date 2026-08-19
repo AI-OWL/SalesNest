@@ -4,10 +4,10 @@
  * Headless auto-narration — stays mounted when the tutor panel opens
  * so opening chat does not kill voice.
  *
- * Avatar sync contract (seamless talking ↔ idle):
- * - onNarrationStart → beat becomes audible (audio `play`) → talking
- * - onNarrationEnd   → beat gap, soft-pause, chain done, or stop → idle
- * - Soft pause holds audio mid-chain and idles the avatar without aborting beats
+ * Avatar sync contract (only reading + explaining/talking while a chain is live):
+ * - onBeatGap        → waiting for audio (first beat or between beats) → reading
+ * - onNarrationStart → beat is audible → talking (explaining)
+ * - onNarrationEnd   → chain finished, paused, or stopped → idle
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -27,6 +27,7 @@ export function CoachNarrationController({
   onError,
   onNarrationStart,
   onNarrationEnd,
+  onBeatGap,
   onNarrationComplete,
 }: {
   beats: string[];
@@ -35,8 +36,10 @@ export function CoachNarrationController({
   onError?: (message: string | null) => void;
   /** Fires when a beat becomes audible (audio play event) → talking. */
   onNarrationStart?: () => void;
-  /** Fires on beat gaps, soft-pause, chain end, or stop → idle. */
+  /** Fires on chain end, soft-pause, or stop → idle. */
   onNarrationEnd?: () => void;
+  /** Fires between beats while the next line is loading → reading. */
+  onBeatGap?: () => void;
   /** Fires once when the full beat chain finishes successfully. */
   onNarrationComplete?: () => void;
 }) {
@@ -51,6 +54,8 @@ export function CoachNarrationController({
   onNarrationStartRef.current = onNarrationStart;
   const onNarrationEndRef = useRef(onNarrationEnd);
   onNarrationEndRef.current = onNarrationEnd;
+  const onBeatGapRef = useRef(onBeatGap);
+  onBeatGapRef.current = onBeatGap;
   const onNarrationCompleteRef = useRef(onNarrationComplete);
   onNarrationCompleteRef.current = onNarrationComplete;
   const blockedRef = useRef(false);
@@ -65,12 +70,11 @@ export function CoachNarrationController({
     });
   }, [narrationOn, beats.length]);
 
-  // Soft-pause: hold audio + idle avatar without aborting the beat chain.
+  // Soft-pause: hold audio; reading until they resume (not idle).
   useEffect(() => {
     setCoachSpeechPaused(narrationPaused);
     if (narrationPaused) {
-      // Idle while paused; keep audibleRef so resume can restore talking.
-      onNarrationEndRef.current?.();
+      onBeatGapRef.current?.();
     } else if (audibleRef.current) {
       onNarrationStartRef.current?.();
     }
@@ -87,6 +91,8 @@ export function CoachNarrationController({
       return;
     }
 
+    // Hold reading until the first audio `play` — never flash idle while TTS loads.
+    onBeatGapRef.current?.();
     prefetchCoachBeat(beats[0]);
     if (beats[1]) prefetchCoachBeat(beats[1]);
 
@@ -111,12 +117,12 @@ export function CoachNarrationController({
       onProgress: (index, total) => {
         onProgressRef.current?.(index, total);
       },
-      onBeatEnd: () => {
-        // Between beats (and while fetching the next) — idle, not frozen-talking.
+      onBeatEnd: (index, total) => {
         audibleRef.current = false;
-        if (!useHatchLearnerPreferencesStore.getState().narrationPaused) {
-          onNarrationEndRef.current?.();
-        }
+        if (useHatchLearnerPreferencesStore.getState().narrationPaused) return;
+        const more = total > 0 && index < total - 1;
+        if (more) onBeatGapRef.current?.();
+        // Last beat: stay reading until onDone (do not idle here).
       },
       onDone: () => {
         audibleRef.current = false;
@@ -141,7 +147,8 @@ export function CoachNarrationController({
       if (started) {
         stopCoachSpeech();
         audibleRef.current = false;
-        onNarrationEndRef.current?.();
+        // Remount / next beat list: keep reading. Do not idle.
+        onBeatGapRef.current?.();
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- beats via beatsKey

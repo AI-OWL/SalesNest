@@ -389,7 +389,7 @@ export function speakCoachBeats(
       coachLog('speak.beat_ended', { chain: myId, index, playMs });
 
       if (currentAudio === audio) currentAudio = null;
-      // Gap / breath before next beat — drop to idle so talking ↔ idle is seamless.
+      // Gap / breath before next beat — reading pose while the next line loads.
       handlers.onBeatEnd?.(index, lines.length);
 
       if (myId !== chainId) return;

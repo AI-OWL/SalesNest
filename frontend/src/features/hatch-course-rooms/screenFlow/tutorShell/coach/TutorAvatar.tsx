@@ -72,6 +72,7 @@ export function TutorAvatar({
   onReactionComplete,
   onClick,
   className,
+  tight = false,
   title,
   'aria-label': ariaLabel = 'Open tutor chat',
 }: {
@@ -83,6 +84,8 @@ export function TutorAvatar({
   onReactionComplete?: () => void;
   onClick?: () => void;
   className?: string;
+  /** Crop still padding so the head sits at the top of the box. */
+  tight?: boolean;
   title?: string;
   'aria-label'?: string;
 }) {
@@ -118,7 +121,7 @@ export function TutorAvatar({
       aria-label={ariaLabel}
       title={title ?? ariaLabel}
       data-tutor-avatar-state={resolved}
-      className={cn(styles.root, className)}
+      className={cn(styles.root, tight && styles.tight, className)}
       style={{
         fontFamily: fontApp,
         width: px,

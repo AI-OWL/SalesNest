@@ -70,6 +70,8 @@ from .schemas import (
     ProgressOverviewResponse,
     QuizExplainRequest,
     QuizExplainResponse,
+    PracticeReactRequest,
+    PracticeReactResponse,
     QuizResultResponse,
     ReadBlockTutorChatRequest,
     ReadBlockTutorChatResponse,
@@ -1462,6 +1464,47 @@ async def hatch_quiz_explain(
     )
 
 
+@router.post(
+    "/modules/{module_id}/practice/react",
+    response_model=PracticeReactResponse,
+)
+async def hatch_practice_react(
+    module_id: UUID,
+    payload: PracticeReactRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Trainer reaction for this wrong/correct attempt on a practice screen."""
+    from app.features.hatch_learning.practice_react import react_to_practice
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        _resolve_module_learning_access(data, auth, module, course)
+        module_title_str = str(module.title or "").strip() or "Module"
+
+    result = await react_to_practice(
+        outcome=payload.outcome,
+        attempt=payload.attempt,
+        block_type=payload.block_type,
+        title=payload.title,
+        instruction=payload.instruction,
+        choice=payload.choice,
+        payload=payload.payload if isinstance(payload.payload, dict) else {},
+        module_title=module_title_str,
+    )
+    outcome = "correct" if payload.outcome.strip().lower() in ("correct", "done") else "wrong"
+    return PracticeReactResponse(
+        reaction=result["reaction"],
+        guide=result["guide"],
+        outcome=outcome,
+    )
+
+
 # --- Graduation ---
 
 
@@ -1837,8 +1880,8 @@ async def hatch_sandbox_spoken_script(
 
 
 # Natural teacher pace (OpenAI allows 0.25–4.0; 1.0 is default).
-# Slightly under 0.88 — still clear, less rushed.
-_COACH_TTS_SPEED = 0.80
+# Moderate: slower than 1.0, faster than the 0.80 regression.
+_COACH_TTS_SPEED = 0.91
 
 
 async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:

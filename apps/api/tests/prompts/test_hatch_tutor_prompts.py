@@ -24,6 +24,7 @@ def test_tutor_prompt_files_exist():
         "practice_outcomes.j2",
         "quiz_feedback.j2",
         "quiz_explain.j2",
+        "practice_react.j2",
         "example_why.j2",
         "README.md",
     )
@@ -39,6 +40,7 @@ def test_registry_points_at_tutor_folder():
         PromptKey.HATCH_TUTOR_CHAT_SYSTEM,
         PromptKey.HATCH_TUTOR_CHAT_GENERATION,
         PromptKey.HATCH_TUTOR_QUIZ_EXPLAIN,
+        PromptKey.HATCH_TUTOR_PRACTICE_REACT,
     ):
         rel = PROMPT_CATALOG[key]
         assert rel.startswith("hatch/tutor/"), rel
@@ -49,6 +51,8 @@ def test_persona_is_senior_trainer():
     persona = senior_trainer_persona()
     assert "senior sales trainer" in persona.lower()
     assert "psychology" in persona.lower()
+    assert "motivate" in persona.lower()
+    assert "appreciate" in persona.lower()
     assert "feature dump" in persona.lower()
     assert COACH_PERSONA == persona
     assert "senior sales trainer" in COACH_FULL_CONTRACT.lower()

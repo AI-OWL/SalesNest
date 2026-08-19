@@ -29,11 +29,7 @@ import {
 } from './CoachTranscriptPanel';
 import type { TutorAvatarState } from './TutorAvatar';
 import { unlockCoachAudio } from './speakBeats';
-import {
-  TUTOR_ASK_HINT,
-  TUTOR_CONTINUE_HINT,
-  TUTOR_POST_EXPLAIN_INVITE,
-} from './tutorInvites';
+import { TUTOR_ASK_HINT, TUTOR_POST_EXPLAIN_INVITE } from './tutorInvites';
 
 export type LessonCoachSync = {
   resetKey: string;
@@ -142,17 +138,23 @@ export function LessonCoachFrame({
   const heading = sync.sectionHeading?.trim() || 'Ask your coach';
   const beats = sync.voiceBeats ?? [];
   const activeBeatIndex = beats.length ? sync.activeBeatIndex : -1;
-  const showInvite = Boolean(sync.offerChatInvite) && !chatSessionActive;
-  const dockPreview = chatSessionActive
-    ? conversationPreview || 'Tap to continue our chat.'
-    : showInvite
-      ? TUTOR_POST_EXPLAIN_INVITE
-      : null;
-  const askHint = chatSessionActive
-    ? TUTOR_CONTINUE_HINT
-    : showInvite
-      ? TUTOR_ASK_HINT
-      : TUTOR_ASK_HINT;
+  const liveLessonLine =
+    beats.length > 0 &&
+    activeBeatIndex >= 0 &&
+    (sync.avatarState === 'talking' ||
+      sync.avatarState === 'wrong' ||
+      sync.avatarState === 'correct' ||
+      sync.avatarState === 'reading');
+  const showInvite =
+    Boolean(sync.offerChatInvite) && !chatSessionActive && !liveLessonLine;
+  const dockPreview = liveLessonLine
+    ? null
+    : conversationPreview?.trim()
+      ? conversationPreview
+      : showInvite
+        ? TUTOR_POST_EXPLAIN_INVITE
+        : null;
+  const askHint = TUTOR_ASK_HINT;
 
   return (
     <LessonCoachFrameContext.Provider value={ctx}>
@@ -224,12 +226,16 @@ export function LessonCoachFrame({
 
           {!tutorOpen ? (
             <CoachDock
-              beats={chatSessionActive || showInvite ? [] : beats}
-              activeBeatIndex={chatSessionActive || showInvite ? 0 : activeBeatIndex}
+              beats={dockPreview && !liveLessonLine ? [] : beats}
+              activeBeatIndex={
+                dockPreview && !liveLessonLine ? 0 : activeBeatIndex
+              }
               previewText={dockPreview}
               askHint={askHint}
               speechError={sync.speechError ?? null}
-              avatarState={sync.avatarState}
+              avatarState={
+                sync.avatarState === 'thinking' ? 'reading' : sync.avatarState
+              }
               avatarReactionKey={sync.avatarReactionKey ?? 0}
               onCelebrateComplete={sync.onCelebrateComplete}
               onOpenChat={() => {

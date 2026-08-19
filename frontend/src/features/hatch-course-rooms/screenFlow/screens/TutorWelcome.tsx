@@ -81,7 +81,8 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
           setNeedsTapToHear(false);
           setAvatarState('talking');
         }}
-        onNarrationEnd={() => setAvatarState('idle')}
+        onBeatGap={() => setAvatarState('reading')}
+        onNarrationEnd={() => setAvatarState('reading')}
         onNarrationComplete={() => {
           setAvatarState('idle');
           setActiveBeat(beats.length - 1);
@@ -124,9 +125,10 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22 }}
             className={cn(
-              'relative mb-4 max-w-full rounded-2xl rounded-bl-md border border-[color:var(--bb)] bg-[color:var(--s1)]',
-              'px-4 py-3 text-left text-[15px] font-medium leading-snug text-[color:var(--t1)]',
-              'shadow-[0_12px_32px_hsl(var(--foreground)/0.12)]',
+              'relative mb-4 w-max max-w-full rounded-lg',
+              'border border-[color:var(--line2)] bg-[color:var(--s2)]',
+              'px-4 py-3 text-left text-[15px] font-medium leading-[1.45] text-[color:var(--t1)]',
+              'shadow-[0_10px_28px_hsl(var(--foreground)/0.08)]',
             )}
             role="status"
             aria-live="polite"
@@ -134,7 +136,7 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
             {bubble}
             <span
               aria-hidden
-              className="absolute -bottom-1.5 left-8 h-3 w-3 rotate-45 border-b border-r border-[color:var(--bb)] bg-[color:var(--s1)]"
+              className="absolute -bottom-1.5 left-8 h-3 w-3 rotate-45 border-b border-r border-[color:var(--line2)] bg-[color:var(--s2)]"
             />
           </motion.div>
 

@@ -80,6 +80,8 @@ export interface CoachTranscriptPanelProps {
   onChatVoiceActive?: (active: boolean) => void;
   /** Latest tutor chat line for the closed dock bubble (not lesson beats). */
   onConversationPreview?: (text: string | null) => void;
+  /** Reading pose while waiting for voice — checkpoints / quizzes / activities only. */
+  readingWhileWaiting?: boolean;
 }
 
 function chatLog(
@@ -109,46 +111,27 @@ function plainTeacherText(raw: string): string {
     .trim();
 }
 
-function ageOpacity(index: number, total: number): number {
-  const distanceFromLatest = total - 1 - index;
-  if (distanceFromLatest <= 0) return 1;
-  return Math.max(0, 1 - distanceFromLatest * 0.4);
-}
-
 function ChatMessageBubble({
   message,
   isLatest,
   stackedWithPrev,
-  index,
-  total,
 }: {
   message: ChatMessage;
   isLatest: boolean;
   stackedWithPrev: boolean;
-  index: number;
-  total: number;
 }) {
   const isUser = message.role === 'user';
   const isLatestTutor = isLatest && !isUser;
-  const opacity = ageOpacity(index, total);
-  const fadedOut = opacity <= 0.02;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10, scale: 0.98 }}
-      animate={{
-        opacity,
-        y: 0,
-        scale: 1,
-        filter: opacity < 0.45 ? 'blur(1.5px)' : 'blur(0px)',
-      }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
         isUser ? 'flex justify-end' : 'flex justify-start',
         stackedWithPrev ? 'mt-1' : 'mt-2.5 first:mt-0',
-        fadedOut && 'pointer-events-none select-none',
       )}
-      aria-hidden={fadedOut || undefined}
     >
       <div
         className={cn(
@@ -209,6 +192,7 @@ export function CoachTranscriptPanel({
   onAvatarStateChange,
   onChatVoiceActive,
   onConversationPreview,
+  readingWhileWaiting = false,
 }: CoachTranscriptPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -263,10 +247,12 @@ export function CoachTranscriptPanel({
     [],
   );
 
+  const waitPose: TutorAvatarState = readingWhileWaiting ? 'reading' : 'idle';
+
   const setTalking = useCallback((talking: boolean) => {
     setChatTalking(talking);
-    onAvatarStateChangeRef.current?.(talking ? 'talking' : 'reading');
-  }, []);
+    onAvatarStateChangeRef.current?.(talking ? 'talking' : waitPose);
+  }, [waitPose]);
 
   /** When true, keep listening after the tutor finishes speaking (voice conversation). */
   const voiceConvoRef = useRef(false);
@@ -362,7 +348,7 @@ export function CoachTranscriptPanel({
           if (gen !== chatSpeechGenRef.current) return;
           if (total > 0 && index < total - 1) {
             setChatTalking(false);
-            onAvatarStateChangeRef.current?.('reading');
+            onAvatarStateChangeRef.current?.(waitPose);
             return;
           }
           setTalking(false);
@@ -619,9 +605,9 @@ export function CoachTranscriptPanel({
 
   useEffect(() => {
     if (typing || busy) {
-      onAvatarStateChangeRef.current?.('reading');
+      onAvatarStateChangeRef.current?.(waitPose);
     }
-  }, [typing, busy]);
+  }, [typing, busy, waitPose]);
 
   resumeListenRef.current = () => {
     if (!voiceConvoRef.current || busy || typing) return;
@@ -767,8 +753,6 @@ export function CoachTranscriptPanel({
                 <ChatMessageBubble
                   key={m.id}
                   message={m}
-                  index={i}
-                  total={visible.length + (showTyping ? 1 : 0)}
                   stackedWithPrev={i > 0 && visible[i - 1].role === m.role}
                   isLatest={i === visible.length - 1 && !showTyping}
                 />

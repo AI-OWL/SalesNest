@@ -46,6 +46,8 @@ export type LessonCoachSync = {
   onCelebrateComplete?: () => void;
   onAvatarStateChange?: (state: TutorAvatarState) => void;
   onChatVoiceActive?: (active: boolean) => void;
+  /** Dock uses reading pose while waiting for voice (practice only). */
+  readingWhileWaiting?: boolean;
 };
 
 type LessonCoachFrameContextValue = {
@@ -219,6 +221,7 @@ export function LessonCoachFrame({
                   onAvatarStateChange={sync.onAvatarStateChange}
                   onChatVoiceActive={handleChatVoiceActive}
                   onConversationPreview={handleConversationPreview}
+                  readingWhileWaiting={Boolean(sync.readingWhileWaiting)}
                 />
               </div>
             ) : null}
@@ -234,7 +237,9 @@ export function LessonCoachFrame({
               askHint={askHint}
               speechError={sync.speechError ?? null}
               avatarState={
-                sync.avatarState === 'thinking' ? 'reading' : sync.avatarState
+                sync.readingWhileWaiting && sync.avatarState === 'thinking'
+                  ? 'reading'
+                  : sync.avatarState
               }
               avatarReactionKey={sync.avatarReactionKey ?? 0}
               onCelebrateComplete={sync.onCelebrateComplete}

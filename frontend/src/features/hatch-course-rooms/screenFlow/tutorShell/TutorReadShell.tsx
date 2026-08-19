@@ -405,7 +405,7 @@ export function TutorReadShell({
           ),
         onBeatEnd: () =>
           setAvatarState((s) =>
-            s === 'correct' || s === 'wrong' ? s : 'reading',
+            s === 'correct' || s === 'wrong' ? s : 'idle',
           ),
         onDone: () =>
           setAvatarState((s) =>
@@ -518,6 +518,7 @@ export function TutorReadShell({
       onCelebrateComplete: handleCelebrateComplete,
       onAvatarStateChange: handleAvatarStateChange,
       onChatVoiceActive: setChatOwnsVoice,
+      readingWhileWaiting: false,
     });
   }, [
     useSharedCoachFrame,
@@ -606,12 +607,12 @@ export function TutorReadShell({
         }
         onBeatGap={() =>
           setAvatarState((s) =>
-            s === 'correct' || s === 'wrong' ? s : 'reading',
+            s === 'correct' || s === 'wrong' ? s : 'idle',
           )
         }
         onNarrationEnd={() =>
           setAvatarState((s) =>
-            s === 'correct' || s === 'wrong' ? s : 'reading',
+            s === 'correct' || s === 'wrong' ? s : 'idle',
           )
         }
         onNarrationComplete={handleNarrationComplete}
@@ -704,7 +705,7 @@ export function TutorReadShell({
               askHint={TUTOR_ASK_HINT}
               speechError={speechError}
               pulse={!shellExiting}
-              avatarState={avatarState === 'thinking' ? 'reading' : avatarState}
+              avatarState={avatarState}
               onCelebrateComplete={() => setAvatarState('idle')}
               onOpenChat={() => {
                 unlockCoachAudio();

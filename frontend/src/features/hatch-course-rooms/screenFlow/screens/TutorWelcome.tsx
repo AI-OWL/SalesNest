@@ -81,8 +81,8 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
           setNeedsTapToHear(false);
           setAvatarState('talking');
         }}
-        onBeatGap={() => setAvatarState('reading')}
-        onNarrationEnd={() => setAvatarState('reading')}
+        onBeatGap={() => setAvatarState('idle')}
+        onNarrationEnd={() => setAvatarState('idle')}
         onNarrationComplete={() => {
           setAvatarState('idle');
           setActiveBeat(beats.length - 1);

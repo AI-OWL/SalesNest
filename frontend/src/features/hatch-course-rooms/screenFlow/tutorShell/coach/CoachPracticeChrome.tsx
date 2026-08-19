@@ -493,6 +493,7 @@ export function CoachPracticeChrome({
       onCelebrateComplete: finishAvatarReaction,
       onAvatarStateChange: handleAvatarStateChange,
       onChatVoiceActive: setChatOwnsVoice,
+      readingWhileWaiting: true,
     });
   }, [
     useSharedCoachFrame,
@@ -656,6 +657,7 @@ export function CoachPracticeChrome({
                     onCelebrateComplete={finishAvatarReaction}
                     onAvatarStateChange={handleAvatarStateChange}
                     onChatVoiceActive={setChatOwnsVoice}
+                    readingWhileWaiting
                   />
                 </div>
               ) : null}

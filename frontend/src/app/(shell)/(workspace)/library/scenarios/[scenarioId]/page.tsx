@@ -5,5 +5,5 @@ export default function LibraryScenarioDetailRedirect({
 }: {
   params: { scenarioId: string };
 }) {
-  redirect(`/training/scenarios/${encodeURIComponent(params.scenarioId)}`);
+  redirect(`/training?scenario=${encodeURIComponent(params.scenarioId)}#training-hub-practice`);
 }

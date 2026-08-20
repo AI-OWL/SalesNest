@@ -1,7 +1,5 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { LibraryScenarioCreateClient } from '@/components/library/LibraryScenarioCreateClient';
-
-export default function LibraryNewScenarioPage() {
-  return <LibraryScenarioCreateClient />;
+export default function TrainingNewScenarioRedirect() {
+  redirect('/training#training-hub-practice');
 }

@@ -10,7 +10,11 @@ from app.features.company_dna.schemas import (
     IcpProfile,
     ObjectionItem,
 )
-from app.features.hatch_admin.assigned_scenarios import build_scenario_starter_pills
+from app.features.hatch_admin.assigned_scenarios import (
+    _persona_payload_from_confirmed,
+    build_scenario_starter_pills,
+)
+from app.features.playground.schemas import PlaygroundConfirmedScenario
 
 
 def _wire(**kwargs) -> CompanyDnaWire:
@@ -53,3 +57,26 @@ def test_empty_dna_uses_existing_titles_only():
 
 def test_empty_returns_nothing():
     assert build_scenario_starter_pills(_wire(), existing_titles=[]) == []
+
+
+def test_persona_payload_uses_reviewed_fields_without_regeneration():
+    confirmed = PlaygroundConfirmedScenario(
+        title="Edited title",
+        description="Edited situation summary",
+        persona_name="Jordan Lee",
+        persona_disc_type="D",
+        opening_line="We are not ready to buy yet.",
+        situation_brief="CFO is comparing vendors after a budget cut.",
+        objection_patterns=["Too expensive", "Need board approval"],
+        user_notes="Push on ROI timeline",
+        practice_prompt="Edited title\n\nEdited situation summary",
+        system_prompt="You are Jordan Lee, the CFO buyer.",
+        background="Original background",
+    )
+    payload = _persona_payload_from_confirmed(confirmed, confirmed.practice_prompt, "saas")
+    assert payload["name"] == "Jordan Lee"
+    assert payload["disc_type"] == "D"
+    assert payload["objection_patterns"] == ["Too expensive", "Need board approval"]
+    assert "CFO is comparing vendors" in (payload.get("background") or "")
+    assert 'Typical opening: "We are not ready to buy yet."' in (payload.get("background") or "")
+    assert payload["system_prompt"] == "You are Jordan Lee, the CFO buyer."

@@ -58,26 +58,21 @@ export function DocumentScenarioReviewDialog({
 
   const practicePrompt = useMemo(() => {
     if (!draft) return '';
+    const objectionLines = objectionsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
     const parts = [
       title.trim(),
       description.trim(),
       situationBrief.trim(),
+      openingLine.trim() ? `Opening line: ${openingLine.trim()}` : '',
       userNotes.trim() ? `Rep notes: ${userNotes.trim()}` : '',
-      objectionsText
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .length
-        ? `Objections: ${objectionsText
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .join('; ')}`
-        : '',
+      objectionLines.length ? `Objections: ${objectionLines.join('; ')}` : '',
       draft.document_summary?.trim() ? `From document: ${draft.document_summary.trim()}` : '',
     ].filter(Boolean);
     return parts.join('\n\n').slice(0, 8000);
-  }, [draft, title, description, situationBrief, userNotes, objectionsText]);
+  }, [draft, title, description, situationBrief, openingLine, userNotes, objectionsText]);
 
   if (!draft) return null;
 
@@ -103,7 +98,8 @@ export function DocumentScenarioReviewDialog({
       objection_patterns,
       user_notes: userNotes.trim() || null,
       document_summary: draft.document_summary,
-      practice_prompt: practicePrompt.length >= 10 ? practicePrompt : draft.practice_prompt,
+      practice_prompt:
+        practicePrompt.trim().length >= 10 ? practicePrompt : draft.practice_prompt,
       system_prompt: draft.system_prompt,
       background: draft.background,
       tone: draft.tone,
@@ -142,6 +138,26 @@ export function DocumentScenarioReviewDialog({
               </p>
             </div>
           ) : null}
+
+          <div className="rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s3))] px-4 py-3 ring-1 ring-[color:var(--line2)]">
+            <p className={labelClass}>Preview</p>
+            <p className="mt-1.5 text-[15px] font-semibold text-[color:var(--t1)]">
+              {title.trim() || 'Scenario title'}
+            </p>
+            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+              Buyer: <span className="font-medium text-[color:var(--t1)]">{personaName.trim() || '—'}</span>
+            </p>
+            {(situationBrief.trim() || description.trim()) ? (
+              <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                {situationBrief.trim() || description.trim()}
+              </p>
+            ) : null}
+            {openingLine.trim() ? (
+              <p className="mt-2 text-[12px] italic text-[color:var(--t3)]">
+                &ldquo;{openingLine.trim()}&rdquo;
+              </p>
+            ) : null}
+          </div>
 
           <Field label="Scenario title" value={title} onChange={setTitle} />
           <Field

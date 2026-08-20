@@ -38,6 +38,7 @@ function loadingLabelForPath(pathname: string): string {
   if (pathname.startsWith('/dashboard') || pathname.startsWith('/workspace')) {
     return 'Loading command center';
   }
+  if (pathname.startsWith('/training/history')) return 'Loading practice history';
   if (pathname.startsWith('/training')) return 'Loading practice hub';
   if (pathname.startsWith('/settings')) return 'Loading settings';
   if (pathname.startsWith('/team')) return 'Loading team & rankings';

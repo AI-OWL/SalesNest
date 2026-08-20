@@ -12,6 +12,7 @@ interface ScenarioGridProps {
   onSelect: (scenario: PlaygroundScenario) => Promise<void>;
   variant?: 'default' | 'soft';
   onAssign?: (scenario: PlaygroundScenario) => void;
+  onRemove?: (scenario: PlaygroundScenario) => void;
 }
 
 function SkeletonCard({ variant }: { variant: 'default' | 'soft' }) {
@@ -46,6 +47,7 @@ export function ScenarioGrid({
   onSelect,
   variant = 'default',
   onAssign,
+  onRemove,
 }: ScenarioGridProps) {
   if (loading) {
     return (
@@ -70,6 +72,7 @@ export function ScenarioGrid({
           onSelect={onSelect}
           variant={variant}
           onAssign={onAssign}
+          onRemove={onRemove}
         />
       ))}
     </div>

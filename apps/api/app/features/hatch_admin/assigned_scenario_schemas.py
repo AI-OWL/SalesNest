@@ -48,7 +48,7 @@ class TrainingScenarioStartersResponse(BaseModel):
 
 class CreateAssignedScenarioRequest(BaseModel):
     confirmed_scenario: PlaygroundConfirmedScenario
-    assignee_ids: List[UUID] = Field(..., min_length=1, max_length=200)
+    assignee_ids: List[UUID] = Field(default_factory=list, max_length=200)
 
 
 class CreateAssignedScenarioResponse(BaseModel):

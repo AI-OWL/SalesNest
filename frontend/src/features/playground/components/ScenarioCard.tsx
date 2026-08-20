@@ -1,7 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Clock, Loader2, Zap, Shield, Users, Brain } from 'lucide-react';
+import { Clock, Loader2, MoreVertical, Trash2, Zap, Shield, Users, Brain } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
   TRAINING_SCENARIO_CARD_CLASS,
@@ -16,6 +22,7 @@ interface ScenarioCardProps {
   onSelect: (scenario: PlaygroundScenario) => Promise<void>;
   variant?: 'default' | 'soft';
   onAssign?: (scenario: PlaygroundScenario) => void;
+  onRemove?: (scenario: PlaygroundScenario) => void;
 }
 
 const DISC_CONFIG: Record<
@@ -44,8 +51,15 @@ const DISC_CONFIG: Record<
   },
 };
 
-export function ScenarioCard({ scenario, onSelect, variant = 'default', onAssign }: ScenarioCardProps) {
+export function ScenarioCard({
+  scenario,
+  onSelect,
+  variant = 'default',
+  onAssign,
+  onRemove,
+}: ScenarioCardProps) {
   const [loading, setLoading] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const isSoft = variant === 'soft';
 
   const discKey = scenario.persona_disc_type?.toUpperCase() ?? '';
@@ -81,6 +95,42 @@ export function ScenarioCard({ scenario, onSelect, variant = 'default', onAssign
             ),
       )}
     >
+      {onRemove ? (
+        <div className="absolute right-3 top-3 z-10">
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-lg border border-[color:var(--line2)]',
+                  'bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] text-[color:var(--t1)] shadow-sm backdrop-blur-md',
+                  'opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 data-[state=open]:opacity-100',
+                  menuOpen && 'opacity-100',
+                )}
+                aria-label="Scenario options"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <MoreVertical className="size-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={6}
+              className="z-50 w-40 border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => onRemove(scenario)}
+              >
+                <Trash2 className="size-3.5" />
+                Remove
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : null}
+
       <button
         type="button"
         onClick={handleClick}

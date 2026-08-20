@@ -34,6 +34,55 @@ def _brief_dict(scenario: PlaygroundScenario) -> dict:
     return raw
 
 
+def _brief_fields(scenario: PlaygroundScenario) -> tuple[Optional[str], Optional[str]]:
+    brief = _brief_dict(scenario)
+    opening_line = (str(brief.get("opening_line") or "").strip() or None)
+    situation_brief = (str(brief.get("situation_brief") or "").strip() or None)
+    if not situation_brief and scenario.description:
+        situation_brief = str(scenario.description).strip() or None
+    return opening_line, situation_brief
+
+
+def _persona_payload_from_confirmed(
+    confirmed: PlaygroundConfirmedScenario,
+    practice_prompt: str,
+    hub_id: str,
+) -> dict:
+    """Build persona from user-reviewed fields — never re-run LLM generation on save."""
+    from app.features.playground.service import _coerce_custom_persona_payload
+
+    background_parts: list[str] = []
+    if confirmed.background and confirmed.background.strip():
+        background_parts.append(confirmed.background.strip())
+    if confirmed.situation_brief and confirmed.situation_brief.strip():
+        background_parts.append(confirmed.situation_brief.strip())
+    if confirmed.description and confirmed.description.strip():
+        desc = confirmed.description.strip()
+        if desc not in background_parts:
+            background_parts.append(desc)
+    if confirmed.user_notes and confirmed.user_notes.strip():
+        background_parts.append(f"Rep notes: {confirmed.user_notes.strip()}")
+    if confirmed.opening_line and confirmed.opening_line.strip():
+        background_parts.append(f'Typical opening: "{confirmed.opening_line.strip()}"')
+
+    merged_background = "\n\n".join(background_parts)[:8000] if background_parts else None
+
+    return _coerce_custom_persona_payload(
+        {
+            "name": confirmed.persona_name,
+            "disc_type": confirmed.persona_disc_type,
+            "industry": confirmed.industry,
+            "gender": confirmed.gender,
+            "tone": confirmed.tone,
+            "background": merged_background,
+            "objection_patterns": confirmed.objection_patterns or [],
+            "system_prompt": confirmed.system_prompt,
+        },
+        practice_prompt,
+        hub_id,
+    )
+
+
 def _row_from_orm(
     scenario: PlaygroundScenario,
     assignees: list[AssignedScenarioAssignee],
@@ -272,9 +321,18 @@ class AssignedScenarioService:
             return AssignedScenarioListResponse(scenarios=out)
 
     def _resolve_assignees(
-        self, db, organization_id: UUID, assignee_ids: List[UUID]
+        self,
+        db,
+        organization_id: UUID,
+        assignee_ids: List[UUID],
+        *,
+        require_at_least_one: bool = True,
     ) -> List[UUID]:
         unique = list(dict.fromkeys(assignee_ids))
+        if not unique:
+            if require_at_least_one:
+                raise ValueError("Select at least one teammate in this organization.")
+            return []
         profiles = (
             db.query(Profile)
             .filter(
@@ -295,49 +353,23 @@ class AssignedScenarioService:
         confirmed: PlaygroundConfirmedScenario,
         assignee_ids: List[UUID],
     ) -> AssignedScenarioRow:
-        from app.features.playground.service import PlaygroundService, _coerce_custom_persona_payload
+        from app.features.playground.service import PlaygroundService
 
         playground = PlaygroundService()
         hub_id = playground._hub_id_from_company_dna(organization_id) or "automobile"
-        company_context = playground._get_company_context(organization_id, hub_id=hub_id)
         practice_prompt = confirmed.practice_prompt.strip()
+        persona_data = _persona_payload_from_confirmed(confirmed, practice_prompt, hub_id)
 
-        if confirmed.system_prompt and confirmed.system_prompt.strip():
-            persona_data = _coerce_custom_persona_payload(
-                {
-                    "name": confirmed.persona_name,
-                    "disc_type": confirmed.persona_disc_type,
-                    "industry": confirmed.industry,
-                    "gender": confirmed.gender,
-                    "tone": confirmed.tone,
-                    "background": confirmed.background,
-                    "objection_patterns": confirmed.objection_patterns,
-                    "system_prompt": confirmed.system_prompt,
-                },
-                practice_prompt,
-                hub_id,
-            )
-        else:
-            persona_data = await playground._generate_custom_persona(
-                company_context, practice_prompt, hub_id=hub_id
-            )
-            persona_data["name"] = confirmed.persona_name[:120]
-            if confirmed.persona_disc_type:
-                persona_data["disc_type"] = confirmed.persona_disc_type
-            if confirmed.objection_patterns:
-                persona_data["objection_patterns"] = confirmed.objection_patterns[:8]
-            if confirmed.background:
-                persona_data["background"] = confirmed.background[:8000]
-            if confirmed.tone:
-                persona_data["tone"] = confirmed.tone[:500]
-
-        description = (confirmed.description or confirmed.situation_brief or "").strip()[:4000]
+        description = (confirmed.description or "").strip()[:4000] or None
+        situation_brief = (confirmed.situation_brief or "").strip()[:8000] or None
         tags = [ADMIN_ASSIGNED_TAG]
         if hub_id:
             tags.append(hub_id.replace("_", "-"))
 
         with get_db_session() as db:
-            valid_ids = self._resolve_assignees(db, organization_id, assignee_ids)
+            valid_ids = self._resolve_assignees(
+                db, organization_id, assignee_ids, require_at_least_one=False
+            )
 
             persona = Persona(
                 name=persona_data["name"],
@@ -356,12 +388,12 @@ class AssignedScenarioService:
                 organization_id=organization_id,
                 persona_id=persona.id,
                 title=confirmed.title[:255],
-                description=description or None,
+                description=description or situation_brief,
                 difficulty=(confirmed.difficulty or "medium")[:20],
                 tags=tags,
                 brief={
                     "opening_line": (confirmed.opening_line or "")[:2000] or None,
-                    "situation_brief": (confirmed.situation_brief or "")[:8000] or None,
+                    "situation_brief": situation_brief,
                     "practice_prompt": practice_prompt[:8000],
                     "user_notes": (confirmed.user_notes or "")[:4000] or None,
                 },
@@ -521,6 +553,7 @@ def assigned_cards_for_user(
 
     out: List[PlaygroundScenarioResponse] = []
     for s in rows:
+        opening_line, situation_brief = _brief_fields(s)
         out.append(
             PlaygroundScenarioResponse(
                 id=str(s.id),
@@ -532,7 +565,8 @@ def assigned_cards_for_user(
                 persona_disc_type=s.persona.disc_type if s.persona else None,
                 sort_order=-1000,
                 created_at=s.created_at,
-                situation_brief=s.description,
+                opening_line=opening_line,
+                situation_brief=situation_brief,
                 source="assigned",
             )
         )

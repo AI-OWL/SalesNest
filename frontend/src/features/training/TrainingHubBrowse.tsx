@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronLeft, ChevronRight, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -44,8 +44,10 @@ import { CustomPracticeComposer } from './components/CustomPracticeComposer';
 import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
 import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
 import { AdminAssignScenarioDialog } from './components/AdminAssignScenarioDialog';
-import { LibraryTrainingScenariosSection } from '@/components/library/LibraryTrainingScenariosSection';
+import { LibraryTrainingScenariosSection, ADMIN_TRAINING_SCENARIOS_QUERY_KEY } from '@/components/library/LibraryTrainingScenariosSection';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
+import { adminRowToPlaygroundScenario } from '@/features/training/adminScenarioAdapter';
+import { fetchAdminTrainingScenarios, postAdminTrainingScenario } from '@/features/hatch-admin/api';
 import {
   createPlaygroundScenarioDraft,
   type PlaygroundConfirmedScenario,
@@ -137,6 +139,26 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   });
 
   const scenarios = useMemo(() => data?.scenarios ?? [], [data?.scenarios]);
+
+  const adminScenariosQuery = useQuery({
+    queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY,
+    queryFn: async () => {
+      const res = await fetchAdminTrainingScenarios();
+      if (res.error || !res.data) throw new Error(res.error ?? 'Could not load scenarios');
+      return res.data.scenarios;
+    },
+    enabled: isAdmin && Boolean(user?.id),
+    staleTime: 30_000,
+  });
+
+  const previewableScenarios = useMemo(() => {
+    const byId = new Map<string, PlaygroundScenario>();
+    for (const s of scenarios) byId.set(s.id, s);
+    for (const row of adminScenariosQuery.data ?? []) {
+      byId.set(row.id, adminRowToPlaygroundScenario(row));
+    }
+    return [...byId.values()];
+  }, [scenarios, adminScenariosQuery.data]);
   const assignedScenarios = useMemo(
     () => scenarios.filter((s) => s.source === 'assigned'),
     [scenarios],
@@ -275,13 +297,13 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   // Practice-again from results: open the same Training Hub scenario.
   useEffect(() => {
-    if (typeof window === 'undefined' || scenarios.length === 0) return;
+    if (typeof window === 'undefined' || previewableScenarios.length === 0) return;
     const params = new URLSearchParams(window.location.search);
     const scenarioId = params.get('scenario')?.trim() ?? '';
     if (!scenarioId) return;
     if (openedReplayScenario.current === scenarioId) return;
 
-    const match = scenarios.find((s) => s.id === scenarioId);
+    const match = previewableScenarios.find((s) => s.id === scenarioId);
     if (!match) return;
 
     openedReplayScenario.current = scenarioId;
@@ -313,7 +335,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     requestAnimationFrame(() => {
       document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  }, [scenarios, router]);
+  }, [previewableScenarios, router]);
 
   const beginPracticeCall = useCallback(async (sessionId: string) => {
     const token = await getToken();
@@ -339,6 +361,12 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
+    if (isAdmin) {
+      const draft = await createPlaygroundScenarioDraft({ userPrompt: prompt });
+      setScenarioDraft(draft);
+      setDraftReviewOpen(true);
+      return;
+    }
     const token = await getToken();
     if (!token) throw new Error('Not signed in');
     useVoiceSessionStore.getState().disconnect();
@@ -347,7 +375,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       token,
     );
     await beginPracticeCall(result.session_id);
-  }, [getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+  }, [isAdmin, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleBuildFromDocument = useCallback(async (input: { prompt: string; file: File }) => {
     const draft = await createPlaygroundScenarioDraft({
@@ -361,6 +389,19 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const handleConfirmDraft = useCallback(async (confirmed: PlaygroundConfirmedScenario) => {
     setDraftConfirming(true);
     try {
+      if (isAdmin) {
+        const res = await postAdminTrainingScenario({
+          confirmed_scenario: confirmed,
+          assignee_ids: [],
+        });
+        if (res.error || !res.data) throw new Error(res.error ?? 'Could not create scenario');
+        setDraftReviewOpen(false);
+        setScenarioDraft(null);
+        void queryClient.invalidateQueries({ queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: [...PLAYGROUND_QUERY_KEY, user?.id] });
+        setPreviewScenario(adminRowToPlaygroundScenario(res.data.scenario));
+        return;
+      }
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
       useVoiceSessionStore.getState().disconnect();
@@ -378,7 +419,15 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     } finally {
       setDraftConfirming(false);
     }
-  }, [getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+  }, [
+    isAdmin,
+    getToken,
+    beginPracticeCall,
+    callPracticeDirection,
+    trainingPracticeCase,
+    queryClient,
+    user?.id,
+  ]);
 
   const showRegeneratingNotice = showRegeneratingBanner && regenerate.isPending;
 
@@ -448,28 +497,21 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
       {isAdmin ? (
         <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                Team assignments
-              </p>
-              <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
-                Assign scenarios to reps
-              </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                Create a scenario, pick teammates, then track who has already practiced — including their score.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push('/training/scenarios/new')}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden />
-              New scenario
-            </button>
+          <div>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              Team assignments
+            </p>
+            <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+              Assign scenarios to reps
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              Open a scenario to preview, practice, or assign teammates — including their scores.
+            </p>
           </div>
-          <LibraryTrainingScenariosSection />
+          <LibraryTrainingScenariosSection
+            onSelect={openScenarioPreview}
+            onAssign={setAssignScenario}
+          />
         </section>
       ) : assignedScenarios.length > 0 ? (
         <section className="space-y-4">
@@ -678,16 +720,19 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
       <section className={HUB_SECTION_CLASS}>
         <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-          Custom practice
+          {isAdmin ? 'Create scenario' : 'Custom practice'}
         </p>
         <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
-          Describe your own client
+          {isAdmin ? 'Describe a buyer for your team' : 'Describe your own client'}
         </h2>
         <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
-          Or skip the grid — type a situation and start immediately.
+          {isAdmin
+            ? 'Type a situation or attach a document — we generate a scenario card you can preview, assign, and track.'
+            : 'Or skip the grid — type a situation and start immediately.'}
         </p>
         <div className="mt-4">
           <CustomPracticeComposer
+            createScenarioMode={isAdmin}
             onStartText={handleCustomSubmit}
             onBuildFromDocument={handleBuildFromDocument}
           />
@@ -727,6 +772,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         }}
         onConfirm={handleConfirmDraft}
         confirming={draftConfirming}
+        confirmLabel={isAdmin ? 'Create scenario' : 'Start practice call'}
+        confirmingLabel={isAdmin ? 'Creating…' : 'Starting…'}
+        dialogTitle={
+          isAdmin ? 'Review before saving to your team' : 'Check details before your practice call'
+        }
       />
 
       <PracticeVoiceCallOverlay

@@ -144,7 +144,7 @@ export function LibraryScenarioCreateClient() {
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not create scenario');
       return res.data.scenario;
     },
-    onSuccess: (row) => router.push(`/training/scenarios/${encodeURIComponent(row.id)}`),
+    onSuccess: () => router.push('/training#training-hub-practice'),
     onError: (err: Error) => setError(err.message),
   });
 

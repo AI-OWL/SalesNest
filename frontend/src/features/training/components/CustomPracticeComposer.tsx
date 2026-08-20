@@ -9,12 +9,15 @@ type CustomPracticeComposerProps = {
   disabled?: boolean;
   onStartText: (prompt: string) => Promise<void>;
   onBuildFromDocument: (input: { prompt: string; file: File }) => Promise<void>;
+  /** Admin: text submit builds a reviewable scenario instead of starting a call immediately. */
+  createScenarioMode?: boolean;
 };
 
 export function CustomPracticeComposer({
   disabled,
   onStartText,
   onBuildFromDocument,
+  createScenarioMode = false,
 }: CustomPracticeComposerProps) {
   const [value, setValue] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -109,7 +112,7 @@ export function CustomPracticeComposer({
             <Loader2 className="size-4 animate-spin" aria-hidden />
           ) : (
             <>
-              <span>{hasFile ? 'Build scenario' : 'Start'}</span>
+              <span>{hasFile || createScenarioMode ? 'Create scenario' : 'Start'}</span>
               <ArrowRight className="size-4" aria-hidden />
             </>
           )}
@@ -131,7 +134,9 @@ export function CustomPracticeComposer({
         </div>
       ) : (
         <p className="text-[12px] text-[color:var(--t3)]">
-          Optional: attach PDF or Word — we read the document and build a scenario you can review before calling.
+          {createScenarioMode
+            ? 'Optional: attach PDF or Word — we read the document and build a scenario you can review and assign.'
+            : 'Optional: attach PDF or Word — we read the document and build a scenario you can review before calling.'}
         </p>
       )}
 

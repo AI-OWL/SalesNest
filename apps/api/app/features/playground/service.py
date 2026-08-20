@@ -1913,7 +1913,15 @@ class PlaygroundService:
                     .first()
                 )
                 if not allowed:
-                    raise ValueError("Scenario not found")
+                    from app.features.auth.role_model import is_admin_role
+
+                    profile = db.query(Profile).filter(Profile.id == user_id).first()
+                    if (
+                        not profile
+                        or profile.organization_id != org_id
+                        or not is_admin_role(profile.role)
+                    ):
+                        raise ValueError("Scenario not found")
 
             persona = db.query(Persona).filter(Persona.id == scenario.persona_id).first()
             if not persona:
@@ -1927,6 +1935,12 @@ class PlaygroundService:
                 {"assigned_by_admin": True} if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else []) else {}
             )
 
+            brief = scenario.brief if isinstance(scenario.brief, dict) else {}
+            opening_line = (str(brief.get("opening_line") or "").strip() or None)
+            situation_brief = (str(brief.get("situation_brief") or "").strip() or None)
+            if not situation_brief and scenario.description:
+                situation_brief = str(scenario.description).strip() or None
+
             session = TrainingSession(
                 user_id=user_id,
                 persona_id=persona.id,
@@ -1938,9 +1952,12 @@ class PlaygroundService:
                     "mode": "playground",
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
+                    "scenario_description": (scenario.description or "")[:2000],
                     "difficulty": scenario.difficulty,
                     "call_direction": call_direction,
                     "training_case": training_case,
+                    **({"opening_line": opening_line[:2000]} if opening_line else {}),
+                    **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
                     **({"focus_area": focus_area} if focus_area else {}),
                     **assigned_meta,
                 },
@@ -2013,6 +2030,11 @@ class PlaygroundService:
 
     def _scenario_to_response(self, scenario: PlaygroundScenario) -> PlaygroundScenarioResponse:
         """Convert a PlaygroundScenario ORM model to response DTO."""
+        brief = scenario.brief if isinstance(scenario.brief, dict) else {}
+        opening_line = (str(brief.get("opening_line") or "").strip() or None)
+        situation_brief = (str(brief.get("situation_brief") or "").strip() or None)
+        if not situation_brief and scenario.description:
+            situation_brief = str(scenario.description).strip() or None
         return PlaygroundScenarioResponse(
             id=str(scenario.id),
             title=scenario.title,
@@ -2023,6 +2045,8 @@ class PlaygroundService:
             persona_disc_type=scenario.persona.disc_type if scenario.persona else None,
             sort_order=scenario.sort_order,
             created_at=scenario.created_at,
+            opening_line=opening_line,
+            situation_brief=situation_brief,
         )
 
     def _has_company_dna(self, org_id: Optional[UUID]) -> bool:

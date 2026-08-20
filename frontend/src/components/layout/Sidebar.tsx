@@ -307,8 +307,16 @@ export function Sidebar() {
     if (href === '/team')
       return pathname.startsWith('/team') || pathname.startsWith('/sessions') || pathname === '/leaderboard';
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
+    if (href === '/training/history') {
+      return pathname === '/training/history' || pathname.startsWith('/training/history/');
+    }
     if (href === '/training') {
-      return pathname === '/training' || pathname.startsWith('/training/');
+      return (
+        pathname === '/training' ||
+        (pathname.startsWith('/training/') &&
+          !pathname.startsWith('/training/history') &&
+          !pathname.startsWith('/training/scenarios'))
+      );
     }
     if (href === '/library/create') {
       return pathname === '/library/create' || pathname.startsWith('/library/create?')
@@ -425,6 +433,7 @@ export function Sidebar() {
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Training Hub', href: '/training', icon: Phone },
+      { label: 'Practice history', href: '/training/history', icon: History },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Integrations', href: '/settings/integrations', icon: Plug },
     )

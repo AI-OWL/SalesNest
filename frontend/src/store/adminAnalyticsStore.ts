@@ -11,8 +11,8 @@ export const ADMIN_ANALYTICS_SECTIONS: { id: AdminAnalyticsSection; label: strin
   { id: 'team', label: 'Team', blurb: 'Who is ramping, who needs a 1:1, and where the team is weak.' },
   { id: 'courses', label: 'Courses and lessons', blurb: 'Where the path stalls, which lessons fail, and which content to rewrite.' },
   { id: 'voice', label: 'Voice training', blurb: 'Who is scoring low in the hub, which skills are weak, and who needs coaching.' },
-  { id: 'crm', label: 'CRM and integrations', blurb: 'Connection health, lead sync, and last-run errors.' },
-  { id: 'onboarding', label: 'Onboarding and DNA health', blurb: 'Current DNA completeness — snapshot, not a trend.' },
+  { id: 'crm', label: 'CRM and integrations', blurb: 'CRM deal sync into Company DNA, workspace knowledge ingest, and connection health.' },
+  { id: 'onboarding', label: 'Onboarding and DNA health', blurb: 'Company DNA completeness, training readiness, gaps, and doc indexing.' },
 ];
 
 /** `all` = org-wide; otherwise a Hatch course cohort id from GET /cohorts. */

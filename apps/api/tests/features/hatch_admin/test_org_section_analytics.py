@@ -40,8 +40,11 @@ def test_voice_live_schema_defaults():
 def test_crm_schema_defaults():
     body = CrmIntegrationsAnalyticsResponse()
     assert body.connected_crms == 0
-    assert body.leads_synced == 0
+    assert body.connected_workspaces == 0
+    assert body.deals_in_dna == 0
+    assert body.objections_in_dna == 0
     assert body.sync_success_rate is None
+    assert body.workspace_sync_runs == 0
     assert body.connections == []
 
 

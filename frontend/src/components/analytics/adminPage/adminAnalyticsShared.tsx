@@ -113,6 +113,34 @@ export const PANEL_MOTION = {
 export const SELECT_TRIGGER =
   'h-10 min-w-[13.5rem] rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:bg-[color:var(--s2)]';
 
+export const SELECT_TRIGGER_COMPACT =
+  'h-9 w-full min-w-0 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s2)]';
+
+export function AdminAnalyticsToolbar({ children }: { children: ReactNode }) {
+  return (
+    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>{children}</div>
+  );
+}
+
+export function AdminToolbarField({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 const KPI_SHELLS = [
   WORKSPACE_KPI_ICON_SHELL.sky,
   WORKSPACE_KPI_ICON_SHELL.violet,

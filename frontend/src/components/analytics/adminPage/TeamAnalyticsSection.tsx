@@ -2,7 +2,19 @@
 
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, GraduationCap, PieChart, Users } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  BookOpen,
+  ChevronRight,
+  Clock,
+  Gauge,
+  GraduationCap,
+  Repeat,
+  Target,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -16,19 +28,30 @@ import {
 } from 'recharts';
 import {
   AllClearNote,
+  A_FOCUS,
+  AnalyticsCard,
+  CardHeading,
   CHART_AXIS,
   CHART_CURSOR,
   CHART_GRID,
   ChartTooltip,
   EmptyPanel,
+  IconWell,
+  ListPanel,
+  MiniBars,
+  ProgressBar,
+  ToneChip,
+  TONE,
+  ViewMotion,
+  type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   ADMIN_BAR_TRACK,
   AdminBlock,
   AdminChartCard,
   AdminDetailTable,
   AdminHBarChart,
-  AdminMetricRow,
   AdminPill,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { TeamRepSkillProfilesBlock } from '@/components/analytics/adminPage/TeamRepSkillProfilesBlock';
@@ -40,8 +63,36 @@ import {
   analyticsMemberQueryKey,
   loadMemberAnalyticsSlice,
 } from '@/lib/analytics/analyticsQuery';
-import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange';
-import { buildManagerBrief } from '@/lib/analytics/buildManagerBrief';
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import {
+  buildManagerBrief,
+  type SnapshotStat,
+  type TrafficTile,
+} from '@/lib/analytics/buildManagerBrief';
+import { cn } from '@/lib/utils';
+import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+
+const TILE_META: Record<TrafficTile['id'], { icon: LucideIcon; shell: string }> = {
+  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.emerald },
+  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.orange },
+  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.sky },
+  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.violet },
+  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.amber },
+};
+
+const SNAP_META: Record<string, { icon: LucideIcon; shell: string }> = {
+  practiced: { icon: Activity, shell: WORKSPACE_KPI_ICON_SHELL.sky },
+  idle_certified: { icon: Clock, shell: WORKSPACE_KPI_ICON_SHELL.amber },
+  drills: { icon: BookOpen, shell: WORKSPACE_KPI_ICON_SHELL.orange },
+  repeat: { icon: Repeat, shell: WORKSPACE_KPI_ICON_SHELL.violet },
+};
+
+const TILE_TONE: Record<TrafficTile['tone'], AnalyticsTone> = {
+  green: 'green',
+  yellow: 'amber',
+  red: 'red',
+  neutral: 'neutral',
+};
 
 const STATUS_LABEL: Record<string, string> = {
   enrolled: 'Enrolled',
@@ -80,6 +131,7 @@ type Props = {
   completion: { date: string; completion_pct: number }[];
   flaggedIds: Set<string>;
   teamFiltered: boolean;
+  dateRange: AnalyticsDateRange;
 };
 
 export function TeamAnalyticsSection({
@@ -88,13 +140,16 @@ export function TeamAnalyticsSection({
   completion,
   flaggedIds,
   teamFiltered,
+  dateRange,
 }: Props) {
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [rosterQuery, setRosterQuery] = useState('');
+  const [openTile, setOpenTile] = useState<TrafficTile['id'] | null>(null);
+  const [openSnap, setOpenSnap] = useState<string | null>(null);
 
   const memberQuery = useQuery({
-    queryKey: analyticsMemberQueryKey(selectedMemberId ?? '', DEFAULT_ANALYTICS_DATE_RANGE),
-    queryFn: () => loadMemberAnalyticsSlice(selectedMemberId!, DEFAULT_ANALYTICS_DATE_RANGE),
+    queryKey: analyticsMemberQueryKey(selectedMemberId ?? '', dateRange),
+    queryFn: () => loadMemberAnalyticsSlice(selectedMemberId!, dateRange),
     enabled: Boolean(selectedMemberId),
     staleTime: ANALYTICS_MEMBER_STALE_MS,
     placeholderData: keepPreviousData,
@@ -102,17 +157,8 @@ export function TeamAnalyticsSection({
 
   const brief = useMemo(() => buildManagerBrief(reps, heatmap), [reps, heatmap]);
   const selectedRep = reps.find((r) => r.user_id === selectedMemberId) ?? null;
-
-  const enrolled = reps.length;
-  const graduated = reps.filter(
-    (r) => r.enrollment_status === 'graduated' || Boolean(r.graduated_at),
-  ).length;
-  const certifiedPct = enrolled ? Math.round((graduated / enrolled) * 100) : 0;
-  const scored = reps.filter((r) => typeof r.avg_score === 'number' && r.avg_score > 0);
-  const avgScore =
-    scored.length > 0
-      ? Math.round(scored.reduce((s, r) => s + (r.avg_score ?? 0), 0) / scored.length)
-      : 0;
+  const activeTile = brief.tiles.find((t) => t.id === openTile) ?? null;
+  const activeSnap: SnapshotStat | null = brief.snapshot.find((s) => s.id === openSnap) ?? null;
 
   const attentionIds = useMemo(() => {
     const ids = new Set<string>();
@@ -205,35 +251,187 @@ export function TeamAnalyticsSection({
   }
 
   return (
-    <div className="space-y-6">
-      <AdminMetricRow
-        metrics={[
-          {
-            title: 'Headcount',
-            value: enrolled.toLocaleString(),
-            caption: teamFiltered ? 'This team' : 'Enrolled in training',
-            icon: Users,
-          },
-          {
-            title: 'Certified',
-            value: enrolled ? `${certifiedPct}%` : '—',
-            caption: `${graduated} graduated`,
-            icon: GraduationCap,
-          },
-          {
-            title: 'Need a 1:1',
-            value: String(attentionIds.size),
-            caption: 'Flags, stuck, or idle',
-            icon: AlertTriangle,
-          },
-          {
-            title: 'Avg score',
-            value: scored.length ? String(avgScore) : '—',
-            caption: scored.length ? 'Graded attempts' : 'No scores yet',
-            icon: PieChart,
-          },
-        ]}
-      />
+    <ViewMotion>
+      <section aria-label="Readiness" className="min-w-0 space-y-3">
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Readiness</h2>
+          <p className="mt-1 max-w-[62ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
+            Tap a row to see which reps are behind that number.
+            {teamFiltered ? ' Filtered to this team.' : null}
+          </p>
+        </div>
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
+          <ul>
+            {brief.tiles.map((tile) => {
+              const meta = TILE_META[tile.id];
+              const tone = TILE_TONE[tile.tone];
+              const selected = openTile === tile.id;
+              return (
+                <li key={tile.id} className="border-b border-[color:var(--line2)] last:border-b-0">
+                  <button
+                    type="button"
+                    aria-expanded={selected}
+                    onClick={() => {
+                      setOpenSnap(null);
+                      setOpenTile(selected ? null : tile.id);
+                    }}
+                    className={cn(
+                      'flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors sm:gap-4 sm:px-5',
+                      A_FOCUS,
+                      selected ? 'bg-[color:var(--bt)]' : 'hover:bg-[color:var(--s2)]',
+                    )}
+                  >
+                    <IconWell icon={meta.icon} shell={meta.shell} className="size-8 shrink-0 [&_svg]:size-4" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-semibold text-[color:var(--t1)]">{tile.label}</p>
+                      <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{tile.actionHint}</p>
+                    </div>
+                    <div className="hidden shrink-0 text-right sm:block">
+                      <p className="text-[11px] text-[color:var(--t3)]">{tile.hint}</p>
+                    </div>
+                    <ToneChip tone={tone} className="shrink-0 tabular-nums">
+                      {tile.value}
+                    </ToneChip>
+                    <ChevronRight
+                      className={cn(
+                        'size-4 shrink-0 text-[color:var(--t3)] transition-transform',
+                        selected && 'rotate-90 text-[color:var(--blue)]',
+                      )}
+                      aria-hidden
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        {activeTile ? (
+          <ListPanel
+            icon={TILE_META[activeTile.id].icon}
+            iconShell={TILE_META[activeTile.id].shell}
+            title={activeTile.label}
+            description={activeTile.actionHint}
+            count={activeTile.people.length}
+          >
+            {activeTile.people.length === 0 ? (
+              <p className="px-5 py-6 text-[13px] text-[color:var(--t2)] sm:px-6">
+                {activeTile.tone === 'green' ? 'Nothing to do here.' : 'No names for this number yet.'}
+              </p>
+            ) : (
+              <ul>
+                {activeTile.people.map((p) => (
+                  <li key={p.userId} className="border-b border-[color:var(--line2)] last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMemberId(p.userId)}
+                      className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[color:var(--s2)] sm:px-6"
+                    >
+                      <span className="text-[13px] font-medium text-[color:var(--t1)]">{p.name}</span>
+                      <span className="text-[12px] text-[color:var(--t2)]">{p.why}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ListPanel>
+        ) : null}
+      </section>
+
+      <AdminBlock title="Activity snapshot" subtitle="Weekly pulse — who practiced, who went quiet, what's stuck.">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {brief.snapshot.map((snap) => {
+            const meta = SNAP_META[snap.id] ?? SNAP_META.practiced!;
+            const tone = TILE_TONE[snap.tone];
+            return (
+              <button
+                key={snap.id}
+                type="button"
+                onClick={() => {
+                  setOpenTile(null);
+                  setOpenSnap(openSnap === snap.id ? null : snap.id);
+                }}
+                className={cn(
+                  'flex flex-col gap-3 rounded-[12px] border p-4 text-left transition-colors',
+                  openSnap === snap.id
+                    ? 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:var(--bt)]'
+                    : 'border-[color:var(--line2)] bg-[color:var(--s1)] hover:bg-[color:var(--s2)]',
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[12px] font-medium text-[color:var(--t2)]">{snap.label}</span>
+                  <ToneChip tone={tone}>{snap.value}</ToneChip>
+                </div>
+                <MiniBars
+                  data={snap.series.map((s) => ({ label: s.label, value: s.value, display: s.display }))}
+                  barClassName={TONE[tone].rail}
+                  max={8}
+                />
+                <p className="text-[11px] text-[color:var(--t3)]">{snap.hint}</p>
+              </button>
+            );
+          })}
+        </div>
+        {activeSnap ? (
+          <ListPanel
+            icon={SNAP_META[activeSnap.id]?.icon ?? Activity}
+            iconShell={SNAP_META[activeSnap.id]?.shell}
+            title={activeSnap.label}
+            description={activeSnap.seriesCaption}
+            count={activeSnap.people.length}
+            className="mt-3"
+          >
+            {activeSnap.people.length === 0 ? (
+              <p className="px-5 py-6 text-[13px] text-[color:var(--t2)] sm:px-6">All clear.</p>
+            ) : (
+              <ul>
+                {activeSnap.people.map((p) => (
+                  <li key={p.userId} className="border-b border-[color:var(--line2)] last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMemberId(p.userId)}
+                      className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[color:var(--s2)] sm:px-6"
+                    >
+                      <span className="text-[13px] font-medium text-[color:var(--t1)]">{p.name}</span>
+                      <span className="text-[12px] text-[color:var(--t2)]">{p.why}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ListPanel>
+        ) : null}
+      </AdminBlock>
+
+      {brief.skillLeak ? (
+        <AnalyticsCard>
+          <CardHeading
+            icon={Gauge}
+            iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
+            title="Skill mix"
+            subtitle={brief.skillLeak.sentence}
+          />
+          <div className="mt-5 space-y-4">
+            {(
+              [
+                { ...brief.skillLeak.weakest, label: 'Weakest', tone: 'amber' as AnalyticsTone },
+                { ...brief.skillLeak.ok, label: 'Typical', tone: 'neutral' as AnalyticsTone },
+                { ...brief.skillLeak.strongest, label: 'Strongest', tone: 'green' as AnalyticsTone },
+              ] as const
+            ).map((bar) => (
+              <div key={`${bar.label}-${bar.name}`}>
+                <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                  <span className="flex items-center gap-2 text-[13px] text-[color:var(--t1)]">
+                    {bar.name}
+                    <ToneChip tone={bar.tone}>{bar.label}</ToneChip>
+                  </span>
+                  <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">{bar.score}</span>
+                </div>
+                <ProgressBar value={bar.score} tone={bar.tone} size="sm" />
+              </div>
+            ))}
+          </div>
+        </AnalyticsCard>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AdminChartCard
@@ -378,6 +576,6 @@ export function TeamAnalyticsSection({
           })}
         />
       </AdminBlock>
-    </div>
+    </ViewMotion>
   );
 }

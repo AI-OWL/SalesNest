@@ -23,13 +23,12 @@ from app.features.hatch_admin.analytics_range import resolve_analytics_window
 from app.features.hatch_admin.monitoring_schemas import (
     CrmIntegrationsAnalyticsResponse,
     IntegrationConnectionRow,
-    LeadsDayPoint,
-    LeadsSourceBar,
     ModuleAttemptsToPassResponse,
     ModuleAttemptsToPassRow,
     ModuleTimeSpentResponse,
     ModuleTimeSpentRow,
     RagJobsSummaryResponse,
+    SyncRunsDayPoint,
     VoiceFocusTheme,
     VoiceLiveAnalyticsResponse,
     VoiceLiveDayPoint,
@@ -38,7 +37,6 @@ from app.features.hatch_admin.monitoring_schemas import (
     VoiceSkillGap,
 )
 from app.models.crm_connections import CRMConnection
-from app.models.leads import Lead
 from app.models.profiles import Profile
 from app.models.session_report_cards import SessionReportCard
 from app.models.session_scores import SessionScore
@@ -48,6 +46,14 @@ from app.models.workspace import WorkspaceConnection, WorkspaceSyncRun
 logger = logging.getLogger(__name__)
 
 _CRM_CONNECTED = {"connected", "syncing"}
+_WORKSPACE_CONNECTED = {"connected", "syncing", "active"}
+
+
+def _crm_dna_counts(connection: CRMConnection) -> tuple[int, int]:
+    mapping = connection.field_mapping if isinstance(connection.field_mapping, dict) else {}
+    deals = int(mapping.get("last_sync_deals_count") or 0)
+    objections = int(mapping.get("last_sync_objections_count") or 0)
+    return deals, objections
 _SYNC_FAIL = {"failed", "error", "partial"}
 _SYNC_OK = {"success", "ok", "completed", "complete"}
 
@@ -372,7 +378,7 @@ def get_crm_integrations_analytics(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
 ) -> CrmIntegrationsAnalyticsResponse:
-    # TODO(query-cost): cheap COUNT/GROUP BY on crm_connections, leads, workspace_sync_runs.
+    # TODO(query-cost): cheap COUNT/GROUP BY on crm_connections, workspace_sync_runs.
     window = resolve_analytics_window(range_days, start_date, end_date)
     with get_db_session() as db:
         crm_rows = (
@@ -383,42 +389,12 @@ def get_crm_integrations_analytics(
             1 for c in crm_rows if (c.last_sync_status or "").lower() in _SYNC_FAIL
         )
 
-        leads_synced = int(
-            db.query(func.count(Lead.id))
-            .filter(Lead.organization_id == organization_id)
-            .filter(Lead.created_at >= window.start_dt)
-            .filter(Lead.created_at <= window.end_dt)
-            .filter(Lead.source != "manual")
-            .scalar()
-            or 0
-        )
-
-        lead_day_col = cast(Lead.created_at, Date)
-        leads_per_day = [
-            LeadsDayPoint(date=str(row[0]), count=int(row[1] or 0))
-            for row in (
-                db.query(lead_day_col, func.count(Lead.id))
-                .filter(Lead.organization_id == organization_id)
-                .filter(Lead.created_at >= window.start_dt)
-                .filter(Lead.created_at <= window.end_dt)
-                .filter(Lead.source != "manual")
-                .group_by(lead_day_col)
-                .order_by(lead_day_col)
-                .all()
-            )
-        ]
-        leads_by_source = [
-            LeadsSourceBar(source=str(row[0] or "unknown"), count=int(row[1] or 0))
-            for row in (
-                db.query(Lead.source, func.count(Lead.id))
-                .filter(Lead.organization_id == organization_id)
-                .filter(Lead.created_at >= window.start_dt)
-                .filter(Lead.created_at <= window.end_dt)
-                .group_by(Lead.source)
-                .order_by(func.count(Lead.id).desc())
-                .all()
-            )
-        ]
+        deals_in_dna = 0
+        objections_in_dna = 0
+        for c in crm_rows:
+            deals, objections = _crm_dna_counts(c)
+            deals_in_dna += deals
+            objections_in_dna += objections
 
         ws_runs = (
             db.query(WorkspaceSyncRun)
@@ -430,6 +406,7 @@ def get_crm_integrations_analytics(
         ws_fail = sum(1 for r in ws_runs if (r.status or "").lower() in _SYNC_FAIL)
         ws_ok = sum(1 for r in ws_runs if (r.status or "").lower() in _SYNC_OK)
         ws_total = len(ws_runs)
+        workspace_events_ingested = sum(int(r.events_ingested or 0) for r in ws_runs)
 
         sync_errors = crm_sync_errors + ws_fail
         if ws_total > 0:
@@ -439,8 +416,38 @@ def get_crm_integrations_analytics(
             ok = sum(1 for c in judged if (c.last_sync_status or "").lower() in _SYNC_OK)
             sync_success_rate = round(100.0 * ok / len(judged), 1) if judged else None
 
+        run_day_col = cast(WorkspaceSyncRun.started_at, Date)
+        sync_runs_per_day = [
+            SyncRunsDayPoint(
+                date=str(row[0]),
+                runs=int(row[1] or 0),
+                failures=int(row[2] or 0),
+                events_ingested=int(row[3] or 0),
+            )
+            for row in (
+                db.query(
+                    run_day_col,
+                    func.count(WorkspaceSyncRun.id),
+                    func.sum(
+                        case(
+                            (WorkspaceSyncRun.status.in_(list(_SYNC_FAIL)), 1),
+                            else_=0,
+                        )
+                    ),
+                    func.coalesce(func.sum(WorkspaceSyncRun.events_ingested), 0),
+                )
+                .filter(WorkspaceSyncRun.organization_id == organization_id)
+                .filter(WorkspaceSyncRun.started_at >= window.start_dt)
+                .filter(WorkspaceSyncRun.started_at <= window.end_dt)
+                .group_by(run_day_col)
+                .order_by(run_day_col)
+                .all()
+            )
+        ]
+
         connections: list[IntegrationConnectionRow] = []
         for c in crm_rows:
+            deals, objections = _crm_dna_counts(c)
             connections.append(
                 IntegrationConnectionRow(
                     kind="crm",
@@ -449,13 +456,17 @@ def get_crm_integrations_analytics(
                     last_sync_at=c.last_sync_at,
                     last_sync_status=c.last_sync_status,
                     last_sync_error=c.last_sync_error,
-                    last_sync_leads_count=c.last_sync_leads_count,
+                    last_sync_deals_count=deals,
+                    last_sync_objections_count=objections,
                 )
             )
         ws_conns = (
             db.query(WorkspaceConnection)
             .filter(WorkspaceConnection.organization_id == organization_id)
             .all()
+        )
+        connected_workspaces = sum(
+            1 for c in ws_conns if (c.status or "").lower() in _WORKSPACE_CONNECTED
         )
         for c in ws_conns:
             connections.append(
@@ -466,17 +477,21 @@ def get_crm_integrations_analytics(
                     last_sync_at=c.last_sync_at,
                     last_sync_status=c.last_sync_status,
                     last_sync_error=c.last_sync_error,
-                    last_sync_leads_count=None,
+                    last_sync_deals_count=None,
+                    last_sync_objections_count=None,
                 )
             )
 
         return CrmIntegrationsAnalyticsResponse(
             connected_crms=connected_crms,
-            leads_synced=leads_synced,
+            connected_workspaces=connected_workspaces,
+            deals_in_dna=deals_in_dna,
+            objections_in_dna=objections_in_dna,
             sync_errors=sync_errors,
             sync_success_rate=sync_success_rate,
-            leads_per_day=leads_per_day,
-            leads_by_source=leads_by_source,
+            workspace_sync_runs=ws_total,
+            workspace_events_ingested=workspace_events_ingested,
+            sync_runs_per_day=sync_runs_per_day,
             connections=connections,
             range_days=window.days,
         )

@@ -356,6 +356,13 @@ class LeadsSourceBar(BaseModel):
     count: int = 0
 
 
+class SyncRunsDayPoint(BaseModel):
+    date: str
+    runs: int = 0
+    failures: int = 0
+    events_ingested: int = 0
+
+
 class IntegrationConnectionRow(BaseModel):
     kind: str  # crm | workspace
     provider: str
@@ -363,16 +370,20 @@ class IntegrationConnectionRow(BaseModel):
     last_sync_at: Optional[datetime] = None
     last_sync_status: Optional[str] = None
     last_sync_error: Optional[str] = None
-    last_sync_leads_count: Optional[int] = None
+    last_sync_deals_count: Optional[int] = None
+    last_sync_objections_count: Optional[int] = None
 
 
 class CrmIntegrationsAnalyticsResponse(BaseModel):
     connected_crms: int = 0
-    leads_synced: int = 0
+    connected_workspaces: int = 0
+    deals_in_dna: int = 0
+    objections_in_dna: int = 0
     sync_errors: int = 0
     sync_success_rate: Optional[float] = None
-    leads_per_day: list[LeadsDayPoint] = []
-    leads_by_source: list[LeadsSourceBar] = []
+    workspace_sync_runs: int = 0
+    workspace_events_ingested: int = 0
+    sync_runs_per_day: list[SyncRunsDayPoint] = []
     connections: list[IntegrationConnectionRow] = []
     range_days: int = 30
 

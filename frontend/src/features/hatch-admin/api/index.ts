@@ -531,11 +531,14 @@ export async function fetchVoiceLiveAnalytics(range: AnalyticsDateRange) {
 
 export type CrmIntegrationsAnalyticsPayload = {
   connected_crms: number;
-  leads_synced: number;
+  connected_workspaces: number;
+  deals_in_dna: number;
+  objections_in_dna: number;
   sync_errors: number;
   sync_success_rate: number | null;
-  leads_per_day: { date: string; count: number }[];
-  leads_by_source: { source: string; count: number }[];
+  workspace_sync_runs: number;
+  workspace_events_ingested: number;
+  sync_runs_per_day: { date: string; runs: number; failures: number; events_ingested: number }[];
   connections: {
     kind: string;
     provider: string;
@@ -543,7 +546,8 @@ export type CrmIntegrationsAnalyticsPayload = {
     last_sync_at: string | null;
     last_sync_status: string | null;
     last_sync_error: string | null;
-    last_sync_leads_count: number | null;
+    last_sync_deals_count: number | null;
+    last_sync_objections_count: number | null;
   }[];
   range_days: number;
 };

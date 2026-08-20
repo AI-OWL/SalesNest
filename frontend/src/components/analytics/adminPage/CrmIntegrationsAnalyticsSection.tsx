@@ -1,139 +1,123 @@
 'use client';
 
-import { AlertCircle, Link2, Percent, Users } from 'lucide-react';
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import {
-  CHART_AXIS,
-  CHART_CURSOR,
-  CHART_GRID,
-  ChartTooltip,
-  EmptyPanel,
-} from '@/components/analytics/analyticsUi';
+import { useMemo } from 'react';
+import { AlertCircle, Briefcase, HardDrive, Link2, Percent } from 'lucide-react';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
+import { CrmDnaEnrichmentPanel } from '@/components/analytics/adminPage/CrmDnaEnrichmentPanel';
+import { CrmSyncHealthPanel } from '@/components/analytics/adminPage/CrmSyncHealthPanel';
+import { IntegrationsSyncActivityChart } from '@/components/analytics/adminPage/IntegrationsSyncActivityChart';
 import {
   AdminBlock,
-  AdminChartCard,
   AdminDetailTable,
   AdminMetricRow,
   AdminPill,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import type { CrmIntegrationsAnalyticsPayload } from '@/features/hatch-admin/api';
+import {
+  buildConnectionHealthBuckets,
+  buildCrmSyncSummary,
+  buildSyncActivitySeries,
+  classifyConnection,
+  connectionDnaDetail,
+  connectionTone,
+  formatSyncWhen,
+} from '@/lib/analytics/crmAnalyticsDerived';
+import {
+  analyticsRangeMetricsCaption,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
 
-function formatWhen(iso?: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
-
-export function CrmIntegrationsAnalyticsSection({ data }: { data: CrmIntegrationsAnalyticsPayload }) {
-  const useLine = data.leads_per_day.length >= 2;
-  const lineData = data.leads_per_day.map((d) => ({ label: d.date.slice(5), count: d.count }));
-  const barData = data.leads_by_source.map((d) => ({ name: d.source, count: d.count }));
+export function CrmIntegrationsAnalyticsSection({
+  data,
+  dateRange,
+}: {
+  data: CrmIntegrationsAnalyticsPayload;
+  dateRange: AnalyticsDateRange;
+}) {
+  const periodCaption = analyticsRangeMetricsCaption(dateRange);
+  const activity = useMemo(() => buildSyncActivitySeries(data), [data]);
+  const summary = useMemo(() => buildCrmSyncSummary(data), [data]);
+  const healthBuckets = useMemo(
+    () => buildConnectionHealthBuckets(data.connections),
+    [data.connections],
+  );
 
   return (
-    <div className="space-y-6">
+    <ViewMotion>
       <AdminMetricRow
         metrics={[
           {
-            title: 'Connected CRMs',
+            title: 'CRM connections',
             value: String(data.connected_crms),
-            caption: 'HubSpot / Salesforce / FUB',
+            caption: 'HubSpot · Salesforce · FUB',
             icon: Link2,
           },
           {
-            title: 'Leads synced',
-            value: data.leads_synced.toLocaleString(),
-            caption: 'Last 30 days, non-manual',
-            icon: Users,
+            title: 'Workspace tools',
+            value: String(data.connected_workspaces),
+            caption: 'Slack · Drive · Gmail',
+            icon: HardDrive,
           },
           {
-            title: 'Sync errors',
-            value: String(data.sync_errors),
-            caption: 'Failed CRM syncs and workspace runs',
-            icon: AlertCircle,
+            title: 'Deals in DNA',
+            value: data.deals_in_dna.toLocaleString(),
+            caption: `${data.objections_in_dna.toLocaleString()} objections mapped`,
+            icon: Briefcase,
           },
           {
-            title: 'Sync success rate',
+            title: 'Sync success',
             value: data.sync_success_rate == null ? '—' : `${data.sync_success_rate}%`,
-            caption: 'Workspace runs, else last CRM syncs',
-            icon: Percent,
+            caption:
+              data.sync_errors > 0
+                ? `${data.sync_errors} errors · ${data.workspace_sync_runs} workspace runs`
+                : `${data.workspace_sync_runs} workspace runs in period`,
+            icon: data.sync_errors > 0 ? AlertCircle : Percent,
           },
         ]}
       />
 
-      <AdminChartCard
-        title={useLine ? 'Leads synced per day' : 'Leads by source'}
-        subtitle={useLine ? 'Non-manual leads by created date' : 'Not enough daily points — source mix instead'}
-      >
-        {useLine ? (
-          lineData.length === 0 ? (
-            <EmptyPanel title="No synced leads" hint="Connect a CRM and sync." minHeight={0} />
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={lineData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="crmLeadFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid {...CHART_GRID} vertical={false} />
-                <XAxis dataKey="label" {...CHART_AXIS} />
-                <YAxis allowDecimals={false} {...CHART_AXIS} />
-                <Tooltip content={<ChartTooltip valueLabel="Leads" />} cursor={CHART_CURSOR} />
-                <Area type="monotone" dataKey="count" stroke="var(--blue)" strokeWidth={2} fill="url(#crmLeadFill)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          )
-        ) : barData.length === 0 ? (
-          <EmptyPanel title="No leads" hint="Manual and CRM leads will show here." minHeight={0} />
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={barData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid {...CHART_GRID} vertical={false} />
-              <XAxis dataKey="name" {...CHART_AXIS} />
-              <YAxis allowDecimals={false} {...CHART_AXIS} />
-              <Tooltip content={<ChartTooltip valueLabel="Leads" />} cursor={CHART_CURSOR} />
-              <Bar dataKey="count" fill="var(--blue)" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </AdminChartCard>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-start">
+        <div className="min-w-0 xl:col-span-3">
+          <IntegrationsSyncActivityChart
+            series={activity}
+            periodCaption={periodCaption}
+            totalRuns={data.workspace_sync_runs}
+            eventsIngested={data.workspace_events_ingested}
+          />
+        </div>
+        <div className="min-w-0 space-y-4 xl:col-span-2">
+          <CrmDnaEnrichmentPanel summary={summary} />
+          <CrmSyncHealthPanel buckets={healthBuckets} summary={summary} />
+        </div>
+      </div>
 
-      <AdminBlock title="Connections" subtitle="CRM and workspace tools for this org.">
+      <AdminBlock
+        title="Connections"
+        subtitle="CRM feeds Company DNA (deals & objections). Workspace tools ingest knowledge from Slack, Drive, and Gmail."
+      >
         <AdminDetailTable
           columns={['Kind', 'Provider', 'Status', 'Last sync', 'Detail']}
           empty="No CRM or workspace connections."
           rows={data.connections.map((c, i) => {
-            const st = (c.status || '').toLowerCase();
-            const tone = st === 'connected' || st === 'syncing' ? 'green' : st === 'error' || st === 'failed' ? 'red' : 'neutral';
+            const health = classifyConnection(c);
+            const tone = connectionTone(health);
             return {
               key: `${c.kind}-${c.provider}-${i}`,
               cells: [
                 c.kind === 'crm' ? 'CRM' : 'Workspace',
                 c.provider,
-                <AdminPill key="st" tone={tone}>{c.status}</AdminPill>,
-                formatWhen(c.last_sync_at),
-                <span key="d" className="line-clamp-2 max-w-[28ch]">
-                  {c.last_sync_error?.trim() ||
-                    c.last_sync_status ||
-                    (c.last_sync_leads_count != null ? `${c.last_sync_leads_count} leads` : '—')}
+                <AdminPill key="st" tone={tone}>
+                  {c.status}
+                </AdminPill>,
+                formatSyncWhen(c.last_sync_at),
+                <span key="d" className="line-clamp-2 max-w-[32ch]">
+                  {connectionDnaDetail(c)}
                 </span>,
               ],
             };
           })}
         />
       </AdminBlock>
-    </div>
+    </ViewMotion>
   );
 }

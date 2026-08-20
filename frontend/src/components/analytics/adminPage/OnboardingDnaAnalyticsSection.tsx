@@ -1,42 +1,31 @@
 'use client';
 
-import { Activity, CheckCircle2, HeartPulse, ListTree } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
+import { EmptyPanel, ViewMotion } from '@/components/analytics/analyticsUi';
+import { DnaAreaHealthChart } from '@/components/analytics/adminPage/DnaAreaHealthChart';
+import { DnaGapPriorityChart } from '@/components/analytics/adminPage/DnaGapPriorityChart';
+import { DnaReadinessPanel } from '@/components/analytics/adminPage/DnaReadinessPanel';
+import { OnboardingRagPanel } from '@/components/analytics/adminPage/OnboardingRagPanel';
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import {
-  CHART_AXIS,
-  CHART_CURSOR,
-  CHART_GRID,
-  ChartTooltip,
-  EmptyPanel,
-} from '@/components/analytics/analyticsUi';
+  OnboardingAnalyticsHeader,
+  type OnboardingView,
+} from '@/components/analytics/adminPage/onboardingAnalyticsUi';
 import {
   AdminBlock,
-  AdminChartCard,
   AdminDetailTable,
-  AdminMetricRow,
   AdminPill,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { Input } from '@/components/ui/input';
 import type { OrgTrainingReadiness } from '@/lib/api/orgReadiness';
+import {
+  buildAreaRows,
+  buildDnaSummary,
+  buildGapRows,
+  scoreTone,
+  truncateMissing,
+} from '@/lib/analytics/onboardingAnalyticsDerived';
 import type { ProfileStrengthGapsWire } from '@/types/companyDna';
-
-const GAP_THRESHOLD = 80;
-
-const AREA_LABEL: Record<string, string> = {
-  product: 'Product',
-  objections: 'Objections',
-  icp: 'ICP',
-  competitors: 'Competitors',
-  pricing: 'Pricing',
-};
 
 type Props = {
   gaps: ProfileStrengthGapsWire | null;
@@ -45,98 +34,133 @@ type Props = {
 };
 
 export function OnboardingDnaAnalyticsSection({ gaps, readiness, ragJobsThisMonth }: Props) {
-  const scores = gaps?.health_scores;
-  const bars = (['product', 'objections', 'icp', 'competitors', 'pricing'] as const).map((key) => {
-    const value = scores ? Number(scores[key] ?? 0) : 0;
-    return {
-      name: AREA_LABEL[key],
-      score: value,
-      below: value < GAP_THRESHOLD,
-    };
-  });
-  const gapCount = gaps?.gaps?.length ?? bars.filter((b) => b.below).length;
-  const overall = gaps?.overall ?? readiness?.dna_pct ?? 0;
-  const readyLabel = readiness?.ready ? 'Ready' : 'Not ready';
+  const [view, setView] = useState<OnboardingView>('overview');
+  const [query, setQuery] = useState('');
+
+  const summary = useMemo(
+    () => buildDnaSummary(gaps, readiness, ragJobsThisMonth),
+    [gaps, readiness, ragJobsThisMonth],
+  );
+  const areas = useMemo(() => buildAreaRows(gaps), [gaps]);
+  const gapRows = useMemo(() => buildGapRows(gaps), [gaps]);
+
+  const q = query.trim().toLowerCase();
+  const filteredGaps = useMemo(() => {
+    if (!q) return gapRows;
+    return gapRows.filter(
+      (g) =>
+        g.label.toLowerCase().includes(q) ||
+        g.missing.some((m) => m.toLowerCase().includes(q)),
+    );
+  }, [gapRows, q]);
+
+  const hasScores = areas.some((a) => a.score > 0) || Boolean(gaps);
+
+  if (!gaps && !readiness) {
+    return (
+      <ViewMotion>
+        <OnboardingAnalyticsHeader summary={summary} view={view} onViewChange={setView} />
+        <EmptyPanel
+          title="No DNA data yet"
+          hint="Complete team onboarding or build Company DNA to see health scores here."
+        />
+      </ViewMotion>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <AdminMetricRow
-        metrics={[
-          {
-            title: 'Overall DNA health',
-            value: `${Math.round(overall)}%`,
-            caption: 'Current snapshot',
-            icon: HeartPulse,
-          },
-          {
-            title: 'Gap areas',
-            value: String(gapCount),
-            caption: `Below ~${GAP_THRESHOLD}% threshold`,
-            icon: ListTree,
-          },
-          {
-            title: 'Org readiness',
-            value: readyLabel,
-            caption: readiness
-              ? `DNA ≥ ${readiness.thresholds.dna_pct_min}% and a published course`
-              : 'Needs DNA and a published course',
-            icon: CheckCircle2,
-          },
-          {
-            title: 'RAG jobs this month',
-            value: String(ragJobsThisMonth),
-            caption: 'Claimed jobs for this org',
-            icon: Activity,
-          },
-        ]}
+    <ViewMotion>
+      <OnboardingAnalyticsHeader
+        summary={summary}
+        view={view}
+        onViewChange={(next) => {
+          setView(next);
+          setQuery('');
+        }}
       />
 
-      <AdminChartCard
-        title="DNA health by area"
-        subtitle={`Anything under ${GAP_THRESHOLD}% is a gap`}
-        legend={[
-          { label: `On track (≥${GAP_THRESHOLD}%)`, color: 'var(--g)' },
-          { label: 'Gap', color: 'var(--a)' },
-        ]}
-      >
-        {bars.every((b) => b.score === 0) && !gaps ? (
-          <EmptyPanel title="No DNA scores" hint="Complete Company DNA to see area health." minHeight={0} />
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={bars} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid {...CHART_GRID} vertical={false} />
-              <XAxis dataKey="name" {...CHART_AXIS} />
-              <YAxis domain={[0, 100]} {...CHART_AXIS} />
-              <Tooltip content={<ChartTooltip valueLabel="Score" suffix="%" />} cursor={CHART_CURSOR} />
-              <Bar dataKey="score" radius={[6, 6, 0, 0]}>
-                {bars.map((b) => (
-                  <Cell key={b.name} fill={b.below ? 'var(--a)' : 'var(--g)'} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </AdminChartCard>
+      {view === 'overview' ? (
+        <>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-start">
+            <div className="min-w-0 xl:col-span-3">
+              <DnaAreaHealthChart areas={areas} hasData={hasScores} />
+            </div>
+            <div className="min-w-0 xl:col-span-2">
+              <DnaReadinessPanel summary={summary} areas={areas} />
+            </div>
+          </div>
+          <OnboardingRagPanel summary={summary} />
+        </>
+      ) : null}
 
-      <AdminBlock
-        title="Gap areas"
-        subtitle="Snapshot only — DNA health is not stored as a time series yet."
-      >
-        <AdminDetailTable
-          columns={['Area', 'Score', 'Missing']}
-          empty="No gap items returned."
-          rows={(gaps?.gaps ?? []).map((g) => ({
-            key: g.dimension,
-            cells: [
-              g.label,
-              <AdminPill key="sc" tone={g.score < GAP_THRESHOLD ? 'amber' : 'green'}>
-                {g.score}%
-              </AdminPill>,
-              g.missing?.length ? g.missing.join(', ') : '—',
-            ],
-          }))}
-        />
-      </AdminBlock>
-    </div>
+      {view === 'gaps' ? (
+        <>
+          <DnaGapPriorityChart gaps={gapRows} />
+          <AdminBlock
+            title="Gap details"
+            subtitle="What is missing per area — snapshot only, not a time series."
+            action={
+              <div className="relative w-full sm:w-[240px]">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+                  aria-hidden
+                />
+                <Input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search areas or missing fields"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9"
+                  aria-label="Search gaps"
+                />
+              </div>
+            }
+          >
+            <AdminDetailTable
+              columns={['Area', 'Score', 'Potential gain', 'Weight', 'Missing']}
+              empty={
+                q
+                  ? 'No gaps match that search.'
+                  : gapRows.length === 0
+                    ? 'All areas meet the DNA threshold.'
+                    : 'No gap items returned.'
+              }
+              rows={filteredGaps.map((g) => ({
+                key: g.dimension,
+                cells: [
+                  <span key="l" className="font-medium text-[color:var(--t1)]">
+                    {g.label}
+                  </span>,
+                  <AdminPill key="s" tone={scoreTone(g.score)}>
+                    {g.score}%
+                  </AdminPill>,
+                  <span key="g" className="tabular-nums text-[color:var(--t2)]">
+                    +{g.potential_gain}%
+                  </span>,
+                  <span key="w" className="tabular-nums text-[color:var(--t3)]">
+                    {g.weight_pct}%
+                  </span>,
+                  truncateMissing(g.missing),
+                ],
+              }))}
+            />
+          </AdminBlock>
+          {summary.coachTips.length > 1 ? (
+            <AdminBlock title="Coach tips" subtitle="Suggested next steps from DNA analysis.">
+              <ul className="space-y-2">
+                {summary.coachTips.map((tip) => (
+                  <li
+                    key={tip}
+                    className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3 py-2.5 text-[13px] text-[color:var(--t1)]"
+                  >
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </AdminBlock>
+          ) : null}
+        </>
+      ) : null}
+    </ViewMotion>
   );
 }

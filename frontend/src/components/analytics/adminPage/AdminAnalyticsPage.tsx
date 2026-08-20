@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
@@ -8,17 +9,21 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
-import { A_FOCUS } from '@/components/analytics/analyticsUi';
+import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import {
   AdminAnalyticsSkeleton,
+  AdminAnalyticsToolbar,
+  AdminToolbarField,
   PANEL_MOTION,
-  SELECT_TRIGGER,
+  SELECT_TRIGGER_COMPACT,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { AdminInsightsPanel } from '@/components/analytics/adminPage/AdminInsightsPanel';
 import { TeamAnalyticsSection } from '@/components/analytics/adminPage/TeamAnalyticsSection';
 import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/CoursesAnalyticsSection';
 import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/VoiceLiveAnalyticsSection';
 import { CrmIntegrationsAnalyticsSection } from '@/components/analytics/adminPage/CrmIntegrationsAnalyticsSection';
 import { OnboardingDnaAnalyticsSection } from '@/components/analytics/adminPage/OnboardingDnaAnalyticsSection';
+import { A_FOCUS } from '@/components/analytics/analyticsUi';
 import {
   Select,
   SelectContent,
@@ -39,7 +44,18 @@ import {
 } from '@/features/hatch-admin/api';
 import { fetchProfileStrengthGaps } from '@/lib/api/companyDna';
 import { fetchOrgTrainingReadiness } from '@/lib/api/orgReadiness';
-import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange';
+import {
+  analyticsRangeQueryKey,
+  DEFAULT_ANALYTICS_DATE_RANGE,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
+import {
+  buildCoursesInsights,
+  buildCrmInsights,
+  buildOnboardingInsights,
+  buildTeamInsights,
+  buildVoiceInsights,
+} from '@/lib/analytics/adminSectionInsights';
 import { cn } from '@/lib/utils';
 import {
   ADMIN_ANALYTICS_SECTIONS,
@@ -48,19 +64,48 @@ import {
   type AdminAnalyticsSection,
 } from '@/store/adminAnalyticsStore';
 
-const RANGE = DEFAULT_ANALYTICS_DATE_RANGE;
+function parseSectionParam(raw: string | null): AdminAnalyticsSection {
+  if (raw && ADMIN_ANALYTICS_SECTIONS.some((s) => s.id === raw)) {
+    return raw as AdminAnalyticsSection;
+  }
+  return 'team';
+}
 
 export default function AdminAnalyticsPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const sectionRaw = useAdminAnalyticsStore((s) => s.section);
   const section = ADMIN_ANALYTICS_SECTIONS.some((s) => s.id === sectionRaw) ? sectionRaw : 'team';
   const selectedTeamId = useAdminAnalyticsStore((s) => s.selectedTeamId);
   const setSection = useAdminAnalyticsStore((s) => s.setSection);
   const setSelectedTeamId = useAdminAnalyticsStore((s) => s.setSelectedTeamId);
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
+
+  useEffect(() => {
+    const param = searchParams.get('section');
+    if (!param) return;
+    const fromUrl = parseSectionParam(param);
+    if (fromUrl !== sectionRaw) {
+      setSection(fromUrl);
+    }
+  }, [searchParams, sectionRaw, setSection]);
+
+  const handleSectionChange = useCallback(
+    (next: AdminAnalyticsSection) => {
+      setSection(next);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('section', next);
+      router.replace(`?${params.toString()}`, { scroll: false });
+    },
+    [router, searchParams, setSection],
+  );
+
+  const rangeKey = analyticsRangeQueryKey(dateRange);
 
   const overviewQuery = useQuery({
-    queryKey: ['admin-analytics-overview', RANGE],
+    queryKey: ['admin-analytics-overview', rangeKey],
     queryFn: async () => {
-      const res = await fetchAnalyticsOverview(RANGE);
+      const res = await fetchAnalyticsOverview(dateRange);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load overview');
       return res.data;
     },
@@ -70,9 +115,9 @@ export default function AdminAnalyticsPage() {
   });
 
   const teamAnalyticsQuery = useQuery({
-    queryKey: ['admin-analytics-team', RANGE],
+    queryKey: ['admin-analytics-team', rangeKey],
     queryFn: async () => {
-      const res = await fetchTeamAnalytics(RANGE);
+      const res = await fetchTeamAnalytics(dateRange);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load team analytics');
       return res.data;
     },
@@ -88,7 +133,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 90_000,
-    enabled: section === 'team',
+    enabled: section === 'team' || section === 'courses',
   });
 
   const membersQuery = useQuery({
@@ -125,9 +170,9 @@ export default function AdminAnalyticsPage() {
   });
 
   const voiceQuery = useQuery({
-    queryKey: ['admin-analytics-voice', RANGE],
+    queryKey: ['admin-analytics-voice', rangeKey],
     queryFn: async () => {
-      const res = await fetchVoiceLiveAnalytics(RANGE);
+      const res = await fetchVoiceLiveAnalytics(dateRange);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load voice analytics');
       return res.data;
     },
@@ -136,9 +181,9 @@ export default function AdminAnalyticsPage() {
   });
 
   const crmQuery = useQuery({
-    queryKey: ['admin-analytics-crm', RANGE],
+    queryKey: ['admin-analytics-crm', rangeKey],
     queryFn: async () => {
-      const res = await fetchCrmIntegrationsAnalytics(RANGE);
+      const res = await fetchCrmIntegrationsAnalytics(dateRange);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load CRM analytics');
       return res.data;
     },
@@ -199,10 +244,39 @@ export default function AdminAnalyticsPage() {
     return repsAll.filter((r) => r.course_id === selectedTeamId);
   }, [repsAll, selectedTeamId, teamFiltered]);
 
+  const scopedHeatmap = useMemo(() => {
+    if (!teamFiltered) return heatmap;
+    if (!heatmap.some((c) => c.course_id)) return heatmap;
+    return heatmap.filter((c) => c.course_id === selectedTeamId);
+  }, [heatmap, selectedTeamId, teamFiltered]);
+
+  const sectionMeta = ADMIN_ANALYTICS_SECTIONS.find((s) => s.id === section);
+
+  const sectionInsight = useMemo(() => {
+    if (section === 'team') return buildTeamInsights(reps, scopedHeatmap, dateRange);
+    if (section === 'courses') return buildCoursesInsights(heatmap);
+    if (section === 'voice' && voiceQuery.data) return buildVoiceInsights(voiceQuery.data, dateRange);
+    if (section === 'crm' && crmQuery.data) return buildCrmInsights(crmQuery.data, dateRange);
+    if (section === 'onboarding') {
+      return buildOnboardingInsights(gapsQuery.data ?? null, readinessQuery.data ?? null, ragQuery.data?.rag_jobs_this_month ?? 0);
+    }
+    return null;
+  }, [
+    section,
+    reps,
+    scopedHeatmap,
+    dateRange,
+    voiceQuery.data,
+    crmQuery.data,
+    gapsQuery.data,
+    readinessQuery.data,
+    ragQuery.data,
+  ]);
+
   const sectionLoading =
     (section === 'team' &&
       (overviewQuery.isPending || progressQuery.isPending || flagsQuery.isPending)) ||
-    (section === 'courses' && overviewQuery.isPending) ||
+    (section === 'courses' && (overviewQuery.isPending || progressQuery.isPending)) ||
     (section === 'voice' && voiceQuery.isPending) ||
     (section === 'crm' && crmQuery.isPending) ||
     (section === 'onboarding' &&
@@ -213,62 +287,79 @@ export default function AdminAnalyticsPage() {
     (section === 'courses' && overviewQuery.error) ||
     (section === 'voice' && voiceQuery.error) ||
     (section === 'crm' && crmQuery.error) ||
-    (section === 'onboarding' && (gapsQuery.error || ragQuery.error)) ||
+    (section === 'onboarding' && (gapsQuery.error || ragQuery.error || readinessQuery.error)) ||
     null;
 
-  const heading = ADMIN_ANALYTICS_SECTIONS.find((s) => s.id === section)?.label ?? 'Analytics';
-  const blurb =
-    ADMIN_ANALYTICS_SECTIONS.find((s) => s.id === section)?.blurb ??
-    'Org metrics for coaching, curriculum, calls, integrations, and DNA.';
+  const showDateRange = section !== 'onboarding';
 
   return (
     <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <header className="flex flex-col gap-5">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                Analytics
-              </p>
-              <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
-                {heading}
-              </h1>
-              <p className="mt-2 max-w-[54ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">{blurb}</p>
-            </div>
-            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <Select value={section} onValueChange={(v) => setSection(v as AdminAnalyticsSection)}>
-                <SelectTrigger className={cn(A_FOCUS, SELECT_TRIGGER)} aria-label="Analytics section">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ADMIN_ANALYTICS_SECTIONS.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {section === 'team' || section === 'courses' ? (
-                <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
-                  <SelectTrigger className={cn(A_FOCUS, SELECT_TRIGGER, 'min-w-[11rem]')} aria-label="Team">
-                    <SelectValue placeholder="All teams" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL_TEAMS_ID}>All teams</SelectItem>
-                    {(cohortsQuery.data ?? []).map((t) => (
-                      <SelectItem key={t.id} value={t.id}>
-                        {t.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <header className="flex flex-col gap-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              Analytics
+            </p>
+            <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
+              {sectionMeta?.label ?? 'Analytics'}
+            </h1>
+            <p className="mt-2 max-w-[54ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
+              {sectionMeta?.blurb ?? 'Org metrics for coaching, curriculum, calls, integrations, and DNA.'}
+            </p>
+          </div>
+
+          <AdminAnalyticsToolbar>
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:flex xl:flex-wrap xl:items-end">
+                <AdminToolbarField label="View" className="sm:min-w-[14rem] sm:max-w-[18rem]">
+                  <Select value={section} onValueChange={(v) => handleSectionChange(v as AdminAnalyticsSection)}>
+                    <SelectTrigger className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT)} aria-label="Analytics section">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ADMIN_ANALYTICS_SECTIONS.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </AdminToolbarField>
+                {section === 'team' ? (
+                  <AdminToolbarField label="Team" className="sm:min-w-[14rem] sm:max-w-[18rem]">
+                    <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
+                      <SelectTrigger className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT)} aria-label="Team">
+                        <SelectValue placeholder="All teams" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL_TEAMS_ID}>All teams</SelectItem>
+                        {(cohortsQuery.data ?? []).map((t) => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </AdminToolbarField>
+                ) : null}
+              </div>
+              {showDateRange ? (
+                <AdminToolbarField label="Period" className="min-w-0 xl:shrink-0">
+                  <div className="-mx-1 overflow-x-auto px-1 pb-0.5">
+                    <AnalyticsDateRangeControl value={dateRange} onChange={setDateRange} />
+                  </div>
+                </AdminToolbarField>
               ) : null}
             </div>
-          </div>
+          </AdminAnalyticsToolbar>
         </header>
 
         <AnimatePresence mode="wait">
-          <motion.div key={`${section}:${selectedTeamId}:${sectionLoading ? 'load' : 'ready'}`} {...PANEL_MOTION}>
+          <motion.div
+            key={`${section}:${selectedTeamId}:${rangeKey}:${sectionLoading ? 'load' : 'ready'}`}
+            className="mt-6 space-y-6"
+            {...PANEL_MOTION}
+          >
             {sectionError ? (
               <section className={cn(ENTERPRISE_SURFACE_PANEL, 'p-8 text-center sm:p-10')}>
                 <p className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
@@ -280,28 +371,39 @@ export default function AdminAnalyticsPage() {
               </section>
             ) : sectionLoading ? (
               <AdminAnalyticsSkeleton />
-            ) : section === 'team' ? (
-              <TeamAnalyticsSection
-                reps={reps}
-                heatmap={heatmap}
-                completion={completion}
-                flaggedIds={flaggedIds}
-                teamFiltered={teamFiltered}
-              />
-            ) : section === 'courses' ? (
-              <CoursesAnalyticsSection heatmap={heatmap} />
-            ) : section === 'voice' && voiceQuery.data ? (
-              <VoiceLiveAnalyticsSection data={voiceQuery.data} />
-            ) : section === 'crm' && crmQuery.data ? (
-              <CrmIntegrationsAnalyticsSection data={crmQuery.data} />
-            ) : section === 'onboarding' ? (
-              <OnboardingDnaAnalyticsSection
-                gaps={gapsQuery.data ?? null}
-                readiness={readinessQuery.data ?? null}
-                ragJobsThisMonth={ragQuery.data?.rag_jobs_this_month ?? 0}
-              />
             ) : (
-              <AdminAnalyticsSkeleton />
+              <>
+                {sectionInsight ? <AdminInsightsPanel insight={sectionInsight} /> : null}
+                {section === 'team' ? (
+                  <TeamAnalyticsSection
+                    reps={reps}
+                    heatmap={scopedHeatmap}
+                    completion={completion}
+                    flaggedIds={flaggedIds}
+                    teamFiltered={teamFiltered}
+                    dateRange={dateRange}
+                  />
+                ) : section === 'courses' ? (
+                  <CoursesAnalyticsSection
+                    heatmap={heatmap}
+                    reps={repsAll}
+                    cohorts={cohortsQuery.data ?? []}
+                    dateRange={dateRange}
+                  />
+                ) : section === 'voice' && voiceQuery.data ? (
+                  <VoiceLiveAnalyticsSection data={voiceQuery.data} dateRange={dateRange} />
+                ) : section === 'crm' && crmQuery.data ? (
+                  <CrmIntegrationsAnalyticsSection data={crmQuery.data} dateRange={dateRange} />
+                ) : section === 'onboarding' ? (
+                  <OnboardingDnaAnalyticsSection
+                    gaps={gapsQuery.data ?? null}
+                    readiness={readinessQuery.data ?? null}
+                    ragJobsThisMonth={ragQuery.data?.rag_jobs_this_month ?? 0}
+                  />
+                ) : (
+                  <AdminAnalyticsSkeleton />
+                )}
+              </>
             )}
           </motion.div>
         </AnimatePresence>

@@ -381,7 +381,7 @@ export function CoachTranscriptPanel({
         },
       });
     },
-    [narrationEnabled, setTalking, placeTutorLine, setDockPreview],
+    [narrationEnabled, setTalking, placeTutorLine, setDockPreview, waitPose],
   );
 
   // Reset ONLY when the lesson/screen identity changes — never when parent

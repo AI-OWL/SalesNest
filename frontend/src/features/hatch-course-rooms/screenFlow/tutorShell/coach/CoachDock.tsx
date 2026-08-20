@@ -105,10 +105,10 @@ export function CoachDock({
         ) : null}
       </AnimatePresence>
 
-      <div className={cn('flex items-center', !inLane && 'pointer-events-auto')}>
+      <div className={cn('flex items-end', !inLane && 'pointer-events-auto')}>
         <div
           className={cn(
-            'relative z-10 -mr-8 mb-1 flex h-11 shrink-0 items-center rounded-full border border-[color:var(--line2)]',
+            'relative z-10 -mr-8 mb-2 flex h-11 shrink-0 items-center rounded-full border border-[color:var(--line2)]',
             'bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-1.5 shadow-sm backdrop-blur-sm',
           )}
         >

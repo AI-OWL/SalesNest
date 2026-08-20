@@ -1409,6 +1409,7 @@ async def hatch_read_block_tutor_chat(
         block_title=block_title,
         block_text=block_text,
         question=payload.question,
+        block_id=str(payload.block_id),
         recent_coach_lines=recent_lines,
         prior_chat=prior_chat,
         content=block_content,
@@ -1490,6 +1491,7 @@ async def hatch_practice_react(
     result = await react_to_practice(
         outcome=payload.outcome,
         attempt=payload.attempt,
+        block_id=payload.block_id,
         block_type=payload.block_type,
         title=payload.title,
         instruction=payload.instruction,

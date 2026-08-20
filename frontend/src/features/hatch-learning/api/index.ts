@@ -333,6 +333,7 @@ export async function reactToPractice(
   payload: {
     outcome: 'wrong' | 'correct' | 'done'
     attempt: number
+    blockId?: string
     blockType?: string
     title?: string
     instruction?: string
@@ -345,6 +346,7 @@ export async function reactToPractice(
     {
       outcome: payload.outcome,
       attempt: payload.attempt,
+      block_id: payload.blockId ?? '',
       block_type: payload.blockType ?? '',
       title: payload.title ?? '',
       instruction: payload.instruction ?? '',

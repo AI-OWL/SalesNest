@@ -141,6 +141,7 @@ export function CoachPracticeChrome({
   const speakingRef = useRef(false);
   const reactingRef = useRef(false);
   const scriptGenRef = useRef(0);
+  const fetchGenRef = useRef(0);
   const reactionAnimWaiterRef = useRef<(() => void) | null>(null);
   const talkWaiterRef = useRef<(() => void) | null>(null);
   const lastStartedOutcomeRef = useRef<PracticeCoachStatus | null>(null);
@@ -275,31 +276,41 @@ export function CoachPracticeChrome({
 
   const fetchLiveOutcomeScript = async (
     outcome: 'wrong' | 'correct',
-  ): Promise<CoachBeatCue[]> => {
+    fetchGen: number,
+  ): Promise<CoachBeatCue[] | null> => {
     const stored =
       outcome === 'wrong' ? resolved.onWrongScript : resolved.onCorrectScript;
-    if (!moduleId) return stored;
+    if (!moduleId) {
+      if (fetchGen !== fetchGenRef.current) return null;
+      return stored;
+    }
     const attempt =
       outcome === 'wrong' ? Math.max(1, wrongAttemptRef.current) : 1;
     try {
       const { data, error } = await reactToPractice(moduleId, {
         outcome,
         attempt,
+        blockId,
         blockType,
         title,
         instruction,
         choice: choiceRef.current,
         screenPayload: compactScreenPayload(payload),
       });
+      if (fetchGen !== fetchGenRef.current) return null;
       if (error || !data?.reaction?.trim() || !data?.guide?.trim()) return stored;
       return buildOutcomeBeatScript(outcome, [data.reaction.trim(), data.guide.trim()]);
     } catch {
+      if (fetchGen !== fetchGenRef.current) return null;
       return stored;
     }
   };
 
   /** Dock: reading while copy generates. Then nod/shake + speech. */
-  const runLiveOutcome = async (outcome: 'wrong' | 'correct') => {
+  const runLiveOutcome = async (
+    outcome: 'wrong' | 'correct',
+    fetchGen: number,
+  ) => {
     const gen = ++scriptGenRef.current;
     const signal = {
       get cancelled() {
@@ -308,20 +319,10 @@ export function CoachPracticeChrome({
     };
 
     const useReadingPose = dockVisibleRef.current;
-    if (useReadingPose) {
-      reactingRef.current = false;
-      speakingRef.current = false;
-      stopCoachSpeech();
-      setDirectSpeech(true);
-      setVoiceBeats([]);
-      setActiveBeatIndex(0);
-      setAvatarState('reading');
-    } else {
-      fireAvatar(outcome);
-    }
-
-    const fetchP = fetchLiveOutcomeScript(outcome).then((script) => {
-      if (signal.cancelled) return script;
+    const fetchP = fetchLiveOutcomeScript(outcome, fetchGen).then((script) => {
+      if (fetchGen !== fetchGenRef.current || signal.cancelled || !script) {
+        return null;
+      }
       const reaction = script.find((c) => c.kind === 'reaction');
       const line =
         reaction && reaction.kind === 'reaction' ? reaction.line?.trim() : '';
@@ -334,25 +335,23 @@ export function CoachPracticeChrome({
     });
 
     if (useReadingPose) {
-      const script = await fetchP;
-      if (signal.cancelled) return;
-      fireAvatar(outcome);
-      await Promise.all([
-        waitForReactionAnim(signal),
-        sleep(REACTION_ANIM_ONLY_MS, signal),
-      ]);
-      if (signal.cancelled) return;
-      await speakFetchedOutcome(script, signal);
-      return;
+      reactingRef.current = false;
+      speakingRef.current = false;
+      stopCoachSpeech();
+      setDirectSpeech(true);
+      setAvatarState('reading');
     }
+    fireAvatar(outcome);
 
     await Promise.all([
       fetchP,
       waitForReactionAnim(signal),
       sleep(REACTION_ANIM_ONLY_MS, signal),
     ]);
-    if (signal.cancelled) return;
-    await speakFetchedOutcome(await fetchP, signal);
+    if (fetchGen !== fetchGenRef.current || signal.cancelled) return;
+    const script = await fetchP;
+    if (!script) return;
+    await speakFetchedOutcome(script, signal);
   };
 
   const speakFetchedOutcome = async (
@@ -401,6 +400,7 @@ export function CoachPracticeChrome({
     setAvatarState('idle');
     setDirectSpeech(false);
     wrongAttemptRef.current = 0;
+    fetchGenRef.current += 1;
     if (voiceOn && resolved.framing[0]) {
       prefetchCoachBeat(resolved.framing[0]);
       if (resolved.framing[1]) prefetchCoachBeat(resolved.framing[1]);
@@ -450,11 +450,13 @@ export function CoachPracticeChrome({
 
     if (status === 'wrong') {
       wrongAttemptRef.current += 1;
-      void runLiveOutcome('wrong');
+      const fetchGen = ++fetchGenRef.current;
+      void runLiveOutcome('wrong', fetchGen);
       return;
     }
     if (status === 'correct' || status === 'done') {
-      void runLiveOutcome('correct');
+      const fetchGen = ++fetchGenRef.current;
+      void runLiveOutcome('correct', fetchGen);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scripts via keys
   }, [status, reactionKey, showTutor, voiceOn, onWrongKey, onCorrectKey]);

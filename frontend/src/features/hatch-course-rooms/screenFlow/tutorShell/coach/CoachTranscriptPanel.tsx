@@ -161,19 +161,22 @@ function TypingDots() {
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-1 rounded-[18px] rounded-bl-md',
+        'inline-flex items-center gap-2 rounded-[18px] rounded-bl-md',
         'border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5',
       )}
-      aria-label="Tutor is typing"
+      aria-label="Tutor is thinking"
       aria-live="polite"
     >
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--t3)] animate-pulse"
-          style={{ animationDelay: `${i * 140}ms` }}
-        />
-      ))}
+      <span className="text-[13px] leading-none text-[color:var(--t3)]">Thinking</span>
+      <span className="inline-flex items-center gap-1">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--t3)] animate-pulse"
+            style={{ animationDelay: `${i * 140}ms` }}
+          />
+        ))}
+      </span>
     </div>
   );
 }
@@ -248,6 +251,8 @@ export function CoachTranscriptPanel({
   );
 
   const waitPose: TutorAvatarState = readingWhileWaiting ? 'reading' : 'idle';
+  /** Chat request in flight: thinking on read screens; reading on practice/quiz. */
+  const generatingPose: TutorAvatarState = readingWhileWaiting ? 'reading' : 'thinking';
 
   const setTalking = useCallback((talking: boolean) => {
     setChatTalking(talking);
@@ -605,9 +610,9 @@ export function CoachTranscriptPanel({
 
   useEffect(() => {
     if (typing || busy) {
-      onAvatarStateChangeRef.current?.(waitPose);
+      onAvatarStateChangeRef.current?.(generatingPose);
     }
-  }, [typing, busy, waitPose]);
+  }, [typing, busy, generatingPose]);
 
   resumeListenRef.current = () => {
     if (!voiceConvoRef.current || busy || typing) return;

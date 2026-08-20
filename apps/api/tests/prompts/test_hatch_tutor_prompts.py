@@ -75,3 +75,19 @@ def test_read_block_tutor_loads_from_folder():
     assert TUTOR_SYSTEM == tutor_chat_system()
     assert GENERATION_SYSTEM == tutor_chat_generation()
     assert Path(prompts_root() / "hatch" / "tutor" / "chat_system.j2").is_file()
+
+
+def test_tutor_chat_system_prompts_are_byte_identical_across_calls():
+    """Situation stays in the user message so OpenAI prefix cache can hit."""
+    a = tutor_chat_system()
+    b = tutor_chat_system()
+    c = tutor_chat_generation()
+    d = tutor_chat_generation()
+    assert a == b
+    assert c == d
+    from app.features.hatch_learning.read_block_tutor import GENERATION_SYSTEM, TUTOR_SYSTEM
+
+    assert a == TUTOR_SYSTEM
+    assert c == GENERATION_SYSTEM
+    assert "{{" not in a
+    assert "{{" not in c

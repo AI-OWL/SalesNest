@@ -433,6 +433,7 @@ class PracticeReactRequest(BaseModel):
 
     outcome: str = Field(..., min_length=1, max_length=20)
     attempt: int = Field(1, ge=1, le=8)
+    block_id: str = Field("", max_length=80)
     block_type: str = Field("", max_length=80)
     title: str = Field("", max_length=400)
     instruction: str = Field("", max_length=800)

@@ -274,7 +274,9 @@ class OnboardingEngine:
 
                         bind_vector_session_to_org(rag_sid, organization.id)
                     except Exception:
-                        logger.warning("RAG namespace bind skipped session=%s", rag_sid, exc_info=True)
+                        logger.warning(
+                            "RAG namespace bind skipped session=%s", rag_sid, exc_info=True
+                        )
                 except Exception:  # noqa: BLE001
                     logger.warning("Could not copy gap_report for session %s", rag_sid)
             profile.onboarding_data = onboarding_blob

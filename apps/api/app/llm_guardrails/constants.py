@@ -47,4 +47,3 @@ FACT_CHECK_MIN_CONTEXT_CHARS = 80
 # Regeneration after a fail: lower temperature + smaller DNA window.
 FACT_CHECK_RETRY_TEMPERATURE = 0.0
 FACT_CHECK_RETRY_CONTEXT_CHARS = 4000
-

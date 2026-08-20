@@ -625,7 +625,10 @@ async def _fact_check_screen_payload(
         return payload if isinstance(payload, dict) else {}
 
     topic = str((brief or {}).get("topic") or block_type)
-    from app.llm_guardrails.constants import FACT_CHECK_RETRY_CONTEXT_CHARS, FACT_CHECK_RETRY_TEMPERATURE
+    from app.llm_guardrails.constants import (
+        FACT_CHECK_RETRY_CONTEXT_CHARS,
+        FACT_CHECK_RETRY_TEMPERATURE,
+    )
     from app.llm_guardrails.fact_judge import tighten_text
 
     objective_parts = [
@@ -646,7 +649,11 @@ async def _fact_check_screen_payload(
             if source_document
             else FACT_CHECK_RETRY_CONTEXT_CHARS
         )
-        tight_doc = tighten_text(source_document or "", max_chars=doc_budget) if source_document else source_document
+        tight_doc = (
+            tighten_text(source_document or "", max_chars=doc_budget)
+            if source_document
+            else source_document
+        )
         tight_company = tighten_text(company_context or "", max_chars=ctx_budget)
         return await _generate_single_screen_raw(
             api_key=api_key,

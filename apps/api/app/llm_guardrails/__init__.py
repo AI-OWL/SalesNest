@@ -13,8 +13,8 @@ Doors, in order:
 If a door fails, the content does not reach a learner or the video renderer.
 """
 
-from app.llm_guardrails.failures import CheckFailure, GuardrailFailure
 from app.llm_guardrails.fact_judge import FactCheckVerdict, score_claims
+from app.llm_guardrails.failures import CheckFailure, GuardrailFailure
 from app.llm_guardrails.gate import (
     deliver_assessment_quiz,
     deliver_course_script,

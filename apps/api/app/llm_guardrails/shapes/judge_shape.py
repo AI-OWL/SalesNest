@@ -10,7 +10,9 @@ class ClaimCheck(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    statement: str = Field(description="A single factual claim copied or paraphrased from GENERATED.")
+    statement: str = Field(
+        description="A single factual claim copied or paraphrased from GENERATED."
+    )
     entailed_by_source: bool = Field(
         description="True only if retrieved Company DNA / source chunks directly support this claim."
     )

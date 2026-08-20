@@ -22,7 +22,6 @@ from app.llm_guardrails.constants import (
 )
 from app.llm_guardrails.failures import CheckFailure
 
-
 _WORD_RE = re.compile(r"[A-Za-z0-9']+")
 
 
@@ -39,7 +38,9 @@ def check_quiz_question(q: dict[str, Any], *, index: int) -> list[CheckFailure]:
 
     options = q.get("options")
     if not isinstance(options, list):
-        out.append(CheckFailure(f"{prefix}.options", "options must be a list", got=type(options).__name__))
+        out.append(
+            CheckFailure(f"{prefix}.options", "options must be a list", got=type(options).__name__)
+        )
         return out
     cleaned = [str(o).strip() for o in options]
     if len(cleaned) != QUIZ_OPTION_COUNT:

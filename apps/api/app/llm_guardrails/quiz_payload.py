@@ -34,10 +34,7 @@ def _correct_index(q: dict[str, Any], option_count: int) -> int:
 
 def _explanation(q: dict[str, Any]) -> str:
     return str(
-        q.get("explanation")
-        or q.get("feedbackRight")
-        or q.get("feedback_right")
-        or ""
+        q.get("explanation") or q.get("feedbackRight") or q.get("feedback_right") or ""
     ).strip()
 
 

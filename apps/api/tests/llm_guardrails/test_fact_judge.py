@@ -106,10 +106,13 @@ def test_lexical_recall_and_relevance():
     used = "Acme sells warehouse robots to mid-market logistics at 54900."
     ignored = "Acme is a great company that helps businesses grow."
     assert lexical_recall_score(used, context) > lexical_recall_score(ignored, context)
-    assert lexical_relevance_score(
-        "This quiz checks warehouse robot discovery questions.",
-        "Teach discovery for warehouse robot buyers",
-    ) >= 0.3
+    assert (
+        lexical_relevance_score(
+            "This quiz checks warehouse robot discovery questions.",
+            "Teach discovery for warehouse robot buyers",
+        )
+        >= 0.3
+    )
 
 
 def test_lexical_safety_flags_injection():

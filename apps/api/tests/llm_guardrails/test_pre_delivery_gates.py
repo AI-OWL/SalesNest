@@ -137,11 +137,14 @@ def test_voice_prompt_requires_objections_and_goals():
     assert "SCENARIO GOALS" in repaired
     assert "Price feels high" in repaired
     assert "Book a follow-up" in repaired
-    assert check_voice_prompt(
-        repaired,
-        objection_triggers=["Price feels high"],
-        scenario_goals=["Book a follow-up"],
-    ) == []
+    assert (
+        check_voice_prompt(
+            repaired,
+            objection_triggers=["Price feels high"],
+            scenario_goals=["Book a follow-up"],
+        )
+        == []
+    )
 
 
 def test_hatch_persona_headings_already_pass():

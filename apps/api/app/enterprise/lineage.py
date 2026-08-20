@@ -220,11 +220,7 @@ def record_from_company_dna(
         try:
             from app.models.company_dna import CompanyDna
 
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == organization_id)
-                .first()
-            )
+            dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
         except Exception:
             dna = None
     snap = dna_source_snapshot(dna)

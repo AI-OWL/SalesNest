@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from app.workspace.contracts import IngestEventV1
 from app.enterprise.redaction import redact_text as _redact_text
+from app.workspace.contracts import IngestEventV1
 
 
 def mask_text(value: Optional[str]) -> Optional[str]:

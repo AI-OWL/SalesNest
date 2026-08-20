@@ -30,7 +30,9 @@ def session_score_from_report_card_row(
             return fallback
 
     overall = max(0, min(100, int(round(float(card.overall_score)))))
-    highlights = card.highlights_json if isinstance(getattr(card, "highlights_json", None), list) else []
+    highlights = (
+        card.highlights_json if isinstance(getattr(card, "highlights_json", None), list) else []
+    )
     strengths = [
         str(h.get("label") or h.get("coaching_note") or "").strip()
         for h in highlights
@@ -241,9 +243,7 @@ class ScoringData:
 
             with get_db_session() as db:
                 card = (
-                    db.query(SessionReportCard)
-                    .filter(SessionReportCard.session_id == sid)
-                    .first()
+                    db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
                 )
                 return session_score_from_report_card_row(str(sid), card)
         except Exception as e:

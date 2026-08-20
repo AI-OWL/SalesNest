@@ -66,7 +66,9 @@ def build_context(chunks: Sequence[ContextChunk]) -> str:
     return "\n\n".join(parts)
 
 
-def _fields_prompt(group_name: str, specs: Sequence[FieldSpec], context: str, retry_hint: str) -> tuple[str, str]:
+def _fields_prompt(
+    group_name: str, specs: Sequence[FieldSpec], context: str, retry_hint: str
+) -> tuple[str, str]:
     field_lines: List[str] = []
     for spec in specs:
         field_lines.append(f'- "{spec.key}": {spec.query}. {_kind_instruction(spec)}')
@@ -95,7 +97,9 @@ Only include the field_keys listed above. Confidence reflects how directly the c
     return system, user
 
 
-def _parse_extracted_fields(specs: Sequence[FieldSpec], parsed: object) -> Dict[str, ExtractedField]:
+def _parse_extracted_fields(
+    specs: Sequence[FieldSpec], parsed: object
+) -> Dict[str, ExtractedField]:
     if not isinstance(parsed, dict):
         return {}
     raw_fields = parsed.get("fields")
@@ -160,7 +164,10 @@ async def extract_group(
     objective = f"{group_name}: " + "; ".join(f"{spec.key}: {spec.query}" for spec in specs)
 
     async def _regenerate(hint: str) -> Dict[str, ExtractedField]:
-        from app.llm_guardrails.constants import FACT_CHECK_RETRY_CONTEXT_CHARS, FACT_CHECK_RETRY_TEMPERATURE
+        from app.llm_guardrails.constants import (
+            FACT_CHECK_RETRY_CONTEXT_CHARS,
+            FACT_CHECK_RETRY_TEMPERATURE,
+        )
 
         cited: set[int] = set()
         for extracted in fields.values():
@@ -191,4 +198,3 @@ async def extract_group(
         objective=objective,
     )
     return verified if isinstance(verified, dict) else fields
-

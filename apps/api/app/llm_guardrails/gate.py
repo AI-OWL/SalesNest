@@ -18,10 +18,7 @@ from app.llm_guardrails.fast_checks import (
     check_voice_prompt,
     word_count,
 )
-from app.llm_guardrails.quiz_payload import (
-    deliver_assessment_quiz,
-    deliver_module_quiz,
-)
+from app.llm_guardrails.quiz_payload import deliver_assessment_quiz, deliver_module_quiz
 
 
 def deliver_course_script(
@@ -35,7 +32,9 @@ def deliver_course_script(
     texts = [str(n or "") for n in narrations]
     failures = check_course_script_word_count(texts, min_words=min_words, max_words=max_words)
     if failures and hard:
-        raise GuardrailFailure("course_script", failures, raw={"words": word_count(" ".join(texts))})
+        raise GuardrailFailure(
+            "course_script", failures, raw={"words": word_count(" ".join(texts))}
+        )
     return word_count(" ".join(texts))
 
 

@@ -79,7 +79,9 @@ async def screen_model_output(content: str) -> str:
 
 
 def screen_prompt_pair_sync(system: str, user: str) -> tuple[str, str]:
-    return screen_text(system or "", stage="input.system"), screen_text(user or "", stage="input.user")
+    return screen_text(system or "", stage="input.system"), screen_text(
+        user or "", stage="input.user"
+    )
 
 
 def screen_model_output_sync(content: str) -> str:

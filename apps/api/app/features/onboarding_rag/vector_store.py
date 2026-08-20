@@ -154,7 +154,11 @@ def _row_payload(
     organization_id: UUID | str | None,
 ) -> dict:
     oid = str(organization_id) if organization_id else None
-    ns = session_namespace(session_id) if not organization_id else vector_namespaces_for(session_id, organization_id)[0]
+    ns = (
+        session_namespace(session_id)
+        if not organization_id
+        else vector_namespaces_for(session_id, organization_id)[0]
+    )
     return {
         "session_id": session_id,
         "document_id": document_id,
@@ -216,7 +220,9 @@ def _insert_rows(rows: list[dict], *, namespaced, legacy) -> None:
             nested.commit()
         except Exception:
             nested.rollback()
-            logger.info("vector store falling back to session-only insert (namespace columns missing)")
+            logger.info(
+                "vector store falling back to session-only insert (namespace columns missing)"
+            )
             db.execute(legacy, rows)
 
 
@@ -245,10 +251,14 @@ def search(
             nested.commit()
         except Exception:
             nested.rollback()
-            rows = db.execute(
-                _SEARCH_LEGACY_SQL,
-                {"session_id": session_id, "q": q, "top_k": int(top_k)},
-            ).mappings().all()
+            rows = (
+                db.execute(
+                    _SEARCH_LEGACY_SQL,
+                    {"session_id": session_id, "q": q, "top_k": int(top_k)},
+                )
+                .mappings()
+                .all()
+            )
     return [_to_retrieved(r) for r in rows]
 
 
@@ -274,9 +284,11 @@ def all_chunks(
             nested.commit()
         except Exception:
             nested.rollback()
-            rows = db.execute(
-                _ALL_LEGACY_SQL, {"session_id": session_id, "limit": int(limit)}
-            ).mappings().all()
+            rows = (
+                db.execute(_ALL_LEGACY_SQL, {"session_id": session_id, "limit": int(limit)})
+                .mappings()
+                .all()
+            )
     return [_to_retrieved(r, distance=0.0) for r in rows]
 
 

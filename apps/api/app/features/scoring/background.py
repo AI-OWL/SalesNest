@@ -50,9 +50,7 @@ def schedule_score_session(session_id: str) -> None:
                 return
             n = _score_retries.get(sid, 0)
             if n >= _MAX_BG_RETRIES:
-                logger.warning(
-                    "scoring.background_gave_up session_id=%s after %s retries", sid, n
-                )
+                logger.warning("scoring.background_gave_up session_id=%s after %s retries", sid, n)
                 return
             _score_retries[sid] = n + 1
             wait = min(40.0, 8.0 * (2**n))

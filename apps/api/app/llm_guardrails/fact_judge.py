@@ -135,7 +135,10 @@ def _jsonable(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_jsonable(v) for v in value]
     if hasattr(value, "value") and hasattr(value, "confidence"):
-        return {"value": _jsonable(getattr(value, "value")), "confidence": getattr(value, "confidence")}
+        return {
+            "value": _jsonable(getattr(value, "value")),
+            "confidence": getattr(value, "confidence"),
+        }
     try:
         from dataclasses import asdict, is_dataclass
 
@@ -205,7 +208,11 @@ def tighten_context_blocks(
             if remaining > 80:
                 out.append(tighten_text(body, max_chars=remaining))
             break
-        piece = body if used + len(body) <= max_chars else tighten_text(body, max_chars=max_chars - used)
+        piece = (
+            body
+            if used + len(body) <= max_chars
+            else tighten_text(body, max_chars=max_chars - used)
+        )
         if not piece:
             break
         out.append(piece)
@@ -329,7 +336,13 @@ async def score_claims(
         )
     if len(context) < FACT_CHECK_MIN_CONTEXT_CHARS:
         return _verdict_from_scores(
-            1.0, 1.0, 1.0, 1.0, reason="not enough retrieved context to judge", skipped=True, min_score=min_score
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            reason="not enough retrieved context to judge",
+            skipped=True,
+            min_score=min_score,
         )
     if not getattr(settings, "FACT_CHECK_ENABLED", True):
         return _verdict_from_scores(

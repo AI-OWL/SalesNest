@@ -4,7 +4,7 @@ Background job row for Hatch module → animated training video pipeline.
 
 import uuid
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -57,6 +57,8 @@ class HatchModuleVideoJob(Base):
         ForeignKey("hatch_module_content_blocks.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # True when this job was started via explicit Regenerate (force=true).
+    use_llm_script = Column(Boolean, default=False, nullable=False)
     # Theory/read block this video dramatizes (per-lesson videos).
     source_block_id = Column(
         UUID(as_uuid=True),

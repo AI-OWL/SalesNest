@@ -23,13 +23,14 @@ export type CoachBeatCue =
 export const COACH_POST_REACTION_PAUSE_MS = 400;
 
 /** Short lines spoken *with* the reaction animation. */
-export const DEFAULT_WRONG_REACTION_LINE = 'Not quite right.';
-export const DEFAULT_CORRECT_REACTION_LINE = 'Good work — keep it up.';
+export const DEFAULT_WRONG_REACTION_LINE = 'Not quite.';
+export const DEFAULT_CORRECT_REACTION_LINE = 'Nice catch.';
 
 /** Follow-up guidance spoken with the talking animation after the pause. */
 export const DEFAULT_WRONG_GUIDE_LINE =
-  'Rethink what that choice signals, then pick a stronger move.';
-export const DEFAULT_CORRECT_GUIDE_LINE = "That's it. Lock it in and keep going.";
+  'Rethink what that choice signals to the buyer, then pick the stronger move.';
+export const DEFAULT_CORRECT_GUIDE_LINE =
+  "That's the principle. Lock it in and keep going.";
 
 const REACTION_RE = /^__reaction:(wrong|correct)__$/i;
 const PAUSE_RE = /^__pause(?::(\d+))?__$/i;

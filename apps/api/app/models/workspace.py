@@ -202,6 +202,7 @@ class WorkspaceDocumentChunk(Base):
     chunk_index = Column(Integer, nullable=False)
     content_text = Column(Text, nullable=False)
     content_hash = Column(String(64), nullable=False)
+    vector_namespace = Column(String(80), nullable=True, index=True)
     metadata_ = Column("metadata", JSONB, nullable=True, default=dict)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(

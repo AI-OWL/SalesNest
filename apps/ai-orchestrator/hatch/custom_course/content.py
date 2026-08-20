@@ -13,7 +13,6 @@ from hatch.company_dna.context_chunks import build_chunked_prompt
 from hatch.new_hire_bundles.shared import (
     guided_practice,
     standard_assessment,
-    standard_quiz,
 )
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_ai.llm import OpenAIConnectionError, openai_chat_json
@@ -127,10 +126,13 @@ async def _llm_pedagogy_json(
     chunk = build_chunked_prompt(ctx, focus=focus)
     from app.features.hatch_courses.generation_prompts import custom_course_llm_extra
 
+    from hatch.coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
+
     system = (
-        f"You are a senior sales rep writing enablement for module «{module_title}». "
+        f"You are Hatch Coach writing learner content for module «{module_title}». "
         "Return ONLY valid JSON. Use Company DNA and web context — no generic methodology. "
-        "Tone: warm, practical, confident — like coaching a rep you want to succeed on their next call. "
+        "Teach for every screen: explain the why, guide when wrong, appreciate when correct. "
+        f"{COACH_FULL_CONTRACT}\n{COACH_QUIZ_FEEDBACK}\n"
         f"{custom_course_llm_extra()}\n{extra}"
     )
     user = f"COMPANY DNA (chunked):\n{chunk}\n\n{schema}"
@@ -313,6 +315,8 @@ async def payload_for_pedagogy_block(
         return None
 
     if block_type == "quiz":
+        from app.llm_guardrails import deliver_module_quiz
+
         q = (brief or {}).get("topic") or f"Check your understanding of {module_title}"
         parsed = await _llm_pedagogy_json(
             organization_id,
@@ -320,31 +324,15 @@ async def payload_for_pedagogy_block(
             focus="quiz",
             schema=(
                 f"{admin_section}\n\n"
-                f'Return {{"question":"...","options":["A","B","C","D"],"correctIndex":0}} for: {q}'
+                "Return {\"questions\":[{\"question\":\"...\",\"options\":[\"A\",\"B\",\"C\",\"D\"],"
+                "\"correct_answer\":0,\"explanation\":\"...\"}]} with 4 or 5 items for: "
+                f"{q}"
             ),
         )
-        if isinstance(parsed, dict) and parsed.get("question"):
-            opts = parsed.get("options") or []
-            if isinstance(opts, list) and len(opts) >= 2:
-                try:
-                    ci = int(parsed.get("correctIndex", 0))
-                except (TypeError, ValueError):
-                    ci = 0
-                return standard_quiz(
-                    str(parsed["question"]),
-                    [str(o) for o in opts[:6]],
-                    max(0, min(ci, len(opts) - 1)),
-                )
-        return standard_quiz(
-            f"What best describes effective practice in «{module_title}»?",
-            [
-                "Clear, customer-focused language",
-                "Feature-heavy monologues",
-                "Skipping discovery",
-                "Generic scripts only",
-            ],
-            0,
-        )
+        try:
+            return deliver_module_quiz(parsed if isinstance(parsed, dict) else {}, topic=module_title)
+        except Exception:
+            return deliver_module_quiz({}, topic=module_title)
 
     if block_type.startswith("activity_"):
         # Activity screens need block-specific payloads (rounds, pitches, scenarios, etc.).

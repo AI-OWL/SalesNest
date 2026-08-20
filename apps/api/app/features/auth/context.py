@@ -60,6 +60,10 @@ async def get_auth_context(user=Depends(get_current_user)) -> AuthContext:
 
         role = normalize_role(profile.role)
 
+        from app.enterprise.tenant import set_current_org_id
+
+        set_current_org_id(profile.organization_id)
+
         return AuthContext(
             user_id=UUID(str(profile.id)),
             org_id=profile.organization_id,

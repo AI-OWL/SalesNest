@@ -109,8 +109,8 @@ function CoachingPendingState() {
         Coaching is still processing
       </h2>
       <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
-        AI analysis can take a minute after your call ends. Refresh this page shortly, or scroll down to read the
-        conversation while you wait.
+        AI analysis usually lands within a minute after hang-up. Keep this page open — scores
+        will appear here automatically. You can read the conversation below while you wait.
       </p>
     </div>
   );
@@ -327,8 +327,11 @@ export function SessionReviewView({
   coaching,
   onPracticeAgain,
 }: SessionReviewViewProps) {
-  const ready = coaching?.status === 'ready' && coaching.scores;
-  const pending = coaching?.status === 'pending';
+  const ready = coaching?.status === 'ready' && Boolean(coaching.scores);
+  // Transcript often lands before scores. Treat missing coaching as still processing
+  // so users are not told to start another call while analysis is racing hang-up.
+  const pending =
+    !ready && (isLoading || coaching == null || coaching.status === 'pending' || messages.length > 0);
   const overall = ready ? coaching.scores!.overall : null;
 
   return (

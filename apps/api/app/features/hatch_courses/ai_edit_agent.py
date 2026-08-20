@@ -1279,7 +1279,7 @@ After making changes, provide a brief summary of what you changed."""
                         )
                         from app.features.course_video.ensure_slots import ensure_lesson_video_slots
 
-                        ensure_lesson_video_slots(db, module.id)
+                        ensure_lesson_video_slots(db, module.id, heal_existing=False)
                         db.commit()
                         await enqueue_module_videos_async(
                             organization_id=self.organization_id,

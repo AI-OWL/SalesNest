@@ -7,7 +7,7 @@ import random
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Type
 
 import httpx
 
@@ -217,27 +217,72 @@ def _post_openai_chat_sync(
     raise OpenAIConnectionError("OpenAI request failed with no response.")
 
 
+def _apply_schema_or_object(
+    payload: Dict[str, Any],
+    schema_model: Optional[Type[Any]],
+    schema_name: Optional[str],
+) -> bool:
+    """Attach response_format. Returns True when strict json_schema is used."""
+    if schema_model is None:
+        payload["response_format"] = {"type": "json_object"}
+        return False
+    from app.llm_guardrails.openai_strict import openai_response_format
+
+    name = schema_name or getattr(schema_model, "__name__", "payload")
+    payload["response_format"] = openai_response_format(schema_model, name=name)
+    return True
+
+
+def _parse_chat_json(content: str, schema_model: Optional[Type[Any]]) -> Dict[str, Any]:
+    parsed = json.loads(content)
+    if schema_model is not None:
+        return schema_model.model_validate(parsed).model_dump()
+    return parsed
+
+
 async def openai_chat_json(
     system: str,
     user: str,
     model: Optional[str] = None,
     temperature: float = 0.4,
     timeout: float = 90.0,
+    schema_model: Optional[Type[Any]] = None,
+    schema_name: Optional[str] = None,
 ) -> Dict[str, Any]:
+    """Ask OpenAI for JSON.
+
+    When ``schema_model`` (a Pydantic class) is passed, we use strict
+    ``json_schema`` so the model cannot omit fields or return the wrong types.
+    Falls back to ``json_object`` if the API rejects the schema.
+    """
+    from app.enterprise.safety_proxy import screen_model_output, screen_prompt_pair
+
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
-    payload = {
+    system, user = await screen_prompt_pair(system, user)
+    payload: Dict[str, Any] = {
         "model": resolved_model,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ],
-        "response_format": {"type": "json_object"},
         "temperature": temperature,
     }
-    response = await _post_openai_chat(payload, timeout=timeout)
+    used_schema = _apply_schema_or_object(payload, schema_model, schema_name)
+    try:
+        response = await _post_openai_chat(payload, timeout=timeout)
+    except httpx.HTTPStatusError as exc:
+        if used_schema and exc.response is not None and exc.response.status_code == 400:
+            logger.warning(
+                "OpenAI rejected json_schema (%s); retrying with json_object",
+                (exc.response.text or "")[:240],
+            )
+            payload["response_format"] = {"type": "json_object"}
+            response = await _post_openai_chat(payload, timeout=timeout)
+        else:
+            raise
     data = response.json()
-    content = data["choices"][0]["message"]["content"]
-    return json.loads(content)
+    content = await screen_model_output(data["choices"][0]["message"]["content"] or "")
+    return _parse_chat_json(content, schema_model)
 
 
 def openai_chat_json_sync(
@@ -246,22 +291,34 @@ def openai_chat_json_sync(
     model: Optional[str] = None,
     temperature: float = 0.25,
     timeout: float = 45.0,
+    schema_model: Optional[Type[Any]] = None,
+    schema_name: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Same contract as openai_chat_json, for use from threadpool / sync code paths."""
+    from app.enterprise.safety_proxy import screen_model_output_sync, screen_prompt_pair_sync
+
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
-    payload = {
+    system, user = screen_prompt_pair_sync(system, user)
+    payload: Dict[str, Any] = {
         "model": resolved_model,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ],
-        "response_format": {"type": "json_object"},
         "temperature": temperature,
     }
-    response = _post_openai_chat_sync(payload, timeout=timeout)
+    used_schema = _apply_schema_or_object(payload, schema_model, schema_name)
+    try:
+        response = _post_openai_chat_sync(payload, timeout=timeout)
+    except httpx.HTTPStatusError as exc:
+        if used_schema and exc.response is not None and exc.response.status_code == 400:
+            payload["response_format"] = {"type": "json_object"}
+            response = _post_openai_chat_sync(payload, timeout=timeout)
+        else:
+            raise
     data = response.json()
-    content = data["choices"][0]["message"]["content"]
-    return json.loads(content)
+    content = screen_model_output_sync(data["choices"][0]["message"]["content"] or "")
+    return _parse_chat_json(content, schema_model)
 
 
 async def openai_chat_text(
@@ -271,6 +328,9 @@ async def openai_chat_text(
     temperature: float = 0.5,
 ) -> str:
     resolved_model = model if model is not None else settings.DEFAULT_CHAT_MODEL
+    from app.enterprise.safety_proxy import screen_model_output, screen_prompt_pair
+
+    system, user = await screen_prompt_pair(system, user)
     payload = {
         "model": resolved_model,
         "messages": [
@@ -281,7 +341,7 @@ async def openai_chat_text(
     }
     response = await _post_openai_chat(payload, timeout=90.0)
     data = response.json()
-    return (data["choices"][0]["message"]["content"] or "").strip()
+    return (await screen_model_output(data["choices"][0]["message"]["content"] or "")).strip()
 
 
 async def perplexity_company_brief(company_name: str, website: Optional[str]) -> str:

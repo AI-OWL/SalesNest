@@ -6,23 +6,16 @@ Masks emails, phone numbers, and SSN-like patterns in snippets and payloads.
 
 from __future__ import annotations
 
-import re
 from typing import Any, Dict, Optional
 
+from app.enterprise.redaction import redact_text as _redact_text
 from app.workspace.contracts import IngestEventV1
-
-_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b")
-_PHONE_RE = re.compile(r"\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b")
-_SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
 
 
 def mask_text(value: Optional[str]) -> Optional[str]:
     if not value:
         return value
-    masked = _EMAIL_RE.sub("[email_redacted]", value)
-    masked = _PHONE_RE.sub("[phone_redacted]", masked)
-    masked = _SSN_RE.sub("[ssn_redacted]", masked)
-    return masked
+    return _redact_text(value)[0]
 
 
 def mask_payload(payload: Dict[str, Any]) -> Dict[str, Any]:

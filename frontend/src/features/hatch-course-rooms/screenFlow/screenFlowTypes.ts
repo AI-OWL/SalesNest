@@ -25,6 +25,7 @@ import type {
 
 export type ScreenType =
   | "intro"
+  | "tutor_welcome"
   | "read"
   | "read_company_who_we_are"
   | "read_company_examples"
@@ -131,6 +132,18 @@ export interface IntroScreen {
   type: "intro";
   id: string;
   payload: IntroScreenPayload;
+}
+
+// ---------------------------------------------------------------------------
+// Tutor welcome (synthetic — injected after intro)
+// ---------------------------------------------------------------------------
+
+export interface TutorWelcomeScreen {
+  type: "tutor_welcome";
+  id: string;
+  payload: {
+    moduleTitle: string;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -337,13 +350,21 @@ export interface NotePersonalityAdaptScreen {
 // Quiz (MCQ) screen
 // ---------------------------------------------------------------------------
 
-export interface QuizScreenPayload {
+export interface QuizQuestionPayload {
   question: string;
   options: string[] | Array<{ text: string; correct?: boolean }>;
   correctIndex?: number;
+  correct_answer?: number;
+  correct_index?: number;
   feedbackRight?: string;
   feedbackWrong?: string;
-  /** When true, MCQ fetches a fresh LLM question per learner (Company DNA). */
+  explanation?: string;
+}
+
+export interface QuizScreenPayload extends QuizQuestionPayload {
+  /** 4–5 questions when the module quiz is a set. Legacy screens omit this. */
+  questions?: QuizQuestionPayload[];
+  /** When true, MCQ fetches a fresh LLM question set per learner (Company DNA). */
   dynamicPerLearner?: boolean;
   dynamic?: boolean;
 }
@@ -779,6 +800,7 @@ export interface CompleteScreen {
 
 export type Screen =
   | IntroScreen
+  | TutorWelcomeScreen
   | ReadScreen
   | CompanyWhoWeAreScreen
   | CompanyExamplesScreen

@@ -30,3 +30,26 @@ def test_run_ffmpeg_includes_stderr(monkeypatch):
         assert "Unrecognized option" in msg
         return
     raise AssertionError("expected RuntimeError")
+
+
+def test_fit_headline_wraps_long_title(tmp_path):
+    from PIL import Image, ImageDraw
+
+    png = tmp_path / "slide.png"
+    cli._write_slide_png(
+        png,
+        headline="The unique advantages of AI-powered training in the sales landscape today",
+        lines=["Transforming sales training through AI technology"],
+        phase="hook",
+        kind="bullets",
+        width=1920,
+        height=1080,
+    )
+    assert png.is_file()
+    img = Image.open(png)
+    draw = ImageDraw.Draw(img)
+    # Left and right 80px gutters should stay near the navy background, not white glyphs.
+    left = img.getpixel((40, 420))
+    right = img.getpixel((1880, 420))
+    assert left[0] < 80 and left[1] < 80 and left[2] < 90
+    assert right[0] < 80 and right[1] < 80 and right[2] < 90

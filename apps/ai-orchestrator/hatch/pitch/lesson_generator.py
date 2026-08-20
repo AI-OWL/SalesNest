@@ -10,6 +10,7 @@ from uuid import UUID
 
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_ai.llm import openai_chat_json
+from hatch.coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
 
 logger = logging.getLogger(__name__)
 
@@ -339,8 +340,8 @@ def _heuristic_quiz() -> Dict[str, Any]:
             "Ask for a demo before stating any value",
         ],
         "correctIndex": 0,
-        "feedbackRight": "Right — concise, buyer-centered, and curious.",
-        "feedbackWrong": "Opens should be short, relevant, and invite the buyer to talk.",
+        "feedbackRight": "Why this is correct: a short, relevant open invites the buyer to talk instead of pitching at them.",
+        "feedbackWrong": "Why that is wrong: long or product heavy opens lose the buyer. Keep it short and invite them to talk.",
     }
 
 
@@ -477,7 +478,12 @@ CERTIFICATION SCOPE (strict):
 - Do NOT write multi-scenario briefs (cold call / warm lead / inbound / networking).
 - Do NOT mention early resistance, next steps, closing, discovery, or earning a next step.
 - objectives: only opening, value clarity, and tone/pacing — no "next step" objectives.
-- certificationQuestions: only questions about who they are / how they help — no next-step asks."""
+- certificationQuestions: only questions about who they are / how they help — no next-step asks.
+
+{COACH_FULL_CONTRACT}
+
+{COACH_QUIZ_FEEDBACK}
+"""
 
     try:
         parsed = await openai_chat_json(system, user, temperature=0.28, timeout=120.0)
@@ -485,6 +491,10 @@ CERTIFICATION SCOPE (strict):
             _merge_bundle(bundle, parsed, name)
     except Exception as e:
         logger.warning("Pitch bundle LLM failed, using heuristics: %s", e)
+
+    from app.llm_guardrails import deliver_module_quiz
+
+    bundle["quiz"] = deliver_module_quiz(bundle.get("quiz") or {}, topic=name)
 
     _BUNDLE_CACHE[cache_key] = bundle
     return bundle

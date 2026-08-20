@@ -10,6 +10,7 @@ from uuid import UUID
 
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_ai.llm import openai_chat_json
+from hatch.coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
 
 logger = logging.getLogger(__name__)
 
@@ -468,8 +469,8 @@ def _heuristic_quiz() -> Dict[str, Any]:
             "Only prospects who already know our brand",
         ],
         "correctIndex": 0,
-        "feedbackRight": "Right — specificity improves qualification and conversations.",
-        "feedbackWrong": "ICP should be targeted enough to guide discovery and qualification.",
+        "feedbackRight": "Why this is correct: a specific ICP improves qualification and keeps discovery conversations focused.",
+        "feedbackWrong": "Why that is wrong: a vague ICP does not guide discovery. Target enough detail to qualify well.",
     }
 
 
@@ -569,7 +570,12 @@ Return JSON:
 }}
 
 CERTIFICATION scenarioBrief MUST address the sales-rep trainee ("You're calling a buyer who…"),
-never the bot ("You are a buyer evaluating…"). Keep it scoped to ICP / pains / motivations."""
+never the bot ("You are a buyer evaluating…"). Keep it scoped to ICP / pains / motivations.
+
+{COACH_FULL_CONTRACT}
+
+{COACH_QUIZ_FEEDBACK}
+"""
 
     try:
         parsed = await openai_chat_json(system, user, temperature=0.28, timeout=120.0)
@@ -577,6 +583,10 @@ never the bot ("You are a buyer evaluating…"). Keep it scoped to ICP / pains /
             _merge_bundle(bundle, parsed, name)
     except Exception as e:
         logger.warning("ICP bundle LLM failed, using heuristics: %s", e)
+
+    from app.llm_guardrails import deliver_module_quiz
+
+    bundle["quiz"] = deliver_module_quiz(bundle.get("quiz") or {}, topic=name)
 
     _BUNDLE_CACHE[cache_key] = bundle
     return bundle

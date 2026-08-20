@@ -207,7 +207,7 @@ export function AdminScreenFlowRenderer({
                       : undefined
                   }
                   moduleId={flow.moduleId}
-                  variant="admin"
+                  variant="learner"
                   moduleAssessmentSessionId={moduleAssessmentSessionId}
                   onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 />

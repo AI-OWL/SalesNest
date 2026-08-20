@@ -9,12 +9,15 @@ from uuid import UUID
 
 from app.features.hatch_ai.llm import openai_chat_json
 from app.features.hatch_courses.context_builder import build_company_context
+from app.prompts.coach.coach_voice import COACH_PERSONA, COACH_TEACHER_MOVES, COACH_VOICE_RULES
 
 logger = logging.getLogger(__name__)
 
 _LEVEL_LABELS = ("SURFACE", "DEEPER", "CORE")
 
-_SYSTEM_FEATURE = """You validate the FEATURE a sales rep typed to start a "So What?" drill.
+_SYSTEM_FEATURE = f"""You validate the FEATURE a sales rep typed to start a "So What?" drill.
+
+{COACH_PERSONA.strip()}
 
 Fail if the text is gibberish, keyboard mash, nonsense syllables, placeholder junk, or not a plausible product/capability from COMPANY_DNA.
 Pass only if it names a real-sounding feature, capability, or offer that fits this company (even if paraphrased).
@@ -22,20 +25,26 @@ Pass only if it names a real-sounding feature, capability, or offer that fits th
 Tone: friendly coach chatting with a teammate. Short. Second person (you/your).
 Never say "not found", "404", "vague", "lacks clarity", or sound like a rubric.
 
-Good fail feedback: "Try a real feature from your company, something buyers would recognize."
+Good fail feedback: "Name a real feature from your company, something buyers would recognize."
 Good tip: "e.g. interactive roleplay or call coaching."
 
 Return STRICT JSON:
-{
+{{
   "passed": bool,
   "score": int 0-100,
   "feedback": "1 short friendly sentence",
   "tip": "short rewrite hint if failed, else empty string",
   "dna_alignment": "which DNA product/capability it maps to, or 'gibberish' / 'off-DNA'"
-}
+}}
 """
 
-_SYSTEM = """You coach a sales rep through a "So What?" drill using the company's real DNA.
+_SYSTEM = f"""You coach a sales rep through a "So What?" drill using the company's real DNA.
+
+{COACH_PERSONA.strip()}
+
+{COACH_TEACHER_MOVES.strip()}
+
+{COACH_VOICE_RULES.strip()}
 
 The rep named a product feature, then answers progressive "so what?" prompts:
 - Level 1 SURFACE: what buyers/reps gain or avoid day to day
@@ -47,7 +56,7 @@ Pass if the answer is concrete, buyer-centered, and grounded in COMPANY_DNA.
 Fail gibberish, keyboard mash, generic fluff, or feature restatements.
 
 Tone rules (critical):
-- Sound like a friendly sales coach, not a teacher grading a paper.
+- Sound like Hatch Coach teaching beside them, not a rubric grading a paper.
 - Use "you" / "your". Keep feedback under ~20 words.
 - Tip under ~25 words: one concrete rewrite idea.
 - Never use em dashes (—) or hyphen punctuation; use periods or commas.
@@ -60,13 +69,13 @@ Good fail example:
   tip: "Say how roleplay builds confidence before they talk to buyers."
 
 Return STRICT JSON:
-{
+{{
   "passed": bool,
   "score": int 0-100,
   "feedback": "1 short friendly coaching sentence",
   "tip": "one concrete rewrite hint if failed, else empty string",
   "dna_alignment": "short phrase on which DNA angle it hits (or misses)"
-}
+}}
 """
 
 _STIFF_FEEDBACK_RE = re.compile(

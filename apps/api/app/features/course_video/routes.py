@@ -217,13 +217,14 @@ def play_course_video_media(
                 headers={
                     "Content-Length": str(local.stat().st_size),
                     "Accept-Ranges": "bytes",
+                    "Cache-Control": "private, no-store",
                 },
             )
         return FileResponse(
             path=str(local),
             media_type="video/mp4",
             filename=local.name,
-            headers={"Accept-Ranges": "bytes"},
+            headers={"Accept-Ranges": "bytes", "Cache-Control": "private, no-store"},
         )
 
     # Local: serve disk first so playback works right after regenerate without S3/IMDS.

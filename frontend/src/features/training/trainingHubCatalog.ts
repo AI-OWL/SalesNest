@@ -201,8 +201,8 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       {
         id: 'auto-digital',
         label: 'Digital & phone leads',
-        description: 'Internet leads and outbound follow-up',
-        matchTags: ['internet-lead', 'outbound'],
+        description: 'Internet leads, appointment set, and get-them-inside phone-ups',
+        matchTags: ['internet-lead', 'outbound', 'appointment', 'phone'],
       },
       {
         id: 'auto-trade',

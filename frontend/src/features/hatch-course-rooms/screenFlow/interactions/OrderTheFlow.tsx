@@ -121,7 +121,7 @@ export function OrderTheFlow({
           Check order
         </button>
         {checked && !isCorrect ? (
-          <p className="text-sm text-[color:var(--a)]">Not quite — try again.</p>
+          <p className="text-sm text-[color:var(--a)]">Not quite. Rethink the order, then lock it in.</p>
         ) : null}
         {checked && isCorrect ? (
           <p className="text-sm text-[color:var(--blue)]">Correct sequence.</p>

@@ -68,6 +68,8 @@ from .schemas import (
     ModulePracticeCompleteRequest,
     ModulePracticeCompleteResponse,
     ProgressOverviewResponse,
+    QuizExplainRequest,
+    QuizExplainResponse,
     QuizResultResponse,
     ReadBlockTutorChatRequest,
     ReadBlockTutorChatResponse,
@@ -1415,6 +1417,48 @@ async def hatch_read_block_tutor_chat(
         answer_source=result.answer_source,
         request_type=result.request_type,
         coverage=result.coverage,
+    )
+
+
+@router.post(
+    "/modules/{module_id}/quiz/explain",
+    response_model=QuizExplainResponse,
+)
+async def hatch_quiz_explain(
+    module_id: UUID,
+    payload: QuizExplainRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Trainer why-correct / why-wrong for the option just picked on this quiz."""
+    from app.features.hatch_learning.quiz_explain import explain_quiz_choice
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        _resolve_module_learning_access(data, auth, module, course)
+        module_title_str = str(module.title or "").strip() or "Module"
+
+    options = [str(o).strip() for o in payload.options if str(o).strip()]
+    if len(options) < 2:
+        raise HTTPException(status_code=400, detail="Quiz needs at least two options")
+    if payload.correct_index >= len(options) or payload.chosen_index >= len(options):
+        raise HTTPException(status_code=400, detail="Answer index is out of range")
+
+    feedback = await explain_quiz_choice(
+        question=payload.question,
+        options=options,
+        correct_index=payload.correct_index,
+        chosen_index=payload.chosen_index,
+        module_title=module_title_str,
+    )
+    return QuizExplainResponse(
+        feedback=feedback,
+        correct=payload.chosen_index == payload.correct_index,
     )
 
 

@@ -155,6 +155,8 @@ def session_metadata_from_predefined(
     vd = scenario.voice_directives
     voice = (vd.preferred_tts_voice or "").strip().lower()
     direction = normalize_call_direction(call_direction)
+    if scenario.id == "auto_phone_appointment_come_inside":
+        direction = "inbound"
     meta: dict = {
         "mode": "scenario_practice",
         "scenario_id": scenario.id,
@@ -169,6 +171,9 @@ def session_metadata_from_predefined(
         "talks_over_emotions": bool(vd.talks_over_emotions),
         "call_direction": direction,
         "training_case": training_case,
+        "scenario_goals": list(scenario.goals or []),
+        "objectives": list(scenario.goals or []),
+        "win_conditions": list(scenario.win_conditions or []),
     }
     if user_name:
         meta["practice_user_name"] = user_name.strip()[:200]

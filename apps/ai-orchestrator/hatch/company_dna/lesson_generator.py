@@ -14,6 +14,8 @@ from uuid import UUID
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_ai.llm import openai_chat_json
 
+from hatch.coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
+
 from .context_chunks import build_chunked_prompt
 
 logger = logging.getLogger(__name__)
@@ -173,8 +175,14 @@ def _heuristic_quiz(name: str) -> Dict[str, Any]:
             "Say you will send a deck later",
         ],
         "correctIndex": 0,
-        "feedbackRight": "Right — clarity and dialogue beat a feature dump.",
-        "feedbackWrong": "Keep it short, buyer-focused, and conversational — then invite them in.",
+        "feedbackRight": (
+            "Why this is correct: a short outcome in buyer language, then a question, "
+            "keeps the focus on them and invites dialogue instead of a feature dump."
+        ),
+        "feedbackWrong": (
+            "Why that is wrong: listing features or sending a deck skips discovery. "
+            "Lead with their outcome, then ask a question."
+        ),
     }
 
 
@@ -316,7 +324,12 @@ Return JSON:
 }}
 
 CERTIFICATION scenarioBrief MUST address the sales-rep trainee ("You're calling a buyer who…"),
-never the bot ("You are a buyer evaluating…")."""
+never the bot ("You are a buyer evaluating…").
+
+{COACH_FULL_CONTRACT}
+
+{COACH_QUIZ_FEEDBACK}
+"""
 
     bundle: Dict[str, Any] = {
         "read_company_who_we_are": _heuristic_who_we_are(name, full_ctx),
@@ -332,6 +345,10 @@ never the bot ("You are a buyer evaluating…")."""
             _merge_bundle(bundle, parsed, name)
     except Exception as e:
         logger.warning("Company DNA bundle LLM failed, using heuristics: %s", e)
+
+    from app.llm_guardrails import deliver_module_quiz
+
+    bundle["quiz"] = deliver_module_quiz(bundle.get("quiz") or {}, topic=name)
 
     _BUNDLE_CACHE[cache_key] = bundle
     return bundle
@@ -395,16 +412,13 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         bundle["read_company_mission_values"] = base_mv
 
     qz = parsed.get("quiz")
-    if isinstance(qz, dict) and qz.get("question"):
-        opts = qz.get("options")
-        if isinstance(opts, list) and len(opts) >= 2:
-            bundle["quiz"] = {
-                "question": str(qz["question"]).strip(),
-                "options": [str(o).strip() for o in opts[:4]],
-                "correctIndex": int(qz.get("correctIndex") or 0),
-                "feedbackRight": str(qz.get("feedbackRight") or "").strip(),
-                "feedbackWrong": str(qz.get("feedbackWrong") or "").strip(),
-            }
+    if isinstance(qz, dict) and (qz.get("question") or qz.get("questions")):
+        from app.llm_guardrails import deliver_module_quiz
+
+        try:
+            bundle["quiz"] = deliver_module_quiz(qz, topic=name)
+        except Exception:
+            pass
 
     cert = parsed.get("certification")
     if isinstance(cert, dict):

@@ -113,7 +113,7 @@ export function WhatsNextCheckpoint({
       </div>
 
       {status === 'wrong' ? (
-        <p className="mt-3 text-sm text-[color:var(--a)]">Not that one — try again.</p>
+        <p className="mt-3 text-sm text-[color:var(--a)]">Not that one. What would the buyer need next?</p>
       ) : null}
       {status === 'correct' ? (
         <p className="mt-4 text-sm text-[color:var(--t2)]">Nice — that&apos;s the missing beat.</p>

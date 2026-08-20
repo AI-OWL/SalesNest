@@ -414,6 +414,20 @@ class ReadBlockTutorChatResponse(BaseModel):
     coverage: Optional[str] = None
 
 
+class QuizExplainRequest(BaseModel):
+    """Live why-correct / why-wrong for one in-lesson MCQ pick."""
+
+    question: str = Field(..., min_length=1, max_length=2000)
+    options: list[str] = Field(..., min_length=2, max_length=6)
+    correct_index: int = Field(..., ge=0, le=5)
+    chosen_index: int = Field(..., ge=0, le=5)
+
+
+class QuizExplainResponse(BaseModel):
+    feedback: str
+    correct: bool
+
+
 class ArenaProgressResponse(BaseModel):
     stages: list[dict]
     total_sessions: int

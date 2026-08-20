@@ -2,6 +2,7 @@
 Training Session Business Logic - ENHANCED VERSION
 """
 
+import logging
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -10,6 +11,8 @@ from app.features.personas.engine import PersonaEngine
 
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
+
+logger = logging.getLogger(__name__)
 
 
 def _lead_uuid(lead_id: Optional[str]) -> Optional[UUID]:
@@ -205,12 +208,18 @@ class TrainingEngine:
     async def complete_session(
         self, session_id: str, duration_seconds: Optional[int] = None
     ) -> bool:
-        """Complete a training session and calculate scores"""
-        # TODO Phase 3: Add scoring logic here
-        # - Analyze conversation transcript
-        # - Calculate performance scores (tonality, pacing, etc.)
-        # - Save scores to session_scores table
-        return await self.data.complete_session(session_id, duration_seconds=duration_seconds)
+        """Mark the session complete and enqueue scoring + report card generation."""
+        ok = await self.data.complete_session(session_id, duration_seconds=duration_seconds)
+        if ok:
+            try:
+                from app.features.feedback.background import schedule_report_card_generation
+                from app.features.scoring.background import schedule_score_session
+
+                schedule_score_session(session_id)
+                schedule_report_card_generation(session_id)
+            except Exception:
+                logger.exception("complete_session: failed to schedule scoring for %s", session_id)
+        return ok
 
     async def abandon_session(self, session_id: str) -> bool:
         """Abandon a session that never became a real practice attempt."""

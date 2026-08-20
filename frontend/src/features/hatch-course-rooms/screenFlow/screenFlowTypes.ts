@@ -352,13 +352,21 @@ export interface NotePersonalityAdaptScreen {
 // Quiz (MCQ) screen
 // ---------------------------------------------------------------------------
 
-export interface QuizScreenPayload {
+export interface QuizQuestionPayload {
   question: string;
   options: string[] | Array<{ text: string; correct?: boolean }>;
   correctIndex?: number;
+  correct_answer?: number;
+  correct_index?: number;
   feedbackRight?: string;
   feedbackWrong?: string;
-  /** When true, MCQ fetches a fresh LLM question per learner (Company DNA). */
+  explanation?: string;
+}
+
+export interface QuizScreenPayload extends QuizQuestionPayload {
+  /** 4–5 questions when the module quiz is a set. Legacy screens omit this. */
+  questions?: QuizQuestionPayload[];
+  /** When true, MCQ fetches a fresh LLM question set per learner (Company DNA). */
   dynamicPerLearner?: boolean;
   dynamic?: boolean;
 }

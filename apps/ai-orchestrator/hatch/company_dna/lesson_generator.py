@@ -346,6 +346,10 @@ never the bot ("You are a buyer evaluating…").
     except Exception as e:
         logger.warning("Company DNA bundle LLM failed, using heuristics: %s", e)
 
+    from app.llm_guardrails import deliver_module_quiz
+
+    bundle["quiz"] = deliver_module_quiz(bundle.get("quiz") or {}, topic=name)
+
     _BUNDLE_CACHE[cache_key] = bundle
     return bundle
 
@@ -408,16 +412,13 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
         bundle["read_company_mission_values"] = base_mv
 
     qz = parsed.get("quiz")
-    if isinstance(qz, dict) and qz.get("question"):
-        opts = qz.get("options")
-        if isinstance(opts, list) and len(opts) >= 2:
-            bundle["quiz"] = {
-                "question": str(qz["question"]).strip(),
-                "options": [str(o).strip() for o in opts[:4]],
-                "correctIndex": int(qz.get("correctIndex") or 0),
-                "feedbackRight": str(qz.get("feedbackRight") or "").strip(),
-                "feedbackWrong": str(qz.get("feedbackWrong") or "").strip(),
-            }
+    if isinstance(qz, dict) and (qz.get("question") or qz.get("questions")):
+        from app.llm_guardrails import deliver_module_quiz
+
+        try:
+            bundle["quiz"] = deliver_module_quiz(qz, topic=name)
+        except Exception:
+            pass
 
     cert = parsed.get("certification")
     if isinstance(cert, dict):

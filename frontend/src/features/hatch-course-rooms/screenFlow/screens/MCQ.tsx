@@ -9,7 +9,7 @@ import {
   submitPersonalizedQuiz,
 } from "@/features/hatch-learning/api";
 import { cn } from "@/lib/utils";
-import type { QuizScreen } from "../screenFlowTypes";
+import type { QuizQuestionPayload, QuizScreen } from "../screenFlowTypes";
 
 type OptionItem = { text: string; correct?: boolean };
 
@@ -94,6 +94,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     correctIndex: number;
     feedbackRight?: string;
     feedbackWrong?: string;
+    questions?: QuizQuestionPayload[];
   } | null>(null);
 
   useEffect(() => {
@@ -112,6 +113,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
           correctIndex: res.data.correctIndex ?? 0,
           feedbackRight: res.data.feedbackRight ?? undefined,
           feedbackWrong: res.data.feedbackWrong ?? undefined,
+          questions: res.data.questions,
         });
         setLoadError(null);
       })
@@ -126,15 +128,38 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     };
   }, [isDynamic, moduleId, screen.id]);
 
-  const question = liveQuiz?.question ?? screen.payload.question;
-  const rawOptions = liveQuiz?.options ?? screen.payload.options;
-  const correctIndex = liveQuiz?.correctIndex ?? screen.payload.correctIndex ?? 0;
-  const feedbackRightRaw =
-    liveQuiz?.feedbackRight ??
-    screen.payload.feedbackRight ??
-    (screen.payload as { explanation?: string }).explanation;
-  const feedbackWrongRaw =
-    liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong;
+  const questionSet = useMemo((): QuizQuestionPayload[] => {
+    const fromLive = liveQuiz?.questions;
+    const fromPayload = screen.payload.questions;
+    const raw =
+      fromLive && fromLive.length > 0
+        ? fromLive
+        : fromPayload && fromPayload.length > 0
+          ? fromPayload
+          : [
+              {
+                question: liveQuiz?.question ?? screen.payload.question,
+                options: liveQuiz?.options ?? screen.payload.options,
+                correctIndex: liveQuiz?.correctIndex ?? screen.payload.correctIndex ?? 0,
+                feedbackRight:
+                  liveQuiz?.feedbackRight ??
+                  screen.payload.feedbackRight ??
+                  screen.payload.explanation,
+                feedbackWrong: liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong,
+              },
+            ];
+    return raw.filter((q) => Boolean(q?.question));
+  }, [liveQuiz, screen.payload]);
+
+  const [qIdx, setQIdx] = useState(0);
+  const [missed, setMissed] = useState(0);
+  const current = questionSet[Math.min(qIdx, Math.max(questionSet.length - 1, 0))] ?? questionSet[0];
+  const question = current?.question ?? "";
+  const rawOptions = current?.options;
+  const correctIndex =
+    current?.correctIndex ?? current?.correct_answer ?? current?.correct_index ?? 0;
+  const feedbackRightRaw = current?.feedbackRight ?? current?.explanation;
+  const feedbackWrongRaw = current?.feedbackWrong;
 
   const options = useMemo((): OptionItem[] => {
     if (!rawOptions?.length) return [];
@@ -229,23 +254,40 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     fallbackExplain,
   ]);
 
+  function resetQuestionState() {
+    setChosen(null);
+    setWrongThenReveal(null);
+    setLiveExplain(null);
+    setExplainPending(false);
+  }
+
+  function finishOrAdvance(wasCorrect: boolean) {
+    const asked = qIdx + 1;
+    const nextMissed = missed + (wasCorrect ? 0 : 1);
+    setMissed(nextMissed);
+    const remaining = questionSet.length - asked;
+    const wantFifth = asked >= 4 && nextMissed >= 2 && remaining > 0;
+
+    if ((asked < 4 && remaining > 0) || wantFifth) {
+      setQIdx(asked);
+      resetQuestionState();
+      return;
+    }
+    onComplete(nextMissed === 0);
+  }
+
   function pick(idx: number) {
     if (answeredCorrect || answeredWrongReveal) return;
     const isCorrect = Boolean(options[idx].correct);
     setLiveExplain(null);
     setExplainPending(true);
-
-    if (isCorrect) {
-      setChosen(idx);
-      if (isDynamic && moduleId?.trim()) {
-        void submitPersonalizedQuiz(moduleId, screen.id, idx).catch(() => undefined);
-      }
-      onComplete();
-    } else {
-      setChosen(idx);
+    setChosen(idx);
+    if (!isCorrect) {
       setWrongThenReveal(idx);
       onWrong?.();
-      onComplete(false);
+    }
+    if (isDynamic && moduleId?.trim()) {
+      void submitPersonalizedQuiz(moduleId, screen.id, idx).catch(() => undefined);
     }
   }
 
@@ -274,6 +316,12 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
       className="mx-auto flex w-full max-w-[var(--lesson-content-max,640px)] flex-1 flex-col items-center overflow-y-auto px-6 pb-[100px] pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24"
       style={{ fontFamily: "var(--font-app)" }}
     >
+      {questionSet.length > 1 ? (
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+          Question {Math.min(qIdx + 1, questionSet.length)} of {Math.min(Math.max(questionSet.length, 4), 5)}
+        </p>
+      ) : null}
+
       <h2 className="mb-8 max-w-[34rem] text-center text-[1.25rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.4rem]">
         {question}
       </h2>
@@ -289,7 +337,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
 
           return (
             <Option
-              key={idx}
+              key={`${qIdx}-${idx}`}
               letter={String.fromCharCode(65 + idx)}
               text={opt.text}
               isCorrect={isCorrect || isRevealedCorrect}
@@ -303,11 +351,20 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
       </div>
 
       {answered ? (
-        <QuizFeedback
-          tone={answeredCorrect ? "correct" : "wrong"}
-          body={liveExplain || ""}
-          pending={explainPending && !liveExplain}
-        />
+        <>
+          <QuizFeedback
+            tone={answeredCorrect ? "correct" : "wrong"}
+            body={liveExplain || ""}
+            pending={explainPending && !liveExplain}
+          />
+          <button
+            type="button"
+            onClick={() => finishOrAdvance(answeredCorrect)}
+            className="mt-6 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            {qIdx + 1 < Math.min(Math.max(questionSet.length, 1), 5) ? "Next question" : "Continue"}
+          </button>
+        </>
       ) : null}
     </motion.div>
   );

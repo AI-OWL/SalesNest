@@ -356,41 +356,43 @@ BLOCK_CATALOG = {
     },
     # ── QUIZ ───────────────────────────────────────────────
     "quiz": {
-        "description": "Quiz (MCQ) screen with a single scenario-based question.",
+        "description": "Quiz screen with 4–5 scenario-based multiple-choice questions.",
         "content_schema": {
-            "question": "string — the scenario or question",
-            "options": "string[] — 3-4 answer options",
-            "correctIndex": "number — 0-based index of the correct answer",
-            "feedbackRight": "string — feedback shown when correct",
-            "feedbackWrong": "string — feedback shown when wrong",
+            "questions": (
+                "array of 4-5 objects, each with:"
+                "\n  - question: string — the scenario or question"
+                "\n  - options: string[4] — exactly 4 answer options"
+                "\n  - correct_answer: number — 0-based index of the single correct option"
+                "\n  - explanation: string — why the correct option is the right move"
+            ),
         },
         "generation_guidelines": (
-            "Question should be a realistic prospect quote or sales situation. "
-            "Provide 3-4 options with exactly 1 correct. correctIndex is 0-based. "
+            "Return 4 or 5 questions (never fewer than 4). "
+            "Each question is a realistic prospect quote or sales situation. "
+            "Exactly 4 options and exactly 1 correct_answer (0-based). "
             "Test judgment and application, not trivia or memorization. "
             "Make distractors plausible — they should sound reasonable but miss the mark. "
-            "feedbackRight and feedbackWrong: 1-2 sentences each, unique to THIS question and THESE options. "
-            "feedbackRight: why THIS correct option is the right move for THIS question (principle in this situation). "
-            "feedbackWrong: why a wrong option on THIS question fails, then the stronger move. "
+            "explanation: 1-2 sentences unique to THIS question and THESE options. "
             "Never stock lines like 'keeps the buyer in the center' or 'invites dialogue'. "
             "Never vague praise like 'Correct!' or 'Well done.' alone. Never 'review the lesson'."
         ),
         "example": {
-            "question": "A prospect says: \"We've looked at a few tools already.\" What's your best response?",
-            "options": [
-                "Our integrations are best-in-class. Let me show you.",
-                "Which tools have you looked at, and what's been missing so far?",
-                "We have a dedicated integration team that handles everything.",
+            "questions": [
+                {
+                    "question": "A prospect says: \"We've looked at a few tools already.\" What's your best response?",
+                    "options": [
+                        "Our integrations are best-in-class. Let me show you.",
+                        "Which tools have you looked at, and what's been missing so far?",
+                        "We have a dedicated integration team that handles everything.",
+                        "Everyone switches to us eventually.",
+                    ],
+                    "correct_answer": 1,
+                    "explanation": (
+                        "Asking what's been missing keeps the focus on their needs "
+                        "and opens discovery instead of a feature dump."
+                    ),
+                }
             ],
-            "correctIndex": 1,
-            "feedbackRight": (
-                "Why this is correct: asking what's been missing keeps the focus on their needs "
-                "and opens discovery."
-            ),
-            "feedbackWrong": (
-                "Why that is wrong: leading with your product can sound pitchy. "
-                "Explore their experience first."
-            ),
         },
     },
     # ── ACTIVITY: SO WHAT MACHINE ─────────────────────────

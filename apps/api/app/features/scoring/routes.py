@@ -81,10 +81,19 @@ async def get_session_scores(session_id: str, current_user=Depends(get_current_u
 
     scores = await engine.get_session_scores(session_id)
 
-    if not scores:
-        return GetScoresResponse(status="pending", scores=None)
+    if scores:
+        return GetScoresResponse(status="ready", scores=scores)
 
-    return GetScoresResponse(status="ready", scores=scores)
+    # Transcript is often visible before session_scores lands. Kick scoring again
+    # and surface a report-card snapshot if the feedback pipeline already finished.
+    from app.features.scoring.background import schedule_score_session
+
+    schedule_score_session(session_id)
+    fallback = engine.scoring_data.scores_from_report_card(session_id)
+    if fallback:
+        return GetScoresResponse(status="ready", scores=fallback)
+
+    return GetScoresResponse(status="pending", scores=None)
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])

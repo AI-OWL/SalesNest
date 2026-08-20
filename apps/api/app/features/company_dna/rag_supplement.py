@@ -14,6 +14,7 @@ async def fetch_rag_context_for_course(
     *,
     query: str,
     top_k: int = 8,
+    organization_id=None,
 ) -> str:
     """
     Retrieve grounded chunks from the onboarding RAG store (pgvector) when available.
@@ -33,7 +34,7 @@ async def fetch_rag_context_for_course(
         if not any(abs(x) > 1e-9 for x in embedding):
             return ""
 
-        hits = search(sid, embedding, top_k=top_k)
+        hits = search(sid, embedding, top_k=top_k, organization_id=organization_id)
         if not hits:
             return ""
 

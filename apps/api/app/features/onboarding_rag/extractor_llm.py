@@ -8,10 +8,9 @@ we resolve those back to filename/page citations.
 
 from __future__ import annotations
 
-import json
 import logging
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from app.features.hatch_ai.llm import openai_chat_json
 
@@ -67,21 +66,13 @@ def build_context(chunks: Sequence[ContextChunk]) -> str:
     return "\n\n".join(parts)
 
 
-async def extract_group(
-    group_name: str,
-    specs: Sequence[FieldSpec],
-    chunks: Sequence[ContextChunk],
-) -> Dict[str, ExtractedField]:
-    """Extract all fields in a group in one LLM call. Returns {field_key: ExtractedField}."""
-    if not chunks:
-        return {}
-
-    context = build_context(chunks)
+def _fields_prompt(
+    group_name: str, specs: Sequence[FieldSpec], context: str, retry_hint: str
+) -> tuple[str, str]:
     field_lines: List[str] = []
     for spec in specs:
         field_lines.append(f'- "{spec.key}": {spec.query}. {_kind_instruction(spec)}')
     fields_block = "\n".join(field_lines)
-
     system = (
         "You extract structured onboarding answers from a company's own documents. "
         "Use ONLY the provided context. Do not invent facts. "
@@ -89,9 +80,10 @@ async def extract_group(
         "list of context chunk numbers you used. If the context does not support a field, "
         "return an empty value with confidence 0 and no sources. Return only valid JSON."
     )
+    hint = f"\n\n{retry_hint.strip()}\n" if (retry_hint or "").strip() else ""
     user = f"""CONTEXT CHUNKS (cite by their bracket number):
 {context}
-
+{hint}
 FIELDS TO EXTRACT (group: {group_name}):
 {fields_block}
 
@@ -102,17 +94,17 @@ Return JSON exactly as:
   }}
 }}
 Only include the field_keys listed above. Confidence reflects how directly the context supports the value."""
+    return system, user
 
-    try:
-        parsed = await openai_chat_json(system, user, temperature=0.2, timeout=60.0)
-    except Exception:
-        logger.exception("onboarding_rag group extraction failed group=%s", group_name)
+
+def _parse_extracted_fields(
+    specs: Sequence[FieldSpec], parsed: object
+) -> Dict[str, ExtractedField]:
+    if not isinstance(parsed, dict):
         return {}
-
     raw_fields = parsed.get("fields")
     if not isinstance(raw_fields, dict):
         return {}
-
     out: Dict[str, ExtractedField] = {}
     valid_keys = {spec.key for spec in specs}
     for key, payload in raw_fields.items():
@@ -129,5 +121,80 @@ Only include the field_keys listed above. Confidence reflects how directly the c
             [int(n) for n in src if isinstance(n, (int, float))] if isinstance(src, list) else []
         )
         out[key] = ExtractedField(value=value, confidence=confidence, source_numbers=source_numbers)
-
     return out
+
+
+async def _call_extract(
+    group_name: str,
+    specs: Sequence[FieldSpec],
+    context: str,
+    retry_hint: str = "",
+    temperature: float = 0.2,
+) -> Dict[str, Any]:
+    system, user = _fields_prompt(group_name, specs, context, retry_hint)
+    try:
+        parsed = await openai_chat_json(system, user, temperature=temperature, timeout=60.0)
+    except Exception:
+        logger.exception("onboarding_rag group extraction failed group=%s", group_name)
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+async def extract_group(
+    group_name: str,
+    specs: Sequence[FieldSpec],
+    chunks: Sequence[ContextChunk],
+) -> Dict[str, ExtractedField]:
+    """Extract all fields in a group in one LLM call. Returns {field_key: ExtractedField}.
+
+    After generation, an LLM-as-a-Judge checks faithfulness, context recall, and
+    answer relevance against the retrieved chunks. Score < 0.95 → one constrained
+    retry (tighter chunks, temperature 0), then drop the group (graceful skip).
+    """
+    if not chunks:
+        return {}
+
+    context = build_context(chunks)
+    parsed = await _call_extract(group_name, specs, context, retry_hint="")
+    fields = _parse_extracted_fields(specs, parsed)
+    if not fields:
+        return {}
+
+    context_blocks = [c.text for c in chunks if getattr(c, "text", "")]
+    objective = f"{group_name}: " + "; ".join(f"{spec.key}: {spec.query}" for spec in specs)
+
+    async def _regenerate(hint: str) -> Dict[str, ExtractedField]:
+        from app.llm_guardrails.constants import (
+            FACT_CHECK_RETRY_CONTEXT_CHARS,
+            FACT_CHECK_RETRY_TEMPERATURE,
+        )
+
+        cited: set[int] = set()
+        for extracted in fields.values():
+            cited.update(getattr(extracted, "source_numbers", None) or [])
+        tight_chunks = [c for c in chunks if c.number in cited] if cited else list(chunks)[:3]
+        if not tight_chunks:
+            tight_chunks = list(chunks)[:3]
+        tight_context = build_context(tight_chunks)
+        if len(tight_context) > FACT_CHECK_RETRY_CONTEXT_CHARS:
+            tight_context = tight_context[:FACT_CHECK_RETRY_CONTEXT_CHARS]
+        retry_parsed = await _call_extract(
+            group_name,
+            specs,
+            tight_context or context,
+            retry_hint=hint,
+            temperature=FACT_CHECK_RETRY_TEMPERATURE,
+        )
+        return _parse_extracted_fields(specs, retry_parsed)
+
+    from app.llm_guardrails.verify_facts import verify_or_retry
+
+    verified = await verify_or_retry(
+        fields,
+        context_blocks=context_blocks,
+        regenerate=_regenerate,
+        fallback={},
+        label=f"onboarding_rag:{group_name}",
+        objective=objective,
+    )
+    return verified if isinstance(verified, dict) else fields

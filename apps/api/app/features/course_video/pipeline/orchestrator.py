@@ -104,6 +104,19 @@ async def run_video_job(job_id: UUID) -> None:
             job.script_path = str(script_path)
             db.commit()
 
+            try:
+                from app.enterprise.lineage import ARTIFACT_VIDEO_SCRIPT, record_from_company_dna
+
+                record_from_company_dna(
+                    db,
+                    organization_id=job.organization_id,
+                    artifact_kind=ARTIFACT_VIDEO_SCRIPT,
+                    artifact_id=job.id,
+                )
+                db.commit()
+            except Exception:
+                logger.warning("video script lineage skipped job=%s", job.id, exc_info=True)
+
             _set_job(
                 db,
                 job,

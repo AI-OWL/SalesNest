@@ -1636,7 +1636,11 @@ class HatchLearningService:
         # Handle both formats: assessment quiz wraps in "questions" list,
         # inline quiz IS the question directly (has correct_index at top level)
         questions = quiz_config.get("questions", [])
-        if not questions and "correct_index" in quiz_config:
+        if not questions and (
+            "correct_index" in quiz_config
+            or "correctIndex" in quiz_config
+            or "correct_answer" in quiz_config
+        ):
             questions = [quiz_config]
 
         if not questions:
@@ -1654,7 +1658,7 @@ class HatchLearningService:
                 answer_map[str(a.get("question_id", ""))] = str(a.get("selected_answer", ""))
 
         for i, q in enumerate(questions):
-            correct_index = q.get("correct_index")
+            correct_index = q.get("correct_answer", q.get("correctIndex", q.get("correct_index")))
             if correct_index is None:
                 continue
             selected = answer_map.get(str(i))

@@ -19,6 +19,8 @@ from app.features.course_video.content_extractor import company_context_blob, ex
 from app.features.course_video.schemas.scenes import VideoScene, VideoScript
 from app.features.course_video.teaching_script import build_full_teaching_script
 from app.features.hatch_ai.llm import openai_chat_json
+from app.llm_guardrails import GuardrailFailure, deliver_course_script
+from app.llm_guardrails.shapes import LlmVideoScriptShape
 from app.prompts.loader import render_prompt
 
 logger = logging.getLogger(__name__)
@@ -48,10 +50,30 @@ def _normalize_llm_payload(
         sid = sc.get("id") or f"scene_{i + 1:02d}"
         stype = (sc.get("type") or sc.get("kind") or "bullets").lower()
         visuals = sc.get("visuals") or {}
-        if isinstance(visuals, dict) and "kind" not in visuals:
-            visuals = {**visuals, "kind": stype}
+        if not isinstance(visuals, dict) or "kind" not in visuals:
+            headline = str(sc.get("headline") or module_title)
+            bullets = sc.get("bullets") if isinstance(sc.get("bullets"), list) else []
+            if stype == "title":
+                visuals = {"kind": "title", "headline": headline}
+            elif stype == "quote":
+                visuals = {"kind": "quote", "quote": headline}
+            elif stype == "key_stat":
+                visuals = {"kind": "key_stat", "stat": headline[:40], "label": headline}
+            elif stype == "recap":
+                visuals = {
+                    "kind": "recap",
+                    "headline": headline,
+                    "takeaways": [str(b) for b in bullets[:5]] or [headline],
+                }
+            else:
+                visuals = {
+                    "kind": "bullets",
+                    "headline": headline,
+                    "bullets": [str(b) for b in bullets[:6]] or [headline],
+                }
+                stype = "bullets"
         if isinstance(visuals, dict):
-            visuals["kind"] = stype
+            visuals["kind"] = stype if visuals.get("kind") in (None, "") else visuals.get("kind")
         normalized.append(
             {
                 "id": sid,
@@ -124,19 +146,27 @@ async def generate_scene_script(
     )
 
     try:
-        raw = await openai_chat_json(system=system, user=user, temperature=0.35, timeout=120.0)
+        raw = await openai_chat_json(
+            system=system,
+            user=user,
+            temperature=0.35,
+            timeout=120.0,
+            schema_model=LlmVideoScriptShape,
+            schema_name="course_video_script",
+        )
         payload = _normalize_llm_payload(raw, str(module_id), lesson_title)
         if course:
             payload["course_title"] = course.title
         payload["module_title"] = lesson_title
         script = VideoScript.model_validate(payload)
+        deliver_course_script([s.narration for s in script.scenes], hard=True)
         logger.info(
             "Course video script mode=llm module=%s scenes=%s",
             module_id,
             len(script.scenes),
         )
         return script
-    except (ValidationError, Exception) as exc:
+    except (ValidationError, GuardrailFailure, Exception) as exc:
         logger.warning(
             "LLM scene script failed (%s); falling back to teaching_script for module=%s",
             exc,

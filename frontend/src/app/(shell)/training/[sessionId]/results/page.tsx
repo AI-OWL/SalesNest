@@ -791,6 +791,10 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
           setScoreData(scoresRes.data.scores);
+          if (scoresRes.data.scores.metrics?.source === 'report_card' && !scoreTriggeredRef.current) {
+            scoreTriggeredRef.current = true;
+            void triggerScoring();
+          }
         } else if (!scoreTriggeredRef.current) {
           // Kick scoring once; resilient poll below retries if this races transcript flush.
           scoreTriggeredRef.current = true;
@@ -810,13 +814,15 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   // Poll scores (and re-trigger scoring) until ready — do not gate on session.status.
   // Hang-up navigates here before the voice agent finishes persisting transcript/status.
   useEffect(() => {
-    if (!sessionId || isLoading || scoreData) return;
+    if (!sessionId || isLoading) return;
+    if (scoreData && scoreData.metrics?.source !== 'report_card') return;
 
     let cancelled = false;
     let n = 0;
-    const max = 60; // ~2 minutes at 2s
+    const max = 90; // ~3 minutes at 2s — hang-up often lands here before scoring finishes
     let tickInFlight = false;
     let postInFlight = false;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
     const tick = async () => {
       if (cancelled || tickInFlight) return;
@@ -835,7 +841,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           setScoreData(scoresRes.data.scores);
           setScoringError(null);
           setIsGenerating(false);
-          return;
+          if (scoresRes.data.scores.metrics?.source !== 'report_card') {
+            cancelled = true;
+            if (intervalId) window.clearInterval(intervalId);
+            return;
+          }
         }
 
         // Re-POST on a backoff schedule so an early race with transcript flush recovers.
@@ -855,6 +865,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       } finally {
         tickInFlight = false;
         if (!cancelled && n >= max) {
+          if (intervalId) window.clearInterval(intervalId);
           setIsGenerating(false);
           setScoringError((prev) =>
             prev ??
@@ -865,9 +876,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     };
 
     void tick();
-    const id = setInterval(() => {
+    intervalId = setInterval(() => {
       if (n >= max) {
-        clearInterval(id);
+        if (intervalId) window.clearInterval(intervalId);
         return;
       }
       void tick();
@@ -875,9 +886,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
     return () => {
       cancelled = true;
-      clearInterval(id);
+      if (intervalId) window.clearInterval(intervalId);
     };
-  }, [sessionId, isLoading, scoreData, triggerScoring]);
+    // scoreData is intentionally omitted: report-card previews should not reset the poll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, isLoading, triggerScoring]);
 
   // Poll transcript while analysis is still running (call just ended).
   useEffect(() => {

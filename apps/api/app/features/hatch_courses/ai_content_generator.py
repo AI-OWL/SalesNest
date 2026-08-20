@@ -268,19 +268,39 @@ async def _call_llm(
     messages: List[Dict[str, str]],
     model: str = "gpt-4o-mini",
     semaphore: Optional[asyncio.Semaphore] = None,
+    schema_model: Optional[Any] = None,
+    schema_name: Optional[str] = None,
+    temperature: Optional[float] = None,
 ) -> dict:
     """Make a single LLM API call. Returns parsed JSON.
 
     reasoning_effort is only supported by gpt-5 series models.
     gpt-4o-mini and earlier will return 400 if it is included.
+    When schema_model is set, OpenAI must match that Pydantic shape.
     """
 
-    async def _do_call():
+    async def _do_call(use_schema: bool):
+        from app.enterprise.safety_proxy import screen_payload, screen_text
+
+        safe_messages = []
+        for m in messages:
+            if isinstance(m.get("content"), str):
+                safe_messages.append({**m, "content": screen_text(m["content"], stage="input")})
+            else:
+                safe_messages.append(m)
         payload: Dict[str, Any] = {
             "model": model,
-            "messages": messages,
+            "messages": safe_messages,
             "response_format": {"type": "json_object"},
         }
+        if use_schema and schema_model is not None:
+            from app.llm_guardrails.openai_strict import openai_response_format
+
+            payload["response_format"] = openai_response_format(
+                schema_model, name=schema_name or getattr(schema_model, "__name__", "payload")
+            )
+        if temperature is not None and "gpt-5" not in model:
+            payload["temperature"] = temperature
         # reasoning_effort is a gpt-5 series only parameter
         if "gpt-5" in model:
             payload["reasoning_effort"] = "minimal"
@@ -294,15 +314,25 @@ async def _call_llm(
                 },
                 json=payload,
             )
+            if use_schema and response.status_code == 400:
+                logger.warning(
+                    "OpenAI rejected json_schema for %s; retrying json_object",
+                    schema_name or model,
+                )
+                return await _do_call(False)
             response.raise_for_status()
             data = response.json()
             content = data["choices"][0]["message"]["content"]
-            return json.loads(content)
+            parsed = json.loads(content)
+            parsed = screen_payload(parsed, stage="output")
+            if schema_model is not None:
+                return schema_model.model_validate(parsed).model_dump()
+            return parsed
 
     if semaphore:
         async with semaphore:
-            return await _do_call()
-    return await _do_call()
+            return await _do_call(schema_model is not None)
+    return await _do_call(schema_model is not None)
 
 
 # ============================================================
@@ -551,6 +581,110 @@ def _library_admin_note_for_index(existing_blocks: Optional[List[Any]], block_in
     return _library_admin_note_from_content(getattr(sorted_blocks[block_index], "content", None))
 
 
+_FACT_CHECK_SKIP_TYPES = frozenset(
+    {
+        "intro",
+        "complete",
+        "lesson_video",
+        "module_assessment_report",
+        "arena_intro",
+    }
+)
+
+
+def _payload_looks_placeholder(payload: Any) -> bool:
+    blob = str(payload or "").lower()
+    return "content pending" in blob or "coming soon" in blob
+
+
+async def _fact_check_screen_payload(
+    payload: Dict[str, Any],
+    *,
+    api_key: str,
+    block_type: str,
+    brief: Dict[str, Any],
+    company_context: str,
+    module_title: str,
+    preceding_context: str,
+    semaphore: Optional[asyncio.Semaphore],
+    source_document: Optional[str],
+    organization_id: Optional[UUID],
+    block_flow: Optional[List[str]],
+    block_index: int,
+    module_metadata: Optional[Dict[str, Any]],
+    module_description: str,
+    admin_lesson_note: str,
+) -> Dict[str, Any]:
+    """LLM-as-a-Judge over Hatch screen copy vs retrieved company/document context."""
+    if block_type in _FACT_CHECK_SKIP_TYPES or _payload_looks_placeholder(payload):
+        return payload if isinstance(payload, dict) else {}
+    from app.llm_guardrails.verify_facts import context_from_sources, verify_or_retry
+
+    blocks = context_from_sources(source_document, company_context)
+    if not blocks:
+        return payload if isinstance(payload, dict) else {}
+
+    topic = str((brief or {}).get("topic") or block_type)
+    from app.llm_guardrails.constants import (
+        FACT_CHECK_RETRY_CONTEXT_CHARS,
+        FACT_CHECK_RETRY_TEMPERATURE,
+    )
+    from app.llm_guardrails.fact_judge import tighten_text
+
+    objective_parts = [
+        module_title,
+        topic,
+        module_description,
+        MODULE_PURPOSES.get(module_title, ""),
+    ]
+    key_points = (brief or {}).get("key_points") or []
+    if isinstance(key_points, list):
+        objective_parts.append("; ".join(str(kp) for kp in key_points[:8] if kp))
+    objective = " ".join(p.strip() for p in objective_parts if p and str(p).strip())
+
+    async def _regenerate(hint: str) -> Dict[str, Any]:
+        doc_budget = int(FACT_CHECK_RETRY_CONTEXT_CHARS * 0.7) if source_document else 0
+        ctx_budget = (
+            FACT_CHECK_RETRY_CONTEXT_CHARS - doc_budget
+            if source_document
+            else FACT_CHECK_RETRY_CONTEXT_CHARS
+        )
+        tight_doc = (
+            tighten_text(source_document or "", max_chars=doc_budget)
+            if source_document
+            else source_document
+        )
+        tight_company = tighten_text(company_context or "", max_chars=ctx_budget)
+        return await _generate_single_screen_raw(
+            api_key=api_key,
+            block_type=block_type,
+            brief=brief,
+            company_context=tight_company or company_context,
+            module_title=module_title,
+            preceding_context=preceding_context,
+            semaphore=semaphore,
+            source_document=tight_doc or source_document,
+            organization_id=organization_id,
+            block_flow=block_flow,
+            block_index=block_index,
+            module_metadata=module_metadata,
+            module_description=module_description,
+            admin_lesson_note=admin_lesson_note,
+            retry_hint=hint,
+            generation_temperature=FACT_CHECK_RETRY_TEMPERATURE,
+        )
+
+    checked = await verify_or_retry(
+        payload,
+        context_blocks=blocks,
+        regenerate=_regenerate,
+        fallback=_get_placeholder(block_type, topic),
+        label=f"hatch:{block_type}",
+        objective=objective,
+    )
+    return checked if isinstance(checked, dict) else payload
+
+
 async def generate_single_screen(
     api_key: str,
     block_type: str,
@@ -571,8 +705,28 @@ async def generate_single_screen(
     """
     Pass 2: Generate content for a single screen.
     Returns the payload dict. Newly generated read blocks also get spokenBeats.
+    After generation, claims are judged against company DNA / source documents
+    on faithfulness, context recall, and answer relevance. Score below 0.95
+    retries once with tighter DNA and temperature 0, then falls back to a safe placeholder.
     """
     payload = await _generate_single_screen_raw(
+        api_key=api_key,
+        block_type=block_type,
+        brief=brief,
+        company_context=company_context,
+        module_title=module_title,
+        preceding_context=preceding_context,
+        semaphore=semaphore,
+        source_document=source_document,
+        organization_id=organization_id,
+        block_flow=block_flow,
+        block_index=block_index,
+        module_metadata=module_metadata,
+        module_description=module_description,
+        admin_lesson_note=admin_lesson_note,
+    )
+    payload = await _fact_check_screen_payload(
+        payload,
         api_key=api_key,
         block_type=block_type,
         brief=brief,
@@ -616,6 +770,8 @@ async def _generate_single_screen_raw(
     module_metadata: Optional[Dict[str, Any]] = None,
     module_description: str = "",
     admin_lesson_note: str = "",
+    retry_hint: str = "",
+    generation_temperature: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Pass 2 core generation (no spokenBeats enrichment)."""
     meta = module_metadata if isinstance(module_metadata, dict) else {}
@@ -691,7 +847,18 @@ async def _generate_single_screen_raw(
                     out = normalized_dna or dna_payload
                     if block_type == "module_assessment":
                         out = _guard_module_assessment_payload(module_title, out)
-                    return out
+                    if block_type == "quiz":
+                        from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
+
+                        try:
+                            out = deliver_module_quiz(out, topic=module_title)
+                        except GuardrailFailure:
+                            logger.warning(
+                                "DNA quiz failed pre-delivery checks — falling through to LLM"
+                            )
+                            out = None
+                    if out:
+                        return out
 
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
@@ -754,6 +921,7 @@ KEY POINTS TO COVER:
 {kp_text}
 {admin_note_section}
 {f"WHAT CAME BEFORE IN THIS MODULE:{chr(10)}{preceding_context}" if preceding_context else "This is the first screen in the module."}
+{f"{chr(10)}{retry_hint}" if (retry_hint or "").strip() else ""}
 
 {screen_prompt}"""
 
@@ -770,6 +938,19 @@ KEY POINTS TO COVER:
             "If the document mentions '$54,900' or '305 miles', use those exact figures."
         )
 
+    quiz_schema = None
+    quiz_schema_name = None
+    if block_type == "quiz":
+        from app.llm_guardrails.shapes import ModuleQuizShape
+
+        quiz_schema = ModuleQuizShape
+        quiz_schema_name = "module_quiz"
+        user_prompt += (
+            "\n\nThis is a MODULE QUIZ. Return JSON with a `questions` array of 4 or 5 items. "
+            "Each item: question, options (exactly 4 strings), correct_answer (0-3), "
+            "explanation (1-2 sentences, non-empty). Test judgment, not trivia."
+        )
+
     try:
         result = await _call_llm(
             api_key=api_key,
@@ -779,6 +960,9 @@ KEY POINTS TO COVER:
             ],
             semaphore=semaphore,
             model="gpt-4o-mini",
+            schema_model=quiz_schema,
+            schema_name=quiz_schema_name,
+            temperature=generation_temperature,
         )
         normalized = _normalize_screen_payload(block_type, result)
         if block_type.startswith("activity_") and not _activity_payload_valid(
@@ -802,6 +986,30 @@ KEY POINTS TO COVER:
         out = normalized if normalized else result
         if block_type == "module_assessment":
             out = _guard_module_assessment_payload(module_title, out)
+        if block_type == "quiz":
+            from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
+
+            try:
+                out = deliver_module_quiz(out, topic=str(topic or module_title))
+            except GuardrailFailure as gate_exc:
+                logger.warning("Quiz failed pre-delivery checks (%s); retrying once", gate_exc)
+                retry_user = f"{user_prompt}\n\n{gate_exc.as_retry_hint()}"
+                retry = await _call_llm(
+                    api_key=api_key,
+                    messages=[
+                        {"role": "system", "content": screen_system},
+                        {"role": "user", "content": retry_user},
+                    ],
+                    semaphore=semaphore,
+                    model="gpt-4o-mini",
+                    schema_model=quiz_schema,
+                    schema_name=quiz_schema_name,
+                    temperature=generation_temperature,
+                )
+                out = deliver_module_quiz(
+                    _normalize_screen_payload(block_type, retry),
+                    topic=str(topic or module_title),
+                )
         return out
     except Exception as e:
         logger.error(f"Failed to generate {block_type}: {e}")
@@ -832,7 +1040,22 @@ def _finalize_block_content(block_type: str, payload: Any, topic: str) -> dict:
         return normalized
     if block_type == "module_assessment" and isinstance(payload, dict):
         return _guard_module_assessment_payload(topic, payload)
+    if block_type == "quiz":
+        from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
+
+        try:
+            return deliver_module_quiz(payload, topic=topic)
+        except GuardrailFailure:
+            logger.warning("Quiz payload failed gate at write time — using 4-question placeholder")
+            return _get_placeholder("quiz", topic)
     return payload if isinstance(payload, dict) else {}
+
+
+def _placeholder_quiz(topic: str) -> dict:
+    """Four valid MCQs so a failed generation still passes the quiz gate."""
+    from app.llm_guardrails import deliver_module_quiz
+
+    return deliver_module_quiz({}, topic=topic or "this module")
 
 
 def _get_placeholder(block_type: str, topic: str) -> dict:
@@ -863,13 +1086,7 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "promptText": f"Mindset: {topic}",
             "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
         },
-        "quiz": {
-            "question": f"Placeholder: {topic}",
-            "options": ["Option A", "Option B", "Option C", "Option D"],
-            "correctIndex": 0,
-            "feedbackRight": "That keeps the focus on their situation instead of jumping to your pitch.",
-            "feedbackWrong": "Leading with product features skips discovery — ask what they have tried first.",
-        },
+        "quiz": _placeholder_quiz(topic),
         "module_assessment": {
             "moduleTitle": topic,
             "scenarioTitle": f"Live assessment: {topic}",
@@ -2013,20 +2230,23 @@ Return JSON:
         {{
             "question": "Question text",
             "options": ["A", "B", "C", "D"],
-            "correct_index": 0,
-            "explanation": "Why this is correct"
+            "correct_answer": 0,
+            "explanation": "Why this is correct on a real call"
         }}
     ],
     "pass_threshold": 0.8,
     "max_attempts": 3
 }}
 
-Generate 5-8 questions testing real understanding, not trivia.
-
-For each question, explanation must be 1-2 sentences in plain coaching language — why the correct answer works in a real call, not textbook wording."""
+Generate 4-5 questions testing real understanding, not trivia.
+Each question must have exactly 4 options, exactly one correct_answer (0-3),
+and a non-empty explanation of 1-2 sentences in plain coaching language."""
 
         try:
-            return await _call_llm(
+            from app.llm_guardrails import deliver_assessment_quiz
+            from app.llm_guardrails.shapes import AssessmentQuizShape
+
+            raw = await _call_llm(
                 api_key=self.api_key,
                 messages=[
                     {
@@ -2035,18 +2255,12 @@ For each question, explanation must be 1-2 sentences in plain coaching language 
                     },
                     {"role": "user", "content": prompt},
                 ],
+                schema_model=AssessmentQuizShape,
+                schema_name="assessment_quiz",
             )
+            return deliver_assessment_quiz(raw, topic=module.title)
         except Exception as e:
             logger.error(f"Assessment config generation failed: {e}")
-            return {
-                "questions": [
-                    {
-                        "question": f"Placeholder question for {module.title}",
-                        "options": ["Option A", "Option B", "Option C", "Option D"],
-                        "correct_index": 0,
-                        "explanation": "Placeholder explanation",
-                    }
-                ],
-                "pass_threshold": 0.8,
-                "max_attempts": 3,
-            }
+            from app.llm_guardrails import deliver_assessment_quiz
+
+            return deliver_assessment_quiz({}, topic=module.title or "this module")

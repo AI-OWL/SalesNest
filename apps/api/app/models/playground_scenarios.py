@@ -30,6 +30,7 @@ class PlaygroundScenario(Base):
     description = Column(Text, nullable=True)
     difficulty = Column(String(20), nullable=False, default="medium")
     tags = Column(JSONB, nullable=True, default=list)
+    brief = Column(JSONB, nullable=True)
     sort_order = Column(Integer, nullable=False, default=0)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)

@@ -11,6 +11,7 @@ interface ScenarioGridProps {
   loading: boolean;
   onSelect: (scenario: PlaygroundScenario) => Promise<void>;
   variant?: 'default' | 'soft';
+  onAssign?: (scenario: PlaygroundScenario) => void;
 }
 
 function SkeletonCard({ variant }: { variant: 'default' | 'soft' }) {
@@ -44,6 +45,7 @@ export function ScenarioGrid({
   loading,
   onSelect,
   variant = 'default',
+  onAssign,
 }: ScenarioGridProps) {
   if (loading) {
     return (
@@ -67,6 +69,7 @@ export function ScenarioGrid({
           scenario={scenario}
           onSelect={onSelect}
           variant={variant}
+          onAssign={onAssign}
         />
       ))}
     </div>

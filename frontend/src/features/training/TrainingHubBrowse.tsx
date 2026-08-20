@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Loader2, Plus, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -19,6 +19,7 @@ import {
   generatePlaygroundScenarios,
   getPlaygroundScenarios,
   startPlaygroundSession,
+  type PlaygroundFocusArea,
   type PlaygroundScenario,
 } from '@/features/playground/api';
 import { ScenarioGrid } from '@/features/playground/components/ScenarioGrid';
@@ -42,6 +43,9 @@ import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
 import { CustomPracticeComposer } from './components/CustomPracticeComposer';
 import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
 import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
+import { AdminAssignScenarioDialog } from './components/AdminAssignScenarioDialog';
+import { LibraryTrainingScenariosSection } from '@/components/library/LibraryTrainingScenariosSection';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
 import {
   createPlaygroundScenarioDraft,
   type PlaygroundConfirmedScenario,
@@ -50,6 +54,19 @@ import {
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
+
+function scenarioMatchesDnaFocus(scenario: PlaygroundScenario, area: PlaygroundFocusArea): boolean {
+  const ids = scenario.focus_ids ?? [];
+  if (ids.includes(area.id)) return true;
+  const tags = (scenario.tags ?? []).map((t) => t.toLowerCase());
+  if (tags.includes(area.id.toLowerCase())) return true;
+  const hay = `${scenario.title} ${scenario.description ?? ''} ${tags.join(' ')}`.toLowerCase();
+  const label = (area.label || '').trim().toLowerCase();
+  if (label.length >= 4 && hay.includes(label)) return true;
+  const needles = (area.needles ?? []).map((n) => n.toLowerCase()).filter((n) => n.length >= 4);
+  const hits = needles.filter((n) => hay.includes(n)).length;
+  return hits >= 2;
+}
 const SLOW_SCENARIO_FETCH_MS = 2800;
 const SCENARIO_PAGE_SIZE = 9;
 
@@ -62,6 +79,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const appliedCoachPreset = useRef(false);
   const openedReplayScenario = useRef<string | null>(null);
   const { user, getToken } = useAuthStore();
+  const role = useAuthRole();
+  const isAdmin = role === 'admin';
   const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
   const setIndustryContext = useIndustryContextStore((s) => s.setContext);
 
@@ -95,6 +114,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [showRegeneratingBanner, setShowRegeneratingBanner] = useState(false);
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
+  const [assignScenario, setAssignScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
   const [scenarioDraft, setScenarioDraft] = useState<PlaygroundScenarioDraft | null>(null);
   const [draftReviewOpen, setDraftReviewOpen] = useState(false);
@@ -117,6 +137,14 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   });
 
   const scenarios = useMemo(() => data?.scenarios ?? [], [data?.scenarios]);
+  const assignedScenarios = useMemo(
+    () => scenarios.filter((s) => s.source === 'assigned'),
+    [scenarios],
+  );
+  const libraryScenarios = useMemo(
+    () => scenarios.filter((s) => s.source !== 'assigned'),
+    [scenarios],
+  );
   const hasCompanyDna = data?.has_company_dna ?? false;
 
   const regenerate = useMutation({
@@ -141,24 +169,39 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     [industryId],
   );
 
-  const effectiveFocusId = useMemo(
-    () => category.subcategories.find((s) => s.id === focusId)?.id ?? '',
-    [category, focusId],
-  );
+  const dnaFocusAreas = useMemo(() => data?.focus_areas ?? [], [data?.focus_areas]);
+  const useDnaFocus = dnaFocusAreas.length > 0;
+
+  const effectiveFocusId = useMemo(() => {
+    if (useDnaFocus) {
+      return dnaFocusAreas.some((a) => a.id === focusId) ? focusId : '';
+    }
+    return category.subcategories.find((s) => s.id === focusId)?.id ?? '';
+  }, [useDnaFocus, dnaFocusAreas, category, focusId]);
 
   useLayoutEffect(() => {
-    if (focusId && !category.subcategories.some((s) => s.id === focusId)) setFocusId('');
-  }, [category, focusId]);
+    if (!focusId) return;
+    if (useDnaFocus) {
+      if (!dnaFocusAreas.some((a) => a.id === focusId)) setFocusId('');
+      return;
+    }
+    if (!category.subcategories.some((s) => s.id === focusId)) setFocusId('');
+  }, [category, focusId, useDnaFocus, dnaFocusAreas]);
 
   const filteredScenarios = useMemo(() => {
-    // Never fall back to other industries — that caused RE focus chips with auto cards.
-    const inCat = filterScenariosByCategory(scenarios, category);
-    if (!effectiveFocusId) return inCat;
+    const inCat = filterScenariosByCategory(libraryScenarios, category);
+    const pool = useDnaFocus || inCat.length === 0 ? libraryScenarios : inCat;
+    if (!effectiveFocusId) return pool;
+    if (useDnaFocus) {
+      const area = dnaFocusAreas.find((a) => a.id === effectiveFocusId);
+      if (!area) return pool;
+      return pool.filter((s) => scenarioMatchesDnaFocus(s, area));
+    }
     const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
-    if (!sub) return inCat;
-    const focused = filterScenariosBySubcategory(inCat, sub);
-    return focused.length > 0 ? focused : inCat;
-  }, [scenarios, category, effectiveFocusId]);
+    if (!sub) return pool;
+    const focused = filterScenariosBySubcategory(pool, sub);
+    return focused.length > 0 ? focused : pool;
+  }, [libraryScenarios, category, effectiveFocusId, useDnaFocus, dnaFocusAreas]);
 
   const totalScenarioPages = Math.max(1, Math.ceil(filteredScenarios.length / SCENARIO_PAGE_SIZE));
   const safeScenarioPage = Math.min(currentScenarioPage, totalScenarioPages);
@@ -181,11 +224,22 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       (typeof data?.hub_id === 'string' && data.hub_id.trim()
         ? data.hub_id.trim().toLowerCase()
         : null) || resolveDashboardIndustryToHub(activeIndustryContext.id);
-    const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
-    if (!cat) return;
-    setIndustryId(hubId);
-    setFocusId((prev) => (cat.subcategories.some((s) => s.id === prev) ? prev : ''));
-  }, [activeIndustryContext.id, data?.hub_id]);
+    const preferred = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
+    const preferredMatch = preferred
+      ? filterScenariosByCategory(libraryScenarios, preferred)
+      : [];
+    if (preferred && (preferredMatch.length > 0 || libraryScenarios.length === 0)) {
+      setIndustryId(hubId);
+      setFocusId((prev) => (preferred.subcategories.some((s) => s.id === prev) ? prev : ''));
+      return;
+    }
+    const withCards = TRAINING_HUB_CATEGORIES.find(
+      (c) => filterScenariosByCategory(libraryScenarios, c).length > 0,
+    );
+    if (!withCards) return;
+    setIndustryId(withCards.id);
+    setFocusId((prev) => (withCards.subcategories.some((s) => s.id === prev) ? prev : ''));
+  }, [activeIndustryContext.id, data?.hub_id, libraryScenarios]);
 
   useEffect(() => {
     if (!coachPreset || appliedCoachPreset.current) return;
@@ -329,15 +383,19 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const showRegeneratingNotice = showRegeneratingBanner && regenerate.isPending;
 
   const focusPills = useMemo(
-    () => [{ id: '', label: 'All topics' }, ...category.subcategories.map((s) => ({ id: s.id, label: s.label }))],
-    [category],
+    () =>
+      useDnaFocus
+        ? [{ id: '', label: 'All topics' }, ...dnaFocusAreas.map((a) => ({ id: a.id, label: a.label }))]
+        : [{ id: '', label: 'All topics' }, ...category.subcategories.map((s) => ({ id: s.id, label: s.label }))],
+    [useDnaFocus, dnaFocusAreas, category],
   );
 
   // ── DNA gate ──────────────────────────────────────────────────────────────
 
-  const showDnaGate = !isPending && !hasCompanyDna && scenarios.length === 0;
+  const showDnaGate =
+    !isPending && !hasCompanyDna && libraryScenarios.length === 0 && assignedScenarios.length === 0;
 
-  if (showDnaGate) {
+  if (showDnaGate && !isAdmin) {
     return (
       <div id="training-hub-practice" className="space-y-5">
         {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
@@ -388,6 +446,54 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     <div id="training-hub-practice" className="space-y-5">
       {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
 
+      {isAdmin ? (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Team assignments
+              </p>
+              <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+                Assign scenarios to reps
+              </h2>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                Create a scenario, pick teammates, then track who has already practiced — including their score.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push('/training/scenarios/new')}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              New scenario
+            </button>
+          </div>
+          <LibraryTrainingScenariosSection />
+        </section>
+      ) : assignedScenarios.length > 0 ? (
+        <section className="space-y-4">
+          <div>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              From your admin
+            </p>
+            <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+              Assigned scenarios
+            </h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              Practice these first — they were created for your team.
+            </p>
+          </div>
+          <ScenarioGrid
+            scenarios={assignedScenarios}
+            loading={false}
+            onSelect={openScenarioPreview}
+            variant="soft"
+            onAssign={isAdmin ? setAssignScenario : undefined}
+          />
+        </section>
+      ) : null}
+
       {/* ── Scenario library (floating on canvas) ───────────────────────── */}
       <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -403,7 +509,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </p>
           </div>
 
-          {!isPending && (scenarios.length > 0 || hasCompanyDna) ? (
+          {!isPending && (libraryScenarios.length > 0 || hasCompanyDna) ? (
             <button
               type="button"
               disabled={regenerate.isPending}
@@ -411,7 +517,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', regenerate.isPending && 'animate-spin')} />
-              {scenarios.length === 0 ? 'Generate scenarios' : 'Regenerate'}
+              {libraryScenarios.length === 0 ? 'Generate scenarios' : 'Regenerate'}
             </button>
           ) : null}
         </div>
@@ -422,7 +528,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           <>
         <div>
           <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-            Focus area
+            {useDnaFocus ? 'From Company DNA' : 'Focus area'}
           </p>
           <div className="flex flex-wrap gap-2">
             {focusPills.map((pill) => {
@@ -499,6 +605,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                 loading={false}
                 onSelect={openScenarioPreview}
                 variant="soft"
+                onAssign={isAdmin ? setAssignScenario : undefined}
               />
 
               {filteredScenarios.length > 0 ? (
@@ -593,6 +700,22 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         onOpenChange={(open) => { if (!open) setPreviewScenario(null); }}
         onStart={handleConfirmPreviewStart}
         starting={previewStarting}
+        onAssign={
+          isAdmin && previewScenario
+            ? () => {
+                setAssignScenario(previewScenario);
+                setPreviewScenario(null);
+              }
+            : undefined
+        }
+      />
+
+      <AdminAssignScenarioDialog
+        scenario={assignScenario}
+        open={assignScenario !== null}
+        onOpenChange={(open) => {
+          if (!open) setAssignScenario(null);
+        }}
       />
 
       <DocumentScenarioReviewDialog

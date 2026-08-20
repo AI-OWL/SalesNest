@@ -7,6 +7,8 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.features.playground.dna_focus import PlaygroundFocusArea
+
 
 class PersonaSummary(BaseModel):
     name: str
@@ -33,6 +35,9 @@ class PlaygroundScenarioResponse(BaseModel):
         None,
         description="predefined = Training Hub catalog (slug id); omit for AI/org cards.",
     )
+    completed: bool = False
+    best_score: Optional[float] = None
+    focus_ids: List[str] = Field(default_factory=list)
 
     class Config:
         from_attributes = True
@@ -45,6 +50,7 @@ class PlaygroundScenariosListResponse(BaseModel):
         None,
         description="Resolved Training Hub vertical (automobile, real-estate, …).",
     )
+    focus_areas: List[PlaygroundFocusArea] = Field(default_factory=list)
 
 
 class PlaygroundStartRequest(BaseModel):

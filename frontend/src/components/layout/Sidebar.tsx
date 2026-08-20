@@ -307,6 +307,9 @@ export function Sidebar() {
     if (href === '/team')
       return pathname.startsWith('/team') || pathname.startsWith('/sessions') || pathname === '/leaderboard';
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
+    if (href === '/training') {
+      return pathname === '/training' || pathname.startsWith('/training/');
+    }
     if (href === '/library/create') {
       return pathname === '/library/create' || pathname.startsWith('/library/create?')
     }
@@ -421,6 +424,7 @@ export function Sidebar() {
         icon: 'modulesLines' as const,
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
+      { label: 'Training Hub', href: '/training', icon: Phone },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Integrations', href: '/settings/integrations', icon: Plug },
     )

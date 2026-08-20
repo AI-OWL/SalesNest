@@ -20,6 +20,9 @@ type DocumentScenarioReviewDialogProps = {
   onOpenChange: (open: boolean) => void;
   onConfirm: (confirmed: PlaygroundConfirmedScenario) => Promise<void>;
   confirming: boolean;
+  confirmLabel?: string;
+  confirmingLabel?: string;
+  dialogTitle?: string;
 };
 
 const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]';
@@ -30,6 +33,9 @@ export function DocumentScenarioReviewDialog({
   onOpenChange,
   onConfirm,
   confirming,
+  confirmLabel = 'Start practice call',
+  confirmingLabel = 'Starting…',
+  dialogTitle = 'Check details before your practice call',
 }: DocumentScenarioReviewDialogProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -118,7 +124,7 @@ export function DocumentScenarioReviewDialog({
             Review scenario
           </p>
           <DialogTitle className="text-[17px] font-semibold tracking-tight">
-            Check details before your practice call
+            {dialogTitle}
           </DialogTitle>
           {draft.filename ? (
             <p className="text-[12px] text-[color:var(--t2)]">
@@ -194,10 +200,10 @@ export function DocumentScenarioReviewDialog({
             {confirming ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-                Starting…
+                {confirmingLabel}
               </>
             ) : (
-              'Start practice call'
+              confirmLabel
             )}
           </button>
         </div>

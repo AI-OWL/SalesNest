@@ -8,14 +8,10 @@ import {
   AlertCircle,
   ArrowLeft,
   BarChart2,
-  BookOpen,
   ChevronDown,
   ChevronRight,
-  Flag,
-  MessageSquare,
   RefreshCw,
   Target,
-  TrendingDown,
   TrendingUp,
   Users,
   Zap,
@@ -27,11 +23,7 @@ import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
-import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
-import { useToast, Toast } from '@/app/(shell)/settings/settings-sections';
 import { useAdminTeams, type AdminTeam } from '@/hooks/useAdminTeams';
-import { useRepSkillDetail } from '@/hooks/useRepSkillDetail';
-import { useRepFlags } from '@/hooks/useRepFlags';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import {
   SKILL_RADAR_DIMENSIONS,
@@ -52,13 +44,8 @@ import {
   MOCK_TEAM_SKILL_STATS,
   USE_MOCK_TEAM_SKILL_ANALYTICS,
 } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
-import { RepProfileDrawer, TeamInsightBanner } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
-import {
-  buildAssignableReps,
-  enrichSkillRadarReps,
-  resolveRepContext,
-} from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsRepUtils';
-import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
+import { TeamInsightBanner } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
+import { enrichSkillRadarReps } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsRepUtils';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -87,18 +74,6 @@ function teamDimAverages(reps: SkillRadarRepSeries[]): Record<SkillRadarDimensio
       : 0;
   }
   return out;
-}
-
-function scoreColor(v: number): string {
-  if (v >= 70) return 'var(--blue)';
-  if (v >= 40) return '#f59e0b';
-  return '#ef4444';
-}
-
-function scoreBadgeClass(v: number): string {
-  if (v >= 70) return 'bg-[color:color-mix(in_oklab,var(--blue)_15%,transparent)] text-[color:var(--blue)]';
-  if (v >= 40) return 'bg-amber-500/10 text-amber-400';
-  return 'bg-red-500/10 text-red-400';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -195,58 +170,46 @@ type SkillKpiCardDef = {
 // Main page
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function TeamSkillsAnalyticsView() {
+export type TeamSkillsAnalyticsViewProps = {
+  /** Drop page chrome and use the parent Team dropdown. */
+  embedded?: boolean;
+  /** Hatch cohort id, or `all`. */
+  teamId?: string;
+};
+
+export default function TeamSkillsAnalyticsView({
+  embedded = false,
+  teamId,
+}: TeamSkillsAnalyticsViewProps = {}) {
   const [selectedTeam, setSelectedTeam] = useState<AdminTeam>({
     id: 'all',
     name: 'All teams',
     color: '#4f8ef7',
     repCount: 0,
   });
-  const [selectedRep, setSelectedRep] = useState<SkillRadarRepSeries | null>(null);
-  const [assignTarget, setAssignTarget] = useState<{
-    rep: SkillRadarRepSeries;
-    initialCourseId?: string;
-  } | null>(null);
-  const { toast, show: showToast } = useToast();
   const { teams, loading: teamsLoading } = useAdminTeams();
-  const { flaggedRepIds, flagRep } = useRepFlags();
-  const [libraryCourseOptions, setLibraryCourseOptions] = useState<{ id: string; title: string }[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const courses = await fetchHatchCoursesForLibrary();
-      if (cancelled) return;
-      setLibraryCourseOptions(
-        courses
-          .filter((c) => c.status !== 'archived')
-          .map((c) => ({ id: c.id, title: c.title })),
-      );
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const {
     enhancedDashboard, dashboard, loading, initialized, error,
     fetchEnhancedDashboard, teamAnalytics, enrolledProgressReps,
-    dateRange, setDateRange, rangeDays, refetchWorkspaceData, workspaceDataVersion,
+    dateRange, setDateRange, refetchWorkspaceData, workspaceDataVersion,
   } = useHatchCommandCenterData();
-
-  const selectedRepUserId = useMemo(() => {
-    if (!selectedRep) return null;
-    return resolveRepContext(selectedRep, enrolledProgressReps).userId;
-  }, [selectedRep, enrolledProgressReps]);
-
-  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(selectedRepUserId, dateRange);
 
   useEffect(() => {
     if (!teams.length) return;
-    if (!teams.some((t) => t.id === selectedTeam.id)) {
+    if (teamId && teamId !== 'all') {
+      const match = teams.find((t) => t.id === teamId);
+      if (match && match.id !== selectedTeam.id) setSelectedTeam(match);
+      return;
+    }
+    if (teamId === 'all' && selectedTeam.id !== 'all') {
+      setSelectedTeam({ id: 'all', name: 'All teams', color: '#4f8ef7', repCount: 0 });
+      return;
+    }
+    if (!embedded && !teams.some((t) => t.id === selectedTeam.id)) {
       setSelectedTeam(teams[0]!);
     }
-  }, [teams, selectedTeam.id]);
+  }, [teams, selectedTeam.id, teamId, embedded]);
 
   const effectiveDashboard = useMemo((): EnhancedDashboardData | null => {
     if (enhancedDashboard) return enhancedDashboard;
@@ -269,10 +232,6 @@ export default function TeamSkillsAnalyticsView() {
     const base = usingMockData ? MOCK_TEAM_SKILL_REPS : liveReps;
     return usingMockData ? base : enrichSkillRadarReps(base, enrolledProgressReps);
   }, [usingMockData, liveReps, enrolledProgressReps]);
-  const assignableReps = useMemo(
-    () => buildAssignableReps(enrolledProgressReps),
-    [enrolledProgressReps],
-  );
   const filteredReps = useMemo(() => {
     if (selectedTeam.id === 'all') return displayReps;
     return displayReps.filter((r) => r.team_id === selectedTeam.id);
@@ -293,10 +252,6 @@ export default function TeamSkillsAnalyticsView() {
   }, [dimAvg]);
 
   const weakestDim = displayTeamFocus?.weakest[0]?.name ?? null;
-  const sortedReps = useMemo(
-    () => [...filteredReps].sort((a, b) => repSkillScore(b) - repSkillScore(a)),
-    [filteredReps],
-  );
   const activeInProgram = usingMockData
     ? MOCK_TEAM_SKILL_STATS.in_progress
     : (effectiveDashboard?.team_stats.in_progress ?? 0);
@@ -364,75 +319,16 @@ export default function TeamSkillsAnalyticsView() {
       hasSkillData || (teamAnalytics?.heatmap?.length ?? 0) > 0,
   });
 
-  const defaultCourseId = effectiveDashboard?.course_summary?.id ?? null;
-
-  const resolveCourseForAssign = (courseIdOverride?: string, repCtx?: { teamId: string | null }) => {
-    const fromOverride = courseIdOverride?.trim();
-    if (fromOverride) return fromOverride;
-    if (repCtx?.teamId) return repCtx.teamId;
-    if (selectedTeam.id !== 'all') return selectedTeam.id;
-    if (defaultCourseId) return defaultCourseId;
-    const published = libraryCourseOptions.find((c) => c.id);
-    return published?.id ?? null;
-  };
-
-  const openAssignForRep = (rep: SkillRadarRepSeries, courseIdOverride?: string) => {
-    if (libraryCourseOptions.length === 0) {
-      showToast('Publish a Hatch course in the Library before assigning.', 'error');
-      return;
-    }
-    const ctx = resolveRepContext(rep, enrolledProgressReps);
-    const userId = ctx.userId;
-    if (!userId) {
-      showToast(
-        'This rep is not linked to a team member yet. Enroll them from Team or Hatch admin first.',
-        'error',
-      );
-      return;
-    }
-    const suggestedCourseId = resolveCourseForAssign(courseIdOverride, ctx) ?? undefined;
-    const enrichedRep: SkillRadarRepSeries = {
-      ...rep,
-      user_id: userId,
-      team_id: ctx.teamId ?? rep.team_id,
-    };
-    setAssignTarget({
-      rep: enrichedRep,
-      initialCourseId: suggestedCourseId,
-    });
-  };
-
-  const handleFlagRep = async (rep: SkillRadarRepSeries) => {
-    const ctx = resolveRepContext(rep, enrolledProgressReps);
-    const userId = ctx.userId;
-    if (!userId) {
-      showToast('Could not match this rep to a profile — enroll them on Team first.', 'error');
-      return;
-    }
-    if (flaggedRepIds.has(userId)) {
-      showToast('Already flagged for coaching follow-up.', 'success');
-      return;
-    }
-    const result = await flagRep(userId);
-    showToast(
-      result.ok
-        ? `Flagged ${rep.name} for coaching.`
-        : result.error || 'Could not save flag. Apply rep_flags migration on the database.',
-      result.ok ? 'success' : 'error',
-    );
-  };
-
   const refresh = () => {
-    setSelectedRep(null);
     void fetchEnhancedDashboard();
     void refetchWorkspaceData();
   };
 
   return (
-    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
+    <div className={embedded ? 'w-full' : cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+        <div className={embedded ? 'space-y-4' : ENTERPRISE_MAIN_SCROLL_CLASS}>
 
-          {/* ── HEADER ────────────────────────────────────── */}
+          {!embedded ? (
           <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
             <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
               <Link href="/analytics" className="inline-flex items-center gap-1 transition-colors hover:text-[color:var(--t1)]">
@@ -486,6 +382,17 @@ export default function TeamSkillsAnalyticsView() {
               </div>
             </div>
           </header>
+          ) : (
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {!noTeamData ? (
+                <AnalyticsDateRangeControl
+                  value={dateRange}
+                  onChange={setDateRange}
+                  ariaLabel="Skill analytics time range"
+                />
+              ) : null}
+            </div>
+          )}
 
           {/* ── MOCK BANNER ───────────────────────────────── */}
           {usingMockData && (
@@ -577,170 +484,9 @@ export default function TeamSkillsAnalyticsView() {
                 />
               </div>
 
-              {/* Rep table */}
-              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-[0_2px_12px_rgba(0,0,0,0.22)] px-5 pb-5 pt-5">
-                <div className="mb-5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300 ring-1 ring-inset ring-violet-500/25">
-                      <Users className="size-[18px]" strokeWidth={2} />
-                    </span>
-                    <div>
-                      <h2 className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Rep skill profiles</h2>
-                      <p className="text-[12px] text-[color:var(--t2)]">Click a row or use actions to coach</p>
-                    </div>
-                  </div>
-                  <Link href="/team" className="inline-flex items-center gap-1 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]">
-                    View all on Team
-                    <ChevronRight className="size-3.5" />
-                  </Link>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-left text-[12px]">
-                    <thead>
-                      <tr className="text-[11px] font-medium text-[color:var(--t2)]">
-                        <th className="pb-3 pr-4 font-medium">Rep</th>
-                        <th className="pb-3 pr-4 font-medium">Score</th>
-                        <th className="hidden pb-3 pr-4 font-medium sm:table-cell">Strongest</th>
-                        <th className="hidden pb-3 pr-4 font-medium md:table-cell">Needs work</th>
-                        <th className="hidden pb-3 pr-4 font-medium lg:table-cell">Progress</th>
-                        <th className="pb-3 text-right font-medium">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortedReps.map((rep, i) => {
-                        const avg = repSkillScore(rep);
-                        const dims = [...SKILL_RADAR_DIMENSIONS]
-                          .map((d) => ({ d, v: rep.dimensions[d] }))
-                          .sort((a, b) => b.v - a.v);
-                        const top = dims[0];
-                        const low = dims[dims.length - 1];
-                        const repCtx = resolveRepContext(rep, enrolledProgressReps);
-                        const isFlagged = Boolean(repCtx.userId && flaggedRepIds.has(repCtx.userId));
-                        return (
-                          <motion.tr
-                            key={rep.name}
-                            initial={{ opacity: 0, x: -6 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.04 }}
-                            className="group cursor-pointer border-b border-[color:var(--line2)] transition-colors last:border-0 hover:bg-[color:var(--s2)]"
-                            onClick={() => setSelectedRep(rep)}
-                          >
-                            <td className="py-3 pr-4">
-                              <div className="flex items-center gap-2.5">
-                                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
-                                  {rep.initials}
-                                </div>
-                                <span className="font-semibold text-[color:var(--t1)]">{rep.name}</span>
-                              </div>
-                            </td>
-                            <td className="py-3 pr-4">
-                              <span className={cn('inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-[12px] font-bold tabular-nums', scoreBadgeClass(avg))}>
-                                {avg}
-                              </span>
-                            </td>
-                            <td className="hidden py-3 pr-4 sm:table-cell">
-                              {top ? (
-                                <span className="flex items-center gap-1 text-[color:var(--t2)]">
-                                  <TrendingUp className="size-3 flex-shrink-0 text-green-400" />
-                                  <span className="max-w-[110px] truncate">{top.d}</span>
-                                  <span className="text-[color:var(--t3)]">({top.v})</span>
-                                </span>
-                              ) : '—'}
-                            </td>
-                            <td className="hidden py-3 pr-4 md:table-cell">
-                              {low ? (
-                                <span className="flex items-center gap-1 text-[color:var(--t2)]">
-                                  <TrendingDown className="size-3 flex-shrink-0 text-red-400" />
-                                  <span className="max-w-[110px] truncate">{low.d}</span>
-                                  <span className="text-[color:var(--t3)]">({low.v})</span>
-                                </span>
-                              ) : '—'}
-                            </td>
-                            <td className="hidden py-3 pr-4 lg:table-cell">
-                              <div className="flex w-28 items-center gap-2">
-                                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                                  <div className="h-full rounded-full" style={{ width: `${avg}%`, background: scoreColor(avg) }} />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3.5" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedRep(rep)}
-                                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-[color:var(--blue)] px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
-                                >
-                                  <MessageSquare className="size-3.5 opacity-90" />
-                                  Profile
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openAssignForRep(rep)}
-                                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
-                                >
-                                  <BookOpen className="size-3.5 text-[color:var(--t2)]" />
-                                  Assign
-                                </button>
-                                <button
-                                  type="button"
-                                  title="Flag for coaching"
-                                  onClick={() => void handleFlagRep(rep)}
-                                  className={cn(
-                                    'inline-flex size-8 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:border-red-500/35 hover:bg-red-500/10 hover:text-red-400',
-                                    isFlagged && 'border-red-500/35 bg-red-500/10 text-red-400',
-                                  )}
-                                >
-                                  <Flag className={cn('size-3.5', isFlagged && 'fill-current')} />
-                                </button>
-                              </div>
-                            </td>
-                          </motion.tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
             </motion.div>
           )}
       </div>
-
-      {/* Rep detail drawer */}
-      <RepProfileDrawer
-        rep={selectedRep}
-        sessions={sessions}
-        deltas={deltas}
-        trend={trend}
-        courseRecs={courseRecs}
-        onClose={() => setSelectedRep(null)}
-        onAssignCourse={(rep, courseId) => openAssignForRep(rep, courseId)}
-        onFlagRep={(rep) => void handleFlagRep(rep)}
-        isFlagged={Boolean(selectedRepUserId && flaggedRepIds.has(selectedRepUserId))}
-      />
-
-      {assignTarget && libraryCourseOptions.length > 0 ? (
-        <HatchCourseEnrollModal
-          courseId={assignTarget.initialCourseId ?? libraryCourseOptions[0]!.id}
-          courseTitle={
-            libraryCourseOptions.find(
-              (c) => c.id === (assignTarget.initialCourseId ?? libraryCourseOptions[0]!.id),
-            )?.title ?? 'Training program'
-          }
-          courseOptions={libraryCourseOptions}
-          initialCourseId={assignTarget.initialCourseId}
-          initialProfileIds={assignTarget.rep.user_id ? [assignTarget.rep.user_id] : []}
-          assignableReps={assignableReps}
-          onClose={() => setAssignTarget(null)}
-          onEnrolled={() => {
-            showToast(`Assignment updated for ${assignTarget.rep.name}.`, 'success');
-            setAssignTarget(null);
-            refresh();
-          }}
-        />
-      ) : null}
-
-      <Toast toast={toast} />
     </div>
   );
 }

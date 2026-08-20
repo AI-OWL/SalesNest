@@ -40,6 +40,7 @@ from .organizations import Organization
 from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .playground_scenarios import PlaygroundScenario
+from .playground_scenario_assignments import PlaygroundScenarioAssignment
 from .profiles import Profile
 from .rbac_role_permissions import RbacRolePermission
 from .rep_flags import RepFlag
@@ -114,6 +115,7 @@ __all__ = [
     "ManagerFeedback",
     "PersonalityProfile",
     "PlaygroundScenario",
+    "PlaygroundScenarioAssignment",
     "CompanyDna",
     "HatchConfig",
     "HatchCourse",

@@ -15,17 +15,29 @@ from .monitoring_schemas import (
     AllRepsProgressResponse,
     AnalyticsOverviewResponse,
     AnalyticsSearchableMembersResponse,
+    CrmIntegrationsAnalyticsResponse,
     MemberAnalyticsSliceResponse,
     ModuleAnalyticsResponse,
+    ModuleAttemptsToPassResponse,
     ModuleHealthUpdateRequest,
     ModuleHealthUpdateResponse,
+    ModuleTimeSpentResponse,
+    RagJobsSummaryResponse,
     RepDetailedProgress,
     RepFlagCreateRequest,
     RepFlagsListResponse,
     RepSkillAnalyticsResponse,
     TeamAnalyticsResponse,
+    VoiceLiveAnalyticsResponse,
 )
 from .monitoring_service import HatchMonitoringService
+from .org_section_analytics import (
+    get_crm_integrations_analytics,
+    get_module_attempts_to_pass,
+    get_module_time_spent,
+    get_rag_jobs_this_month,
+    get_voice_live_analytics,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +74,44 @@ async def get_team_analytics(
         start_date=start_date,
         end_date=end_date,
     )
+
+
+@router.get("/analytics/voice-live", response_model=VoiceLiveAnalyticsResponse)
+async def get_voice_live_analytics_route(
+    range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Practice sessions + captured live calls. No VAD/latency (not in DB)."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    return get_voice_live_analytics(
+        auth.org_id, range_days=range_days, start_date=start_date, end_date=end_date
+    )
+
+
+@router.get("/analytics/crm-integrations", response_model=CrmIntegrationsAnalyticsResponse)
+async def get_crm_integrations_analytics_route(
+    range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """CRM + workspace connection health. Cheap COUNT/GROUP BY — review before large orgs."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    return get_crm_integrations_analytics(
+        auth.org_id, range_days=range_days, start_date=start_date, end_date=end_date
+    )
+
+
+@router.get("/analytics/rag-jobs", response_model=RagJobsSummaryResponse)
+async def get_rag_jobs_summary(auth: AuthContext = Depends(require_admin())):
+    """Onboarding RAG job count for the current calendar month."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    return get_rag_jobs_this_month(auth.org_id)
 
 
 @router.get("/analytics/overview", response_model=AnalyticsOverviewResponse)
@@ -172,6 +222,58 @@ async def get_rep_skill_analytics(
         start_date=start_date,
         end_date=end_date,
     )
+
+
+@router.get("/analytics/hatch-leaderboard")
+async def get_hatch_analytics_leaderboard(
+    course_id: Optional[str] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Same row shape as GET /api/hatch/leaderboard, org-scoped for admins."""
+    from uuid import UUID as _UUID
+
+    from app.features.hatch_leaderboard.service import build_org_hatch_leaderboard
+
+    cid = None
+    if course_id and course_id not in ("all", "undefined"):
+        try:
+            cid = _UUID(course_id)
+        except ValueError:
+            cid = None
+    rows, _total = build_org_hatch_leaderboard(auth.org_id, cid)
+    return rows
+
+
+@router.get("/analytics/module-time", response_model=ModuleTimeSpentResponse)
+async def get_module_time_spent_route(
+    course_id: Optional[str] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    from uuid import UUID as _UUID
+
+    cid = None
+    if course_id and course_id not in ("all", "undefined"):
+        try:
+            cid = _UUID(course_id)
+        except ValueError:
+            cid = None
+    return get_module_time_spent(auth.org_id, cid)
+
+
+@router.get("/analytics/module-attempts-to-pass", response_model=ModuleAttemptsToPassResponse)
+async def get_module_attempts_to_pass_route(
+    course_id: Optional[str] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    from uuid import UUID as _UUID
+
+    cid = None
+    if course_id and course_id not in ("all", "undefined"):
+        try:
+            cid = _UUID(course_id)
+        except ValueError:
+            cid = None
+    return get_module_attempts_to_pass(auth.org_id, cid)
 
 
 @router.get("/rep-flags", response_model=RepFlagsListResponse)

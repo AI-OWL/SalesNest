@@ -571,6 +571,11 @@ export function ChartTooltip({
           key={`${row.name ?? i}`}
           className="flex items-center gap-2 text-[12px] text-[color:var(--t2)]"
         >
+          <span
+            className="size-1.5 shrink-0 rounded-full"
+            style={{ background: row.color || 'var(--blue)' }}
+            aria-hidden
+          />
           <span>{valueLabel ?? row.name}</span>
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
             {row.value}

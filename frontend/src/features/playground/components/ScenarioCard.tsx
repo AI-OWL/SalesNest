@@ -15,6 +15,7 @@ interface ScenarioCardProps {
   scenario: PlaygroundScenario;
   onSelect: (scenario: PlaygroundScenario) => Promise<void>;
   variant?: 'default' | 'soft';
+  onAssign?: (scenario: PlaygroundScenario) => void;
 }
 
 const DISC_CONFIG: Record<
@@ -43,7 +44,7 @@ const DISC_CONFIG: Record<
   },
 };
 
-export function ScenarioCard({ scenario, onSelect, variant = 'default' }: ScenarioCardProps) {
+export function ScenarioCard({ scenario, onSelect, variant = 'default', onAssign }: ScenarioCardProps) {
   const [loading, setLoading] = useState(false);
   const isSoft = variant === 'soft';
 
@@ -68,22 +69,24 @@ export function ScenarioCard({ scenario, onSelect, variant = 'default' }: Scenar
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      disabled={loading}
+    <div
       className={cn(
-        'group relative flex w-full flex-col gap-3 p-5 text-left disabled:cursor-wait disabled:opacity-70',
+        'group relative flex w-full flex-col gap-3 p-5 text-left',
         isSoft
           ? cn(TRAINING_SCENARIO_CARD_CLASS, TRAINING_SCENARIO_CARD_HOVER_CLASS)
           : cn(
               WORKSPACE_CARD_CLASS,
               'shadow-[0_8px_24px_-16px_rgba(0,0,0,0.4)] hover:border-[color:var(--bb)] hover:shadow-[0_12px_32px_-18px_rgba(0,0,0,0.5)]',
               'dark:shadow-[0_8px_24px_-16px_rgba(0,0,0,0.55)] dark:hover:shadow-[0_14px_36px_-20px_rgba(0,0,0,0.65)]',
-              'active:translate-y-px',
             ),
       )}
     >
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={loading}
+        className="flex min-h-0 flex-1 flex-col gap-3 text-left disabled:cursor-wait disabled:opacity-70"
+      >
       <div className="flex items-start justify-between gap-3">
         <h3
           className={cn(
@@ -93,10 +96,20 @@ export function ScenarioCard({ scenario, onSelect, variant = 'default' }: Scenar
         >
           {scenario.title}
         </h3>
-        {durationMin !== null ? (
+        {scenario.completed ? (
+          <span className="inline-flex shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">
+            {typeof scenario.best_score === 'number'
+              ? `Done · ${Math.round(scenario.best_score)}`
+              : 'Already done'}
+          </span>
+        ) : durationMin !== null ? (
           <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums text-[color:var(--t3)]">
             <Clock className="h-3 w-3" aria-hidden />
             ~{durationMin}m
+          </span>
+        ) : scenario.source === 'assigned' ? (
+          <span className="inline-flex shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+            Assigned
           </span>
         ) : null}
       </div>
@@ -132,12 +145,26 @@ export function ScenarioCard({ scenario, onSelect, variant = 'default' }: Scenar
           {scenario.persona_name}
         </span>
       </div>
+      </button>
+
+      {onAssign ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAssign(scenario);
+          }}
+          className="self-start rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]"
+        >
+          Assign to reps
+        </button>
+      ) : null}
 
       {loading ? (
         <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-[color:var(--s2)]/90 backdrop-blur-[2px]">
           <Loader2 className="h-5 w-5 animate-spin text-[color:var(--blue)]" />
         </div>
       ) : null}
-    </button>
+    </div>
   );
 }

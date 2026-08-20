@@ -97,6 +97,10 @@ class HeatmapCell(BaseModel):
     voice_practice_passed: Optional[bool] = None
     voice_practice_attempts: int = 0
     voice_practice_last_score: Optional[float] = None
+    # Course grouping — already on HatchModule / enrollment; omitted historically.
+    course_id: Optional[str] = None
+    course_title: Optional[str] = None
+    order_index: Optional[int] = None
 
 
 class WorkspaceKpiSnapshot(BaseModel):
@@ -286,3 +290,119 @@ class ModuleHealthUpdateResponse(BaseModel):
     ok: bool = True
     health_status: str
     health_status_source: str = "manual"
+
+
+class VoiceLiveDayPoint(BaseModel):
+    date: str
+    sessions: int = 0
+    avg_score: Optional[float] = None
+
+
+class VoiceScoreBand(BaseModel):
+    label: str
+    count: int = 0
+
+
+class VoiceSkillGap(BaseModel):
+    label: str
+    avg_score: Optional[float] = None
+    sample_count: int = 0
+
+
+class VoiceFocusTheme(BaseModel):
+    label: str
+    count: int = 0
+
+
+class VoiceLiveRepRow(BaseModel):
+    user_id: str
+    full_name: Optional[str] = None
+    session_count: int = 0
+    completed_sessions: int = 0
+    avg_score: Optional[float] = None
+    weakest_skill: Optional[str] = None
+    weakest_score: Optional[float] = None
+
+
+class VoiceLiveAnalyticsResponse(BaseModel):
+    """Org-scoped training-hub practice snapshot. No live-call capture. No VAD/latency."""
+
+    practice_sessions: int = 0
+    completed_sessions: int = 0
+    abandoned_sessions: int = 0
+    voice_sessions: int = 0
+    text_sessions: int = 0
+    scored_sessions: int = 0
+    avg_session_score: Optional[float] = None
+    avg_duration_seconds: Optional[int] = None
+    needs_coaching_reps: int = 0
+    weakest_skill: Optional[str] = None
+    weakest_skill_score: Optional[float] = None
+    score_bands: list[VoiceScoreBand] = []
+    skill_gaps: list[VoiceSkillGap] = []
+    focus_themes: list[VoiceFocusTheme] = []
+    volume_over_time: list[VoiceLiveDayPoint] = []
+    per_rep: list[VoiceLiveRepRow] = []
+    range_days: int = 30
+
+
+class LeadsDayPoint(BaseModel):
+    date: str
+    count: int = 0
+
+
+class LeadsSourceBar(BaseModel):
+    source: str
+    count: int = 0
+
+
+class IntegrationConnectionRow(BaseModel):
+    kind: str  # crm | workspace
+    provider: str
+    status: str
+    last_sync_at: Optional[datetime] = None
+    last_sync_status: Optional[str] = None
+    last_sync_error: Optional[str] = None
+    last_sync_leads_count: Optional[int] = None
+
+
+class CrmIntegrationsAnalyticsResponse(BaseModel):
+    connected_crms: int = 0
+    leads_synced: int = 0
+    sync_errors: int = 0
+    sync_success_rate: Optional[float] = None
+    leads_per_day: list[LeadsDayPoint] = []
+    leads_by_source: list[LeadsSourceBar] = []
+    connections: list[IntegrationConnectionRow] = []
+    range_days: int = 30
+
+
+class RagJobsSummaryResponse(BaseModel):
+    rag_jobs_this_month: int = 0
+
+
+class ModuleTimeSpentRow(BaseModel):
+    module_id: str
+    module_title: str
+    order_index: int = 0
+    course_id: Optional[str] = None
+    avg_seconds: float = 0.0
+    longer_than_usual: bool = False
+
+
+class ModuleTimeSpentResponse(BaseModel):
+    modules: list[ModuleTimeSpentRow] = []
+    org_avg_seconds: Optional[float] = None
+
+
+class ModuleAttemptsToPassRow(BaseModel):
+    module_id: str
+    module_title: str
+    order_index: int = 0
+    course_id: Optional[str] = None
+    avg_attempts: float = 0.0
+    reps_who_passed: int = 0
+
+
+class ModuleAttemptsToPassResponse(BaseModel):
+    modules: list[ModuleAttemptsToPassRow] = []

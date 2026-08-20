@@ -32,7 +32,7 @@ export default function PracticeHubPage() {
 
   useEffect(() => {
     if (!role) return;
-    if (role !== 'salesrep') router.replace(defaultAppHomeForRole(role));
+    if (role !== 'salesrep' && role !== 'admin') router.replace(defaultAppHomeForRole(role));
   }, [role, router]);
 
   const { data: dashboardSessions = [] } = useQuery({
@@ -47,7 +47,7 @@ export default function PracticeHubPage() {
     [dashboardSessions, summary, profileHubId],
   );
 
-  if (!authInitialized || role !== 'salesrep') {
+  if (!authInitialized || (role !== 'salesrep' && role !== 'admin')) {
     return <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" />;
   }
 
@@ -55,9 +55,13 @@ export default function PracticeHubPage() {
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         <RepPageHeader
-          roleLabel="Rep"
-          pageTitle="Practice"
-          subtitle="Voice reps with Hatch buyers — start from a scenario or describe your own."
+          roleLabel={role === 'admin' ? 'Admin' : 'Rep'}
+          pageTitle="Training Hub"
+          subtitle={
+            role === 'admin'
+              ? 'The same practice scenarios your reps see — assign to teammates and check who has already scored.'
+              : 'Voice reps with Hatch buyers — start from a scenario or describe your own.'
+          }
         />
         <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />
       </div>

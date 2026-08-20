@@ -32,6 +32,15 @@ export interface PlaygroundScenario {
   situation_brief?: string | null;
   /** `predefined` = Training Hub catalog (slug id). */
   source?: string | null;
+  completed?: boolean;
+  best_score?: number | null;
+  focus_ids?: string[];
+}
+
+export interface PlaygroundFocusArea {
+  id: string;
+  label: string;
+  needles: string[];
 }
 
 export interface PlaygroundScenariosResponse {
@@ -39,6 +48,7 @@ export interface PlaygroundScenariosResponse {
   has_company_dna: boolean;
   /** Training Hub vertical slug (e.g. automobile, real-estate) from org profile/DNA. */
   hub_id?: string | null;
+  focus_areas?: PlaygroundFocusArea[];
 }
 
 export interface PlaygroundStartResponse {

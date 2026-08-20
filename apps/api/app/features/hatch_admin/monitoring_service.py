@@ -144,6 +144,7 @@ class _OrgMonitoringBundle:
     modules_by_course: dict[UUID, list[HatchModule]]
     progress_by_enrollment: dict[UUID, list[HatchModuleProgress]]
     resolved_email_by_user: dict[UUID, str]
+    course_title_by_id: dict[UUID, str]
 
 
 def _bundle_profile_email(
@@ -164,7 +165,7 @@ def _load_org_monitoring_bundle(db, organization_id: UUID) -> _OrgMonitoringBund
         db.query(HatchEnrollment).filter(HatchEnrollment.organization_id == organization_id).all()
     )
     if not enrollments:
-        return _OrgMonitoringBundle([], {}, {}, {}, {})
+        return _OrgMonitoringBundle([], {}, {}, {}, {}, {})
 
     user_ids = list({e.user_id for e in enrollments})
     profiles = db.query(Profile).filter(Profile.id.in_(user_ids)).all()
@@ -175,7 +176,10 @@ def _load_org_monitoring_bundle(db, organization_id: UUID) -> _OrgMonitoringBund
 
     course_ids = list({e.course_id for e in enrollments if e.course_id})
     modules_by_course: dict[UUID, list[HatchModule]] = defaultdict(list)
+    course_title_by_id: dict[UUID, str] = {}
     if course_ids:
+        courses = db.query(HatchCourse).filter(HatchCourse.id.in_(course_ids)).all()
+        course_title_by_id = {c.id: (c.title or "Program") for c in courses}
         modules = (
             db.query(HatchModule)
             .options(joinedload(HatchModule.content_blocks))
@@ -203,6 +207,7 @@ def _load_org_monitoring_bundle(db, organization_id: UUID) -> _OrgMonitoringBund
         modules_by_course=dict(modules_by_course),
         progress_by_enrollment=dict(progress_by_enrollment),
         resolved_email_by_user=resolved_email_by_user,
+        course_title_by_id=course_title_by_id,
     )
 
 
@@ -563,6 +568,11 @@ def _build_team_analytics_from_bundle(
                     voice_practice_passed=vpass,
                     voice_practice_attempts=vatt,
                     voice_practice_last_score=vscore,
+                    course_id=str(enrollment.course_id) if enrollment.course_id else None,
+                    course_title=bundle.course_title_by_id.get(enrollment.course_id, "Program")
+                    if enrollment.course_id
+                    else "Program",
+                    order_index=int(m.order_index or 0),
                 )
             )
 

@@ -12,6 +12,7 @@ export interface ProjectCardProps extends React.HTMLAttributes<HTMLDivElement> {
   description: string
   link: string
   linkText?: string
+  onCtaClick?: () => void
   meta?: string
   headerSlot?: React.ReactNode
   headerClassName?: string
@@ -31,6 +32,7 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
       description,
       link,
       linkText = 'View Project',
+      onCtaClick,
       meta,
       headerSlot,
       headerClassName,
@@ -110,7 +112,11 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
 
           {badges ? <div className="mt-4 flex flex-wrap gap-1.5">{badges}</div> : null}
 
-          {isInternal ? (
+          {onCtaClick ? (
+            <button type="button" className={ctaClassName} onClick={(e) => { e.stopPropagation(); onCtaClick() }}>
+              {ctaContent}
+            </button>
+          ) : isInternal ? (
             <Link href={link} className={ctaClassName} onClick={(e) => e.stopPropagation()}>
               {ctaContent}
             </Link>

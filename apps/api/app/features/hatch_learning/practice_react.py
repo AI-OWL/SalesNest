@@ -85,7 +85,9 @@ def _cache_set(key: tuple[str, str, str, int, str], value: dict[str, str]) -> No
             for k in expired:
                 _cache.pop(k, None)
             if len(_cache) >= _CACHE_MAX:
-                oldest = sorted(_cache.items(), key=lambda item: item[1][0])[: max(1, len(_cache) // 4)]
+                oldest = sorted(_cache.items(), key=lambda item: item[1][0])[
+                    : max(1, len(_cache) // 4)
+                ]
                 for k, _ in oldest:
                     _cache.pop(k, None)
         _cache[key] = (now + _CACHE_TTL_S, dict(value))

@@ -28,7 +28,11 @@ def test_situation_fallback_changes_with_attempt_and_choice():
         choice="What has been getting in the way lately?",
     )
     assert first["guide"] != second["guide"]
-    assert "best in class" in first["guide"].lower() or "best in class" in first["reaction"].lower() or "weak default" in first["guide"].lower()
+    assert (
+        "best in class" in first["guide"].lower()
+        or "best in class" in first["reaction"].lower()
+        or "weak default" in first["guide"].lower()
+    )
     assert "getting in the way" in hit["guide"].lower() or "buyer" in hit["guide"].lower()
 
 
@@ -81,5 +85,9 @@ def test_situation_fallback_changes_with_attempt_and_choice():
         choice="What has been getting in the way lately?",
     )
     assert first["guide"] != second["guide"]
-    assert "best in class" in first["guide"].lower() or "best in class" in first["reaction"].lower() or "weak default" in first["guide"].lower()
+    assert (
+        "best in class" in first["guide"].lower()
+        or "best in class" in first["reaction"].lower()
+        or "weak default" in first["guide"].lower()
+    )
     assert "getting in the way" in hit["guide"].lower() or "buyer" in hit["guide"].lower()

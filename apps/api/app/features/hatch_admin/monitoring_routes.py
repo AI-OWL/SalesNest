@@ -10,6 +10,14 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth import AuthContext, require_admin
 
+from .admin_analytics_schemas import (
+    AdminSectionInsightResponse,
+    CoursesSectionResponse,
+    ManagerBriefResponse,
+    OnboardingSectionResponse,
+)
+from .admin_analytics_service import AdminAnalyticsService
+from .analytics_range import period_metrics_caption, resolve_analytics_window
 from .monitoring_schemas import (
     AdminCohortsResponse,
     AllRepsProgressResponse,
@@ -30,14 +38,6 @@ from .monitoring_schemas import (
     TeamAnalyticsResponse,
     VoiceLiveAnalyticsResponse,
 )
-from .admin_analytics_schemas import (
-    AdminSectionInsightResponse,
-    CoursesSectionResponse,
-    ManagerBriefResponse,
-    OnboardingSectionResponse,
-)
-from .admin_analytics_service import AdminAnalyticsService
-from .analytics_range import period_metrics_caption, resolve_analytics_window
 from .monitoring_service import HatchMonitoringService
 from .org_section_analytics import (
     get_crm_integrations_analytics,

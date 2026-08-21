@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date, datetime, timezone
 from collections import Counter, defaultdict
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 from uuid import UUID
 
@@ -54,6 +54,8 @@ def _crm_dna_counts(connection: CRMConnection) -> tuple[int, int]:
     deals = int(mapping.get("last_sync_deals_count") or 0)
     objections = int(mapping.get("last_sync_objections_count") or 0)
     return deals, objections
+
+
 _SYNC_FAIL = {"failed", "error", "partial"}
 _SYNC_OK = {"success", "ok", "completed", "complete"}
 
@@ -181,9 +183,11 @@ def get_voice_live_analytics(
             .scalar()
             or 0
         )
-        avg_session_score = _voice_base(db, organization_id, window.start_dt, window.end_dt).with_entities(
-            func.avg(_score_expr())
-        ).scalar()
+        avg_session_score = (
+            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            .with_entities(func.avg(_score_expr()))
+            .scalar()
+        )
         avg_f = round(float(avg_session_score), 1) if avg_session_score is not None else None
 
         score = _score_expr()
@@ -240,7 +244,9 @@ def get_voice_live_analytics(
             .first()
         )
         score_bands = [
-            VoiceScoreBand(label="Needs coaching", count=int((band_row[0] if band_row else 0) or 0)),
+            VoiceScoreBand(
+                label="Needs coaching", count=int((band_row[0] if band_row else 0) or 0)
+            ),
             VoiceScoreBand(label="Solid", count=int((band_row[1] if band_row else 0) or 0)),
             VoiceScoreBand(label="Strong", count=int((band_row[2] if band_row else 0) or 0)),
         ]
@@ -354,7 +360,11 @@ def get_voice_live_analytics(
         type_by_user: dict[Any, dict[str, int]] = defaultdict(lambda: {"voice": 0, "text": 0})
         type_user_rows = (
             _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .with_entities(TrainingSession.user_id, TrainingSession.session_type, func.count(TrainingSession.id))
+            .with_entities(
+                TrainingSession.user_id,
+                TrainingSession.session_type,
+                func.count(TrainingSession.id),
+            )
             .group_by(TrainingSession.user_id, TrainingSession.session_type)
             .all()
         )
@@ -585,7 +595,9 @@ def get_crm_integrations_analytics(
 def get_rag_jobs_this_month(organization_id: UUID) -> RagJobsSummaryResponse:
     # TODO(query-cost): COUNT onboarding_rag_jobs by organization_id + created_at.
     # Rows may be session-only (null org) until claimed — those are excluded.
-    month_start = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month_start = datetime.now(timezone.utc).replace(
+        day=1, hour=0, minute=0, second=0, microsecond=0
+    )
     with get_db_session() as db:
         try:
             n = db.execute(
@@ -645,10 +657,9 @@ def get_module_time_spent(
         )
         if course_id is not None:
             q = q.filter(HatchEnrollment.course_id == course_id)
-        rows = (
-            q.group_by(HatchModule.id, HatchModule.title, HatchModule.order_index, HatchModule.course_id)
-            .all()
-        )
+        rows = q.group_by(
+            HatchModule.id, HatchModule.title, HatchModule.order_index, HatchModule.course_id
+        ).all()
         avgs = [float(avg or 0) for *_, avg in rows if avg is not None]
         org_avg = (sum(avgs) / len(avgs)) if avgs else None
         out: list[ModuleTimeSpentRow] = []
@@ -697,14 +708,10 @@ def get_module_attempts_to_pass(
 
         pids = [p.id for p in progress_rows]
         quizzes = (
-            db.query(HatchQuizAttempt)
-            .filter(HatchQuizAttempt.module_progress_id.in_(pids))
-            .all()
+            db.query(HatchQuizAttempt).filter(HatchQuizAttempt.module_progress_id.in_(pids)).all()
         )
         calls = (
-            db.query(HatchCallAttempt)
-            .filter(HatchCallAttempt.module_progress_id.in_(pids))
-            .all()
+            db.query(HatchCallAttempt).filter(HatchCallAttempt.module_progress_id.in_(pids)).all()
         )
         by_progress: dict = {p.id: [] for p in progress_rows}
         for a in quizzes:

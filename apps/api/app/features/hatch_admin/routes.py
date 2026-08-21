@@ -7,7 +7,16 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Body,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -23,6 +32,16 @@ from app.models import CRMConnection, HatchModuleGenerationJob
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
+from .assigned_scenario_schemas import (
+    AssignedScenarioDetailResponse,
+    AssignedScenarioListResponse,
+    CreateAssignedScenarioRequest,
+    CreateAssignedScenarioResponse,
+    ScenarioPracticeStatusResponse,
+    TrainingScenarioStartersResponse,
+    UpdateAssignedScenarioAssigneesRequest,
+)
+from .assigned_scenarios import AssignedScenarioService
 from .dna_course_generator import OpenAIRateLimitError
 from .dna_module_generation_pipeline import execute_dna_course_module_generation
 from .dna_module_generation_sqs import (
@@ -57,16 +76,6 @@ from .schemas import (
     HatchCourseEnrollResponse,
     UploadDocumentResponse,
 )
-from .assigned_scenario_schemas import (
-    AssignedScenarioDetailResponse,
-    AssignedScenarioListResponse,
-    CreateAssignedScenarioRequest,
-    CreateAssignedScenarioResponse,
-    ScenarioPracticeStatusResponse,
-    TrainingScenarioStartersResponse,
-    UpdateAssignedScenarioAssigneesRequest,
-)
-from .assigned_scenarios import AssignedScenarioService
 from .service import HatchAdminService
 
 logger = logging.getLogger(__name__)
@@ -760,7 +769,9 @@ async def create_training_scenario(
     return CreateAssignedScenarioResponse(scenario=row)
 
 
-@router.patch("/training-scenarios/{scenario_id}/assignees", response_model=CreateAssignedScenarioResponse)
+@router.patch(
+    "/training-scenarios/{scenario_id}/assignees", response_model=CreateAssignedScenarioResponse
+)
 async def update_training_scenario_assignees(
     scenario_id: UUID,
     payload: UpdateAssignedScenarioAssigneesRequest,

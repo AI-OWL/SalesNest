@@ -3,12 +3,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from app.features.company_dna.schemas import (
-    CompanyDnaWire,
-    HealthScores,
-    IcpProfile,
-    ObjectionItem,
-)
+from app.features.company_dna.schemas import CompanyDnaWire, HealthScores, IcpProfile, ObjectionItem
 from app.features.playground.dna_focus import PlaygroundFocusArea, focus_dna_context
 from app.features.playground.service import PlaygroundService
 

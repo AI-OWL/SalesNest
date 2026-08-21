@@ -20,10 +20,7 @@ from app.features.hatch_admin.monitoring_schemas import (
     RepProgressSummary,
     VoiceLiveAnalyticsResponse,
 )
-from app.features.hatch_admin.onboarding_section_analytics import (
-    DNA_AREA_ORDER,
-    DNA_GAP_THRESHOLD,
-)
+from app.features.hatch_admin.onboarding_section_analytics import DNA_AREA_ORDER, DNA_GAP_THRESHOLD
 
 
 def _truncate(s: str, max_len: int) -> str:
@@ -96,9 +93,7 @@ def build_team_insights(
         actions.append(f"Assign drills on {weakest.name}, team avg {weakest.score}")
     if lacking:
         rep_word = "rep" if lacking.behind_count == 1 else "reps"
-        actions.append(
-            f"Review {lacking.module_title}: {lacking.behind_count} {rep_word} behind"
-        )
+        actions.append(f"Review {lacking.module_title}: {lacking.behind_count} {rep_word} behind")
     if not actions:
         actions.append("Team is healthy. Spot check the roster or review skill profiles.")
 
@@ -157,11 +152,7 @@ def build_courses_insights(
                 pass
 
     modules = sorted(by_module.values(), key=lambda m: m["order"])
-    pass_rates = [
-        round((m["passed"] / m["assigned"]) * 100)
-        for m in modules
-        if m["assigned"]
-    ]
+    pass_rates = [round((m["passed"] / m["assigned"]) * 100) for m in modules if m["assigned"]]
     avg_pass = round(sum(pass_rates) / len(pass_rates)) if pass_rates else None
 
     biggest_drop: Optional[dict[str, Any]] = None
@@ -220,9 +211,7 @@ def build_courses_insights(
         actions.append(
             f"Rewrite or coach on {_truncate(wm['title'], 36)} ({wm['pass_rate']}% pass)"
         )
-    if biggest_drop and (
-        not weak_modules or biggest_drop["title"] != weak_modules[0]["title"]
-    ):
+    if biggest_drop and (not weak_modules or biggest_drop["title"] != weak_modules[0]["title"]):
         actions.append(f"Investigate drop off before {_truncate(biggest_drop['title'], 36)}")
     if not actions and modules:
         actions.append(
@@ -280,8 +269,7 @@ def build_voice_insights(
 
     if data.practice_sessions == 0:
         headline = (
-            "No practice sessions in this window. "
-            "Reps have not started training hub drills."
+            "No practice sessions in this window. " "Reps have not started training hub drills."
         )
     elif needs_coaching > 0:
         rep_word = "rep" if needs_coaching == 1 else "reps"
@@ -291,9 +279,7 @@ def build_voice_insights(
         )
     elif data.weakest_skill:
         score_part = (
-            f" ({data.weakest_skill_score} avg)"
-            if data.weakest_skill_score is not None
-            else ""
+            f" ({data.weakest_skill_score} avg)" if data.weakest_skill_score is not None else ""
         )
         headline = f"Team weakest on {data.weakest_skill}{score_part}."
     else:
@@ -305,17 +291,13 @@ def build_voice_insights(
         if scored:
             lowest = min(scored, key=lambda r: r.avg_score or 0)
             name = (lowest.full_name or "").strip() or "lowest scorer"
-            actions.append(
-                f"Coach {name}, avg {lowest.avg_score}, {lowest.session_count} sessions"
-            )
+            actions.append(f"Coach {name}, avg {lowest.avg_score}, {lowest.session_count} sessions")
     if top_gap and top_gap.label:
         actions.append(
             f"Run team drill on {top_gap.label} (avg {top_gap.avg_score if top_gap.avg_score is not None else ADMIN_EMPTY})"
         )
     if top_theme and top_theme.label:
-        actions.append(
-            f'Address "{top_theme.label}", mentioned on {top_theme.count} report cards'
-        )
+        actions.append(f'Address "{top_theme.label}", mentioned on {top_theme.count} report cards')
     if completion_pct is not None and completion_pct < 70:
         actions.append(
             f"Completion is {completion_pct}%. "
@@ -526,9 +508,7 @@ def build_onboarding_insights(
         missing_text = ", ".join(missing) if missing else "see table below"
         actions.append(f"Fill {worst_gap.get('label')} gaps: {missing_text}")
     if not ready:
-        actions.append(
-            "Publish a course and raise DNA completeness in Company DNA settings"
-        )
+        actions.append("Publish a course and raise DNA completeness in Company DNA settings")
     if not actions:
         actions.append("Snapshot only. Recheck after major DNA or content updates.")
 

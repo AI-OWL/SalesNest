@@ -39,33 +39,39 @@ export function mapSectionInsightFromApi(raw: ApiInsight): AdminSectionInsight {
   };
 }
 
+type ApiRecord = Record<string, unknown>;
+
+function asRecordArray(value: unknown): ApiRecord[] {
+  return Array.isArray(value) ? (value as ApiRecord[]) : [];
+}
+
 export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBrief {
-  const tiles = ((raw.tiles as unknown[]) ?? []).map((t: Record<string, unknown>) => ({
+  const tiles = asRecordArray(raw.tiles).map((t) => ({
     id: t.id as ManagerBrief['tiles'][0]['id'],
     label: String(t.label ?? ''),
     value: String(t.value ?? ''),
     tone: (t.tone ?? 'neutral') as ManagerBrief['tiles'][0]['tone'],
     hint: String(t.hint ?? ''),
     actionHint: String(t.action_hint ?? t.actionHint ?? ''),
-    people: ((t.people as unknown[]) ?? []).map((p: Record<string, unknown>) => ({
+    people: asRecordArray(t.people).map((p) => ({
       userId: String(p.user_id ?? p.userId ?? ''),
       name: String(p.name ?? ''),
       why: String(p.why ?? ''),
     })),
   }));
 
-  const snapshot = ((raw.snapshot as unknown[]) ?? []).map((s: Record<string, unknown>) => ({
+  const snapshot = asRecordArray(raw.snapshot).map((s) => ({
     id: String(s.id ?? ''),
     label: String(s.label ?? ''),
     value: String(s.value ?? ''),
     tone: (s.tone ?? 'neutral') as ManagerBrief['snapshot'][0]['tone'],
     hint: String(s.hint ?? ''),
-    people: ((s.people as unknown[]) ?? []).map((p: Record<string, unknown>) => ({
+    people: asRecordArray(s.people).map((p) => ({
       userId: String(p.user_id ?? p.userId ?? ''),
       name: String(p.name ?? ''),
       why: String(p.why ?? ''),
     })),
-    series: ((s.series as unknown[]) ?? []).map((pt: Record<string, unknown>) => ({
+    series: asRecordArray(s.series).map((pt) => ({
       label: String(pt.label ?? ''),
       value: Number(pt.value ?? 0),
       display: String(pt.display ?? ''),
@@ -73,7 +79,7 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
     seriesCaption: String(s.series_caption ?? s.seriesCaption ?? ''),
   }));
 
-  const morningQueue = ((raw.morning_queue as unknown[]) ?? []).map((q: Record<string, unknown>) => ({
+  const morningQueue = asRecordArray(raw.morning_queue).map((q) => ({
     userId: String(q.user_id ?? q.userId ?? ''),
     name: String(q.name ?? ''),
     why: String(q.why ?? ''),
@@ -83,7 +89,7 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
     priority: (q.priority ?? 'talk') as ManagerBrief['morningQueue'][0]['priority'],
   }));
 
-  const skillRaw = raw.skill_leak as Record<string, unknown> | null | undefined;
+  const skillRaw = raw.skill_leak as ApiRecord | null | undefined;
   const skillLeak = skillRaw
     ? {
         sentence: String(skillRaw.sentence ?? ''),
@@ -93,7 +99,7 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
       }
     : null;
 
-  const ramp = ((raw.ramp as unknown[]) ?? []).map((r: Record<string, unknown>) => ({
+  const ramp = asRecordArray(raw.ramp).map((r) => ({
     userId: String(r.user_id ?? r.userId ?? ''),
     name: String(r.name ?? ''),
     day: Number(r.day ?? 0),
@@ -101,10 +107,10 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
     onPlan: Boolean(r.on_plan ?? r.onPlan),
   }));
 
-  const lackingCourses = ((raw.lacking_courses as unknown[]) ?? []).map((c: Record<string, unknown>) => ({
+  const lackingCourses = asRecordArray(raw.lacking_courses).map((c) => ({
     moduleTitle: String(c.module_title ?? c.moduleTitle ?? ''),
     behindCount: Number(c.behind_count ?? c.behindCount ?? 0),
-    people: ((c.people as unknown[]) ?? []).map((p: Record<string, unknown>) => ({
+    people: asRecordArray(c.people).map((p) => ({
       userId: String(p.user_id ?? p.userId ?? ''),
       name: String(p.name ?? ''),
       why: String(p.why ?? ''),
@@ -164,7 +170,7 @@ export function mapConnectionHealthFromApi(
     health: b.health as ConnectionHealthBucket['health'],
     label: String(b.label ?? ''),
     count: Number(b.count ?? 0),
-    connections: ((b.connections as unknown[]) ?? []).map((c: Record<string, unknown>) => ({
+    connections: asRecordArray(b.connections).map((c) => ({
       key: String(c.key ?? ''),
       kind: String(c.kind ?? ''),
       provider: String(c.provider ?? ''),

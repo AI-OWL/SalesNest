@@ -30,11 +30,7 @@ def classify_connection(c: IntegrationConnectionRow) -> ConnectionHealth:
     sync_status = (c.last_sync_status or "").lower()
     has_error = bool((c.last_sync_error or "").strip())
 
-    if (
-        status in ("error", "failed")
-        or sync_status in ("failed", "error")
-        or has_error
-    ):
+    if status in ("error", "failed") or sync_status in ("failed", "error") or has_error:
         return "error"
     if status in ("connected", "syncing", "active"):
         if sync_status in ("failed", "partial"):

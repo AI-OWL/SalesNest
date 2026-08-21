@@ -36,8 +36,8 @@ def _brief_dict(scenario: PlaygroundScenario) -> dict:
 
 def _brief_fields(scenario: PlaygroundScenario) -> tuple[Optional[str], Optional[str]]:
     brief = _brief_dict(scenario)
-    opening_line = (str(brief.get("opening_line") or "").strip() or None)
-    situation_brief = (str(brief.get("situation_brief") or "").strip() or None)
+    opening_line = str(brief.get("opening_line") or "").strip() or None
+    situation_brief = str(brief.get("situation_brief") or "").strip() or None
     if not situation_brief and scenario.description:
         situation_brief = str(scenario.description).strip() or None
     return opening_line, situation_brief
@@ -114,7 +114,9 @@ def _row_from_orm(
     )
 
 
-def _decorate_assignees(scenario_id: UUID, assignees: list[AssignedScenarioAssignee]) -> list[AssignedScenarioAssignee]:
+def _decorate_assignees(
+    scenario_id: UUID, assignees: list[AssignedScenarioAssignee]
+) -> list[AssignedScenarioAssignee]:
     from app.features.hatch_admin.playground_completions import best_completions
 
     recs = best_completions([str(scenario_id)], [a.user_id for a in assignees])
@@ -124,6 +126,7 @@ def _decorate_assignees(scenario_id: UUID, assignees: list[AssignedScenarioAssig
             person.completed = True
             person.best_score = hit[1]
     return assignees
+
 
 logger = logging.getLogger(__name__)
 
@@ -197,9 +200,7 @@ class AssignedScenarioService:
         wire = get_wire_for_org(organization_id)
         listed = self.list_for_org(organization_id)
         titles = [s.title for s in listed.scenarios if s.title]
-        return TrainingScenarioStartersResponse(
-            starters=build_scenario_starter_pills(wire, titles)
-        )
+        return TrainingScenarioStartersResponse(starters=build_scenario_starter_pills(wire, titles))
 
     def practice_status(
         self, organization_id: UUID, scenario_id: str
@@ -209,11 +210,7 @@ class AssignedScenarioService:
             raise ValueError("Scenario required")
 
         with get_db_session() as db:
-            profiles = (
-                db.query(Profile)
-                .filter(Profile.organization_id == organization_id)
-                .all()
-            )
+            profiles = db.query(Profile).filter(Profile.organization_id == organization_id).all()
             user_ids = [p.id for p in profiles if _is_learner_role(p.role)]
             assigned_user_ids: List[UUID] = []
             try:
@@ -268,11 +265,7 @@ class AssignedScenarioService:
                 .all()
             )
             assigned_ids = {r.scenario_id for r in assignment_rows}
-            assigned = [
-                s
-                for s in rows
-                if s.id in assigned_ids or is_admin_assigned_row(s)
-            ]
+            assigned = [s for s in rows if s.id in assigned_ids or is_admin_assigned_row(s)]
             if not assigned:
                 return AssignedScenarioListResponse(scenarios=[])
 
@@ -286,9 +279,7 @@ class AssignedScenarioService:
                 .all()
             )
             user_ids = {a.user_id for a in assignments}
-            profiles = (
-                db.query(Profile).filter(Profile.id.in_(user_ids)).all() if user_ids else []
-            )
+            profiles = db.query(Profile).filter(Profile.id.in_(user_ids)).all() if user_ids else []
             profile_map = {p.id: p for p in profiles}
 
             by_scenario: dict[UUID, list[AssignedScenarioAssignee]] = {s.id: [] for s in assigned}
@@ -429,7 +420,11 @@ class AssignedScenarioService:
             return row
 
     def replace_assignees(
-        self, organization_id: UUID, admin_user_id: UUID, scenario_id: UUID, assignee_ids: List[UUID]
+        self,
+        organization_id: UUID,
+        admin_user_id: UUID,
+        scenario_id: UUID,
+        assignee_ids: List[UUID],
     ) -> AssignedScenarioRow:
         with get_db_session() as db:
             scenario = (
@@ -500,7 +495,9 @@ class AssignedScenarioService:
             assignees = [
                 AssignedScenarioAssignee(
                     user_id=a.user_id,
-                    full_name=profile_map[a.user_id].full_name if a.user_id in profile_map else None,
+                    full_name=(
+                        profile_map[a.user_id].full_name if a.user_id in profile_map else None
+                    ),
                     email=profile_map[a.user_id].email if a.user_id in profile_map else None,
                 )
                 for a in assignments
@@ -528,9 +525,7 @@ def is_admin_assigned_row(scenario: PlaygroundScenario) -> bool:
     return ADMIN_ASSIGNED_TAG in [str(t).lower() for t in tags]
 
 
-def assigned_cards_for_user(
-    org_id: UUID, user_id: UUID
-) -> List[PlaygroundScenarioResponse]:
+def assigned_cards_for_user(org_id: UUID, user_id: UUID) -> List[PlaygroundScenarioResponse]:
     """Cards the rep should see at the top of Training Hub."""
     with get_db_session() as db:
         rows = (

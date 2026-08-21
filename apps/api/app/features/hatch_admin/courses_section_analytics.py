@@ -45,7 +45,9 @@ def list_courses_from_heatmap(
     for cell in heatmap:
         cid = str(_cell_get(cell, "course_id") or "").strip() or "_default"
         cur = by_course.get(cid) or {
-            "title": str(_cell_get(cell, "course_title") or cohort_names.get(cid) or "Program").strip(),
+            "title": str(
+                _cell_get(cell, "course_title") or cohort_names.get(cid) or "Program"
+            ).strip(),
             "modules": set(),
         }
         mid = _cell_get(cell, "module_id")
@@ -141,10 +143,17 @@ def _aggregate_throughput(heatmap: list[Any]) -> list[dict[str, Any]]:
 
 
 def build_course_summary(heatmap: list[Any], reps: list[Any]) -> CourseSummaryResponse:
-    course_title = next(
-        (str(_cell_get(c, "course_title") or "").strip() for c in heatmap if _cell_get(c, "course_title")),
-        "Program",
-    ) or "Program"
+    course_title = (
+        next(
+            (
+                str(_cell_get(c, "course_title") or "").strip()
+                for c in heatmap
+                if _cell_get(c, "course_title")
+            ),
+            "Program",
+        )
+        or "Program"
+    )
     module_ids = {str(_cell_get(c, "module_id")) for c in heatmap if _cell_get(c, "module_id")}
     throughput = _aggregate_throughput(heatmap)
     pass_rates = [r["pass_rate"] for r in throughput if r["pass_rate"] is not None]
@@ -167,13 +176,16 @@ def build_course_summary(heatmap: list[Any], reps: list[Any]) -> CourseSummaryRe
     graduated = sum(
         1
         for r in reps
-        if str(_rep_get(r, "enrollment_status") or "").lower() == "graduated" or _rep_get(r, "graduated_at")
+        if str(_rep_get(r, "enrollment_status") or "").lower() == "graduated"
+        or _rep_get(r, "graduated_at")
     )
     completion_pct = round((graduated / enrolled) * 100) if enrolled else avg_progress
 
     rep_rows = build_rep_course_rows(heatmap, reps)
     stuck = sum(1 for r in rep_rows if r.status == "stuck")
-    weakest = sorted((r for r in throughput if r["pass_rate"] is not None), key=lambda x: x["pass_rate"])
+    weakest = sorted(
+        (r for r in throughput if r["pass_rate"] is not None), key=lambda x: x["pass_rate"]
+    )
     friction = weakest[0]["title"] if weakest and (weakest[0]["pass_rate"] or 100) < 70 else None
 
     return CourseSummaryResponse(
@@ -203,7 +215,11 @@ def build_lesson_cards(
         time_row = time_map.get(mid)
         att_row = attempts_map.get(mid)
         override = next(
-            (_cell_get(c, "workspace_health_status") for c in heatmap if str(_cell_get(c, "module_id")) == mid and _cell_get(c, "workspace_health_status")),
+            (
+                _cell_get(c, "workspace_health_status")
+                for c in heatmap
+                if str(_cell_get(c, "module_id")) == mid and _cell_get(c, "workspace_health_status")
+            ),
             None,
         )
         health: LessonHealth = "on_track"
@@ -263,12 +279,18 @@ def build_rep_course_rows(heatmap: list[Any], reps: list[Any]) -> list[RepCourse
     for user_id in user_ids:
         rep = rep_map.get(user_id)
         cells = [c for c in heatmap if str(_cell_get(c, "user_id")) == user_id]
-        name = _rep_display_name(rep) if rep else (
-            str(_cell_get(cells[0], "rep_name") or "").strip() if cells else "Rep"
-        ) or "Rep"
+        name = (
+            _rep_display_name(rep)
+            if rep
+            else (str(_cell_get(cells[0], "rep_name") or "").strip() if cells else "Rep") or "Rep"
+        )
 
-        passed_modules = sum(1 for c in cells if str(_cell_get(c, "status") or "").lower() == "passed")
-        in_progress = [c for c in cells if str(_cell_get(c, "status") or "").lower() == "in_progress"]
+        passed_modules = sum(
+            1 for c in cells if str(_cell_get(c, "status") or "").lower() == "passed"
+        )
+        in_progress = [
+            c for c in cells if str(_cell_get(c, "status") or "").lower() == "in_progress"
+        ]
         stuck_cells = [
             c
             for c in cells
@@ -290,7 +312,11 @@ def build_rep_course_rows(heatmap: list[Any], reps: list[Any]) -> list[RepCourse
                     str(_cell_get(cell, "module_title") or "")
                     if cell
                     else next(
-                        (str(_cell_get(c, "module_title") or "") for c in heatmap if str(_cell_get(c, "module_id")) == mod_id),
+                        (
+                            str(_cell_get(c, "module_title") or "")
+                            for c in heatmap
+                            if str(_cell_get(c, "module_id")) == mod_id
+                        ),
                         None,
                     )
                 )
@@ -307,7 +333,11 @@ def build_rep_course_rows(heatmap: list[Any], reps: list[Any]) -> list[RepCourse
         elif passed_modules == 0 and float(_rep_get(rep, "progress_percent") or 0) == 0:
             status = "not_started"
 
-        scored = [float(_cell_get(c, "score")) for c in cells if isinstance(_cell_get(c, "score"), (int, float)) and float(_cell_get(c, "score")) > 0]
+        scored = [
+            float(_cell_get(c, "score"))
+            for c in cells
+            if isinstance(_cell_get(c, "score"), (int, float)) and float(_cell_get(c, "score")) > 0
+        ]
         rep_avg = _rep_get(rep, "avg_score") if rep else None
         avg_score = (
             round(float(rep_avg))
@@ -315,8 +345,10 @@ def build_rep_course_rows(heatmap: list[Any], reps: list[Any]) -> list[RepCourse
             else (round(sum(scored) / len(scored)) if scored else None)
         )
 
-        progress = float(_rep_get(rep, "progress_percent") or 0) if rep else (
-            round((passed_modules / total_modules) * 100) if total_modules else 0
+        progress = (
+            float(_rep_get(rep, "progress_percent") or 0)
+            if rep
+            else (round((passed_modules / total_modules) * 100) if total_modules else 0)
         )
 
         rows.append(
@@ -324,13 +356,23 @@ def build_rep_course_rows(heatmap: list[Any], reps: list[Any]) -> list[RepCourse
                 user_id=user_id,
                 name=name,
                 progress_pct=int(progress),
-                completed_modules=int(_rep_get(rep, "completed_modules") or passed_modules) if rep else passed_modules,
-                total_modules=int(_rep_get(rep, "total_modules") or total_modules) if rep else total_modules,
+                completed_modules=(
+                    int(_rep_get(rep, "completed_modules") or passed_modules)
+                    if rep
+                    else passed_modules
+                ),
+                total_modules=(
+                    int(_rep_get(rep, "total_modules") or total_modules) if rep else total_modules
+                ),
                 passed_modules=passed_modules,
                 avg_score=avg_score,
                 current_module=current_module,
                 status=status,
-                last_active=str(_rep_get(rep, "last_active_at") or "") if rep and _rep_get(rep, "last_active_at") else None,
+                last_active=(
+                    str(_rep_get(rep, "last_active_at") or "")
+                    if rep and _rep_get(rep, "last_active_at")
+                    else None
+                ),
             )
         )
 

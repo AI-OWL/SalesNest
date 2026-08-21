@@ -12,9 +12,7 @@ from . import Base
 
 class PlaygroundScenarioAssignment(Base):
     __tablename__ = "playground_scenario_assignments"
-    __table_args__ = (
-        UniqueConstraint("scenario_id", "user_id", name="uq_psa_scenario_user"),
-    )
+    __table_args__ = (UniqueConstraint("scenario_id", "user_id", name="uq_psa_scenario_user"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id = Column(

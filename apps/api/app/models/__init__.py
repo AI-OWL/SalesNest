@@ -39,8 +39,8 @@ from .organization_onboarding import OrganizationOnboarding
 from .organizations import Organization
 from .personality_profiles import PersonalityProfile
 from .personas import Persona
-from .playground_scenarios import PlaygroundScenario
 from .playground_scenario_assignments import PlaygroundScenarioAssignment
+from .playground_scenarios import PlaygroundScenario
 from .profiles import Profile
 from .rbac_role_permissions import RbacRolePermission
 from .rep_flags import RepFlag

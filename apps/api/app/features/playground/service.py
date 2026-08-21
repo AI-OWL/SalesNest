@@ -1076,7 +1076,9 @@ def _coerce_custom_persona_payload(
 def _coerce_generated_scenario_persona(raw: object, hub_id: str, index: int) -> dict:
     """Fill missing LLM keys so Generate never KeyErrors on system_prompt/title."""
     payload = raw if isinstance(raw, dict) else {}
-    title = str(payload.get("title") or payload.get("name") or f"Practice scenario {index + 1}").strip()
+    title = str(
+        payload.get("title") or payload.get("name") or f"Practice scenario {index + 1}"
+    ).strip()
     coerced = _coerce_custom_persona_payload(payload, title, hub_id)
     difficulty = str(payload.get("difficulty") or "medium").strip().lower()
     if difficulty not in ("easy", "medium", "hard"):
@@ -1312,7 +1314,9 @@ class PlaygroundService:
             assigned_cards = assigned_cards_for_user(org_id, user_id)
             if assigned_cards:
                 assigned_ids = {c.id for c in assigned_cards}
-                all_scenarios = assigned_cards + [s for s in all_scenarios if s.id not in assigned_ids]
+                all_scenarios = assigned_cards + [
+                    s for s in all_scenarios if s.id not in assigned_ids
+                ]
 
         if user_id is not None:
             from app.features.hatch_admin.playground_completions import apply_user_completions
@@ -1932,12 +1936,14 @@ class PlaygroundService:
             tags = scenario.tags or []
             focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
             assigned_meta = (
-                {"assigned_by_admin": True} if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else []) else {}
+                {"assigned_by_admin": True}
+                if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else [])
+                else {}
             )
 
             brief = scenario.brief if isinstance(scenario.brief, dict) else {}
-            opening_line = (str(brief.get("opening_line") or "").strip() or None)
-            situation_brief = (str(brief.get("situation_brief") or "").strip() or None)
+            opening_line = str(brief.get("opening_line") or "").strip() or None
+            situation_brief = str(brief.get("situation_brief") or "").strip() or None
             if not situation_brief and scenario.description:
                 situation_brief = str(scenario.description).strip() or None
 
@@ -2031,8 +2037,8 @@ class PlaygroundService:
     def _scenario_to_response(self, scenario: PlaygroundScenario) -> PlaygroundScenarioResponse:
         """Convert a PlaygroundScenario ORM model to response DTO."""
         brief = scenario.brief if isinstance(scenario.brief, dict) else {}
-        opening_line = (str(brief.get("opening_line") or "").strip() or None)
-        situation_brief = (str(brief.get("situation_brief") or "").strip() or None)
+        opening_line = str(brief.get("opening_line") or "").strip() or None
+        situation_brief = str(brief.get("situation_brief") or "").strip() or None
         if not situation_brief and scenario.description:
             situation_brief = str(scenario.description).strip() or None
         return PlaygroundScenarioResponse(
@@ -2159,7 +2165,11 @@ class PlaygroundService:
         n, easy_n, med_n, hard_n = self._difficulty_split()
         hid = (hub_id or "real-estate").strip().lower()
         topics = [t.strip() for t in (dna_topics or []) if str(t).strip()][:8]
-        topic_line = ", ".join(topics) if topics else "(use ICP, objections, competitors, and product from DNA)"
+        topic_line = (
+            ", ".join(topics)
+            if topics
+            else "(use ICP, objections, competitors, and product from DNA)"
+        )
         dna_rules = f"""
 COMPANY DNA GROUNDING (required):
 - Every persona is a buyer of THIS company only. Use the product, ICP, objections, and competitors in the context. Do not invent a different company or industry.
@@ -2194,7 +2204,10 @@ system_prompt (150–350 words): persona is ONLY the customer; user is the deale
 
 Generate {n} automotive retail CLIENT personas with the tag rules and difficulty split ({easy_n}/{med_n}/{hard_n}) above."""
 
-            return dna_rules + "\n" + system_prompt, user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company."
+            return (
+                dna_rules + "\n" + system_prompt,
+                user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+            )
 
         if hid == "real-estate":
             system_prompt = f"""You are an expert at creating realistic CLIENT personas for residential real estate voice practice.
@@ -2225,7 +2238,10 @@ system_prompt: persona is CLIENT; user is their residential agent; NEVER instruc
 
 Generate {n} mixed residential real estate CLIENT personas with finance-tag mix and difficulty counts ({easy_n} easy / {med_n} medium / {hard_n} hard). Include 1 poor fit and 1 partial fit."""
 
-            return dna_rules + "\n" + system_prompt, user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company."
+            return (
+                dna_rules + "\n" + system_prompt,
+                user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+            )
 
         # Generic B2B / verticals (saas, finance, insurance, healthcare, retail, recruiting)
         label = {
@@ -2260,7 +2276,10 @@ system_prompt (client-only; user is the seller; never play the seller role as th
 
 Generate {n} {label} CLIENT personas for the user's signup vertical with correct tags for "{hid}"."""
 
-        return dna_rules + "\n" + system_prompt, user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company."
+        return (
+            dna_rules + "\n" + system_prompt,
+            user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+        )
 
     def _focus_area_prompt(
         self,

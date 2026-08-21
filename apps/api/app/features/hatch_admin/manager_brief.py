@@ -100,15 +100,13 @@ def _stage_for(r: RepLike, heatmap: list[HeatmapLike]) -> RampStage:
 
     uid = _user_id(r)
     cells = [h for h in heatmap if str(_get(h, "user_id", "")) == uid]
-    any_voice = any(_get(c, "end_of_module_voice_enabled") for c in cells) or (
-        _get(r, "voice_practice_pending") or 0
-    ) > 0
-    any_quiz = any(
-        (_get(c, "format") or "") in ("quiz", "milestone") for c in cells
+    any_voice = (
+        any(_get(c, "end_of_module_voice_enabled") for c in cells)
+        or (_get(r, "voice_practice_pending") or 0) > 0
     )
+    any_quiz = any((_get(c, "format") or "") in ("quiz", "milestone") for c in cells)
     started = any(
-        (_get(c, "status") or "").lower() in ("in_progress", "passed", "failed")
-        for c in cells
+        (_get(c, "status") or "").lower() in ("in_progress", "passed", "failed") for c in cells
     )
     progress = _get(r, "progress_percent") or 0
 
@@ -196,7 +194,11 @@ def build_manager_brief(
                 ),
                 True,
             )
-        elif not _is_graduated(r) and enrolled_days >= 10 and (_get(r, "completed_modules") or 0) == 0:
+        elif (
+            not _is_graduated(r)
+            and enrolled_days >= 10
+            and (_get(r, "completed_modules") or 0) == 0
+        ):
             _push_queue(
                 queue,
                 at_risk,
@@ -256,17 +258,11 @@ def build_manager_brief(
     live_tone: TrafficTone = (
         "neutral"
         if live_score == 0
-        else "green"
-        if live_score >= 70
-        else "yellow"
-        if live_score >= 55
-        else "red"
+        else "green" if live_score >= 70 else "yellow" if live_score >= 55 else "red"
     )
 
     new_hires = [
-        r
-        for r in reps
-        if not _is_graduated(r) and (_days_since(_get(r, "enrolled_at")) or 0) <= 45
+        r for r in reps if not _is_graduated(r) and (_days_since(_get(r, "enrolled_at")) or 0) <= 45
     ]
     ramp_rows: list[RampRow] = []
     for r in new_hires:
@@ -296,40 +292,25 @@ def build_manager_brief(
     ramp_tone: TrafficTone = (
         "neutral"
         if not ramp_rows
-        else "green"
-        if ramp_pct >= 80
-        else "yellow"
-        if ramp_pct >= 60
-        else "red"
+        else "green" if ramp_pct >= 80 else "yellow" if ramp_pct >= 60 else "red"
     )
 
     coaching_open = [
         r
         for r in reps
-        if (_get(r, "voice_practice_pending") or 0) > 0
-        or _stuck_cells_for(_user_id(r), heatmap)
+        if (_get(r, "voice_practice_pending") or 0) > 0 or _stuck_cells_for(_user_id(r), heatmap)
     ]
     coaching_done = sum(1 for r in coaching_open if not _is_idle(r, 7))
     coaching_ignored = [r for r in coaching_open if _is_idle(r, 7)]
     coaching_tone: TrafficTone = (
-        "green"
-        if not coaching_open
-        else "yellow"
-        if not coaching_ignored
-        else "red"
+        "green" if not coaching_open else "yellow" if not coaching_ignored else "red"
     )
 
     ready_value = "0" if assigned == 0 else f"{len(certified)} / {assigned}"
-    ready_tone: TrafficTone = (
-        "neutral" if assigned == 0 else "green" if certified else "yellow"
-    )
+    ready_tone: TrafficTone = "neutral" if assigned == 0 else "green" if certified else "yellow"
 
     risk_tone: TrafficTone = (
-        "green"
-        if not unique_risk
-        else "yellow"
-        if len(unique_risk) <= 2
-        else "red"
+        "green" if not unique_risk else "yellow" if len(unique_risk) <= 2 else "red"
     )
 
     practiced_week = [r for r in reps if not _is_idle(r, 7)]
@@ -454,9 +435,7 @@ def build_manager_brief(
         headline = "Nobody needs you this morning. The team is healthy."
     elif first_need:
         people_word = "person needs" if len(unique_risk) == 1 else "people need"
-        headline = (
-            f"{len(unique_risk)} {people_word} you today. Start with {first_need.name}."
-        )
+        headline = f"{len(unique_risk)} {people_word} you today. Start with {first_need.name}."
     else:
         people_word = "person needs" if len(unique_risk) == 1 else "people need"
         headline = f"{len(unique_risk)} {people_word} you today."
@@ -466,17 +445,21 @@ def build_manager_brief(
             id="practiced",
             label="Practiced this week",
             value=str(len(practiced_week)),
-            tone="green"
-            if len(practiced_week) >= max(1, -(-enrolled * 6 // 10))  # ceil(enrolled * 0.6)
-            else "yellow",
+            tone=(
+                "green"
+                if len(practiced_week) >= max(1, -(-enrolled * 6 // 10))  # ceil(enrolled * 0.6)
+                else "yellow"
+            ),
             hint="Anyone active in the last 7 days",
             people=[
                 BriefPerson(
                     user_id=_user_id(r),
                     name=_rep_name(r),
-                    why=_format_locale_date(_get(r, "last_active_at"))
-                    if _get(r, "last_active_at")
-                    else "Active",
+                    why=(
+                        _format_locale_date(_get(r, "last_active_at"))
+                        if _get(r, "last_active_at")
+                        else "Active"
+                    ),
                 )
                 for r in practiced_week
             ],
@@ -502,11 +485,7 @@ def build_manager_brief(
             id="idle_certified",
             label="Certified, idle",
             value=str(len(certified_idle)),
-            tone="green"
-            if not certified_idle
-            else "yellow"
-            if len(certified_idle) <= 2
-            else "red",
+            tone="green" if not certified_idle else "yellow" if len(certified_idle) <= 2 else "red",
             hint="Ready to sell, but not practicing",
             people=[
                 BriefPerson(
@@ -534,11 +513,7 @@ def build_manager_brief(
             id="drills",
             label="Open drills",
             value=str(open_drill_count),
-            tone="green"
-            if open_drill_count == 0
-            else "yellow"
-            if open_drill_count <= 3
-            else "red",
+            tone="green" if open_drill_count == 0 else "yellow" if open_drill_count <= 3 else "red",
             hint="Assigned practice still waiting",
             people=[
                 BriefPerson(

@@ -22,7 +22,10 @@ from app.features.hatch_admin.admin_section_insights import (
     build_team_insights,
     build_voice_insights,
 )
-from app.features.hatch_admin.analytics_range import period_metrics_caption, resolve_analytics_window
+from app.features.hatch_admin.analytics_range import (
+    period_metrics_caption,
+    resolve_analytics_window,
+)
 from app.features.hatch_admin.courses_section_analytics import (
     build_course_summary,
     build_lesson_cards,
@@ -282,7 +285,9 @@ class AdminAnalyticsService:
             }
         )
 
-    def _load_onboarding_payload(self, organization_id: UUID) -> tuple[Optional[dict], Optional[dict]]:
+    def _load_onboarding_payload(
+        self, organization_id: UUID
+    ) -> tuple[Optional[dict], Optional[dict]]:
         gaps_dict: Optional[dict] = None
         readiness: Optional[dict] = None
 

@@ -569,9 +569,11 @@ def _build_team_analytics_from_bundle(
                     voice_practice_attempts=vatt,
                     voice_practice_last_score=vscore,
                     course_id=str(enrollment.course_id) if enrollment.course_id else None,
-                    course_title=bundle.course_title_by_id.get(enrollment.course_id, "Program")
-                    if enrollment.course_id
-                    else "Program",
+                    course_title=(
+                        bundle.course_title_by_id.get(enrollment.course_id, "Program")
+                        if enrollment.course_id
+                        else "Program"
+                    ),
                     order_index=int(m.order_index or 0),
                 )
             )

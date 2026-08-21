@@ -13,7 +13,9 @@ from app.models.training_sessions import TrainingSession
 CompletionKey = Tuple[str, UUID]
 
 
-def _score_value(score: Optional[SessionScore], card: Optional[SessionReportCard]) -> Optional[float]:
+def _score_value(
+    score: Optional[SessionScore], card: Optional[SessionReportCard]
+) -> Optional[float]:
     if card is not None and card.overall_score is not None:
         return float(card.overall_score)
     if score is not None and score.overall_score is not None:

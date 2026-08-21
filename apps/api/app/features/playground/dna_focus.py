@@ -76,7 +76,9 @@ def focus_areas_from_wire(wire: CompanyDnaWire) -> List[PlaygroundFocusArea]:
     icp = wire.icp
     buyer = (icp.buyer_role or "").strip()
     if buyer:
-        add("icp-role", buyer if _is_area_name(buyer) else "Buyer ICP", buyer, icp.description or "")
+        add(
+            "icp-role", buyer if _is_area_name(buyer) else "Buyer ICP", buyer, icp.description or ""
+        )
 
     pains = [str(p).strip() for p in (icp.pain_points or []) if str(p).strip()]
     short_pains = [p for p in pains if _is_area_name(p)]
@@ -86,7 +88,9 @@ def focus_areas_from_wire(wire: CompanyDnaWire) -> List[PlaygroundFocusArea]:
     elif pains:
         add("pains", "Pain points", *pains)
 
-    objections = [(obj.text or "").strip() for obj in (wire.objections or []) if (obj.text or "").strip()]
+    objections = [
+        (obj.text or "").strip() for obj in (wire.objections or []) if (obj.text or "").strip()
+    ]
     if objections:
         add("objections", "Objections", *objections)
 

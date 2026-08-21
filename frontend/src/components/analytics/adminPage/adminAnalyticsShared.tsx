@@ -117,9 +117,7 @@ export const SELECT_TRIGGER_COMPACT =
   'h-9 w-full min-w-0 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s2)]';
 
 export function AdminAnalyticsToolbar({ children }: { children: ReactNode }) {
-  return (
-    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>{children}</div>
-  );
+  return <div className="min-w-0">{children}</div>;
 }
 
 export function AdminToolbarField({
@@ -153,6 +151,9 @@ export type AdminMetric = {
   value: string;
   caption: string;
   icon: LucideIcon;
+  iconShell?: string;
+  /** Allow caption to wrap (e.g. long skill names). */
+  captionWrap?: boolean;
 };
 
 export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
@@ -166,13 +167,90 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
             valueDisplay={m.value}
             comparisonLead=""
             priorDisplay={m.caption}
+            priorClassName={m.captionWrap ? 'line-clamp-2 whitespace-normal' : undefined}
             motionDelayMs={i * 40}
             headerIcon={m.icon}
-            headerIconShellClassName={KPI_SHELLS[i % KPI_SHELLS.length]}
+            headerIconShellClassName={m.iconShell ?? KPI_SHELLS[i % KPI_SHELLS.length]}
           />
         ))}
       </div>
     </section>
+  );
+}
+
+/** Two-column analytics row — children stretch to equal height at xl+. */
+export const ADMIN_TWO_COL_GRID = 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-stretch';
+
+/** 3+2 split (e.g. chart + side panel) with equal row height at xl+. */
+export const ADMIN_SPLIT_3_2_GRID = 'grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-stretch';
+
+export function AdminSplitCol({
+  span = 1,
+  children,
+  className,
+}: {
+  span?: 1 | 2 | 3;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex min-h-0 min-w-0 [&>*]:h-full [&>*]:w-full',
+        span === 3 && 'xl:col-span-3',
+        span === 2 && 'xl:col-span-2',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function AdminSectionTabList({
+  label,
+  tabs,
+  activeId,
+  onChange,
+}: {
+  label: string;
+  tabs: { id: string; label: string; count?: number }[];
+  activeId: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className="inline-flex shrink-0 flex-wrap gap-1 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-1"
+    >
+      {tabs.map((tab) => {
+        const active = activeId === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              'rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-all',
+              A_FOCUS,
+              active
+                ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
+                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+            )}
+          >
+            {tab.label}
+            {tab.count != null && tab.count > 0 ? (
+              <span className="ml-1.5 tabular-nums text-[12px] font-medium text-[color:var(--t3)]">
+                {tab.count}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -209,11 +287,11 @@ export function AdminChartCard({
   height?: keyof typeof CHART_H;
 }) {
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading title={title} subtitle={subtitle} />
-      {legend?.length ? <div className="mt-4"><ChartLegend items={legend} /></div> : null}
-      <div className={cn(legend?.length ? 'mt-2' : 'mt-5', CHART_H[height])}>{children}</div>
-      {footer ? <div className="mt-3">{footer}</div> : null}
+      {legend?.length ? <div className="mt-4 shrink-0"><ChartLegend items={legend} /></div> : null}
+      <div className={cn('shrink-0', legend?.length ? 'mt-2' : 'mt-5', CHART_H[height])}>{children}</div>
+      {footer ? <div className="mt-3 shrink-0">{footer}</div> : null}
     </AnalyticsCard>
   );
 }
@@ -236,7 +314,7 @@ export function AdminBlock({
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h2>
           {subtitle ? <p className="mt-1 max-w-[62ch] text-[12px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p> : null}
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="w-full sm:w-auto sm:min-w-[320px]">{action}</div> : null}
       </div>
       {children}
     </section>

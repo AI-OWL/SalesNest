@@ -155,7 +155,6 @@ export function AnalyticsCard({
   return (
     <motion.section
       variants={A_ITEM}
-      whileHover={{ y: -1 }}
       transition={{ duration: 0.2, ease: A_EASE }}
       className={cn(ENTERPRISE_SURFACE_STATIC, padded && A_CARD_PAD, className)}
     >

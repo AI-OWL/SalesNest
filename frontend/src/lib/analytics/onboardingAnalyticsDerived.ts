@@ -47,7 +47,6 @@ export type DnaSummary = {
   hasPublishedCourse: boolean;
   publishedCourseCount: number;
   dnaThreshold: number;
-  ragJobsThisMonth: number;
   hasGaps: boolean;
   coachTips: string[];
   worstArea: DnaAreaRow | null;
@@ -102,7 +101,6 @@ export function buildGapRows(gaps: ProfileStrengthGapsWire | null): DnaGapRow[] 
 export function buildDnaSummary(
   gaps: ProfileStrengthGapsWire | null,
   readiness: OrgTrainingReadiness | null,
-  ragJobsThisMonth: number,
 ): DnaSummary {
   const areas = buildAreaRows(gaps);
   const gapItems = buildGapRows(gaps);
@@ -122,7 +120,6 @@ export function buildDnaSummary(
     hasPublishedCourse: readiness?.has_published_course ?? false,
     publishedCourseCount: readiness?.published_course_count ?? 0,
     dnaThreshold: readiness?.thresholds.dna_pct_min ?? 80,
-    ragJobsThisMonth,
     hasGaps: Boolean(gaps),
     coachTips: gaps?.coach_tips ?? [],
     worstArea,

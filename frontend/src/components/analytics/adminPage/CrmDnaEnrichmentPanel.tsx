@@ -21,7 +21,7 @@ export function CrmDnaEnrichmentPanel({ summary }: { summary: CrmSyncSummary }) 
   const hasDna = summary.dealsInDna > 0 || summary.objectionsInDna > 0;
 
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="CRM → Company DNA"
         subtitle="Deals and objections pulled from HubSpot, Salesforce, or FUB into coaching context."

@@ -79,7 +79,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
   const hiddenCount = Math.max(0, visibleLessons.length - 5);
 
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Lesson health"
         subtitle={

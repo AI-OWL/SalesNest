@@ -7,10 +7,12 @@ import { CrmDnaEnrichmentPanel } from '@/components/analytics/adminPage/CrmDnaEn
 import { CrmSyncHealthPanel } from '@/components/analytics/adminPage/CrmSyncHealthPanel';
 import { IntegrationsSyncActivityChart } from '@/components/analytics/adminPage/IntegrationsSyncActivityChart';
 import {
+  ADMIN_SPLIT_3_2_GRID,
   AdminBlock,
   AdminDetailTable,
   AdminMetricRow,
   AdminPill,
+  AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import type { CrmIntegrationsAnalyticsPayload } from '@/features/hatch-admin/api';
 import {
@@ -76,19 +78,19 @@ export function CrmIntegrationsAnalyticsSection({
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-start">
-        <div className="min-w-0 xl:col-span-3">
+      <div className={ADMIN_SPLIT_3_2_GRID}>
+        <AdminSplitCol span={3}>
           <IntegrationsSyncActivityChart
             series={activity}
             periodCaption={periodCaption}
             totalRuns={data.workspace_sync_runs}
             eventsIngested={data.workspace_events_ingested}
           />
-        </div>
-        <div className="min-w-0 space-y-4 xl:col-span-2">
+        </AdminSplitCol>
+        <AdminSplitCol span={2} className="grid min-h-0 grid-rows-2 gap-4 [&>*]:min-h-0">
           <CrmDnaEnrichmentPanel summary={summary} />
           <CrmSyncHealthPanel buckets={healthBuckets} summary={summary} />
-        </div>
+        </AdminSplitCol>
       </div>
 
       <AdminBlock

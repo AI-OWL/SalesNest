@@ -319,9 +319,17 @@ class VoiceLiveRepRow(BaseModel):
     full_name: Optional[str] = None
     session_count: int = 0
     completed_sessions: int = 0
+    abandoned_sessions: int = 0
+    scored_sessions: int = 0
+    voice_sessions: int = 0
+    text_sessions: int = 0
     avg_score: Optional[float] = None
     weakest_skill: Optional[str] = None
     weakest_score: Optional[float] = None
+    score_bands: list[VoiceScoreBand] = []
+    skill_gaps: list[VoiceSkillGap] = []
+    focus_themes: list[VoiceFocusTheme] = []
+    volume_over_time: list[VoiceLiveDayPoint] = []
 
 
 class VoiceLiveAnalyticsResponse(BaseModel):

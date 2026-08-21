@@ -48,11 +48,13 @@ import {
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   ADMIN_BAR_TRACK,
+  ADMIN_TWO_COL_GRID,
   AdminBlock,
   AdminChartCard,
   AdminDetailTable,
   AdminHBarChart,
   AdminPill,
+  AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { TeamRepSkillProfilesBlock } from '@/components/analytics/adminPage/TeamRepSkillProfilesBlock';
 import { ManagerIndividualPanel } from '@/components/analytics/manager/ManagerIndividualPanel';
@@ -433,47 +435,51 @@ export function TeamAnalyticsSection({
         </AnalyticsCard>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className={ADMIN_TWO_COL_GRID}>
+        <AdminSplitCol>
         <AdminChartCard
           title="Ramp: completion over time"
           subtitle="Are people finishing the program, or stalling?"
+          footer={
+            trend.length > 0 && trend.length < 3 ? (
+              <p className="text-[12px] text-[color:var(--t3)]">
+                Only {trend.length} day{trend.length === 1 ? '' : 's'} of data so far — trend will fill in as reps keep training.
+              </p>
+            ) : null
+          }
         >
           {trend.length === 0 ? (
             <EmptyPanel title="No ramp yet" hint="Completion shows after reps start modules." minHeight={0} />
           ) : (
-            <>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="teamRampFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid {...CHART_GRID} vertical={false} />
-                  <XAxis dataKey="label" {...CHART_AXIS} />
-                  <YAxis domain={[0, trendDomainMax]} {...CHART_AXIS} />
-                  <Tooltip content={<ChartTooltip valueLabel="Completion" suffix="%" />} cursor={CHART_CURSOR} />
-                  <Area
-                    type="monotone"
-                    dataKey="completion"
-                    stroke="var(--blue)"
-                    strokeWidth={2}
-                    fill="url(#teamRampFill)"
-                    dot={{ r: 3, strokeWidth: 0, fill: 'var(--blue)' }}
-                    activeDot={{ r: 5 }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-              {trend.length < 3 && (
-                <p className="mt-2 text-[12px] text-[color:var(--t3)]">
-                  Only {trend.length} day{trend.length === 1 ? '' : 's'} of data so far — trend will fill in as reps keep training.
-                </p>
-              )}
-            </>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="teamRampFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.22} />
+                    <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid {...CHART_GRID} vertical={false} />
+                <XAxis dataKey="label" {...CHART_AXIS} />
+                <YAxis domain={[0, trendDomainMax]} {...CHART_AXIS} />
+                <Tooltip content={<ChartTooltip valueLabel="Completion" suffix="%" />} cursor={CHART_CURSOR} />
+                <Area
+                  type="monotone"
+                  dataKey="completion"
+                  stroke="var(--blue)"
+                  strokeWidth={2}
+                  fill="url(#teamRampFill)"
+                  isAnimationActive={false}
+                  dot={{ r: 3, strokeWidth: 0, fill: 'var(--blue)' }}
+                  activeDot={{ r: 5 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           )}
         </AdminChartCard>
+        </AdminSplitCol>
 
+        <AdminSplitCol>
         <AdminChartCard
           title="Where the team is weak"
           subtitle={brief.skillLeak?.sentence ?? 'Strongest, typical, and weakest skill from module scores'}
@@ -487,7 +493,13 @@ export function TeamAnalyticsSection({
             <EmptyPanel title="No skill mix yet" hint="Graded modules fill strongest vs weakest." minHeight={0} />
           ) : (
             <AdminHBarChart data={skillBars} xDomain={[0, 100]} yWidth={96} tooltipValueLabel="Score">
-              <Bar dataKey="score" maxBarSize={18} radius={[0, 8, 8, 0]} background={ADMIN_BAR_TRACK}>
+              <Bar
+                dataKey="score"
+                maxBarSize={18}
+                radius={[0, 8, 8, 0]}
+                background={ADMIN_BAR_TRACK}
+                isAnimationActive={false}
+              >
                 {skillBars.map((b) => (
                   <Cell key={b.name} fill={b.fill} />
                 ))}
@@ -495,6 +507,7 @@ export function TeamAnalyticsSection({
             </AdminHBarChart>
           )}
         </AdminChartCard>
+        </AdminSplitCol>
       </div>
 
       <AdminBlock

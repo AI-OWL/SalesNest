@@ -127,6 +127,32 @@ def _focus_lines(raw: Any) -> list[str]:
     return lines
 
 
+def _skill_gaps_from_acc(skill_acc: dict[str, dict[str, Any]]) -> list[VoiceSkillGap]:
+    gaps = [
+        VoiceSkillGap(
+            label=str(v["label"]),
+            avg_score=round(float(v["sum"]) / float(v["n"]), 1) if v["n"] else None,
+            sample_count=int(v["n"]),
+        )
+        for v in skill_acc.values()
+        if v["n"]
+    ]
+    gaps.sort(key=lambda g: (g.avg_score is None, g.avg_score if g.avg_score is not None else 0))
+    return gaps
+
+
+def _score_bands_from_counts(needs: int, solid: int, strong: int) -> list[VoiceScoreBand]:
+    return [
+        VoiceScoreBand(label="Needs coaching", count=int(needs or 0)),
+        VoiceScoreBand(label="Solid", count=int(solid or 0)),
+        VoiceScoreBand(label="Strong", count=int(strong or 0)),
+    ]
+
+
+def _focus_themes_from_counter(counter: Counter[str], limit: int = 8) -> list[VoiceFocusTheme]:
+    return [VoiceFocusTheme(label=label, count=n) for label, n in counter.most_common(limit)]
+
+
 def _voice_base(db: Session, organization_id: UUID, start_dt: datetime, end_dt: datetime):
     # TODO(query-cost): join training_sessions → profiles (org filter) + optional scores.
     # Index today is (user_id, started_at). Org filter is via profiles.organization_id.
@@ -252,6 +278,7 @@ def get_voice_live_analytics(
         )
         radar_by_user: dict[Any, dict[str, dict[str, Any]]] = defaultdict(dict)
         focus_counter: Counter[str] = Counter()
+        focus_by_user: dict[Any, Counter[str]] = defaultdict(Counter)
         for uid, raw in card_rows:
             for key, label, sc in _radar_points(raw):
                 bucket = skill_acc.setdefault(key, {"label": label, "sum": 0.0, "n": 0})
@@ -262,22 +289,12 @@ def get_voice_live_analytics(
                 ub["n"] += 1
             for line in _focus_lines(raw):
                 focus_counter[line] += 1
+                focus_by_user[uid][line] += 1
 
-        skill_gaps = [
-            VoiceSkillGap(
-                label=str(v["label"]),
-                avg_score=round(float(v["sum"]) / float(v["n"]), 1) if v["n"] else None,
-                sample_count=int(v["n"]),
-            )
-            for v in skill_acc.values()
-            if v["n"]
-        ]
-        skill_gaps.sort(key=lambda g: (g.avg_score is None, g.avg_score if g.avg_score is not None else 0))
+        skill_gaps = _skill_gaps_from_acc(skill_acc)
         weakest_skill = skill_gaps[0].label if skill_gaps else None
         weakest_skill_score = skill_gaps[0].avg_score if skill_gaps else None
-        focus_themes = [
-            VoiceFocusTheme(label=label, count=n) for label, n in focus_counter.most_common(8)
-        ]
+        focus_themes = _focus_themes_from_counter(focus_counter)
 
         day_col = cast(TrainingSession.created_at, Date)
         day_rows = (
@@ -296,6 +313,54 @@ def get_voice_live_analytics(
             for row in day_rows
         ]
 
+        user_day_rows = (
+            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            .with_entities(
+                TrainingSession.user_id,
+                day_col.label("day"),
+                func.count(TrainingSession.id),
+                func.avg(score),
+            )
+            .group_by(TrainingSession.user_id, day_col)
+            .order_by(day_col)
+            .all()
+        )
+        volume_by_user: dict[Any, list[VoiceLiveDayPoint]] = defaultdict(list)
+        for uid, day, cnt, avg in user_day_rows:
+            volume_by_user[uid].append(
+                VoiceLiveDayPoint(
+                    date=str(day),
+                    sessions=int(cnt or 0),
+                    avg_score=round(float(avg), 1) if avg is not None else None,
+                )
+            )
+
+        user_band_rows = (
+            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            .filter(score.isnot(None))
+            .with_entities(
+                TrainingSession.user_id,
+                func.sum(case((score < 60, 1), else_=0)),
+                func.sum(case((and_(score >= 60, score < 80), 1), else_=0)),
+                func.sum(case((score >= 80, 1), else_=0)),
+            )
+            .group_by(TrainingSession.user_id)
+            .all()
+        )
+        bands_by_user = {
+            row[0]: (int(row[1] or 0), int(row[2] or 0), int(row[3] or 0)) for row in user_band_rows
+        }
+
+        type_by_user: dict[Any, dict[str, int]] = defaultdict(lambda: {"voice": 0, "text": 0})
+        type_user_rows = (
+            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            .with_entities(TrainingSession.user_id, TrainingSession.session_type, func.count(TrainingSession.id))
+            .group_by(TrainingSession.user_id, TrainingSession.session_type)
+            .all()
+        )
+        for uid, session_type, cnt in type_user_rows:
+            type_by_user[uid][str(session_type or "voice")] = int(cnt or 0)
+
         rep_rows = (
             _voice_base(db, organization_id, window.start_dt, window.end_dt)
             .with_entities(
@@ -306,7 +371,12 @@ def get_voice_live_analytics(
                 func.avg(SessionScore.tonality_score),
                 func.avg(SessionScore.pacing_score),
                 func.avg(SessionScore.objection_handling_score),
+                func.count(SessionScore.tonality_score),
+                func.count(SessionScore.pacing_score),
+                func.count(SessionScore.objection_handling_score),
                 func.sum(case((TrainingSession.status == "completed", 1), else_=0)),
+                func.sum(case((TrainingSession.status == "abandoned", 1), else_=0)),
+                func.sum(case((score.isnot(None), 1), else_=0)),
             )
             .group_by(Profile.id, Profile.full_name)
             .all()
@@ -314,29 +384,44 @@ def get_voice_live_analytics(
         per_rep: list[VoiceLiveRepRow] = []
         for row in rep_rows:
             uid = row[0]
-            # Merge by normalized label here too, for the same reason as the
-            # org-level skill_acc above — otherwise a rep's weakest-skill pick
-            # can be skewed by the same skill being counted as two entries.
-            dim_by_key: dict[str, tuple[str, float]] = {}
+            rep_skill_acc: dict[str, dict[str, Any]] = {}
             for i, (_key, label, _col) in enumerate(_VOICE_DIMS):
-                v = _as_float(row[4 + i])
-                if v is not None:
-                    dim_by_key[_norm_key(label)] = (label, v)
+                avg_v = _as_float(row[4 + i])
+                n = int(row[7 + i] or 0)
+                if avg_v is not None and n > 0:
+                    rep_skill_acc[_norm_key(label)] = {"label": label, "sum": avg_v * n, "n": n}
             for key, bucket in radar_by_user.get(uid, {}).items():
-                if bucket["n"]:
-                    dim_by_key[key] = (str(bucket["label"]), float(bucket["sum"]) / float(bucket["n"]))
-            dim_parts = list(dim_by_key.values())
+                existing = rep_skill_acc.setdefault(
+                    key, {"label": str(bucket["label"]), "sum": 0.0, "n": 0}
+                )
+                existing["sum"] += float(bucket["sum"])
+                existing["n"] += int(bucket["n"])
+            dim_parts = [
+                (str(v["label"]), round(float(v["sum"]) / float(v["n"]), 1))
+                for v in rep_skill_acc.values()
+                if v["n"]
+            ]
             weak_label, weak_score = _weakest_pair(dim_parts)
             avg_rep = round(float(row[3]), 1) if row[3] is not None else None
+            band_counts = bands_by_user.get(uid, (0, 0, 0))
+            session_types = type_by_user.get(uid, {"voice": 0, "text": 0})
             per_rep.append(
                 VoiceLiveRepRow(
                     user_id=str(uid),
                     full_name=row[1],
                     session_count=int(row[2] or 0),
-                    completed_sessions=int(row[7] or 0),
+                    completed_sessions=int(row[10] or 0),
+                    abandoned_sessions=int(row[11] or 0),
+                    scored_sessions=int(row[12] or 0),
+                    voice_sessions=int(session_types.get("voice", 0)),
+                    text_sessions=int(session_types.get("text", 0)),
                     avg_score=avg_rep,
                     weakest_skill=weak_label,
                     weakest_score=weak_score,
+                    score_bands=_score_bands_from_counts(*band_counts),
+                    skill_gaps=_skill_gaps_from_acc(rep_skill_acc),
+                    focus_themes=_focus_themes_from_counter(focus_by_user.get(uid, Counter())),
+                    volume_over_time=volume_by_user.get(uid, []),
                 )
             )
         needs_coaching_reps = sum(

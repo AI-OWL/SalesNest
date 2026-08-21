@@ -74,7 +74,7 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
   }
 
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Sync health"
         subtitle={

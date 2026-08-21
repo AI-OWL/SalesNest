@@ -37,7 +37,6 @@ import {
   fetchAnalyticsSearchableMembers,
   fetchCrmIntegrationsAnalytics,
   fetchHatchAdminProgress,
-  fetchRagJobsSummary,
   fetchRepFlags,
   fetchTeamAnalytics,
   fetchVoiceLiveAnalytics,
@@ -209,17 +208,6 @@ export default function AdminAnalyticsPage() {
     enabled: section === 'onboarding',
   });
 
-  const ragQuery = useQuery({
-    queryKey: ['admin-analytics-rag-jobs'],
-    queryFn: async () => {
-      const res = await fetchRagJobsSummary();
-      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load RAG jobs');
-      return res.data;
-    },
-    staleTime: 60_000,
-    enabled: section === 'onboarding',
-  });
-
   const repsAll = useMemo(() => {
     const base = progressQuery.data?.reps ?? overviewQuery.data?.reps ?? [];
     const names = new Map(
@@ -258,7 +246,7 @@ export default function AdminAnalyticsPage() {
     if (section === 'voice' && voiceQuery.data) return buildVoiceInsights(voiceQuery.data, dateRange);
     if (section === 'crm' && crmQuery.data) return buildCrmInsights(crmQuery.data, dateRange);
     if (section === 'onboarding') {
-      return buildOnboardingInsights(gapsQuery.data ?? null, readinessQuery.data ?? null, ragQuery.data?.rag_jobs_this_month ?? 0);
+      return buildOnboardingInsights(gapsQuery.data ?? null, readinessQuery.data ?? null);
     }
     return null;
   }, [
@@ -270,7 +258,6 @@ export default function AdminAnalyticsPage() {
     crmQuery.data,
     gapsQuery.data,
     readinessQuery.data,
-    ragQuery.data,
   ]);
 
   const sectionLoading =
@@ -279,15 +266,14 @@ export default function AdminAnalyticsPage() {
     (section === 'courses' && (overviewQuery.isPending || progressQuery.isPending)) ||
     (section === 'voice' && voiceQuery.isPending) ||
     (section === 'crm' && crmQuery.isPending) ||
-    (section === 'onboarding' &&
-      (gapsQuery.isPending || readinessQuery.isPending || ragQuery.isPending));
+    (section === 'onboarding' && (gapsQuery.isPending || readinessQuery.isPending));
 
   const sectionError =
     (section === 'team' && (overviewQuery.error || progressQuery.error || flagsQuery.error)) ||
     (section === 'courses' && overviewQuery.error) ||
     (section === 'voice' && voiceQuery.error) ||
     (section === 'crm' && crmQuery.error) ||
-    (section === 'onboarding' && (gapsQuery.error || ragQuery.error || readinessQuery.error)) ||
+    (section === 'onboarding' && (gapsQuery.error || readinessQuery.error)) ||
     null;
 
   const showDateRange = section !== 'onboarding';
@@ -309,7 +295,7 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <AdminAnalyticsToolbar>
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+            <div className="relative z-30 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:flex xl:flex-wrap xl:items-end">
                 <AdminToolbarField label="View" className="sm:min-w-[14rem] sm:max-w-[18rem]">
                   <Select value={section} onValueChange={(v) => handleSectionChange(v as AdminAnalyticsSection)}>
@@ -398,7 +384,6 @@ export default function AdminAnalyticsPage() {
                   <OnboardingDnaAnalyticsSection
                     gaps={gapsQuery.data ?? null}
                     readiness={readinessQuery.data ?? null}
-                    ragJobsThisMonth={ragQuery.data?.rag_jobs_this_month ?? 0}
                   />
                 ) : (
                   <AdminAnalyticsSkeleton />

@@ -5,7 +5,6 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,20 +24,21 @@ import type { VoiceFunnelStep } from '@/lib/analytics/voiceAnalyticsDerived';
 type Props = {
   steps: VoiceFunnelStep[];
   abandoned: number;
+  scopeLabel?: string;
 };
 
-export function VoiceSessionFunnelChart({ steps, abandoned }: Props) {
+export function VoiceSessionFunnelChart({ steps, abandoned, scopeLabel }: Props) {
   const chartData = useMemo(
     () =>
-      steps.map((s, idx) => ({
-        idx: String(idx + 1).padStart(2, '0'),
+      steps.map((s) => ({
         label: s.label,
         reach: s.reachPct,
         count: s.count,
-        drop: s.dropPct,
       })),
     [steps],
   );
+
+  const started = steps[0]?.count ?? 0;
 
   const biggestDrop = useMemo(() => {
     let best: { label: string; drop: number } | null = null;
@@ -49,8 +49,6 @@ export function VoiceSessionFunnelChart({ steps, abandoned }: Props) {
     }
     return best;
   }, [steps]);
-
-  const started = steps[0]?.count ?? 0;
 
   if (started === 0) {
     return (
@@ -66,22 +64,24 @@ export function VoiceSessionFunnelChart({ steps, abandoned }: Props) {
   }
 
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Session funnel"
         subtitle={
-          biggestDrop
-            ? `Largest drop before "${biggestDrop.label}" (−${biggestDrop.drop}% reach).`
-            : `Started ${started.toLocaleString()} · ${abandoned} abandoned before completion.`
+          scopeLabel && scopeLabel !== 'All reps'
+            ? `${scopeLabel} · reach % of started sessions`
+            : biggestDrop
+              ? `Largest drop before "${biggestDrop.label}" (−${biggestDrop.drop}% reach).`
+              : `Started ${started.toLocaleString()} · ${abandoned} abandoned.`
         }
       />
       <div className="mt-4 h-[280px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
             <defs>
-              <linearGradient id="voiceFunnelFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--purple)" stopOpacity={0.2} />
-                <stop offset="100%" stopColor="var(--purple)" stopOpacity={0} />
+              <linearGradient id="voiceFunnelBlueFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid {...CHART_GRID} vertical={false} />
@@ -91,44 +91,23 @@ export function VoiceSessionFunnelChart({ steps, abandoned }: Props) {
               cursor={CHART_CURSOR}
               content={<ChartTooltip titleKey="label" suffix="%" valueLabel="Reach" />}
             />
-            <Legend
-              verticalAlign="top"
-              height={28}
-              iconType="circle"
-              iconSize={8}
-              formatter={() => (
-                <span className="text-[12px] text-[color:var(--t2)]">Reach (% of started)</span>
-              )}
-            />
             <Area
               type="monotone"
               dataKey="reach"
               name="Reach"
-              stroke="var(--purple)"
+              stroke="var(--blue)"
               strokeWidth={2}
-              fill="url(#voiceFunnelFill)"
-              dot={{ r: 4, strokeWidth: 0, fill: 'var(--purple)' }}
-              activeDot={{ r: 6 }}
+              fill="url(#voiceFunnelBlueFill)"
+              dot={{ r: 4, strokeWidth: 0, fill: 'var(--blue)' }}
+              activeDot={{ r: 6, fill: 'var(--blue-h)' }}
             />
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {steps.map((step) => (
-          <div
-            key={step.key}
-            className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3 py-2 text-center"
-          >
-            <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              {step.label}
-            </p>
-            <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
-              {step.count.toLocaleString()}
-            </p>
-            <p className="text-[11px] tabular-nums text-[color:var(--t2)]">{step.reachPct}% reach</p>
-          </div>
-        ))}
-      </div>
+      <p className="mt-2 text-[11px] tabular-nums text-[color:var(--t3)]">
+        {steps.map((s) => `${s.label} ${s.count.toLocaleString()} (${s.reachPct}%)`).join(' · ')}
+        {abandoned > 0 ? ` · ${abandoned.toLocaleString()} abandoned` : ''}
+      </p>
     </AnalyticsCard>
   );
 }

@@ -5,16 +5,18 @@ import { Search } from 'lucide-react';
 import { EmptyPanel, ViewMotion } from '@/components/analytics/analyticsUi';
 import { DnaAreaHealthChart } from '@/components/analytics/adminPage/DnaAreaHealthChart';
 import { DnaGapPriorityChart } from '@/components/analytics/adminPage/DnaGapPriorityChart';
-import { DnaReadinessPanel } from '@/components/analytics/adminPage/DnaReadinessPanel';
-import { OnboardingRagPanel } from '@/components/analytics/adminPage/OnboardingRagPanel';
+import { DnaQuickWinsPanel } from '@/components/analytics/adminPage/DnaQuickWinsPanel';
+import { DnaReadinessBlockersPanel } from '@/components/analytics/adminPage/DnaReadinessBlockersPanel';
 import {
   OnboardingAnalyticsHeader,
   type OnboardingView,
 } from '@/components/analytics/adminPage/onboardingAnalyticsUi';
 import {
+  ADMIN_SPLIT_3_2_GRID,
   AdminBlock,
   AdminDetailTable,
   AdminPill,
+  AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { Input } from '@/components/ui/input';
 import type { OrgTrainingReadiness } from '@/lib/api/orgReadiness';
@@ -30,17 +32,13 @@ import type { ProfileStrengthGapsWire } from '@/types/companyDna';
 type Props = {
   gaps: ProfileStrengthGapsWire | null;
   readiness: OrgTrainingReadiness | null;
-  ragJobsThisMonth: number;
 };
 
-export function OnboardingDnaAnalyticsSection({ gaps, readiness, ragJobsThisMonth }: Props) {
+export function OnboardingDnaAnalyticsSection({ gaps, readiness }: Props) {
   const [view, setView] = useState<OnboardingView>('overview');
   const [query, setQuery] = useState('');
 
-  const summary = useMemo(
-    () => buildDnaSummary(gaps, readiness, ragJobsThisMonth),
-    [gaps, readiness, ragJobsThisMonth],
-  );
+  const summary = useMemo(() => buildDnaSummary(gaps, readiness), [gaps, readiness]);
   const areas = useMemo(() => buildAreaRows(gaps), [gaps]);
   const gapRows = useMemo(() => buildGapRows(gaps), [gaps]);
 
@@ -81,15 +79,15 @@ export function OnboardingDnaAnalyticsSection({ gaps, readiness, ragJobsThisMont
 
       {view === 'overview' ? (
         <>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-start">
-            <div className="min-w-0 xl:col-span-3">
+          <div className={ADMIN_SPLIT_3_2_GRID}>
+            <AdminSplitCol span={3}>
               <DnaAreaHealthChart areas={areas} hasData={hasScores} />
-            </div>
-            <div className="min-w-0 xl:col-span-2">
-              <DnaReadinessPanel summary={summary} areas={areas} />
-            </div>
+            </AdminSplitCol>
+            <AdminSplitCol span={2}>
+              <DnaQuickWinsPanel summary={summary} gaps={gapRows} />
+            </AdminSplitCol>
           </div>
-          <OnboardingRagPanel summary={summary} />
+          <DnaReadinessBlockersPanel summary={summary} />
         </>
       ) : null}
 
@@ -100,7 +98,7 @@ export function OnboardingDnaAnalyticsSection({ gaps, readiness, ragJobsThisMont
             title="Gap details"
             subtitle="What is missing per area — snapshot only, not a time series."
             action={
-              <div className="relative w-full sm:w-[240px]">
+              <div className="relative w-full min-w-0 sm:min-w-[320px] sm:max-w-[400px]">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
                   aria-hidden
@@ -110,7 +108,7 @@ export function OnboardingDnaAnalyticsSection({ gaps, readiness, ragJobsThisMont
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search areas or missing fields"
-                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9"
+                  className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] placeholder:text-[color:var(--t3)]"
                   aria-label="Search gaps"
                 />
               </div>

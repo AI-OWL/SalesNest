@@ -236,6 +236,87 @@ export function buildRepRows(data: VoiceLiveAnalyticsPayload): VoiceRepRow[] {
     });
 }
 
+export type VoiceRepScopeId = 'all' | string;
+
+export type VoiceScopedAnalytics = {
+  scopeLabel: string;
+  summary: VoiceSummary;
+  funnel: VoiceFunnelStep[];
+  volume: VoiceVolumePoint[];
+  bands: VoiceScoreBand[];
+  skills: VoiceSkillRow[];
+  themes: VoiceThemeRow[];
+};
+
+export function findRepPayload(
+  data: VoiceLiveAnalyticsPayload,
+  repId: string,
+): VoiceLiveAnalyticsPayload['per_rep'][number] | null {
+  return data.per_rep.find((r) => r.user_id === repId) ?? null;
+}
+
+export function payloadFromRepForScope(
+  rep: VoiceLiveAnalyticsPayload['per_rep'][number],
+): VoiceLiveAnalyticsPayload {
+  return {
+    practice_sessions: rep.session_count,
+    completed_sessions: rep.completed_sessions,
+    abandoned_sessions: rep.abandoned_sessions,
+    voice_sessions: rep.voice_sessions,
+    text_sessions: rep.text_sessions,
+    scored_sessions: rep.scored_sessions,
+    avg_session_score: rep.avg_score,
+    avg_duration_seconds: null,
+    needs_coaching_reps: rep.avg_score != null && rep.avg_score < 60 ? 1 : 0,
+    weakest_skill: rep.weakest_skill,
+    weakest_skill_score: rep.weakest_score,
+    score_bands: rep.score_bands ?? [],
+    skill_gaps: rep.skill_gaps ?? [],
+    focus_themes: rep.focus_themes ?? [],
+    volume_over_time: rep.volume_over_time ?? [],
+    per_rep: [],
+    range_days: 0,
+  };
+}
+
+export function buildVoiceScope(
+  data: VoiceLiveAnalyticsPayload,
+  repId: VoiceRepScopeId,
+): VoiceScopedAnalytics {
+  if (repId === 'all') {
+    return {
+      scopeLabel: 'All reps',
+      summary: buildVoiceSummary(data),
+      funnel: buildSessionFunnel(data),
+      volume: buildVolumeSeries(data),
+      bands: buildScoreBands(data),
+      skills: buildSkillRows(data),
+      themes: buildThemeRows(data),
+    };
+  }
+
+  const rep = findRepPayload(data, repId);
+  if (!rep) {
+    return buildVoiceScope(data, 'all');
+  }
+
+  const scoped = payloadFromRepForScope(rep);
+  const name = rep.full_name?.trim() || 'Rep';
+  return {
+    scopeLabel: name,
+    summary: {
+      ...buildVoiceSummary(scoped),
+      activeReps: 1,
+      needsCoachingReps: rep.avg_score != null && rep.avg_score < 60 ? 1 : 0,
+    },
+    funnel: buildSessionFunnel(scoped),
+    volume: buildVolumeSeries(scoped),
+    bands: buildScoreBands(scoped),
+    skills: buildSkillRows(scoped),
+    themes: buildThemeRows(scoped),
+  };
+}
+
 export function buildLowestRepChart(reps: VoiceRepRow[], limit = 8) {
   return reps
     .filter((r) => r.avgScore != null)

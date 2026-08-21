@@ -6,27 +6,29 @@ import { EmptyPanel, ViewMotion } from '@/components/analytics/analyticsUi';
 import { VoiceAnalyticsHeader, type VoiceView } from '@/components/analytics/adminPage/voiceAnalyticsUi';
 import { VoiceCoachingFocusCharts } from '@/components/analytics/adminPage/VoiceCoachingFocusCharts';
 import { VoicePracticeTrendChart } from '@/components/analytics/adminPage/VoicePracticeTrendChart';
+import { VoiceRepDetailDialog } from '@/components/analytics/adminPage/VoiceRepDetailDialog';
 import { VoiceRepScoreChart } from '@/components/analytics/adminPage/VoiceRepScoreChart';
 import { VoiceScoreDistributionPanel } from '@/components/analytics/adminPage/VoiceScoreDistributionPanel';
 import { VoiceSessionFunnelChart } from '@/components/analytics/adminPage/VoiceSessionFunnelChart';
 import {
+  ADMIN_SPLIT_3_2_GRID,
   AdminBlock,
   AdminDetailTable,
   AdminPill,
+  AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { Input } from '@/components/ui/input';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
   buildRepRows,
-  buildScoreBands,
-  buildSessionFunnel,
-  buildSkillRows,
-  buildThemeRows,
+  buildVoiceScope,
   buildVoiceSummary,
-  buildVolumeSeries,
+  findRepPayload,
   scoreTone,
   truncateLabel,
+  type VoiceRepRow,
+  type VoiceRepScopeId,
 } from '@/lib/analytics/voiceAnalyticsDerived';
 
 export function VoiceLiveAnalyticsSection({
@@ -38,14 +40,12 @@ export function VoiceLiveAnalyticsSection({
 }) {
   const [view, setView] = useState<VoiceView>('overview');
   const [query, setQuery] = useState('');
+  const [repScope, setRepScope] = useState<VoiceRepScopeId>('all');
+  const [detailRep, setDetailRep] = useState<VoiceRepRow | null>(null);
 
-  const summary = useMemo(() => buildVoiceSummary(data), [data]);
-  const funnel = useMemo(() => buildSessionFunnel(data), [data]);
-  const volume = useMemo(() => buildVolumeSeries(data), [data]);
-  const bands = useMemo(() => buildScoreBands(data), [data]);
-  const skills = useMemo(() => buildSkillRows(data), [data]);
-  const themes = useMemo(() => buildThemeRows(data), [data]);
+  const orgSummary = useMemo(() => buildVoiceSummary(data), [data]);
   const reps = useMemo(() => buildRepRows(data), [data]);
+  const scoped = useMemo(() => buildVoiceScope(data, repScope), [data, repScope]);
 
   const q = query.trim().toLowerCase();
   const filteredReps = useMemo(() => {
@@ -57,16 +57,21 @@ export function VoiceLiveAnalyticsSection({
     );
   }, [reps, q]);
 
+  const detailPayload = detailRep ? findRepPayload(data, detailRep.userId) : null;
+
   if (data.practice_sessions === 0 && reps.length === 0) {
     return (
       <ViewMotion>
         <VoiceAnalyticsHeader
-          summary={summary}
+          summary={orgSummary}
           dateRange={dateRange}
           view={view}
           onViewChange={setView}
           repCount={0}
           skillCount={0}
+          reps={[]}
+          repScope="all"
+          onRepScopeChange={setRepScope}
         />
         <EmptyPanel
           title="No voice training yet"
@@ -79,7 +84,7 @@ export function VoiceLiveAnalyticsSection({
   return (
     <ViewMotion>
       <VoiceAnalyticsHeader
-        summary={summary}
+        summary={scoped.summary}
         dateRange={dateRange}
         view={view}
         onViewChange={(next) => {
@@ -87,35 +92,50 @@ export function VoiceLiveAnalyticsSection({
           setQuery('');
         }}
         repCount={reps.length}
-        skillCount={skills.length}
+        skillCount={scoped.skills.length}
+        reps={reps}
+        repScope={repScope}
+        onRepScopeChange={setRepScope}
       />
 
       {view === 'overview' ? (
         <>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-start">
-            <div className="min-w-0 xl:col-span-3">
-              <VoicePracticeTrendChart series={volume} />
-            </div>
-            <div className="min-w-0 xl:col-span-2">
-              <VoiceSessionFunnelChart steps={funnel} abandoned={summary.abandonedSessions} />
-            </div>
+          <div className={ADMIN_SPLIT_3_2_GRID}>
+            <AdminSplitCol span={3}>
+              <VoicePracticeTrendChart series={scoped.volume} scopeLabel={scoped.scopeLabel} />
+            </AdminSplitCol>
+            <AdminSplitCol span={2}>
+              <VoiceSessionFunnelChart
+                steps={scoped.funnel}
+                abandoned={scoped.summary.abandonedSessions}
+                scopeLabel={scoped.scopeLabel}
+              />
+            </AdminSplitCol>
           </div>
-          <VoiceScoreDistributionPanel bands={bands} totalScored={summary.scoredSessions} />
+          <VoiceScoreDistributionPanel
+            bands={scoped.bands}
+            totalScored={scoped.summary.scoredSessions}
+            scopeLabel={scoped.scopeLabel}
+          />
         </>
       ) : null}
 
       {view === 'coaching' ? (
-        <VoiceCoachingFocusCharts skills={skills} themes={themes} />
+        <VoiceCoachingFocusCharts
+          skills={scoped.skills}
+          themes={scoped.themes}
+          scopeLabel={scoped.scopeLabel}
+        />
       ) : null}
 
       {view === 'reps' ? (
         <>
-          <VoiceRepScoreChart reps={reps} />
+          {repScope === 'all' ? <VoiceRepScoreChart reps={reps} /> : null}
           <AdminBlock
             title="Rep roster"
-            subtitle={`${filteredReps.length} reps with training activity — lowest scores first.`}
+            subtitle={`${filteredReps.length} reps with training activity — click a row for detailed analysis.`}
             action={
-              <div className="relative w-full sm:w-[240px]">
+              <div className="relative w-full min-w-0 sm:min-w-[320px] sm:max-w-[400px]">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
                   aria-hidden
@@ -125,7 +145,7 @@ export function VoiceLiveAnalyticsSection({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search reps or skills"
-                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9"
+                  className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] placeholder:text-[color:var(--t3)]"
                   aria-label="Search reps"
                 />
               </div>
@@ -140,6 +160,7 @@ export function VoiceLiveAnalyticsSection({
               }
               rows={filteredReps.map((r) => ({
                 key: r.userId,
+                onClick: () => setDetailRep(r),
                 cells: [
                   <span key="n" className="font-medium text-[color:var(--t1)]">
                     {r.name}
@@ -176,6 +197,8 @@ export function VoiceLiveAnalyticsSection({
           </AdminBlock>
         </>
       ) : null}
+
+      <VoiceRepDetailDialog rep={detailRep} payload={detailPayload} onClose={() => setDetailRep(null)} />
     </ViewMotion>
   );
 }

@@ -3,10 +3,13 @@
 import { useMemo } from 'react';
 import { Bar, Cell, LabelList } from 'recharts';
 import { EmptyPanel } from '@/components/analytics/analyticsUi';
+import { VoiceCoachingThemesPanel } from '@/components/analytics/adminPage/VoiceCoachingThemesPanel';
 import {
   ADMIN_BAR_TRACK,
+  ADMIN_TWO_COL_GRID,
   AdminChartCard,
   AdminHBarChart,
+  AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import {
   scoreFill,
@@ -21,18 +24,17 @@ const VALUE_LABEL = {
   fontWeight: 600,
 } as const;
 
-const AXIS_LABEL_WIDTH = 148;
-
 type Props = {
   skills: VoiceSkillRow[];
   themes: VoiceThemeRow[];
+  scopeLabel?: string;
 };
 
-export function VoiceCoachingFocusCharts({ skills, themes }: Props) {
+export function VoiceCoachingFocusCharts({ skills, themes, scopeLabel }: Props) {
   const skillChart = useMemo(
     () =>
-      skills.slice(0, 8).map((s) => ({
-        name: truncateLabel(s.label, 24),
+      skills.slice(0, 10).map((s) => ({
+        name: truncateLabel(s.label, 22),
         full: s.label,
         score: s.avgScore,
         health: s.health,
@@ -40,15 +42,8 @@ export function VoiceCoachingFocusCharts({ skills, themes }: Props) {
     [skills],
   );
 
-  const themeChart = useMemo(
-    () =>
-      themes.slice(0, 8).map((t) => ({
-        name: truncateLabel(t.label, 28),
-        full: t.label,
-        count: t.count,
-      })),
-    [themes],
-  );
+  const scopeSuffix =
+    scopeLabel && scopeLabel !== 'All reps' ? ` · ${scopeLabel}` : ' · org average';
 
   if (skills.length === 0 && themes.length === 0) {
     return (
@@ -60,26 +55,27 @@ export function VoiceCoachingFocusCharts({ skills, themes }: Props) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
+    <div className="space-y-4">
       {skillChart.length > 0 ? (
         <AdminChartCard
           title="Skill gaps"
-          subtitle="Tonality, pacing, objections, and radar dimensions — lowest first."
+          subtitle={`Tonality, pacing, objections, and radar dimensions${scopeSuffix} — lowest first.`}
           legend={[
             { label: 'Strong 80+', color: 'var(--g)' },
             { label: 'Solid 60–79', color: 'var(--a)' },
             { label: 'Weak below 60', color: 'var(--r)' },
           ]}
-          height="md"
+          height="lg"
         >
           <AdminHBarChart
             data={skillChart}
-            yWidth={AXIS_LABEL_WIDTH}
+            yWidth={168}
             xDomain={[0, 100]}
             tooltipValueLabel="Avg score"
+            tooltipSuffix=""
             tooltipTitleKey="full"
           >
-            <Bar dataKey="score" maxBarSize={14} radius={[0, 8, 8, 0]} background={ADMIN_BAR_TRACK}>
+            <Bar dataKey="score" maxBarSize={16} radius={[0, 8, 8, 0]} background={ADMIN_BAR_TRACK}>
               {skillChart.map((s) => (
                 <Cell key={s.full} fill={scoreFill(s.score)} />
               ))}
@@ -88,36 +84,15 @@ export function VoiceCoachingFocusCharts({ skills, themes }: Props) {
                 position="right"
                 offset={8}
                 style={VALUE_LABEL}
+                formatter={(v: number) => `${v}`}
               />
             </Bar>
           </AdminHBarChart>
         </AdminChartCard>
       ) : null}
 
-      {themeChart.length > 0 ? (
-        <AdminChartCard
-          title="Coaching themes"
-          subtitle="Focus areas mentioned most on report cards."
-          height="md"
-        >
-          <AdminHBarChart
-            data={themeChart}
-            yWidth={AXIS_LABEL_WIDTH}
-            xAllowDecimals={false}
-            tooltipValueLabel="Mentions"
-            tooltipTitleKey="full"
-          >
-            <Bar
-              dataKey="count"
-              fill="var(--a)"
-              maxBarSize={14}
-              radius={[0, 8, 8, 0]}
-              background={ADMIN_BAR_TRACK}
-            >
-              <LabelList dataKey="count" position="right" offset={8} style={VALUE_LABEL} />
-            </Bar>
-          </AdminHBarChart>
-        </AdminChartCard>
+      {themes.length > 0 ? (
+        <VoiceCoachingThemesPanel themes={themes} scopeLabel={scopeLabel} />
       ) : null}
     </div>
   );

@@ -24,9 +24,10 @@ import type { VoiceVolumePoint } from '@/lib/analytics/voiceAnalyticsDerived';
 
 type Props = {
   series: VoiceVolumePoint[];
+  scopeLabel?: string;
 };
 
-export function VoicePracticeTrendChart({ series }: Props) {
+export function VoicePracticeTrendChart({ series, scopeLabel }: Props) {
   const hasVolume = series.some((d) => d.sessions > 0);
   const hasScores = series.some((d) => d.avgScore != null);
 
@@ -40,10 +41,14 @@ export function VoicePracticeTrendChart({ series }: Props) {
   }
 
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Practice activity"
-        subtitle="Sessions per day with average score overlay when available."
+        subtitle={
+          scopeLabel && scopeLabel !== 'All reps'
+            ? `${scopeLabel} · daily sessions with average score overlay.`
+            : 'Sessions per day with average score overlay when available.'
+        }
       />
       {!hasVolume ? (
         <EmptyPanel

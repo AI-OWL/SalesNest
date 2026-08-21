@@ -69,7 +69,7 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
   const hasData = chartData.some((d) => d.started > 0 || d.passed > 0);
 
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Lesson reach"
         subtitle={

@@ -42,6 +42,7 @@ export type WorkspaceKpiStatisticCardProps = {
    */
   comparisonLead?: string;
   priorDisplay: string;
+  priorClassName?: string;
   className?: string;
   /** Staggered entrance delay (ms) for row polish. */
   motionDelayMs?: number;
@@ -130,6 +131,7 @@ export function WorkspaceKpiStatisticCard({
   tone = 'neutral',
   comparisonLead = '',
   priorDisplay,
+  priorClassName,
   className,
   motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
@@ -199,7 +201,7 @@ export function WorkspaceKpiStatisticCard({
           {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>
 
-        <p className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+        <p className={cn('text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]', priorClassName)}>
           {comparisonLead ? (
             <>
               <span className="font-medium">Vs {comparisonLead}:</span>{' '}

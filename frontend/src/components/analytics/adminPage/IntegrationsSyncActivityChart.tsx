@@ -36,7 +36,7 @@ export function IntegrationsSyncActivityChart({
   const hasRuns = series.some((d) => d.runs > 0);
 
   return (
-    <AnalyticsCard className="min-w-0">
+    <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Workspace sync activity"
         subtitle={`${periodCaption} · ${totalRuns.toLocaleString()} runs · ${eventsIngested.toLocaleString()} items ingested`}

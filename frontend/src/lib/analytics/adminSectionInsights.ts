@@ -6,6 +6,7 @@ import type {
   VoiceLiveAnalyticsPayload,
 } from '@/features/hatch-admin/api';
 import type { OrgTrainingReadiness } from '@/lib/api/orgReadiness';
+import { DNA_AREA_ORDER, DNA_GAP_THRESHOLD } from '@/lib/analytics/onboardingAnalyticsDerived';
 import type { ProfileStrengthGapsWire } from '@/types/companyDna';
 import { buildManagerBrief } from '@/lib/analytics/buildManagerBrief';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
@@ -330,11 +331,14 @@ export function buildCrmInsights(
 export function buildOnboardingInsights(
   gaps: ProfileStrengthGapsWire | null,
   readiness: OrgTrainingReadiness | null,
-  ragJobsThisMonth: number,
 ): AdminSectionInsight {
   const overall = gaps?.overall ?? readiness?.dna_pct ?? 0;
   const gapItems = gaps?.gaps ?? [];
   const ready = readiness?.ready ?? false;
+  const remaining = gaps?.remaining ?? 0;
+  const onTrack = gaps
+    ? DNA_AREA_ORDER.filter((k) => Math.round(Number(gaps.health_scores?.[k] ?? 0)) >= DNA_GAP_THRESHOLD).length
+    : 0;
   const worstGap = gapItems.sort((a, b) => a.score - b.score)[0];
 
   const headline = !gaps
@@ -352,9 +356,6 @@ export function buildOnboardingInsights(
   if (!ready) {
     actions.push('Publish a course and raise DNA completeness in Company DNA settings');
   }
-  if (ragJobsThisMonth === 0 && gaps) {
-    actions.push('No RAG jobs this month — upload docs or run indexing if content is stale');
-  }
   if (actions.length === 0) {
     actions.push('Snapshot only — re-check after major DNA or content updates.');
   }
@@ -362,12 +363,12 @@ export function buildOnboardingInsights(
   return {
     tone: !gaps ? 'neutral' : !ready ? 'amber' : gapItems.length > 0 ? 'amber' : 'green',
     headline,
-    summary: `Snapshot · ${Math.round(overall)}% overall · ${ragJobsThisMonth} RAG jobs this month`,
+    summary: `Snapshot · ${Math.round(overall)}% overall · ${onTrack}/5 areas on track`,
     highlights: [
       { label: 'DNA health', value: `${Math.round(overall)}%`, tone: overall >= 80 ? 'green' : 'amber' },
       { label: 'Gap areas', value: String(gapItems.length), tone: gapItems.length > 0 ? 'amber' : 'green' },
       { label: 'Org ready', value: ready ? 'Yes' : 'No', tone: ready ? 'green' : 'red' },
-      { label: 'RAG jobs', value: String(ragJobsThisMonth) },
+      { label: 'Potential gain', value: `+${remaining}%` },
     ],
     actions: actions.slice(0, 3),
   };

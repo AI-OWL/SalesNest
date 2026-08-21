@@ -7,8 +7,10 @@ import { CoursesLessonFunnelChart } from '@/components/analytics/adminPage/Cours
 import { CoursesLessonHealthPanel } from '@/components/analytics/adminPage/CoursesLessonHealthPanel';
 import {
   ADMIN_BAR_TRACK,
+  ADMIN_SPLIT_3_2_GRID,
   AdminChartCard,
   AdminHBarChart,
+  AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import {
   buildLessonHealthBuckets,
@@ -102,21 +104,21 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-start">
-        <div className="min-w-0 xl:col-span-3">
+      <div className={ADMIN_SPLIT_3_2_GRID}>
+        <AdminSplitCol span={3}>
           <CoursesLessonFunnelChart
             steps={pathSteps}
             courseTitle={courseTitle}
             onSelectLesson={onSelectLesson}
           />
-        </div>
-        <div className="min-w-0 xl:col-span-2">
+        </AdminSplitCol>
+        <AdminSplitCol span={2}>
           <CoursesLessonHealthPanel
             buckets={healthBuckets}
             totalLessons={lessons.length}
             onSelectLesson={onSelectLesson}
           />
-        </div>
+        </AdminSplitCol>
       </div>
 
       {hasFriction ? (

@@ -1,13 +1,25 @@
 'use client';
 
-import { AlertTriangle, Mic, Radio, Star, Target } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { AlertTriangle, Mic, Radio, Star, Target, Users } from 'lucide-react';
 import { A_EYEBROW, A_FOCUS } from '@/components/analytics/analyticsUi';
-import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import {
+  AdminMetricRow,
+  AdminSectionTabList,
+  SELECT_TRIGGER_COMPACT,
+  type AdminMetric,
+} from '@/components/analytics/adminPage/adminAnalyticsShared';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   formatDuration,
-  truncateLabel,
+  type VoiceRepRow,
+  type VoiceRepScopeId,
   type VoiceSummary,
 } from '@/lib/analytics/voiceAnalyticsDerived';
 import { analyticsRangeMetricsCaption, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
@@ -15,36 +27,87 @@ import { cn } from '@/lib/utils';
 
 export type VoiceView = 'overview' | 'coaching' | 'reps';
 
-function StatCell({
-  label,
+export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
+  const unscored = Math.max(0, summary.practiceSessions - summary.scoredSessions);
+  return [
+    {
+      title: 'Sessions',
+      value: summary.practiceSessions.toLocaleString(),
+      caption:
+        summary.completionPct == null
+          ? 'In selected period'
+          : `${summary.completionPct}% completed`,
+      icon: Radio,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+    },
+    {
+      title: 'Avg score',
+      value: summary.avgScore == null ? '—' : String(summary.avgScore),
+      caption:
+        summary.scoredSessions > 0
+          ? `${summary.scoredSessions} scored · ${unscored} unscored`
+          : 'No scored sessions yet',
+      icon: Star,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+    },
+    {
+      title: 'Needs coaching',
+      value: String(summary.needsCoachingReps),
+      caption: 'Reps averaging below 60',
+      icon: AlertTriangle,
+      iconShell:
+        summary.needsCoachingReps > 0
+          ? WORKSPACE_KPI_ICON_SHELL.orange
+          : WORKSPACE_KPI_ICON_SHELL.emerald,
+    },
+    {
+      title: 'Weakest skill',
+      value:
+        summary.weakestSkillScore != null ? String(summary.weakestSkillScore) : '—',
+      caption: summary.weakestSkill ?? 'No scored practice yet',
+      captionWrap: true,
+      icon: Target,
+      iconShell:
+        summary.weakestSkillScore != null && summary.weakestSkillScore < 60
+          ? WORKSPACE_KPI_ICON_SHELL.orange
+          : WORKSPACE_KPI_ICON_SHELL.violet,
+    },
+  ];
+}
+
+export function VoiceRepScopeSelect({
+  reps,
   value,
-  hint,
-  icon: Icon,
-  shell,
+  onChange,
+  className,
 }: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: LucideIcon;
-  shell: string;
+  reps: VoiceRepRow[];
+  value: VoiceRepScopeId;
+  onChange: (id: VoiceRepScopeId) => void;
+  className?: string;
 }) {
+  const sorted = [...reps].sort((a, b) => a.name.localeCompare(b.name));
+
   return (
-    <div className="flex min-w-0 items-start gap-3 px-4 py-4 sm:px-5">
-      <span
-        className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-          shell,
-        )}
-      >
-        <Icon className="size-[18px]" strokeWidth={2} aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">{label}</p>
-        <p className="mt-0.5 text-[18px] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
-          {value}
-        </p>
-        {hint ? <p className="mt-0.5 truncate text-[11px] text-[color:var(--t2)]">{hint}</p> : null}
-      </div>
+    <div className={cn('min-w-0', className)}>
+      <Select value={value} onValueChange={(v) => onChange(v as VoiceRepScopeId)}>
+        <SelectTrigger
+          className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT, 'h-9 w-full min-w-[12rem] max-w-[18rem]')}
+          aria-label="Rep scope"
+        >
+          <Users className="mr-1.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+          <SelectValue placeholder="All reps" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All reps (org)</SelectItem>
+          {sorted.map((r) => (
+            <SelectItem key={r.userId} value={r.userId}>
+              {r.name}
+              {r.avgScore != null ? ` · ${r.avgScore}` : ''}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -56,6 +119,9 @@ export function VoiceAnalyticsHeader({
   onViewChange,
   repCount,
   skillCount,
+  reps,
+  repScope,
+  onRepScopeChange,
 }: {
   summary: VoiceSummary;
   dateRange: AnalyticsDateRange;
@@ -63,19 +129,20 @@ export function VoiceAnalyticsHeader({
   onViewChange: (v: VoiceView) => void;
   repCount: number;
   skillCount: number;
+  reps: VoiceRepRow[];
+  repScope: VoiceRepScopeId;
+  onRepScopeChange: (id: VoiceRepScopeId) => void;
 }) {
   const period = analyticsRangeMetricsCaption(dateRange);
-  const unscored = Math.max(0, summary.practiceSessions - summary.scoredSessions);
-
-  const tabs: { id: VoiceView; label: string; count?: number }[] = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'coaching', label: 'Coaching', count: skillCount },
-    { id: 'reps', label: 'Reps', count: repCount },
+  const tabs = [
+    { id: 'overview' as const, label: 'Overview' },
+    { id: 'coaching' as const, label: 'Coaching', count: skillCount },
+    { id: 'reps' as const, label: 'Reps', count: repCount },
   ];
 
   return (
-    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
-      <div className="flex flex-col gap-4 border-b border-[color:var(--line2)] p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <p className={A_EYEBROW}>Voice training</p>
           <h2 className="text-[15px] font-semibold text-[color:var(--t1)] sm:text-[16px]">
@@ -84,101 +151,35 @@ export function VoiceAnalyticsHeader({
           <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
             {summary.voiceSessions.toLocaleString()} voice · {summary.textSessions.toLocaleString()} text ·{' '}
             {formatDuration(summary.avgDurationSeconds)}
-            {summary.abandonedSessions > 0
-              ? ` · ${summary.abandonedSessions} abandoned`
-              : ''}
+            {summary.abandonedSessions > 0 ? ` · ${summary.abandonedSessions} abandoned` : ''}
           </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[color:var(--t3)]">
+            <span className="inline-flex items-center gap-1.5">
+              <Mic className="size-3.5" aria-hidden />
+              Voice {summary.voiceSessions.toLocaleString()}
+            </span>
+            <span>Text {summary.textSessions.toLocaleString()}</span>
+            {summary.scoredPct != null ? <span>{summary.scoredPct}% reach scored</span> : null}
+          </div>
         </div>
-
-        <div
-          role="tablist"
-          aria-label="Voice analytics view"
-          className="inline-flex shrink-0 flex-wrap gap-1 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-1"
-        >
-          {tabs.map((tab) => {
-            const active = view === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onViewChange(tab.id)}
-                className={cn(
-                  'rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-all',
-                  A_FOCUS,
-                  active
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-              >
-                {tab.label}
-                {tab.count != null ? (
-                  <span className="ml-1.5 tabular-nums text-[12px] font-medium text-[color:var(--t3)]">
-                    {tab.count}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
+          {reps.length > 0 ? (
+            <div className="w-full space-y-1.5 sm:w-auto">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                View by rep
+              </span>
+              <VoiceRepScopeSelect reps={reps} value={repScope} onChange={onRepScopeChange} />
+            </div>
+          ) : null}
+          <AdminSectionTabList
+            label="Voice analytics view"
+            tabs={tabs}
+            activeId={view}
+            onChange={(id) => onViewChange(id as VoiceView)}
+          />
         </div>
       </div>
-
-      <div className="grid grid-cols-1 divide-y divide-[color:var(--line2)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-        <StatCell
-          label="Sessions"
-          value={summary.practiceSessions.toLocaleString()}
-          hint={
-            summary.completionPct == null
-              ? 'In selected period'
-              : `${summary.completionPct}% completed`
-          }
-          icon={Radio}
-          shell={WORKSPACE_KPI_ICON_SHELL.sky}
-        />
-        <StatCell
-          label="Avg score"
-          value={summary.avgScore == null ? '—' : String(summary.avgScore)}
-          hint={
-            summary.scoredSessions > 0
-              ? `${summary.scoredSessions} scored · ${unscored} unscored`
-              : 'No scored sessions yet'
-          }
-          icon={Star}
-          shell={WORKSPACE_KPI_ICON_SHELL.emerald}
-        />
-        <StatCell
-          label="Needs coaching"
-          value={String(summary.needsCoachingReps)}
-          hint="Reps averaging below 60"
-          icon={AlertTriangle}
-          shell={
-            summary.needsCoachingReps > 0
-              ? WORKSPACE_KPI_ICON_SHELL.orange
-              : WORKSPACE_KPI_ICON_SHELL.emerald
-          }
-        />
-        <StatCell
-          label="Weakest skill"
-          value={summary.weakestSkill ? truncateLabel(summary.weakestSkill, 14) : '—'}
-          hint={
-            summary.weakestSkillScore == null
-              ? 'From scored practice'
-              : `Team avg ${summary.weakestSkillScore}`
-          }
-          icon={Target}
-          shell={WORKSPACE_KPI_ICON_SHELL.violet}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[color:var(--line2)] px-5 py-2.5 text-[11px] text-[color:var(--t3)] sm:px-6">
-        <span className="inline-flex items-center gap-1.5">
-          <Mic className="size-3.5" aria-hidden />
-          Voice {summary.voiceSessions.toLocaleString()}
-        </span>
-        <span>Text {summary.textSessions.toLocaleString()}</span>
-        {summary.scoredPct != null ? <span>{summary.scoredPct}% reach scored</span> : null}
-      </div>
+      <AdminMetricRow metrics={buildVoiceMetrics(summary)} />
     </div>
   );
 }

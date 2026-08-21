@@ -516,9 +516,17 @@ export type VoiceLiveAnalyticsPayload = {
     full_name: string | null;
     session_count: number;
     completed_sessions: number;
+    abandoned_sessions: number;
+    scored_sessions: number;
+    voice_sessions: number;
+    text_sessions: number;
     avg_score: number | null;
     weakest_skill: string | null;
     weakest_score: number | null;
+    score_bands: { label: string; count: number }[];
+    skill_gaps: { label: string; avg_score: number | null; sample_count: number }[];
+    focus_themes: { label: string; count: number }[];
+    volume_over_time: { date: string; sessions: number; avg_score: number | null }[];
   }[];
   range_days: number;
 };

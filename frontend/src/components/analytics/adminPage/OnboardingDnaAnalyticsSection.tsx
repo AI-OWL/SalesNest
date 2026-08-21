@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { EmptyPanel, ViewMotion } from '@/components/analytics/analyticsUi';
 import { DnaAreaHealthChart } from '@/components/analytics/adminPage/DnaAreaHealthChart';
+import { DnaGapDetailDialog } from '@/components/analytics/adminPage/DnaGapDetailDialog';
 import { DnaGapPriorityChart } from '@/components/analytics/adminPage/DnaGapPriorityChart';
 import { DnaQuickWinsPanel } from '@/components/analytics/adminPage/DnaQuickWinsPanel';
 import { DnaReadinessBlockersPanel } from '@/components/analytics/adminPage/DnaReadinessBlockersPanel';
@@ -19,28 +20,40 @@ import {
   AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { Input } from '@/components/ui/input';
-import type { OrgTrainingReadiness } from '@/lib/api/orgReadiness';
+import type { OnboardingSectionPayload } from '@/features/hatch-admin/api';
 import {
-  buildAreaRows,
-  buildDnaSummary,
-  buildGapRows,
+  mapDnaAreaFromApi,
+  mapDnaGapFromApi,
+  mapDnaSummaryFromApi,
+} from '@/lib/analytics/mapAdminAnalyticsApi';
+import {
   scoreTone,
   truncateMissing,
+  type DnaGapRow,
 } from '@/lib/analytics/onboardingAnalyticsDerived';
 import type { ProfileStrengthGapsWire } from '@/types/companyDna';
+import type { OrgTrainingReadiness } from '@/lib/api/orgReadiness';
 
 type Props = {
-  gaps: ProfileStrengthGapsWire | null;
-  readiness: OrgTrainingReadiness | null;
+  sectionData: OnboardingSectionPayload;
 };
 
-export function OnboardingDnaAnalyticsSection({ gaps, readiness }: Props) {
+export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
   const [view, setView] = useState<OnboardingView>('overview');
   const [query, setQuery] = useState('');
+  const [detailGap, setDetailGap] = useState<DnaGapRow | null>(null);
 
-  const summary = useMemo(() => buildDnaSummary(gaps, readiness), [gaps, readiness]);
-  const areas = useMemo(() => buildAreaRows(gaps), [gaps]);
-  const gapRows = useMemo(() => buildGapRows(gaps), [gaps]);
+  const gaps = (sectionData.gaps ?? null) as ProfileStrengthGapsWire | null;
+  const readiness = (sectionData.readiness ?? null) as OrgTrainingReadiness | null;
+  const summary = useMemo(() => mapDnaSummaryFromApi(sectionData.summary), [sectionData.summary]);
+  const areas = useMemo(
+    () => sectionData.areas.map((a) => mapDnaAreaFromApi(a)),
+    [sectionData.areas],
+  );
+  const gapRows = useMemo(
+    () => sectionData.gap_rows.map((g) => mapDnaGapFromApi(g)),
+    [sectionData.gap_rows],
+  );
 
   const q = query.trim().toLowerCase();
   const filteredGaps = useMemo(() => {
@@ -74,6 +87,7 @@ export function OnboardingDnaAnalyticsSection({ gaps, readiness }: Props) {
         onViewChange={(next) => {
           setView(next);
           setQuery('');
+          setDetailGap(null);
         }}
       />
 
@@ -96,7 +110,7 @@ export function OnboardingDnaAnalyticsSection({ gaps, readiness }: Props) {
           <DnaGapPriorityChart gaps={gapRows} />
           <AdminBlock
             title="Gap details"
-            subtitle="What is missing per area — snapshot only, not a time series."
+            subtitle="What is missing per area. Snapshot only, not a time series."
             action={
               <div className="relative w-full min-w-0 sm:min-w-[320px] sm:max-w-[400px]">
                 <Search
@@ -125,6 +139,7 @@ export function OnboardingDnaAnalyticsSection({ gaps, readiness }: Props) {
               }
               rows={filteredGaps.map((g) => ({
                 key: g.dimension,
+                onClick: () => setDetailGap(g),
                 cells: [
                   <span key="l" className="font-medium text-[color:var(--t1)]">
                     {g.label}
@@ -143,6 +158,11 @@ export function OnboardingDnaAnalyticsSection({ gaps, readiness }: Props) {
               }))}
             />
           </AdminBlock>
+          <DnaGapDetailDialog
+            gap={detailGap}
+            overallPct={summary.overallPct}
+            onClose={() => setDetailGap(null)}
+          />
           {summary.coachTips.length > 1 ? (
             <AdminBlock title="Coach tips" subtitle="Suggested next steps from DNA analysis.">
               <ul className="space-y-2">

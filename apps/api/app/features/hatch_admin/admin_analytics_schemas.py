@@ -1,0 +1,253 @@
+"""DTOs for computed admin analytics section payloads (insights, briefs, summaries)."""
+
+from __future__ import annotations
+
+from typing import Literal, Optional
+
+from pydantic import BaseModel
+
+AnalyticsTone = Literal["green", "amber", "red", "neutral", "info"]
+TrafficTone = Literal["green", "yellow", "red", "neutral"]
+QueuePriority = Literal["talk", "unblock", "practice"]
+RampStage = Literal["Watch", "Know", "Practice", "Certified", "Live"]
+DnaAreaHealth = Literal["strong", "solid", "gap"]
+RepCourseStatus = Literal["certified", "on_track", "stuck", "not_started"]
+LessonHealth = Literal["on_track", "at_risk", "behind"]
+ConnectionHealth = Literal["healthy", "warning", "error", "inactive"]
+
+ADMIN_EMPTY = "None"
+
+
+class AdminInsightHighlight(BaseModel):
+    label: str
+    value: str
+    tone: Optional[AnalyticsTone] = None
+
+
+class AdminSectionInsightResponse(BaseModel):
+    tone: AnalyticsTone = "neutral"
+    headline: str = ""
+    summary: str = ""
+    highlights: list[AdminInsightHighlight] = []
+    actions: list[str] = []
+
+
+class BriefPerson(BaseModel):
+    user_id: str
+    name: str
+    why: str
+
+
+class MorningQueueRow(BaseModel):
+    user_id: str
+    name: str
+    why: str
+    action: str
+    due: str
+    severity: int
+    priority: QueuePriority
+
+
+class SkillBar(BaseModel):
+    name: str
+    score: int
+
+
+class RampRow(BaseModel):
+    user_id: str
+    name: str
+    day: int
+    stage: RampStage
+    on_plan: bool
+
+
+class SnapshotSeriesPoint(BaseModel):
+    label: str
+    value: int
+    display: str
+
+
+class SnapshotStat(BaseModel):
+    id: str
+    label: str
+    value: str
+    tone: TrafficTone
+    hint: str
+    people: list[BriefPerson] = []
+    series: list[SnapshotSeriesPoint] = []
+    series_caption: str = ""
+
+
+class TrafficTile(BaseModel):
+    id: Literal["ready", "at_risk", "live_score", "ramp", "coaching"]
+    label: str
+    value: str
+    tone: TrafficTone
+    hint: str
+    action_hint: str
+    people: list[BriefPerson] = []
+
+
+class SkillLeakBlock(BaseModel):
+    sentence: str
+    strongest: SkillBar
+    ok: SkillBar
+    weakest: SkillBar
+
+
+class LackingCourseRow(BaseModel):
+    module_title: str
+    behind_count: int
+    people: list[BriefPerson] = []
+
+
+class ManagerBriefResponse(BaseModel):
+    headline: str
+    tiles: list[TrafficTile] = []
+    snapshot: list[SnapshotStat] = []
+    morning_queue: list[MorningQueueRow] = []
+    skill_leak: Optional[SkillLeakBlock] = None
+    ramp: list[RampRow] = []
+    lacking_courses: list[LackingCourseRow] = []
+
+
+class VoiceSummaryResponse(BaseModel):
+    practice_sessions: int = 0
+    completed_sessions: int = 0
+    abandoned_sessions: int = 0
+    scored_sessions: int = 0
+    voice_sessions: int = 0
+    text_sessions: int = 0
+    completion_pct: Optional[int] = None
+    scored_pct: Optional[int] = None
+    avg_score: Optional[float] = None
+    avg_duration_seconds: Optional[int] = None
+    needs_coaching_reps: int = 0
+    weakest_skill: Optional[str] = None
+    weakest_skill_score: Optional[float] = None
+    active_reps: int = 0
+
+
+class CrmSyncSummaryResponse(BaseModel):
+    connected_crms: int = 0
+    connected_workspaces: int = 0
+    deals_in_dna: int = 0
+    objections_in_dna: int = 0
+    sync_errors: int = 0
+    sync_success_rate: Optional[float] = None
+    workspace_sync_runs: int = 0
+    workspace_events_ingested: int = 0
+    total_connections: int = 0
+    healthy_connections: int = 0
+    problem_connections: int = 0
+
+
+class ConnectionHealthItem(BaseModel):
+    key: str
+    kind: str
+    provider: str
+    status: str
+    detail: str
+
+
+class ConnectionHealthBucket(BaseModel):
+    health: ConnectionHealth
+    label: str
+    count: int
+    connections: list[ConnectionHealthItem] = []
+
+
+class CourseOptionRow(BaseModel):
+    id: str
+    title: str
+    lesson_count: int = 0
+
+
+class CourseSummaryResponse(BaseModel):
+    course_title: str = "Program"
+    lesson_count: int = 0
+    enrolled_reps: int = 0
+    avg_progress_pct: int = 0
+    course_completion_pct: int = 0
+    avg_pass_rate: Optional[int] = None
+    stuck_reps: int = 0
+    friction_lesson: Optional[str] = None
+
+
+class LessonCardRow(BaseModel):
+    module_id: str
+    order: int = 0
+    title: str
+    format: Optional[str] = None
+    assigned: int = 0
+    passed: int = 0
+    in_progress: int = 0
+    pass_rate: Optional[int] = None
+    avg_score: Optional[int] = None
+    avg_attempts: Optional[float] = None
+    avg_minutes: Optional[int] = None
+    longer_than_usual: bool = False
+    health: LessonHealth = "on_track"
+
+
+class RepCourseRowResponse(BaseModel):
+    user_id: str
+    name: str
+    progress_pct: int = 0
+    completed_modules: int = 0
+    total_modules: int = 0
+    passed_modules: int = 0
+    avg_score: Optional[int] = None
+    current_module: Optional[str] = None
+    status: RepCourseStatus = "on_track"
+    last_active: Optional[str] = None
+
+
+class DnaAreaRowResponse(BaseModel):
+    key: str
+    label: str
+    score: int = 0
+    health: DnaAreaHealth = "gap"
+    on_track: bool = False
+
+
+class DnaGapRowResponse(BaseModel):
+    dimension: str
+    label: str
+    score: int = 0
+    weight_pct: int = 0
+    potential_gain: int = 0
+    missing: list[str] = []
+    health: DnaAreaHealth = "gap"
+
+
+class DnaSummaryResponse(BaseModel):
+    overall_pct: int = 0
+    remaining_gain: int = 0
+    gap_count: int = 0
+    on_track_count: int = 0
+    org_ready: bool = False
+    has_published_course: bool = False
+    published_course_count: int = 0
+    dna_threshold: int = 80
+    has_gaps: bool = False
+    coach_tips: list[str] = []
+    worst_area: Optional[DnaAreaRowResponse] = None
+
+
+class CoursesSectionResponse(BaseModel):
+    courses: list[CourseOptionRow] = []
+    summary: CourseSummaryResponse
+    lessons: list[LessonCardRow] = []
+    rep_rows: list[RepCourseRowResponse] = []
+    section_insight: AdminSectionInsightResponse
+    range_days: int = 30
+
+
+class OnboardingSectionResponse(BaseModel):
+    gaps: Optional[dict] = None
+    readiness: Optional[dict] = None
+    summary: DnaSummaryResponse
+    areas: list[DnaAreaRowResponse] = []
+    gap_rows: list[DnaGapRowResponse] = []
+    section_insight: AdminSectionInsightResponse

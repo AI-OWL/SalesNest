@@ -145,9 +145,9 @@ export function buildSyncActivitySeries(data: CrmIntegrationsAnalyticsPayload): 
 }
 
 export function formatSyncWhen(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return 'None';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return 'None';
   return d.toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -158,7 +158,7 @@ export function formatSyncWhen(iso?: string | null): string {
 
 export function connectionDnaDetail(c: CrmConnectionRow): string {
   if (c.kind !== 'crm') {
-    return c.last_sync_error?.trim() || c.last_sync_status?.trim() || '—';
+    return c.last_sync_error?.trim() || c.last_sync_status?.trim() || 'None';
   }
   const deals = c.last_sync_deals_count ?? 0;
   const objections = c.last_sync_objections_count ?? 0;

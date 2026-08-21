@@ -46,7 +46,7 @@ export function DnaAreaHealthChart({ areas, hasData }: Props) {
       title="DNA by area"
       subtitle={
         weakest && weakest.score < DNA_GAP_THRESHOLD
-          ? `Weakest: ${weakest.full} at ${weakest.score}% — fill gaps to raise overall DNA.`
+          ? `Weakest: ${weakest.full} at ${weakest.score}%. Fill gaps to raise overall DNA.`
           : `Five Company DNA dimensions · on track at ≥${DNA_GAP_THRESHOLD}%`
       }
       legend={[

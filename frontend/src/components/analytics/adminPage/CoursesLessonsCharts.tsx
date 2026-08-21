@@ -18,12 +18,6 @@ import {
   type LessonCardData,
 } from '@/lib/analytics/coursesAnalyticsDerived';
 
-const HEALTH_FILL: Record<LessonCardData['health'], string> = {
-  on_track: 'var(--g)',
-  at_risk: 'var(--a)',
-  behind: 'var(--r)',
-};
-
 const VALUE_LABEL = {
   fill: 'var(--t2)',
   fontSize: 11,
@@ -46,21 +40,6 @@ type Props = {
 export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: Props) {
   const pathSteps = useMemo(() => buildLessonPathSteps(lessons), [lessons]);
   const healthBuckets = useMemo(() => buildLessonHealthBuckets(lessons), [lessons]);
-
-  const passRates = useMemo(
-    () =>
-      [...lessons]
-        .filter((l) => l.passRate != null)
-        .sort((a, b) => (a.passRate ?? 0) - (b.passRate ?? 0))
-        .slice(0, MAX_ROWS)
-        .map((l) => ({
-          name: truncate(l.title, 26),
-          full: l.title,
-          passRate: l.passRate as number,
-          health: l.health,
-        })),
-    [lessons],
-  );
 
   const attempts = useMemo(
     () =>
@@ -100,7 +79,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
     );
   }
 
-  const hasFriction = passRates.length > 0 || attempts.length > 0 || timeSpent.length > 0;
+  const hasFriction = attempts.length > 0 || timeSpent.length > 0;
 
   return (
     <div className="space-y-4">
@@ -122,42 +101,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
       </div>
 
       {hasFriction ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {passRates.length > 0 ? (
-            <AdminChartCard
-              title="Lowest pass rates"
-              subtitle="Lessons to rewrite or coach on first."
-              legend={[
-                { label: 'On track', color: 'var(--g)' },
-                { label: 'At risk', color: 'var(--a)' },
-                { label: 'Behind', color: 'var(--r)' },
-              ]}
-              height="md"
-            >
-              <AdminHBarChart
-                data={passRates}
-                xDomain={[0, 100]}
-                yWidth={AXIS_LABEL_WIDTH}
-                tooltipValueLabel="Pass rate"
-                tooltipSuffix="%"
-                tooltipTitleKey="full"
-              >
-                <Bar dataKey="passRate" maxBarSize={14} radius={[0, 8, 8, 0]} background={ADMIN_BAR_TRACK}>
-                  {passRates.map((d) => (
-                    <Cell key={d.full} fill={HEALTH_FILL[d.health]} />
-                  ))}
-                  <LabelList
-                    dataKey="passRate"
-                    position="right"
-                    offset={8}
-                    style={VALUE_LABEL}
-                    formatter={(v: number) => `${v}%`}
-                  />
-                </Bar>
-              </AdminHBarChart>
-            </AdminChartCard>
-          ) : null}
-
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {attempts.length > 0 ? (
             <AdminChartCard
               title="Tries before pass"

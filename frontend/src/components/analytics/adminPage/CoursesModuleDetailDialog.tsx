@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ProgressBar, ToneChip } from '@/components/analytics/analyticsUi';
+import { ADMIN_EMPTY } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { fetchModuleAnalytics, type ModuleAnalyticsPayload } from '@/features/hatch-admin/api';
 import type { LessonCardData } from '@/lib/analytics/coursesAnalyticsDerived';
 
@@ -74,7 +75,7 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
                 { label: 'Pass rate', value: `${detail.pass_rate}%` },
                 {
                   label: 'Avg score',
-                  value: detail.avg_score != null ? String(Math.round(detail.avg_score)) : '—',
+                  value: detail.avg_score != null ? String(Math.round(detail.avg_score)) : ADMIN_EMPTY,
                 },
               ].map((s) => (
                 <div

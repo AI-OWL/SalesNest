@@ -5,6 +5,7 @@ import { A_EYEBROW, A_FOCUS } from '@/components/analytics/analyticsUi';
 import {
   AdminMetricRow,
   AdminSectionTabList,
+  ADMIN_EMPTY,
   type AdminMetric,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -43,7 +44,7 @@ export function buildCourseMetrics(
     },
     {
       title: 'Avg pass rate',
-      value: summary.avgPassRate == null ? '—' : `${summary.avgPassRate}%`,
+      value: summary.avgPassRate == null ? ADMIN_EMPTY : `${summary.avgPassRate}%`,
       caption: 'Scored lessons only',
       icon: Percent,
       iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,

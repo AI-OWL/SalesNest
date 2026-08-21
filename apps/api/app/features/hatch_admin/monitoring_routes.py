@@ -30,6 +30,14 @@ from .monitoring_schemas import (
     TeamAnalyticsResponse,
     VoiceLiveAnalyticsResponse,
 )
+from .admin_analytics_schemas import (
+    AdminSectionInsightResponse,
+    CoursesSectionResponse,
+    ManagerBriefResponse,
+    OnboardingSectionResponse,
+)
+from .admin_analytics_service import AdminAnalyticsService
+from .analytics_range import period_metrics_caption, resolve_analytics_window
 from .monitoring_service import HatchMonitoringService
 from .org_section_analytics import (
     get_crm_integrations_analytics,
@@ -65,14 +73,32 @@ async def get_team_analytics(
     end_date: Optional[date] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
-    service = HatchMonitoringService()
-    return service.get_team_analytics(
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    monitoring = HatchMonitoringService()
+    admin = AdminAnalyticsService()
+    overview = monitoring.get_analytics_overview(
         auth.org_id,
         auth.user_id,
         auth.role,
         days=range_days,
         start_date=start_date,
         end_date=end_date,
+    )
+    team = monitoring.get_team_analytics(
+        auth.org_id,
+        auth.user_id,
+        auth.role,
+        days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    window = resolve_analytics_window(range_days, start_date, end_date)
+    return admin.enrich_team_response(
+        team,
+        reps=list(overview.reps),
+        heatmap=list(team.heatmap),
+        period_caption=period_metrics_caption(window),
     )
 
 
@@ -86,9 +112,12 @@ async def get_voice_live_analytics_route(
     """Practice sessions + captured live calls. No VAD/latency (not in DB)."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
-    return get_voice_live_analytics(
+    admin = AdminAnalyticsService()
+    window = resolve_analytics_window(range_days, start_date, end_date)
+    payload = get_voice_live_analytics(
         auth.org_id, range_days=range_days, start_date=start_date, end_date=end_date
     )
+    return admin.enrich_voice_response(payload, period_caption=period_metrics_caption(window))
 
 
 @router.get("/analytics/crm-integrations", response_model=CrmIntegrationsAnalyticsResponse)
@@ -101,9 +130,90 @@ async def get_crm_integrations_analytics_route(
     """CRM + workspace connection health. Cheap COUNT/GROUP BY — review before large orgs."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
-    return get_crm_integrations_analytics(
+    admin = AdminAnalyticsService()
+    window = resolve_analytics_window(range_days, start_date, end_date)
+    payload = get_crm_integrations_analytics(
         auth.org_id, range_days=range_days, start_date=start_date, end_date=end_date
     )
+    return admin.enrich_crm_response(payload, period_caption=period_metrics_caption(window))
+
+
+@router.get("/analytics/section-insights", response_model=AdminSectionInsightResponse)
+async def get_section_insights(
+    section: str,
+    range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    team_id: Optional[str] = None,
+    course_id: Optional[str] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    admin = AdminAnalyticsService()
+    return admin.get_section_insight(
+        auth.org_id,
+        auth.user_id,
+        auth.role,
+        section,
+        range_days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+        team_id=team_id,
+        course_id=course_id,
+    )
+
+
+@router.get("/analytics/manager-brief", response_model=ManagerBriefResponse)
+async def get_manager_brief_route(
+    range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    team_id: Optional[str] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    admin = AdminAnalyticsService()
+    return admin.get_manager_brief(
+        auth.org_id,
+        auth.user_id,
+        auth.role,
+        range_days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+        team_id=team_id,
+    )
+
+
+@router.get("/analytics/courses-section", response_model=CoursesSectionResponse)
+async def get_courses_section_route(
+    range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    course_id: Optional[str] = None,
+    auth: AuthContext = Depends(require_admin()),
+):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    admin = AdminAnalyticsService()
+    return admin.get_courses_section(
+        auth.org_id,
+        auth.user_id,
+        auth.role,
+        range_days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+        course_id=course_id,
+    )
+
+
+@router.get("/analytics/onboarding-section", response_model=OnboardingSectionResponse)
+async def get_onboarding_section_route(auth: AuthContext = Depends(require_admin())):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    admin = AdminAnalyticsService()
+    return admin.get_onboarding_section(auth.org_id)
 
 
 @router.get("/analytics/rag-jobs", response_model=RagJobsSummaryResponse)

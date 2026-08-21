@@ -225,7 +225,7 @@ export function buildManagerBrief(
         {
           userId: r.user_id,
           name,
-          why: `Call score ${Math.round(score)} — too low to go live`,
+          why: `Call score ${Math.round(score)}, too low to go live`,
           action: 'Ride along on next close',
           due: 'Today',
           severity: 85,
@@ -416,7 +416,7 @@ export function buildManagerBrief(
           };
         })
         .sort((a, b) => b.value - a.value),
-      seriesCaption: 'One bar per rep — taller means practiced more recently',
+      seriesCaption: 'One bar per rep. Taller means practiced more recently',
     },
     {
       id: 'idle_certified',
@@ -435,7 +435,7 @@ export function buildManagerBrief(
           return { label: repName(r), value: days, display: `${days}d quiet` };
         })
         .sort((a, b) => b.value - a.value),
-      seriesCaption: 'One bar per rep — taller means quiet for longer',
+      seriesCaption: 'One bar per rep. Taller means quiet for longer',
     },
     {
       id: 'drills',
@@ -454,7 +454,7 @@ export function buildManagerBrief(
           return { label: repName(r), value: open, display: `${open} open` };
         })
         .sort((a, b) => b.value - a.value),
-      seriesCaption: 'One bar per rep — taller means more drills waiting',
+      seriesCaption: 'One bar per rep. Taller means more drills waiting',
     },
     {
       id: 'repeat',
@@ -468,7 +468,7 @@ export function buildManagerBrief(
         value: row.attempts,
         display: `${row.attempts} attempts · ${row.title}`,
       })),
-      seriesCaption: 'One bar per stuck module — taller means more failed attempts',
+      seriesCaption: 'One bar per stuck module. Taller means more failed attempts',
     },
   ];
 

@@ -5,6 +5,8 @@ import { A_EYEBROW, A_FOCUS } from '@/components/analytics/analyticsUi';
 import {
   AdminMetricRow,
   AdminSectionTabList,
+  AdminToolbarField,
+  ADMIN_EMPTY,
   SELECT_TRIGGER_COMPACT,
   type AdminMetric,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
@@ -42,7 +44,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
     },
     {
       title: 'Avg score',
-      value: summary.avgScore == null ? '—' : String(summary.avgScore),
+      value: summary.avgScore == null ? ADMIN_EMPTY : String(summary.avgScore),
       caption:
         summary.scoredSessions > 0
           ? `${summary.scoredSessions} scored · ${unscored} unscored`
@@ -63,7 +65,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
     {
       title: 'Weakest skill',
       value:
-        summary.weakestSkillScore != null ? String(summary.weakestSkillScore) : '—',
+        summary.weakestSkillScore != null ? String(summary.weakestSkillScore) : ADMIN_EMPTY,
       caption: summary.weakestSkill ?? 'No scored practice yet',
       captionWrap: true,
       icon: Target,
@@ -142,35 +144,28 @@ export function VoiceAnalyticsHeader({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className={A_EYEBROW}>Voice training</p>
-          <h2 className="text-[15px] font-semibold text-[color:var(--t1)] sm:text-[16px]">
-            Training hub · {period}
-          </h2>
-          <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-            {summary.voiceSessions.toLocaleString()} voice · {summary.textSessions.toLocaleString()} text ·{' '}
-            {formatDuration(summary.avgDurationSeconds)}
-            {summary.abandonedSessions > 0 ? ` · ${summary.abandonedSessions} abandoned` : ''}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[color:var(--t3)]">
-            <span className="inline-flex items-center gap-1.5">
-              <Mic className="size-3.5" aria-hidden />
-              Voice {summary.voiceSessions.toLocaleString()}
-            </span>
-            <span>Text {summary.textSessions.toLocaleString()}</span>
-            {summary.scoredPct != null ? <span>{summary.scoredPct}% reach scored</span> : null}
-          </div>
+      <div className="min-w-0 space-y-2">
+        <p className={A_EYEBROW}>Voice training</p>
+        <h2 className="text-[15px] font-semibold text-[color:var(--t1)] sm:text-[16px]">
+          Training hub · {period}
+        </h2>
+        <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+          {summary.voiceSessions.toLocaleString()} voice · {summary.textSessions.toLocaleString()} text ·{' '}
+          {formatDuration(summary.avgDurationSeconds)}
+          {summary.abandonedSessions > 0 ? ` · ${summary.abandonedSessions} abandoned` : ''}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[color:var(--t3)]">
+          <span className="inline-flex items-center gap-1.5">
+            <Mic className="size-3.5" aria-hidden />
+            Voice {summary.voiceSessions.toLocaleString()}
+          </span>
+          <span>Text {summary.textSessions.toLocaleString()}</span>
+          {summary.scoredPct != null ? <span>{summary.scoredPct}% reach scored</span> : null}
         </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
-          {reps.length > 0 ? (
-            <div className="w-full space-y-1.5 sm:w-auto">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                View by rep
-              </span>
-              <VoiceRepScopeSelect reps={reps} value={repScope} onChange={onRepScopeChange} />
-            </div>
-          ) : null}
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0 overflow-x-auto pb-0.5">
           <AdminSectionTabList
             label="Voice analytics view"
             tabs={tabs}
@@ -178,7 +173,13 @@ export function VoiceAnalyticsHeader({
             onChange={(id) => onViewChange(id as VoiceView)}
           />
         </div>
+        {reps.length > 0 ? (
+          <AdminToolbarField label="View by rep" className="w-full sm:w-auto sm:min-w-[14rem] sm:max-w-[18rem]">
+            <VoiceRepScopeSelect reps={reps} value={repScope} onChange={onRepScopeChange} />
+          </AdminToolbarField>
+        ) : null}
       </div>
+
       <AdminMetricRow metrics={buildVoiceMetrics(summary)} />
     </div>
   );

@@ -33,28 +33,27 @@ import {
 } from '@/components/ui/select';
 import {
   fetchAdminCohorts,
+  fetchAdminSectionInsights,
   fetchAnalyticsOverview,
   fetchAnalyticsSearchableMembers,
+  fetchCoursesSection,
   fetchCrmIntegrationsAnalytics,
   fetchHatchAdminProgress,
+  fetchManagerBrief,
+  fetchOnboardingSection,
   fetchRepFlags,
   fetchTeamAnalytics,
   fetchVoiceLiveAnalytics,
 } from '@/features/hatch-admin/api';
-import { fetchProfileStrengthGaps } from '@/lib/api/companyDna';
-import { fetchOrgTrainingReadiness } from '@/lib/api/orgReadiness';
 import {
   analyticsRangeQueryKey,
   DEFAULT_ANALYTICS_DATE_RANGE,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 import {
-  buildCoursesInsights,
-  buildCrmInsights,
-  buildOnboardingInsights,
-  buildTeamInsights,
-  buildVoiceInsights,
-} from '@/lib/analytics/adminSectionInsights';
+  mapManagerBriefFromApi,
+  mapSectionInsightFromApi,
+} from '@/lib/analytics/mapAdminAnalyticsApi';
 import { cn } from '@/lib/utils';
 import {
   ADMIN_ANALYTICS_SECTIONS,
@@ -191,21 +190,52 @@ export default function AdminAnalyticsPage() {
   });
 
   const gapsQuery = useQuery({
-    queryKey: ['admin-analytics-dna-gaps'],
+    queryKey: ['admin-analytics-onboarding-section'],
     queryFn: async () => {
-      const res = await fetchProfileStrengthGaps();
-      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load DNA gaps');
+      const res = await fetchOnboardingSection();
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load onboarding analytics');
       return res.data;
     },
     staleTime: 60_000,
     enabled: section === 'onboarding',
   });
 
-  const readinessQuery = useQuery({
-    queryKey: ['admin-analytics-org-readiness'],
-    queryFn: fetchOrgTrainingReadiness,
+  const coursesSectionQuery = useQuery({
+    queryKey: ['admin-analytics-courses-section', rangeKey, selectedTeamId],
+    queryFn: async () => {
+      const res = await fetchCoursesSection(dateRange);
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
+      return res.data;
+    },
+    staleTime: 90_000,
+    placeholderData: keepPreviousData,
+    enabled: section === 'courses',
+  });
+
+  const managerBriefQuery = useQuery({
+    queryKey: ['admin-analytics-manager-brief', rangeKey, selectedTeamId],
+    queryFn: async () => {
+      const res = await fetchManagerBrief(dateRange, selectedTeamId);
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load manager brief');
+      return mapManagerBriefFromApi(res.data);
+    },
+    staleTime: 90_000,
+    placeholderData: keepPreviousData,
+    enabled: section === 'team',
+  });
+
+  const sectionInsightQuery = useQuery({
+    queryKey: ['admin-analytics-section-insights', section, rangeKey, selectedTeamId],
+    queryFn: async () => {
+      const res = await fetchAdminSectionInsights(section, dateRange, {
+        teamId: selectedTeamId,
+      });
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load section insights');
+      return mapSectionInsightFromApi(res.data);
+    },
     staleTime: 60_000,
-    enabled: section === 'onboarding',
+    placeholderData: keepPreviousData,
+    enabled: section === 'team',
   });
 
   const repsAll = useMemo(() => {
@@ -241,39 +271,42 @@ export default function AdminAnalyticsPage() {
   const sectionMeta = ADMIN_ANALYTICS_SECTIONS.find((s) => s.id === section);
 
   const sectionInsight = useMemo(() => {
-    if (section === 'team') return buildTeamInsights(reps, scopedHeatmap, dateRange);
-    if (section === 'courses') return buildCoursesInsights(heatmap);
-    if (section === 'voice' && voiceQuery.data) return buildVoiceInsights(voiceQuery.data, dateRange);
-    if (section === 'crm' && crmQuery.data) return buildCrmInsights(crmQuery.data, dateRange);
-    if (section === 'onboarding') {
-      return buildOnboardingInsights(gapsQuery.data ?? null, readinessQuery.data ?? null);
+    if (section === 'voice' && voiceQuery.data?.section_insight) {
+      return mapSectionInsightFromApi(voiceQuery.data.section_insight);
     }
-    return null;
+    if (section === 'crm' && crmQuery.data?.section_insight) {
+      return mapSectionInsightFromApi(crmQuery.data.section_insight);
+    }
+    if (section === 'onboarding' && gapsQuery.data?.section_insight) {
+      return mapSectionInsightFromApi(gapsQuery.data.section_insight);
+    }
+    if (section === 'courses' && coursesSectionQuery.data?.section_insight) {
+      return mapSectionInsightFromApi(coursesSectionQuery.data.section_insight);
+    }
+    return sectionInsightQuery.data ?? null;
   }, [
     section,
-    reps,
-    scopedHeatmap,
-    dateRange,
     voiceQuery.data,
     crmQuery.data,
     gapsQuery.data,
-    readinessQuery.data,
+    coursesSectionQuery.data,
+    sectionInsightQuery.data,
   ]);
 
   const sectionLoading =
     (section === 'team' &&
-      (overviewQuery.isPending || progressQuery.isPending || flagsQuery.isPending)) ||
-    (section === 'courses' && (overviewQuery.isPending || progressQuery.isPending)) ||
+      (overviewQuery.isPending || progressQuery.isPending || flagsQuery.isPending || managerBriefQuery.isPending)) ||
+    (section === 'courses' && coursesSectionQuery.isPending) ||
     (section === 'voice' && voiceQuery.isPending) ||
     (section === 'crm' && crmQuery.isPending) ||
-    (section === 'onboarding' && (gapsQuery.isPending || readinessQuery.isPending));
+    (section === 'onboarding' && gapsQuery.isPending);
 
   const sectionError =
     (section === 'team' && (overviewQuery.error || progressQuery.error || flagsQuery.error)) ||
-    (section === 'courses' && overviewQuery.error) ||
+    (section === 'courses' && coursesSectionQuery.error) ||
     (section === 'voice' && voiceQuery.error) ||
     (section === 'crm' && crmQuery.error) ||
-    (section === 'onboarding' && (gapsQuery.error || readinessQuery.error)) ||
+    (section === 'onboarding' && gapsQuery.error) ||
     null;
 
   const showDateRange = section !== 'onboarding';
@@ -368,23 +401,19 @@ export default function AdminAnalyticsPage() {
                     flaggedIds={flaggedIds}
                     teamFiltered={teamFiltered}
                     dateRange={dateRange}
+                    managerBrief={managerBriefQuery.data ?? null}
                   />
-                ) : section === 'courses' ? (
+                ) : section === 'courses' && coursesSectionQuery.data ? (
                   <CoursesAnalyticsSection
-                    heatmap={heatmap}
-                    reps={repsAll}
-                    cohorts={cohortsQuery.data ?? []}
+                    sectionData={coursesSectionQuery.data}
                     dateRange={dateRange}
                   />
                 ) : section === 'voice' && voiceQuery.data ? (
                   <VoiceLiveAnalyticsSection data={voiceQuery.data} dateRange={dateRange} />
                 ) : section === 'crm' && crmQuery.data ? (
                   <CrmIntegrationsAnalyticsSection data={crmQuery.data} dateRange={dateRange} />
-                ) : section === 'onboarding' ? (
-                  <OnboardingDnaAnalyticsSection
-                    gaps={gapsQuery.data ?? null}
-                    readiness={readinessQuery.data ?? null}
-                  />
+                ) : section === 'onboarding' && gapsQuery.data ? (
+                  <OnboardingDnaAnalyticsSection sectionData={gapsQuery.data} />
                 ) : (
                   <AdminAnalyticsSkeleton />
                 )}

@@ -55,3 +55,9 @@ def resolve_analytics_window(
     end = today
     start = today - timedelta(days=days - 1)
     return AnalyticsWindow(start=start, end=end, days=days)
+
+
+def period_metrics_caption(window: AnalyticsWindow) -> str:
+    if window.days == 1:
+        return "Today"
+    return f"Last {window.days} days"

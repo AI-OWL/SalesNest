@@ -8,6 +8,7 @@ import { CrmSyncHealthPanel } from '@/components/analytics/adminPage/CrmSyncHeal
 import { IntegrationsSyncActivityChart } from '@/components/analytics/adminPage/IntegrationsSyncActivityChart';
 import {
   ADMIN_SPLIT_3_2_GRID,
+  ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
   AdminMetricRow,
@@ -16,14 +17,16 @@ import {
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import type { CrmIntegrationsAnalyticsPayload } from '@/features/hatch-admin/api';
 import {
-  buildConnectionHealthBuckets,
-  buildCrmSyncSummary,
   buildSyncActivitySeries,
   classifyConnection,
   connectionDnaDetail,
   connectionTone,
   formatSyncWhen,
 } from '@/lib/analytics/crmAnalyticsDerived';
+import {
+  mapConnectionHealthFromApi,
+  mapCrmSyncSummaryFromApi,
+} from '@/lib/analytics/mapAdminAnalyticsApi';
 import {
   analyticsRangeMetricsCaption,
   type AnalyticsDateRange,
@@ -38,11 +41,15 @@ export function CrmIntegrationsAnalyticsSection({
 }) {
   const periodCaption = analyticsRangeMetricsCaption(dateRange);
   const activity = useMemo(() => buildSyncActivitySeries(data), [data]);
-  const summary = useMemo(() => buildCrmSyncSummary(data), [data]);
-  const healthBuckets = useMemo(
-    () => buildConnectionHealthBuckets(data.connections),
-    [data.connections],
+  const summary = useMemo(
+    () => (data.sync_summary ? mapCrmSyncSummaryFromApi(data.sync_summary) : null),
+    [data.sync_summary],
   );
+  const healthBuckets = useMemo(
+    () => (data.connection_health ? mapConnectionHealthFromApi(data.connection_health) : []),
+    [data.connection_health],
+  );
+  if (!summary) return null;
 
   return (
     <ViewMotion>
@@ -68,7 +75,7 @@ export function CrmIntegrationsAnalyticsSection({
           },
           {
             title: 'Sync success',
-            value: data.sync_success_rate == null ? '—' : `${data.sync_success_rate}%`,
+            value: data.sync_success_rate == null ? ADMIN_EMPTY : `${data.sync_success_rate}%`,
             caption:
               data.sync_errors > 0
                 ? `${data.sync_errors} errors · ${data.workspace_sync_runs} workspace runs`

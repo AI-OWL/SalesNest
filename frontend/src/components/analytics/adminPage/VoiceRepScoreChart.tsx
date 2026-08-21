@@ -25,7 +25,7 @@ export function VoiceRepScoreChart({ reps }: Props) {
 
   if (chartData.length === 0) {
     return (
-      <AdminChartCard title="Lowest scoring reps" subtitle="Average training-hub score, weakest first.">
+      <AdminChartCard title="Lowest scoring reps" subtitle="Average training hub score, weakest first.">
         <EmptyPanel title="No scored reps" hint="Scores appear after practice is graded." minHeight={0} />
       </AdminChartCard>
     );
@@ -34,7 +34,7 @@ export function VoiceRepScoreChart({ reps }: Props) {
   return (
     <AdminChartCard
       title="Lowest scoring reps"
-      subtitle="Prioritize coaching on the left — avg session score in this period."
+      subtitle="Prioritize coaching on the left. Avg session score in this period."
       height="md"
     >
       <AdminHBarChart data={chartData} yWidth={120} xDomain={[0, 100]} tooltipValueLabel="Avg score">

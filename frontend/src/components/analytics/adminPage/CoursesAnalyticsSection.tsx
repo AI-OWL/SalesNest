@@ -17,27 +17,27 @@ import {
 } from '@/components/analytics/adminPage/coursesAnalyticsUi';
 import {
   AdminBlock,
+  ADMIN_EMPTY,
   AdminDetailTable,
   AdminPill,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { Input } from '@/components/ui/input';
 import {
-  fetchModuleAttemptsToPass,
-  fetchModuleTimeSpent,
-  type AdminCohortTeam,
-  type HatchRepProgressRow,
-  type HatchTeamHeatmapCell,
+  fetchCoursesSection,
+  type CoursesSectionPayload,
 } from '@/features/hatch-admin/api';
 import {
-  buildCourseSummary,
-  buildLessonCards,
-  buildRepCourseRows,
-  filterHeatmapByCourse,
-  filterRepsByCourse,
-  listCoursesFromHeatmap,
-  type LessonCardData,
-} from '@/lib/analytics/coursesAnalyticsDerived';
-import { effectiveRangeDays, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+  mapCourseOptionFromApi,
+  mapCourseSummaryFromApi,
+  mapLessonCardFromApi,
+  mapRepCourseRowFromApi,
+} from '@/lib/analytics/mapAdminAnalyticsApi';
+import type { LessonCardData } from '@/lib/analytics/coursesAnalyticsDerived';
+import {
+  analyticsRangeQueryKey,
+  effectiveRangeDays,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
 
 const REP_STATUS: Record<string, { label: string; tone: AnalyticsTone }> = {
   certified: { label: 'Certified', tone: 'green' },
@@ -59,22 +59,38 @@ function startedPct(lesson: LessonCardData): number | null {
 }
 
 export function CoursesAnalyticsSection({
-  heatmap,
-  reps,
-  cohorts,
+  sectionData: initialData,
   dateRange,
 }: {
-  heatmap: HatchTeamHeatmapCell[];
-  reps: HatchRepProgressRow[];
-  cohorts: AdminCohortTeam[];
+  sectionData: CoursesSectionPayload;
   dateRange: AnalyticsDateRange;
 }) {
-  const courses = useMemo(() => listCoursesFromHeatmap(heatmap, cohorts), [heatmap, cohorts]);
-  const [selectedCourseId, setSelectedCourseId] = useState<string>(() => courses[0]?.id ?? '');
+  const rangeKey = analyticsRangeQueryKey(dateRange);
+  const [selectedCourseId, setSelectedCourseId] = useState<string>(
+    () => initialData.courses[0]?.id ?? '',
+  );
   const [view, setView] = useState<CoursesView>('lessons');
   const [query, setQuery] = useState('');
   const [selectedLesson, setSelectedLesson] = useState<LessonCardData | null>(null);
   const rangeDays = effectiveRangeDays(dateRange);
+
+  const sectionQuery = useQuery({
+    queryKey: ['admin-analytics-courses-section', rangeKey, selectedCourseId],
+    queryFn: async () => {
+      const res = await fetchCoursesSection(dateRange, selectedCourseId || undefined);
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
+      return res.data;
+    },
+    staleTime: 90_000,
+    placeholderData: keepPreviousData,
+    enabled: Boolean(selectedCourseId),
+  });
+
+  const sectionData = sectionQuery.data ?? initialData;
+  const courses = useMemo(
+    () => sectionData.courses.map((c) => mapCourseOptionFromApi(c)),
+    [sectionData.courses],
+  );
 
   useEffect(() => {
     if (courses.length === 0) return;
@@ -83,46 +99,14 @@ export function CoursesAnalyticsSection({
     }
   }, [courses, selectedCourseId]);
 
-  const courseHeatmap = useMemo(
-    () => (selectedCourseId ? filterHeatmapByCourse(heatmap, selectedCourseId) : heatmap),
-    [heatmap, selectedCourseId],
+  const summary = useMemo(() => mapCourseSummaryFromApi(sectionData.summary), [sectionData.summary]);
+  const repRows = useMemo(
+    () => sectionData.rep_rows.map((r) => mapRepCourseRowFromApi(r)),
+    [sectionData.rep_rows],
   );
-  const courseReps = useMemo(
-    () => (selectedCourseId ? filterRepsByCourse(reps, selectedCourseId) : reps),
-    [reps, selectedCourseId],
-  );
-  const apiCourseId = selectedCourseId === '_default' ? undefined : selectedCourseId;
-
-  const timeQuery = useQuery({
-    queryKey: ['admin-analytics-module-time', apiCourseId ?? 'all'],
-    queryFn: async () => {
-      const res = await fetchModuleTimeSpent(apiCourseId);
-      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load time spent');
-      return res.data;
-    },
-    staleTime: 90_000,
-    placeholderData: keepPreviousData,
-    enabled: Boolean(selectedCourseId),
-  });
-
-  const attemptsQuery = useQuery({
-    queryKey: ['admin-analytics-attempts-to-pass', apiCourseId ?? 'all'],
-    queryFn: async () => {
-      const res = await fetchModuleAttemptsToPass(apiCourseId);
-      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load attempts');
-      return res.data;
-    },
-    staleTime: 90_000,
-    placeholderData: keepPreviousData,
-    enabled: Boolean(selectedCourseId),
-  });
-
-  const selectedCourse = courses.find((c) => c.id === selectedCourseId);
-  const summary = useMemo(() => buildCourseSummary(courseHeatmap, courseReps), [courseHeatmap, courseReps]);
-  const repRows = useMemo(() => buildRepCourseRows(courseHeatmap, courseReps), [courseHeatmap, courseReps]);
   const lessons = useMemo(
-    () => buildLessonCards(courseHeatmap, timeQuery.data, attemptsQuery.data),
-    [courseHeatmap, timeQuery.data, attemptsQuery.data],
+    () => sectionData.lessons.map((l) => mapLessonCardFromApi(l)),
+    [sectionData.lessons],
   );
 
   const lessonById = useMemo(() => new Map(lessons.map((l) => [l.moduleId, l])), [lessons]);
@@ -152,7 +136,7 @@ export function CoursesAnalyticsSection({
     if (lesson) setSelectedLesson(lesson);
   };
 
-  if (heatmap.length === 0 || courses.length === 0) {
+  if (courses.length === 0) {
     return (
       <EmptyPanel
         title="No course data yet"
@@ -162,6 +146,7 @@ export function CoursesAnalyticsSection({
   }
 
   const searchPlaceholder = view === 'lessons' ? 'Search lessons' : 'Search reps';
+  const selectedCourse = courses.find((c) => c.id === selectedCourseId);
   const courseTitle = selectedCourse?.title ?? summary.courseTitle;
 
   return (
@@ -193,7 +178,7 @@ export function CoursesAnalyticsSection({
         title={view === 'lessons' ? 'All lessons' : 'Rep progress'}
         subtitle={
           view === 'lessons'
-            ? `${filteredLessons.length} lessons in ${courseTitle} — click a row for details.`
+            ? `${filteredLessons.length} lessons in ${courseTitle}. Click a row for details.`
             : `${filteredReps.length} reps in ${courseTitle}. Those who need help appear first.`
         }
         action={
@@ -230,13 +215,13 @@ export function CoursesAnalyticsSection({
                   <span key="t" className="font-medium text-[color:var(--t1)]">
                     {lesson.title}
                   </span>,
-                  started == null ? '—' : `${started}%`,
-                  lesson.passRate == null ? '—' : `${lesson.passRate}%`,
+                  started == null ? ADMIN_EMPTY : `${started}%`,
+                  lesson.passRate == null ? ADMIN_EMPTY : `${lesson.passRate}%`,
                   <span key="p" className="tabular-nums">
                     {lesson.passed}/{lesson.assigned}
                   </span>,
-                  lesson.avgAttempts == null ? '—' : lesson.avgAttempts.toFixed(1),
-                  lesson.avgMinutes == null ? '—' : `${Math.round(lesson.avgMinutes)}m`,
+                  lesson.avgAttempts == null ? ADMIN_EMPTY : lesson.avgAttempts.toFixed(1),
+                  lesson.avgMinutes == null ? ADMIN_EMPTY : `${Math.round(lesson.avgMinutes)}m`,
                   <AdminPill key="s" tone={health.tone}>
                     {health.label}
                   </AdminPill>,
@@ -260,7 +245,7 @@ export function CoursesAnalyticsSection({
                     <div className="mb-1 flex justify-between text-[11px] tabular-nums text-[color:var(--t2)]">
                       <span>{r.progressPct}%</span>
                       <span>
-                        {r.passedModules}/{r.totalModules || '—'} lessons
+                        {r.passedModules}/{r.totalModules || ADMIN_EMPTY} lessons
                       </span>
                     </div>
                     <ProgressBar

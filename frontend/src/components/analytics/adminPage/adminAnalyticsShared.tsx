@@ -25,6 +25,9 @@ import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChr
 import { SkeletonBase } from '@/components/ui/skeletons/SkeletonBase';
 import { cn } from '@/lib/utils';
 
+/** Placeholder when a metric or table cell has no value. */
+export const ADMIN_EMPTY = 'None';
+
 export const ADMIN_BAR_TRACK = {
   fill: 'color-mix(in oklab, var(--line2) 72%, transparent)',
   radius: 8,

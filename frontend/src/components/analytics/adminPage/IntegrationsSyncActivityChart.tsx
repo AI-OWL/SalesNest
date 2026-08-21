@@ -102,7 +102,7 @@ export function IntegrationsSyncActivityChart({
             </ResponsiveContainer>
           </div>
           <p className="mt-2 text-[11px] text-[color:var(--t3)]">
-            Workspace tools (Slack, Drive, Gmail) — not CRM deal sync
+            Workspace tools (Slack, Drive, Gmail), not CRM deal sync
           </p>
         </>
       )}

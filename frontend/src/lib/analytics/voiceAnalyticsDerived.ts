@@ -97,7 +97,7 @@ export function bandFill(key: VoiceScoreBand['key']): string {
 }
 
 export function formatDuration(sec: number | null): string {
-  if (sec == null) return '—';
+  if (sec == null) return 'None';
   if (sec < 60) return `${sec}s avg`;
   return `${Math.round(sec / 60)}m avg`;
 }

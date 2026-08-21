@@ -529,6 +529,31 @@ export type VoiceLiveAnalyticsPayload = {
     volume_over_time: { date: string; sessions: number; avg_score: number | null }[];
   }[];
   range_days: number;
+  summary?: {
+    practice_sessions: number;
+    completed_sessions: number;
+    abandoned_sessions: number;
+    scored_sessions: number;
+    voice_sessions: number;
+    text_sessions: number;
+    completion_pct: number | null;
+    scored_pct: number | null;
+    avg_score: number | null;
+    avg_duration_seconds: number | null;
+    needs_coaching_reps: number;
+    weakest_skill: string | null;
+    weakest_skill_score: number | null;
+    active_reps: number;
+  };
+  section_insight?: AdminSectionInsightPayload;
+};
+
+export type AdminSectionInsightPayload = {
+  tone: string;
+  headline: string;
+  summary: string;
+  highlights: { label: string; value: string; tone?: string | null }[];
+  actions: string[];
 };
 
 export async function fetchVoiceLiveAnalytics(range: AnalyticsDateRange) {
@@ -558,12 +583,93 @@ export type CrmIntegrationsAnalyticsPayload = {
     last_sync_objections_count: number | null;
   }[];
   range_days: number;
+  sync_summary?: {
+    connected_crms: number;
+    connected_workspaces: number;
+    deals_in_dna: number;
+    objections_in_dna: number;
+    sync_errors: number;
+    sync_success_rate: number | null;
+    workspace_sync_runs: number;
+    workspace_events_ingested: number;
+    total_connections: number;
+    healthy_connections: number;
+    problem_connections: number;
+  };
+  connection_health?: {
+    health: string;
+    label: string;
+    count: number;
+    connections: { key: string; kind: string; provider: string; status: string; detail: string }[];
+  }[];
+  section_insight?: AdminSectionInsightPayload;
 };
 
 export async function fetchCrmIntegrationsAnalytics(range: AnalyticsDateRange) {
   return api.get<CrmIntegrationsAnalyticsPayload>(
     withAnalyticsRange('/api/hatch/admin/analytics/crm-integrations', range),
   );
+}
+
+export async function fetchAdminSectionInsights(
+  section: string,
+  range: AnalyticsDateRange,
+  opts?: { teamId?: string; courseId?: string },
+) {
+  const qs = analyticsRangeQueryString(range);
+  const params = new URLSearchParams(qs);
+  params.set('section', section);
+  if (opts?.teamId && opts.teamId !== 'all') params.set('team_id', opts.teamId);
+  if (opts?.courseId) params.set('course_id', opts.courseId);
+  return api.get<AdminSectionInsightPayload>(
+    `/api/hatch/admin/analytics/section-insights?${params.toString()}`,
+  );
+}
+
+export async function fetchManagerBrief(
+  range: AnalyticsDateRange,
+  teamId?: string,
+) {
+  const qs = analyticsRangeQueryString(range);
+  const params = new URLSearchParams(qs);
+  if (teamId && teamId !== 'all') params.set('team_id', teamId);
+  return api.get<Record<string, unknown>>(
+    `/api/hatch/admin/analytics/manager-brief?${params.toString()}`,
+  );
+}
+
+export type CoursesSectionPayload = {
+  courses: { id: string; title: string; lesson_count: number }[];
+  summary: Record<string, unknown>;
+  lessons: Record<string, unknown>[];
+  rep_rows: Record<string, unknown>[];
+  section_insight: AdminSectionInsightPayload;
+  range_days: number;
+};
+
+export async function fetchCoursesSection(
+  range: AnalyticsDateRange,
+  courseId?: string,
+) {
+  const qs = analyticsRangeQueryString(range);
+  const params = new URLSearchParams(qs);
+  if (courseId) params.set('course_id', courseId);
+  return api.get<CoursesSectionPayload>(
+    `/api/hatch/admin/analytics/courses-section?${params.toString()}`,
+  );
+}
+
+export type OnboardingSectionPayload = {
+  gaps: Record<string, unknown> | null;
+  readiness: Record<string, unknown> | null;
+  summary: Record<string, unknown>;
+  areas: Record<string, unknown>[];
+  gap_rows: Record<string, unknown>[];
+  section_insight: AdminSectionInsightPayload;
+};
+
+export async function fetchOnboardingSection() {
+  return api.get<OnboardingSectionPayload>('/api/hatch/admin/analytics/onboarding-section');
 }
 
 export async function fetchRagJobsSummary() {

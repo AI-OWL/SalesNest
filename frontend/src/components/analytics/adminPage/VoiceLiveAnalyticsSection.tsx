@@ -12,6 +12,7 @@ import { VoiceScoreDistributionPanel } from '@/components/analytics/adminPage/Vo
 import { VoiceSessionFunnelChart } from '@/components/analytics/adminPage/VoiceSessionFunnelChart';
 import {
   ADMIN_SPLIT_3_2_GRID,
+  ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
   AdminPill,
@@ -23,13 +24,13 @@ import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
   buildRepRows,
   buildVoiceScope,
-  buildVoiceSummary,
   findRepPayload,
   scoreTone,
   truncateLabel,
   type VoiceRepRow,
   type VoiceRepScopeId,
 } from '@/lib/analytics/voiceAnalyticsDerived';
+import { mapVoiceSummaryFromApi } from '@/lib/analytics/mapAdminAnalyticsApi';
 
 export function VoiceLiveAnalyticsSection({
   data,
@@ -43,7 +44,10 @@ export function VoiceLiveAnalyticsSection({
   const [repScope, setRepScope] = useState<VoiceRepScopeId>('all');
   const [detailRep, setDetailRep] = useState<VoiceRepRow | null>(null);
 
-  const orgSummary = useMemo(() => buildVoiceSummary(data), [data]);
+  const orgSummary = useMemo(
+    () => (data.summary ? mapVoiceSummaryFromApi(data.summary) : null),
+    [data.summary],
+  );
   const reps = useMemo(() => buildRepRows(data), [data]);
   const scoped = useMemo(() => buildVoiceScope(data, repScope), [data, repScope]);
 
@@ -58,6 +62,8 @@ export function VoiceLiveAnalyticsSection({
   }, [reps, q]);
 
   const detailPayload = detailRep ? findRepPayload(data, detailRep.userId) : null;
+
+  if (!orgSummary) return null;
 
   if (data.practice_sessions === 0 && reps.length === 0) {
     return (
@@ -123,8 +129,12 @@ export function VoiceLiveAnalyticsSection({
       {view === 'coaching' ? (
         <VoiceCoachingFocusCharts
           skills={scoped.skills}
-          themes={scoped.themes}
+          perRep={repScope === 'all' ? data.per_rep : data.per_rep.filter((r) => r.user_id === repScope)}
           scopeLabel={scoped.scopeLabel}
+          onRepClick={(userId) => {
+            const rep = reps.find((r) => r.userId === userId);
+            if (rep) setDetailRep(rep);
+          }}
         />
       ) : null}
 
@@ -133,7 +143,7 @@ export function VoiceLiveAnalyticsSection({
           {repScope === 'all' ? <VoiceRepScoreChart reps={reps} /> : null}
           <AdminBlock
             title="Rep roster"
-            subtitle={`${filteredReps.length} reps with training activity — click a row for detailed analysis.`}
+            subtitle={`${filteredReps.length} reps with training activity. Click a row for detailed analysis.`}
             action={
               <div className="relative w-full min-w-0 sm:min-w-[320px] sm:max-w-[400px]">
                 <Search
@@ -156,7 +166,7 @@ export function VoiceLiveAnalyticsSection({
               empty={
                 q
                   ? 'No reps match that search.'
-                  : 'No training-hub sessions in this window.'
+                  : 'No training hub sessions in this window.'
               }
               rows={filteredReps.map((r) => ({
                 key: r.userId,
@@ -172,7 +182,7 @@ export function VoiceLiveAnalyticsSection({
                     {r.completedSessions}
                   </span>,
                   r.avgScore == null ? (
-                    '—'
+                    ADMIN_EMPTY
                   ) : (
                     <AdminPill key="sc" tone={scoreTone(r.avgScore)}>
                       {r.avgScore}
@@ -186,7 +196,7 @@ export function VoiceLiveAnalyticsSection({
                       ) : null}
                     </span>
                   ) : (
-                    '—'
+                    ADMIN_EMPTY
                   ),
                   <AdminPill key="st" tone={r.statusTone}>
                     {r.statusLabel}

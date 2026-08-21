@@ -30,7 +30,7 @@ export function DnaGapPriorityChart({ gaps }: { gaps: DnaGapRow[] }) {
 
   if (gaps.length === 0) {
     return (
-      <AdminChartCard title="Gap priority" subtitle="Areas below threshold — sorted by score.">
+      <AdminChartCard title="Gap priority" subtitle="Areas below threshold, sorted by score.">
         <EmptyPanel title="No gaps" hint="All DNA areas meet the completeness threshold." minHeight={0} />
       </AdminChartCard>
     );
@@ -39,7 +39,7 @@ export function DnaGapPriorityChart({ gaps }: { gaps: DnaGapRow[] }) {
   return (
     <AdminChartCard
       title="Gap priority"
-      subtitle="Lowest scores first — higher potential gain means more impact when filled."
+      subtitle="Lowest scores first. Higher potential gain means more impact when filled."
       height="md"
     >
       <AdminHBarChart

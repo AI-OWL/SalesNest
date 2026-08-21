@@ -127,7 +127,7 @@ export function buildDnaSummary(
 }
 
 export function truncateMissing(items: string[], max = 3): string {
-  if (items.length === 0) return '—';
+  if (items.length === 0) return 'None';
   const shown = items.slice(0, max);
   const tail = items.length > max ? ` +${items.length - max} more` : '';
   return `${shown.join(', ')}${tail}`;

@@ -50,13 +50,13 @@ export function CrmDnaEnrichmentPanel({ summary }: { summary: CrmSyncSummary }) 
             {hasDna ? (
               <>
                 <Briefcase className="mb-1 inline size-3.5 text-[color:var(--blue)]" aria-hidden />{' '}
-                Pipeline stages and lost-deal reasons feed onboarding and Hatch coaching. Run{' '}
+                Pipeline stages and lost deal reasons feed onboarding and Hatch coaching. Run{' '}
                 <strong className="font-semibold text-[color:var(--t1)]">Sync now</strong> on a CRM
                 card to refresh.
               </>
             ) : (
               <>
-                CRM is connected but Company DNA is empty — run a deal sync from Settings →
+                CRM is connected but Company DNA is empty. Run a deal sync from Settings →
                 Integrations.
               </>
             )}

@@ -53,7 +53,7 @@ export function VoicePracticeTrendChart({ series, scopeLabel }: Props) {
       {!hasVolume ? (
         <EmptyPanel
           title="No practice in this window"
-          hint="Sessions show here when reps start training-hub practice."
+          hint="Sessions show here when reps start training hub practice."
           minHeight={0}
         />
       ) : (
@@ -116,7 +116,7 @@ export function VoicePracticeTrendChart({ series, scopeLabel }: Props) {
             </ResponsiveContainer>
           </div>
           <p className="mt-2 text-[11px] text-[color:var(--t3)]">
-            Left axis = sessions · right axis = avg score (0–100)
+            Left axis = sessions · right axis = avg score (0 to 100)
           </p>
         </>
       )}

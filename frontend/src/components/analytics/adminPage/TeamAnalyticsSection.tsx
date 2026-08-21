@@ -49,6 +49,7 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   ADMIN_BAR_TRACK,
   ADMIN_TWO_COL_GRID,
+  ADMIN_EMPTY,
   AdminBlock,
   AdminChartCard,
   AdminDetailTable,
@@ -67,7 +68,7 @@ import {
 } from '@/lib/analytics/analyticsQuery';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
-  buildManagerBrief,
+  type ManagerBrief,
   type SnapshotStat,
   type TrafficTile,
 } from '@/lib/analytics/buildManagerBrief';
@@ -134,6 +135,7 @@ type Props = {
   flaggedIds: Set<string>;
   teamFiltered: boolean;
   dateRange: AnalyticsDateRange;
+  managerBrief: ManagerBrief | null;
 };
 
 export function TeamAnalyticsSection({
@@ -143,6 +145,7 @@ export function TeamAnalyticsSection({
   flaggedIds,
   teamFiltered,
   dateRange,
+  managerBrief,
 }: Props) {
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [rosterQuery, setRosterQuery] = useState('');
@@ -157,19 +160,20 @@ export function TeamAnalyticsSection({
     placeholderData: keepPreviousData,
   });
 
-  const brief = useMemo(() => buildManagerBrief(reps, heatmap), [reps, heatmap]);
+  const brief = managerBrief;
+
   const selectedRep = reps.find((r) => r.user_id === selectedMemberId) ?? null;
-  const activeTile = brief.tiles.find((t) => t.id === openTile) ?? null;
-  const activeSnap: SnapshotStat | null = brief.snapshot.find((s) => s.id === openSnap) ?? null;
+  const activeTile = brief?.tiles.find((t) => t.id === openTile) ?? null;
+  const activeSnap: SnapshotStat | null = brief?.snapshot.find((s) => s.id === openSnap) ?? null;
 
   const attentionIds = useMemo(() => {
     const ids = new Set<string>();
     for (const id of flaggedIds) ids.add(id);
-    for (const row of brief.morningQueue) {
+    for (const row of brief?.morningQueue ?? []) {
       if (row.priority === 'talk' || row.priority === 'unblock') ids.add(row.userId);
     }
     return ids;
-  }, [flaggedIds, brief.morningQueue]);
+  }, [flaggedIds, brief?.morningQueue]);
 
   const trend = useMemo(
     () =>
@@ -191,7 +195,7 @@ export function TeamAnalyticsSection({
   }, [trend]);
 
   const skillBars = useMemo(() => {
-    const leak = brief.skillLeak;
+    const leak = brief?.skillLeak;
     if (!leak) return [];
     const raw = [
       { tone: 'Strongest', name: leak.strongest.name, score: leak.strongest.score, fill: 'var(--g)' },
@@ -209,7 +213,7 @@ export function TeamAnalyticsSection({
       seen.add(row.name);
       return { name: label, score: row.score, fill: row.fill };
     });
-  }, [brief.skillLeak]);
+  }, [brief?.skillLeak]);
 
   const roster = useMemo(() => {
     const q = rosterQuery.trim().toLowerCase();
@@ -229,6 +233,8 @@ export function TeamAnalyticsSection({
     });
     return rows;
   }, [reps, rosterQuery, attentionIds]);
+
+  if (!brief) return null;
 
   if (selectedRep) {
     return (
@@ -339,7 +345,7 @@ export function TeamAnalyticsSection({
         ) : null}
       </section>
 
-      <AdminBlock title="Activity snapshot" subtitle="Weekly pulse — who practiced, who went quiet, what's stuck.">
+      <AdminBlock title="Activity snapshot" subtitle="Weekly pulse: who practiced, who went quiet, what's stuck.">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {brief.snapshot.map((snap) => {
             const meta = SNAP_META[snap.id] ?? SNAP_META.practiced!;
@@ -443,7 +449,7 @@ export function TeamAnalyticsSection({
           footer={
             trend.length > 0 && trend.length < 3 ? (
               <p className="text-[12px] text-[color:var(--t3)]">
-                Only {trend.length} day{trend.length === 1 ? '' : 's'} of data so far — trend will fill in as reps keep training.
+                Only {trend.length} day{trend.length === 1 ? '' : 's'} of data so far. Trend will fill in as reps keep training.
               </p>
             ) : null
           }
@@ -512,10 +518,10 @@ export function TeamAnalyticsSection({
 
       <AdminBlock
         title="Coaching queue"
-        subtitle="Who to talk to before the next standup — not everyone on the roster."
+        subtitle="Who to talk to before the next standup, not everyone on the roster."
       >
         {brief.morningQueue.length === 0 ? (
-          <AllClearNote>Nobody is flagged or stuck. Use the roster if you want to spot-check.</AllClearNote>
+          <AllClearNote>Nobody is flagged or stuck. Use the roster if you want to spot check.</AllClearNote>
         ) : (
           <AdminDetailTable
             columns={['Rep', 'Why', 'Do this']}
@@ -574,7 +580,7 @@ export function TeamAnalyticsSection({
                 typeof r.avg_score === 'number' && r.avg_score > 0 ? (
                   <span className="tabular-nums">{Math.round(r.avg_score)}</span>
                 ) : (
-                  '—'
+                  ADMIN_EMPTY
                 ),
                 formatWhen(r.last_active_at),
                 needs ? (
@@ -582,7 +588,7 @@ export function TeamAnalyticsSection({
                     {flaggedIds.has(r.user_id) ? 'Flagged' : 'Follow up'}
                   </AdminPill>
                 ) : (
-                  <span className="text-[color:var(--t3)]">—</span>
+                  <span className="text-[color:var(--t3)]">{ADMIN_EMPTY}</span>
                 ),
               ],
             };

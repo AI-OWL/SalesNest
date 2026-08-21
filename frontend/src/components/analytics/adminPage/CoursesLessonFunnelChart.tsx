@@ -75,7 +75,7 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
         subtitle={
           biggestDrop
             ? `Steepest drop before "${truncate(biggestDrop.title, 36)}" (−${biggestDrop.drop}% reach).`
-            : `${courseTitle} — % of assigned reps who start vs pass, in training order.`
+            : `${courseTitle}. % of assigned reps who start vs pass, in training order.`
         }
       />
       {!hasData ? (

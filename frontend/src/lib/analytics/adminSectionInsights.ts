@@ -11,6 +11,7 @@ import type { ProfileStrengthGapsWire } from '@/types/companyDna';
 import { buildManagerBrief } from '@/lib/analytics/buildManagerBrief';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { analyticsRangeMetricsCaption } from '@/lib/analytics/analyticsDateRange';
+import { ADMIN_EMPTY } from '@/components/analytics/adminPage/adminAnalyticsShared';
 
 export type AdminSectionInsight = {
   tone: AnalyticsTone;
@@ -47,12 +48,12 @@ export function buildTeamInsights(
     },
     {
       label: 'Call score',
-      value: brief.tiles.find((t) => t.id === 'live_score')?.value ?? '—',
+      value: brief.tiles.find((t) => t.id === 'live_score')?.value ?? ADMIN_EMPTY,
       tone: (brief.tiles.find((t) => t.id === 'live_score')?.tone ?? 'neutral') as AnalyticsTone,
     },
     {
       label: 'New hires on plan',
-      value: brief.tiles.find((t) => t.id === 'ramp')?.value ?? '—',
+      value: brief.tiles.find((t) => t.id === 'ramp')?.value ?? ADMIN_EMPTY,
       tone: (brief.tiles.find((t) => t.id === 'ramp')?.tone ?? 'neutral') as AnalyticsTone,
     },
   ];
@@ -62,13 +63,13 @@ export function buildTeamInsights(
     actions.push(`Start with ${brief.morningQueue[0].name}: ${brief.morningQueue[0].action}`);
   }
   if (weakest && weakest.score < 70) {
-    actions.push(`Assign drills on ${weakest.name} — team avg ${weakest.score}`);
+    actions.push(`Assign drills on ${weakest.name}, team avg ${weakest.score}`);
   }
   if (lacking) {
     actions.push(`Review ${lacking.moduleTitle}: ${lacking.behindCount} rep${lacking.behindCount === 1 ? '' : 's'} behind`);
   }
   if (actions.length === 0) {
-    actions.push('Team is healthy — spot-check the roster or review skill profiles.');
+    actions.push('Team is healthy. Spot check the roster or review skill profiles.');
   }
 
   const tone: AnalyticsTone =
@@ -147,22 +148,22 @@ export function buildCoursesInsights(
 
   const headline =
     weakModules.length > 0
-      ? `${weakModules.length} lesson${weakModules.length === 1 ? '' : 's'} below 70% pass — start with ${truncate(weakModules[0]!.title, 32)}.`
+      ? `${weakModules.length} lesson${weakModules.length === 1 ? '' : 's'} below 70% pass. Start with ${truncate(weakModules[0]!.title, 32)}.`
       : biggestDrop
         ? `Biggest stall at ${truncate(biggestDrop.title, 32)} (−${biggestDrop.drop}% reach).`
         : modules.length > 0
-          ? 'Path looks healthy — no major stalls or weak lessons flagged.'
-          : 'No lesson data yet — publish a course and enroll reps.';
+          ? 'Path looks healthy. No major stalls or weak lessons flagged.'
+          : 'No lesson data yet. Publish a course and enroll reps.';
 
   const actions: string[] = [];
   if (weakModules[0]) {
     actions.push(`Rewrite or coach on ${truncate(weakModules[0].title, 36)} (${weakModules[0].passRate}% pass)`);
   }
   if (biggestDrop && (!weakModules[0] || biggestDrop.title !== weakModules[0].title)) {
-    actions.push(`Investigate drop-off before ${truncate(biggestDrop.title, 36)}`);
+    actions.push(`Investigate drop off before ${truncate(biggestDrop.title, 36)}`);
   }
   if (actions.length === 0 && modules.length > 0) {
-    actions.push('Review time-in-lesson for friction — long dwell times may mean unclear content.');
+    actions.push('Review time in lesson for friction. Long dwell times may mean unclear content.');
   }
   if (actions.length === 0) {
     actions.push('Assign a course and enroll reps to populate the funnel.');
@@ -171,13 +172,13 @@ export function buildCoursesInsights(
   return {
     tone: weakModules.length > 0 ? 'red' : biggestDrop ? 'amber' : modules.length > 0 ? 'green' : 'neutral',
     headline,
-    summary: `${program} · ${modules.length} lessons · avg pass ${avgPass ?? '—'}%`,
+    summary: `${program} · ${modules.length} lessons · avg pass ${avgPass ?? ADMIN_EMPTY}%`,
     highlights: [
       { label: 'Lessons', value: String(modules.length) },
-      { label: 'Avg pass', value: avgPass == null ? '—' : `${avgPass}%`, tone: avgPass != null && avgPass < 70 ? 'amber' : 'green' },
+      { label: 'Avg pass', value: avgPass == null ? ADMIN_EMPTY : `${avgPass}%`, tone: avgPass != null && avgPass < 70 ? 'amber' : 'green' },
       {
         label: 'Biggest stall',
-        value: biggestDrop ? `−${biggestDrop.drop}%` : '—',
+        value: biggestDrop ? `−${biggestDrop.drop}%` : ADMIN_EMPTY,
         tone: biggestDrop ? 'amber' : 'neutral',
       },
       {
@@ -205,9 +206,9 @@ export function buildVoiceInsights(
 
   const headline =
     data.practice_sessions === 0
-      ? 'No practice sessions in this window — reps have not started training-hub drills.'
+      ? 'No practice sessions in this window. Reps have not started training hub drills.'
       : needsCoaching > 0
-        ? `${needsCoaching} rep${needsCoaching === 1 ? '' : 's'} averaging below 60 — prioritize coaching before live calls.`
+        ? `${needsCoaching} rep${needsCoaching === 1 ? '' : 's'} averaging below 60. Prioritize coaching before live calls.`
         : data.weakest_skill
           ? `Team weakest on ${data.weakest_skill}${data.weakest_skill_score != null ? ` (${data.weakest_skill_score} avg)` : ''}.`
           : 'Practice volume is healthy and scores look solid across the team.';
@@ -218,20 +219,20 @@ export function buildVoiceInsights(
       .filter((r) => r.avg_score != null)
       .sort((a, b) => (a.avg_score ?? 0) - (b.avg_score ?? 0))[0];
     if (lowest) {
-      actions.push(`Coach ${lowest.full_name?.trim() || 'lowest scorer'} — avg ${lowest.avg_score}, ${lowest.session_count} sessions`);
+      actions.push(`Coach ${lowest.full_name?.trim() || 'lowest scorer'}, avg ${lowest.avg_score}, ${lowest.session_count} sessions`);
     }
   }
   if (topGap?.label) {
-    actions.push(`Run team drill on ${topGap.label} (avg ${topGap.avg_score ?? '—'})`);
+    actions.push(`Run team drill on ${topGap.label} (avg ${topGap.avg_score ?? ADMIN_EMPTY})`);
   }
   if (topTheme?.label) {
-    actions.push(`Address "${topTheme.label}" — mentioned on ${topTheme.count} report cards`);
+    actions.push(`Address "${topTheme.label}", mentioned on ${topTheme.count} report cards`);
   }
   if (completionPct != null && completionPct < 70) {
-    actions.push(`Completion is ${completionPct}% — follow up on ${data.abandoned_sessions} abandoned sessions`);
+    actions.push(`Completion is ${completionPct}%. Follow up on ${data.abandoned_sessions} abandoned sessions`);
   }
   if (actions.length === 0) {
-    actions.push(data.practice_sessions === 0 ? 'Assign voice or text practice from the training hub.' : 'Keep momentum — review rep performance table for outliers.');
+    actions.push(data.practice_sessions === 0 ? 'Assign voice or text practice from the training hub.' : 'Keep momentum. Review rep performance table for outliers.');
   }
 
   return {
@@ -249,13 +250,13 @@ export function buildVoiceInsights(
       { label: 'Sessions', value: data.practice_sessions.toLocaleString() },
       {
         label: 'Avg score',
-        value: data.avg_session_score == null ? '—' : String(data.avg_session_score),
+        value: data.avg_session_score == null ? ADMIN_EMPTY : String(data.avg_session_score),
         tone: data.avg_session_score != null && data.avg_session_score < 60 ? 'red' : data.avg_session_score != null && data.avg_session_score < 80 ? 'amber' : 'green',
       },
       { label: 'Needs coaching', value: String(needsCoaching), tone: needsCoaching > 0 ? 'red' : 'green' },
       {
         label: 'Completion',
-        value: completionPct == null ? '—' : `${completionPct}%`,
+        value: completionPct == null ? ADMIN_EMPTY : `${completionPct}%`,
         tone: completionPct != null && completionPct < 70 ? 'amber' : 'neutral',
       },
     ],
@@ -278,14 +279,14 @@ export function buildCrmInsights(
 
   const headline =
     !hasIntegrations
-      ? 'No integrations connected — connect a CRM for Company DNA or workspace tools for knowledge sync.'
+      ? 'No integrations connected. Connect a CRM for Company DNA or workspace tools for knowledge sync.'
       : data.sync_errors > 0
-        ? `${data.sync_errors} sync error${data.sync_errors === 1 ? '' : 's'} in ${period.toLowerCase()} — check connections below.`
+        ? `${data.sync_errors} sync error${data.sync_errors === 1 ? '' : 's'} in ${period.toLowerCase()}. Check connections below.`
         : data.connected_crms > 0 && !hasDna
-          ? 'CRM is connected but Company DNA is empty — run a deal sync from Settings → Integrations.'
+          ? 'CRM is connected but Company DNA is empty. Run a deal sync from Settings → Integrations.'
           : hasDna
-            ? `Company DNA enriched — ${data.deals_in_dna.toLocaleString()} deals and ${data.objections_in_dna.toLocaleString()} objections from CRM.`
-            : 'Workspace integrations are connected — sync activity looks healthy.';
+            ? `Company DNA enriched with ${data.deals_in_dna.toLocaleString()} deals and ${data.objections_in_dna.toLocaleString()} objections from CRM.`
+            : 'Workspace integrations are connected. Sync activity looks healthy.';
 
   const actions: string[] = [];
   if (errorConnections[0]) {
@@ -301,7 +302,7 @@ export function buildCrmInsights(
     actions.push('Run Sync now on your CRM card to populate pipeline and objection context');
   }
   if (actions.length === 0 && hasDna) {
-    actions.push('Re-sync CRM quarterly so coaching reflects current pipeline and loss reasons');
+    actions.push('Resync CRM quarterly so coaching reflects current pipeline and loss reasons');
   }
   if (actions.length === 0) {
     actions.push('Connect Slack or Google Drive to ingest team knowledge');
@@ -344,10 +345,10 @@ export function buildOnboardingInsights(
   const headline = !gaps
     ? 'Complete Company DNA to unlock area scores and gap analysis.'
     : !ready
-      ? `Org not training-ready — DNA at ${Math.round(overall)}%, needs ≥ ${readiness?.thresholds.dna_pct_min ?? 80}% plus a published course.`
+      ? `Org not training ready. DNA at ${Math.round(overall)}%, needs ≥ ${readiness?.thresholds.dna_pct_min ?? 80}% plus a published course.`
       : gapItems.length > 0
-        ? `${gapItems.length} DNA gap${gapItems.length === 1 ? '' : 's'} — ${worstGap ? `${worstGap.label} is weakest at ${worstGap.score}%` : 'review areas below'}.`
-        : `DNA health is strong at ${Math.round(overall)}% — org is ready for training.`;
+        ? `${gapItems.length} DNA gap${gapItems.length === 1 ? '' : 's'}. ${worstGap ? `${worstGap.label} is weakest at ${worstGap.score}%` : 'Review areas below'}.`
+        : `DNA health is strong at ${Math.round(overall)}%. Org is ready for training.`;
 
   const actions: string[] = [];
   if (worstGap) {
@@ -357,7 +358,7 @@ export function buildOnboardingInsights(
     actions.push('Publish a course and raise DNA completeness in Company DNA settings');
   }
   if (actions.length === 0) {
-    actions.push('Snapshot only — re-check after major DNA or content updates.');
+    actions.push('Snapshot only. Recheck after major DNA or content updates.');
   }
 
   return {

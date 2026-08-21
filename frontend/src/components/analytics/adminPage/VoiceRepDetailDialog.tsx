@@ -1,7 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { UserRound } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -11,20 +13,26 @@ import {
 } from '@/components/ui/dialog';
 import { ProgressBar, ToneChip } from '@/components/analytics/analyticsUi';
 import { AdminPill } from '@/components/analytics/adminPage/adminAnalyticsShared';
-import { VoiceCoachingThemesPanel } from '@/components/analytics/adminPage/VoiceCoachingThemesPanel';
+import { ADMIN_TRAINING_SCENARIOS_QUERY_KEY } from '@/components/library/LibraryTrainingScenariosSection';
+import {
+  fetchAdminTrainingScenarioStarters,
+  fetchAdminTrainingScenarios,
+} from '@/features/hatch-admin/api';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
+import { buildCoachingQueue } from '@/lib/analytics/voiceCoachingQueue';
 import {
   bandFill,
   buildScoreBands,
   buildSkillRows,
-  buildThemeRows,
   payloadFromRepForScope,
   scoreFill,
   scoreTone,
   type VoiceRepRow,
 } from '@/lib/analytics/voiceAnalyticsDerived';
 import { cn } from '@/lib/utils';
+
+const TRAINING_HUB_PATH = '/training';
 
 type Props = {
   rep: VoiceRepRow | null;
@@ -57,7 +65,41 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 }
 
 export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
+  const router = useRouter();
   const open = Boolean(rep && payload);
+
+  const scenariosQuery = useQuery({
+    queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY,
+    queryFn: async () => {
+      const res = await fetchAdminTrainingScenarios();
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load scenarios');
+      return res.data.scenarios;
+    },
+    enabled: open,
+    staleTime: 60_000,
+  });
+
+  const startersQuery = useQuery({
+    queryKey: ['admin-training-scenario-starters'],
+    queryFn: async () => {
+      const res = await fetchAdminTrainingScenarioStarters();
+      if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load starters');
+      return res.data.starters;
+    },
+    enabled: open,
+    staleTime: 120_000,
+  });
+
+  const queueRow = useMemo(() => {
+    if (!payload) return null;
+    const rows = buildCoachingQueue(
+      [payload],
+      scenariosQuery.data ?? [],
+      startersQuery.data ?? [],
+      { includeAll: true },
+    );
+    return rows[0] ?? null;
+  }, [payload, scenariosQuery.data, startersQuery.data]);
 
   if (!rep || !payload) {
     return null;
@@ -66,7 +108,6 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
   const scoped = payloadFromRepForScope(payload);
   const bands = buildScoreBands(scoped);
   const skills = buildSkillRows(scoped);
-  const themes = buildThemeRows(scoped);
   const completionPct =
     payload.session_count > 0
       ? Math.round((payload.completed_sessions / payload.session_count) * 100)
@@ -179,7 +220,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
             ) : null}
 
             {skills.length > 0 ? (
-              <Section title="Skill gaps" subtitle="Lowest-scoring dimensions first.">
+              <Section title="Skill gaps" subtitle="Lowest scoring dimensions first.">
                 <ul className="space-y-3">
                   {skills.slice(0, 6).map((skill) => (
                     <li key={skill.label}>
@@ -201,10 +242,26 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
               </Section>
             ) : null}
 
-            {themes.length > 0 ? (
-              <div className="-mx-1">
-                <VoiceCoachingThemesPanel themes={themes} scopeLabel={rep.name} />
-              </div>
+            {queueRow ? (
+              <Section
+                title="Recommended drill"
+                subtitle="Assign a Training Hub scenario matched to this rep's weakest skill."
+              >
+                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {queueRow.alreadyAssigned && queueRow.assignedScenarioTitle
+                    ? `Already assigned: ${queueRow.assignedScenarioTitle}`
+                    : queueRow.matchedScenario?.title ??
+                      queueRow.recommendedStarter ??
+                      'Generate a scenario from your Company DNA starters.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => router.push(TRAINING_HUB_PATH)}
+                  className="mt-3 inline-flex h-9 items-center rounded-[10px] bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:opacity-90"
+                >
+                  Assign practice
+                </button>
+              </Section>
             ) : null}
           </div>
         </div>

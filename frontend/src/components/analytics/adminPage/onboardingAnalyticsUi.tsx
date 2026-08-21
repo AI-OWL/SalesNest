@@ -82,7 +82,7 @@ export function OnboardingAnalyticsHeader({
           </h2>
           <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
             {summary.orgReady
-              ? 'Org is training-ready — DNA and published course thresholds met.'
+              ? 'Org is training ready. DNA and published course thresholds met.'
               : summary.hasGaps
                 ? `${summary.onTrackCount}/5 areas on track · ${summary.remainingGain}% potential gain remaining`
                 : 'Complete Company DNA onboarding to unlock area scores and readiness.'}

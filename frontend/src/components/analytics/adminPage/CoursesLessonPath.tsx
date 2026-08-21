@@ -33,7 +33,7 @@ export function CoursesLessonPath({ steps, courseTitle, onSelectLesson }: Props)
       <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
         <CardHeading
           title="Lesson path"
-          subtitle={`${courseTitle} — share of reps who start and pass each lesson, in order.`}
+          subtitle={`${courseTitle}. Share of reps who start and pass each lesson, in order.`}
         />
       </div>
       <ol className="divide-y divide-[color:var(--line2)]">

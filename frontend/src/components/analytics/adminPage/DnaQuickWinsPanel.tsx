@@ -33,7 +33,7 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
   if (!summary.hasGaps) {
     return (
       <AnalyticsCard className="flex h-full min-w-0 flex-col">
-        <CardHeading title="Fix next" subtitle="Highest-impact gaps to raise overall DNA" />
+        <CardHeading title="Fix next" subtitle="Highest impact gaps to raise overall DNA" />
         <EmptyPanel
           title="DNA not started"
           hint="Complete Company DNA onboarding to see prioritized gap fixes."
@@ -46,7 +46,7 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
   if (quickWins.length === 0) {
     return (
       <AnalyticsCard className="flex h-full min-w-0 flex-col">
-        <CardHeading title="Fix next" subtitle="Highest-impact gaps to raise overall DNA" />
+        <CardHeading title="Fix next" subtitle="Highest impact gaps to raise overall DNA" />
         <EmptyPanel
           title="All areas on track"
           hint={`Every DNA dimension is at or above ${DNA_GAP_THRESHOLD}%.`}
@@ -60,7 +60,7 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
     <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Fix next"
-        subtitle={`${summary.remainingGain}% total gain available — start with the highest-impact areas.`}
+        subtitle={`${summary.remainingGain}% total gain available. Start with the highest impact areas.`}
       />
 
       <ul className="mt-4 space-y-3">

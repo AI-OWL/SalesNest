@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
-import { AdminBlock, AdminDetailTable } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { AdminBlock, AdminDetailTable, ADMIN_EMPTY } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
 import { useToast, Toast } from '@/app/(shell)/settings/settings-sections';
 import { RepProfileDrawer } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
@@ -114,7 +114,7 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
     }
     const ctx = resolveRepContext(rep, reps);
     if (!ctx.userId) {
-      showToast('Could not match this rep to a profile — enroll them on Team first.', 'error');
+      showToast('Could not match this rep to a profile. Enroll them on Team first.', 'error');
       return;
     }
     setAssignTarget({
@@ -126,11 +126,11 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
   const handleFlagRep = async (rep: SkillRadarRepSeries) => {
     const userId = resolveRepContext(rep, reps).userId;
     if (!userId) {
-      showToast('Could not match this rep to a profile — enroll them on Team first.', 'error');
+      showToast('Could not match this rep to a profile. Enroll them on Team first.', 'error');
       return;
     }
     if (flaggedRepIds.has(userId)) {
-      showToast('Already flagged for coaching follow-up.', 'success');
+      showToast('Already flagged for coaching follow up.', 'success');
       return;
     }
     const result = await flagRep(userId);
@@ -183,7 +183,7 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
                       <span className="text-[color:var(--t3)]">({strongest.v})</span>
                     </span>
                   ) : (
-                    '—'
+                    ADMIN_EMPTY
                   ),
                   weakest ? (
                     <span key="lo" className="inline-flex items-center gap-1">
@@ -192,7 +192,7 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
                       <span className="text-[color:var(--t3)]">({weakest.v})</span>
                     </span>
                   ) : (
-                    '—'
+                    ADMIN_EMPTY
                   ),
                   <div key="p" className="flex w-28 items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color:var(--s3)]">

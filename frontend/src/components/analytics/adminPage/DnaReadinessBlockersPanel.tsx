@@ -56,7 +56,7 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
       id: 'dna',
       label: 'DNA completeness',
       detail: dnaMet
-        ? `${summary.overallPct}% — meets the ${summary.dnaThreshold}% minimum.`
+        ? `${summary.overallPct}%, meets the ${summary.dnaThreshold}% minimum.`
         : `${summary.overallPct}% of ${summary.dnaThreshold}% required · ${summary.remainingGain}% gain still available.`,
       met: dnaMet,
       icon: Dna,
@@ -66,7 +66,7 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
       label: 'Area coverage',
       detail: areasMet
         ? 'All five DNA dimensions are on track.'
-        : `${summary.onTrackCount}/5 areas at ≥${DNA_GAP_THRESHOLD}% — fill weak spots in Company DNA.`,
+        : `${summary.onTrackCount}/5 areas at ≥${DNA_GAP_THRESHOLD}%. Fill weak spots in Company DNA.`,
       met: areasMet,
       icon: CheckCircle2,
     },
@@ -89,8 +89,8 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
         title="Readiness blockers"
         subtitle={
           summary.orgReady
-            ? 'All gates passed — reps can train on live curriculum.'
-            : `${blockers.length} blocker${blockers.length === 1 ? '' : 's'} before the org is training-ready.`
+            ? 'All gates passed. Reps can train on live curriculum.'
+            : `${blockers.length} blocker${blockers.length === 1 ? '' : 's'} before the org is training ready.`
         }
       />
 

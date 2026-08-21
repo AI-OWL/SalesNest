@@ -17,13 +17,13 @@ export function VoiceCoachingThemesPanel({ themes, scopeLabel }: Props) {
   }
 
   const scopeSuffix =
-    scopeLabel && scopeLabel !== 'All reps' ? ` · ${scopeLabel}` : ' · org-wide';
+    scopeLabel && scopeLabel !== 'All reps' ? ` · ${scopeLabel}` : ' · org wide';
 
   return (
     <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Coaching themes"
-        subtitle={`Report-card focus areas${scopeSuffix} — ranked by mentions.`}
+        subtitle={`Report card focus areas${scopeSuffix}, ranked by mentions.`}
       />
       <ul className="mt-4 space-y-2.5">
         {themes.slice(0, 12).map((theme, index) => {

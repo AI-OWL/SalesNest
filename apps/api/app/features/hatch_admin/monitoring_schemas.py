@@ -3,10 +3,18 @@ Hatch Admin Monitoring Schemas - Pydantic DTOs for rep progress monitoring
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel
+
+from app.features.hatch_admin.admin_analytics_schemas import (
+    AdminSectionInsightResponse,
+    ConnectionHealthBucket,
+    CrmSyncSummaryResponse,
+    ManagerBriefResponse,
+    VoiceSummaryResponse,
+)
 
 
 class ModuleProgressSummary(BaseModel):
@@ -131,6 +139,8 @@ class TeamAnalyticsResponse(BaseModel):
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None
+    manager_brief: Optional[ManagerBriefResponse] = None
+    section_insight: Optional[AdminSectionInsightResponse] = None
 
 
 class RepSkillSessionRow(BaseModel):
@@ -352,6 +362,8 @@ class VoiceLiveAnalyticsResponse(BaseModel):
     volume_over_time: list[VoiceLiveDayPoint] = []
     per_rep: list[VoiceLiveRepRow] = []
     range_days: int = 30
+    summary: Optional[VoiceSummaryResponse] = None
+    section_insight: Optional[AdminSectionInsightResponse] = None
 
 
 class LeadsDayPoint(BaseModel):
@@ -394,6 +406,9 @@ class CrmIntegrationsAnalyticsResponse(BaseModel):
     sync_runs_per_day: list[SyncRunsDayPoint] = []
     connections: list[IntegrationConnectionRow] = []
     range_days: int = 30
+    sync_summary: Optional[CrmSyncSummaryResponse] = None
+    connection_health: list[ConnectionHealthBucket] = []
+    section_insight: Optional[AdminSectionInsightResponse] = None
 
 
 class RagJobsSummaryResponse(BaseModel):

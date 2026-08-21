@@ -69,6 +69,8 @@ export type ModulePerformanceRow = {
   format: ModuleFormat;
   /** Program / path label (tertiary under participation). */
   track: string;
+  /** Hatch course id when known — used to group / filter the performance table. */
+  courseId?: string | null;
   assignedCount: number;
   completedCount: number;
   passedCount: number;
@@ -799,16 +801,51 @@ export function ModulePerformanceTable({
   const [modules, setModules] = useState<ModulePerformanceRow[]>(resolvedInitial);
   const [selected, setSelected] = useState<ModulePerformanceRow | null>(null);
   const [sort, setSort] = useState<ModulePerformanceSort>('training_order');
+  const [courseFilter, setCourseFilter] = useState('all');
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     setModules(initialModules ?? DEFAULT_MODULES);
   }, [initialModules]);
 
+  const courseOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const m of modules) {
+      const id = m.courseId || m.track || 'program';
+      if (!seen.has(id)) seen.set(id, m.track || 'Program');
+    }
+    return [...seen.entries()].map(([id, title]) => ({ id, title }));
+  }, [modules]);
+
+  const filteredModules = useMemo(() => {
+    if (courseFilter === 'all') return modules;
+    return modules.filter((m) => (m.courseId || m.track || 'program') === courseFilter);
+  }, [modules, courseFilter]);
+
   const sortedModules = useMemo(
-    () => sortModulePerformanceRows(modules, sort),
-    [modules, sort],
+    () => sortModulePerformanceRows(filteredModules, sort),
+    [filteredModules, sort],
   );
+
+  const groupedForTrainingOrder = useMemo(() => {
+    if (sort !== 'training_order' || courseFilter !== 'all' || courseOptions.length < 2) {
+      return null;
+    }
+    const groups: { id: string; title: string; rows: ModulePerformanceRow[] }[] = [];
+    const index = new Map<string, number>();
+    for (const m of sortedModules) {
+      const id = m.courseId || m.track || 'program';
+      const title = m.track || 'Program';
+      let gi = index.get(id);
+      if (gi == null) {
+        gi = groups.length;
+        index.set(id, gi);
+        groups.push({ id, title, rows: [] });
+      }
+      groups[gi]!.rows.push(m);
+    }
+    return groups;
+  }, [sortedModules, sort, courseFilter, courseOptions.length]);
 
   const handleStatusChange = (moduleId: string, _newStatus: ModuleHealthOverride) => {
     onStatusChange?.(moduleId, _newStatus);
@@ -846,22 +883,43 @@ export function ModulePerformanceTable({
       };
 
   const sortControl = (
-    <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
-      <SelectTrigger
-        size="sm"
-        className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] text-[color:var(--t1)]"
-        aria-label="Sort modules"
-      >
-        <SelectValue placeholder="Sort" />
-      </SelectTrigger>
-      <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
-        {MODULE_PERFORMANCE_SORT_OPTIONS.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value}>
-            {opt.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div className="flex flex-wrap items-center gap-2">
+      {courseOptions.length > 1 ? (
+        <Select value={courseFilter} onValueChange={setCourseFilter}>
+          <SelectTrigger
+            size="sm"
+            className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] text-[color:var(--t1)]"
+            aria-label="Filter by course"
+          >
+            <SelectValue placeholder="All courses" />
+          </SelectTrigger>
+          <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+            <SelectItem value="all">All courses</SelectItem>
+            {courseOptions.map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : null}
+      <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
+        <SelectTrigger
+          size="sm"
+          className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] text-[color:var(--t1)]"
+          aria-label="Sort modules"
+        >
+          <SelectValue placeholder="Sort" />
+        </SelectTrigger>
+        <SelectContent className="border-[color:var(--line2)] bg-[color:var(--s2)]">
+          {MODULE_PERFORMANCE_SORT_OPTIONS.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value}>
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 
   const listScroll = (
@@ -895,7 +953,14 @@ export function ModulePerformanceTable({
           initial="hidden"
           animate="visible"
         >
-          {sortedModules.map((m) => (
+          {(groupedForTrainingOrder ?? [{ id: 'flat', title: '', rows: sortedModules }]).map((group) => (
+            <div key={group.id} className="space-y-1">
+              {group.title ? (
+                <p className="px-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)] first:pt-0">
+                  {group.title}
+                </p>
+              ) : null}
+              {group.rows.map((m) => (
             <motion.div
               key={m.id}
               variants={rowVariants}
@@ -916,7 +981,6 @@ export function ModulePerformanceTable({
                 }
               }}
             >
-              {/* Dense row — no hover text overlay (aria-label covers the action). */}
               <div className="relative rounded-[inherit] px-2.5 py-1.5 sm:px-2.5 sm:py-1.5">
                 <div className="relative grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-0">
                   <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
@@ -938,7 +1002,7 @@ export function ModulePerformanceTable({
                     <p className="truncate text-[11px] leading-tight text-[color:var(--t2)]">
                       {m.participationSecondary}
                     </p>
-                    {m.track ? (
+                    {m.track && !group.title ? (
                       <p className="truncate text-[10px] leading-tight text-[color:var(--t3)]">{m.track}</p>
                     ) : null}
                   </div>
@@ -956,6 +1020,8 @@ export function ModulePerformanceTable({
                 </div>
               </div>
             </motion.div>
+              ))}
+            </div>
           ))}
         </motion.div>
       </div>

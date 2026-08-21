@@ -1,5 +1,5 @@
-import LearningAnalyticsClient from '@/components/analytics/LearningAnalyticsClient'
+import AdminAnalyticsPage from '@/components/analytics/adminPage/AdminAnalyticsPage';
 
 export default function AnalyticsOverviewPage() {
-  return <LearningAnalyticsClient />
+  return <AdminAnalyticsPage />;
 }

@@ -477,6 +477,8 @@ type Props = {
   compactTall?: boolean;
   /** When set with `compact`, only render the first N panels from row 1. */
   panelLimit?: number;
+  /** Taller charts for the manager Performance tab. */
+  large?: boolean;
 };
 
 export function MemberAnalyticsDashboard({
@@ -493,6 +495,7 @@ export function MemberAnalyticsDashboard({
   compact = false,
   compactTall = false,
   panelLimit,
+  large = false,
 }: Props) {
   const isMemberView = Boolean(memberId && memberRep);
   const enrolledCount = Math.max(totalEnrolled ?? reps.length, reps.length);
@@ -603,8 +606,20 @@ export function MemberAnalyticsDashboard({
   const maxHeat = Math.max(1, ...loginGrid.flat());
   const compactPreview = compact && compactTall;
   const panelCompact = compact;
-  const chartH1 = compactPreview ? 'h-[128px]' : compact ? 'h-[88px]' : 'h-[180px]';
-  const chartH2 = compactPreview ? 'h-[144px]' : compact ? 'h-[110px]' : 'h-[200px]';
+  const chartH1 = compactPreview
+    ? 'h-[128px]'
+    : compact
+      ? 'h-[88px]'
+      : large
+        ? 'h-[300px]'
+        : 'h-[180px]';
+  const chartH2 = compactPreview
+    ? 'h-[144px]'
+    : compact
+      ? 'h-[110px]'
+      : large
+        ? 'h-[340px]'
+        : 'h-[200px]';
 
   if (detailLoading) {
     return (

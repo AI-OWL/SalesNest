@@ -240,14 +240,16 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           relaxedTitleSpacing
           overline="Library"
           title="Training Library"
-          description="Create lessons for onboarding or programs, attach multiple modules to each lesson, pull context from Company DNA when it’s ready, and track how reps progress — all in one place."
+          description="Courses for your team — create, assign, and track progress in one library."
           backHref="/workspace"
           backLabel="Back to workspace"
           actions={
             <button
               type="button"
               className="btn-primary text-[12px] font-semibold"
-              onClick={() => router.push('/library/create')}
+              onClick={() => {
+                router.push('/library/create')
+              }}
             >
               + New lesson
             </button>

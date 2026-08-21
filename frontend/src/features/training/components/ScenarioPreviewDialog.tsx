@@ -7,6 +7,7 @@ import {
   MessageSquareQuote,
   Mic,
   Target,
+  UserPlus,
   UserRound,
 } from 'lucide-react';
 import type { PlaygroundScenario } from '@/features/playground/api';
@@ -29,6 +30,7 @@ type ScenarioPreviewDialogProps = {
   onOpenChange: (open: boolean) => void;
   onStart: () => Promise<void>;
   starting: boolean;
+  onAssign?: () => void;
 };
 
 const DISC_STYLE: Record<
@@ -154,6 +156,7 @@ export function ScenarioPreviewDialog({
   onOpenChange,
   onStart,
   starting,
+  onAssign,
 }: ScenarioPreviewDialogProps) {
   if (!scenario) return null;
 
@@ -306,16 +309,28 @@ export function ScenarioPreviewDialog({
           ) : null}
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <p className="hidden text-[12px] text-[color:var(--t3)] sm:block">
-            You can pause or end the call anytime
-          </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:gap-3">
+        <div className="flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          {onAssign ? (
+            <button
+              type="button"
+              onClick={onAssign}
+              disabled={starting}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] hover:text-[color:var(--blue)] disabled:opacity-50 sm:w-auto"
+            >
+              <UserPlus className="size-4" aria-hidden />
+              Assign to reps
+            </button>
+          ) : (
+            <p className="hidden text-[12px] text-[color:var(--t3)] sm:block">
+              You can pause or end the call anytime
+            </p>
+          )}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-2">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
               disabled={starting}
-              className="inline-flex h-10 items-center justify-center rounded-xl px-5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
             >
               Back
             </button>
@@ -323,9 +338,7 @@ export function ScenarioPreviewDialog({
               type="button"
               onClick={() => void onStart()}
               disabled={starting}
-              className={cn(
-                'inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50',
-              )}
+              className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {starting ? (
                 <>

@@ -11,9 +11,15 @@ type LibraryCourseSearchInputProps = {
   value: string
   onChange: (value: string) => void
   className?: string
+  placeholder?: string
 }
 
-export function LibraryCourseSearchInput({ value, onChange, className }: LibraryCourseSearchInputProps) {
+export function LibraryCourseSearchInput({
+  value,
+  onChange,
+  className,
+  placeholder = 'Search courses…',
+}: LibraryCourseSearchInputProps) {
   return (
     <div
       className={cn(
@@ -29,9 +35,9 @@ export function LibraryCourseSearchInput({ value, onChange, className }: Library
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search courses…"
+        placeholder={placeholder}
         className="h-full w-full rounded-xl border-0 bg-transparent py-0 pl-10 pr-3 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-        aria-label="Search courses"
+        aria-label={placeholder}
       />
     </div>
   )

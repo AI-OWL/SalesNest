@@ -1,6 +1,29 @@
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
-import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCenterTypes';
+import {
+  SKILL_RADAR_DIMENSIONS,
+  type SkillRadarRepSeries,
+} from '@/features/hatch-admin/types/commandCenterTypes';
 import type { AssignedRep } from '@/types/module';
+
+export function radarRepSkillScore(rep: SkillRadarRepSeries): number {
+  if (rep.observed_skill_score != null && Number.isFinite(rep.observed_skill_score)) {
+    return Math.round(rep.observed_skill_score);
+  }
+  return Math.round(
+    SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + rep.dimensions[d], 0) /
+      SKILL_RADAR_DIMENSIONS.length,
+  );
+}
+
+export function radarRepExtremes(rep: SkillRadarRepSeries): {
+  strongest: { d: (typeof SKILL_RADAR_DIMENSIONS)[number]; v: number } | undefined;
+  weakest: { d: (typeof SKILL_RADAR_DIMENSIONS)[number]; v: number } | undefined;
+} {
+  const dims = [...SKILL_RADAR_DIMENSIONS]
+    .map((d) => ({ d, v: rep.dimensions[d] }))
+    .sort((a, b) => b.v - a.v);
+  return { strongest: dims[0], weakest: dims[dims.length - 1] };
+}
 
 export function initialsFromLabel(label: string): string {
   const parts = label.split(/\s+/).filter(Boolean);

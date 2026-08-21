@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Bot, ChevronDown, ChevronUp, Download, Sparkles, User } from 'lucide-react';
+import { ArrowLeft, Bot, ChevronDown, ChevronUp, Download, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
@@ -80,7 +80,6 @@ export function AnalysisPageHeader({
             onClick={onRerunAnalysis}
             className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-45 dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
           >
-            <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden />
             Re-run analysis
           </Button>
         ) : null}

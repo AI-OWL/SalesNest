@@ -3,10 +3,18 @@ Hatch Admin Monitoring Schemas - Pydantic DTOs for rep progress monitoring
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel
+
+from app.features.hatch_admin.admin_analytics_schemas import (
+    AdminSectionInsightResponse,
+    ConnectionHealthBucket,
+    CrmSyncSummaryResponse,
+    ManagerBriefResponse,
+    VoiceSummaryResponse,
+)
 
 
 class ModuleProgressSummary(BaseModel):
@@ -17,8 +25,13 @@ class ModuleProgressSummary(BaseModel):
     blocks_completed: int = 0
     blocks_total: int = 0
     milestone_call_passed: Optional[bool] = None
+    milestone_call_score: Optional[float] = None
     assessment_quiz_passed: Optional[bool] = None
+    assessment_quiz_score: Optional[float] = None
+    assessment_quiz_attempts: int = 0
     time_spent_seconds: int = 0
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
     # End-of-module voice practice (module_metadata.end_of_module_practice + progress.module_practice)
     end_of_module_voice_enabled: bool = False
     voice_practice_passed: Optional[bool] = None
@@ -92,6 +105,10 @@ class HeatmapCell(BaseModel):
     voice_practice_passed: Optional[bool] = None
     voice_practice_attempts: int = 0
     voice_practice_last_score: Optional[float] = None
+    # Course grouping — already on HatchModule / enrollment; omitted historically.
+    course_id: Optional[str] = None
+    course_title: Optional[str] = None
+    order_index: Optional[int] = None
 
 
 class WorkspaceKpiSnapshot(BaseModel):
@@ -122,6 +139,8 @@ class TeamAnalyticsResponse(BaseModel):
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None
+    manager_brief: Optional[ManagerBriefResponse] = None
+    section_insight: Optional[AdminSectionInsightResponse] = None
 
 
 class RepSkillSessionRow(BaseModel):
@@ -160,11 +179,33 @@ class AnalyticsOverviewResponse(BaseModel):
     end_date: Optional[str] = None
 
 
+class MemberVoiceSessionRow(BaseModel):
+    """Training Hub voice practice + report-card snapshot for one rep."""
+
+    session_id: str
+    title: str
+    persona_name: Optional[str] = None
+    started_at: Optional[str] = None
+    duration_seconds: int = 0
+    status: str = "completed"
+    overall_score: Optional[int] = None
+    grade: Optional[str] = None
+    headline: Optional[str] = None
+    summary: Optional[str] = None
+    tonality: Optional[int] = None
+    pacing: Optional[int] = None
+    objection_handling: Optional[int] = None
+    talk_listen: Optional[int] = None
+    strengths: list[str] = []
+    improvements: list[str] = []
+
+
 class MemberAnalyticsSliceResponse(BaseModel):
     """Member drill-down without reloading the full team overview."""
 
     detail: Optional[RepDetailedProgress] = None
     sessions: list[RepSkillSessionRow] = []
+    voice_sessions: list[MemberVoiceSessionRow] = []
     range_days: int = 30
     start_date: Optional[str] = None
     end_date: Optional[str] = None
@@ -259,3 +300,143 @@ class ModuleHealthUpdateResponse(BaseModel):
     ok: bool = True
     health_status: str
     health_status_source: str = "manual"
+
+
+class VoiceLiveDayPoint(BaseModel):
+    date: str
+    sessions: int = 0
+    avg_score: Optional[float] = None
+
+
+class VoiceScoreBand(BaseModel):
+    label: str
+    count: int = 0
+
+
+class VoiceSkillGap(BaseModel):
+    label: str
+    avg_score: Optional[float] = None
+    sample_count: int = 0
+
+
+class VoiceFocusTheme(BaseModel):
+    label: str
+    count: int = 0
+
+
+class VoiceLiveRepRow(BaseModel):
+    user_id: str
+    full_name: Optional[str] = None
+    session_count: int = 0
+    completed_sessions: int = 0
+    abandoned_sessions: int = 0
+    scored_sessions: int = 0
+    voice_sessions: int = 0
+    text_sessions: int = 0
+    avg_score: Optional[float] = None
+    weakest_skill: Optional[str] = None
+    weakest_score: Optional[float] = None
+    score_bands: list[VoiceScoreBand] = []
+    skill_gaps: list[VoiceSkillGap] = []
+    focus_themes: list[VoiceFocusTheme] = []
+    volume_over_time: list[VoiceLiveDayPoint] = []
+
+
+class VoiceLiveAnalyticsResponse(BaseModel):
+    """Org-scoped training-hub practice snapshot. No live-call capture. No VAD/latency."""
+
+    practice_sessions: int = 0
+    completed_sessions: int = 0
+    abandoned_sessions: int = 0
+    voice_sessions: int = 0
+    text_sessions: int = 0
+    scored_sessions: int = 0
+    avg_session_score: Optional[float] = None
+    avg_duration_seconds: Optional[int] = None
+    needs_coaching_reps: int = 0
+    weakest_skill: Optional[str] = None
+    weakest_skill_score: Optional[float] = None
+    score_bands: list[VoiceScoreBand] = []
+    skill_gaps: list[VoiceSkillGap] = []
+    focus_themes: list[VoiceFocusTheme] = []
+    volume_over_time: list[VoiceLiveDayPoint] = []
+    per_rep: list[VoiceLiveRepRow] = []
+    range_days: int = 30
+    summary: Optional[VoiceSummaryResponse] = None
+    section_insight: Optional[AdminSectionInsightResponse] = None
+
+
+class LeadsDayPoint(BaseModel):
+    date: str
+    count: int = 0
+
+
+class LeadsSourceBar(BaseModel):
+    source: str
+    count: int = 0
+
+
+class SyncRunsDayPoint(BaseModel):
+    date: str
+    runs: int = 0
+    failures: int = 0
+    events_ingested: int = 0
+
+
+class IntegrationConnectionRow(BaseModel):
+    kind: str  # crm | workspace
+    provider: str
+    status: str
+    last_sync_at: Optional[datetime] = None
+    last_sync_status: Optional[str] = None
+    last_sync_error: Optional[str] = None
+    last_sync_deals_count: Optional[int] = None
+    last_sync_objections_count: Optional[int] = None
+
+
+class CrmIntegrationsAnalyticsResponse(BaseModel):
+    connected_crms: int = 0
+    connected_workspaces: int = 0
+    deals_in_dna: int = 0
+    objections_in_dna: int = 0
+    sync_errors: int = 0
+    sync_success_rate: Optional[float] = None
+    workspace_sync_runs: int = 0
+    workspace_events_ingested: int = 0
+    sync_runs_per_day: list[SyncRunsDayPoint] = []
+    connections: list[IntegrationConnectionRow] = []
+    range_days: int = 30
+    sync_summary: Optional[CrmSyncSummaryResponse] = None
+    connection_health: list[ConnectionHealthBucket] = []
+    section_insight: Optional[AdminSectionInsightResponse] = None
+
+
+class RagJobsSummaryResponse(BaseModel):
+    rag_jobs_this_month: int = 0
+
+
+class ModuleTimeSpentRow(BaseModel):
+    module_id: str
+    module_title: str
+    order_index: int = 0
+    course_id: Optional[str] = None
+    avg_seconds: float = 0.0
+    longer_than_usual: bool = False
+
+
+class ModuleTimeSpentResponse(BaseModel):
+    modules: list[ModuleTimeSpentRow] = []
+    org_avg_seconds: Optional[float] = None
+
+
+class ModuleAttemptsToPassRow(BaseModel):
+    module_id: str
+    module_title: str
+    order_index: int = 0
+    course_id: Optional[str] = None
+    avg_attempts: float = 0.0
+    reps_who_passed: int = 0
+
+
+class ModuleAttemptsToPassResponse(BaseModel):
+    modules: list[ModuleAttemptsToPassRow] = []

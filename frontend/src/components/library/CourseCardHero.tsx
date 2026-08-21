@@ -1,15 +1,15 @@
 'use client'
 
+import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getCourseHeaderIcon } from '@/components/library/courseCardHeaderTheme'
 
 type CourseCardHeroProps = {
   audienceTag?: string | null
   className?: string
-  /** Larger icon mark for program cards where the header dominates the layout. */
   prominent?: boolean
-  /** Match parent card surface (`--s3`) — no contrasting header panel. */
   unifiedSurface?: boolean
+  icon?: LucideIcon
 }
 
 /** Course card header — neutral stage with a centered icon mark. */
@@ -18,8 +18,9 @@ export function CourseCardHero({
   className,
   prominent = false,
   unifiedSurface = false,
+  icon,
 }: CourseCardHeroProps) {
-  const Icon = getCourseHeaderIcon(audienceTag)
+  const Icon = icon ?? getCourseHeaderIcon(audienceTag)
 
   return (
     <div

@@ -401,6 +401,120 @@ def build_hatch_leaderboard(
         return (out, int(total_modules))
 
 
+def build_org_hatch_leaderboard(
+    organization_id: UUID,
+    course_id: Optional[UUID] = None,
+) -> Tuple[List[HatchLeaderboardRowResponse], int]:
+    """
+    Admin analytics leaderboard — same row shape as GET /api/hatch/leaderboard.
+
+    TODO(query-cost): enrollments + module_progress + quiz/call joinedloads + XP ledger
+    for every enrolled rep in the org (or one course). Fine for typical org size;
+    add a daily rollup before tens of thousands of enrollments.
+    """
+    with get_db_session() as db:
+        q = db.query(HatchEnrollment).filter(
+            HatchEnrollment.organization_id == organization_id,
+            HatchEnrollment.status.in_(list(_LEADERBOARD_ENROLLMENT_STATUSES)),
+        )
+        if course_id is not None:
+            q = q.filter(HatchEnrollment.course_id == course_id)
+        enrollments = q.all()
+        roster_ids = list_invited_accepted_rep_ids(db, organization_id)
+        enrollments = [e for e in enrollments if e.user_id in roster_ids]
+        if not enrollments:
+            return ([], 0)
+
+        # One enrollment per user — prefer the same ranking as pick_leaderboard_enrollment.
+        by_user: Dict[UUID, HatchEnrollment] = {}
+        for enr in enrollments:
+            prev = by_user.get(enr.user_id)
+            if prev is None or pick_leaderboard_enrollment([enr, prev]) is enr:
+                by_user[enr.user_id] = enr
+        enrollments = list(by_user.values())
+
+        course_ids = list({e.course_id for e in enrollments if e.course_id})
+        total_modules = 0
+        if course_ids:
+            total_modules = (
+                db.query(func.count(HatchModule.id))
+                .filter(HatchModule.course_id.in_(course_ids))
+                .scalar()
+                or 0
+            )
+            if course_id is not None:
+                total_modules = (
+                    db.query(func.count(HatchModule.id))
+                    .filter(HatchModule.course_id == course_id)
+                    .scalar()
+                    or 0
+                )
+
+        e_ids = [e.id for e in enrollments]
+        user_ids = [e.user_id for e in enrollments]
+        all_progress = (
+            db.query(HatchModuleProgress)
+            .filter(HatchModuleProgress.enrollment_id.in_(e_ids))
+            .options(
+                joinedload(HatchModuleProgress.quiz_attempts),
+                joinedload(HatchModuleProgress.call_attempts),
+            )
+            .all()
+        )
+        by_enrollment: Dict[UUID, List[HatchModuleProgress]] = defaultdict(list)
+        for p in all_progress:
+            by_enrollment[p.enrollment_id].append(p)
+
+        training_avg = _training_avg_by_user(db, user_ids)
+        gamification = _gamification_by_user(db, user_ids)
+
+        raw_rows: List[Dict[str, Any]] = []
+        for enr in enrollments:
+            rows = by_enrollment.get(enr.id, [])
+            modules_completed = sum(1 for p in rows if p.status == "completed")
+            blocks_completed = sum(_blocks_done(p.content_blocks_completed) for p in rows)
+            quiz_avg, quiz_pts = _quiz_avg_and_points(rows)
+            readiness = training_avg.get(enr.user_id) or quiz_avg
+            xp_total, streak_current = gamification.get(coerce_user_uuid(enr.user_id), (0, 0))
+            course_xp = 100 * modules_completed + quiz_pts
+            hatch_xp = max(xp_total, course_xp)
+            streak = streak_current or _longest_streak(_enrollment_activity_dates(db, enr.id))
+            days_enr = _days_since_enrollment(enr.enrolled_at)
+            raw_rows.append(
+                {
+                    "user_id": str(enr.user_id),
+                    "name": _profile_name(db, enr.user_id),
+                    "modules_completed": modules_completed,
+                    "quiz_avg_score": round(float(readiness), 1) if readiness else 0.0,
+                    "hatch_xp": hatch_xp,
+                    "blocks_completed": blocks_completed,
+                    "streak": streak,
+                    "total_modules": int(total_modules),
+                    "days_since_enrollment": days_enr,
+                }
+            )
+
+        raw_rows.sort(key=lambda r: (-r["hatch_xp"], r["name"]))
+        out: List[HatchLeaderboardRowResponse] = []
+        for i, r in enumerate(raw_rows, start=1):
+            out.append(
+                HatchLeaderboardRowResponse(
+                    user_id=r["user_id"],
+                    name=r["name"],
+                    rank=i,
+                    modules_completed=r["modules_completed"],
+                    quiz_avg_score=float(r["quiz_avg_score"]),
+                    hatch_xp=int(r["hatch_xp"]),
+                    blocks_completed=r["blocks_completed"],
+                    streak=r["streak"],
+                    change=0,
+                    total_modules=int(r["total_modules"]),
+                    days_since_enrollment=int(r["days_since_enrollment"]),
+                )
+            )
+        return (out, int(total_modules))
+
+
 def assert_peer_in_cohort(viewer_id: str, target_user_id: str) -> Optional[str]:
     """Returns error message if invalid, else None."""
     if str(viewer_id).strip() == str(target_user_id).strip():

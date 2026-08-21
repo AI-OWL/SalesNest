@@ -17,7 +17,7 @@ from app.features.hatch_ai.llm import openai_chat_json
 from app.models import Persona, Profile, TrainingSession
 from app.models.playground_scenarios import PlaygroundScenario
 
-from .hub_classifier import scenario_belongs_hub
+from .hub_classifier import is_admin_assigned_tags, is_org_library_ai_card, scenario_belongs_hub
 from .schemas import (
     PlaygroundConfirmedScenario,
     PlaygroundScenarioDraftResponse,
@@ -1073,6 +1073,26 @@ def _coerce_custom_persona_payload(
     }
 
 
+def _coerce_generated_scenario_persona(raw: object, hub_id: str, index: int) -> dict:
+    """Fill missing LLM keys so Generate never KeyErrors on system_prompt/title."""
+    payload = raw if isinstance(raw, dict) else {}
+    title = str(
+        payload.get("title") or payload.get("name") or f"Practice scenario {index + 1}"
+    ).strip()
+    coerced = _coerce_custom_persona_payload(payload, title, hub_id)
+    difficulty = str(payload.get("difficulty") or "medium").strip().lower()
+    if difficulty not in ("easy", "medium", "hard"):
+        difficulty = "medium"
+    tags = [str(t).strip() for t in (payload.get("tags") or []) if str(t).strip()]
+    return {
+        **coerced,
+        "title": title[:255],
+        "description": str(payload.get("description") or coerced.get("background") or "")[:4000],
+        "difficulty": difficulty,
+        "tags": tags,
+    }
+
+
 class PlaygroundService:
     _INDUSTRY_CONTEXT_TO_HUB: dict[str, str] = {
         "automobile": "automobile",
@@ -1217,6 +1237,23 @@ class PlaygroundService:
         name = str(full_name).strip()
         return name or None
 
+    def _scenarios_list_response(
+        self,
+        scenarios: List[PlaygroundScenarioResponse],
+        org_id: Optional[UUID],
+        hub_id: str,
+    ) -> PlaygroundScenariosListResponse:
+        from app.features.playground.dna_focus import attach_focus_ids, focus_areas_for_org
+
+        areas = focus_areas_for_org(org_id) if org_id else []
+        attach_focus_ids(scenarios, areas)
+        return PlaygroundScenariosListResponse(
+            scenarios=scenarios,
+            has_company_dna=self._has_company_dna(org_id),
+            hub_id=hub_id,
+            focus_areas=areas,
+        )
+
     async def get_or_generate_scenarios(
         self, org_id: Optional[UUID], user_id: Optional[UUID]
     ) -> PlaygroundScenariosListResponse:
@@ -1237,11 +1274,7 @@ class PlaygroundService:
         logger.info("[PLAYGROUND] predefined_cards count: %s", len(predefined_cards))
 
         if org_id is None:
-            return PlaygroundScenariosListResponse(
-                scenarios=predefined_cards,
-                has_company_dna=False,
-                hub_id=hub_id,
-            )
+            return self._scenarios_list_response(predefined_cards, None, hub_id)
 
         archetype_responses = self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
         logger.info("[PLAYGROUND] archetype_responses count: %s", len(archetype_responses))
@@ -1264,36 +1297,35 @@ class PlaygroundService:
         scenarios = _load_active()
         logger.info("[PLAYGROUND] _load_active count: %s", len(scenarios))
         logger.info("[PLAYGROUND] scenario tags sample: %s", [s.tags for s in scenarios[:5]])
-        has_hub_match = any(scenario_belongs_hub(s.tags or [], hub_id) for s in scenarios)
-        logger.info("[PLAYGROUND] has_hub_match: %s for hub_id: %s", has_hub_match, hub_id)
-        if not has_hub_match:
-            logger.info(
-                "[PLAYGROUND] no hub-matching AI cards for org %s hub %s; returning catalog fallback",
-                org_id,
-                hub_id,
-            )
 
-        ai_scenarios = []
-        for s in scenarios:
-            tags = s.tags or []
-            if "archetype" not in tags and scenario_belongs_hub(tags, hub_id):
-                ai_scenarios.append(self._scenario_to_response(s))
+        ai_scenarios = self._org_library_cards(scenarios, hub_id)
         logger.info("[PLAYGROUND] ai_scenarios count: %s", len(ai_scenarios))
 
-        # Show the built-in sample catalog only as a fallback. Once this org has its
-        # own Company-DNA-generated scenarios, hide the generic samples/archetypes so
-        # users only see practice tailored to their company.
+        # Org library is shared by the whole team. Built-in samples only if this org
+        # has no DNA/AI cards yet.
         if ai_scenarios:
             all_scenarios = ai_scenarios
         else:
             all_scenarios = predefined_cards + archetype_responses
+
+        if org_id is not None and user_id is not None:
+            from app.features.hatch_admin.assigned_scenarios import assigned_cards_for_user
+
+            assigned_cards = assigned_cards_for_user(org_id, user_id)
+            if assigned_cards:
+                assigned_ids = {c.id for c in assigned_cards}
+                all_scenarios = assigned_cards + [
+                    s for s in all_scenarios if s.id not in assigned_ids
+                ]
+
+        if user_id is not None:
+            from app.features.hatch_admin.playground_completions import apply_user_completions
+
+            apply_user_completions(user_id, all_scenarios)
+
         logger.info("[PLAYGROUND] total returning: %s", len(all_scenarios))
 
-        return PlaygroundScenariosListResponse(
-            scenarios=all_scenarios,
-            has_company_dna=self._has_company_dna(org_id),
-            hub_id=hub_id,
-        )
+        return self._scenarios_list_response(all_scenarios, org_id, hub_id)
 
     def _ensure_archetypes(self, org_id: UUID) -> List[PlaygroundScenarioResponse]:
         """Ensure fixed archetype personas exist for this org. Returns their responses."""
@@ -1384,20 +1416,76 @@ class PlaygroundService:
             )
             for s in rows:
                 tags = s.tags or []
-                if "archetype" in tags:
+                if is_admin_assigned_tags(tags) or "archetype" in tags:
                     continue
                 if scenario_belongs_hub(tags, hub_id):
                     s.is_active = False
             db.commit()
 
         company_context = self._get_company_context(org_id, hub_id=hub_id)
+        from app.features.company_dna.dna_generation_context import get_wire_for_org
+        from app.features.playground.dna_focus import (
+            distribute_persona_counts,
+            focus_areas_for_org,
+            focus_dna_context,
+            generic_focus_area,
+        )
 
-        personas_data = await self._generate_scenario_personas(company_context, hub_id=hub_id)
-        logger.info("[GENERATE] personas_data=%s hub=%s", len(personas_data), hub_id)
+        wire = get_wire_for_org(org_id)
+        areas = focus_areas_for_org(org_id)
+        if not areas:
+            areas = [generic_focus_area(wire)]
+        focus_area_ids = {a.id for a in areas}
+        counts = distribute_persona_counts(PLAYGROUND_AI_GENERATED_COUNT, len(areas))
+
+        personas_data: List[dict] = []
+        for area, count in zip(areas, counts):
+            if count <= 0:
+                continue
+            dna_slice = focus_dna_context(wire, area)
+            batch = await self._generate_scenario_personas(
+                company_context,
+                hub_id=hub_id,
+                focus_area=area,
+                dna_slice=dna_slice,
+                count=count,
+            )
+            for p in batch:
+                self._ensure_min_tags_for_hub(p, hub_id)
+                tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
+                if area.id not in tags:
+                    tags.append(area.id)
+                p["tags"] = tags[:20]
+            personas_data.extend(batch)
+
+        personas_data = personas_data[:PLAYGROUND_AI_GENERATED_COUNT]
+        if len(personas_data) < PLAYGROUND_AI_GENERATED_COUNT:
+            logger.warning(
+                "[GENERATE] focus batches returned %s personas (wanted %s); padding fallback",
+                len(personas_data),
+                PLAYGROUND_AI_GENERATED_COUNT,
+            )
+            fallback = self._fallback_personas(hub_id)
+            seen = {p.get("title") for p in personas_data}
+            for fp in fallback:
+                if len(personas_data) >= PLAYGROUND_AI_GENERATED_COUNT:
+                    break
+                if fp.get("title") not in seen:
+                    personas_data.append(fp)
+                    seen.add(fp.get("title"))
+
+        logger.info(
+            "[GENERATE] personas_data=%s hub=%s focus_areas=%s",
+            len(personas_data),
+            hub_id,
+            [a.id for a in areas],
+        )
 
         with get_db_session() as db:
-            for i, p in enumerate(personas_data):
+            for i, raw in enumerate(personas_data):
+                p = _coerce_generated_scenario_persona(raw, hub_id, i)
                 self._ensure_min_tags_for_hub(p, hub_id)
+                self._stamp_dna_focus_tags(p, org_id, focus_area_ids=focus_area_ids)
                 persona = Persona(
                     name=p["name"],
                     industry=p.get("industry", "General"),
@@ -1460,20 +1548,77 @@ class PlaygroundService:
 
         scenarios = _load_active()
 
-        ai_scenarios = [
-            self._scenario_to_response(s)
-            for s in scenarios
-            if "archetype" not in (s.tags or []) and scenario_belongs_hub(s.tags or [], hub_id)
-        ]
-
-        # Built-in samples are fallback-only: hide them once the org has its own cards.
+        ai_scenarios = self._org_library_cards(scenarios, hub_id)
         merged = ai_scenarios if ai_scenarios else (predefined_cards + archetype_responses)
+        if user_id is not None:
+            from app.features.hatch_admin.assigned_scenarios import assigned_cards_for_user
 
-        return PlaygroundScenariosListResponse(
-            scenarios=merged,
-            has_company_dna=self._has_company_dna(org_id),
-            hub_id=hub_id,
-        )
+            assigned_cards = assigned_cards_for_user(org_id, user_id)
+            if assigned_cards:
+                assigned_ids = {c.id for c in assigned_cards}
+                merged = assigned_cards + [s for s in merged if s.id not in assigned_ids]
+
+        if user_id is not None:
+            from app.features.hatch_admin.playground_completions import apply_user_completions
+
+            apply_user_completions(user_id, merged)
+
+        return self._scenarios_list_response(merged, org_id, hub_id)
+
+    def _org_library_cards(self, scenarios: List, hub_id: str) -> List[PlaygroundScenarioResponse]:
+        """Same org catalog for every teammate. Prefer this hub; otherwise all DNA/AI cards."""
+        hub_ai: List[PlaygroundScenarioResponse] = []
+        all_ai: List[PlaygroundScenarioResponse] = []
+        for s in scenarios:
+            tags = s.tags or []
+            if not is_org_library_ai_card(tags):
+                continue
+            card = self._scenario_to_response(s)
+            all_ai.append(card)
+            if scenario_belongs_hub(tags, hub_id):
+                hub_ai.append(card)
+        return hub_ai if hub_ai else all_ai
+
+    def _stamp_dna_focus_tags(
+        self,
+        p: dict,
+        org_id: UUID,
+        *,
+        focus_area_ids: Optional[set] = None,
+    ) -> None:
+        """Fallback keyword tagger — skipped when persona already has a generation-time focus tag."""
+        from app.features.playground.dna_focus import focus_areas_for_org
+
+        tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
+        known = focus_area_ids
+        if known is None:
+            known = {a.id for a in focus_areas_for_org(org_id)}
+        if known and any(t in known for t in tags):
+            p["tags"] = tags[:20]
+            return
+
+        areas = focus_areas_for_org(org_id)
+        if not areas:
+            p["tags"] = tags[:20]
+            return
+        hay = " ".join(
+            [
+                str(p.get("title") or ""),
+                str(p.get("description") or ""),
+                str(p.get("background") or ""),
+                " ".join(str(x) for x in (p.get("objection_patterns") or [])),
+                " ".join(str(t) for t in tags),
+            ]
+        ).lower()
+        matched = 0
+        for area in areas:
+            if any(n.lower() in hay for n in area.needles):
+                if area.id not in tags:
+                    tags.append(area.id)
+                matched += 1
+        if matched == 0:
+            pass
+        p["tags"] = tags[:20]
 
     def _ensure_min_tags_for_hub(self, p: dict, hub_id: str) -> None:
         """Mutate persona dict so Training Hub filters always recognize the vertical."""
@@ -1755,6 +1900,32 @@ class PlaygroundService:
             )
             if not scenario:
                 raise ValueError("Scenario not found")
+            if scenario.organization_id != org_id:
+                raise ValueError("Scenario not found")
+
+            tags = scenario.tags or []
+            if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else []):
+                from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
+
+                allowed = (
+                    db.query(PlaygroundScenarioAssignment.id)
+                    .filter(
+                        PlaygroundScenarioAssignment.scenario_id == scenario.id,
+                        PlaygroundScenarioAssignment.user_id == user_id,
+                        PlaygroundScenarioAssignment.organization_id == org_id,
+                    )
+                    .first()
+                )
+                if not allowed:
+                    from app.features.auth.role_model import is_admin_role
+
+                    profile = db.query(Profile).filter(Profile.id == user_id).first()
+                    if (
+                        not profile
+                        or profile.organization_id != org_id
+                        or not is_admin_role(profile.role)
+                    ):
+                        raise ValueError("Scenario not found")
 
             persona = db.query(Persona).filter(Persona.id == scenario.persona_id).first()
             if not persona:
@@ -1764,6 +1935,17 @@ class PlaygroundService:
 
             tags = scenario.tags or []
             focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
+            assigned_meta = (
+                {"assigned_by_admin": True}
+                if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else [])
+                else {}
+            )
+
+            brief = scenario.brief if isinstance(scenario.brief, dict) else {}
+            opening_line = str(brief.get("opening_line") or "").strip() or None
+            situation_brief = str(brief.get("situation_brief") or "").strip() or None
+            if not situation_brief and scenario.description:
+                situation_brief = str(scenario.description).strip() or None
 
             session = TrainingSession(
                 user_id=user_id,
@@ -1776,10 +1958,14 @@ class PlaygroundService:
                     "mode": "playground",
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
+                    "scenario_description": (scenario.description or "")[:2000],
                     "difficulty": scenario.difficulty,
                     "call_direction": call_direction,
                     "training_case": training_case,
+                    **({"opening_line": opening_line[:2000]} if opening_line else {}),
+                    **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
                     **({"focus_area": focus_area} if focus_area else {}),
+                    **assigned_meta,
                 },
             )
             db.add(session)
@@ -1850,6 +2036,11 @@ class PlaygroundService:
 
     def _scenario_to_response(self, scenario: PlaygroundScenario) -> PlaygroundScenarioResponse:
         """Convert a PlaygroundScenario ORM model to response DTO."""
+        brief = scenario.brief if isinstance(scenario.brief, dict) else {}
+        opening_line = str(brief.get("opening_line") or "").strip() or None
+        situation_brief = str(brief.get("situation_brief") or "").strip() or None
+        if not situation_brief and scenario.description:
+            situation_brief = str(scenario.description).strip() or None
         return PlaygroundScenarioResponse(
             id=str(scenario.id),
             title=scenario.title,
@@ -1860,6 +2051,8 @@ class PlaygroundService:
             persona_disc_type=scenario.persona.disc_type if scenario.persona else None,
             sort_order=scenario.sort_order,
             created_at=scenario.created_at,
+            opening_line=opening_line,
+            situation_brief=situation_brief,
         )
 
     def _has_company_dna(self, org_id: Optional[UUID]) -> bool:
@@ -1933,10 +2126,15 @@ class PlaygroundService:
         return self._default_context_for_hub(hub_id)
 
     def _difficulty_split(self) -> tuple[int, int, int, int]:
-        n = PLAYGROUND_AI_GENERATED_COUNT
-        _base = n // 3
-        _rem = n % 3
-        easy_n, med_n, hard_n = _base, _base, _base + _rem
+        return self._difficulty_split_for_count(PLAYGROUND_AI_GENERATED_COUNT)
+
+    @staticmethod
+    def _difficulty_split_for_count(n: int) -> tuple[int, int, int, int]:
+        if n <= 0:
+            return 0, 0, 0, 0
+        base = n // 3
+        rem = n % 3
+        easy_n, med_n, hard_n = base, base, base + rem
         return n, easy_n, med_n, hard_n
 
     async def _openai_json_personas(self, system_prompt: str, user_prompt: str) -> List[dict]:
@@ -1957,10 +2155,29 @@ class PlaygroundService:
             logger.error("[OPENAI] OpenAI scenario JSON failed: %s", e, exc_info=True)
             return []
 
-    def _hub_prompts(self, company_context: str, hub_id: str) -> tuple[str, str]:
+    def _hub_prompts(
+        self,
+        company_context: str,
+        hub_id: str,
+        dna_topics: Optional[List[str]] = None,
+    ) -> tuple[str, str]:
         """Return (system_prompt, user_prompt) for the Training Hub vertical."""
         n, easy_n, med_n, hard_n = self._difficulty_split()
         hid = (hub_id or "real-estate").strip().lower()
+        topics = [t.strip() for t in (dna_topics or []) if str(t).strip()][:8]
+        topic_line = (
+            ", ".join(topics)
+            if topics
+            else "(use ICP, objections, competitors, and product from DNA)"
+        )
+        dna_rules = f"""
+COMPANY DNA GROUNDING (required):
+- Every persona is a buyer of THIS company only. Use the product, ICP, objections, and competitors in the context. Do not invent a different company or industry.
+- Cover these DNA topics across the set (id:name): {topic_line}.
+- Each persona must primarily be about ONE topic. Put that topic's id in tags (example tags: objections, pricing, product, icp-role).
+- Spread the set so every listed topic has at least one persona.
+- objection_patterns must paraphrase this company's real objections when they appear in the context.
+"""
 
         if hid == "automobile":
             system_prompt = f"""You create realistic CLIENT personas for automotive dealership voice practice.
@@ -1987,7 +2204,10 @@ system_prompt (150–350 words): persona is ONLY the customer; user is the deale
 
 Generate {n} automotive retail CLIENT personas with the tag rules and difficulty split ({easy_n}/{med_n}/{hard_n}) above."""
 
-            return system_prompt, user_prompt
+            return (
+                dna_rules + "\n" + system_prompt,
+                user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+            )
 
         if hid == "real-estate":
             system_prompt = f"""You are an expert at creating realistic CLIENT personas for residential real estate voice practice.
@@ -2018,7 +2238,10 @@ system_prompt: persona is CLIENT; user is their residential agent; NEVER instruc
 
 Generate {n} mixed residential real estate CLIENT personas with finance-tag mix and difficulty counts ({easy_n} easy / {med_n} medium / {hard_n} hard). Include 1 poor fit and 1 partial fit."""
 
-            return system_prompt, user_prompt
+            return (
+                dna_rules + "\n" + system_prompt,
+                user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+            )
 
         # Generic B2B / verticals (saas, finance, insurance, healthcare, retail, recruiting)
         label = {
@@ -2053,15 +2276,134 @@ system_prompt (client-only; user is the seller; never play the seller role as th
 
 Generate {n} {label} CLIENT personas for the user's signup vertical with correct tags for "{hid}"."""
 
-        return system_prompt, user_prompt
+        return (
+            dna_rules + "\n" + system_prompt,
+            user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+        )
+
+    def _focus_area_prompt(
+        self,
+        company_context: str,
+        hub_id: str,
+        area,
+        dna_slice: str,
+        count: int,
+    ) -> tuple[str, str]:
+        """Prompts for one DNA focus batch — leads with the slice, keeps hub vertical rules."""
+        n, easy_n, med_n, hard_n = self._difficulty_split_for_count(count)
+        hid = (hub_id or "real-estate").strip().lower()
+        focus_block = f"""
+PRIMARY DNA FOCUS (required — all {n} personas in this batch):
+- Focus area id: {area.id}  (MUST be in every persona's tags array)
+- Focus label: {area.label}
+{dna_slice}
+
+Every persona MUST practice this focus area. Ground background, buyer tension, and
+objection_patterns in the DNA slice above. Every persona MUST include tag "{area.id}".
+objection_patterns must reflect this focus (especially real objections/pricing/pains from the slice).
+"""
+
+        if hid == "automobile":
+            system_prompt = f"""You create realistic CLIENT personas for automotive dealership voice practice.
+
+The human user is always the DEALERSHIP SALES or BDC PROFESSIONAL. Every persona must be the CUSTOMER or PROSPECT — never the salesperson.
+
+Generate exactly {n} personas for focus area "{area.id}" ({area.label}).
+
+TAG RULES (every persona MUST include "automobile", "automotive", "{area.id}", plus 1–3 context tags):
+- Vary dealership contexts where possible: walk-in, internet-lead, trade-in, ev, lease, fleet, b2b.
+- Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
+- Vary DISC types across the batch where possible.
+
+Return JSON with key "personas": array of {n} objects with:
+title, name, gender, description, difficulty, disc_type, industry, tone, background,
+objection_patterns (3–5 strings grounded in the DNA focus slice), tags,
+system_prompt (150–350 words): persona is ONLY the customer; user is the dealership professional."""
+
+            user_prompt = f"""Company / vehicle context:
+{company_context}
+
+Generate {n} automotive CLIENT personas for DNA focus "{area.id}" with difficulty split ({easy_n}/{med_n}/{hard_n})."""
+
+            return focus_block + system_prompt, user_prompt
+
+        if hid == "real-estate":
+            system_prompt = f"""You create realistic CLIENT personas for residential real estate voice practice.
+
+The human user is always a RESIDENTIAL REAL ESTATE AGENT. Every persona must be a CLIENT — never the agent.
+
+Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
+
+TAG RULES (every persona MUST include "real-estate", "{area.id}", plus buyer, seller, or lead as appropriate):
+- Vary client types where possible across this batch (buyer, seller, lead, or renter).
+- Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
+- Vary DISC types where possible.
+
+Return JSON key "personas" with {n} objects: title, name, gender, description, difficulty, disc_type,
+industry, tone, background, objection_patterns, tags, system_prompt (CLIENT only; user is the agent)."""
+
+            user_prompt = f"""Company/Training Context:
+{company_context}
+
+Generate {n} residential CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}/{hard_n} difficulty)."""
+
+            return focus_block + system_prompt, user_prompt
+
+        label = {
+            "saas": "B2B SaaS / software sales",
+            "finance": "banking, lending, or wealth",
+            "insurance": "insurance sales and service",
+            "healthcare": "healthcare commercial sales",
+            "retail": "retail and e-commerce",
+            "recruiting": "recruiting and staffing",
+        }.get(hid, "professional sales")
+
+        system_prompt = f"""You create realistic BUYER-SIDE CLIENT personas for {label} voice practice.
+
+The human user is always the SALESPERSON or ACCOUNT EXECUTIVE. Every persona must be the CUSTOMER or PROSPECT — never the vendor.
+
+Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
+
+TAG RULES (every persona MUST include "{hid}" or a clear industry tag AND "{area.id}"):
+- Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
+- Vary DISC types where possible.
+
+Return JSON key "personas" with objects: title, name, gender, description, difficulty, disc_type,
+industry, tone, background, objection_patterns (grounded in the DNA focus slice), tags,
+system_prompt (client-only; user is the seller)."""
+
+        user_prompt = f"""Company / offer context:
+{company_context}
+
+Generate {n} {label} CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}/{hard_n} difficulty)."""
+
+        return focus_block + system_prompt, user_prompt
 
     async def _generate_scenario_personas(
-        self, company_context: str, hub_id: str = "real-estate"
+        self,
+        company_context: str,
+        hub_id: str = "real-estate",
+        dna_topics: Optional[List[str]] = None,
+        *,
+        focus_area=None,
+        dna_slice: Optional[str] = None,
+        count: Optional[int] = None,
     ) -> List[dict]:
-        """Generate diverse client personas via OpenAI (count = PLAYGROUND_AI_GENERATED_COUNT)."""
-        n, _, _, _ = self._difficulty_split()
-        system_prompt, user_prompt = self._hub_prompts(company_context, hub_id)
+        """Generate client personas via OpenAI for bulk hub generation."""
+        if focus_area is not None and dna_slice is not None and count is not None:
+            n = max(1, int(count))
+            system_prompt, user_prompt = self._focus_area_prompt(
+                company_context, hub_id, focus_area, dna_slice, n
+            )
+        else:
+            n, _, _, _ = self._difficulty_split()
+            system_prompt, user_prompt = self._hub_prompts(
+                company_context, hub_id, dna_topics=dna_topics
+            )
         personas = await self._openai_json_personas(system_prompt, user_prompt)
+        personas = [
+            _coerce_generated_scenario_persona(p, hub_id, i) for i, p in enumerate(personas) if p
+        ]
 
         if len(personas) < n:
             logger.warning(

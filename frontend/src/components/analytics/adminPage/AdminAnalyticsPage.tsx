@@ -249,7 +249,10 @@ export default function AdminAnalyticsPage() {
       return { ...r, full_name: extra };
     });
   }, [progressQuery.data, overviewQuery.data, membersQuery.data]);
-  const heatmap = overviewQuery.data?.heatmap ?? teamAnalyticsQuery.data?.heatmap ?? [];
+  const heatmap = useMemo(
+    () => overviewQuery.data?.heatmap ?? teamAnalyticsQuery.data?.heatmap ?? [],
+    [overviewQuery.data?.heatmap, teamAnalyticsQuery.data?.heatmap],
+  );
   const completion =
     overviewQuery.data?.completion_over_time ?? teamAnalyticsQuery.data?.completion_over_time ?? [];
   const flaggedIds = useMemo(

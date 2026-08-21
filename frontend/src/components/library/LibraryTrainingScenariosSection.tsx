@@ -37,7 +37,7 @@ export function LibraryTrainingScenariosSection({
     },
   });
 
-  const scenarios = listQuery.data ?? [];
+  const scenarios = useMemo(() => listQuery.data ?? [], [listQuery.data]);
   const playgroundScenarios = useMemo(
     () => scenarios.map(adminRowToPlaygroundScenario),
     [scenarios],

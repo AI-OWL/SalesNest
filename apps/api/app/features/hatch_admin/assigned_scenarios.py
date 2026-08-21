@@ -152,10 +152,10 @@ def build_scenario_starter_pills(
     out: List[str] = []
     seen: set[str] = set()
 
-    def add(raw: str) -> None:
+    def add(raw: str, *, allow_short: bool = False) -> None:
         t = _clip_chip(raw)
         key = t.lower()
-        if len(t) < 12 or key in seen or len(out) >= 6:
+        if (not allow_short and len(t) < 12) or key in seen or len(out) >= 6:
             return
         seen.add(key)
         out.append(t)
@@ -190,7 +190,7 @@ def build_scenario_starter_pills(
     for title in existing_titles or []:
         t = str(title).strip()
         if t:
-            add(t)
+            add(t, allow_short=True)
 
     return out[:6]
 

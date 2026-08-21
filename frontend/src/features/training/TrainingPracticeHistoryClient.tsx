@@ -207,7 +207,7 @@ export function TrainingPracticeHistoryClient({
       setSessions(mapped);
       setLoading(false);
     })();
-  }, [variant]);
+  }, [paths, variant]);
 
   const scored = sessions.filter((s) => s.score != null);
   const avgScore = scored.length

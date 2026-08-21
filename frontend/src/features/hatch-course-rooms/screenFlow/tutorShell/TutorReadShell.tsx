@@ -14,7 +14,10 @@ import {
   CoachDock,
   CoachNarrationController,
   CoachTranscriptPanel,
+  COACH_PANEL_PLACEHOLDER_CLASS,
+  COACH_PANEL_RAIL_CLASS,
   COACH_PANEL_WIDTH,
+  coachPanelRailStyle,
   expandSpokenBeatsWithBody,
   prefetchCoachBeat,
   speakCoachBeats,
@@ -349,8 +352,13 @@ export function TutorReadShell({
       setVisibleCount(0);
       return;
     }
-    setActiveBeatIndex(0);
-    setVisibleCount(1);
+    if (!narrationAllowed) {
+      setActiveBeatIndex(0);
+      setVisibleCount(spokenBeats.length ? 1 : 0);
+      return;
+    }
+    setActiveBeatIndex(-1);
+    setVisibleCount(0);
     // Prefetch ASAP — do not stop speech here; CoachNarrationController owns the chain.
     if (narrationAllowed && spokenBeats[0]) {
       prefetchCoachBeat(spokenBeats[0]);
@@ -479,9 +487,11 @@ export function TutorReadShell({
     setAvatarState((prev) =>
       s === 'talking'
         ? 'talking'
-        : prev === 'correct' || prev === 'wrong'
-          ? prev
-          : 'idle',
+        : s === 'reading'
+          ? 'reading'
+          : prev === 'correct' || prev === 'wrong'
+            ? prev
+            : 'idle',
     );
   }, []);
 
@@ -508,8 +518,8 @@ export function TutorReadShell({
       onCelebrateComplete: handleCelebrateComplete,
       onAvatarStateChange: handleAvatarStateChange,
       onChatVoiceActive: setChatOwnsVoice,
+      readingWhileWaiting: false,
     });
-    return () => lessonCoach.syncCoach(null);
   }, [
     useSharedCoachFrame,
     lessonCoach,
@@ -595,6 +605,11 @@ export function TutorReadShell({
             s === 'wrong' || s === 'correct' ? s : 'talking',
           )
         }
+        onBeatGap={() =>
+          setAvatarState((s) =>
+            s === 'correct' || s === 'wrong' ? s : 'idle',
+          )
+        }
         onNarrationEnd={() =>
           setAvatarState((s) =>
             s === 'correct' || s === 'wrong' ? s : 'idle',
@@ -635,15 +650,29 @@ export function TutorReadShell({
         onKeyDownCapture={unlockCoachAudio}
       >
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <main
+            className={cn(
+              'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
+              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            )}
+            style={{ paddingLeft: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+          >
+            {article}
+          </main>
+
+          <div
+            className={COACH_PANEL_PLACEHOLDER_CLASS}
+            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            aria-hidden
+          />
           <div
             className={cn(
-              'h-full shrink-0 overflow-hidden border-r',
-              'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+              COACH_PANEL_RAIL_CLASS,
               tutorOpen
                 ? 'border-[color:var(--line2)]'
-                : 'border-transparent',
+                : 'border-transparent pointer-events-none',
             )}
-            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            style={coachPanelRailStyle(tutorOpen)}
             aria-hidden={!tutorOpen}
           >
             {tutorMounted ? (
@@ -665,16 +694,6 @@ export function TutorReadShell({
               </div>
             ) : null}
           </div>
-
-          <main
-            className={cn(
-              'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
-              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
-            )}
-            style={{ paddingRight: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
-          >
-            {article}
-          </main>
 
           {narration}
 

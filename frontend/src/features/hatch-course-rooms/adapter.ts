@@ -309,7 +309,9 @@ function asCheckpointItems(
       zoneRaw === 'green' || zoneRaw === 'yellow' || zoneRaw === 'red' ? zoneRaw : 'green';
     return {
       id: asCheckpointText(row.id) || `item-${index + 1}`,
-      text: asCheckpointText(row.text ?? row.label ?? row.value),
+      text: asCheckpointText(
+        row.text ?? row.label ?? row.value ?? row.title ?? row.name ?? row.item,
+      ),
       ...(withZone ? { zone } : {}),
     };
   });
@@ -375,8 +377,10 @@ function unwrapNestedScreenPayload(
   if (screenType === 'checkpoint_traffic_light' && result.items != null) {
     coerced.items = asCheckpointItems(result.items, true);
   }
-  if (screenType === 'checkpoint_rank_priority' && result.items != null) {
-    coerced.items = asCheckpointItems(result.items, false);
+  if (screenType === 'checkpoint_rank_priority') {
+    const rankRaw =
+      result.items ?? result.rankItems ?? result.ranking ?? result.priorities ?? [];
+    coerced.items = asCheckpointItems(rankRaw, false);
   }
 
   const idx = result.correctIndex;

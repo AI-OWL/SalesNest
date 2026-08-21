@@ -143,6 +143,8 @@ export interface TutorWelcomeScreen {
   id: string;
   payload: {
     moduleTitle: string;
+    /** Full first-meet intro only on the first course module. */
+    isFirstModule?: boolean;
   };
 }
 

@@ -24,6 +24,7 @@ def test_tutor_prompt_files_exist():
         "practice_outcomes.j2",
         "quiz_feedback.j2",
         "quiz_explain.j2",
+        "practice_react.j2",
         "example_why.j2",
         "README.md",
     )
@@ -39,6 +40,7 @@ def test_registry_points_at_tutor_folder():
         PromptKey.HATCH_TUTOR_CHAT_SYSTEM,
         PromptKey.HATCH_TUTOR_CHAT_GENERATION,
         PromptKey.HATCH_TUTOR_QUIZ_EXPLAIN,
+        PromptKey.HATCH_TUTOR_PRACTICE_REACT,
     ):
         rel = PROMPT_CATALOG[key]
         assert rel.startswith("hatch/tutor/"), rel
@@ -49,6 +51,8 @@ def test_persona_is_senior_trainer():
     persona = senior_trainer_persona()
     assert "senior sales trainer" in persona.lower()
     assert "psychology" in persona.lower()
+    assert "motivate" in persona.lower()
+    assert "appreciate" in persona.lower()
     assert "feature dump" in persona.lower()
     assert COACH_PERSONA == persona
     assert "senior sales trainer" in COACH_FULL_CONTRACT.lower()
@@ -71,3 +75,19 @@ def test_read_block_tutor_loads_from_folder():
     assert TUTOR_SYSTEM == tutor_chat_system()
     assert GENERATION_SYSTEM == tutor_chat_generation()
     assert Path(prompts_root() / "hatch" / "tutor" / "chat_system.j2").is_file()
+
+
+def test_tutor_chat_system_prompts_are_byte_identical_across_calls():
+    """Situation stays in the user message so OpenAI prefix cache can hit."""
+    a = tutor_chat_system()
+    b = tutor_chat_system()
+    c = tutor_chat_generation()
+    d = tutor_chat_generation()
+    assert a == b
+    assert c == d
+    from app.features.hatch_learning.read_block_tutor import GENERATION_SYSTEM, TUTOR_SYSTEM
+
+    assert a == TUTOR_SYSTEM
+    assert c == GENERATION_SYSTEM
+    assert "{{" not in a
+    assert "{{" not in c

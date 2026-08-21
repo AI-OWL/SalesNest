@@ -9,8 +9,8 @@ import { parentBlockIdOfScreen } from "./expandReadLessons";
 
 export type ActivityCoachHelpers = {
   onComplete: (passed?: boolean) => void;
-  onWrong: () => void;
-  onCorrect: () => void;
+  onWrong: (choice?: string) => void;
+  onCorrect: (choice?: string) => void;
 };
 
 /** Normalize activity payload, attach practice coach, empty-state when needed. */

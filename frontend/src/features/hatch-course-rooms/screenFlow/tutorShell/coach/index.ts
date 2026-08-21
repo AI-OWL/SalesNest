@@ -4,7 +4,13 @@ export type { PracticeCoachStatus } from './CoachPracticeChrome';
 export { CoachDock } from './CoachDock';
 export { TutorAvatar } from './TutorAvatar';
 export type { TutorAvatarState } from './TutorAvatar';
-export { CoachTranscriptPanel, COACH_PANEL_WIDTH } from './CoachTranscriptPanel';
+export {
+  CoachTranscriptPanel,
+  COACH_PANEL_WIDTH,
+  COACH_PANEL_RAIL_CLASS,
+  COACH_PANEL_PLACEHOLDER_CLASS,
+  coachPanelRailStyle,
+} from './CoachTranscriptPanel';
 export {
   LessonCoachFrame,
   useLessonCoachFrame,

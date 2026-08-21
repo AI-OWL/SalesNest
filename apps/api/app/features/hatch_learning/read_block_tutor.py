@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any, Literal
 
 from app.features.hatch_ai.llm import openai_chat_json
-from app.features.hatch_learning.arena_engine import _call_llm
 from app.prompts.hatch.tutor.render import tutor_chat_generation, tutor_chat_system
 
 logger = logging.getLogger(__name__)
@@ -30,9 +31,63 @@ RequestType = Literal[
     "FOLLOW_UP_SAME_TOPIC",
 ]
 
-# Prompts live in apps/api/app/prompts/hatch/tutor/ — do not inline a second persona here.
+# Prompts live in apps/api/app/prompts/hatch/tutor/ — frozen at import so the
+# system prefix is byte-identical across calls (OpenAI automatic prompt cache).
+TUTOR_CHAT_MODEL = "gpt-4o-mini"
 TUTOR_SYSTEM = tutor_chat_system()
 GENERATION_SYSTEM = tutor_chat_generation()
+
+_GEN_CACHE_TTL_S = 20 * 60
+_GEN_CACHE_MAX = 512
+_gen_cache: dict[tuple[str, str, str], tuple[float, str]] = {}
+_gen_cache_lock = Lock()
+
+
+def _normalize_question(question: str) -> str:
+    return re.sub(r"\s+", " ", (question or "").strip().lower())
+
+
+def _gen_cache_key(
+    *,
+    block_id: str,
+    question: str,
+    request_type: str,
+) -> tuple[str, str, str] | None:
+    bid = (block_id or "").strip()
+    q = _normalize_question(question)
+    rt = (request_type or "").strip()
+    if not bid or not q:
+        return None
+    return (bid, q, rt)
+
+
+def _gen_cache_get(key: tuple[str, str, str]) -> str | None:
+    now = time.monotonic()
+    with _gen_cache_lock:
+        hit = _gen_cache.get(key)
+        if not hit:
+            return None
+        expires, value = hit
+        if expires < now:
+            _gen_cache.pop(key, None)
+            return None
+        return value
+
+
+def _gen_cache_set(key: tuple[str, str, str], value: str) -> None:
+    now = time.monotonic()
+    with _gen_cache_lock:
+        if len(_gen_cache) >= _GEN_CACHE_MAX:
+            expired = [k for k, (exp, _) in _gen_cache.items() if exp < now]
+            for k in expired:
+                _gen_cache.pop(k, None)
+            if len(_gen_cache) >= _GEN_CACHE_MAX:
+                oldest = sorted(_gen_cache.items(), key=lambda item: item[1][0])[
+                    : max(1, len(_gen_cache) // 4)
+                ]
+                for k, _ in oldest:
+                    _gen_cache.pop(k, None)
+        _gen_cache[key] = (now + _GEN_CACHE_TTL_S, value)
 
 
 def _looks_like_different_example_ask(question: str) -> bool:
@@ -409,6 +464,7 @@ def _should_attempt_generation(
 
 async def _generate_scoped_tutor_answer(
     *,
+    block_id: str,
     module_title: str,
     block_title: str,
     block_text: str,
@@ -423,9 +479,21 @@ async def _generate_scoped_tutor_answer(
     """
     Fresh generation via the same openai_chat_json helper used by lesson Hatch assist.
     Narrow inputs: Company DNA + this module's content only.
+    Cached on (block_id, normalized question, request_type) so similar asks on
+    the same screen reuse a recent in-scope reply.
     """
     if not (module_content_digest or "").strip() and not (company_context or "").strip():
         return None
+
+    cache_key = _gen_cache_key(
+        block_id=block_id,
+        question=question,
+        request_type=request_type or "",
+    )
+    if cache_key:
+        cached = _gen_cache_get(cache_key)
+        if cached:
+            return cached
 
     user = f"""MODULE: {module_title}
 MODULE_SKILL_SCOPE: {skill_scope or "(see module title)"}
@@ -457,8 +525,9 @@ Return JSON:
         parsed = await openai_chat_json(
             GENERATION_SYSTEM,
             user,
+            model=TUTOR_CHAT_MODEL,
             temperature=0.35,
-            timeout=45.0,
+            timeout=12.0,
         )
     except Exception as e:
         logger.warning("[tutor-chat] scoped generation failed: %s", e)
@@ -480,7 +549,10 @@ Return JSON:
     if guarded.strip() == fallback.strip():
         # Guard rejected the generation
         return None
-    return guarded.strip()
+    out = guarded.strip()
+    if cache_key:
+        _gen_cache_set(cache_key, out)
+    return out
 
 
 async def run_read_block_tutor_turn(
@@ -491,6 +563,7 @@ async def run_read_block_tutor_turn(
     block_title: str,
     block_text: str,
     question: str,
+    block_id: str = "",
     recent_coach_lines: list[str] | None = None,
     prior_chat: list[dict[str, Any]] | None = None,
     content: Any = None,
@@ -574,12 +647,17 @@ async def run_read_block_tutor_turn(
         "and I will walk you through that piece first."
     )
 
-    messages = [
-        {"role": "system", "content": TUTOR_SYSTEM},
-        {"role": "user", "content": user_content},
-    ]
     try:
-        out = await _call_llm(api_key, messages)
+        # Fast-tier JSON completion (same family as practice_react). Situation
+        # lives in the user message so TUTOR_SYSTEM stays byte-identical.
+        # api_key is kept on the public signature; openai_chat_json uses settings.
+        out = await openai_chat_json(
+            TUTOR_SYSTEM,
+            user_content,
+            model=TUTOR_CHAT_MODEL,
+            temperature=0.3,
+            timeout=12.0,
+        )
         if isinstance(out.get("answer"), str) and out["answer"].strip():
             static_answer = out["answer"].strip()
         request_type = _normalize_request_type(out.get("request_type"))
@@ -634,6 +712,7 @@ async def run_read_block_tutor_turn(
         )
 
     generated = await _generate_scoped_tutor_answer(
+        block_id=block_id,
         module_title=module_title,
         block_title=block_title,
         block_text=block_text,

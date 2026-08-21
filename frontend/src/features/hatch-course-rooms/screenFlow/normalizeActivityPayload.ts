@@ -48,7 +48,11 @@ function unwrap(blockType: string, raw: unknown): JsonRecord {
         'rounds' in wrapped ||
         'scenarios' in wrapped ||
         'script' in wrapped ||
-        'transcript' in wrapped)
+        'transcript' in wrapped ||
+        'featurePrompt' in wrapped ||
+        'soWhatPrompts' in wrapped ||
+        'prompts' in wrapped ||
+        'questions' in wrapped)
     ) {
       content = wrapped;
       break;
@@ -90,19 +94,28 @@ function coercePitchJudge(content: JsonRecord): JsonRecord {
   return pitches.length ? { ...content, pitches } : content;
 }
 
+function promptLine(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  const row = asRecord(value);
+  return str(row.prompt) || str(row.text) || str(row.question) || str(row.body);
+}
+
 function coerceSoWhat(content: JsonRecord): JsonRecord {
-  let prompts = asList(content.soWhatPrompts).map((p) => str(p)).filter(Boolean);
+  let prompts = asList(content.soWhatPrompts).map(promptLine).filter(Boolean);
   if (!prompts.length) {
-    prompts = asList(content.prompts ?? content.questions)
-      .map((p) => str(p))
+    prompts = asList(content.prompts ?? content.questions ?? content.ladder)
+      .map(promptLine)
       .filter(Boolean);
   }
-  const featurePrompt = str(content.featurePrompt) || str(content.prompt);
+  const featurePrompt =
+    str(content.featurePrompt) ||
+    str(content.feature_prompt) ||
+    str(content.prompt) ||
+    str(content.instruction) ||
+    str(content.opening);
   const out: JsonRecord = { ...content };
   if (featurePrompt) out.featurePrompt = featurePrompt;
-  if (prompts.length >= 3) {
-    out.soWhatPrompts = prompts.slice(0, 3);
-  } else if (prompts.length > 0) {
+  if (prompts.length > 0) {
     while (prompts.length < 3) {
       prompts.push('So what does that mean for the buyer?');
     }
@@ -204,12 +217,13 @@ export function activityPayloadHasContent(blockType: string, payload: JsonRecord
   switch (blockType) {
     case 'activity_pitch_judge':
       return Array.isArray(payload.pitches) && payload.pitches.length > 0;
-    case 'activity_so_what':
+    case 'activity_so_what': {
+      const prompts = asList(payload.soWhatPrompts);
       return (
-        str(payload.featurePrompt).length > 0 &&
-        Array.isArray(payload.soWhatPrompts) &&
-        payload.soWhatPrompts.length >= 3
+        str(payload.featurePrompt).length > 0 ||
+        prompts.some((p) => promptLine(p).length > 0)
       );
+    }
     case 'activity_iceberg_dig':
       return (
         str(payload.initialSurface).length > 0 &&

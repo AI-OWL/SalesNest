@@ -3,6 +3,7 @@ export {
   useModuleFlow,
   ensureModuleAssessmentReportInFlow,
   ensureTutorWelcomeInFlow,
+  isFirstCourseModule,
 } from "./useModuleFlow";
 export { LessonShell, TopProgress, ActionBar } from "./components";
 export { getFlowForModule, isScreenFlowModule, SCREEN_FLOW_MODULE_IDS } from "./screenFlowMockData";

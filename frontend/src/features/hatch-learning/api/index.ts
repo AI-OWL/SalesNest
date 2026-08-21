@@ -337,6 +337,34 @@ export async function explainQuizChoice(
   )
 }
 
+export async function reactToPractice(
+  moduleId: string,
+  payload: {
+    outcome: 'wrong' | 'correct' | 'done'
+    attempt: number
+    blockId?: string
+    blockType?: string
+    title?: string
+    instruction?: string
+    choice?: string
+    screenPayload?: Record<string, unknown>
+  },
+) {
+  return api.post<{ reaction: string; guide: string; outcome: string }>(
+    `/api/hatch/learn/modules/${moduleId}/practice/react`,
+    {
+      outcome: payload.outcome,
+      attempt: payload.attempt,
+      block_id: payload.blockId ?? '',
+      block_type: payload.blockType ?? '',
+      title: payload.title ?? '',
+      instruction: payload.instruction ?? '',
+      choice: payload.choice ?? '',
+      payload: payload.screenPayload ?? {},
+    },
+  )
+}
+
 export async function submitAssessmentQuiz(moduleId: string, answers: QuizAnswer[]) {
   return api.post<QuizResult>(
     `/api/hatch/learn/modules/${moduleId}/quiz/submit`,

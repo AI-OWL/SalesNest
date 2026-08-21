@@ -22,15 +22,14 @@ import {
   COACH_CONTENT_MAX,
   COACH_CONTENT_MAX_OPEN,
   COACH_CONTENT_MIRROR_PAD,
+  COACH_PANEL_PLACEHOLDER_CLASS,
+  COACH_PANEL_RAIL_CLASS,
   COACH_PANEL_WIDTH,
+  coachPanelRailStyle,
 } from './CoachTranscriptPanel';
 import type { TutorAvatarState } from './TutorAvatar';
 import { unlockCoachAudio } from './speakBeats';
-import {
-  TUTOR_ASK_HINT,
-  TUTOR_CONTINUE_HINT,
-  TUTOR_POST_EXPLAIN_INVITE,
-} from './tutorInvites';
+import { TUTOR_ASK_HINT, TUTOR_POST_EXPLAIN_INVITE } from './tutorInvites';
 
 export type LessonCoachSync = {
   resetKey: string;
@@ -47,6 +46,8 @@ export type LessonCoachSync = {
   onCelebrateComplete?: () => void;
   onAvatarStateChange?: (state: TutorAvatarState) => void;
   onChatVoiceActive?: (active: boolean) => void;
+  /** Dock uses reading pose while waiting for voice (practice only). */
+  readingWhileWaiting?: boolean;
 };
 
 type LessonCoachFrameContextValue = {
@@ -139,17 +140,23 @@ export function LessonCoachFrame({
   const heading = sync.sectionHeading?.trim() || 'Ask your coach';
   const beats = sync.voiceBeats ?? [];
   const activeBeatIndex = beats.length ? sync.activeBeatIndex : -1;
-  const showInvite = Boolean(sync.offerChatInvite) && !chatSessionActive;
-  const dockPreview = chatSessionActive
-    ? conversationPreview || 'Tap to continue our chat.'
-    : showInvite
-      ? TUTOR_POST_EXPLAIN_INVITE
-      : null;
-  const askHint = chatSessionActive
-    ? TUTOR_CONTINUE_HINT
-    : showInvite
-      ? TUTOR_ASK_HINT
-      : TUTOR_ASK_HINT;
+  const liveLessonLine =
+    beats.length > 0 &&
+    activeBeatIndex >= 0 &&
+    (sync.avatarState === 'talking' ||
+      sync.avatarState === 'wrong' ||
+      sync.avatarState === 'correct' ||
+      sync.avatarState === 'reading');
+  const showInvite =
+    Boolean(sync.offerChatInvite) && !chatSessionActive && !liveLessonLine;
+  const dockPreview = liveLessonLine
+    ? null
+    : conversationPreview?.trim()
+      ? conversationPreview
+      : showInvite
+        ? TUTOR_POST_EXPLAIN_INVITE
+        : null;
+  const askHint = TUTOR_ASK_HINT;
 
   return (
     <LessonCoachFrameContext.Provider value={ctx}>
@@ -160,15 +167,41 @@ export function LessonCoachFrame({
         onKeyDownCapture={unlockCoachAudio}
       >
         <div className="relative flex min-h-0 w-full flex-1 overflow-hidden">
+          {/*
+            Mirror most of the panel width as padding-left so mx-auto content
+            stays near the viewport midline. When open, shave a little pad and
+            widen --lesson-content-max so the column feels less empty on the left.
+          */}
           <div
             className={cn(
-              'h-full shrink-0 overflow-hidden border-r',
-              'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+              'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            )}
+            style={{
+              paddingLeft: tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,
+              ['--lesson-content-max' as string]: `${
+                tutorOpen ? COACH_CONTENT_MAX_OPEN : COACH_CONTENT_MAX
+              }px`,
+            }}
+          >
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+              {children}
+            </div>
+          </div>
+
+          <div
+            className={COACH_PANEL_PLACEHOLDER_CLASS}
+            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            aria-hidden
+          />
+          <div
+            className={cn(
+              COACH_PANEL_RAIL_CLASS,
               tutorOpen
                 ? 'border-[color:var(--line2)]'
-                : 'border-transparent',
+                : 'border-transparent pointer-events-none',
             )}
-            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            style={coachPanelRailStyle(tutorOpen)}
             aria-hidden={!tutorOpen}
           >
             {tutorMounted ? (
@@ -188,41 +221,26 @@ export function LessonCoachFrame({
                   onAvatarStateChange={sync.onAvatarStateChange}
                   onChatVoiceActive={handleChatVoiceActive}
                   onConversationPreview={handleConversationPreview}
+                  readingWhileWaiting={Boolean(sync.readingWhileWaiting)}
                 />
               </div>
             ) : null}
           </div>
 
-          {/*
-            Mirror most of the panel width as padding-right so mx-auto content
-            stays near the viewport midline. When open, shave a little pad and
-            widen --lesson-content-max so the column feels less empty on the right.
-          */}
-          <div
-            className={cn(
-              'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
-              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
-            )}
-            style={{
-              paddingRight: tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,
-              ['--lesson-content-max' as string]: `${
-                tutorOpen ? COACH_CONTENT_MAX_OPEN : COACH_CONTENT_MAX
-              }px`,
-            }}
-          >
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-              {children}
-            </div>
-          </div>
-
           {!tutorOpen ? (
             <CoachDock
-              beats={chatSessionActive || showInvite ? [] : beats}
-              activeBeatIndex={chatSessionActive || showInvite ? 0 : activeBeatIndex}
+              beats={dockPreview && !liveLessonLine ? [] : beats}
+              activeBeatIndex={
+                dockPreview && !liveLessonLine ? 0 : activeBeatIndex
+              }
               previewText={dockPreview}
               askHint={askHint}
               speechError={sync.speechError ?? null}
-              avatarState={sync.avatarState}
+              avatarState={
+                sync.readingWhileWaiting && sync.avatarState === 'thinking'
+                  ? 'reading'
+                  : sync.avatarState
+              }
               avatarReactionKey={sync.avatarReactionKey ?? 0}
               onCelebrateComplete={sync.onCelebrateComplete}
               onOpenChat={() => {

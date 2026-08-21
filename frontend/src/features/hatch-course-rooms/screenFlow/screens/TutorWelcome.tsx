@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Teacher intro after module overview. Mascot greets, names the module,
- * and invites the learner to ask questions.
+ * Teacher intro after module overview.
+ * First course module: mascot greets. Later modules: short “now we will learn …” handoff.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -25,18 +25,25 @@ export interface TutorWelcomeProps {
   onComplete: () => void;
 }
 
-function buildWelcomeBeats(moduleTitle: string): string[] {
+function buildWelcomeBeats(moduleTitle: string, isFirstModule: boolean): string[] {
   const title = moduleTitle.trim() || 'this module';
-  return [
-    'Hey! Nice to meet you. I am your coach.',
-    `Today we will dive into ${title}.`,
-    'Stuck on something? Just tap me and ask.',
-  ];
+  if (isFirstModule) {
+    return [
+      'Hey! Nice to meet you. I am your coach.',
+      `Today we will dive into ${title}.`,
+      'Stuck on something? Just tap me and ask.',
+    ];
+  }
+  return [`Now we will learn ${title}.`];
 }
 
 export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
   const moduleTitle = screen.payload.moduleTitle?.trim() || 'this module';
-  const beats = useMemo(() => buildWelcomeBeats(moduleTitle), [moduleTitle]);
+  const isFirstModule = Boolean(screen.payload.isFirstModule);
+  const beats = useMemo(
+    () => buildWelcomeBeats(moduleTitle, isFirstModule),
+    [moduleTitle, isFirstModule],
+  );
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const [avatarState, setAvatarState] = useState<TutorAvatarState>('idle');
   const [activeBeat, setActiveBeat] = useState(0);
@@ -74,6 +81,7 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
           setNeedsTapToHear(false);
           setAvatarState('talking');
         }}
+        onBeatGap={() => setAvatarState('idle')}
         onNarrationEnd={() => setAvatarState('idle')}
         onNarrationComplete={() => {
           setAvatarState('idle');
@@ -117,9 +125,10 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22 }}
             className={cn(
-              'relative mb-4 max-w-full rounded-2xl rounded-bl-md border border-[color:var(--bb)] bg-[color:var(--s1)]',
-              'px-4 py-3 text-left text-[15px] font-medium leading-snug text-[color:var(--t1)]',
-              'shadow-[0_12px_32px_hsl(var(--foreground)/0.12)]',
+              'relative mb-4 w-max max-w-full rounded-lg',
+              'border border-[color:var(--line2)] bg-[color:var(--s2)]',
+              'px-4 py-3 text-left text-[15px] font-medium leading-[1.45] text-[color:var(--t1)]',
+              'shadow-[0_10px_28px_hsl(var(--foreground)/0.08)]',
             )}
             role="status"
             aria-live="polite"
@@ -127,7 +136,7 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
             {bubble}
             <span
               aria-hidden
-              className="absolute -bottom-1.5 left-8 h-3 w-3 rotate-45 border-b border-r border-[color:var(--bb)] bg-[color:var(--s1)]"
+              className="absolute -bottom-1.5 left-8 h-3 w-3 rotate-45 border-b border-r border-[color:var(--line2)] bg-[color:var(--s2)]"
             />
           </motion.div>
 
@@ -148,32 +157,45 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
           />
         </motion.div>
 
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-          className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--t3)]"
-        >
-          Your coach
-        </motion.p>
-        <motion.h1
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.22 }}
-          className="max-w-md text-[1.65rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]"
-        >
-          Let&apos;s dig into {moduleTitle}
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.3 }}
-          className="mt-3 max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]"
-        >
-          {needsTapToHear
-            ? 'Tap me if you want to hear the intro, or hit start whenever you are ready.'
-            : 'I am right here with you. If anything feels unclear, just tap me and ask.'}
-        </motion.p>
+        {isFirstModule ? (
+          <>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.15 }}
+              className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--t3)]"
+            >
+              Your coach
+            </motion.p>
+            <motion.h1
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.22 }}
+              className="max-w-md text-[1.65rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]"
+            >
+              Let&apos;s dig into {moduleTitle}
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.3 }}
+              className="mt-3 max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]"
+            >
+              {needsTapToHear
+                ? 'Tap me if you want to hear the intro, or hit start whenever you are ready.'
+                : 'I am right here with you. If anything feels unclear, just tap me and ask.'}
+            </motion.p>
+          </>
+        ) : (
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.22 }}
+            className="max-w-md text-[1.65rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]"
+          >
+            Now we will learn {moduleTitle}
+          </motion.h1>
+        )}
 
         <motion.button
           type="button"
@@ -191,7 +213,11 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
             'hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >
-          {readyToContinue || needsTapToHear ? 'Start learning' : 'Just a moment'}
+          {readyToContinue || needsTapToHear
+            ? isFirstModule
+              ? 'Start learning'
+              : 'Continue'
+            : 'Just a moment'}
         </motion.button>
       </div>
     </motion.div>

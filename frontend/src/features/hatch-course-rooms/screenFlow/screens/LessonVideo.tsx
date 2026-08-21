@@ -23,8 +23,6 @@ export interface LessonVideoProps {
   allowRegenerate?: boolean;
 }
 
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
-/** Don't leave the video buffering bar forever if metadata events are flaky. */
 const READY_FALLBACK_MS = 8_000;
 const POLL_MS = 2_000;
 const POLL_MAX_MS = 15 * 60_000;
@@ -151,7 +149,6 @@ export function LessonVideo({
   const sourceBlockId = (p.sourceBlockId || p.source_block_id || "").toString().trim() || null;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [speed, setSpeed] = useState<number>(1);
   const [regenBusy, setRegenBusy] = useState(false);
   const [regenPct, setRegenPct] = useState(0);
   const [regenLabel, setRegenLabel] = useState<string | null>(null);
@@ -162,6 +159,8 @@ export function LessonVideo({
   const [playerKey, setPlayerKey] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const completedRef = useRef(false);
+  const maxWatchedRef = useRef(0);
+  const clampingSeekRef = useRef(false);
 
   // Hide the previous file while a new one is rendering.
   const url = payloadUrl && !loadError && !regenBusy ? payloadUrl : "";
@@ -197,6 +196,8 @@ export function LessonVideo({
 
   useEffect(() => {
     completedRef.current = false;
+    maxWatchedRef.current = 0;
+    clampingSeekRef.current = false;
     setLoadError(null);
     setReady(false);
     if (preview || !payloadUrl) {
@@ -213,11 +214,6 @@ export function LessonVideo({
   }, [url, ready]);
 
   useEffect(() => {
-    const el = videoRef.current;
-    if (el) el.playbackRate = speed;
-  }, [speed, ready, url]);
-
-  useEffect(() => {
     if (!unlocked || completedRef.current) return;
     completedRef.current = true;
     onComplete(true);
@@ -225,7 +221,19 @@ export function LessonVideo({
 
   const markReady = () => {
     setReady(true);
-    if (videoRef.current) videoRef.current.playbackRate = speed;
+  };
+
+  const clampForwardSeek = () => {
+    const el = videoRef.current;
+    if (!el || clampingSeekRef.current) return;
+    const max = maxWatchedRef.current;
+    if (el.currentTime > max + 0.3) {
+      clampingSeekRef.current = true;
+      el.currentTime = max;
+      window.requestAnimationFrame(() => {
+        clampingSeekRef.current = false;
+      });
+    }
   };
 
   const handleRegenerate = useCallback(async () => {
@@ -342,23 +350,6 @@ export function LessonVideo({
               {payloadUrl && !loadError ? "Regenerate" : "Generate"}
             </button>
           ) : null}
-          {url ? (
-            <label className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-2.5 py-1.5 text-xs text-white/70 ring-1 ring-white/12">
-              <span className="hidden text-white/40 sm:inline">Speed</span>
-              <select
-                aria-label="Playback speed"
-                value={String(speed)}
-                onChange={(e) => setSpeed(Number(e.target.value))}
-                className="cursor-pointer bg-transparent font-semibold text-white outline-none"
-              >
-                {SPEED_OPTIONS.map((s) => (
-                  <option key={s} value={s} className="bg-[#111113] text-white">
-                    {s === 1 ? "1×" : `${s}×`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
         </div>
       </div>
 
@@ -470,10 +461,8 @@ export function LessonVideo({
             onLoadedData={markReady}
             onCanPlay={markReady}
             onPlaying={markReady}
-            onRateChange={() => {
-              const el = videoRef.current;
-              if (el && el.playbackRate !== speed) setSpeed(el.playbackRate);
-            }}
+            onSeeking={clampForwardSeek}
+            onSeeked={clampForwardSeek}
             onError={() => {
               const el = videoRef.current;
               const err = el?.error;
@@ -493,8 +482,11 @@ export function LessonVideo({
             }}
             onTimeUpdate={() => {
               const el = videoRef.current;
-              if (!el || !el.duration || unlocked) return;
-              if (el.currentTime / el.duration >= 0.7) setUnlocked(true);
+              if (!el || !el.duration) return;
+              if (!el.seeking && !clampingSeekRef.current) {
+                maxWatchedRef.current = Math.max(maxWatchedRef.current, el.currentTime);
+              }
+              if (!unlocked && maxWatchedRef.current / el.duration >= 0.7) setUnlocked(true);
             }}
             onEnded={() => setUnlocked(true)}
           />
@@ -502,7 +494,7 @@ export function LessonVideo({
       )}
 
       {!preview && url && !unlocked ? (
-        <p className="shrink-0 text-center text-[12px] text-white/40">
+        <p className="shrink-0 text-center text-[12px] font-medium text-amber-400">
           Watch at least 70% to unlock Continue.
         </p>
       ) : null}

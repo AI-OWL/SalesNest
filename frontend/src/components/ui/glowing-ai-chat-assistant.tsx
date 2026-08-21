@@ -41,6 +41,8 @@ export type FloatingAiAssistantProps = {
   onCloseReset?: () => void
   /** Lift the FAB above a fixed lesson footer (Continue bar). */
   clearBottomFooter?: boolean
+  /** Course lessons: dock on the left so the tutor can sit on the right. */
+  dockSide?: 'left' | 'right'
 }
 
 export function FloatingAiAssistant({
@@ -61,10 +63,12 @@ export function FloatingAiAssistant({
   inputRef,
   onCloseReset,
   clearBottomFooter = false,
+  dockSide = 'right',
 }: FloatingAiAssistantProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const charCount = input.length
   const aboveFooter = clearBottomFooter
+  const dockLeft = dockSide === 'left'
 
   useEffect(() => {
     if (!open) return
@@ -100,7 +104,8 @@ export function FloatingAiAssistant({
   return (
     <div
       className={cn(
-        'fixed right-6 z-[60]',
+        'fixed z-[60]',
+        dockLeft ? 'left-6' : 'right-6',
         /* Sit above lesson ActionBar (~4.25rem) so Continue stays clickable */
         clearBottomFooter ? 'bottom-[5.25rem] sm:bottom-[5.5rem]' : 'bottom-6',
       )}
@@ -145,7 +150,9 @@ export function FloatingAiAssistant({
           role="dialog"
           aria-label={`${title} support`}
           className={cn(
-            'absolute right-0 flex w-[min(400px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl',
+            dockLeft
+              ? 'absolute left-0 flex w-[min(400px,calc(100vw-2rem))] origin-bottom-left flex-col overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl'
+              : 'absolute right-0 flex w-[min(400px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl',
             aboveFooter
               ? 'bottom-[4.75rem] h-[min(520px,calc(100dvh-11rem))]'
               : 'bottom-[4.5rem] h-[min(560px,calc(100dvh-7rem))]',

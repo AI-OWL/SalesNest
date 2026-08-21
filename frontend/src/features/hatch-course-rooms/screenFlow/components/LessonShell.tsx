@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { TopProgress } from "./TopProgress";
 import { ActionBar } from "./ActionBar";
 import { LessonTopActions } from "./LessonTopActions";
@@ -87,6 +87,55 @@ export function LessonShell({
   hideHeader = false,
 }: LessonShellProps) {
   const title = headerTitle ?? screenTitle;
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const root = shellRef.current;
+    if (!root) return;
+
+    const apply = () => {
+      const nav = hideHeader
+        ? null
+        : root.querySelector("[data-hatch-lesson-nav]");
+      const footer = hideFooter
+        ? null
+        : root.querySelector("[data-hatch-lesson-footer]");
+      const box = root.getBoundingClientRect();
+      const navBox = nav?.getBoundingClientRect();
+      const footerBox = footer?.getBoundingClientRect();
+      const top = navBox ? navBox.bottom : box.top;
+      const bottom = footerBox
+        ? Math.max(0, window.innerHeight - footerBox.top)
+        : Math.max(0, window.innerHeight - box.bottom);
+      const vars: Array<[string, string]> = [
+        ["--hatch-coach-panel-left", `${box.left}px`],
+        ["--hatch-coach-panel-right", `${Math.max(0, window.innerWidth - box.right)}px`],
+        ["--hatch-coach-panel-top", `${top}px`],
+        ["--hatch-coach-panel-bottom", `${bottom}px`],
+      ];
+      for (const [key, value] of vars) {
+        root.style.setProperty(key, value);
+        document.documentElement.style.setProperty(key, value);
+      }
+    };
+
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(root);
+    const navEl = root.querySelector("[data-hatch-lesson-nav]");
+    const footerEl = root.querySelector("[data-hatch-lesson-footer]");
+    if (navEl) ro.observe(navEl);
+    if (footerEl) ro.observe(footerEl);
+    window.addEventListener("resize", apply);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", apply);
+      document.documentElement.style.removeProperty("--hatch-coach-panel-left");
+      document.documentElement.style.removeProperty("--hatch-coach-panel-right");
+      document.documentElement.style.removeProperty("--hatch-coach-panel-top");
+      document.documentElement.style.removeProperty("--hatch-coach-panel-bottom");
+    };
+  }, [hideHeader, hideFooter]);
   const chrome =
     showLessonChrome && !minimalHeader ? (
       <div className="flex items-center gap-2">
@@ -99,6 +148,8 @@ export function LessonShell({
 
   return (
     <div
+      ref={shellRef}
+      data-hatch-lesson-shell
       className={cn(
         "flex min-h-0 w-full flex-col bg-[color:var(--bg)]",
         embedded

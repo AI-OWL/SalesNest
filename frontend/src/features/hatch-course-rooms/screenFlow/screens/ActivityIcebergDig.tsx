@@ -454,6 +454,7 @@ export interface ActivityIcebergDigProps {
   onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
   onCorrect?: () => void;
+  variant?: "learner" | "admin";
 }
 
 function LayerProgress({
@@ -536,7 +537,13 @@ function LayerProgress({
   );
 }
 
-export function ActivityIcebergDig({ screen, onComplete, onWrong, onCorrect }: ActivityIcebergDigProps) {
+export function ActivityIcebergDig({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+  variant = "learner",
+}: ActivityIcebergDigProps) {
   const data = useMemo(
     () => ({
       initialSurface: screen.payload?.initialSurface ?? "",
@@ -545,7 +552,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong, onCorrect }: A
     [screen.payload?.initialSurface, screen.payload?.rounds],
   );
 
-  const [viewPhase, setViewPhase] = useState<ViewPhase>("brief");
+  const [viewPhase, setViewPhase] = useState<ViewPhase>(variant === "admin" ? "live" : "brief");
   const [depth, setDepth] = useState(0);
   const [surfaceText, setSurfaceText] = useState(data.initialSurface);
   const [layers, setLayers] = useState<{ text: string; label: string }[]>([]);

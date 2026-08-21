@@ -15,19 +15,24 @@ export interface ActivityWireTapProps {
   screen: WireTapScreen;
   /** Notifies shell when debrief is shown; pass false for Blindspot so footer stays red until Continue. */
   onComplete: (passed?: boolean) => void;
+  variant?: "learner" | "admin";
 }
 
-export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
+export function ActivityWireTap({ screen, onComplete, variant = "learner" }: ActivityWireTapProps) {
   const prospectName = screen.payload?.prospectName ?? "Prospect";
   const prospectRole = screen.payload?.prospectRole ?? "";
   const signalBrief = screen.payload?.signalBrief ?? "";
   const totalDuration = screen.payload?.totalDuration ?? 20;
-  const lines = screen.payload?.lines ?? [];
+  const lines = useMemo(() => screen.payload?.lines ?? [], [screen.payload?.lines]);
   const signals = useMemo(() => screen.payload?.signals ?? [], [screen.payload?.signals]);
 
-  const [phase,     setPhase]     = useState<"brief" | "live" | "results">("brief");
+  const [phase,     setPhase]     = useState<"brief" | "live" | "results">(
+    variant === "admin" ? "live" : "brief",
+  );
   const [elapsed,   setElapsed]   = useState(0);
-  const [visible,   setVisible]   = useState<WireTapLine[]>([]);
+  const [visible,   setVisible]   = useState<WireTapLine[]>(
+    variant === "admin" ? (screen.payload?.lines ?? []) : [],
+  );
   const [tapCount,  setTapCount]  = useState(0);
   const [tapFlash,  setTapFlash]  = useState(false);
   const [selMarker, setSelMarker] = useState<string | null>(null);
@@ -41,6 +46,13 @@ export function ActivityWireTap({ screen, onComplete }: ActivityWireTapProps) {
   }, []);
 
   useEffect(() => () => stop(), [stop]);
+
+  useEffect(() => {
+    if (variant !== "admin") return;
+    setPhase("live");
+    setVisible(lines);
+    stop();
+  }, [variant, lines, stop]);
 
   // Keep transcript scrolled to bottom as new messages arrive
   useEffect(() => {

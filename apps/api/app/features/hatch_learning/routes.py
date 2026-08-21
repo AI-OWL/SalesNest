@@ -67,6 +67,8 @@ from .schemas import (
     ModuleDetailResponse,
     ModulePracticeCompleteRequest,
     ModulePracticeCompleteResponse,
+    PracticeReactRequest,
+    PracticeReactResponse,
     ProgressOverviewResponse,
     QuizExplainRequest,
     QuizExplainResponse,
@@ -1407,6 +1409,7 @@ async def hatch_read_block_tutor_chat(
         block_title=block_title,
         block_text=block_text,
         question=payload.question,
+        block_id=str(payload.block_id),
         recent_coach_lines=recent_lines,
         prior_chat=prior_chat,
         content=block_content,
@@ -1459,6 +1462,48 @@ async def hatch_quiz_explain(
     return QuizExplainResponse(
         feedback=feedback,
         correct=payload.chosen_index == payload.correct_index,
+    )
+
+
+@router.post(
+    "/modules/{module_id}/practice/react",
+    response_model=PracticeReactResponse,
+)
+async def hatch_practice_react(
+    module_id: UUID,
+    payload: PracticeReactRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Trainer reaction for this wrong/correct attempt on a practice screen."""
+    from app.features.hatch_learning.practice_react import react_to_practice
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        _resolve_module_learning_access(data, auth, module, course)
+        module_title_str = str(module.title or "").strip() or "Module"
+
+    result = await react_to_practice(
+        outcome=payload.outcome,
+        attempt=payload.attempt,
+        block_id=payload.block_id,
+        block_type=payload.block_type,
+        title=payload.title,
+        instruction=payload.instruction,
+        choice=payload.choice,
+        payload=payload.payload if isinstance(payload.payload, dict) else {},
+        module_title=module_title_str,
+    )
+    outcome = "correct" if payload.outcome.strip().lower() in ("correct", "done") else "wrong"
+    return PracticeReactResponse(
+        reaction=result["reaction"],
+        guide=result["guide"],
+        outcome=outcome,
     )
 
 
@@ -1837,8 +1882,8 @@ async def hatch_sandbox_spoken_script(
 
 
 # Natural teacher pace (OpenAI allows 0.25–4.0; 1.0 is default).
-# Tuned in the 0.85–0.95 band — slower than the old 1.05 rush.
-_COACH_TTS_SPEED = 0.88
+# Moderate: slower than 1.0, faster than the 0.80 regression.
+_COACH_TTS_SPEED = 0.91
 
 
 async def _openai_tts_mp3(text: str, *, log_label: str) -> Response:

@@ -135,6 +135,7 @@ export interface ActivityPersonalityJukeboxProps {
   onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
   onCorrect?: () => void;
+  variant?: "learner" | "admin";
 }
 
 export function ActivityPersonalityJukebox({
@@ -142,13 +143,14 @@ export function ActivityPersonalityJukebox({
   onComplete,
   onWrong,
   onCorrect,
+  variant = "learner",
 }: ActivityPersonalityJukeboxProps) {
   const rounds = useMemo(
     () => (screen.payload?.rounds ?? []) as NonNullable<PersonalityJukeboxScreen["payload"]["rounds"]>,
     [screen.payload?.rounds],
   );
 
-  const [viewPhase, setViewPhase] = useState<ViewPhase>("brief");
+  const [viewPhase, setViewPhase] = useState<ViewPhase>(variant === "admin" ? "live" : "brief");
   const [roundIndex, setRoundIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);

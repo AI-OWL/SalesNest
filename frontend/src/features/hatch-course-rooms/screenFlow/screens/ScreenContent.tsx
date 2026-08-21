@@ -311,6 +311,7 @@ export function ScreenContent({
             onWrong={coach.onWrong}
             onCorrect={coach.onCorrect}
             showActivityPill={variant !== "admin"}
+            variant={variant}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -366,6 +367,7 @@ export function ScreenContent({
               onCorrect?.();
             }}
             showActivityPill={variant !== "admin"}
+            variant={variant}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -380,6 +382,7 @@ export function ScreenContent({
             onComplete={coach.onComplete}
             onWrong={coach.onWrong}
             onCorrect={coach.onCorrect}
+            variant={variant}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -414,6 +417,7 @@ export function ScreenContent({
             onComplete={coach.onComplete}
             onWrong={coach.onWrong}
             onCorrect={coach.onCorrect}
+            variant={variant}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -428,6 +432,7 @@ export function ScreenContent({
             onComplete={coach.onComplete}
             onWrong={coach.onWrong}
             onCorrect={coach.onCorrect}
+            variant={variant}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -448,6 +453,7 @@ export function ScreenContent({
               coach.onCorrect();
               onCorrect?.();
             }}
+            variant={variant}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },
@@ -470,7 +476,9 @@ export function ScreenContent({
       return renderActivityScreen(
         screen,
         onStepComplete,
-        (s, coach) => <ActivityWireTap screen={s} onComplete={coach.onComplete} />,
+        (s, coach) => (
+          <ActivityWireTap screen={s} onComplete={coach.onComplete} variant={variant} />
+        ),
         { variant, moduleId, courseId, onLessonContentGenerated },
       );
     case "activity_conversation_mix":
@@ -483,6 +491,7 @@ export function ScreenContent({
             onComplete={coach.onComplete}
             onWrong={coach.onWrong}
             onCorrect={coach.onCorrect}
+            variant={variant}
           />
         ),
         { variant, moduleId, courseId, onLessonContentGenerated },

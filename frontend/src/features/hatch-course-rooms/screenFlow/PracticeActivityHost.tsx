@@ -26,12 +26,13 @@ export function PracticeActivityHost({
   onStepComplete: () => void;
   children: (helpers: {
     onComplete: (passed?: boolean) => void;
-    onWrong: () => void;
-    onCorrect: () => void;
+    onWrong: (choice?: string) => void;
+    onCorrect: (choice?: string) => void;
   }) => ReactNode;
 }) {
   const [status, setStatus] = useState<PracticeCoachStatus>('idle');
   const [reactionKey, setReactionKey] = useState(0);
+  const [choice, setChoice] = useState('');
   const payload =
     screen.payload && typeof screen.payload === 'object' && !Array.isArray(screen.payload)
       ? (screen.payload as Record<string, unknown>)
@@ -55,11 +56,13 @@ export function PracticeActivityHost({
     [bumpReaction, onStepComplete],
   );
 
-  const onWrong = useCallback(() => {
+  const onWrong = useCallback((picked?: string) => {
+    if (picked?.trim()) setChoice(picked.trim());
     bumpReaction('wrong');
   }, [bumpReaction]);
 
-  const onCorrect = useCallback(() => {
+  const onCorrect = useCallback((picked?: string) => {
+    if (picked?.trim()) setChoice(picked.trim());
     bumpReaction('correct');
   }, [bumpReaction]);
 
@@ -72,6 +75,7 @@ export function PracticeActivityHost({
       payload={payload}
       status={status}
       reactionKey={reactionKey}
+      choice={choice}
     >
       {children({ onComplete, onWrong, onCorrect })}
     </CoachPracticeChrome>

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { FloatingAiAssistant } from '@/components/ui/glowing-ai-chat-assistant'
-import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive'
 import { useAuthStore } from '@/store/authStore'
 import {
   postSupportChat,
@@ -22,11 +21,6 @@ const NESTOR_WELCOME =
   "Ready to close more deals? I'm Nestor, your SalesNest Support Specialist. I can help you streamline your team's workflow in a flash — from voice practice to assigning training modules.\n\nWhat are we tackling first?"
 
 const PRIORITIES: SupportPriority[] = ['P0', 'P1', 'P2', 'P3']
-
-/** Immersive Hatch learn (sales-rep course + library “Review as learner”). */
-function isLearnerCoursePath(pathname: string | null): boolean {
-  return Boolean(pathname && hatchLearnIsImmersivePathname(pathname))
-}
 
 export function SupportChatWidget() {
   const user = useAuthStore((s) => s.user)
@@ -118,6 +112,7 @@ export function SupportChatWidget() {
       onOpenChange={setOpen}
       onCloseReset={resetConversation}
       clearBottomFooter={clearBottomFooter}
+      dockSide={clearBottomFooter ? 'left' : 'right'}
       input={input}
       onInputChange={setInput}
       onSend={() => void send()}

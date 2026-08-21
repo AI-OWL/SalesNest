@@ -128,7 +128,7 @@ function parseRankItems(raw: unknown): RankItem[] {
   return raw.map((item) => {
     if (typeof item === 'string') return { id: newId(), text: item }
     const row = isRecord(item) ? item : {}
-    return { id: asString(row.id) || newId(), text: asString(row.text) }
+    return { id: asString(row.id) || newId(), text: asString(row.text) || asString(row.label) || asString(row.title) }
   })
 }
 

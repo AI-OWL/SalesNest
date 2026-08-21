@@ -2,10 +2,10 @@
 
 **This is the one place to tune the in-lesson tutor mascot.**
 
-The mascot is Hatch Coach: a senior sales trainer sitting with one rep. Every surface
-that talks as the mascot (live chat, spoken narration, practice reactions, lesson copy)
-should pull identity and voice from this folder. Do not paste a second persona into
-feature code.
+The mascot is Hatch Coach: a senior sales trainer sitting with one rep. It teaches,
+guides, motivates, and appreciates. Every surface that talks as the mascot (live chat,
+spoken narration, practice reactions, lesson copy) should pull identity and voice from
+this folder. Do not paste a second persona into feature code.
 
 Canonical root: `apps/api/app/prompts/` (see `../README.md`).
 
@@ -19,7 +19,7 @@ Canonical root: `apps/api/app/prompts/` (see `../README.md`).
 | `chat_style.j2` | Spoken live-chat constraints (TTS length, openers) | In-lesson tutor chat only |
 | `chat_system.j2` | Full live Q&A system prompt (grounding + request types + voice) | `read_block_tutor.py` static pass |
 | `chat_generation.j2` | Follow-up generation when the screen under-covers an in-scope ask | `read_block_tutor.py` generation pass |
-| `practice_outcomes.j2` | Open / wrong / correct lines on checkpoints | Spoken practice beats |
+| `practice_react.j2` | **Live** wrong/correct for this attempt + this choice | `practice_react.py` / checkpoints |
 | `quiz_feedback.j2` | Written why-right / why-wrong when generating quiz JSON | Lesson writers, quiz generation |
 | `quiz_explain.j2` | **Live** why-correct / why-wrong after the rep picks an option | `quiz_explain.py` / MCQ screen |
 | `example_why.j2` | Say this / Not this why notes | Lesson writers, captions |

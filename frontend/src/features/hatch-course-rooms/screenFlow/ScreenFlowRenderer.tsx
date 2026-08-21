@@ -26,7 +26,7 @@ import {
   findScreenIndexForBlockId,
   parentBlockIdOfScreen,
 } from "./expandReadLessons";
-import { prefetchCoachBeat, peekSpokenBeatsFromPayload } from "./tutorShell/coach";
+import { prefetchCoachBeat, peekSpokenBeatsFromPayload, LessonCoachFrame } from "./tutorShell/coach";
 
 /** Sum lesson_video duration for the module overview "Video ~N min" stat. */
 function sumLessonVideoMinutes(screens: Screen[]): number | null {
@@ -297,6 +297,7 @@ export function ScreenFlowRenderer({
   }, [currentIndex, tutorReadShellActive, clearTutorNav]);
   const isCompleteScreen = screen?.type === "complete";
   const isIntroScreen = screen?.type === "intro";
+  const isTutorWelcomeScreen = screen?.type === "tutor_welcome";
   const isArenaIntroScreen = screen?.type === "arena_intro";
   const isModuleAssessmentScreen = screen?.type === "module_assessment";
   const isModuleAssessmentReportScreen = screen?.type === "module_assessment_report";
@@ -326,6 +327,7 @@ export function ScreenFlowRenderer({
 
   const hideFooterForScreen =
     (isIntroScreen && !isArenaIntroScreen) ||
+    isTutorWelcomeScreen ||
     screen?.type === "situation_brief" ||
     screen?.type === "situation_brief_2";
   const hideFooter = uiTestMode ? false : hideFooterForScreen;
@@ -335,7 +337,9 @@ export function ScreenFlowRenderer({
   const flushMainPad: boolean | "none" =
     isModuleAssessmentReportScreen
       ? "none"
-      : isLessonVideoScreen || (isIntroScreen && !isArenaIntroScreen)
+      : isLessonVideoScreen ||
+          isTutorWelcomeScreen ||
+          (isIntroScreen && !isArenaIntroScreen)
         ? true
         : !uiTestMode &&
             isModuleAssessmentScreen &&
@@ -601,16 +605,30 @@ export function ScreenFlowRenderer({
       flushMainPad={flushMainPad}
       showContinue={showContinue}
       minimalHeader={minimalHeader}
-      hideHeader={isIntroScreen && !isArenaIntroScreen}
+      hideHeader={
+        (isIntroScreen && !isArenaIntroScreen) || isTutorWelcomeScreen
+      }
       backLabel={backLabel}
     >
-      <AnimatePresence mode="wait">
+      <LessonCoachFrame
+        enabled={
+          !isIntroScreen &&
+          !isTutorWelcomeScreen &&
+          !isCompleteScreen &&
+          !isModuleAssessmentScreen &&
+          !isModuleAssessmentReportScreen &&
+          !isArenaScreen &&
+          screen?.type !== "lesson_video"
+        }
+        moduleId={flow.moduleId}
+      >
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0, x: 12 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
-          transition={{ duration: 0.2 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
           className={
             isLessonVideoScreen
               ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
@@ -653,6 +671,7 @@ export function ScreenFlowRenderer({
                   isCompleteScreen ||
                   isModuleAssessmentScreen ||
                   isModuleAssessmentReportScreen ||
+                  isTutorWelcomeScreen ||
                   screen?.type === "situation_brief" ||
                   screen?.type === "situation_brief_2"
                     ? handleContinue
@@ -689,6 +708,7 @@ export function ScreenFlowRenderer({
           </div>
         </motion.div>
       </AnimatePresence>
+      </LessonCoachFrame>
     </LessonShell>
   );
 }

@@ -210,7 +210,12 @@ def _build_assigned_scenario_rows(
             func.count(TrainingSession.id),
             func.sum(case((TrainingSession.status == "completed", 1), else_=0)),
             func.sum(case((TrainingSession.status == "abandoned", 1), else_=0)),
-            func.max(case((and_(TrainingSession.status == "completed", score.isnot(None)), score), else_=None)),
+            func.max(
+                case(
+                    (and_(TrainingSession.status == "completed", score.isnot(None)), score),
+                    else_=None,
+                )
+            ),
             func.avg(case((score.isnot(None), score), else_=None)),
             func.max(TrainingSession.created_at),
         )

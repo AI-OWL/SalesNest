@@ -9,8 +9,7 @@ from app.features.playground.predefined_dna_focus import (
 
 def _areas(*specs: tuple[str, str]) -> list[PlaygroundFocusArea]:
     return [
-        PlaygroundFocusArea(id=fid, label=label, needles=[label.lower()])
-        for fid, label in specs
+        PlaygroundFocusArea(id=fid, label=label, needles=[label.lower()]) for fid, label in specs
     ]
 
 

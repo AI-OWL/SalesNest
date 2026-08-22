@@ -122,7 +122,9 @@ def build_voice_dna_digest(
 
     values = [str(v).strip() for v in (wire.value_propositions or []) if str(v).strip()]
     if values:
-        parts.append("Value props the rep may reference:\n" + "\n".join(f"- {v}" for v in values[:5]))
+        parts.append(
+            "Value props the rep may reference:\n" + "\n".join(f"- {v}" for v in values[:5])
+        )
 
     objs = [o.text.strip() for o in (wire.objections or []) if (o.text or "").strip()]
     if objs:
@@ -164,8 +166,7 @@ def build_voice_dna_digest(
         "## Company DNA (the sales rep's employer — NOT your identity)\n"
         "The human trainee works for this company. You are their customer or prospect.\n"
         "Use this only to ask realistic questions, objections, and comparisons.\n"
-        "Never say you work for this company or pitch their product.\n\n"
-        + body
+        "Never say you work for this company or pitch their product.\n\n" + body
     )
 
 
@@ -241,9 +242,7 @@ def load_voice_dna_dict_for_user(user_id: UUID) -> tuple[str, Optional[Dict[str,
         if not prof.organization_id:
             return iid, None
         dna = (
-            db.query(CompanyDna)
-            .filter(CompanyDna.organization_id == prof.organization_id)
-            .first()
+            db.query(CompanyDna).filter(CompanyDna.organization_id == prof.organization_id).first()
         )
         if not dna:
             return iid, None

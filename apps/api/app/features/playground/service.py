@@ -1956,9 +1956,9 @@ class PlaygroundService:
             if not persona:
                 raise ValueError("Persona not found for scenario")
 
-            from app.voice.emotion.focus_playbooks import playground_tags_to_focus_area
             from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
             from app.features.playground.dna_focus import focus_areas_for_org, matching_focus_ids
+            from app.voice.emotion.focus_playbooks import playground_tags_to_focus_area
 
             tags = scenario.tags or []
             focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
@@ -1982,19 +1982,19 @@ class PlaygroundService:
                 situation_brief = str(scenario.description).strip() or None
 
             session_meta = {
-                    "mode": "playground",
-                    "scenario_id": str(scenario.id),
-                    "scenario_title": scenario.title,
-                    "scenario_description": (scenario.description or "")[:2000],
-                    "difficulty": scenario.difficulty,
-                    "call_direction": call_direction,
-                    "training_case": training_case,
-                    **({"opening_line": opening_line[:2000]} if opening_line else {}),
-                    **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
-                    **({"focus_area": focus_area} if focus_area else {}),
-                    **({"scenario_focus_ids": scenario_focus_ids} if scenario_focus_ids else {}),
-                    **assigned_meta,
-                }
+                "mode": "playground",
+                "scenario_id": str(scenario.id),
+                "scenario_title": scenario.title,
+                "scenario_description": (scenario.description or "")[:2000],
+                "difficulty": scenario.difficulty,
+                "call_direction": call_direction,
+                "training_case": training_case,
+                **({"opening_line": opening_line[:2000]} if opening_line else {}),
+                **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
+                **({"focus_area": focus_area} if focus_area else {}),
+                **({"scenario_focus_ids": scenario_focus_ids} if scenario_focus_ids else {}),
+                **assigned_meta,
+            }
             session_meta = stamp_voice_dna_metadata(
                 session_meta,
                 org_id,

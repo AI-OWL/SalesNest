@@ -43,7 +43,7 @@ type Props = {
 function MetricTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">{label}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
       <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
@@ -183,7 +183,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                   <ProgressBar value={completionPct} tone={completionPct >= 80 ? 'info' : 'amber'} size="sm" />
                 </div>
                 {payload.abandoned_sessions > 0 ? (
-                  <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                  <p className="mt-2 text-[11px] text-[color:var(--t2)]">
                     {payload.abandoned_sessions} abandoned before finish
                   </p>
                 ) : null}

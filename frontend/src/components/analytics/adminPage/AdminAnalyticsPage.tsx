@@ -319,7 +319,7 @@ export default function AdminAnalyticsPage() {
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
         <header className="flex flex-col gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               Analytics
             </p>
             <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">

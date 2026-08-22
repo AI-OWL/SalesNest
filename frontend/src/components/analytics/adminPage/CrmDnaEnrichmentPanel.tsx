@@ -7,7 +7,7 @@ import type { CrmSyncSummary } from '@/lib/analytics/crmAnalyticsDerived';
 function DnaStat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-4 py-3">
-      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
         {label}
       </p>
       <p className="mt-1 text-[20px] font-semibold tabular-nums text-[color:var(--t1)]">{value}</p>
@@ -61,7 +61,7 @@ export function CrmDnaEnrichmentPanel({ summary }: { summary: CrmSyncSummary }) 
               </>
             )}
           </div>
-          <div className="flex flex-wrap gap-3 text-[11px] text-[color:var(--t3)]">
+          <div className="flex flex-wrap gap-3 text-[11px] text-[color:var(--t2)]">
             <span className="inline-flex items-center gap-1.5">
               <Link2 className="size-3.5" aria-hidden />
               {summary.connectedCrms} CRM{summary.connectedCrms === 1 ? '' : 's'}

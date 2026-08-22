@@ -11,6 +11,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import type { PlaygroundScenario } from '@/features/playground/api';
+import type { AdminAssignedScenarioAssignee } from '@/features/hatch-admin/api';
 import {
   Dialog,
   DialogContent,
@@ -31,6 +32,8 @@ type ScenarioPreviewDialogProps = {
   onStart: () => Promise<void>;
   starting: boolean;
   onAssign?: () => void;
+  /** Org scenario assignees; null hides the section (catalog cards). */
+  assignees?: AdminAssignedScenarioAssignee[] | null;
 };
 
 const DISC_STYLE: Record<
@@ -100,6 +103,10 @@ function buyerInitials(name: string): string {
   return ((parts[0]?.[0] ?? 'B') + (parts[1]?.[0] ?? '')).toUpperCase();
 }
 
+function assigneeLabel(assignee: AdminAssignedScenarioAssignee): string {
+  return assignee.full_name?.trim() || assignee.email?.trim() || 'Teammate';
+}
+
 function Panel({
   icon: Icon,
   title,
@@ -157,6 +164,7 @@ export function ScenarioPreviewDialog({
   onStart,
   starting,
   onAssign,
+  assignees = null,
 }: ScenarioPreviewDialogProps) {
   if (!scenario) return null;
 
@@ -249,6 +257,37 @@ export function ScenarioPreviewDialog({
               </div>
             </div>
           </div>
+
+          {assignees !== null ? (
+            <Panel icon={UserPlus} title="Assigned to" accent="blue">
+              {assignees.length === 0 ? (
+                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  Not assigned to anyone yet. Use Assign to reps below to pick teammates.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {assignees.map((assignee) => (
+                    <li
+                      key={assignee.user_id}
+                      className="flex items-center justify-between gap-3 rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5"
+                    >
+                      <span className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
+                        {assigneeLabel(assignee)}
+                      </span>
+                      {assignee.completed ? (
+                        <span className="shrink-0 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          Completed
+                          {assignee.best_score != null ? ` · ${assignee.best_score}` : ''}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-[11px] text-[color:var(--t3)]">Not started</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          ) : null}
 
           {situationText ? (
             <Panel icon={Target} title="The situation" accent="amber">

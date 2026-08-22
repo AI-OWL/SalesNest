@@ -157,7 +157,7 @@ export function ScenarioCard({
             <Clock className="h-3 w-3" aria-hidden />
             ~{durationMin}m
           </span>
-        ) : scenario.source === 'assigned' ? (
+        ) : scenario.source === 'assigned' || (scenario.assignee_count ?? 0) > 0 ? (
           <span className="inline-flex shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
             Assigned
           </span>

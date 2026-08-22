@@ -97,7 +97,7 @@ export function VoiceRepScopeSelect({
           className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT, 'h-9 w-full min-w-[12rem] max-w-[18rem]')}
           aria-label="Rep scope"
         >
-          <Users className="mr-1.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+          <Users className="mr-1.5 size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
           <SelectValue placeholder="All reps" />
         </SelectTrigger>
         <SelectContent>
@@ -154,7 +154,7 @@ export function VoiceAnalyticsHeader({
           {formatDuration(summary.avgDurationSeconds)}
           {summary.abandonedSessions > 0 ? ` · ${summary.abandonedSessions} abandoned` : ''}
         </p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[color:var(--t3)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[color:var(--t2)]">
           <span className="inline-flex items-center gap-1.5">
             <Mic className="size-3.5" aria-hidden />
             Voice {summary.voiceSessions.toLocaleString()}

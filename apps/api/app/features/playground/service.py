@@ -1169,11 +1169,15 @@ class PlaygroundService:
             out: List[PlaygroundScenarioResponse] = []
             for i, s in enumerate(AUTOMOBILE_SCENARIOS):
                 brief = (s.situation_brief or "")[:2400]
+                obj_text = " ".join(o.objection_text for o in (s.objections or []))
+                desc = s.card_description
+                if obj_text:
+                    desc = f"{desc} Objections: {obj_text[:400]}".strip()
                 out.append(
                     PlaygroundScenarioResponse(
                         id=s.id,
                         title=s.title,
-                        description=s.card_description,
+                        description=desc,
                         difficulty=s.difficulty.value,
                         tags=list(s.tags),
                         persona_name=s.persona_name,
@@ -1206,11 +1210,15 @@ class PlaygroundService:
             out: List[PlaygroundScenarioResponse] = []
             for i, s in enumerate(picked):
                 brief = (s.situation_brief or "")[:2400]
+                obj_text = " ".join(o.objection_text for o in (s.objections or []))
+                desc = s.card_description
+                if obj_text:
+                    desc = f"{desc} Objections: {obj_text[:400]}".strip()
                 out.append(
                     PlaygroundScenarioResponse(
                         id=s.id,
                         title=s.title,
-                        description=s.card_description,
+                        description=desc,
                         difficulty=s.difficulty.value,
                         tags=list(s.tags),
                         persona_name=s.persona_name,
@@ -1661,6 +1669,7 @@ class PlaygroundService:
         call_direction: str = "outbound",
         training_case: str = "typical",
         auth_token: Optional[str] = None,
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start a playground training session."""
         if not scenario_id and not custom_prompt and not confirmed_scenario:
@@ -1691,6 +1700,8 @@ class PlaygroundService:
                         user_display_name=uname,
                         call_direction=direction,
                         training_case=tcase,
+                        organization_id=org_id,
+                        dna_focus_id=dna_focus_id,
                     )
                 except ValueError as e:
                     raise ValueError(str(e)) from e
@@ -1705,12 +1716,16 @@ class PlaygroundService:
                     "Scenario cards need a team workspace. Use Describe your own below, "
                     "or ask an admin to add you to an organization."
                 )
-            return await self._start_from_scenario(user_id, org_id, scenario_id, direction, tcase)
+            return await self._start_from_scenario(
+                user_id, org_id, scenario_id, direction, tcase, dna_focus_id=dna_focus_id
+            )
         if confirmed_scenario is not None:
             return await self._start_from_confirmed(
-                user_id, org_id, confirmed_scenario, direction, tcase
+                user_id, org_id, confirmed_scenario, direction, tcase, dna_focus_id=dna_focus_id
             )
-        return await self._start_from_custom(user_id, org_id, custom_prompt, direction, tcase)
+        return await self._start_from_custom(
+            user_id, org_id, custom_prompt, direction, tcase, dna_focus_id=dna_focus_id
+        )
 
     async def create_scenario_draft(
         self,
@@ -1799,6 +1814,7 @@ class PlaygroundService:
         confirmed: PlaygroundConfirmedScenario,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a user-reviewed scenario draft."""
         with get_db_session() as db:
@@ -1837,6 +1853,8 @@ class PlaygroundService:
                 persona_data["tone"] = confirmed.tone[:500]
 
         with get_db_session() as db:
+            from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+
             persona = Persona(
                 name=persona_data["name"],
                 industry=persona_data.get("industry", "General"),
@@ -1850,14 +1868,8 @@ class PlaygroundService:
             db.add(persona)
             db.flush()
 
-            session = TrainingSession(
-                user_id=user_id,
-                persona_id=persona.id,
-                session_type="voice",
-                status="in_progress",
-                started_at=datetime.utcnow(),
-                created_at=datetime.utcnow(),
-                session_metadata={
+            session_meta = stamp_voice_dna_metadata(
+                {
                     "mode": "playground",
                     "custom_prompt": practice_prompt[:200],
                     "scenario_title": confirmed.title[:200],
@@ -1871,6 +1883,18 @@ class PlaygroundService:
                     "call_direction": call_direction,
                     "training_case": training_case,
                 },
+                org_id,
+                focus_area_id=dna_focus_id,
+            )
+
+            session = TrainingSession(
+                user_id=user_id,
+                persona_id=persona.id,
+                session_type="voice",
+                status="in_progress",
+                started_at=datetime.utcnow(),
+                created_at=datetime.utcnow(),
+                session_metadata=session_meta,
             )
             db.add(session)
             db.flush()
@@ -1887,6 +1911,7 @@ class PlaygroundService:
         scenario_id: str,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a pre-generated scenario card (org DB UUID)."""
         try:
@@ -1932,9 +1957,18 @@ class PlaygroundService:
                 raise ValueError("Persona not found for scenario")
 
             from app.voice.emotion.focus_playbooks import playground_tags_to_focus_area
+            from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+            from app.features.playground.dna_focus import focus_areas_for_org, matching_focus_ids
 
             tags = scenario.tags or []
             focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
+            scenario_focus_ids = matching_focus_ids(
+                scenario.title or "",
+                scenario.description,
+                list(tags) if isinstance(tags, list) else [],
+                "",
+                focus_areas_for_org(org_id),
+            )
             assigned_meta = (
                 {"assigned_by_admin": True}
                 if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else [])
@@ -1947,14 +1981,7 @@ class PlaygroundService:
             if not situation_brief and scenario.description:
                 situation_brief = str(scenario.description).strip() or None
 
-            session = TrainingSession(
-                user_id=user_id,
-                persona_id=persona.id,
-                session_type="voice",
-                status="in_progress",
-                started_at=datetime.utcnow(),
-                created_at=datetime.utcnow(),
-                session_metadata={
+            session_meta = {
                     "mode": "playground",
                     "scenario_id": str(scenario.id),
                     "scenario_title": scenario.title,
@@ -1965,8 +1992,24 @@ class PlaygroundService:
                     **({"opening_line": opening_line[:2000]} if opening_line else {}),
                     **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
                     **({"focus_area": focus_area} if focus_area else {}),
+                    **({"scenario_focus_ids": scenario_focus_ids} if scenario_focus_ids else {}),
                     **assigned_meta,
-                },
+                }
+            session_meta = stamp_voice_dna_metadata(
+                session_meta,
+                org_id,
+                focus_area_id=dna_focus_id,
+                scenario_focus_ids=scenario_focus_ids,
+            )
+
+            session = TrainingSession(
+                user_id=user_id,
+                persona_id=persona.id,
+                session_type="voice",
+                status="in_progress",
+                started_at=datetime.utcnow(),
+                created_at=datetime.utcnow(),
+                session_metadata=session_meta,
             )
             db.add(session)
             db.flush()
@@ -1983,6 +2026,7 @@ class PlaygroundService:
         custom_prompt: str,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a custom user prompt."""
         with get_db_session() as db:
@@ -1994,6 +2038,8 @@ class PlaygroundService:
         )
 
         with get_db_session() as db:
+            from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+
             persona = Persona(
                 name=persona_data["name"],
                 industry=persona_data.get("industry", "General"),
@@ -2007,14 +2053,8 @@ class PlaygroundService:
             db.add(persona)
             db.flush()
 
-            session = TrainingSession(
-                user_id=user_id,
-                persona_id=persona.id,
-                session_type="voice",
-                status="in_progress",
-                started_at=datetime.utcnow(),
-                created_at=datetime.utcnow(),
-                session_metadata={
+            session_meta = stamp_voice_dna_metadata(
+                {
                     "mode": "playground",
                     "custom_prompt": custom_prompt[:200],
                     "scenario_title": f"Custom: {persona.name}",
@@ -2023,6 +2063,18 @@ class PlaygroundService:
                     "call_direction": call_direction,
                     "training_case": training_case,
                 },
+                org_id,
+                focus_area_id=dna_focus_id,
+            )
+
+            session = TrainingSession(
+                user_id=user_id,
+                persona_id=persona.id,
+                session_type="voice",
+                status="in_progress",
+                started_at=datetime.utcnow(),
+                created_at=datetime.utcnow(),
+                session_metadata=session_meta,
             )
             db.add(session)
             db.flush()

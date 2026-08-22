@@ -114,7 +114,7 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
             action={
               <div className="relative w-full min-w-0 sm:min-w-[320px] sm:max-w-[400px]">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+                  className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
                   aria-hidden
                 />
                 <Input
@@ -122,14 +122,21 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search areas or missing fields"
-                  className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] placeholder:text-[color:var(--t3)]"
+                  className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] placeholder:text-[color:var(--t2)]"
                   aria-label="Search gaps"
                 />
               </div>
             }
           >
             <AdminDetailTable
-              columns={['Area', 'Score', 'Potential gain', 'Weight', 'Missing']}
+              columns={[
+                'Area',
+                { label: 'Score', align: 'right' },
+                { label: 'Potential gain', align: 'right' },
+                { label: 'Weight', align: 'right' },
+                'Missing',
+              ]}
+              scrollable
               empty={
                 q
                   ? 'No gaps match that search.'
@@ -150,7 +157,7 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
                   <span key="g" className="tabular-nums text-[color:var(--t2)]">
                     +{g.potential_gain}%
                   </span>,
-                  <span key="w" className="tabular-nums text-[color:var(--t3)]">
+                  <span key="w" className="tabular-nums text-[color:var(--t2)]">
                     {g.weight_pct}%
                   </span>,
                   truncateMissing(g.missing),

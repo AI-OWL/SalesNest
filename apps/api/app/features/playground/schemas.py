@@ -59,6 +59,11 @@ class PlaygroundStartRequest(BaseModel):
     call_direction: Literal["inbound", "outbound"] = "outbound"
     training_case: Literal["worst_case", "typical", "best_case"] = "typical"
     confirmed_scenario: Optional["PlaygroundConfirmedScenario"] = None
+    dna_focus_id: Optional[str] = Field(
+        None,
+        max_length=64,
+        description="Training Hub DNA focus chip id to emphasize during the call.",
+    )
 
 
 class PlaygroundConfirmedScenario(BaseModel):

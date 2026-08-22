@@ -192,6 +192,8 @@ async def start_predefined_scenario_session(
     user_display_name: Optional[str],
     call_direction: str,
     training_case: str,
+    organization_id: Optional[UUID] = None,
+    dna_focus_id: Optional[str] = None,
 ) -> tuple[str, str]:
     """
     Create persona + training session for a catalog scenario id.
@@ -212,6 +214,14 @@ async def start_predefined_scenario_session(
         training_case=tcase,
         user_name=user_name,
     )
+    if organization_id is not None:
+        from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+
+        meta = stamp_voice_dna_metadata(
+            meta,
+            organization_id,
+            focus_area_id=dna_focus_id,
+        )
     created = await engine.create_session(
         TrainingSessionCreate(
             user_id=str(user_id),

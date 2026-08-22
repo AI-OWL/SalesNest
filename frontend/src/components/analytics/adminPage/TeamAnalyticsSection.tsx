@@ -295,14 +295,14 @@ export function TeamAnalyticsSection({
                       <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{tile.actionHint}</p>
                     </div>
                     <div className="hidden shrink-0 text-right sm:block">
-                      <p className="text-[11px] text-[color:var(--t3)]">{tile.hint}</p>
+                      <p className="text-[11px] text-[color:var(--t2)]">{tile.hint}</p>
                     </div>
                     <ToneChip tone={tone} className="shrink-0 tabular-nums">
                       {tile.value}
                     </ToneChip>
                     <ChevronRight
                       className={cn(
-                        'size-4 shrink-0 text-[color:var(--t3)] transition-transform',
+                        'size-4 shrink-0 text-[color:var(--t2)] transition-transform',
                         selected && 'rotate-90 text-[color:var(--blue)]',
                       )}
                       aria-hidden
@@ -374,7 +374,7 @@ export function TeamAnalyticsSection({
                   barClassName={TONE[tone].rail}
                   max={8}
                 />
-                <p className="text-[11px] text-[color:var(--t3)]">{snap.hint}</p>
+                <p className="text-[11px] text-[color:var(--t2)]">{snap.hint}</p>
               </button>
             );
           })}
@@ -448,7 +448,7 @@ export function TeamAnalyticsSection({
           subtitle="Are people finishing the program, or stalling?"
           footer={
             trend.length > 0 && trend.length < 3 ? (
-              <p className="text-[12px] text-[color:var(--t3)]">
+              <p className="text-[12px] text-[color:var(--t2)]">
                 Only {trend.length} day{trend.length === 1 ? '' : 's'} of data so far. Trend will fill in as reps keep training.
               </p>
             ) : null
@@ -526,6 +526,7 @@ export function TeamAnalyticsSection({
           <AdminDetailTable
             columns={['Rep', 'Why', 'Do this']}
             empty="Queue is empty."
+            scrollable
             rows={brief.morningQueue.slice(0, 8).map((row) => ({
               key: row.userId,
               onClick: () => setSelectedMemberId(row.userId),
@@ -561,8 +562,15 @@ export function TeamAnalyticsSection({
         }
       >
         <AdminDetailTable
-          columns={['Rep', 'Status', 'Score', 'Last active', 'Attention']}
+          columns={[
+            'Rep',
+            'Status',
+            { label: 'Score', align: 'right' },
+            'Last active',
+            'Attention',
+          ]}
           empty="No reps match that search."
+          scrollable
           rows={roster.map((r) => {
             const status = (r.enrollment_status || '').toLowerCase();
             const needs = attentionIds.has(r.user_id);
@@ -588,7 +596,7 @@ export function TeamAnalyticsSection({
                     {flaggedIds.has(r.user_id) ? 'Flagged' : 'Follow up'}
                   </AdminPill>
                 ) : (
-                  <span className="text-[color:var(--t3)]">{ADMIN_EMPTY}</span>
+                  <span className="text-[color:var(--t2)]">{ADMIN_EMPTY}</span>
                 ),
               ],
             };

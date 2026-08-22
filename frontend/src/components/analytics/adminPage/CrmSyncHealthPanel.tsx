@@ -123,7 +123,7 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
                   <p className="text-[18px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">
                     {summary.syncSuccessRate ?? healthyPct}%
                   </p>
-                  <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                  <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
                     {summary.syncSuccessRate == null ? 'Healthy' : 'Success'}
                   </p>
                 </div>
@@ -158,7 +158,7 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
                     <span className="truncate text-[12px] font-semibold text-[color:var(--t1)]">
                       {bucket.label}
                     </span>
-                    <span className="text-[11px] tabular-nums text-[color:var(--t3)]">{pct}%</span>
+                    <span className="text-[11px] tabular-nums text-[color:var(--t2)]">{pct}%</span>
                   </div>
                   <ToneChip tone={HEALTH_TONE[health]}>{bucket.count}</ToneChip>
                 </button>
@@ -166,7 +166,7 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
             })}
 
             <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-3 py-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
                 {activeBucket?.label ?? 'Connections'}
               </p>
               {activeBucket && activeBucket.connections.length > 0 ? (
@@ -185,7 +185,7 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
                     </li>
                   ))}
                   {activeBucket.connections.length > 4 ? (
-                    <li className="text-[10px] text-[color:var(--t3)]">
+                    <li className="text-[10px] text-[color:var(--t2)]">
                       +{activeBucket.connections.length - 4} more
                     </li>
                   ) : null}

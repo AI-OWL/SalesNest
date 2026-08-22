@@ -76,7 +76,7 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-[color:var(--t1)]">{gap.label}</p>
-                  <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                  <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
                     Weight {gap.weight_pct}% · +{gap.potential_gain}% if filled
                   </p>
                 </div>

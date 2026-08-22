@@ -30,8 +30,10 @@ export interface PlaygroundScenario {
   /** First line the prospect may lead with (catalog scenarios). */
   opening_line?: string | null;
   situation_brief?: string | null;
-  /** `predefined` = Training Hub catalog (slug id). */
+  /** `predefined` = Training Hub catalog (slug id). `assigned` = assigned to this rep. */
   source?: string | null;
+  /** Admin team scenarios: how many reps are assigned (0 = unassigned). */
+  assignee_count?: number;
   completed?: boolean;
   best_score?: number | null;
   focus_ids?: string[];
@@ -126,6 +128,8 @@ export async function startPlaygroundSession(
     confirmed_scenario?: PlaygroundConfirmedScenario;
     call_direction?: 'inbound' | 'outbound';
     training_case?: 'worst_case' | 'typical' | 'best_case';
+    /** DNA focus chip id from Training Hub (objections, pricing, etc.) */
+    dna_focus_id?: string;
   },
   token: string
 ): Promise<PlaygroundStartResponse> {

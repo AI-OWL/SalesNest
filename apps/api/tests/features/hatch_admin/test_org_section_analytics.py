@@ -35,6 +35,7 @@ def test_voice_live_schema_defaults():
     assert body.score_bands == []
     assert body.volume_over_time == []
     assert body.per_rep == []
+    assert body.assigned_scenarios == []
 
 
 def test_crm_schema_defaults():

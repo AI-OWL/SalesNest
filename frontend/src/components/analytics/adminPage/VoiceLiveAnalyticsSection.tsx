@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { EmptyPanel, ViewMotion } from '@/components/analytics/analyticsUi';
 import { VoiceAnalyticsHeader, type VoiceView } from '@/components/analytics/adminPage/voiceAnalyticsUi';
+import { VoiceAssignedScenariosPanel } from '@/components/analytics/adminPage/VoiceAssignedScenariosPanel';
 import { VoiceCoachingFocusCharts } from '@/components/analytics/adminPage/VoiceCoachingFocusCharts';
 import { VoicePracticeTrendChart } from '@/components/analytics/adminPage/VoicePracticeTrendChart';
 import { VoiceRepDetailDialog } from '@/components/analytics/adminPage/VoiceRepDetailDialog';
@@ -123,6 +124,15 @@ export function VoiceLiveAnalyticsSection({
             totalScored={scoped.summary.scoredSessions}
             scopeLabel={scoped.scopeLabel}
           />
+          <VoiceAssignedScenariosPanel
+            data={data}
+            scopeLabel={scoped.scopeLabel}
+            repScope={repScope}
+            onRepClick={(userId) => {
+              const rep = reps.find((r) => r.userId === userId);
+              if (rep) setDetailRep(rep);
+            }}
+          />
         </>
       ) : null}
 
@@ -147,7 +157,7 @@ export function VoiceLiveAnalyticsSection({
             action={
               <div className="relative w-full min-w-0 sm:min-w-[320px] sm:max-w-[400px]">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+                  className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
                   aria-hidden
                 />
                 <Input
@@ -155,14 +165,22 @@ export function VoiceLiveAnalyticsSection({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search reps or skills"
-                  className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] placeholder:text-[color:var(--t3)]"
+                  className="h-9 w-full rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] placeholder:text-[color:var(--t2)]"
                   aria-label="Search reps"
                 />
               </div>
             }
           >
             <AdminDetailTable
-              columns={['Rep', 'Sessions', 'Completed', 'Avg score', 'Weakest skill', 'Status']}
+              columns={[
+                'Rep',
+                { label: 'Sessions', align: 'right' },
+                { label: 'Completed', align: 'right' },
+                { label: 'Avg score', align: 'right' },
+                'Weakest skill',
+                'Status',
+              ]}
+              scrollable
               empty={
                 q
                   ? 'No reps match that search.'
@@ -192,7 +210,7 @@ export function VoiceLiveAnalyticsSection({
                     <span key="w">
                       {truncateLabel(r.weakestSkill, 32)}
                       {r.weakestScore != null ? (
-                        <span className="tabular-nums text-[color:var(--t3)]"> · {r.weakestScore}</span>
+                        <span className="tabular-nums text-[color:var(--t2)]"> · {r.weakestScore}</span>
                       ) : null}
                     </span>
                   ) : (

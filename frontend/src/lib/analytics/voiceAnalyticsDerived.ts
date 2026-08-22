@@ -275,6 +275,7 @@ export function payloadFromRepForScope(
     focus_themes: rep.focus_themes ?? [],
     volume_over_time: rep.volume_over_time ?? [],
     per_rep: [],
+    assigned_scenarios: [],
     range_days: 0,
   };
 }
@@ -327,4 +328,60 @@ export function buildLowestRepChart(reps: VoiceRepRow[], limit = 8) {
       score: r.avgScore as number,
       userId: r.userId,
     }));
+}
+
+export type VoiceAssignedScenarioRow = {
+  scenarioId: string;
+  scenarioTitle: string;
+  userId: string;
+  name: string;
+  sessionCount: number;
+  completedSessions: number;
+  abandonedSessions: number;
+  bestScore: number | null;
+  avgScore: number | null;
+  lastPracticedAt: string | null;
+  status: 'not_started' | 'in_progress' | 'completed';
+  statusLabel: string;
+  statusTone: AnalyticsTone;
+};
+
+const ASSIGNED_STATUS: Record<
+  VoiceAssignedScenarioRow['status'],
+  { label: string; tone: AnalyticsTone }
+> = {
+  not_started: { label: 'Not started', tone: 'neutral' },
+  in_progress: { label: 'In progress', tone: 'amber' },
+  completed: { label: 'Completed', tone: 'green' },
+};
+
+export function buildAssignedScenarioRows(
+  data: VoiceLiveAnalyticsPayload,
+): VoiceAssignedScenarioRow[] {
+  return (data.assigned_scenarios ?? []).map((row) => {
+    const status = row.status ?? 'not_started';
+    const meta = ASSIGNED_STATUS[status] ?? ASSIGNED_STATUS.not_started;
+    return {
+      scenarioId: row.scenario_id,
+      scenarioTitle: row.scenario_title,
+      userId: row.user_id,
+      name: row.full_name?.trim() || 'Rep',
+      sessionCount: row.session_count,
+      completedSessions: row.completed_sessions,
+      abandonedSessions: row.abandoned_sessions,
+      bestScore: row.best_score,
+      avgScore: row.avg_score,
+      lastPracticedAt: row.last_practiced_at,
+      status,
+      statusLabel: meta.label,
+      statusTone: meta.tone,
+    };
+  });
+}
+
+export function formatPracticeDate(iso: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }

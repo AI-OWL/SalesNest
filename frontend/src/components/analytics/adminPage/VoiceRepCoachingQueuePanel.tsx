@@ -10,6 +10,7 @@ import {
   AdminBlock,
   AdminDetailTable,
   AdminPill,
+  AdminTableAction,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { ADMIN_TRAINING_SCENARIOS_QUERY_KEY } from '@/components/library/LibraryTrainingScenariosSection';
 import { Input } from '@/components/ui/input';
@@ -87,7 +88,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, scopeLabel, onRepClick }: P
         action={
           <div className="relative w-full sm:max-w-[280px]">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
               aria-hidden
             />
             <Input
@@ -113,7 +114,16 @@ export function VoiceRepCoachingQueuePanel({ perRep, scopeLabel, onRepClick }: P
           />
         ) : (
           <AdminDetailTable
-            columns={['Rep', 'Avg score', 'Focus skill', 'Sessions', 'Recommended drill', 'Status', '']}
+            columns={[
+              'Rep',
+              { label: 'Avg score', align: 'right' },
+              'Focus skill',
+              { label: 'Sessions', align: 'right' },
+              'Recommended drill',
+              'Status',
+              { label: '', className: 'w-10' },
+            ]}
+            scrollable
             empty="No reps in queue."
             rows={filtered.map((row) => ({
               key: row.userId,
@@ -132,7 +142,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, scopeLabel, onRepClick }: P
                 <span key="sk" className="text-[12px] text-[color:var(--t2)]">
                   {row.focusSkill}
                   {row.weakestScore != null ? (
-                    <span className="tabular-nums text-[color:var(--t3)]"> · {row.weakestScore}</span>
+                    <span className="tabular-nums text-[color:var(--t2)]"> · {row.weakestScore}</span>
                   ) : null}
                 </span>,
                 <span key="sess" className="tabular-nums text-[12px] text-[color:var(--t2)]">
@@ -151,17 +161,15 @@ export function VoiceRepCoachingQueuePanel({ perRep, scopeLabel, onRepClick }: P
                 <AdminPill key="st" tone={row.statusTone}>
                   {row.statusLabel}
                 </AdminPill>,
-                <button
+                <AdminTableAction
                   key="act"
-                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     router.push(TRAINING_HUB_PATH);
                   }}
-                  className="inline-flex h-8 items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 text-[11px] font-semibold text-[color:var(--blue)] hover:bg-[color:var(--s2)]"
                 >
                   Assign
-                </button>,
+                </AdminTableAction>,
               ],
             }))}
           />

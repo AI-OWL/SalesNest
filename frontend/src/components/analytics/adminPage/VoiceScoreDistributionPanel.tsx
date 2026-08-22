@@ -100,7 +100,7 @@ export function VoiceScoreDistributionPanel({ bands, totalScored, scopeLabel }: 
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-[11px] tabular-nums text-[color:var(--t3)]">{band.pct}%</span>
+                  <span className="text-[11px] tabular-nums text-[color:var(--t2)]">{band.pct}%</span>
                   <ToneChip tone={BAND_TONE[band.key]}>{band.count}</ToneChip>
                 </div>
               </div>

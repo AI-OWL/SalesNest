@@ -142,7 +142,7 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+          <p className="mt-2 text-[11px] text-[color:var(--t2)]">
             Lesson order on the x-axis · click a point to open lesson details
           </p>
         </>

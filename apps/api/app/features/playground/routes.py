@@ -101,6 +101,7 @@ async def start_session(
             call_direction=payload.call_direction,
             training_case=payload.training_case,
             auth_token=token,
+            dna_focus_id=payload.dna_focus_id,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

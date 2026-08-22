@@ -1,7 +1,7 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import {
   BarChart,
   CartesianGrid,
@@ -24,6 +24,39 @@ import {
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { SkeletonBase } from '@/components/ui/skeletons/SkeletonBase';
 import { cn } from '@/lib/utils';
+
+/** Uppercase labels on admin analytics panels (readable on dark surfaces). */
+export const ADMIN_EYEBROW =
+  'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
+export const ADMIN_MICRO_LABEL =
+  'text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
+export const ADMIN_MUTED = 'text-[color:var(--t2)]';
+export const ADMIN_BODY =
+  'text-[13px] leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
+export const ADMIN_CHART_TICK = 'var(--t2)';
+
+/** Admin analytics table — enterprise list styling (distinct from rep-facing Hatch Learn tables). */
+const ADMIN_TABLE_SURFACE = cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden');
+const ADMIN_TABLE_HEAD = cn(
+  'sticky top-0 z-10 border-b border-[color:var(--line2)]',
+  'bg-[color:color-mix(in_oklab,var(--s3)_92%,var(--s2))] backdrop-blur-sm',
+);
+const ADMIN_TABLE_HEAD_CELL = cn(
+  'px-4 py-3 align-middle',
+  'text-[11px] font-semibold tracking-[0.01em] text-[color:var(--t2)]',
+);
+const ADMIN_TABLE_BODY_CELL = cn(
+  'px-4 py-3.5 align-middle',
+  'text-[13px] leading-[1.45] text-[color:var(--t2)]',
+);
+const ADMIN_TABLE_ROW = cn(
+  'border-b border-[color:var(--line2)] last:border-b-0',
+  'transition-[background-color] duration-150',
+);
+const ADMIN_TABLE_ROW_INTERACTIVE = cn(
+  'cursor-pointer hover:bg-[color:color-mix(in_oklab,var(--s2)_65%,transparent)]',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-inset',
+);
 
 /** Placeholder when a metric or table cell has no value. */
 export const ADMIN_EMPTY = 'None';
@@ -74,7 +107,7 @@ export function AdminHBarChart({
           type="number"
           domain={xDomain ?? ['auto', 'auto']}
           allowDecimals={xAllowDecimals}
-          tick={{ fill: 'var(--t3)', fontSize: 11 }}
+          tick={{ fill: ADMIN_CHART_TICK, fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           tickMargin={8}
@@ -134,7 +167,7 @@ export function AdminToolbarField({
 }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+      <span className={ADMIN_EYEBROW}>
         {label}
       </span>
       {children}
@@ -246,7 +279,7 @@ export function AdminSectionTabList({
           >
             {tab.label}
             {tab.count != null && tab.count > 0 ? (
-              <span className="ml-1.5 tabular-nums text-[12px] font-medium text-[color:var(--t3)]">
+              <span className={cn('ml-1.5 tabular-nums text-[12px] font-medium', ADMIN_MUTED)}>
                 {tab.count}
               </span>
             ) : null}
@@ -330,74 +363,151 @@ export type AdminTableRow = {
   onClick?: () => void;
 };
 
+export type AdminTableColumn =
+  | string
+  | {
+      label: string;
+      align?: 'left' | 'right' | 'center';
+      className?: string;
+    };
+
+function normalizeAdminTableColumn(column: AdminTableColumn) {
+  if (typeof column === 'string') {
+    return { label: column, align: 'left' as const, className: undefined };
+  }
+  return {
+    label: column.label,
+    align: column.align ?? ('left' as const),
+    className: column.className,
+  };
+}
+
 export function AdminDetailTable({
   columns,
   rows,
   empty,
+  scrollable = false,
+  primaryColumn = 0,
 }: {
-  columns: string[];
+  columns: AdminTableColumn[];
   rows: AdminTableRow[];
   empty: string;
+  /** Cap body height with sticky header for long rosters. */
+  scrollable?: boolean;
+  /** Column index for primary label styling (name, title, etc.). */
+  primaryColumn?: number;
 }) {
+  const normalizedColumns = columns.map(normalizeAdminTableColumn);
+
   return (
-    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
+    <div className={ADMIN_TABLE_SURFACE}>
       {rows.length === 0 ? (
-        <p className="px-5 py-10 text-center text-[13px] text-[color:var(--t2)]">{empty}</p>
+        <div className="flex min-h-[8.5rem] flex-col items-center justify-center px-6 py-10 text-center">
+          <p className={cn(ADMIN_MICRO_LABEL, 'mb-1.5')}>No data</p>
+          <p className="max-w-[40ch] text-[13px] leading-relaxed text-[color:var(--t2)]">{empty}</p>
+        </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/50 text-[11px] font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
-                {columns.map((c) => (
-                  <th key={c} className="whitespace-nowrap px-5 py-2.5">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={row.key}
-                  onClick={row.onClick}
-                  onKeyDown={
-                    row.onClick
-                      ? (e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            row.onClick?.();
-                          }
-                        }
-                      : undefined
-                  }
-                  tabIndex={row.onClick ? 0 : undefined}
-                  className={cn(
-                    'border-b border-[color:var(--line2)] last:border-b-0',
-                    row.onClick &&
-                      cn(
-                        'cursor-pointer transition-colors hover:bg-[color:var(--s2)]',
-                        A_FOCUS,
-                      ),
-                  )}
-                >
-                  {row.cells.map((cell, i) => (
-                    <td
-                      key={`${row.key}-${i}`}
+        <>
+          <div
+            className={cn(
+              'overflow-x-auto',
+              scrollable && 'max-h-[min(480px,68vh)] overflow-y-auto',
+            )}
+          >
+            <table className="w-full min-w-[560px] border-collapse text-left">
+              <thead className={ADMIN_TABLE_HEAD}>
+                <tr>
+                  {normalizedColumns.map((column) => (
+                    <th
+                      key={column.label}
+                      scope="col"
                       className={cn(
-                        'px-5 py-3.5 align-middle text-[color:var(--t2)]',
-                        i === 0 && 'font-medium text-[color:var(--t1)]',
+                        ADMIN_TABLE_HEAD_CELL,
+                        'whitespace-nowrap',
+                        column.align === 'right' && 'text-right',
+                        column.align === 'center' && 'text-center',
+                        column.align === 'left' && 'text-left',
+                        column.className,
                       )}
                     >
-                      {cell}
-                    </td>
+                      {column.label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={row.key}
+                    onClick={row.onClick}
+                    onKeyDown={
+                      row.onClick
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              row.onClick?.();
+                            }
+                          }
+                        : undefined
+                    }
+                    tabIndex={row.onClick ? 0 : undefined}
+                    className={cn(ADMIN_TABLE_ROW, row.onClick && ADMIN_TABLE_ROW_INTERACTIVE)}
+                  >
+                    {row.cells.map((cell, i) => {
+                      const column = normalizedColumns[i];
+                      const align = column?.align ?? 'left';
+                      const isPrimary = i === primaryColumn;
+                      return (
+                        <td
+                          key={`${row.key}-${i}`}
+                          className={cn(
+                            ADMIN_TABLE_BODY_CELL,
+                            isPrimary && 'font-medium text-[color:var(--t1)]',
+                            align === 'right' && 'text-right tabular-nums',
+                            align === 'center' && 'text-center',
+                            column?.className,
+                          )}
+                        >
+                          {cell}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {scrollable && rows.length > 8 ? (
+            <div className="border-t border-[color:var(--line2)] px-4 py-2 text-[11px] tabular-nums text-[color:var(--t2)]">
+              {rows.length} rows
+            </div>
+          ) : null}
+        </>
       )}
     </div>
+  );
+}
+
+export function AdminTableAction({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: (e: MouseEvent) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-8 items-center rounded-md px-2.5',
+        'text-[12px] font-medium text-[color:var(--blue)]',
+        'transition-colors hover:bg-[color:var(--s2)]/80',
+        A_FOCUS,
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -441,14 +551,14 @@ export function AdminAnalyticsSkeleton() {
           </div>
         ))}
       </div>
-      <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
-        <div className="border-b border-[color:var(--line2)] px-5 py-3">
+      <div className={ADMIN_TABLE_SURFACE}>
+        <div className={cn(ADMIN_TABLE_HEAD, 'px-4 py-3')}>
           <SkeletonBase width="28%" height={12} />
         </div>
         {Array.from({ length: 5 }, (_, i) => (
           <div
             key={i}
-            className="flex items-center gap-6 border-b border-[color:var(--line2)] px-5 py-3 last:border-b-0"
+            className={cn(ADMIN_TABLE_ROW, 'flex items-center gap-6 px-4 py-3.5')}
           >
             <SkeletonBase width="22%" height={13} />
             <SkeletonBase width="14%" height={13} />

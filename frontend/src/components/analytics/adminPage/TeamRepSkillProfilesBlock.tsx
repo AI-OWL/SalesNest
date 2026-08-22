@@ -152,7 +152,8 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
           </p>
         ) : (
           <AdminDetailTable
-            columns={['Rep', 'Score', 'Strongest', 'Needs work', 'Progress']}
+            columns={['Rep', { label: 'Score', align: 'right' }, 'Strongest', 'Needs work', 'Progress']}
+            scrollable
             empty="Skill profiles appear after reps complete scored practice."
             rows={rows.map((rep) => {
               const score = radarRepSkillScore(rep);
@@ -162,7 +163,7 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
                 onClick: () => setSelectedRep(rep),
                 cells: [
                   <span key="n" className="inline-flex items-center gap-2.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/60 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                       {rep.initials}
                     </span>
                     {rep.name}
@@ -170,7 +171,7 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
                   <span
                     key="s"
                     className={cn(
-                      'inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-[12px] font-bold tabular-nums',
+                      'inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-[12px] font-semibold tabular-nums',
                       scoreBadgeClass(score),
                     )}
                   >
@@ -180,7 +181,7 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
                     <span key="hi" className="inline-flex items-center gap-1">
                       <TrendingUp className="size-3 shrink-0 text-[color:var(--g)]" />
                       <span className="max-w-[9rem] truncate">{strongest.d}</span>
-                      <span className="text-[color:var(--t3)]">({strongest.v})</span>
+                      <span className="text-[color:var(--t2)]">({strongest.v})</span>
                     </span>
                   ) : (
                     ADMIN_EMPTY
@@ -189,7 +190,7 @@ export function TeamRepSkillProfilesBlock({ reps }: { reps: HatchRepProgressRow[
                     <span key="lo" className="inline-flex items-center gap-1">
                       <TrendingDown className="size-3 shrink-0 text-[color:var(--r)]" />
                       <span className="max-w-[9rem] truncate">{weakest.d}</span>
-                      <span className="text-[color:var(--t3)]">({weakest.v})</span>
+                      <span className="text-[color:var(--t2)]">({weakest.v})</span>
                     </span>
                   ) : (
                     ADMIN_EMPTY

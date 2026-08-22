@@ -58,6 +58,10 @@ def compose_training_system_prompt(
         if block:
             system_prompt = f"{system_prompt}\n\n{block}"
 
+    dna_digest = str(meta.get("dna_context_digest") or "").strip()
+    if dna_digest:
+        system_prompt = f"{system_prompt}\n\n{dna_digest}"
+
     from app.llm_guardrails import ensure_voice_prompt, voice_parts_from_metadata
 
     objections, goals = voice_parts_from_metadata(meta)

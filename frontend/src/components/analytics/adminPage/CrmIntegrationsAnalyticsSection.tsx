@@ -107,6 +107,7 @@ export function CrmIntegrationsAnalyticsSection({
         <AdminDetailTable
           columns={['Kind', 'Provider', 'Status', 'Last sync', 'Detail']}
           empty="No CRM or workspace connections."
+          scrollable
           rows={data.connections.map((c, i) => {
             const health = classifyConnection(c);
             const tone = connectionTone(health);

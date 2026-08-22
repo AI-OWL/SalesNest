@@ -44,7 +44,7 @@ export function CoursesLessonPath({ steps, courseTitle, onSelectLesson }: Props)
             <li key={step.moduleId}>
               {step.dropPct != null && step.dropPct > 0 ? (
                 <div className="flex items-center gap-2 bg-[color:var(--s2)]/40 px-5 py-2 sm:px-6">
-                  <ChevronDown className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                  <ChevronDown className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
                   <p className="text-[11px] text-[color:var(--t2)]">
                     <span className={cn('font-semibold tabular-nums', heavyDrop && 'text-[color:var(--r)]')}>
                       −{step.dropPct}%

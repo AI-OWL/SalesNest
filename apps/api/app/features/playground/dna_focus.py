@@ -190,22 +190,9 @@ def matching_focus_ids(
 
 
 def attach_focus_ids(cards: list, areas: List[PlaygroundFocusArea]) -> None:
-    if not cards or not areas:
-        return
-    for card in cards:
-        extra = " ".join(
-            [
-                str(getattr(card, "opening_line", None) or ""),
-                str(getattr(card, "situation_brief", None) or ""),
-            ]
-        )
-        card.focus_ids = matching_focus_ids(
-            getattr(card, "title", "") or "",
-            getattr(card, "description", None),
-            getattr(card, "tags", None),
-            extra,
-            areas,
-        )
+    from app.features.playground.predefined_dna_focus import attach_focus_ids as _attach
+
+    _attach(cards, areas)
 
 
 def focus_areas_for_org(organization_id: UUID) -> List[PlaygroundFocusArea]:

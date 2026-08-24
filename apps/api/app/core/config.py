@@ -227,6 +227,10 @@ class Settings(BaseSettings):
     # Team onboarding document submission alerts for internal ops
     ONBOARDING_OPS_NOTIFY_EMAIL: str = "info@salesnest.org"
 
+    # Kia dealership pilot: hidden-vehicle buyer profiles (comma-separated org UUIDs).
+    # Default: Coughlin Kia Pataskala (calebbrown@coughlincars.com workspace).
+    KIA_HIDDEN_VEHICLE_PILOT_ORG_IDS: str = "e6ca9678-857d-4c06-9255-639197d64d55"
+
     # --- In-app Support Agent (tenant-safe chatbot → Jira + Slack) ---
     SUPPORT_AGENT_ENABLED: bool = True
     SUPPORT_SLACK_WEBHOOK_URL: str = ""

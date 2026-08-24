@@ -1908,6 +1908,13 @@ class PlaygroundService:
                 org_id,
                 focus_area_id=dna_focus_id,
             )
+            from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
+
+            session_meta = maybe_stamp_hidden_buyer_profile(
+                session_meta,
+                org_id,
+                is_automobile=hub_id == "automobile",
+            )
 
             session = TrainingSession(
                 user_id=user_id,
@@ -2023,6 +2030,15 @@ class PlaygroundService:
                 focus_area_id=dna_focus_id,
                 scenario_focus_ids=scenario_focus_ids,
             )
+            from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
+
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            hub_id = self._hub_id_for_org(profile, org_id)
+            session_meta = maybe_stamp_hidden_buyer_profile(
+                session_meta,
+                org_id,
+                is_automobile=hub_id == "automobile",
+            )
 
             session = TrainingSession(
                 user_id=user_id,
@@ -2087,6 +2103,13 @@ class PlaygroundService:
                 },
                 org_id,
                 focus_area_id=dna_focus_id,
+            )
+            from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
+
+            session_meta = maybe_stamp_hidden_buyer_profile(
+                session_meta,
+                org_id,
+                is_automobile=hub_id == "automobile",
             )
 
             session = TrainingSession(

@@ -118,6 +118,12 @@ async def start_scenario_session(
     if not get_scenario_by_id(scenario_id):
         raise HTTPException(status_code=404, detail="Scenario not found")
 
+    org_id: Optional[UUID] = None
+    with get_db_session() as db:
+        prof = db.query(Profile).filter(Profile.id == UUID(str(current_user.id))).first()
+        if prof and prof.organization_id:
+            org_id = prof.organization_id
+
     try:
         session_id, persona_id = await start_predefined_scenario_session(
             user_id=UUID(str(current_user.id)),
@@ -126,6 +132,7 @@ async def start_scenario_session(
             user_display_name=body.user_display_name,
             call_direction=body.call_direction,
             training_case=body.training_case,
+            organization_id=org_id,
         )
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e

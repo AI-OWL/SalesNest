@@ -62,6 +62,18 @@ def compose_training_system_prompt(
     if dna_digest:
         system_prompt = f"{system_prompt}\n\n{dna_digest}"
 
+    # Kia pilot hidden-vehicle profile (playground AI/custom paths; predefined may
+    # already embed via ScenarioSystemPromptBuilder — skip duplicate).
+    from training_hub.kia_hidden_buyer import (
+        HIDDEN_BUYER_PROMPT_MARKER,
+        profile_from_metadata,
+        render_hidden_buyer_prompt_block,
+    )
+
+    hidden = profile_from_metadata(meta)
+    if hidden and HIDDEN_BUYER_PROMPT_MARKER not in system_prompt:
+        system_prompt = f"{system_prompt}\n\n{render_hidden_buyer_prompt_block(hidden)}"
+
     from app.llm_guardrails import ensure_voice_prompt, voice_parts_from_metadata
 
     objections, goals = voice_parts_from_metadata(meta)

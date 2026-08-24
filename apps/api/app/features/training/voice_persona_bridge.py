@@ -153,7 +153,14 @@ def persona_from_predefined_metadata(session_metadata: Dict[str, Any]) -> Option
         str(session_metadata.get("practice_user_name") or "the agent").strip() or "the agent"
     )
     direction = normalize_call_direction(session_metadata.get("call_direction"))
-    return persona_response_from_predefined(scenario, user_name, call_direction=direction)
+    from training_hub.kia_hidden_buyer import profile_from_metadata
+
+    return persona_response_from_predefined(
+        scenario,
+        user_name,
+        call_direction=direction,
+        hidden_buyer_profile=profile_from_metadata(session_metadata),
+    )
 
 
 def decode_jwt_sub(token: str) -> Optional[str]:

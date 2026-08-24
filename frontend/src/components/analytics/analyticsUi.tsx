@@ -13,13 +13,14 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
    rather than introducing a one-off size inside a view. */
 
 export const A_EYEBROW =
-  'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]';
+  'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
 export const A_VIEW_TITLE =
   'text-[19px] font-semibold leading-[1.25] tracking-[-0.025em] text-[color:var(--t1)]';
 export const A_CARD_TITLE =
   'text-[15px] font-semibold leading-[1.3] tracking-[-0.015em] text-[color:var(--t1)]';
-export const A_BODY = 'text-[13px] leading-[1.55] text-[color:var(--t2)]';
-export const A_META = 'text-[12px] leading-[1.5] text-[color:var(--t3)]';
+export const A_BODY =
+  'text-[13px] leading-[1.55] text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
+export const A_META = 'text-[12px] leading-[1.5] text-[color:var(--t2)]';
 export const A_NUM = 'font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]';
 
 export const A_FOCUS =
@@ -520,7 +521,7 @@ export const CHART_GRID = {
 } as const;
 
 export const CHART_AXIS = {
-  tick: { fill: 'var(--t3)', fontSize: 11 },
+  tick: { fill: 'var(--t2)', fontSize: 11 },
   tickLine: false,
   axisLine: false,
 } as const;

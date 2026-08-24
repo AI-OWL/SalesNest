@@ -29,6 +29,7 @@ from app.features.hatch_admin.monitoring_schemas import (
     ModuleTimeSpentRow,
     RagJobsSummaryResponse,
     SyncRunsDayPoint,
+    VoiceAssignedScenarioRow,
     VoiceFocusTheme,
     VoiceLiveAnalyticsResponse,
     VoiceLiveDayPoint,
@@ -37,6 +38,8 @@ from app.features.hatch_admin.monitoring_schemas import (
     VoiceSkillGap,
 )
 from app.models.crm_connections import CRMConnection
+from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
+from app.models.playground_scenarios import PlaygroundScenario
 from app.models.profiles import Profile
 from app.models.session_report_cards import SessionReportCard
 from app.models.session_scores import SessionScore
@@ -167,6 +170,114 @@ def _voice_base(db: Session, organization_id: UUID, start_dt: datetime, end_dt: 
         .filter(TrainingSession.created_at >= start_dt)
         .filter(TrainingSession.created_at <= end_dt)
     )
+
+
+def _assigned_scenario_status(session_count: int, completed_sessions: int) -> str:
+    if session_count <= 0:
+        return "not_started"
+    if completed_sessions > 0:
+        return "completed"
+    return "in_progress"
+
+
+def _build_assigned_scenario_rows(
+    db: Session,
+    organization_id: UUID,
+    start_dt: datetime,
+    end_dt: datetime,
+) -> list[VoiceAssignedScenarioRow]:
+    """Rep × assigned scenario performance within the analytics window."""
+    assignment_rows = (
+        db.query(PlaygroundScenarioAssignment, PlaygroundScenario, Profile)
+        .join(PlaygroundScenario, PlaygroundScenario.id == PlaygroundScenarioAssignment.scenario_id)
+        .join(Profile, Profile.id == PlaygroundScenarioAssignment.user_id)
+        .filter(PlaygroundScenarioAssignment.organization_id == organization_id)
+        .filter(PlaygroundScenario.organization_id == organization_id)
+        .filter(PlaygroundScenario.is_active.is_(True))
+        .all()
+    )
+    if not assignment_rows:
+        return []
+
+    scenario_ids = sorted({str(a.scenario_id) for a, _, _ in assignment_rows})
+    score = _score_expr()
+    scenario_id_col = TrainingSession.session_metadata["scenario_id"].astext
+
+    stats_rows = (
+        db.query(
+            TrainingSession.user_id,
+            scenario_id_col.label("scenario_id"),
+            func.count(TrainingSession.id),
+            func.sum(case((TrainingSession.status == "completed", 1), else_=0)),
+            func.sum(case((TrainingSession.status == "abandoned", 1), else_=0)),
+            func.max(
+                case(
+                    (and_(TrainingSession.status == "completed", score.isnot(None)), score),
+                    else_=None,
+                )
+            ),
+            func.avg(case((score.isnot(None), score), else_=None)),
+            func.max(TrainingSession.created_at),
+        )
+        .join(Profile, Profile.id == TrainingSession.user_id)
+        .outerjoin(SessionScore, SessionScore.session_id == TrainingSession.id)
+        .outerjoin(SessionReportCard, SessionReportCard.session_id == TrainingSession.id)
+        .filter(Profile.organization_id == organization_id)
+        .filter(TrainingSession.created_at >= start_dt)
+        .filter(TrainingSession.created_at <= end_dt)
+        .filter(scenario_id_col.in_(scenario_ids))
+        .group_by(TrainingSession.user_id, scenario_id_col)
+        .all()
+    )
+
+    stats: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in stats_rows:
+        uid = str(row[0])
+        sid = str(row[1] or "").strip()
+        if not sid:
+            continue
+        stats[(uid, sid)] = {
+            "session_count": int(row[2] or 0),
+            "completed_sessions": int(row[3] or 0),
+            "abandoned_sessions": int(row[4] or 0),
+            "best_score": round(float(row[5]), 1) if row[5] is not None else None,
+            "avg_score": round(float(row[6]), 1) if row[6] is not None else None,
+            "last_practiced_at": row[7],
+        }
+
+    out: list[VoiceAssignedScenarioRow] = []
+    for assignment, scenario, profile in assignment_rows:
+        uid = str(assignment.user_id)
+        sid = str(scenario.id)
+        hit = stats.get((uid, sid), {})
+        session_count = int(hit.get("session_count") or 0)
+        completed_sessions = int(hit.get("completed_sessions") or 0)
+        out.append(
+            VoiceAssignedScenarioRow(
+                scenario_id=sid,
+                scenario_title=str(scenario.title or "Scenario"),
+                user_id=uid,
+                full_name=profile.full_name if profile else None,
+                session_count=session_count,
+                completed_sessions=completed_sessions,
+                abandoned_sessions=int(hit.get("abandoned_sessions") or 0),
+                best_score=hit.get("best_score"),
+                avg_score=hit.get("avg_score"),
+                last_practiced_at=hit.get("last_practiced_at"),
+                status=_assigned_scenario_status(session_count, completed_sessions),
+            )
+        )
+
+    status_rank = {"not_started": 2, "in_progress": 1, "completed": 0}
+    out.sort(
+        key=lambda r: (
+            status_rank.get(r.status, 9),
+            r.best_score if r.best_score is not None else 999,
+            (r.full_name or "").lower(),
+            r.scenario_title.lower(),
+        )
+    )
+    return out
 
 
 def get_voice_live_analytics(
@@ -446,6 +557,10 @@ def get_voice_live_analytics(
             )
         )
 
+        assigned_scenarios = _build_assigned_scenario_rows(
+            db, organization_id, window.start_dt, window.end_dt
+        )
+
         return VoiceLiveAnalyticsResponse(
             practice_sessions=practice_sessions,
             completed_sessions=completed_sessions,
@@ -463,6 +578,7 @@ def get_voice_live_analytics(
             focus_themes=focus_themes,
             volume_over_time=volume,
             per_rep=per_rep,
+            assigned_scenarios=assigned_scenarios,
             range_days=window.days,
         )
 

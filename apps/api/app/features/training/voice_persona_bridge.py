@@ -26,8 +26,6 @@ from app.features.personas.engine import PersonaEngine
 from app.features.sector.sector_registry import get_sector_context_injection
 from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
-from app.models.company_dna import CompanyDna
-from app.models.profiles import Profile
 from app.voice.persona.prospect_role import sanitize_prospect_role
 from app.voice.training_call_direction import normalize_call_direction
 
@@ -155,7 +153,14 @@ def persona_from_predefined_metadata(session_metadata: Dict[str, Any]) -> Option
         str(session_metadata.get("practice_user_name") or "the agent").strip() or "the agent"
     )
     direction = normalize_call_direction(session_metadata.get("call_direction"))
-    return persona_response_from_predefined(scenario, user_name, call_direction=direction)
+    from training_hub.kia_hidden_buyer import profile_from_metadata
+
+    return persona_response_from_predefined(
+        scenario,
+        user_name,
+        call_direction=direction,
+        hidden_buyer_profile=profile_from_metadata(session_metadata),
+    )
 
 
 def decode_jwt_sub(token: str) -> Optional[str]:
@@ -395,32 +400,35 @@ def voice_persona_bundle(
     return v, ocean, display
 
 
-def _inject_industry_into_voice_persona(pv: Dict[str, Any], user_id_str: str) -> None:
-    """Prepend sector + optional company DNA context to prospect backstory."""
+def _inject_industry_into_voice_persona(
+    pv: Dict[str, Any],
+    user_id_str: str,
+    session_metadata: Optional[Dict[str, Any]] = None,
+) -> None:
+    """Prepend sector + Company DNA context to prospect backstory."""
+    from app.features.company_dna.voice_dna_context import load_voice_dna_dict_for_user
+
     try:
         uid = PyUUID(str(user_id_str))
     except ValueError:
         return
-    iid = "automobile"
-    dna_dict: Optional[Dict[str, Any]] = None
-    with get_db_session() as db:
-        prof = db.query(Profile).filter(Profile.id == uid).first()
-        if not prof:
-            return
-        od = prof.onboarding_data or {}
-        iid = str(od.get("industry_context") or "automobile").strip().lower() or "automobile"
-        if prof.organization_id:
-            dna = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == prof.organization_id)
-                .first()
-            )
-            if dna:
-                dna_dict = {
-                    "company_name": dna.company_name,
-                    "icp_description": dna.icp_description,
-                    "sales_methodology": dna.sales_methodology,
-                }
+
+    iid, dna_dict = load_voice_dna_dict_for_user(uid)
+
+    # Prefer DNA industry when profile onboarding industry is generic.
+    if dna_dict and dna_dict.get("industry"):
+        dna_industry = str(dna_dict["industry"]).strip().lower()
+        if dna_industry and iid == "automobile":
+            for key, sector_id in (
+                ("real estate", "real-estate"),
+                ("automobile", "automobile"),
+                ("automotive", "automobile"),
+                ("recruiting", "recruiting"),
+            ):
+                if key in dna_industry:
+                    iid = sector_id
+                    break
+
     block = get_sector_context_injection(iid, dna_dict)
     back = (pv.get("backstory") or "").strip()
     pv["backstory"] = f"{block}\n\n{back}"[:20_000]
@@ -452,11 +460,16 @@ async def resolve_voice_bundle_for_training_session(
     """
     session_metadata: Dict[str, Any] = coerce_training_session_metadata(ts)
 
+    user_id = getattr(ts, "user_id", None)
+    if user_id:
+        from app.features.company_dna.voice_dna_context import ensure_voice_dna_in_metadata
+
+        session_metadata = ensure_voice_dna_in_metadata(session_metadata, user_id)
+
     persona: Optional[PersonaResponse] = persona_from_predefined_metadata(session_metadata)
     pe = PersonaEngine()
     persona_id = getattr(ts, "persona_id", None)
     lead_id = getattr(ts, "lead_id", None)
-    user_id = getattr(ts, "user_id", None)
     training_session_id = str(getattr(ts, "id", ""))
 
     if not persona and persona_id:
@@ -473,7 +486,7 @@ async def resolve_voice_bundle_for_training_session(
 
     pv, ocean, display_name = voice_persona_bundle(persona)
     if user_id:
-        _inject_industry_into_voice_persona(pv, str(user_id))
+        _inject_industry_into_voice_persona(pv, str(user_id), session_metadata)
 
     display_name = _apply_prospect_identity_from_session_metadata(
         pv, session_metadata, display_name

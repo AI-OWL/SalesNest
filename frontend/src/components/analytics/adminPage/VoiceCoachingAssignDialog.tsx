@@ -131,7 +131,7 @@ export function VoiceCoachingAssignDialog({
 
           {mode === 'existing' ? (
             <div className="space-y-2">
-              <label className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                 Scenario
               </label>
               {scenarios.length === 0 ? (
@@ -160,7 +160,7 @@ export function VoiceCoachingAssignDialog({
             </div>
           ) : (
             <div className="space-y-2">
-              <label className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                 DNA starter
               </label>
               <Select value={starter} onValueChange={setStarter}>
@@ -175,7 +175,7 @@ export function VoiceCoachingAssignDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+              <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
                 Generates a new Training Hub scenario and assigns it to {row.name}. Takes a few seconds.
               </p>
             </div>

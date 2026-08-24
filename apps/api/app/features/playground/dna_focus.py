@@ -94,15 +94,14 @@ def focus_areas_from_wire(wire: CompanyDnaWire) -> List[PlaygroundFocusArea]:
     if objections:
         add("objections", "Objections", *objections)
 
-    for i, comp in enumerate((wire.competitors or [])[:2]):
-        name = (comp.name or "").strip()
-        if name:
-            add(
-                f"comp-{i}",
-                name if _is_area_name(name) else "Competitors",
-                name,
-                comp.positioning or "",
-            )
+    comps = [c for c in (wire.competitors or []) if (c.name or "").strip()]
+    if comps:
+        needle_parts: list[str] = []
+        for comp in comps[:6]:
+            needle_parts.append((comp.name or "").strip())
+            if (comp.positioning or "").strip():
+                needle_parts.append(comp.positioning)
+        add("competitors", "Competitors", *needle_parts, "competitor", "compete", "vs")
 
     if (wire.pricing_context or "").strip() or wire.deal_size_avg:
         add(
@@ -142,6 +141,7 @@ _GENERIC_AREA_LABELS = {
     "buyer icp",
     "pain points",
     "objections",
+    "competitors",
 }
 
 
@@ -189,23 +189,12 @@ def matching_focus_ids(
     return [aid for _, aid in scored[:3]]
 
 
-def attach_focus_ids(cards: list, areas: List[PlaygroundFocusArea]) -> None:
-    if not cards or not areas:
-        return
-    for card in cards:
-        extra = " ".join(
-            [
-                str(getattr(card, "opening_line", None) or ""),
-                str(getattr(card, "situation_brief", None) or ""),
-            ]
-        )
-        card.focus_ids = matching_focus_ids(
-            getattr(card, "title", "") or "",
-            getattr(card, "description", None),
-            getattr(card, "tags", None),
-            extra,
-            areas,
-        )
+def attach_focus_ids(
+    cards: list, areas: List[PlaygroundFocusArea], hub_id: str | None = None
+) -> None:
+    from app.features.playground.predefined_dna_focus import attach_focus_ids as _attach
+
+    _attach(cards, areas, hub_id=hub_id)
 
 
 def focus_areas_for_org(organization_id: UUID) -> List[PlaygroundFocusArea]:
@@ -302,27 +291,41 @@ def focus_dna_context(wire: CompanyDnaWire, area: PlaygroundFocusArea) -> str:
                 lines.append(f'- "{text}" ({freq})')
             lines.append(f"BUYER ROLE: {who}")
 
-    elif aid.startswith("comp-"):
-        suffix = aid.split("-", 1)[1] if "-" in aid else ""
-        idx = int(suffix) if suffix.isdigit() else 0
+    elif aid == "competitors" or aid.startswith("comp-"):
         comps = [c for c in (wire.competitors or []) if (c.name or "").strip()]
-        if comps and idx < len(comps):
-            comp = comps[idx]
-            name = (comp.name or "").strip()
-            lines.append(f"COMPETITOR: {name}")
-            if (comp.positioning or "").strip():
-                lines.append(f"THEIR POSITIONING: {_clip_context(comp.positioning)}")
-            if (comp.our_differentiator or "").strip():
-                lines.append(f"OUR DIFFERENTIATOR: {_clip_context(comp.our_differentiator)}")
+        if aid.startswith("comp-"):
+            suffix = aid.split("-", 1)[1] if "-" in aid else ""
+            idx = int(suffix) if suffix.isdigit() else 0
+            if comps and idx < len(comps):
+                comp = comps[idx]
+                name = (comp.name or "").strip()
+                lines.append(f"COMPETITOR: {name}")
+                if (comp.positioning or "").strip():
+                    lines.append(f"THEIR POSITIONING: {_clip_context(comp.positioning)}")
+                if (comp.our_differentiator or "").strip():
+                    lines.append(f"OUR DIFFERENTIATOR: {_clip_context(comp.our_differentiator)}")
+            elif comps:
+                lines.append("COMPETITORS:")
+                for comp in comps[:4]:
+                    name = (comp.name or "").strip()
+                    pos = (comp.positioning or "").strip()
+                    line = f"- {name}"
+                    if pos:
+                        line += f": {_clip_context(pos, 200)}"
+                    lines.append(line)
         elif comps:
-            lines.append("COMPETITORS:")
-            for comp in comps[:4]:
+            lines.append("COMPETITORS (use these names in cross-shop / competitive talk tracks):")
+            for comp in comps[:6]:
                 name = (comp.name or "").strip()
                 pos = (comp.positioning or "").strip()
+                diff = (comp.our_differentiator or "").strip()
                 line = f"- {name}"
                 if pos:
                     line += f": {_clip_context(pos, 200)}"
                 lines.append(line)
+                if diff:
+                    lines.append(f"  Our edge vs them: {_clip_context(diff, 200)}")
+            lines.append(f"BUYER ROLE: {who}")
 
     elif aid == "pricing":
         if (wire.pricing_context or "").strip():

@@ -144,7 +144,11 @@ export function ScenarioCard({
             isSoft ? 'text-[14px]' : 'text-[13px]',
           )}
         >
-          {scenario.title}
+          {scenario.title
+            .replace(/[—–]/g, ' ')
+            .replace(/-/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()}
         </h3>
         {scenario.completed ? (
           <span className="inline-flex shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">
@@ -157,7 +161,7 @@ export function ScenarioCard({
             <Clock className="h-3 w-3" aria-hidden />
             ~{durationMin}m
           </span>
-        ) : scenario.source === 'assigned' ? (
+        ) : scenario.source === 'assigned' || (scenario.assignee_count ?? 0) > 0 ? (
           <span className="inline-flex shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
             Assigned
           </span>

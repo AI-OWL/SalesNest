@@ -82,7 +82,7 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
                   key={s.label}
                   className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-3 py-2.5"
                 >
-                  <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                  <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
                     {s.label}
                   </p>
                   <p className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">{s.value}</p>
@@ -100,7 +100,7 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
 
             {detail.coaching_focus.length > 0 ? (
               <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                   Coaching focus
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -115,7 +115,7 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
 
             {detail.activity.length > 0 ? (
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                   Recent activity
                 </p>
                 <ul className="max-h-48 space-y-2 overflow-y-auto">
@@ -125,7 +125,7 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
                       className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2"
                     >
                       <p className="text-[12px] text-[color:var(--t1)]">{row.body}</p>
-                      <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{row.category}</p>
+                      <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{row.category}</p>
                     </li>
                   ))}
                 </ul>

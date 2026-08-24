@@ -1169,11 +1169,15 @@ class PlaygroundService:
             out: List[PlaygroundScenarioResponse] = []
             for i, s in enumerate(AUTOMOBILE_SCENARIOS):
                 brief = (s.situation_brief or "")[:2400]
+                obj_text = " ".join(o.objection_text for o in (s.objections or []))
+                desc = s.card_description
+                if obj_text:
+                    desc = f"{desc} Objections: {obj_text[:400]}".strip()
                 out.append(
                     PlaygroundScenarioResponse(
                         id=s.id,
                         title=s.title,
-                        description=s.card_description,
+                        description=desc,
                         difficulty=s.difficulty.value,
                         tags=list(s.tags),
                         persona_name=s.persona_name,
@@ -1206,11 +1210,15 @@ class PlaygroundService:
             out: List[PlaygroundScenarioResponse] = []
             for i, s in enumerate(picked):
                 brief = (s.situation_brief or "")[:2400]
+                obj_text = " ".join(o.objection_text for o in (s.objections or []))
+                desc = s.card_description
+                if obj_text:
+                    desc = f"{desc} Objections: {obj_text[:400]}".strip()
                 out.append(
                     PlaygroundScenarioResponse(
                         id=s.id,
                         title=s.title,
-                        description=s.card_description,
+                        description=desc,
                         difficulty=s.difficulty.value,
                         tags=list(s.tags),
                         persona_name=s.persona_name,
@@ -1246,7 +1254,7 @@ class PlaygroundService:
         from app.features.playground.dna_focus import attach_focus_ids, focus_areas_for_org
 
         areas = focus_areas_for_org(org_id) if org_id else []
-        attach_focus_ids(scenarios, areas)
+        attach_focus_ids(scenarios, areas, hub_id=hub_id)
         return PlaygroundScenariosListResponse(
             scenarios=scenarios,
             has_company_dna=self._has_company_dna(org_id),
@@ -1425,10 +1433,15 @@ class PlaygroundService:
         company_context = self._get_company_context(org_id, hub_id=hub_id)
         from app.features.company_dna.dna_generation_context import get_wire_for_org
         from app.features.playground.dna_focus import (
-            distribute_persona_counts,
             focus_areas_for_org,
             focus_dna_context,
             generic_focus_area,
+        )
+        from app.features.playground.hub_subcategories import (
+            chunk_motion_groups,
+            expand_coverage_slots,
+            force_industry_motion_tag,
+            select_coverage_pairs,
         )
 
         wire = get_wire_for_org(org_id)
@@ -1436,29 +1449,46 @@ class PlaygroundService:
         if not areas:
             areas = [generic_focus_area(wire)]
         focus_area_ids = {a.id for a in areas}
-        counts = distribute_persona_counts(PLAYGROUND_AI_GENERATED_COUNT, len(areas))
+        area_by_id = {a.id: a for a in areas}
+        pairs = select_coverage_pairs([a.id for a in areas], hub_id)
+        slots = expand_coverage_slots(pairs)
+        target_count = max(PLAYGROUND_AI_GENERATED_COUNT, len(slots))
+
+        # Group slots by DNA area; chunk large areas so each LLM call stays reliable.
+        by_area: dict[str, list[list[str]]] = {}
+        for aid, motion_group in slots:
+            by_area.setdefault(aid, []).append(motion_group)
 
         personas_data: List[dict] = []
-        for area, count in zip(areas, counts):
-            if count <= 0:
+        for aid, motion_groups in by_area.items():
+            area = area_by_id.get(aid) or areas[0]
+            if not motion_groups:
                 continue
             dna_slice = focus_dna_context(wire, area)
-            batch = await self._generate_scenario_personas(
-                company_context,
-                hub_id=hub_id,
-                focus_area=area,
-                dna_slice=dna_slice,
-                count=count,
-            )
-            for p in batch:
-                self._ensure_min_tags_for_hub(p, hub_id)
-                tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
-                if area.id not in tags:
-                    tags.append(area.id)
-                p["tags"] = tags[:20]
-            personas_data.extend(batch)
+            for chunk in chunk_motion_groups(motion_groups):
+                count = len(chunk)
+                batch = await self._generate_scenario_personas(
+                    company_context,
+                    hub_id=hub_id,
+                    focus_area=area,
+                    dna_slice=dna_slice,
+                    count=count,
+                    motion_groups=chunk,
+                )
+                for bi, p in enumerate(batch):
+                    motion = chunk[bi % len(chunk)] if chunk else []
+                    self._ensure_min_tags_for_hub(p, hub_id, index=len(personas_data) + bi)
+                    tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
+                    if motion:
+                        tags = force_industry_motion_tag(tags, hub_id, motion)
+                    # Stamp DNA after motion force — motion strip sets can collide with DNA
+                    # ids (e.g. saas motion tag "pricing" vs DNA chip "pricing").
+                    if area.id not in tags:
+                        tags.append(area.id)
+                    p["tags"] = tags[:20]
+                personas_data.extend(batch)
 
-        personas_data = personas_data[:PLAYGROUND_AI_GENERATED_COUNT]
+        personas_data = personas_data[:target_count]
         if len(personas_data) < PLAYGROUND_AI_GENERATED_COUNT:
             logger.warning(
                 "[GENERATE] focus batches returned %s personas (wanted %s); padding fallback",
@@ -1467,24 +1497,27 @@ class PlaygroundService:
             )
             fallback = self._fallback_personas(hub_id)
             seen = {p.get("title") for p in personas_data}
-            for fp in fallback:
+            for fi, fp in enumerate(fallback):
                 if len(personas_data) >= PLAYGROUND_AI_GENERATED_COUNT:
                     break
                 if fp.get("title") not in seen:
+                    self._ensure_min_tags_for_hub(fp, hub_id, index=fi)
                     personas_data.append(fp)
                     seen.add(fp.get("title"))
 
         logger.info(
-            "[GENERATE] personas_data=%s hub=%s focus_areas=%s",
+            "[GENERATE] personas_data=%s hub=%s focus_areas=%s pairs=%s slots=%s",
             len(personas_data),
             hub_id,
             [a.id for a in areas],
+            len(pairs),
+            len(slots),
         )
 
         with get_db_session() as db:
             for i, raw in enumerate(personas_data):
                 p = _coerce_generated_scenario_persona(raw, hub_id, i)
-                self._ensure_min_tags_for_hub(p, hub_id)
+                self._ensure_min_tags_for_hub(p, hub_id, index=i)
                 self._stamp_dna_focus_tags(p, org_id, focus_area_ids=focus_area_ids)
                 persona = Persona(
                     name=p["name"],
@@ -1616,12 +1649,15 @@ class PlaygroundService:
                 if area.id not in tags:
                     tags.append(area.id)
                 matched += 1
+                break  # one DNA focus per scenario — keep filter selections distinct
         if matched == 0:
             pass
         p["tags"] = tags[:20]
 
-    def _ensure_min_tags_for_hub(self, p: dict, hub_id: str) -> None:
-        """Mutate persona dict so Training Hub filters always recognize the vertical."""
+    def _ensure_min_tags_for_hub(self, p: dict, hub_id: str, *, index: int = 0) -> None:
+        """Mutate persona dict so Training Hub filters always recognize the vertical + motion."""
+        from app.features.playground.hub_subcategories import stamp_industry_motion_tag
+
         hid = (hub_id or "automobile").strip().lower()
         tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
         if hid == "automobile":
@@ -1649,7 +1685,8 @@ class PlaygroundService:
         elif hid == "recruiting":
             if "recruiting" not in [t.lower() for t in tags]:
                 tags.extend(["recruiting", "talent"])
-        p["tags"] = tags[:16]
+        tags = stamp_industry_motion_tag(tags, hid, index=index)
+        p["tags"] = tags[:20]
 
     async def start_session(
         self,
@@ -1661,6 +1698,7 @@ class PlaygroundService:
         call_direction: str = "outbound",
         training_case: str = "typical",
         auth_token: Optional[str] = None,
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start a playground training session."""
         if not scenario_id and not custom_prompt and not confirmed_scenario:
@@ -1691,6 +1729,8 @@ class PlaygroundService:
                         user_display_name=uname,
                         call_direction=direction,
                         training_case=tcase,
+                        organization_id=org_id,
+                        dna_focus_id=dna_focus_id,
                     )
                 except ValueError as e:
                     raise ValueError(str(e)) from e
@@ -1705,12 +1745,16 @@ class PlaygroundService:
                     "Scenario cards need a team workspace. Use Describe your own below, "
                     "or ask an admin to add you to an organization."
                 )
-            return await self._start_from_scenario(user_id, org_id, scenario_id, direction, tcase)
+            return await self._start_from_scenario(
+                user_id, org_id, scenario_id, direction, tcase, dna_focus_id=dna_focus_id
+            )
         if confirmed_scenario is not None:
             return await self._start_from_confirmed(
-                user_id, org_id, confirmed_scenario, direction, tcase
+                user_id, org_id, confirmed_scenario, direction, tcase, dna_focus_id=dna_focus_id
             )
-        return await self._start_from_custom(user_id, org_id, custom_prompt, direction, tcase)
+        return await self._start_from_custom(
+            user_id, org_id, custom_prompt, direction, tcase, dna_focus_id=dna_focus_id
+        )
 
     async def create_scenario_draft(
         self,
@@ -1799,6 +1843,7 @@ class PlaygroundService:
         confirmed: PlaygroundConfirmedScenario,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a user-reviewed scenario draft."""
         with get_db_session() as db:
@@ -1837,6 +1882,8 @@ class PlaygroundService:
                 persona_data["tone"] = confirmed.tone[:500]
 
         with get_db_session() as db:
+            from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+
             persona = Persona(
                 name=persona_data["name"],
                 industry=persona_data.get("industry", "General"),
@@ -1850,14 +1897,8 @@ class PlaygroundService:
             db.add(persona)
             db.flush()
 
-            session = TrainingSession(
-                user_id=user_id,
-                persona_id=persona.id,
-                session_type="voice",
-                status="in_progress",
-                started_at=datetime.utcnow(),
-                created_at=datetime.utcnow(),
-                session_metadata={
+            session_meta = stamp_voice_dna_metadata(
+                {
                     "mode": "playground",
                     "custom_prompt": practice_prompt[:200],
                     "scenario_title": confirmed.title[:200],
@@ -1871,6 +1912,25 @@ class PlaygroundService:
                     "call_direction": call_direction,
                     "training_case": training_case,
                 },
+                org_id,
+                focus_area_id=dna_focus_id,
+            )
+            from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
+
+            session_meta = maybe_stamp_hidden_buyer_profile(
+                session_meta,
+                org_id,
+                is_automobile=hub_id == "automobile",
+            )
+
+            session = TrainingSession(
+                user_id=user_id,
+                persona_id=persona.id,
+                session_type="voice",
+                status="in_progress",
+                started_at=datetime.utcnow(),
+                created_at=datetime.utcnow(),
+                session_metadata=session_meta,
             )
             db.add(session)
             db.flush()
@@ -1887,6 +1947,7 @@ class PlaygroundService:
         scenario_id: str,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a pre-generated scenario card (org DB UUID)."""
         try:
@@ -1931,10 +1992,19 @@ class PlaygroundService:
             if not persona:
                 raise ValueError("Persona not found for scenario")
 
+            from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+            from app.features.playground.dna_focus import focus_areas_for_org, matching_focus_ids
             from app.voice.emotion.focus_playbooks import playground_tags_to_focus_area
 
             tags = scenario.tags or []
             focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])
+            scenario_focus_ids = matching_focus_ids(
+                scenario.title or "",
+                scenario.description,
+                list(tags) if isinstance(tags, list) else [],
+                "",
+                focus_areas_for_org(org_id),
+            )
             assigned_meta = (
                 {"assigned_by_admin": True}
                 if is_admin_assigned_tags(list(tags) if isinstance(tags, list) else [])
@@ -1947,6 +2017,36 @@ class PlaygroundService:
             if not situation_brief and scenario.description:
                 situation_brief = str(scenario.description).strip() or None
 
+            session_meta = {
+                "mode": "playground",
+                "scenario_id": str(scenario.id),
+                "scenario_title": scenario.title,
+                "scenario_description": (scenario.description or "")[:2000],
+                "difficulty": scenario.difficulty,
+                "call_direction": call_direction,
+                "training_case": training_case,
+                **({"opening_line": opening_line[:2000]} if opening_line else {}),
+                **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
+                **({"focus_area": focus_area} if focus_area else {}),
+                **({"scenario_focus_ids": scenario_focus_ids} if scenario_focus_ids else {}),
+                **assigned_meta,
+            }
+            session_meta = stamp_voice_dna_metadata(
+                session_meta,
+                org_id,
+                focus_area_id=dna_focus_id,
+                scenario_focus_ids=scenario_focus_ids,
+            )
+            from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
+
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            hub_id = self._hub_id_for_org(profile, org_id)
+            session_meta = maybe_stamp_hidden_buyer_profile(
+                session_meta,
+                org_id,
+                is_automobile=hub_id == "automobile",
+            )
+
             session = TrainingSession(
                 user_id=user_id,
                 persona_id=persona.id,
@@ -1954,19 +2054,7 @@ class PlaygroundService:
                 status="in_progress",
                 started_at=datetime.utcnow(),
                 created_at=datetime.utcnow(),
-                session_metadata={
-                    "mode": "playground",
-                    "scenario_id": str(scenario.id),
-                    "scenario_title": scenario.title,
-                    "scenario_description": (scenario.description or "")[:2000],
-                    "difficulty": scenario.difficulty,
-                    "call_direction": call_direction,
-                    "training_case": training_case,
-                    **({"opening_line": opening_line[:2000]} if opening_line else {}),
-                    **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
-                    **({"focus_area": focus_area} if focus_area else {}),
-                    **assigned_meta,
-                },
+                session_metadata=session_meta,
             )
             db.add(session)
             db.flush()
@@ -1983,6 +2071,7 @@ class PlaygroundService:
         custom_prompt: str,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        dna_focus_id: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start session from a custom user prompt."""
         with get_db_session() as db:
@@ -1994,6 +2083,8 @@ class PlaygroundService:
         )
 
         with get_db_session() as db:
+            from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+
             persona = Persona(
                 name=persona_data["name"],
                 industry=persona_data.get("industry", "General"),
@@ -2007,14 +2098,8 @@ class PlaygroundService:
             db.add(persona)
             db.flush()
 
-            session = TrainingSession(
-                user_id=user_id,
-                persona_id=persona.id,
-                session_type="voice",
-                status="in_progress",
-                started_at=datetime.utcnow(),
-                created_at=datetime.utcnow(),
-                session_metadata={
+            session_meta = stamp_voice_dna_metadata(
+                {
                     "mode": "playground",
                     "custom_prompt": custom_prompt[:200],
                     "scenario_title": f"Custom: {persona.name}",
@@ -2023,6 +2108,25 @@ class PlaygroundService:
                     "call_direction": call_direction,
                     "training_case": training_case,
                 },
+                org_id,
+                focus_area_id=dna_focus_id,
+            )
+            from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
+
+            session_meta = maybe_stamp_hidden_buyer_profile(
+                session_meta,
+                org_id,
+                is_automobile=hub_id == "automobile",
+            )
+
+            session = TrainingSession(
+                user_id=user_id,
+                persona_id=persona.id,
+                session_type="voice",
+                status="in_progress",
+                started_at=datetime.utcnow(),
+                created_at=datetime.utcnow(),
+                session_metadata=session_meta,
             )
             db.add(session)
             db.flush()
@@ -2288,10 +2392,26 @@ Generate {n} {label} CLIENT personas for the user's signup vertical with correct
         area,
         dna_slice: str,
         count: int,
+        motion_groups: Optional[List[List[str]]] = None,
     ) -> tuple[str, str]:
         """Prompts for one DNA focus batch — leads with the slice, keeps hub vertical rules."""
+        from app.features.playground.hub_subcategories import motion_tag_prompt_line
+
         n, easy_n, med_n, hard_n = self._difficulty_split_for_count(count)
         hid = (hub_id or "real-estate").strip().lower()
+        motion_line = motion_tag_prompt_line(hid)
+        assigned = ""
+        if motion_groups:
+            lines = []
+            for i, g in enumerate(motion_groups[:n]):
+                primary = g[0] if g else "general"
+                lines.append(f'  persona[{i}]: MUST include tag "{primary}" (industry motion)')
+            assigned = (
+                "REQUIRED MOTION TAGS PER PERSONA (strict order).\n"
+                "If the same motion tag appears more than once, still invent DISTINCT buyers "
+                "(different age/situation/urgency) — do not duplicate titles or openings.\n"
+                + "\n".join(lines)
+            )
         focus_block = f"""
 PRIMARY DNA FOCUS (required — all {n} personas in this batch):
 - Focus area id: {area.id}  (MUST be in every persona's tags array)
@@ -2301,6 +2421,7 @@ PRIMARY DNA FOCUS (required — all {n} personas in this batch):
 Every persona MUST practice this focus area. Ground background, buyer tension, and
 objection_patterns in the DNA slice above. Every persona MUST include tag "{area.id}".
 objection_patterns must reflect this focus (especially real objections/pricing/pains from the slice).
+{assigned or motion_line}
 """
 
         if hid == "automobile":
@@ -2310,8 +2431,7 @@ The human user is always the DEALERSHIP SALES or BDC PROFESSIONAL. Every persona
 
 Generate exactly {n} personas for focus area "{area.id}" ({area.label}).
 
-TAG RULES (every persona MUST include "automobile", "automotive", "{area.id}", plus 1–3 context tags):
-- Vary dealership contexts where possible: walk-in, internet-lead, trade-in, ev, lease, fleet, b2b.
+TAG RULES (every persona MUST include "automobile", "automotive", "{area.id}", plus the required motion tag above):
 - Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
 - Vary DISC types across the batch where possible.
 
@@ -2334,8 +2454,7 @@ The human user is always a RESIDENTIAL REAL ESTATE AGENT. Every persona must be 
 
 Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
 
-TAG RULES (every persona MUST include "real-estate", "{area.id}", plus buyer, seller, or lead as appropriate):
-- Vary client types where possible across this batch (buyer, seller, lead, or renter).
+TAG RULES (every persona MUST include "real-estate", "{area.id}", plus the required motion tag above):
 - Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
 - Vary DISC types where possible.
 
@@ -2364,7 +2483,7 @@ The human user is always the SALESPERSON or ACCOUNT EXECUTIVE. Every persona mus
 
 Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
 
-TAG RULES (every persona MUST include "{hid}" or a clear industry tag AND "{area.id}"):
+TAG RULES (every persona MUST include "{hid}" or a clear industry tag AND "{area.id}" plus the required motion tag above):
 - Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
 - Vary DISC types where possible.
 
@@ -2388,12 +2507,18 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}
         focus_area=None,
         dna_slice: Optional[str] = None,
         count: Optional[int] = None,
+        motion_groups: Optional[List[List[str]]] = None,
     ) -> List[dict]:
         """Generate client personas via OpenAI for bulk hub generation."""
         if focus_area is not None and dna_slice is not None and count is not None:
             n = max(1, int(count))
             system_prompt, user_prompt = self._focus_area_prompt(
-                company_context, hub_id, focus_area, dna_slice, n
+                company_context,
+                hub_id,
+                focus_area,
+                dna_slice,
+                n,
+                motion_groups=motion_groups,
             )
         else:
             n, _, _, _ = self._difficulty_split()

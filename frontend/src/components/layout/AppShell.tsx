@@ -61,6 +61,25 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const { initialize, initialized } = useGamificationStore();
   const initRef = useRef(false);
   const navPrefetchRef = useRef(false);
+  const prevUserIdRef = useRef<string | undefined>(undefined);
+
+  // Drop cached org/user data when the signed-in account changes (prevents brief
+  // cross-account scenario flashes with refetchOnMount: false defaults).
+  useEffect(() => {
+    const nextId = user?.id;
+    const prevId = prevUserIdRef.current;
+    if (prevId && prevId !== nextId) {
+      queryClient.clear();
+      navPrefetchRef.current = false;
+      initRef.current = false;
+    }
+    if (!nextId && prevId) {
+      queryClient.clear();
+      navPrefetchRef.current = false;
+      initRef.current = false;
+    }
+    prevUserIdRef.current = nextId;
+  }, [user?.id, queryClient]);
 
   useEffect(() => {
     if (!user || initialized || initRef.current) return;

@@ -12,8 +12,15 @@ import type { PlaygroundScenario } from '@/features/playground/api';
 import { adminRowToPlaygroundScenario } from '@/features/training/adminScenarioAdapter';
 import { LibraryCourseSearchInput } from '@/components/library/LibraryCourseListToolbar';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { useAuthStore } from '@/store/authStore';
 
+/** Prefix — use with invalidateQueries to clear all users' cached lists. */
 export const ADMIN_TRAINING_SCENARIOS_QUERY_KEY = ['admin-training-scenarios'] as const;
+
+/** Per-user key so Account A’s scenarios never flash under Account B. */
+export function adminTrainingScenariosQueryKey(userId: string | undefined | null) {
+  return [...ADMIN_TRAINING_SCENARIOS_QUERY_KEY, userId ?? 'anonymous'] as const;
+}
 
 type LibraryTrainingScenariosSectionProps = {
   onSelect: (scenario: PlaygroundScenario) => Promise<void>;
@@ -25,16 +32,21 @@ export function LibraryTrainingScenariosSection({
   onAssign,
 }: LibraryTrainingScenariosSectionProps) {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((s) => s.user?.id);
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const listQuery = useQuery({
-    queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY,
+    queryKey: adminTrainingScenariosQueryKey(userId),
     queryFn: async () => {
       const res = await fetchAdminTrainingScenarios();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load scenarios');
       return res.data.scenarios;
     },
+    enabled: Boolean(userId),
+    staleTime: 30_000,
+    // Auth-scoped: always refetch when remounting so a prior account’s cache cannot stick.
+    refetchOnMount: 'always',
   });
 
   const scenarios = useMemo(() => listQuery.data ?? [], [listQuery.data]);

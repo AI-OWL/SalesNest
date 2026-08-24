@@ -115,7 +115,7 @@ export function VoicePracticeTrendChart({ series, scopeLabel }: Props) {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+          <p className="mt-2 text-[11px] text-[color:var(--t2)]">
             Left axis = sessions · right axis = avg score (0 to 100)
           </p>
         </>

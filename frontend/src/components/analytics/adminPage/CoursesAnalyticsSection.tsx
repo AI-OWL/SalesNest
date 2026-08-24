@@ -184,7 +184,7 @@ export function CoursesAnalyticsSection({
         action={
           <div className="relative w-full sm:w-[240px]">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
               aria-hidden
             />
             <Input
@@ -200,7 +200,18 @@ export function CoursesAnalyticsSection({
       >
         {view === 'lessons' ? (
           <AdminDetailTable
-            columns={['#', 'Lesson', 'Started', 'Pass rate', 'Passed', 'Avg tries', 'Avg time', 'Status']}
+            columns={[
+              { label: '#', align: 'right', className: 'w-12' },
+              'Lesson',
+              { label: 'Started', align: 'right' },
+              { label: 'Pass rate', align: 'right' },
+              { label: 'Passed', align: 'right' },
+              { label: 'Avg tries', align: 'right' },
+              { label: 'Avg time', align: 'right' },
+              'Status',
+            ]}
+            scrollable
+            primaryColumn={1}
             empty={q ? 'No lessons match that search.' : 'No lessons in this course.'}
             rows={filteredLessons.map((lesson) => {
               const health = LESSON_HEALTH[lesson.health];
@@ -209,7 +220,7 @@ export function CoursesAnalyticsSection({
                 key: lesson.moduleId,
                 onClick: () => setSelectedLesson(lesson),
                 cells: [
-                  <span key="n" className="tabular-nums text-[color:var(--t3)]">
+                  <span key="n" className="tabular-nums text-[color:var(--t2)]">
                     {String(lesson.order + 1).padStart(2, '0')}
                   </span>,
                   <span key="t" className="font-medium text-[color:var(--t1)]">
@@ -232,6 +243,7 @@ export function CoursesAnalyticsSection({
         ) : (
           <AdminDetailTable
             columns={['Rep', 'Progress', 'Current lesson', 'Status']}
+            scrollable
             empty={q ? 'No reps match that search.' : 'No reps enrolled in this course.'}
             rows={filteredReps.map((r) => {
               const st = REP_STATUS[r.status] ?? REP_STATUS.not_started!;

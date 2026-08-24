@@ -132,7 +132,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
                   <p className="text-[18px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">
                     {onTrackPct}%
                   </p>
-                  <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                  <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
                     On track
                   </p>
                 </div>
@@ -174,7 +174,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
             </div>
 
             <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-3 py-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
                 {focusLabel}
               </p>
               {visibleLessons.length === 0 ? (
@@ -199,7 +199,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
                     </li>
                   ))}
                   {hiddenCount > 0 ? (
-                    <li className="text-[11px] text-[color:var(--t3)]">+{hiddenCount} more</li>
+                    <li className="text-[11px] text-[color:var(--t2)]">+{hiddenCount} more</li>
                   ) : null}
                 </ul>
               )}

@@ -18,10 +18,14 @@ import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
 import { resolveDashboardIndustryToHub } from '@/features/training/industryContextMapping';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { useAuthRole, useAuthRoleReady } from '@/lib/auth/useAuthRole';
 
 export default function PracticeHubPage() {
   const router = useRouter();
-  const { user, role, initialized: authInitialized } = useAuthStore();
+  const { user, initialized: authInitialized } = useAuthStore();
+  const role = useAuthRole();
+  const roleReady = useAuthRoleReady();
   const { summary, initialize, initialized } = useGamificationStore();
   const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
   const profileHubId = resolveDashboardIndustryToHub(activeIndustryContext.id);
@@ -31,14 +35,14 @@ export default function PracticeHubPage() {
   }, [user, initialized, initialize]);
 
   useEffect(() => {
-    if (!role) return;
+    if (!roleReady || !role) return;
     if (role !== 'salesrep' && role !== 'admin') router.replace(defaultAppHomeForRole(role));
-  }, [role, router]);
+  }, [role, roleReady, router]);
 
   const { data: dashboardSessions = [] } = useQuery({
     queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, user?.id],
     queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
-    enabled: Boolean(user?.id) && authInitialized && role === 'salesrep',
+    enabled: Boolean(user?.id) && authInitialized && roleReady && role === 'salesrep',
     staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
@@ -47,8 +51,12 @@ export default function PracticeHubPage() {
     [dashboardSessions, summary, profileHubId],
   );
 
-  if (!authInitialized || (role !== 'salesrep' && role !== 'admin')) {
-    return <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-busy="true" />;
+  if (!authInitialized || !roleReady || !role || (role !== 'salesrep' && role !== 'admin')) {
+    return (
+      <HatchLearnDashboardShell innerClassName="py-10">
+        <RouteMorphLoading label="Loading Training Hub" variant="embedded" />
+      </HatchLearnDashboardShell>
+    );
   }
 
   return (
@@ -59,8 +67,8 @@ export default function PracticeHubPage() {
           pageTitle="Training Hub"
           subtitle={
             role === 'admin'
-              ? 'The same practice scenarios your reps see — assign to teammates, review your own scores in Practice history.'
-              : 'Voice reps with Hatch buyers — start from a scenario or describe your own.'
+              ? 'The same practice scenarios your reps see. Assign to teammates, and review your own scores in Practice history.'
+              : 'Voice reps with Hatch buyers. Start from a scenario or describe your own.'
           }
         />
         <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />

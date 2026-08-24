@@ -230,10 +230,26 @@ def get_sector_context_injection(industry_id: str, company_dna: dict | None = No
         raw_name = company_dna.get("company_name")
         if raw_name:
             company_name = str(raw_name).strip()
-        for k in ("icp_description", "sales_methodology"):
+        for k in ("icp_description", "sales_methodology", "product_description", "pricing_context"):
             v = company_dna.get(k)
             if v:
-                dna_bits.append(f"- {k.replace('_', ' ')}: {v}"[:500])
+                dna_bits.append(f"- {k.replace('_', ' ')}: {str(v)[:500]}")
+        objections = company_dna.get("objections") or []
+        if isinstance(objections, list) and objections:
+            joined = "; ".join(str(o)[:100] for o in objections[:5])
+            dna_bits.append(f"- objections they typically hear: {joined}")
+        competitors = company_dna.get("competitors") or []
+        if isinstance(competitors, list) and competitors:
+            joined = "; ".join(str(c)[:120] for c in competitors[:3])
+            dna_bits.append(f"- competitors they may mention: {joined}")
+        pains = company_dna.get("pain_points") or []
+        if isinstance(pains, list) and pains:
+            joined = "; ".join(str(p)[:80] for p in pains[:4])
+            dna_bits.append(f"- buyer pain points: {joined}")
+        vps = company_dna.get("value_propositions") or []
+        if isinstance(vps, list) and vps:
+            joined = "; ".join(str(v)[:80] for v in vps[:4])
+            dna_bits.append(f"- value props they sell: {joined}")
 
     if company_name:
         dna_section = (

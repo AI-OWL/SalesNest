@@ -13,11 +13,12 @@ import {
 } from '@/components/ui/dialog';
 import { ProgressBar, ToneChip } from '@/components/analytics/analyticsUi';
 import { AdminPill } from '@/components/analytics/adminPage/adminAnalyticsShared';
-import { ADMIN_TRAINING_SCENARIOS_QUERY_KEY } from '@/components/library/LibraryTrainingScenariosSection';
+import { adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import {
   fetchAdminTrainingScenarioStarters,
   fetchAdminTrainingScenarios,
 } from '@/features/hatch-admin/api';
+import { useAuthStore } from '@/store/authStore';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
 import { buildCoachingQueue } from '@/lib/analytics/voiceCoachingQueue';
@@ -43,7 +44,7 @@ type Props = {
 function MetricTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">{label}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
       <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
@@ -67,27 +68,30 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
   const router = useRouter();
   const open = Boolean(rep && payload);
+  const userId = useAuthStore((s) => s.user?.id);
 
   const scenariosQuery = useQuery({
-    queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY,
+    queryKey: adminTrainingScenariosQueryKey(userId),
     queryFn: async () => {
       const res = await fetchAdminTrainingScenarios();
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load scenarios');
       return res.data.scenarios;
     },
-    enabled: open,
+    enabled: open && Boolean(userId),
     staleTime: 60_000,
+    refetchOnMount: 'always',
   });
 
   const startersQuery = useQuery({
-    queryKey: ['admin-training-scenario-starters'],
+    queryKey: ['admin-training-scenario-starters', userId ?? 'anonymous'],
     queryFn: async () => {
       const res = await fetchAdminTrainingScenarioStarters();
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load starters');
       return res.data.starters;
     },
-    enabled: open,
+    enabled: open && Boolean(userId),
     staleTime: 120_000,
+    refetchOnMount: 'always',
   });
 
   const queueRow = useMemo(() => {
@@ -183,7 +187,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                   <ProgressBar value={completionPct} tone={completionPct >= 80 ? 'info' : 'amber'} size="sm" />
                 </div>
                 {payload.abandoned_sessions > 0 ? (
-                  <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                  <p className="mt-2 text-[11px] text-[color:var(--t2)]">
                     {payload.abandoned_sessions} abandoned before finish
                   </p>
                 ) : null}

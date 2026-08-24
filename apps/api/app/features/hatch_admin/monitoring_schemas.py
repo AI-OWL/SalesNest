@@ -324,6 +324,20 @@ class VoiceFocusTheme(BaseModel):
     count: int = 0
 
 
+class VoiceAssignedScenarioRow(BaseModel):
+    scenario_id: str
+    scenario_title: str
+    user_id: str
+    full_name: Optional[str] = None
+    session_count: int = 0
+    completed_sessions: int = 0
+    abandoned_sessions: int = 0
+    best_score: Optional[float] = None
+    avg_score: Optional[float] = None
+    last_practiced_at: Optional[datetime] = None
+    status: str = "not_started"  # not_started | in_progress | completed
+
+
 class VoiceLiveRepRow(BaseModel):
     user_id: str
     full_name: Optional[str] = None
@@ -361,6 +375,7 @@ class VoiceLiveAnalyticsResponse(BaseModel):
     focus_themes: list[VoiceFocusTheme] = []
     volume_over_time: list[VoiceLiveDayPoint] = []
     per_rep: list[VoiceLiveRepRow] = []
+    assigned_scenarios: list[VoiceAssignedScenarioRow] = []
     range_days: int = 30
     summary: Optional[VoiceSummaryResponse] = None
     section_insight: Optional[AdminSectionInsightResponse] = None

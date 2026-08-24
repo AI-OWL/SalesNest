@@ -15,6 +15,7 @@ export function adminRowToPlaygroundScenario(row: AdminAssignedScenarioRow): Pla
     created_at: row.created_at,
     opening_line: row.opening_line ?? null,
     situation_brief: row.situation_brief ?? row.description,
-    source: 'assigned',
+    assignee_count: row.assignees?.length ?? 0,
+    ...(row.assignees?.length ? { source: 'assigned' as const } : {}),
   };
 }

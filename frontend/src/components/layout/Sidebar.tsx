@@ -433,9 +433,9 @@ export function Sidebar() {
         badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Training Hub', href: '/training', icon: Phone },
-      { label: 'Practice history', href: '/training/history', icon: History },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Integrations', href: '/settings/integrations', icon: Plug },
+      { label: 'Practice history', href: '/training/history', icon: History },
     )
     return items
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);

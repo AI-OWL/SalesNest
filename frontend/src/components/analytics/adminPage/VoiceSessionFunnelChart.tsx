@@ -104,7 +104,7 @@ export function VoiceSessionFunnelChart({ steps, abandoned, scopeLabel }: Props)
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-[11px] tabular-nums text-[color:var(--t3)]">
+      <p className="mt-2 text-[11px] tabular-nums text-[color:var(--t2)]">
         {steps.map((s) => `${s.label} ${s.count.toLocaleString()} (${s.reachPct}%)`).join(' · ')}
         {abandoned > 0 ? ` · ${abandoned.toLocaleString()} abandoned` : ''}
       </p>

@@ -528,6 +528,19 @@ export type VoiceLiveAnalyticsPayload = {
     focus_themes: { label: string; count: number }[];
     volume_over_time: { date: string; sessions: number; avg_score: number | null }[];
   }[];
+  assigned_scenarios: {
+    scenario_id: string;
+    scenario_title: string;
+    user_id: string;
+    full_name: string | null;
+    session_count: number;
+    completed_sessions: number;
+    abandoned_sessions: number;
+    best_score: number | null;
+    avg_score: number | null;
+    last_practiced_at: string | null;
+    status: 'not_started' | 'in_progress' | 'completed';
+  }[];
   range_days: number;
   summary?: {
     practice_sessions: number;

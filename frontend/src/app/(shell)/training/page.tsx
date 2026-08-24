@@ -67,8 +67,8 @@ export default function PracticeHubPage() {
           pageTitle="Training Hub"
           subtitle={
             role === 'admin'
-              ? 'The same practice scenarios your reps see — assign to teammates, review your own scores in Practice history.'
-              : 'Voice reps with Hatch buyers — start from a scenario or describe your own.'
+              ? 'The same practice scenarios your reps see. Assign to teammates, and review your own scores in Practice history.'
+              : 'Voice reps with Hatch buyers. Start from a scenario or describe your own.'
           }
         />
         <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />

@@ -144,7 +144,11 @@ export function ScenarioCard({
             isSoft ? 'text-[14px]' : 'text-[13px]',
           )}
         >
-          {scenario.title}
+          {scenario.title
+            .replace(/[—–]/g, ' ')
+            .replace(/-/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()}
         </h3>
         {scenario.completed ? (
           <span className="inline-flex shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">

@@ -1254,7 +1254,7 @@ class PlaygroundService:
         from app.features.playground.dna_focus import attach_focus_ids, focus_areas_for_org
 
         areas = focus_areas_for_org(org_id) if org_id else []
-        attach_focus_ids(scenarios, areas)
+        attach_focus_ids(scenarios, areas, hub_id=hub_id)
         return PlaygroundScenariosListResponse(
             scenarios=scenarios,
             has_company_dna=self._has_company_dna(org_id),
@@ -1433,10 +1433,13 @@ class PlaygroundService:
         company_context = self._get_company_context(org_id, hub_id=hub_id)
         from app.features.company_dna.dna_generation_context import get_wire_for_org
         from app.features.playground.dna_focus import (
-            distribute_persona_counts,
             focus_areas_for_org,
             focus_dna_context,
             generic_focus_area,
+        )
+        from app.features.playground.hub_subcategories import (
+            force_industry_motion_tag,
+            select_coverage_pairs,
         )
 
         wire = get_wire_for_org(org_id)
@@ -1444,10 +1447,19 @@ class PlaygroundService:
         if not areas:
             areas = [generic_focus_area(wire)]
         focus_area_ids = {a.id for a in areas}
-        counts = distribute_persona_counts(PLAYGROUND_AI_GENERATED_COUNT, len(areas))
+        area_by_id = {a.id: a for a in areas}
+        pairs = select_coverage_pairs([a.id for a in areas], hub_id)
+        target_count = max(PLAYGROUND_AI_GENERATED_COUNT, len(pairs))
+
+        # Group pairs by DNA area so each LLM call covers that area's motion slots.
+        by_area: dict[str, list[list[str]]] = {}
+        for aid, motion_group in pairs:
+            by_area.setdefault(aid, []).append(motion_group)
 
         personas_data: List[dict] = []
-        for area, count in zip(areas, counts):
+        for aid, motion_groups in by_area.items():
+            area = area_by_id.get(aid) or areas[0]
+            count = len(motion_groups)
             if count <= 0:
                 continue
             dna_slice = focus_dna_context(wire, area)
@@ -1457,16 +1469,20 @@ class PlaygroundService:
                 focus_area=area,
                 dna_slice=dna_slice,
                 count=count,
+                motion_groups=motion_groups,
             )
-            for p in batch:
-                self._ensure_min_tags_for_hub(p, hub_id)
+            for bi, p in enumerate(batch):
+                motion = motion_groups[bi % len(motion_groups)] if motion_groups else []
+                self._ensure_min_tags_for_hub(p, hub_id, index=len(personas_data) + bi)
                 tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
                 if area.id not in tags:
                     tags.append(area.id)
+                if motion:
+                    tags = force_industry_motion_tag(tags, hub_id, motion)
                 p["tags"] = tags[:20]
             personas_data.extend(batch)
 
-        personas_data = personas_data[:PLAYGROUND_AI_GENERATED_COUNT]
+        personas_data = personas_data[:target_count]
         if len(personas_data) < PLAYGROUND_AI_GENERATED_COUNT:
             logger.warning(
                 "[GENERATE] focus batches returned %s personas (wanted %s); padding fallback",
@@ -1475,24 +1491,26 @@ class PlaygroundService:
             )
             fallback = self._fallback_personas(hub_id)
             seen = {p.get("title") for p in personas_data}
-            for fp in fallback:
+            for fi, fp in enumerate(fallback):
                 if len(personas_data) >= PLAYGROUND_AI_GENERATED_COUNT:
                     break
                 if fp.get("title") not in seen:
+                    self._ensure_min_tags_for_hub(fp, hub_id, index=fi)
                     personas_data.append(fp)
                     seen.add(fp.get("title"))
 
         logger.info(
-            "[GENERATE] personas_data=%s hub=%s focus_areas=%s",
+            "[GENERATE] personas_data=%s hub=%s focus_areas=%s pairs=%s",
             len(personas_data),
             hub_id,
             [a.id for a in areas],
+            len(pairs),
         )
 
         with get_db_session() as db:
             for i, raw in enumerate(personas_data):
                 p = _coerce_generated_scenario_persona(raw, hub_id, i)
-                self._ensure_min_tags_for_hub(p, hub_id)
+                self._ensure_min_tags_for_hub(p, hub_id, index=i)
                 self._stamp_dna_focus_tags(p, org_id, focus_area_ids=focus_area_ids)
                 persona = Persona(
                     name=p["name"],
@@ -1624,12 +1642,15 @@ class PlaygroundService:
                 if area.id not in tags:
                     tags.append(area.id)
                 matched += 1
+                break  # one DNA focus per scenario — keep filter selections distinct
         if matched == 0:
             pass
         p["tags"] = tags[:20]
 
-    def _ensure_min_tags_for_hub(self, p: dict, hub_id: str) -> None:
-        """Mutate persona dict so Training Hub filters always recognize the vertical."""
+    def _ensure_min_tags_for_hub(self, p: dict, hub_id: str, *, index: int = 0) -> None:
+        """Mutate persona dict so Training Hub filters always recognize the vertical + motion."""
+        from app.features.playground.hub_subcategories import stamp_industry_motion_tag
+
         hid = (hub_id or "automobile").strip().lower()
         tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
         if hid == "automobile":
@@ -1657,7 +1678,8 @@ class PlaygroundService:
         elif hid == "recruiting":
             if "recruiting" not in [t.lower() for t in tags]:
                 tags.extend(["recruiting", "talent"])
-        p["tags"] = tags[:16]
+        tags = stamp_industry_motion_tag(tags, hid, index=index)
+        p["tags"] = tags[:20]
 
     async def start_session(
         self,
@@ -2340,10 +2362,21 @@ Generate {n} {label} CLIENT personas for the user's signup vertical with correct
         area,
         dna_slice: str,
         count: int,
+        motion_groups: Optional[List[List[str]]] = None,
     ) -> tuple[str, str]:
         """Prompts for one DNA focus batch — leads with the slice, keeps hub vertical rules."""
+        from app.features.playground.hub_subcategories import motion_tag_prompt_line
+
         n, easy_n, med_n, hard_n = self._difficulty_split_for_count(count)
         hid = (hub_id or "real-estate").strip().lower()
+        motion_line = motion_tag_prompt_line(hid)
+        assigned = ""
+        if motion_groups:
+            lines = []
+            for i, g in enumerate(motion_groups[:n]):
+                primary = g[0] if g else "general"
+                lines.append(f"  persona[{i}]: MUST include tag \"{primary}\" (industry motion)")
+            assigned = "REQUIRED MOTION TAGS PER PERSONA (strict order):\n" + "\n".join(lines)
         focus_block = f"""
 PRIMARY DNA FOCUS (required — all {n} personas in this batch):
 - Focus area id: {area.id}  (MUST be in every persona's tags array)
@@ -2353,6 +2386,7 @@ PRIMARY DNA FOCUS (required — all {n} personas in this batch):
 Every persona MUST practice this focus area. Ground background, buyer tension, and
 objection_patterns in the DNA slice above. Every persona MUST include tag "{area.id}".
 objection_patterns must reflect this focus (especially real objections/pricing/pains from the slice).
+{assigned or motion_line}
 """
 
         if hid == "automobile":
@@ -2362,8 +2396,7 @@ The human user is always the DEALERSHIP SALES or BDC PROFESSIONAL. Every persona
 
 Generate exactly {n} personas for focus area "{area.id}" ({area.label}).
 
-TAG RULES (every persona MUST include "automobile", "automotive", "{area.id}", plus 1–3 context tags):
-- Vary dealership contexts where possible: walk-in, internet-lead, trade-in, ev, lease, fleet, b2b.
+TAG RULES (every persona MUST include "automobile", "automotive", "{area.id}", plus the required motion tag above):
 - Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
 - Vary DISC types across the batch where possible.
 
@@ -2386,8 +2419,7 @@ The human user is always a RESIDENTIAL REAL ESTATE AGENT. Every persona must be 
 
 Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
 
-TAG RULES (every persona MUST include "real-estate", "{area.id}", plus buyer, seller, or lead as appropriate):
-- Vary client types where possible across this batch (buyer, seller, lead, or renter).
+TAG RULES (every persona MUST include "real-estate", "{area.id}", plus the required motion tag above):
 - Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
 - Vary DISC types where possible.
 
@@ -2416,7 +2448,7 @@ The human user is always the SALESPERSON or ACCOUNT EXECUTIVE. Every persona mus
 
 Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
 
-TAG RULES (every persona MUST include "{hid}" or a clear industry tag AND "{area.id}"):
+TAG RULES (every persona MUST include "{hid}" or a clear industry tag AND "{area.id}" plus the required motion tag above):
 - Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
 - Vary DISC types where possible.
 
@@ -2440,12 +2472,18 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}
         focus_area=None,
         dna_slice: Optional[str] = None,
         count: Optional[int] = None,
+        motion_groups: Optional[List[List[str]]] = None,
     ) -> List[dict]:
         """Generate client personas via OpenAI for bulk hub generation."""
         if focus_area is not None and dna_slice is not None and count is not None:
             n = max(1, int(count))
             system_prompt, user_prompt = self._focus_area_prompt(
-                company_context, hub_id, focus_area, dna_slice, n
+                company_context,
+                hub_id,
+                focus_area,
+                dna_slice,
+                n,
+                motion_groups=motion_groups,
             )
         else:
             n, _, _, _ = self._difficulty_split()

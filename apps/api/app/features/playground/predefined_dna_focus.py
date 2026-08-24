@@ -99,6 +99,8 @@ def _expand_token(token: str, areas: Sequence[PlaygroundFocusArea]) -> List[str]
     if t in area_ids:
         return [t]
     if t == "competitors":
+        if "competitors" in area_ids:
+            return ["competitors"]
         return [a.id for a in areas if a.id.startswith("comp-")]
     if t == "pains":
         out = [a.id for a in areas if a.id == "pains" or a.id.startswith("pain-")]
@@ -175,11 +177,48 @@ def resolve_predefined_focus_ids(
     return matching_focus_ids(title, description, tags, extra, areas)
 
 
-def attach_focus_ids(cards: list, areas: List[PlaygroundFocusArea]) -> None:
-    """Assign focus_ids to scenario cards (predefined + AI-generated)."""
-    if not cards or not areas:
+def _keep_primary_motion_only(tags: List[str], hub_id: Optional[str]) -> List[str]:
+    """One industry motion per card so subcategory filters stay distinct."""
+    if not hub_id:
+        return list(tags or [])[:20]
+    from app.features.playground.hub_subcategories import (
+        card_matches_motion,
+        force_industry_motion_tag,
+        motion_groups_for_hub,
+    )
+
+    groups = motion_groups_for_hub(hub_id)
+    if not groups:
+        return list(tags or [])[:20]
+    matched = next((g for g in groups if card_matches_motion(tags or [], g)), None)
+    if not matched:
+        return list(tags or [])[:20]
+    return force_industry_motion_tag(list(tags or []), hub_id, matched)
+
+
+def attach_focus_ids(cards: list, areas: List[PlaygroundFocusArea], hub_id: Optional[str] = None) -> None:
+    """Assign a single primary DNA focus (+ one motion tag) so each filter selection stays distinct."""
+    if not cards:
         return
+    area_ids = {a.id for a in (areas or [])}
+
     for card in cards:
+        tags = [str(t).strip() for t in (getattr(card, "tags", None) or []) if str(t).strip()]
+        tags = _keep_primary_motion_only(tags, hub_id)
+
+        # Drop extra DNA area ids from tags; keep at most the primary stamped one.
+        dna_on_card = [t for t in tags if t in area_ids]
+        primary_dna = dna_on_card[0] if dna_on_card else None
+        if area_ids:
+            tags = [t for t in tags if t not in area_ids]
+            if primary_dna:
+                tags.append(primary_dna)
+        card.tags = tags[:20]
+
+        if not areas:
+            card.focus_ids = []
+            continue
+
         extra = " ".join(
             [
                 str(getattr(card, "opening_line", None) or ""),
@@ -187,21 +226,28 @@ def attach_focus_ids(cards: list, areas: List[PlaygroundFocusArea]) -> None:
             ]
         )
         source = getattr(card, "source", None)
+
+        if primary_dna:
+            card.focus_ids = [primary_dna]
+            continue
+
         if source == "predefined":
-            card.focus_ids = resolve_predefined_focus_ids(
+            resolved = resolve_predefined_focus_ids(
                 scenario_id=str(getattr(card, "id", "") or ""),
-                tags=list(getattr(card, "tags", None) or []),
+                tags=tags,
                 title=str(getattr(card, "title", "") or ""),
                 description=getattr(card, "description", None),
                 extra=extra,
                 areas=areas,
             )
+            card.focus_ids = resolved[:1]
             continue
 
-        card.focus_ids = matching_focus_ids(
+        matched = matching_focus_ids(
             getattr(card, "title", "") or "",
             getattr(card, "description", None),
-            getattr(card, "tags", None),
+            tags,
             extra,
             areas,
         )
+        card.focus_ids = matched[:1]

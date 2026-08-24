@@ -34,7 +34,7 @@ def test_automobile_trade_in_maps_to_objections_and_pricing():
 def test_cross_shop_expands_competitors_area():
     areas = _areas(
         ("objections", "Objections"),
-        ("comp-0", "Carvana"),
+        ("competitors", "Competitors"),
         ("product", "Product"),
     )
     ids = resolve_predefined_focus_ids(
@@ -46,7 +46,7 @@ def test_cross_shop_expands_competitors_area():
         areas=areas,
     )
     assert "objections" in ids
-    assert "comp-0" in ids
+    assert "competitors" in ids
 
 
 def test_real_estate_catalog_infers_from_tags():

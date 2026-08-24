@@ -31,12 +31,15 @@ def test_focus_areas_come_from_dna_not_generic_hub():
     areas = focus_areas_from_wire(wire)
     labels = [a.label.lower() for a in areas]
     assert "vp of operations" in labels
-    assert any("samsara" in lab for lab in labels)
+    assert "competitors" in labels
+    assert not any("samsara" == lab for lab in labels)
     assert "objections" in labels
     assert all(len(a.label) <= 22 for a in areas)
     assert not any("already built this internally" in a.label.lower() for a in areas)
     obj = next(a for a in areas if a.id == "objections")
     assert any("internally" in n or "built" in n for n in obj.needles)
+    comp = next(a for a in areas if a.id == "competitors")
+    assert any("samsara" in n for n in comp.needles)
     assert not any(a.id.startswith("saas-") for a in areas)
 
 

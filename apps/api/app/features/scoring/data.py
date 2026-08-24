@@ -12,6 +12,56 @@ from app.models import SessionScore
 from .dto import ObjectionAnalysis, ObjectionDetail, ScoreBreakdown, SessionScoreResponse
 
 
+def session_score_from_report_card_row(
+    session_id: str, card: Any
+) -> Optional[SessionScoreResponse]:
+    """Map a report-card row onto SessionScoreResponse (no DB)."""
+    if card is None or getattr(card, "overall_score", None) is None:
+        return None
+    metrics = card.metrics_json if isinstance(getattr(card, "metrics_json", None), dict) else {}
+
+    def _dim(key: str, fallback: int) -> int:
+        raw = metrics.get(key)
+        if isinstance(raw, dict):
+            raw = raw.get("score", raw.get("value"))
+        try:
+            return max(0, min(100, int(round(float(raw)))))
+        except (TypeError, ValueError):
+            return fallback
+
+    overall = max(0, min(100, int(round(float(card.overall_score)))))
+    highlights = (
+        card.highlights_json if isinstance(getattr(card, "highlights_json", None), list) else []
+    )
+    strengths = [
+        str(h.get("label") or h.get("coaching_note") or "").strip()
+        for h in highlights
+        if isinstance(h, dict) and str(h.get("type") or "") == "win"
+    ]
+    improvements = [
+        str(h.get("label") or h.get("coaching_note") or "").strip()
+        for h in highlights
+        if isinstance(h, dict) and str(h.get("type") or "") in ("miss", "tip")
+    ]
+    headline = getattr(card, "headline", None)
+    if headline:
+        strengths = strengths or [str(headline)]
+    return SessionScoreResponse(
+        session_id=str(session_id),
+        scores=ScoreBreakdown(
+            tonality=_dim("tonality", overall),
+            pacing=_dim("pacing", overall),
+            objection_handling=_dim("objection_handling", overall),
+            talk_listen_ratio=_dim("talk_listen_ratio", overall),
+            overall=overall,
+        ),
+        strengths=[s for s in strengths if s][:6],
+        improvements=[s for s in improvements if s][:6],
+        next_steps=[],
+        metrics={"source": "report_card"},
+    )
+
+
 class ScoringData:
     """Data access layer for session scores using SQLAlchemy"""
 
@@ -180,6 +230,24 @@ class ScoringData:
 
         except Exception as e:
             print(f"Error fetching scores: {e}")
+            return None
+
+    def scores_from_report_card(self, session_id: str) -> Optional[SessionScoreResponse]:
+        """Map a persisted report card onto the scores DTO when session_scores is still empty."""
+        try:
+            sid = UUID(str(session_id).strip())
+        except ValueError:
+            return None
+        try:
+            from app.models.session_report_cards import SessionReportCard
+
+            with get_db_session() as db:
+                card = (
+                    db.query(SessionReportCard).filter(SessionReportCard.session_id == sid).first()
+                )
+                return session_score_from_report_card_row(str(sid), card)
+        except Exception as e:
+            print(f"Error mapping report card scores: {e}")
             return None
 
     def _model_to_response(self, score: SessionScore) -> SessionScoreResponse:

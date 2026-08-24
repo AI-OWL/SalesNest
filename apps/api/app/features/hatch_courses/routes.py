@@ -102,6 +102,7 @@ async def _run_course_content_generation(
     course_id: UUID,
     organization_id: UUID,
     module_id: Optional[UUID] = None,
+    include_videos: bool = True,
 ) -> None:
     """Background task: create AI content blocks (full course or one module)."""
     try:
@@ -134,12 +135,16 @@ async def _run_course_content_generation(
                 from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
                 generator = ContentGenerator(course_id, organization_id)
-                result = await generator.generate_content(module_id=module_id)
+                result = await generator.generate_content(
+                    module_id=module_id, include_videos=include_videos
+                )
         else:
             from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
             generator = ContentGenerator(course_id, organization_id)
-            result = await generator.generate_content(module_id=module_id)
+            result = await generator.generate_content(
+                module_id=module_id, include_videos=include_videos
+            )
         from app.features.company_dna.crm_refresh import clear_module_dna_stale
 
         if module_id:
@@ -155,25 +160,26 @@ async def _run_course_content_generation(
             result.get("modules_generated", 0),
             course_id,
         )
-        try:
-            from app.features.course_video.auto_enqueue import enqueue_module_videos_async
+        if include_videos:
+            try:
+                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
 
-            video_jobs = await enqueue_module_videos_async(
-                organization_id=organization_id,
-                course_id=course_id,
-                module_ids=[module_id] if module_id else None,
-            )
-            if video_jobs:
-                logger.info(
-                    "[generate_content] Auto-enqueued %d course video job(s) for course %s",
-                    len(video_jobs),
-                    course_id,
+                video_jobs = await enqueue_module_videos_async(
+                    organization_id=organization_id,
+                    course_id=course_id,
+                    module_ids=[module_id] if module_id else None,
                 )
-        except Exception as video_err:
-            logger.warning(
-                "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
-                video_err,
-            )
+                if video_jobs:
+                    logger.info(
+                        "[generate_content] Auto-enqueued %d course video job(s) for course %s",
+                        len(video_jobs),
+                        course_id,
+                    )
+            except Exception as video_err:
+                logger.warning(
+                    "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
+                    video_err,
+                )
         try:
             from app.bootstrap_paths import ensure_hatch_importable
 
@@ -242,9 +248,16 @@ def schedule_course_content_generation(
     organization_id: UUID,
     *,
     module_id: Optional[UUID] = None,
+    include_videos: bool = True,
 ) -> None:
     """Queue AI content generation (same path as POST .../generate-content)."""
-    background_tasks.add_task(_run_course_content_generation, course_id, organization_id, module_id)
+    background_tasks.add_task(
+        _run_course_content_generation,
+        course_id,
+        organization_id,
+        module_id,
+        include_videos,
+    )
 
 
 _SCAFFOLDING_CACHE_PREFIX = "[SCAFFOLDING_CACHED]"
@@ -709,11 +722,13 @@ async def generate_content(
 
     module_id: Optional[UUID] = None
     block_id: Optional[UUID] = None
+    include_videos = True
     if payload:
         if payload.module_id:
             module_id = _optional_uuid(payload.module_id, "module_id")
         if payload.block_id:
             block_id = _optional_uuid(payload.block_id, "block_id")
+        include_videos = payload.include_videos
 
     if block_id and not module_id:
         raise HTTPException(status_code=400, detail="module_id is required when block_id is set")
@@ -755,7 +770,13 @@ async def generate_content(
     # Full course/module generation — run in background, return immediately
     org_id = auth.org_id
 
-    schedule_course_content_generation(background_tasks, cid, org_id, module_id=module_id)
+    schedule_course_content_generation(
+        background_tasks,
+        cid,
+        org_id,
+        module_id=module_id,
+        include_videos=include_videos,
+    )
 
     return GenerateContentResponse(
         modules_generated=0,

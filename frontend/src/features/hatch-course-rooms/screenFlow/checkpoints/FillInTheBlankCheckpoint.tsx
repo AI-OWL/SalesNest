@@ -52,18 +52,6 @@ export function FillInTheBlankCheckpoint({
     );
   }
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Fill in the blank" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-3 text-[15px] text-[color:var(--t1)]">{sentence}</p>
-        <p className="mt-2 text-xs text-[color:var(--t2)]">
-          Options: {options.join(' · ')}
-        </p>
-      </CheckpointShell>
-    );
-  }
-
   function choose(option: string) {
     if (doneRef.current) return;
     setFilled(option);

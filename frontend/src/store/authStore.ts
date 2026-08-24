@@ -1137,6 +1137,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
           const { useWorkspaceStore } = await import('@/features/workspace/workspaceStore');
+          const { useIndustryContextStore, INDUSTRY_CONTEXTS } = await import(
+            '@/store/industryContextStore'
+          );
           useGamificationStore.getState().reset?.();
           useCRMStore.getState().reset?.();
           useHatchAdminStore.getState().reset?.();
@@ -1147,6 +1150,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           useInvitationsStore.getState().reset?.();
           useVoiceSessionStore.getState().reset?.();
           useWorkspaceStore.getState().reset();
+          useIndustryContextStore.getState().setContext(INDUSTRY_CONTEXTS[0]);
+          try {
+            localStorage.removeItem('salesnest-industry-context');
+          } catch (_) {
+            /* ignore */
+          }
         } catch (_) { /* stores may not have reset */ }
         const onLoginAlready =
           window.location.pathname === loginUrl.split('?')[0] ||
@@ -1185,6 +1194,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const { useInvitationsStore } = await import('@/store/invitationsStore');
         const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
         const { useWorkspaceStore } = await import('@/features/workspace/workspaceStore');
+        const { useIndustryContextStore, INDUSTRY_CONTEXTS } = await import(
+          '@/store/industryContextStore'
+        );
         useGamificationStore.getState().reset?.();
         useCRMStore.getState().reset?.();
         useHatchAdminStore.getState().reset?.();
@@ -1195,6 +1207,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         useInvitationsStore.getState().reset?.();
         useVoiceSessionStore.getState().reset?.();
         useWorkspaceStore.getState().reset();
+        useIndustryContextStore.getState().setContext(INDUSTRY_CONTEXTS[0]);
+        try {
+          localStorage.removeItem('salesnest-industry-context');
+        } catch (_) {
+          /* ignore */
+        }
       } catch (_) {
         /* stores may not have reset */
       }

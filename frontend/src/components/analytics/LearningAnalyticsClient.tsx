@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Download, GraduationCap, Layers3, Users } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Download, GraduationCap, Layers3, UserSearch, Users } from 'lucide-react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { utils, writeFileXLSX } from 'xlsx';
 import {
@@ -10,12 +11,14 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
+import { A_EASE, A_FOCUS, A_ITEM } from '@/components/analytics/analyticsUi';
 import { AnalyticsDashboardSkeleton } from '@/components/analytics/AnalyticsDashboardSkeleton';
-import { MemberAnalyticsDashboard } from '@/components/analytics/MemberAnalyticsDashboard';
 import { MemberSearchPicker, type MemberOption } from '@/components/analytics/MemberSearchPicker';
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
-import { KpiMetricsStrip, kpiFromWorkspaceSnapshot } from '@/components/workspace/KPICards';
+import { ManagerIndividualPanel } from '@/components/analytics/manager/ManagerIndividualPanel';
+import { ManagerPerformanceView } from '@/components/analytics/manager/ManagerPerformanceView';
+import { ManagerStandupView } from '@/components/analytics/manager/ManagerStandupView';
 import {
   analyticsOverviewQueryKey,
   analyticsMemberQueryKey,
@@ -40,6 +43,14 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { isAnalyticsOverviewEmpty } from '@/lib/analytics/isAnalyticsOverviewEmpty';
 import { cn } from '@/lib/utils';
 
+type AnalyticsTab = 'standup' | 'performance' | 'individual';
+
+const TABS = [
+  ['standup', 'Standup'],
+  ['performance', 'Team performance'],
+  ['individual', 'Individual'],
+] as const satisfies readonly (readonly [AnalyticsTab, string])[];
+
 function repLabel(rep: HatchRepProgressRow): string {
   return rep.full_name?.trim() || rep.email?.split('@')[0]?.trim() || 'Member';
 }
@@ -54,7 +65,13 @@ export default function LearningAnalyticsClient() {
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const rangeDays = effectiveRangeDays(dateRange);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [tab, setTab] = useState<AnalyticsTab>('standup');
   const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  const openRep = (userId: string) => {
+    setSelectedMemberId(userId);
+    setTab('individual');
+  };
 
   const membersQuery = useQuery({
     queryKey: analyticsSearchableMembersQueryKey(),
@@ -83,11 +100,6 @@ export default function LearningAnalyticsClient() {
   const completion = overview?.completion_over_time ?? [];
   const workspaceKpis = overview?.workspace_kpis ?? null;
   const headlineEnrolled = workspaceKpis?.enrolled ?? overview?.total_enrolled ?? reps.length;
-
-  const overviewKpi = useMemo(
-    () => (workspaceKpis ? kpiFromWorkspaceSnapshot(workspaceKpis) : null),
-    [workspaceKpis],
-  );
 
   const progressByUserId = useMemo(
     () => new Map(reps.map((r) => [r.user_id, r])),
@@ -258,88 +270,154 @@ export default function LearningAnalyticsClient() {
 
   const showEmptySetup =
     !overviewPending && !overviewQuery.isError && noData;
+  const showTabs = !showEmptySetup && !overviewPending && !overviewQuery.isError;
 
   return (
     <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
-          <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
-            <span>Analytics</span>
-            <ChevronRight className="size-3" />
-            <span className="text-[color:var(--t1)]">Overview</span>
-          </div>
-
+        <motion.header
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: A_EASE }}
+          className="flex flex-col gap-4"
+        >
+          {/*
+            Row 1: identity + the one-off actions (jump to a member,
+            export). Row 2 (below): tabs and the date range control share
+            one bottom-bordered strip, since the date range is a filter
+            on whichever tab is showing — tying them together reads as
+            one connected control bar instead of the tab pill floating
+            disconnected below a wide empty gap, which is what made the
+            old header feel like three unrelated toolbars stacked up.
+          */}
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
             <div className="min-w-0 flex-1">
-              <h1 className="text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-                {selectedDisplayName ? `${selectedDisplayName}'s analytics` : 'Team analytics'}
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Analytics
+              </p>
+              <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
+                {tab === 'individual' && selectedDisplayName
+                  ? selectedDisplayName
+                  : tab === 'performance'
+                    ? 'Team performance'
+                    : 'Manager standup'}
               </h1>
-              <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-2 max-w-[58ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
                 {showEmptySetup
-                  ? 'Track completion, engagement, and bottlenecks once your team starts training.'
-                  : selectedDisplayName
-                    ? 'Progress, engagement, and bottlenecks in one view.'
-                    : 'Search a team member to drill in, or review team performance below.'}
+                  ? 'Track readiness and risk once your team starts training.'
+                  : tab === 'standup'
+                    ? 'Who to talk to, who can go live, and what to do next.'
+                    : tab === 'performance'
+                      ? 'Team trends and the people behind the numbers.'
+                      : 'Readiness, scores, scenarios, and courses still open.'}
               </p>
             </div>
 
-            <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-              {!showEmptySetup ? (
-                <>
-                  <MemberSearchPicker
-                    members={memberOptions}
-                    selectedId={selectedMemberId}
-                    onSelect={setSelectedMemberId}
-                    loading={membersQuery.isPending && !membersQuery.data}
-                    loadError={
-                      membersQuery.isError
-                        ? (membersQuery.error as Error)?.message ?? 'Could not load members'
-                        : null
-                    }
-                    onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
-                    onboardingReady={onboardingReady}
-                    onboardingVariant="repProgress"
-                    onMemberPrefetch={(userId) => {
-                      void prefetchMemberAnalyticsSlice(queryClient, userId, dateRange);
-                    }}
-                    className="w-full sm:min-w-[260px] sm:max-w-[300px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={exportWorkbook}
-                    disabled={!canExport}
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Download className="size-3.5" /> Export
-                  </button>
-                  {exportMessage ? (
-                    <p className="w-full text-right text-[11px] text-[color:var(--t2)] sm:w-auto" role="status">
-                      {exportMessage}
-                    </p>
-                  ) : null}
-                </>
-              ) : null}
-              {!showEmptySetup ? (
+            {!showEmptySetup ? (
+              <div className="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-2.5">
                 <AnalyticsDateRangeControl
                   value={dateRange}
                   onChange={setDateRange}
                   ariaLabel="Analytics time range"
                 />
-              ) : null}
-            </div>
+                <button
+                  type="button"
+                  onClick={exportWorkbook}
+                  disabled={!canExport}
+                  title="Download this view as a spreadsheet"
+                  className={cn(
+                    'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2',
+                    'text-[13px] font-semibold leading-none tracking-[-0.02em] text-[color:var(--t1)] transition-colors',
+                    'hover:bg-[color:var(--s2)] disabled:cursor-not-allowed disabled:opacity-50',
+                    A_FOCUS,
+                  )}
+                >
+                  <Download className="size-4 text-[color:var(--t2)]" aria-hidden />
+                  Export
+                </button>
+              </div>
+            ) : null}
           </div>
-        </header>
+
+          {exportMessage ? (
+            <p className="text-[11px] text-[color:var(--t3)] lg:text-right" role="status">
+              {exportMessage}
+            </p>
+          ) : null}
+
+          {showTabs ? (
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[color:var(--line2)]">
+              <div role="tablist" aria-label="Analytics views" className="flex items-center gap-6">
+                {TABS.map(([id, label]) => {
+                  const selected = tab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setTab(id)}
+                      className={cn(
+                        'relative whitespace-nowrap pb-3 text-[13px] font-semibold transition-colors',
+                        A_FOCUS,
+                        selected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                      )}
+                    >
+                      {label}
+                      {selected ? (
+                        <motion.span
+                          layoutId="analytics-admin-tab"
+                          className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[color:var(--blue)]"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="pb-2.5">
+                <MemberSearchPicker
+                  members={memberOptions}
+                  selectedId={selectedMemberId}
+                  onSelect={(id) => {
+                    setSelectedMemberId(id);
+                    if (id) setTab('individual');
+                  }}
+                  loading={membersQuery.isPending && !membersQuery.data}
+                  loadError={
+                    membersQuery.isError
+                      ? (membersQuery.error as Error)?.message ?? 'Could not load members'
+                      : null
+                  }
+                  onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+                  onboardingReady={onboardingReady}
+                  onboardingVariant="repProgress"
+                  onMemberPrefetch={(userId) => {
+                    void prefetchMemberAnalyticsSlice(queryClient, userId, dateRange);
+                  }}
+                  className="w-full sm:w-[240px]"
+                />
+              </div>
+            </div>
+          ) : null}
+        </motion.header>
 
         {overviewQuery.isError ? (
-          <section className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-6 p-8 text-center')}>
-            <p className="text-[14px] font-medium text-[color:var(--t1)]">Could not load analytics</p>
-            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+          <section className={cn(ENTERPRISE_SURFACE_PANEL, 'p-10 text-center')}>
+            <p className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+              Could not load analytics
+            </p>
+            <p className="mx-auto mt-1.5 max-w-[46ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
               {(overviewQuery.error as Error)?.message ?? 'Please try again.'}
             </p>
             <button
               type="button"
               onClick={() => void overviewQuery.refetch()}
-              className="mt-4 rounded-[8px] bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white"
+              className={cn(
+                'mt-5 inline-flex h-10 items-center rounded-[10px] bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white',
+                'transition-opacity hover:opacity-90',
+                A_FOCUS,
+              )}
             >
               Retry
             </button>
@@ -347,75 +425,126 @@ export default function LearningAnalyticsClient() {
         ) : overviewPending ? (
           <AnalyticsDashboardSkeleton />
         ) : noData ? (
-          <AnalyticsEmptyState
-            phase={onboardingPhase}
-            onboardingReady={onboardingReady}
-            hasTeam={hasTeam}
-            moduleCount={overview?.modules_published ?? 0}
-            totalEnrolled={headlineEnrolled}
-          />
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: A_EASE }}
+          >
+            <AnalyticsEmptyState
+              phase={onboardingPhase}
+              onboardingReady={onboardingReady}
+              hasTeam={hasTeam}
+              moduleCount={overview?.modules_published ?? 0}
+              totalEnrolled={headlineEnrolled}
+            />
+          </motion.div>
         ) : (
           <div
             className={cn(
               'transition-opacity duration-200',
-              overviewQuery.isFetching && !overviewPending ? 'opacity-90' : 'opacity-100',
+              overviewQuery.isFetching && !overviewPending ? 'opacity-60' : 'opacity-100',
             )}
           >
-            {overviewKpi ? (
-              <div className="mt-6">
-                <KpiMetricsStrip dateRange={dateRange} kpi={overviewKpi} rangeScoped />
-              </div>
-            ) : null}
-            <MemberAnalyticsDashboard
-              memberId={selectedMemberId}
-              memberRep={selectedRep}
-              memberDetail={memberQuery.data?.detail ?? null}
-              memberSessions={memberQuery.data?.sessions ?? []}
-              reps={reps}
-              totalEnrolled={headlineEnrolled}
-              heatmap={
-                selectedMemberId
-                  ? heatmap.filter((h) => h.user_id === selectedMemberId)
-                  : heatmap
-              }
-              completion={completion}
-              rangeDays={rangeDays}
-              detailLoading={memberDetailLoading}
-            />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={tab === 'individual' ? `individual-${selectedMemberId ?? 'none'}` : tab}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.28, ease: A_EASE }}
+              >
+                {tab === 'standup' ? (
+                  <ManagerStandupView
+                    reps={reps}
+                    heatmap={heatmap}
+                    onOpenRep={openRep}
+                    onAssignWeakSkill={() => {
+                      window.location.assign('/analytics/skills');
+                    }}
+                  />
+                ) : null}
+
+                {tab === 'performance' ? (
+                  <ManagerPerformanceView
+                    reps={reps}
+                    heatmap={heatmap}
+                    completion={completion}
+                    onOpenRep={openRep}
+                  />
+                ) : null}
+
+                {tab === 'individual' ? (
+                  selectedRep ? (
+                    <ManagerIndividualPanel
+                      rep={selectedRep}
+                      detail={memberQuery.data?.detail ?? null}
+                      sessions={memberQuery.data?.sessions ?? []}
+                      voiceSessions={memberQuery.data?.voice_sessions ?? []}
+                      heatmap={heatmap}
+                      loading={memberDetailLoading}
+                    />
+                  ) : (
+                    <motion.section
+                      variants={A_ITEM}
+                      initial="hidden"
+                      animate="show"
+                      className={cn(ENTERPRISE_SURFACE_PANEL, 'p-12 text-center')}
+                    >
+                      <span
+                        className="mx-auto mb-4 flex size-11 items-center justify-center rounded-full bg-[color:var(--s2)]"
+                        aria-hidden
+                      >
+                        <UserSearch className="size-5 text-[color:var(--t2)]" />
+                      </span>
+                      <p className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+                        Search a rep above to see readiness end to end
+                      </p>
+                      <p className="mx-auto mt-1.5 max-w-[48ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
+                        Course time, quizzes, voice drills, and every scenario report card.
+                      </p>
+                    </motion.section>
+                  )
+                ) : null}
+              </motion.div>
+            </AnimatePresence>
           </div>
         )}
 
         {!noData && !overviewPending ? (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 text-[13px] text-[color:var(--t2)]">
-            <span>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.25, duration: 0.35 }}
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-[color:var(--line2)] px-1 pt-5"
+          >
+            <span className="text-[12px] text-[color:var(--t3)]">
               {selectedDisplayName
                 ? `Viewing ${selectedDisplayName} · ${analyticsRangeLabel(dateRange)}`
                 : `Team overview · ${analyticsRangeLabel(dateRange)}`}
             </span>
-            <div className="inline-flex items-center gap-3">
-              <Link
-                href="/team"
-                className="inline-flex items-center gap-1 font-semibold text-[color:var(--blue)] hover:opacity-80"
-              >
-                <Users className="size-4" />
-                Team
-              </Link>
-              <Link
-                href="/analytics/skills"
-                className="inline-flex items-center gap-1 font-semibold text-[color:var(--t1)] hover:text-[color:var(--blue)]"
-              >
-                <GraduationCap className="size-4" />
-                Skills
-              </Link>
-              <Link
-                href="/library"
-                className="inline-flex items-center gap-1 font-semibold text-[color:var(--t1)] hover:text-[color:var(--blue)]"
-              >
-                <Layers3 className="size-4" />
-                Library
-              </Link>
+            <div className="inline-flex items-center gap-1">
+              {(
+                [
+                  ['/team', Users, 'Team'],
+                  ['/analytics/skills', GraduationCap, 'Skills'],
+                  ['/library', Layers3, 'Library'],
+                ] as const
+              ).map(([href, Icon, label]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-semibold text-[color:var(--t2)]',
+                    'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                    A_FOCUS,
+                  )}
+                >
+                  <Icon className="size-3.5" aria-hidden />
+                  {label}
+                </Link>
+              ))}
             </div>
-          </div>
+          </motion.div>
         ) : null}
       </div>
     </div>

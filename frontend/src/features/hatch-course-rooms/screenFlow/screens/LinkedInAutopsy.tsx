@@ -26,6 +26,7 @@ export interface LinkedInAutopsyProps {
   onComplete: () => void;
   onWrong?: () => void;
   onCorrect?: () => void;
+  variant?: "learner" | "admin";
 }
 
 type ViewPhase = "brief" | "live";
@@ -266,7 +267,13 @@ function SignalRow({
   );
 }
 
-export function LinkedInAutopsy({ screen, onComplete, onWrong, onCorrect }: LinkedInAutopsyProps) {
+export function LinkedInAutopsy({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+  variant = "learner",
+}: LinkedInAutopsyProps) {
   const {
     profileSections: rawProfileSections,
     signalIndices: rawSignalIndices,
@@ -294,7 +301,7 @@ export function LinkedInAutopsy({ screen, onComplete, onWrong, onCorrect }: Link
   const signalSet = useMemo(() => new Set(signalIndices), [signalIndices]);
   const totalSignals = signalIndices.length;
 
-  const [viewPhase, setViewPhase] = useState<ViewPhase>("brief");
+  const [viewPhase, setViewPhase] = useState<ViewPhase>(variant === "admin" ? "live" : "brief");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [wrongIndex, setWrongIndex] = useState<number | null>(null);
   const [wrongHint, setWrongHint] = useState(false);

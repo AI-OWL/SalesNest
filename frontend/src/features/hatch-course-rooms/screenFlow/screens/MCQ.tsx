@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import {
+  explainQuizChoice,
   fetchPersonalizedQuiz,
   submitPersonalizedQuiz,
 } from "@/features/hatch-learning/api";
-import type { QuizScreen } from "../screenFlowTypes";
+import { cn } from "@/lib/utils";
+import type { QuizQuestionPayload, QuizScreen } from "../screenFlowTypes";
 
 type OptionItem = { text: string; correct?: boolean };
 
@@ -19,22 +21,68 @@ export interface MCQProps {
   onWrong?: () => void;
 }
 
+/** Drop dash/hyphen punctuation from feedback copy. */
+function cleanFeedbackText(raw: string): string {
+  return raw
+    .replace(/\s*[—–―]\s*/g, ". ")
+    .replace(/\s+-\s+/g, ". ")
+    .replace(/-/g, " ")
+    .replace(/\.\s*\./g, ".")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function stripFeedbackHeading(raw: string): string {
+  return raw
+    .replace(
+      /^\s*(why this is correct|why it'?s correct|why that is wrong|why that'?s wrong)\s*:\s*/i,
+      "",
+    )
+    .trim();
+}
+
+/** Generic / fluff lines that don't explain THIS question and answer. */
+function isVagueFeedback(raw: string | null | undefined): boolean {
+  const t = cleanFeedbackText(raw || "").toLowerCase();
+  if (!t) return true;
+  if (t.length < 24) return true;
+  if (
+    /^(right|correct|nice|great|good|yes)\b/.test(t) &&
+    t.length < 90
+  ) {
+    return true;
+  }
+  if (/clear,? customer.?focused,? and conversational/.test(t)) return true;
+  if (/review the lesson and try again/.test(t)) return true;
+  if (/simpler,? buyer.?centered approach/.test(t)) return true;
+  if (/that'?s the bar/.test(t)) return true;
+  if (/lead with buyer language and invite dialogue/.test(t)) return true;
+  if (/keeps the buyer in the center/.test(t)) return true;
+  if (/invites (a real )?(dialogue|conversation)/.test(t)) return true;
+  if (/skips buyer focus/.test(t)) return true;
+  if (/pulls attention off the buyer/.test(t)) return true;
+  return false;
+}
+
+function groundedFallback(
+  _question: string,
+  chosenText: string,
+  correctText: string,
+  isCorrect: boolean,
+): string {
+  const right = cleanFeedbackText(correctText).replace(/\.$/, "");
+  const pick = cleanFeedbackText(chosenText).replace(/\.$/, "");
+  if (isCorrect) {
+    return right ? `Right move here: ${right}.` : "That choice matches what this question is testing.";
+  }
+  if (pick && right) return `${pick} misses. Stronger: ${right}.`;
+  if (right) return `That misses. Stronger: ${right}.`;
+  return "That misses what this question is asking.";
+}
+
 /**
- * MCQ — "Choose Tactic" multiple-choice block
- *
- * Matches the SalesNest v4 .question + .options + .opt HTML exactly:
- *   - Barlow Condensed uppercase question
- *   - Clipped option rows with lettered key badge (A/B/C/D)
- *   - Correct → cyan border + bg, wrong → red border + bg + shake
- *   - Off (unchosen) options fade to 0.3 opacity after a choice is made
- *   - onComplete() fires once correct answer is selected
- *
- * Design tokens (defined in :root / global CSS):
- *   --navy3, --navy4
- *   --red, --red-glow
- *   --cyan, --cyan-glow
- *   --white, --muted, --border, --border2, --mono
- *   font: 'Barlow Condensed', 'Share Tech Mono'
+ * MCQ — choose one answer.
+ * Feedback is always a concrete why-correct / why-wrong explanation.
  */
 export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
   const isDynamic = Boolean(screen.payload.dynamicPerLearner);
@@ -46,6 +94,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     correctIndex: number;
     feedbackRight?: string;
     feedbackWrong?: string;
+    questions?: QuizQuestionPayload[];
   } | null>(null);
 
   useEffect(() => {
@@ -64,6 +113,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
           correctIndex: res.data.correctIndex ?? 0,
           feedbackRight: res.data.feedbackRight ?? undefined,
           feedbackWrong: res.data.feedbackWrong ?? undefined,
+          questions: res.data.questions,
         });
         setLoadError(null);
       })
@@ -78,11 +128,38 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     };
   }, [isDynamic, moduleId, screen.id]);
 
-  const question = liveQuiz?.question ?? screen.payload.question;
-  const rawOptions = liveQuiz?.options ?? screen.payload.options;
-  const correctIndex = liveQuiz?.correctIndex ?? screen.payload.correctIndex ?? 0;
-  const feedbackRight = liveQuiz?.feedbackRight ?? screen.payload.feedbackRight;
-  const feedbackWrong = liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong;
+  const questionSet = useMemo((): QuizQuestionPayload[] => {
+    const fromLive = liveQuiz?.questions;
+    const fromPayload = screen.payload.questions;
+    const raw =
+      fromLive && fromLive.length > 0
+        ? fromLive
+        : fromPayload && fromPayload.length > 0
+          ? fromPayload
+          : [
+              {
+                question: liveQuiz?.question ?? screen.payload.question,
+                options: liveQuiz?.options ?? screen.payload.options,
+                correctIndex: liveQuiz?.correctIndex ?? screen.payload.correctIndex ?? 0,
+                feedbackRight:
+                  liveQuiz?.feedbackRight ??
+                  screen.payload.feedbackRight ??
+                  screen.payload.explanation,
+                feedbackWrong: liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong,
+              },
+            ];
+    return raw.filter((q) => Boolean(q?.question));
+  }, [liveQuiz, screen.payload]);
+
+  const [qIdx, setQIdx] = useState(0);
+  const [missed, setMissed] = useState(0);
+  const current = questionSet[Math.min(qIdx, Math.max(questionSet.length - 1, 0))] ?? questionSet[0];
+  const question = current?.question ?? "";
+  const rawOptions = current?.options;
+  const correctIndex =
+    current?.correctIndex ?? current?.correct_answer ?? current?.correct_index ?? 0;
+  const feedbackRightRaw = current?.feedbackRight ?? current?.explanation;
+  const feedbackWrongRaw = current?.feedbackWrong;
 
   const options = useMemo((): OptionItem[] => {
     if (!rawOptions?.length) return [];
@@ -98,35 +175,125 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     }));
   }, [rawOptions, correctIndex]);
 
-  const [chosen, setChosen] = useState<number | null>(null);
-  /** When set, user picked wrong: we show feedback; they can Try again or Continue anyway. */
-  const [wrongThenReveal, setWrongThenReveal] = useState<number | null>(null);
+  const correctOptionText =
+    options.find((o) => o.correct)?.text ??
+    options[correctIndex]?.text ??
+    "";
 
-  const answeredCorrect = chosen !== null && options[chosen].correct;
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [wrongThenReveal, setWrongThenReveal] = useState<number | null>(null);
+  const [liveExplain, setLiveExplain] = useState<string | null>(null);
+  const [explainPending, setExplainPending] = useState(false);
+
+  const answeredCorrect = chosen !== null && Boolean(options[chosen]?.correct);
   const answeredWrongReveal = wrongThenReveal !== null;
+  const answered = answeredCorrect || answeredWrongReveal;
+
+  const resolvedCorrectIndex = useMemo(() => {
+    const fromFlags = options.findIndex((o) => o.correct);
+    return fromFlags >= 0 ? fromFlags : correctIndex;
+  }, [options, correctIndex]);
+
+  const fallbackExplain = useCallback(
+    (idx: number, isCorrect: boolean): string => {
+      const stored = isCorrect ? feedbackRightRaw : feedbackWrongRaw;
+      if (!isVagueFeedback(stored)) {
+        return cleanFeedbackText(stripFeedbackHeading(stored || ""));
+      }
+      return groundedFallback(
+        question,
+        options[idx]?.text ?? "",
+        correctOptionText,
+        isCorrect,
+      );
+    },
+    [feedbackRightRaw, feedbackWrongRaw, question, options, correctOptionText],
+  );
+
+  useEffect(() => {
+    if (chosen === null || !options.length) return;
+    const isCorrect = Boolean(options[chosen]?.correct);
+    const optionTexts = options.map((o) => o.text);
+    const fallback = fallbackExplain(chosen, isCorrect);
+    let cancelled = false;
+
+    if (!moduleId?.trim()) {
+      setLiveExplain(fallback);
+      setExplainPending(false);
+      return;
+    }
+
+    void (async () => {
+      try {
+        const res = await explainQuizChoice(moduleId, {
+          question,
+          options: optionTexts,
+          correctIndex: resolvedCorrectIndex,
+          chosenIndex: chosen,
+        });
+        const text = cleanFeedbackText(
+          stripFeedbackHeading(res.data?.feedback || ""),
+        );
+        if (cancelled) return;
+        setLiveExplain(text && !isVagueFeedback(text) ? text : fallback);
+      } catch {
+        if (!cancelled) setLiveExplain(fallback);
+      }
+      if (!cancelled) setExplainPending(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    chosen,
+    options,
+    question,
+    resolvedCorrectIndex,
+    moduleId,
+    fallbackExplain,
+  ]);
+
+  function resetQuestionState() {
+    setChosen(null);
+    setWrongThenReveal(null);
+    setLiveExplain(null);
+    setExplainPending(false);
+  }
+
+  function finishOrAdvance(wasCorrect: boolean) {
+    const asked = qIdx + 1;
+    const nextMissed = missed + (wasCorrect ? 0 : 1);
+    setMissed(nextMissed);
+    const remaining = questionSet.length - asked;
+    const wantFifth = asked >= 4 && nextMissed >= 2 && remaining > 0;
+
+    if ((asked < 4 && remaining > 0) || wantFifth) {
+      setQIdx(asked);
+      resetQuestionState();
+      return;
+    }
+    onComplete(nextMissed === 0);
+  }
 
   function pick(idx: number) {
     if (answeredCorrect || answeredWrongReveal) return;
-
-    if (options[idx].correct) {
-      setChosen(idx);
-      if (isDynamic && moduleId?.trim()) {
-        void submitPersonalizedQuiz(moduleId, screen.id, idx).catch(() => undefined);
-      }
-      onComplete();
-    } else {
-      setChosen(idx);
+    const isCorrect = Boolean(options[idx].correct);
+    setLiveExplain(null);
+    setExplainPending(true);
+    setChosen(idx);
+    if (!isCorrect) {
       setWrongThenReveal(idx);
       onWrong?.();
-      onComplete(false);
+    }
+    if (isDynamic && moduleId?.trim()) {
+      void submitPersonalizedQuiz(moduleId, screen.id, idx).catch(() => undefined);
     }
   }
 
-  const answered = answeredCorrect || answeredWrongReveal;
-
   if (loading) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-[color:var(--muted-foreground)]">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-[color:var(--t2)]">
         <Loader2 className="h-8 w-8 animate-spin text-[color:var(--blue)]" />
         <p className="text-sm">Generating your personalized question…</p>
       </div>
@@ -143,50 +310,23 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "40px 20px 100px",
-        maxWidth: 760,
-        margin: "0 auto",
-        width: "100%",
-        gap: 20,
-      }}
+      transition={{ duration: 0.32, ease: "easeOut" }}
+      className="mx-auto flex w-full max-w-[var(--lesson-content-max,640px)] flex-1 flex-col items-center overflow-y-auto px-6 pb-[100px] pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24"
+      style={{ fontFamily: "var(--font-app)" }}
     >
-      {/* Question — uppercase, bold, white, centered */}
-      <h2
-        style={{
-          fontFamily: "var(--font-app)",
-          fontWeight: 800,
-          fontSize: "clamp(1.1rem, 3vw, 1.25rem)",
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
-          color: "hsl(var(--foreground))",
-          textAlign: "center",
-          marginBottom: 24,
-          lineHeight: 1.2,
-          maxWidth: 500,
-        }}
-      >
+      {questionSet.length > 1 ? (
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+          Question {Math.min(qIdx + 1, questionSet.length)} of {Math.min(Math.max(questionSet.length, 4), 5)}
+        </p>
+      ) : null}
+
+      <h2 className="mb-8 max-w-[34rem] text-center text-[1.25rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.4rem]">
         {question}
       </h2>
 
-      {/* Options — dark boxes, light cyan border, soft shadow */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 680,
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
+      <div className="flex w-full flex-col gap-3">
         {options.map((opt: OptionItem, idx: number) => {
           const isChosen = chosen === idx;
           const isCorrectOption = Boolean(opt.correct);
@@ -197,7 +337,7 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
 
           return (
             <Option
-              key={idx}
+              key={`${qIdx}-${idx}`}
               letter={String.fromCharCode(65 + idx)}
               text={opt.text}
               isCorrect={isCorrect || isRevealedCorrect}
@@ -210,69 +350,92 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
         })}
       </div>
 
-      {answeredCorrect && feedbackRight && (
-        <div
-          style={{
-            width: "100%",
-            maxWidth: 520,
-            marginTop: 8,
-            padding: "14px 18px",
-            borderRadius: 10,
-            background: "hsl(var(--success) / 0.1)",
-            border: "1px solid hsl(var(--success) / 0.35)",
-            fontSize: "0.875rem",
-            lineHeight: 1.55,
-            color: "hsl(var(--success))",
-            fontFamily: "var(--font-app)",
-          }}
-        >
-          {feedbackRight}
-        </div>
-      )}
-
-      {answeredWrongReveal && (
-        <div style={{ width: "100%", maxWidth: 520, marginTop: 8, display: "flex", flexDirection: "column", gap: 12 }}>
-          {feedbackWrong && (
-            <div
-              style={{
-                padding: "14px 18px",
-                borderRadius: 10,
-                background: "hsl(var(--destructive) / 0.08)",
-                border: "1px solid hsl(var(--destructive) / 0.25)",
-                fontSize: "0.875rem",
-                lineHeight: 1.55,
-                color: "hsl(var(--destructive))",
-                fontFamily: "var(--font-app)",
-              }}
-            >
-              <strong style={{ display: "block", marginBottom: 4 }}>Why that&apos;s wrong</strong>
-              {feedbackWrong}
-            </div>
-          )}
-          {feedbackRight && (
-            <div
-              style={{
-                padding: "14px 18px",
-                borderRadius: 10,
-                background: "hsl(var(--success) / 0.1)",
-                border: "1px solid hsl(var(--success) / 0.35)",
-                fontSize: "0.875rem",
-                lineHeight: 1.55,
-                color: "hsl(var(--success))",
-                fontFamily: "var(--font-app)",
-              }}
-            >
-              <strong style={{ display: "block", marginBottom: 4 }}>Why it&apos;s correct</strong>
-              {feedbackRight}
-            </div>
-          )}
-        </div>
-      )}
+      {answered ? (
+        <>
+          <QuizFeedback
+            tone={answeredCorrect ? "correct" : "wrong"}
+            body={liveExplain || ""}
+            pending={explainPending && !liveExplain}
+          />
+          <button
+            type="button"
+            onClick={() => finishOrAdvance(answeredCorrect)}
+            className="mt-6 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            {qIdx + 1 < Math.min(Math.max(questionSet.length, 1), 5) ? "Next question" : "Continue"}
+          </button>
+        </>
+      ) : null}
     </motion.div>
   );
 }
 
-// ── Single option row  ·  .opt ───────────────────────────────────────────────
+function QuizFeedback({
+  tone,
+  body,
+  pending,
+}: {
+  tone: "correct" | "wrong";
+  body: string;
+  pending?: boolean;
+}) {
+  const text = body.trim();
+  if (!text && !pending) return null;
+  const isCorrect = tone === "correct";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
+      className={cn(
+        "mt-8 w-full max-w-[34rem] rounded-2xl border text-left",
+        isCorrect
+          ? "border-[color:color-mix(in_oklab,var(--blue)_32%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]"
+          : "border-[color:color-mix(in_srgb,var(--r)_32%,var(--line2))] bg-[color:var(--rt)]",
+      )}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="px-5 py-4 sm:px-6 sm:py-4">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+              isCorrect
+                ? "bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))] text-[color:var(--blue)]"
+                : "bg-[color:var(--rt)] text-[color:var(--r)] ring-1 ring-[color:color-mix(in_srgb,var(--r)_28%,transparent)]",
+            )}
+          >
+            {isCorrect ? (
+              <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+            ) : (
+              <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p
+              className={cn(
+                "text-[11px] font-semibold uppercase tracking-[0.14em]",
+                isCorrect ? "text-[color:var(--blue)]" : "text-[color:var(--r)]",
+              )}
+            >
+              {isCorrect ? "Why it's correct" : "Why that's wrong"}
+            </p>
+            <p className="mt-1.5 break-words text-[0.95rem] leading-relaxed text-[color:var(--t1)]">
+              {text
+                ? text
+                : isCorrect
+                  ? "Let's see why this is the right move."
+                  : "Let's see why that misses."}
+            </p>
+            <p className="mt-2 text-[11px] text-[color:var(--t3)]">Hatch Coach</p>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
 
 interface OptionProps {
   letter: string;
@@ -285,94 +448,52 @@ interface OptionProps {
 }
 
 function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: OptionProps) {
-  const borderColor = "var(--line2)";
-
-  const background = isCorrect
-    ? "color-mix(in oklab, var(--blue) 12%, var(--s1))"
-    : isWrong
-    ? "hsl(var(--destructive) / 0.06)"
-    : "var(--s1)";
-
-  const textColor = "hsl(var(--foreground))";
-
-  const keyBg = isCorrect
-    ? "color-mix(in oklab, var(--blue) 22%, var(--s2))"
-    : isWrong
-    ? "hsl(var(--destructive) / 0.2)"
-    : "var(--s2)";
-
-  const keyBorder = "var(--line2)";
-
-  const keyColor = isCorrect ? "var(--blue)" : isWrong ? "hsl(var(--destructive))" : "hsl(var(--foreground))";
-
   return (
     <motion.button
+      type="button"
       onClick={onClick}
+      disabled={disabled || isOff}
       animate={
         isWrong
-          ? { x: [0, -5, 5, -5, 5, 0] }
+          ? { x: [0, -4, 4, -3, 3, 0] }
           : isCorrect
-          ? { scale: [1, 1.06, 1], x: 0 }
-          : { x: 0, scale: 1 }
+            ? { scale: [1, 1.015, 1] }
+            : { x: 0, scale: 1 }
       }
       transition={
-        isWrong ? { duration: 0.3 } : isCorrect ? { duration: 0.35, ease: "easeOut" } : undefined
+        isWrong
+          ? { duration: 0.28 }
+          : isCorrect
+            ? { duration: 0.3, ease: "easeOut" }
+            : undefined
       }
-      style={{
-        background,
-        border: `1px solid ${borderColor}`,
-        borderRadius: 12,
-        boxShadow: "0 4px 14px hsl(var(--bg) / 0.35)",
-        padding: "16px 18px",
-        cursor: disabled || isOff ? "default" : "pointer",
-        fontSize: "0.9rem",
-        color: textColor,
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        textAlign: "left",
-        width: "100%",
-        transition: "border-color 0.12s, background 0.12s, box-shadow 0.12s, transform 0.12s",
-        opacity: isOff ? 0.4 : 1,
-        pointerEvents: disabled || isOff ? "none" : "auto",
-        fontFamily: "var(--font-app)",
-        outline: "none",
-        fontWeight: 400,
-      }}
-      whileHover={
-        !isCorrect && !isOff
-          ? {
-              borderColor: "var(--line2)",
-              boxShadow: "0 8px 20px hsl(var(--bg) / 0.45)",
-              y: -1,
-            }
-          : undefined
-      }
+      className={cn(
+        "flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35",
+        isCorrect &&
+          "border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]",
+        isWrong &&
+          "border-[color:hsl(var(--destructive)/0.35)] bg-[color:hsl(var(--destructive)/0.06)]",
+        !isCorrect &&
+          !isWrong &&
+          "border-[color:var(--line2)] bg-[color:var(--s1)] hover:border-[color:var(--line1)] hover:bg-[color:var(--s2)]",
+        isOff && "pointer-events-none opacity-40",
+        (disabled || isOff) && "cursor-default",
+      )}
     >
       <span
-        style={{
-          width: 32,
-          height: 32,
-          minWidth: 32,
-          minHeight: 32,
-          background: keyBg,
-          border: `1px solid ${keyBorder}`,
-          borderRadius: 8,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "var(--font-app)",
-          fontWeight: 700,
-          fontSize: "0.9rem",
-          flexShrink: 0,
-          color: keyColor,
-          transition: "background 0.12s, border-color 0.12s",
-        }}
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold",
+          isCorrect && "bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))] text-[color:var(--blue)]",
+          isWrong && "bg-[color:hsl(var(--destructive)/0.16)] text-[color:hsl(var(--destructive))]",
+          !isCorrect && !isWrong && "bg-[color:var(--s2)] text-[color:var(--t2)]",
+        )}
       >
-        {letter}
+        {isCorrect ? <Check className="h-4 w-4" strokeWidth={2.5} /> : letter}
       </span>
-
-      <span style={{ lineHeight: 1.55, flex: 1 }}>{text}</span>
+      <span className="flex-1 text-[0.95rem] leading-snug text-[color:var(--t1)]">
+        {text}
+      </span>
     </motion.button>
   );
 }

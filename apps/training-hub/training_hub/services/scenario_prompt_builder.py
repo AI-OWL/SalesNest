@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, Mapping, Optional
+
 from training_hub.models.scenario import (
     Difficulty,
     Industry,
@@ -24,6 +26,7 @@ class ScenarioSystemPromptBuilder:
         *,
         script_opening_delivered_externally: bool = False,
         call_direction: CallDirection | str = "outbound",
+        hidden_buyer_profile: Optional[Mapping[str, Any]] = None,
     ) -> str:
         direction = normalize_call_direction(call_direction)
         ep = scenario.emotional_profile
@@ -155,6 +158,14 @@ CRITICAL RULES:
 9. Stay in the emotional state defined above unless the conversation genuinely earns a shift.
 10. The conversation DIFFICULTY is {scenario.difficulty.value.upper()} — {diff_rule}
 {opening_block}"""
+        if (
+            scenario.industry == Industry.AUTOMOBILE
+            and isinstance(hidden_buyer_profile, Mapping)
+            and hidden_buyer_profile.get("vehicle")
+        ):
+            from training_hub.kia_hidden_buyer import render_hidden_buyer_prompt_block
+
+            prompt = f"{prompt}\n\n{render_hidden_buyer_prompt_block(hidden_buyer_profile)}"
         if scenario.id == "open-house-browser":
             prompt = f"{prompt}\n\n{OPEN_HOUSE_BROWSER_PERSONA}"
         return prompt.strip()

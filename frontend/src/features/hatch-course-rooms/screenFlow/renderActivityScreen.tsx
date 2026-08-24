@@ -9,8 +9,8 @@ import { parentBlockIdOfScreen } from "./expandReadLessons";
 
 export type ActivityCoachHelpers = {
   onComplete: (passed?: boolean) => void;
-  onWrong: () => void;
-  onCorrect: () => void;
+  onWrong: (choice?: string) => void;
+  onCorrect: (choice?: string) => void;
 };
 
 /** Normalize activity payload, attach practice coach, empty-state when needed. */
@@ -44,6 +44,7 @@ export function renderActivityScreen<T extends Screen>(
         moduleId={opts?.moduleId}
         blockId={parentBlockIdOfScreen(screen) ?? screen.id}
         onLessonContentGenerated={opts?.onLessonContentGenerated}
+        showGenerateButton={opts?.variant === "admin"}
       />
     );
   }
@@ -73,12 +74,13 @@ export function renderActivityScreen<T extends Screen>(
   return (
     <div className="relative w-full">
       {body}
-      <div className="mx-auto w-full max-w-2xl px-4 pb-8 sm:px-8">
+      <div className="mx-auto w-full max-w-[var(--lesson-content-max,640px)] px-6 pb-8 sm:px-10 lg:px-12">
         <PendingLessonGenerateCard
           courseId={opts?.courseId}
           moduleId={opts?.moduleId}
           blockId={parentBlockIdOfScreen(screen) ?? screen.id}
           onGenerated={opts?.onLessonContentGenerated}
+          showGenerateButton={opts?.variant === "admin"}
         />
       </div>
     </div>

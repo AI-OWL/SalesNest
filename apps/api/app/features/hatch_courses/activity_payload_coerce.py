@@ -62,18 +62,37 @@ def _coerce_pitch_judge(payload: Dict[str, Any]) -> Dict[str, Any]:
     return payload
 
 
+def _prompt_line(value: Any) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict):
+        return str(
+            value.get("prompt")
+            or value.get("text")
+            or value.get("question")
+            or value.get("body")
+            or ""
+        ).strip()
+    return str(value).strip() if value is not None else ""
+
+
 def _coerce_so_what(payload: Dict[str, Any]) -> Dict[str, Any]:
     prompts = payload.get("soWhatPrompts")
     if not isinstance(prompts, list):
-        prompts = payload.get("prompts") or payload.get("questions") or []
-    prompts = [str(p).strip() for p in _as_list(prompts) if str(p).strip()]
-    feature = str(payload.get("featurePrompt") or payload.get("prompt") or "").strip()
+        prompts = payload.get("prompts") or payload.get("questions") or payload.get("ladder") or []
+    prompts = [_prompt_line(p) for p in _as_list(prompts) if _prompt_line(p)]
+    feature = str(
+        payload.get("featurePrompt")
+        or payload.get("feature_prompt")
+        or payload.get("prompt")
+        or payload.get("instruction")
+        or payload.get("opening")
+        or ""
+    ).strip()
     out = dict(payload)
     if feature:
         out["featurePrompt"] = feature
-    if len(prompts) >= 3:
-        out["soWhatPrompts"] = prompts[:3]
-    elif prompts:
+    if prompts:
         while len(prompts) < 3:
             prompts.append("So what does that mean for the buyer?")
         out["soWhatPrompts"] = prompts[:3]
@@ -236,7 +255,18 @@ def unwrap_activity_payload(block_type: str, payload: Any) -> Dict[str, Any]:
         if isinstance(wrapped, dict):
             if len(result) == 1 or any(
                 k in wrapped
-                for k in ("pitches", "rounds", "scenarios", "script", "transcript", "signals")
+                for k in (
+                    "pitches",
+                    "rounds",
+                    "scenarios",
+                    "script",
+                    "transcript",
+                    "signals",
+                    "featurePrompt",
+                    "soWhatPrompts",
+                    "prompts",
+                    "questions",
+                )
             ):
                 result = wrapped
                 break

@@ -51,7 +51,7 @@ def _set_job(
 
 
 async def run_video_job(job_id: UUID) -> None:
-    """Execute the full pipeline for a queued job (BackgroundTasks or worker)."""
+    """Execute the full pipeline for a queued job (threadpool BackgroundTasks or worker)."""
     with get_db_session() as db:
         job = db.query(HatchModuleVideoJob).filter(HatchModuleVideoJob.id == job_id).first()
         if not job:
@@ -96,12 +96,26 @@ async def run_video_job(job_id: UUID) -> None:
                 job.module_id,
                 job.organization_id,
                 source_block_id=getattr(job, "source_block_id", None),
+                use_llm=getattr(job, "use_llm_script", False),
             )
             script_path = work_dir / "script.json"
             script_path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
             job.scene_count = len(script.scenes)
             job.script_path = str(script_path)
             db.commit()
+
+            try:
+                from app.enterprise.lineage import ARTIFACT_VIDEO_SCRIPT, record_from_company_dna
+
+                record_from_company_dna(
+                    db,
+                    organization_id=job.organization_id,
+                    artifact_kind=ARTIFACT_VIDEO_SCRIPT,
+                    artifact_id=job.id,
+                )
+                db.commit()
+            except Exception:
+                logger.warning("video script lineage skipped job=%s", job.id, exc_info=True)
 
             _set_job(
                 db,

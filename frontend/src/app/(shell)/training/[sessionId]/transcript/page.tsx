@@ -1,39 +1,57 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, Clock3, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, User, Bot } from 'lucide-react';
-import { useAuthStore } from '@/store/authStore';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import {
+  PracticeTranscriptReplay,
+  type PracticeTranscriptMessage,
+} from '@/components/training/PracticeTranscriptReplay';
+import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
+import { authFetch } from '@/lib/api/authFetch';
+import { trainingPracticeHistoryPaths } from '@/features/training/trainingPracticeHistoryConfig';
 
-interface TranscriptMessage {
-  speaker: 'user' | 'ai';
-  text: string;
-  timestamp: string;
-  duration?: number;
-}
-
-interface TranscriptData {
+type TranscriptData = {
   session_id: string;
-  transcript: TranscriptMessage[];
+  transcript: PracticeTranscriptMessage[];
   duration_seconds: number;
   created_at: string;
+};
+
+function formatDuration(seconds: number) {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function formatTimestamp(timestamp: string) {
+  try {
+    return new Date(timestamp).toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  } catch {
+    return timestamp;
+  }
 }
 
 export default function TranscriptPage() {
   const router = useRouter();
   const params = useParams();
-  const { getToken } = useAuthStore();
-  
   const sessionId = params.sessionId as string;
-  
+  const paths = useMemo(() => trainingPracticeHistoryPaths('admin'), []);
+
   const [transcript, setTranscript] = useState<TranscriptData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchTranscript = async () => {
       if (!sessionId) {
         setError('No session ID provided');
@@ -42,200 +60,132 @@ export default function TranscriptPage() {
       }
 
       try {
-        const token = await getToken();
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-        const response = await fetch(`${apiUrl}/api/training/sessions/${sessionId}/transcript`, {
-          headers: { 'Authorization': `Bearer ${token}` },
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to fetch transcript');
+        const res = await authFetch<TranscriptData>(
+          `/api/training/sessions/${encodeURIComponent(sessionId)}/transcript`,
+        );
+        if (res.error || !res.data) {
+          throw new Error(res.error || 'Failed to load transcript');
         }
-
-        const data = await response.json();
-        setTranscript(data);
-
+        if (!cancelled) setTranscript(res.data);
       } catch (err) {
-        console.error('Error fetching transcript:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load transcript');
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load transcript');
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
-    fetchTranscript();
-  }, [sessionId, getToken]);
+    void fetchTranscript();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const formatTimestamp = (timestamp: string) => {
-    try {
-      const date = new Date(timestamp);
-      return date.toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
-        minute: '2-digit',
-        second: '2-digit'
-      });
-    } catch {
-      return timestamp;
-    }
-  };
+  const messages = transcript?.transcript ?? [];
+  const hasTranscript = messages.some((msg) => msg.text?.trim().length > 0);
 
   const handleDownload = () => {
-    if (!transcript) return;
+    if (!transcript || !hasTranscript) return;
 
-    const content = transcript.transcript.map((msg, idx) => 
-      `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`
-    ).join('\n\n');
+    const content = messages
+      .map(
+        (msg) =>
+          `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Buyer'}: ${msg.text}`,
+      )
+      .join('\n\n');
 
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `transcript-${sessionId}.txt`;
-    a.click();
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `transcript-${sessionId}.txt`;
+    anchor.click();
     URL.revokeObjectURL(url);
   };
 
   if (isLoading) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="flex items-center justify-center h-screen">
-            <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500"></div>
-              <p className="mt-4 text-foreground font-medium">Loading transcript...</p>
-            </div>
-          </div>
-        </AppShell>
-      </ProtectedRoute>
+      <div className="sn-dashboard-readable flex min-h-[50vh] items-center justify-center px-10 py-16">
+        <RouteMorphLoading label="Loading transcript" variant="embedded" />
+      </div>
     );
   }
 
   if (error || !transcript) {
     return (
-      <ProtectedRoute>
-        <AppShell>
-          <div className="flex items-center justify-center h-screen">
-            <div className="text-center max-w-md bg-card rounded-2xl p-8 shadow-lg border border-border">
-              <div className="text-red-500 text-5xl mb-4">⚠️</div>
-              <h2 className="text-2xl font-bold text-foreground mb-4">Transcript Not Available</h2>
-              <p className="text-muted-foreground mb-6">{error || 'Transcript not found'}</p>
+      <div className="sn-dashboard-readable w-full bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
+        <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 pb-20 pt-7">
+          <div className={HATCH_ERROR_ALERT_BANNER_CLASS}>
+            <p className="text-[15px] font-semibold">Transcript not available</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              {error || 'We could not load this conversation replay.'}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
               <Button
-                onClick={() => router.back()}
-                className="bg-primary hover:bg-primary-hover text-white"
+                type="button"
+                onClick={() => router.push(paths.listHref)}
+                className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
-                Go Back
+                Back to practice history
               </Button>
             </div>
           </div>
-        </AppShell>
-      </ProtectedRoute>
+        </div>
+      </div>
     );
   }
 
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <div className="min-h-screen pb-8">{/* Added min-h-screen */}
-          {/* Header */}
-          <div className="bg-card border-b border-border py-6 px-8 sticky top-0 z-10">
-            <div className="max-w-[1400px] mx-auto">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => router.back()}
-                    className="rounded-full w-12 h-12 bg-primary hover:bg-primary-hover text-white"
-                  >
-                    <ArrowLeft className="w-6 h-6" />
-                  </Button>
-                  <div>
-                    <h1 className="text-3xl font-bold text-primary">CONVERSATION TRANSCRIPT</h1>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Session Duration: {formatTime(transcript.duration_seconds)}
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleDownload}
-                  className="bg-primary hover:bg-primary-hover text-white flex items-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  Download
-                </Button>
-              </div>
+    <div className="sn-dashboard-readable w-full bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
+      <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-8 px-10 pb-20 pt-7">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <Link
+              href={paths.listHref}
+              className="mb-3 inline-flex items-center gap-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+              Back to practice history
+            </Link>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              Hatch practice
+            </p>
+            <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[color:var(--t1)]">
+              Conversation transcript
+            </h1>
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[color:var(--s2)] px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
+              <Clock3 className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+              Session duration {formatDuration(transcript.duration_seconds)}
             </div>
           </div>
 
-          {/* Transcript Messages */}
-          <div className="max-w-[1400px] mx-auto px-8 py-8">
-            <div className="space-y-6">
-              {transcript.transcript.length === 0 ? (
-                <div className="text-center py-16">
-                  <div className="text-muted-foreground text-5xl mb-4">💬</div>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">No Transcript Available</h3>
-                  <p className="text-muted-foreground">The conversation transcript is not available for this session.</p>
-                </div>
-              ) : (
-                transcript.transcript.map((message, index) => (
-                  <div
-                    key={index}
-                    className={`flex gap-4 ${
-                      message.speaker === 'user' ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    {message.speaker === 'ai' && (
-                      <div className="w-10 h-10 rounded-full bg-cyan-700 flex items-center justify-center flex-shrink-0">
-                        <Bot className="w-5 h-5 text-white" />
-                      </div>
-                    )}
-
-                    <div
-                      className={`max-w-[70%] ${
-                        message.speaker === 'user'
-                          ? 'bg-primary text-white'
-                          : 'bg-card border border-border'
-                      } rounded-2xl p-4 shadow-sm`}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className={`text-xs font-semibold uppercase tracking-wide ${
-                          message.speaker === 'user' ? 'text-primary-foreground/80' : 'text-muted-foreground'
-                        }`}>
-                          {message.speaker === 'user' ? 'You' : 'Hatch Persona'}
-                        </span>
-                        <span className={`text-xs ${
-                          message.speaker === 'user' ? 'text-primary-foreground/60' : 'text-muted-foreground'
-                        }`}>
-                          {formatTimestamp(message.timestamp)}
-                        </span>
-                      </div>
-                      <p className={`text-sm leading-relaxed ${
-                        message.speaker === 'user' ? 'text-white' : 'text-foreground'
-                      }`}>
-                        {message.text}
-                      </p>
-                    </div>
-
-                    {message.speaker === 'user' && (
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-secondary flex items-center justify-center flex-shrink-0">
-                        <User className="w-5 h-5 text-white" />
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDownload}
+              disabled={!hasTranscript}
+              title={hasTranscript ? 'Download transcript' : 'No transcript available for this session'}
+              className="gap-2 rounded-lg border-white/[0.08] bg-transparent font-medium text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
+            >
+              <Download className="h-4 w-4" />
+              Download
+            </Button>
+            <Button
+              type="button"
+              asChild
+              className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
+            >
+              <Link href={paths.feedbackHref(sessionId)}>View analysis</Link>
+            </Button>
           </div>
         </div>
-      </AppShell>
-    </ProtectedRoute>
+
+        <section className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[color:color-mix(in_oklab,var(--s2)_88%,var(--bg))] px-4 py-5 shadow-[0_24px_60px_-48px_rgba(0,0,0,0.9)] sm:px-6">
+          <PracticeTranscriptReplay embedded messages={messages} defaultOpen />
+        </section>
+      </div>
+    </div>
   );
 }

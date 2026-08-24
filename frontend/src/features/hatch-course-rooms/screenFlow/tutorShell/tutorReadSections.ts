@@ -19,7 +19,14 @@ export type TutorReadSection = {
   heading?: string;
   moments: StandardReadMoment[];
   /** Detected Say this / Not this for this section (content-driven). */
-  goodBad?: { good: string; bad?: string };
+  goodBad?: {
+    good: string;
+    bad?: string;
+    /** Why the strong line works (spoken + optional card caption). */
+    goodWhy?: string;
+    /** Why the weak line fails (spoken + optional card caption). */
+    badWhy?: string;
+  };
   /** Coach spoken beats attached at generation (verbatim body + bookends). */
   spokenBeats?: string[];
 };
@@ -350,7 +357,7 @@ export function resolveTutorReadSections(
  * Pack greedily up to this budget — do not open a new page early for
  * beat-count or sentence boundaries while content still fits.
  */
-const MAX_TEACHING_CHARS = 900;
+const MAX_TEACHING_CHARS = 1600;
 
 /**
  * One clean coach teach beat (narration). Used when slicing spoken lines
@@ -475,6 +482,12 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
         ...(section.goodBad?.bad?.trim()
           ? { bad: section.goodBad.bad.trim() }
           : {}),
+        ...(section.goodBad?.goodWhy?.trim()
+          ? { goodWhy: section.goodBad.goodWhy.trim() }
+          : {}),
+        ...(section.goodBad?.badWhy?.trim()
+          ? { badWhy: section.goodBad.badWhy.trim() }
+          : {}),
       },
     });
   } else {
@@ -482,27 +495,41 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
     for (let i = 0; i < pairCount; i++) {
       const quote = quotes[i]?.text.trim() || '';
       const avoid = avoids[i]?.text.trim() || '';
+      const goodWhy = quotes[i]?.caption?.trim() || '';
+      const badWhy = avoids[i]?.caption?.trim() || '';
       if (!quote && !avoid) continue;
       if (quote && avoid) {
         rawExamplePages.push({
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
-          goodBad: { good: quote, bad: avoid },
+          goodBad: {
+            good: quote,
+            bad: avoid,
+            ...(goodWhy ? { goodWhy } : {}),
+            ...(badWhy ? { badWhy } : {}),
+          },
         });
       } else if (quote) {
         rawExamplePages.push({
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
-          goodBad: { good: quote },
+          goodBad: {
+            good: quote,
+            ...(goodWhy ? { goodWhy } : {}),
+          },
         });
       } else {
         rawExamplePages.push({
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
-          goodBad: { good: '', bad: avoid },
+          goodBad: {
+            good: '',
+            bad: avoid,
+            ...(badWhy ? { badWhy } : {}),
+          },
         });
       }
     }
@@ -573,16 +600,27 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
 function paginateExampleForNarration(page: TutorReadSection): TutorReadSection[] {
   const good = page.goodBad?.good?.trim() || '';
   const bad = page.goodBad?.bad?.trim() || '';
+  const goodWhy = page.goodBad?.goodWhy?.trim() || '';
+  const badWhy = page.goodBad?.badWhy?.trim() || '';
   if (!good && !bad) return [page];
+
+  const goodBad = {
+    good,
+    ...(bad ? { bad } : {}),
+    ...(goodWhy ? { goodWhy } : {}),
+    ...(badWhy ? { badWhy } : {}),
+  };
 
   if (good && bad) {
     return [
       {
         ...page,
-        goodBad: { good, bad },
+        goodBad,
         spokenBeats: buildExamplePageSpokenBeats({
           good,
           bad,
+          goodWhy,
+          badWhy,
           side: 'pair',
           stored: page.spokenBeats,
         }),
@@ -594,10 +632,12 @@ function paginateExampleForNarration(page: TutorReadSection): TutorReadSection[]
   return [
     {
       ...page,
-      goodBad: good ? { good } : { good: '', bad },
+      goodBad: good ? goodBad : { good: '', bad, ...(badWhy ? { badWhy } : {}) },
       spokenBeats: buildExamplePageSpokenBeats({
         good: good || undefined,
         bad: bad || undefined,
+        goodWhy: goodWhy || undefined,
+        badWhy: badWhy || undefined,
         side: good ? 'good' : 'bad',
         stored: page.spokenBeats,
       }),

@@ -7,9 +7,11 @@ import {
   MessageSquareQuote,
   Mic,
   Target,
+  UserPlus,
   UserRound,
 } from 'lucide-react';
 import type { PlaygroundScenario } from '@/features/playground/api';
+import type { AdminAssignedScenarioAssignee } from '@/features/hatch-admin/api';
 import {
   Dialog,
   DialogContent,
@@ -29,6 +31,9 @@ type ScenarioPreviewDialogProps = {
   onOpenChange: (open: boolean) => void;
   onStart: () => Promise<void>;
   starting: boolean;
+  onAssign?: () => void;
+  /** Org scenario assignees; null hides the section (catalog cards). */
+  assignees?: AdminAssignedScenarioAssignee[] | null;
 };
 
 const DISC_STYLE: Record<
@@ -98,6 +103,10 @@ function buyerInitials(name: string): string {
   return ((parts[0]?.[0] ?? 'B') + (parts[1]?.[0] ?? '')).toUpperCase();
 }
 
+function assigneeLabel(assignee: AdminAssignedScenarioAssignee): string {
+  return assignee.full_name?.trim() || assignee.email?.trim() || 'Teammate';
+}
+
 function Panel({
   icon: Icon,
   title,
@@ -154,6 +163,8 @@ export function ScenarioPreviewDialog({
   onOpenChange,
   onStart,
   starting,
+  onAssign,
+  assignees = null,
 }: ScenarioPreviewDialogProps) {
   if (!scenario) return null;
 
@@ -247,6 +258,37 @@ export function ScenarioPreviewDialog({
             </div>
           </div>
 
+          {assignees !== null ? (
+            <Panel icon={UserPlus} title="Assigned to" accent="blue">
+              {assignees.length === 0 ? (
+                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  Not assigned to anyone yet. Use Assign to reps below to pick teammates.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {assignees.map((assignee) => (
+                    <li
+                      key={assignee.user_id}
+                      className="flex items-center justify-between gap-3 rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5"
+                    >
+                      <span className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
+                        {assigneeLabel(assignee)}
+                      </span>
+                      {assignee.completed ? (
+                        <span className="shrink-0 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          Completed
+                          {assignee.best_score != null ? ` · ${assignee.best_score}` : ''}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 text-[11px] text-[color:var(--t3)]">Not started</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          ) : null}
+
           {situationText ? (
             <Panel icon={Target} title="The situation" accent="amber">
               <p className="text-[15px] font-medium leading-relaxed text-[color:var(--t1)]">
@@ -306,16 +348,28 @@ export function ScenarioPreviewDialog({
           ) : null}
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <p className="hidden text-[12px] text-[color:var(--t3)] sm:block">
-            You can pause or end the call anytime
-          </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:gap-3">
+        <div className="flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          {onAssign ? (
+            <button
+              type="button"
+              onClick={onAssign}
+              disabled={starting}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] hover:text-[color:var(--blue)] disabled:opacity-50 sm:w-auto"
+            >
+              <UserPlus className="size-4" aria-hidden />
+              Assign to reps
+            </button>
+          ) : (
+            <p className="hidden text-[12px] text-[color:var(--t3)] sm:block">
+              You can pause or end the call anytime
+            </p>
+          )}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-2">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
               disabled={starting}
-              className="inline-flex h-10 items-center justify-center rounded-xl px-5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
             >
               Back
             </button>
@@ -323,9 +377,7 @@ export function ScenarioPreviewDialog({
               type="button"
               onClick={() => void onStart()}
               disabled={starting}
-              className={cn(
-                'inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50',
-              )}
+              className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {starting ? (
                 <>

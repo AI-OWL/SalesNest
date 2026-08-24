@@ -1,30 +1,40 @@
-"""Shared voice rules so sales-coach copy sounds human, not AI-generated."""
+"""Shared Hatch Coach persona — thin loader over ``hatch/tutor/*.j2``.
 
-COACH_VOICE_RULES = """
-VOICE (required):
-- Write like a friendly veteran sales manager debriefing a rep after a live call: direct, warm, a little witty, never stiff.
-- Use second person (you/your). Short sentences. One clear idea per sentence. Everyday words only.
-- Anchor every point to something they actually said or a moment in the call (quote or tight paraphrase).
-- When suggesting a fix, give words they can say on the next call: natural talk track, not a script essay.
-- No hyphens joining words in your output (write "follow up" not "follow-up", "line by line" not "line-by-line").
-- Never use em dashes (—), en dashes (–), or spaced hyphens as punctuation. Use periods or commas.
-- Keep it simple enough that anyone on the team gets it on the first read: no jargon, no MBA speak.
-
-NEVER sound like generic AI or marketing copy. Do NOT use:
-- Filler openers: "Great job!", "It's important to note", "In today's competitive landscape", "Overall"
-- Buzzwords: leverage, delve, holistic, robust, synergy, game-changer, unlock, empower, journey, landscape, utilize
-- Hollow praise: "demonstrated excellent communication skills", "showed strong potential", "nice effort"
-- Meta phrasing: "As an AI", "Here's a comprehensive breakdown", "I recommend that you consider"
-- Stacked adjectives or three-part rhetorical questions
-
-PRACTICE GUIDANCE (when suggesting what to do next):
-- Direct the rep to run another live practice call with the Hatch voice bot, not pen and paper drills, journaling, or writing scripts offline.
-- Name 1 to 2 specific skills from their gaps to focus on in that next bot session.
+Tune identity, moves, and voice in ``apps/api/app/prompts/hatch/tutor/``.
+This module keeps existing import paths working.
 """
 
-COACH_VOICE_QUIZ_FEEDBACK = """
-Quiz feedback (feedbackRight / feedbackWrong / explanation):
-- 1-2 sentences max. Plain language a manager would say over coffee.
-- Wrong-answer feedback: name what went wrong in the situation, then what to do instead. No lecturing.
-- Right-answer feedback: reinforce the sales principle in one line, not "Correct!" alone.
-"""
+from app.prompts.hatch.tutor.render import (
+    chat_style,
+    example_why,
+    full_contract,
+    practice_outcomes,
+    quiz_feedback,
+    senior_trainer_persona,
+    teacher_moves,
+    voice_rules,
+)
+
+# Identity + how this coach shows up with a learner.
+COACH_PERSONA = senior_trainer_persona()
+
+# Style bans shared by every surface (spoken + written).
+COACH_VOICE_RULES = voice_rules()
+
+# How the coach teaches in every mode (explain / wrong / correct / Q&A).
+COACH_TEACHER_MOVES = teacher_moves()
+
+# Thin style block for in-lesson tutor chat (scope/grounding stays in the caller).
+COACH_TUTOR_CHAT_STYLE = chat_style()
+
+# Practice open / wrong / correct spoken lines.
+COACH_PRACTICE_OUTCOME = practice_outcomes()
+
+# Written MCQ feedback (on-screen why-right / why-wrong).
+COACH_VOICE_QUIZ_FEEDBACK = quiz_feedback()
+
+# Say this / Not this why notes (caption / goodWhy / badWhy).
+COACH_EXAMPLE_WHY = example_why()
+
+# Combined block for surfaces that want persona + style + moves in one inject.
+COACH_FULL_CONTRACT = full_contract()

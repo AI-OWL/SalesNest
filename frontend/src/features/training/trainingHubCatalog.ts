@@ -174,19 +174,19 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
     id: 'automobile',
     label: 'Automobile',
     description:
-      'Dealership retail — showroom, digital leads, trade-ins, EV, lease, fleet, shopper archetypes.',
+      'Dealership retail: showroom, digital leads, trade ins, EV, lease, fleet, shopper archetypes.',
     iconId: 'car',
     scenarioBelongs: isAutomobileScenario,
     subcategories: [
       {
         id: 'auto-showroom',
-        label: 'Showroom & walk-ins',
-        description: 'First-time buyers and lot conversations',
+        label: 'Showroom and walk ins',
+        description: 'First time buyers and lot conversations',
         matchTags: ['walk-in', 'first-time'],
       },
       {
         id: 'auto-shopper-archetypes',
-        label: 'Shopper archetypes & stalls',
+        label: 'Shopper archetypes and stalls',
         description:
           'Payment-first buyers, TikTok researchers, browsers, cross-shops, spouse stalls, family safety',
         matchTags: [
@@ -200,31 +200,32 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       },
       {
         id: 'auto-digital',
-        label: 'Digital & phone leads',
-        description: 'Internet leads and outbound follow-up',
-        matchTags: ['internet-lead', 'outbound'],
+        label: 'Digital and phone leads',
+        description: 'Internet leads, appointment set, and get them inside phone ups',
+        matchTags: ['internet-lead', 'outbound', 'appointment', 'phone'],
       },
       {
         id: 'auto-trade',
-        label: 'Trade-in & objections',
+        label: 'Trade in and objections',
         description: 'Appraisal pushback and competitive shopping',
-        matchTags: ['trade-in', 'objections'],
+        // Avoid "objections" alone — that string is also a DNA focus id.
+        matchTags: ['trade-in', 'appraisal'],
       },
       {
         id: 'auto-ev',
-        label: 'EV & electrification',
+        label: 'EV and electrification',
         description: 'Range, charging, and EV consultative selling',
         matchTags: ['ev', 'consultative'],
       },
       {
         id: 'auto-lease',
-        label: 'Lease & retention',
-        description: 'Payment buyers, end-of-term, loyalty',
+        label: 'Lease and retention',
+        description: 'Payment buyers, end of term, loyalty',
         matchTags: ['lease', 'retention'],
       },
       {
         id: 'auto-fleet',
-        label: 'Fleet & B2B',
+        label: 'Fleet and B2B',
         description: 'Commercial accounts and volume buyers',
         matchTags: ['fleet', 'b2b'],
       },
@@ -240,7 +241,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       {
         id: 'residential-agents',
         label: 'Residential agents',
-        description: 'Listings, buyers, sellers, and leads (non-investor, non-commercial)',
+        description: 'Listings, buyers, sellers, and leads (non investor, non commercial)',
         matchPredicate: (tags) => {
           const t = tagSet(tags);
           return (
@@ -260,7 +261,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       {
         id: 'wholesaler',
         label: 'Wholesaler',
-        description: 'Assignments, distressed deals, and off-market pipelines',
+        description: 'Assignments, distressed deals, and off market pipelines',
         matchTags: [
           'wholesaler',
           'wholesale',
@@ -286,27 +287,28 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
   },
   {
     id: 'saas',
-    label: 'SaaS & B2B',
+    label: 'SaaS and B2B',
     description: 'Software buying cycles and enterprise deals.',
     iconId: 'cpu',
     scenarioBelongs: isSaasScenario,
     subcategories: [
       {
         id: 'saas-discovery',
-        label: 'Discovery & demo',
+        label: 'Discovery and demo',
         description: 'Qualification, discovery calls, and demos',
         matchTags: ['discovery', 'demo', 'qualification'],
       },
       {
         id: 'saas-pricing',
-        label: 'Pricing & procurement',
+        label: 'Pricing and procurement',
         description: 'ROI, security review, and legal',
-        matchTags: ['pricing', 'contract', 'procurement', 'security'],
+        // Avoid sole reliance on "pricing" — that string is also a DNA focus id.
+        matchTags: ['procurement', 'contract', 'security'],
       },
       {
         id: 'saas-renewal',
-        label: 'Renewal & expansion',
-        description: 'Upsell, renewals, and multi-year deals',
+        label: 'Renewal and expansion',
+        description: 'Upsell, renewals, and multi year deals',
         matchTags: ['renewal', 'expansion', 'upsell'],
       },
     ],
@@ -320,7 +322,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
     subcategories: [
       {
         id: 'ins-claims',
-        label: 'Claims & service',
+        label: 'Claims and service',
         description: 'Claims handling and service recovery',
         matchTags: ['claims', 'adjuster', 'service'],
       },
@@ -353,7 +355,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       },
       {
         id: 'fin-wealth',
-        label: 'Wealth & investments',
+        label: 'Wealth and investments',
         description: 'Advisory and portfolio discussions',
         matchTags: ['wealth', 'investing', 'portfolio', 'advisory'],
       },
@@ -380,7 +382,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       },
       {
         id: 'hc-payer',
-        label: 'Payer & benefits',
+        label: 'Payer and benefits',
         description: 'Plans, employers, and benefits leaders',
         matchTags: ['payer', 'benefits', 'employer'],
       },
@@ -395,14 +397,14 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
   {
     id: 'retail',
     label: 'Retail',
-    description: 'Stores, wholesale, and e-commerce.',
+    description: 'Stores, wholesale, and ecommerce.',
     iconId: 'store',
     scenarioBelongs: isRetailScenario,
     subcategories: [
       {
         id: 'retail-store',
-        label: 'Store & field',
-        description: 'In-store and regional conversations',
+        label: 'Store and field',
+        description: 'In store and regional conversations',
         matchTags: ['store', 'field', 'merchandising'],
       },
       {
@@ -413,7 +415,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       },
       {
         id: 'retail-ecom',
-        label: 'E-commerce',
+        label: 'Ecommerce',
         description: 'Online growth and marketplace',
         matchTags: ['ecommerce', 'marketplace', 'dtc'],
       },
@@ -440,7 +442,7 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
       },
       {
         id: 'rec-contract',
-        label: 'Contracts & terms',
+        label: 'Contracts and terms',
         description: 'Fees, retainers, and MSAs',
         matchTags: ['retainer', 'contract', 'fee'],
       },

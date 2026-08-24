@@ -58,6 +58,13 @@ export const BLOCK_TYPE_LABELS: Record<string, string> = {
   read_pitch_engagement_practice: 'Guided practice — engagement',
   note_icp_verify: 'Checkpoint',
   note_personality_adapt: 'Mindset',
+  checkpoint_fill_blank: 'Fill in the blank',
+  checkpoint_traffic_light: 'Traffic light',
+  checkpoint_predict_reveal: 'Predict then reveal',
+  checkpoint_tune_the_line: 'Tune the line',
+  checkpoint_build_response: 'Build the response',
+  checkpoint_circle_category: 'Circle the category',
+  checkpoint_rank_priority: 'Rank by priority',
 };
 
 export function blockLabel(blockType: string): string {
@@ -72,6 +79,7 @@ export function blockKind(blockType: string): string {
   if (t.includes('quiz')) return 'Quiz';
   if (t.includes('assessment')) return 'Cert';
   if (t.startsWith('activity_')) return 'Practice';
+  if (t.startsWith('checkpoint_') || t.startsWith('note_')) return 'Checkpoint';
   if (t === 'complete') return 'Done';
   return 'Step';
 }
@@ -90,7 +98,7 @@ export function stepSummary(content: unknown, blockType: string): string {
     }
   }
 
-  for (const key of ['question', 'subtitle', 'heading', 'body', 'prompt', 'situation', 'featurePrompt', 'initialSurface']) {
+  for (const key of ['question', 'sentence', 'buyerLine', 'subtitle', 'heading', 'body', 'prompt', 'situation', 'featurePrompt', 'initialSurface']) {
     const v = c[key];
     if (typeof v === 'string' && v.trim()) {
       const s = v.trim().replace(/\s+/g, ' ');

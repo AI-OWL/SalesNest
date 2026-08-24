@@ -113,6 +113,19 @@ def _is_recruiting(tags: List[str]) -> bool:
     return "recruiting" in t or "staffing" in t or "talent" in t or "hr-tech" in t
 
 
+ADMIN_ASSIGNED_TAG = "admin-assigned"
+
+
+def is_admin_assigned_tags(tags: List[str]) -> bool:
+    return ADMIN_ASSIGNED_TAG in _norm_tags(tags)
+
+
+def is_org_library_ai_card(tags: List[str]) -> bool:
+    """True for Company-DNA generated cards (not archetypes or admin assignments)."""
+    t = _norm_tags(tags)
+    return ADMIN_ASSIGNED_TAG not in t and "archetype" not in t
+
+
 def scenario_belongs_hub(tags: List[str], hub_id: str) -> bool:
     """
     Return True if scenario tags belong in the Training Hub category for `hub_id`

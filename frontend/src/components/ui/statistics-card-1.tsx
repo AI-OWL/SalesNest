@@ -1,8 +1,9 @@
 'use client';
 
-import type { CSSProperties, KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -41,6 +42,7 @@ export type WorkspaceKpiStatisticCardProps = {
    */
   comparisonLead?: string;
   priorDisplay: string;
+  priorClassName?: string;
   className?: string;
   /** Staggered entrance delay (ms) for row polish. */
   motionDelayMs?: number;
@@ -129,6 +131,7 @@ export function WorkspaceKpiStatisticCard({
   tone = 'neutral',
   comparisonLead = '',
   priorDisplay,
+  priorClassName,
   className,
   motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
@@ -137,7 +140,7 @@ export function WorkspaceKpiStatisticCard({
   selected = false,
   ariaLabel,
 }: WorkspaceKpiStatisticCardProps) {
-  const showDelta = Boolean(deltaDisplay?.trim());
+  const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const interactive = typeof onClick === 'function';
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -149,8 +152,11 @@ export function WorkspaceKpiStatisticCard({
   };
 
   return (
-    <article
-      style={motionDelayMs ? ({ animationDelay: `${motionDelayMs}ms` } satisfies CSSProperties) : undefined}
+    <motion.article
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: motionDelayMs / 1000, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -1 }}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-pressed={interactive ? selected : undefined}
@@ -160,8 +166,6 @@ export function WorkspaceKpiStatisticCard({
       className={cn(
         'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden',
         KPI_TILE_SURFACE,
-        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:fill-mode-both motion-safe:duration-300',
-        'motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-px',
         'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
         '[contain:layout]',
         interactive && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--bg)]',
@@ -171,7 +175,7 @@ export function WorkspaceKpiStatisticCard({
     >
       <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+          <h3 className="min-w-0 flex-1 hyphens-none text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
             {title}
           </h3>
           <div
@@ -197,7 +201,7 @@ export function WorkspaceKpiStatisticCard({
           {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>
 
-        <p className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+        <p className={cn('text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]', priorClassName)}>
           {comparisonLead ? (
             <>
               <span className="font-medium">Vs {comparisonLead}:</span>{' '}
@@ -208,6 +212,6 @@ export function WorkspaceKpiStatisticCard({
           )}
         </p>
       </div>
-    </article>
+    </motion.article>
   );
 }

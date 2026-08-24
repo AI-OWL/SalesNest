@@ -1180,6 +1180,18 @@ class HatchCourseService:
                     f"{len(course.modules)} modules after re-fetch"
                 )
 
+                try:
+                    from app.enterprise.lineage import ARTIFACT_COURSE, record_from_company_dna
+
+                    record_from_company_dna(
+                        db,
+                        organization_id=organization_id,
+                        artifact_kind=ARTIFACT_COURSE,
+                        artifact_id=course_id,
+                    )
+                except Exception:
+                    logger.warning("course lineage skipped course=%s", course_id, exc_info=True)
+
                 return self._serialize_course(course)
 
             except (ValueError, PermissionError):

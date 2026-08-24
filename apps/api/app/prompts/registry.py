@@ -31,6 +31,13 @@ class PromptKey(str, Enum):
     HATCH_ARENA_SESSION = "hatch.arena.generate_session"
     HATCH_ARENA_GRADE = "hatch.arena.grade_call"
     HATCH_ARENA_MENTOR = "hatch.arena.mentor_system"
+    HATCH_TUTOR_PERSONA = "hatch.tutor.senior_trainer_persona"
+    HATCH_TUTOR_TEACHER_MOVES = "hatch.tutor.teacher_moves"
+    HATCH_TUTOR_VOICE_RULES = "hatch.tutor.voice_rules"
+    HATCH_TUTOR_CHAT_SYSTEM = "hatch.tutor.chat_system"
+    HATCH_TUTOR_CHAT_GENERATION = "hatch.tutor.chat_generation"
+    HATCH_TUTOR_QUIZ_EXPLAIN = "hatch.tutor.quiz_explain"
+    HATCH_TUTOR_PRACTICE_REACT = "hatch.tutor.practice_react"
     HATCH_LESSON_COMPANY_DNA = "hatch.lessons.company_dna_writer"
     HATCH_LESSON_ICP = "hatch.lessons.icp_writer"
     HATCH_LESSON_ROLE_IMPACT = "hatch.lessons.role_impact_writer"
@@ -47,7 +54,7 @@ class PromptKey(str, Enum):
     COMPANY_DNA_ADMIN_BRIEF = "company_dna.admin_brief"
     HATCH_COURSE_PLANNER = "hatch.course_planner"
 
-    # Coach / debrief
+    # Coach / debrief (loader; source of truth is hatch/tutor/)
     COACH_VOICE_RULES = "coach.coach_voice"
 
     # Intelligence / research
@@ -71,6 +78,13 @@ PROMPT_CATALOG: dict[PromptKey, str] = {
     PromptKey.HATCH_ARENA_SESSION: "hatch/arena/generate_session.j2",
     PromptKey.HATCH_ARENA_GRADE: "hatch/arena/grade_call.j2",
     PromptKey.HATCH_ARENA_MENTOR: "hatch/arena/mentor_system.j2",
+    PromptKey.HATCH_TUTOR_PERSONA: "hatch/tutor/senior_trainer_persona.j2",
+    PromptKey.HATCH_TUTOR_TEACHER_MOVES: "hatch/tutor/teacher_moves.j2",
+    PromptKey.HATCH_TUTOR_VOICE_RULES: "hatch/tutor/voice_rules.j2",
+    PromptKey.HATCH_TUTOR_CHAT_SYSTEM: "hatch/tutor/chat_system.j2",
+    PromptKey.HATCH_TUTOR_CHAT_GENERATION: "hatch/tutor/chat_generation.j2",
+    PromptKey.HATCH_TUTOR_QUIZ_EXPLAIN: "hatch/tutor/quiz_explain.j2",
+    PromptKey.HATCH_TUTOR_PRACTICE_REACT: "hatch/tutor/practice_react.j2",
     PromptKey.HATCH_LESSON_COMPANY_DNA: "hatch/lessons/company_dna_writer.j2",
     PromptKey.HATCH_LESSON_ICP: "hatch/lessons/icp_writer.j2",
     PromptKey.HATCH_LESSON_ROLE_IMPACT: "hatch/lessons/role_impact_writer.j2",

@@ -7,7 +7,16 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Body,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -23,6 +32,16 @@ from app.models import CRMConnection, HatchModuleGenerationJob
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
+from .assigned_scenario_schemas import (
+    AssignedScenarioDetailResponse,
+    AssignedScenarioListResponse,
+    CreateAssignedScenarioRequest,
+    CreateAssignedScenarioResponse,
+    ScenarioPracticeStatusResponse,
+    TrainingScenarioStartersResponse,
+    UpdateAssignedScenarioAssigneesRequest,
+)
+from .assigned_scenarios import AssignedScenarioService
 from .dna_course_generator import OpenAIRateLimitError
 from .dna_module_generation_pipeline import execute_dna_course_module_generation
 from .dna_module_generation_sqs import (
@@ -685,3 +704,99 @@ async def dev_self_enroll(
     if not result:
         raise HTTPException(status_code=404, detail="No active course found")
     return result
+
+
+@router.get("/training-scenarios", response_model=AssignedScenarioListResponse)
+async def list_training_scenarios(auth: AuthContext = Depends(require_admin())):
+    """Admin-created Training Hub scenarios assigned to teammates."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="Organization required")
+    return AssignedScenarioService().list_for_org(auth.org_id)
+
+
+@router.get("/training-scenarios/starters", response_model=TrainingScenarioStartersResponse)
+async def training_scenario_starters(auth: AuthContext = Depends(require_admin())):
+    """Situation chips for create-scenario, grounded in Company DNA and existing scenarios."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="Organization required")
+    return AssignedScenarioService().starters_for_org(auth.org_id)
+
+
+@router.get("/training-scenarios/practice-status", response_model=ScenarioPracticeStatusResponse)
+async def training_scenario_practice_status(
+    scenario_id: str = Query(..., min_length=1, max_length=120),
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Who already practiced this hub card, plus their best score."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="Organization required")
+    try:
+        return AssignedScenarioService().practice_status(auth.org_id, scenario_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/training-scenarios/{scenario_id}", response_model=AssignedScenarioDetailResponse)
+async def get_training_scenario(
+    scenario_id: UUID,
+    auth: AuthContext = Depends(require_admin()),
+):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="Organization required")
+    try:
+        row = AssignedScenarioService().get_one(auth.org_id, scenario_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return AssignedScenarioDetailResponse(scenario=row)
+
+
+@router.post("/training-scenarios", response_model=CreateAssignedScenarioResponse)
+async def create_training_scenario(
+    payload: CreateAssignedScenarioRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="Organization required")
+    try:
+        row = await AssignedScenarioService().create_and_assign(
+            auth.org_id,
+            auth.user_id,
+            payload.confirmed_scenario,
+            payload.assignee_ids,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return CreateAssignedScenarioResponse(scenario=row)
+
+
+@router.patch(
+    "/training-scenarios/{scenario_id}/assignees", response_model=CreateAssignedScenarioResponse
+)
+async def update_training_scenario_assignees(
+    scenario_id: UUID,
+    payload: UpdateAssignedScenarioAssigneesRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="Organization required")
+    try:
+        row = AssignedScenarioService().replace_assignees(
+            auth.org_id, auth.user_id, scenario_id, payload.assignee_ids
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return CreateAssignedScenarioResponse(scenario=row)
+
+
+@router.delete("/training-scenarios/{scenario_id}")
+async def deactivate_training_scenario(
+    scenario_id: UUID,
+    auth: AuthContext = Depends(require_admin()),
+):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="Organization required")
+    try:
+        AssignedScenarioService().deactivate(auth.org_id, scenario_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"ok": True}

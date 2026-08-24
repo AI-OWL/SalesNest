@@ -13,8 +13,11 @@ type HeatCell = {
   rep_name: string;
   score: number | null;
   status: string;
-  format?: 'live_sim' | 'async' | 'quiz' | 'milestone';
+  format?: ModuleThroughputRow['format'];
   workspace_health_status?: 'on_track' | 'at_risk' | 'behind' | null;
+  course_id?: string | null;
+  course_title?: string | null;
+  order_index?: number | null;
 };
 
 /**
@@ -27,7 +30,10 @@ type HeatCell = {
  * failed-for-pass-rate (counts in completed denominator, not in passed numerator).
  * In-progress is attempted-but-incomplete and is excluded from pass-rate denominator.
  */
-export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): ModuleThroughputRow[] {
+export function aggregateModuleThroughput(
+  heatmap: HeatCell[] | undefined,
+  opts?: { limit?: number },
+): ModuleThroughputRow[] {
   if (!heatmap?.length) return [];
 
   const byModule = new Map<
@@ -36,6 +42,8 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
       title: string;
       format?: ModuleThroughputRow['format'];
       orderIndex: number;
+      courseId: string | null;
+      courseTitle: string;
       passed: number;
       completed: number;
       inProgress: number;
@@ -53,7 +61,12 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
     const cur = byModule.get(id) ?? {
       title,
       format: cell.format,
-      orderIndex: seenOrder++,
+      orderIndex:
+        typeof cell.order_index === 'number' && Number.isFinite(cell.order_index)
+          ? cell.order_index
+          : seenOrder++,
+      courseId: cell.course_id ?? null,
+      courseTitle: (cell.course_title || '').trim() || 'Program',
       passed: 0,
       completed: 0,
       inProgress: 0,
@@ -63,6 +76,11 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
     };
     cur.title = title;
     if (cell.format && !cur.format) cur.format = cell.format;
+    if (cell.course_id && !cur.courseId) cur.courseId = cell.course_id;
+    if (cell.course_title?.trim()) cur.courseTitle = cell.course_title.trim();
+    if (typeof cell.order_index === 'number' && Number.isFinite(cell.order_index)) {
+      cur.orderIndex = cell.order_index;
+    }
 
     const st = String(cell.status || '').toLowerCase();
     const score =
@@ -117,6 +135,8 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
       format: v.format,
       status,
       orderIndex: v.orderIndex,
+      courseId: v.courseId,
+      courseTitle: v.courseTitle,
       /**
        * Requirement label: heatmap has no due date / sessions-required field.
        * "Rolling" was a hardcoded mask — surface "Ongoing" until real due/requirement data exists.
@@ -125,8 +145,14 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
     };
   });
 
-  rows.sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
-  return rows.slice(0, 10);
+  rows.sort((a, b) => {
+    const c = (a.courseTitle || '').localeCompare(b.courseTitle || '');
+    if (c !== 0) return c;
+    return (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+  });
+  const limit = opts?.limit ?? 10;
+  if (!Number.isFinite(limit) || limit < 0) return rows;
+  return rows.slice(0, limit);
 }
 
 export function cohortSegments(stats: TeamStats): { key: string; label: string; value: number; tone: string }[] {

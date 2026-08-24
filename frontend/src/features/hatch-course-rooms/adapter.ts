@@ -80,6 +80,7 @@ interface BackendEnrollment {
 
 const SCREEN_TYPES: ScreenType[] = [
   'intro',
+  'tutor_welcome',
   'lesson_video',
   'read',
   'read_company_who_we_are',
@@ -189,16 +190,21 @@ function contentToPayload(
       blocks: [{ type: 'paragraph' as const, content: body }],
     };
   }
-  // Legacy inline_quiz or quiz with questions[] → quiz payload
+  // Legacy inline_quiz or quiz with questions[] — keep the full set for MCQ.
   if ((rawType === 'inline_quiz' || rawType === 'quiz') && content.questions && Array.isArray(content.questions)) {
-    const q = (content.questions as Record<string, unknown>[])[0];
-    if (q) {
+    const questions = (content.questions as Record<string, unknown>[]).map((q) => ({
+      question: (q.scenario as string) ?? (q.question as string) ?? '',
+      options: (q.options as string[]) ?? [],
+      correctIndex: (q.correctIndex as number) ?? (q.correct_index as number) ?? (q.correct_answer as number) ?? 0,
+      feedbackRight: (q.feedbackRight as string) ?? (q.explanation as string) ?? '',
+      feedbackWrong: (q.feedbackWrong as string) ?? '',
+      explanation: (q.explanation as string) ?? (q.feedbackRight as string) ?? '',
+    }));
+    const first = questions[0];
+    if (first) {
       return {
-        question: (q.scenario as string) ?? (q.question as string) ?? '',
-        options: (q.options as string[]) ?? [],
-        correctIndex: (q.correctIndex as number) ?? (q.correct_index as number) ?? 0,
-        feedbackRight: (q.feedbackRight as string) ?? (q.explanation as string) ?? '',
-        feedbackWrong: (q.feedbackWrong as string) ?? '',
+        ...first,
+        questions,
       };
     }
   }
@@ -233,49 +239,160 @@ function contentToPayload(
   return content;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parseMaybeJson(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return value;
+  try {
+    return JSON.parse(trimmed) as unknown;
+  } catch {
+    return value;
+  }
+}
+
+const CHECKPOINT_CORE_KEYS = [
+  'sentence',
+  'question',
+  'items',
+  'chips',
+  'variants',
+  'buyerLine',
+  'options',
+  'categories',
+] as const;
+
+function hasCheckpointCoreFields(value: Record<string, unknown>): boolean {
+  return CHECKPOINT_CORE_KEYS.some((key) => {
+    const field = value[key];
+    if (field == null || field === '') return false;
+    if (Array.isArray(field) && field.length === 0) return false;
+    return true;
+  });
+}
+
+function asCheckpointText(value: unknown): string {
+  const parsed = parseMaybeJson(value);
+  if (typeof parsed === 'string') return parsed;
+  if (typeof parsed === 'number' && Number.isFinite(parsed)) return String(parsed);
+  if (isPlainRecord(parsed)) {
+    return asCheckpointText(parsed.text ?? parsed.label ?? parsed.value ?? parsed.sentence);
+  }
+  return '';
+}
+
+function asCheckpointTextList(value: unknown): string[] {
+  const parsed = parseMaybeJson(value);
+  if (!Array.isArray(parsed)) {
+    const single = asCheckpointText(parsed);
+    return single ? [single] : [];
+  }
+  return parsed.map(asCheckpointText).filter((item) => item.length > 0);
+}
+
+function asCheckpointItems(
+  value: unknown,
+  withZone: boolean,
+): Array<{ id: string; text: string; zone?: 'green' | 'yellow' | 'red' }> {
+  const parsed = parseMaybeJson(value);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.map((item, index) => {
+    if (typeof item === 'string') {
+      return { id: `item-${index + 1}`, text: item, ...(withZone ? { zone: 'green' as const } : {}) };
+    }
+    const row = isPlainRecord(item) ? item : {};
+    const zoneRaw = String(row.zone ?? '').toLowerCase();
+    const zone =
+      zoneRaw === 'green' || zoneRaw === 'yellow' || zoneRaw === 'red' ? zoneRaw : 'green';
+    return {
+      id: asCheckpointText(row.id) || `item-${index + 1}`,
+      text: asCheckpointText(
+        row.text ?? row.label ?? row.value ?? row.title ?? row.name ?? row.item,
+      ),
+      ...(withZone ? { zone } : {}),
+    };
+  });
+}
+
 /**
  * Unwrap LLM nesting ({ payload: {...} }, { content: {...} }, or { [block_type]: {...} })
- * so checkpoint screens receive flat config fields.
+ * and coerce option/item shapes so checkpoint screens receive flat config fields.
  */
 function unwrapNestedScreenPayload(
   screenType: string,
   content: Record<string, unknown>,
 ): Record<string, unknown> {
-  let result = content;
-  const typed = result[screenType];
-  if (
-    typed &&
-    typeof typed === 'object' &&
-    !Array.isArray(typed) &&
-    Object.keys(result).length === 1
-  ) {
-    result = typed as Record<string, unknown>;
-  }
-  for (const wrapKey of ['payload', 'content', 'data'] as const) {
-    const wrapped = result[wrapKey];
-    if (
-      wrapped &&
-      typeof wrapped === 'object' &&
-      !Array.isArray(wrapped) &&
-      Object.keys(result).length === 1
-    ) {
-      result = wrapped as Record<string, unknown>;
-    }
-  }
-  // { kind, payload: { sentence, ... } } — merge inner when top lacks core fields
-  const nested = result.payload;
-  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
-    const inner = nested as Record<string, unknown>;
-    const topHasCore = ['sentence', 'question', 'items', 'chips', 'variants', 'buyerLine'].some(
-      (k) => result[k] != null,
-    );
-    if (!topHasCore) {
+  let result: Record<string, unknown> = { ...content };
+
+  for (let i = 0; i < 4; i++) {
+    let changed = false;
+    const typed = parseMaybeJson(result[screenType]);
+    if (isPlainRecord(typed) && hasCheckpointCoreFields(typed) && !hasCheckpointCoreFields(result)) {
       const rest = { ...result };
-      delete rest.payload;
-      result = { ...rest, ...inner };
+      delete rest[screenType];
+      result = { ...rest, ...typed };
+      changed = true;
     }
+    for (const wrapKey of ['payload', 'content', 'data'] as const) {
+      const wrapped = parseMaybeJson(result[wrapKey]);
+      if (!isPlainRecord(wrapped) || !hasCheckpointCoreFields(wrapped)) continue;
+      if (hasCheckpointCoreFields(result)) continue;
+      const rest = { ...result };
+      delete rest[wrapKey];
+      result = { ...rest, ...wrapped };
+      changed = true;
+      break;
+    }
+    if (!changed) break;
   }
-  return result;
+
+  const options = asCheckpointTextList(result.options);
+  const chips = asCheckpointTextList(result.chips);
+  const variants = asCheckpointTextList(result.variants);
+  const categories = asCheckpointTextList(result.categories);
+  const coerced: Record<string, unknown> = { ...result };
+
+  if (typeof result.sentence !== 'string') coerced.sentence = asCheckpointText(result.sentence);
+  if (typeof result.question !== 'string') coerced.question = asCheckpointText(result.question);
+  if (typeof result.prompt !== 'string') coerced.prompt = asCheckpointText(result.prompt);
+  if (typeof result.reveal !== 'string') coerced.reveal = asCheckpointText(result.reveal);
+  if (typeof result.buyerLine !== 'string') coerced.buyerLine = asCheckpointText(result.buyerLine);
+  if (typeof result.correct !== 'string') coerced.correct = asCheckpointText(result.correct);
+  if (typeof result.leftLabel !== 'string') coerced.leftLabel = asCheckpointText(result.leftLabel);
+  if (typeof result.rightLabel !== 'string') coerced.rightLabel = asCheckpointText(result.rightLabel);
+  if (typeof result.greenLabel !== 'string') coerced.greenLabel = asCheckpointText(result.greenLabel);
+  if (typeof result.yellowLabel !== 'string') coerced.yellowLabel = asCheckpointText(result.yellowLabel);
+  if (typeof result.redLabel !== 'string') coerced.redLabel = asCheckpointText(result.redLabel);
+
+  if (Array.isArray(result.options) || options.length) coerced.options = options.length ? options : result.options;
+  if (Array.isArray(result.chips) || chips.length) coerced.chips = chips.length ? chips : result.chips;
+  if (Array.isArray(result.variants) || variants.length) coerced.variants = variants.length ? variants : result.variants;
+  if (Array.isArray(result.categories) || categories.length) {
+    coerced.categories = categories.length ? categories : result.categories;
+  }
+
+  if (screenType === 'checkpoint_traffic_light' && result.items != null) {
+    coerced.items = asCheckpointItems(result.items, true);
+  }
+  if (screenType === 'checkpoint_rank_priority') {
+    const rankRaw =
+      result.items ?? result.rankItems ?? result.ranking ?? result.priorities ?? [];
+    coerced.items = asCheckpointItems(rankRaw, false);
+  }
+
+  const idx = result.correctIndex;
+  if (typeof idx === 'string' && (idx === '0' || idx === '1')) coerced.correctIndex = Number(idx);
+  if (typeof result.correctMin === 'string' && result.correctMin.trim()) {
+    coerced.correctMin = Number(result.correctMin);
+  }
+  if (typeof result.correctMax === 'string' && result.correctMax.trim()) {
+    coerced.correctMax = Number(result.correctMax);
+  }
+
+  return coerced;
 }
 
 // ---------------------------------------------------------------------------

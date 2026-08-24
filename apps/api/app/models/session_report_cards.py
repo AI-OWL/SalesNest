@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import relationship
 
 from . import Base
 
@@ -54,3 +55,5 @@ class SessionReportCard(Base):
 
     recommended_next_scenario_id = Column(String(128), nullable=True)
     recommended_next_scenario_title = Column(String(512), nullable=True)
+
+    session = relationship("TrainingSession", back_populates="report_card")

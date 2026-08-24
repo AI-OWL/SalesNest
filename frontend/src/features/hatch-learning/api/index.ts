@@ -289,6 +289,15 @@ export interface PersonalizedQuizPayload {
   feedbackRight?: string | null;
   feedbackWrong?: string | null;
   dynamicPerLearner?: boolean;
+  questions?: Array<{
+    question: string;
+    options: string[];
+    correctIndex?: number;
+    correct_answer?: number;
+    explanation?: string;
+    feedbackRight?: string;
+    feedbackWrong?: string;
+  }>;
 }
 
 export async function fetchPersonalizedQuiz(moduleId: string, blockId: string) {
@@ -306,6 +315,54 @@ export async function submitPersonalizedQuiz(
     `/api/hatch/learn/modules/${moduleId}/blocks/${blockId}/personalized-quiz/submit`,
     { selected_index: selectedIndex }
   );
+}
+
+export async function explainQuizChoice(
+  moduleId: string,
+  payload: {
+    question: string
+    options: string[]
+    correctIndex: number
+    chosenIndex: number
+  },
+) {
+  return api.post<{ feedback: string; correct: boolean }>(
+    `/api/hatch/learn/modules/${moduleId}/quiz/explain`,
+    {
+      question: payload.question,
+      options: payload.options,
+      correct_index: payload.correctIndex,
+      chosen_index: payload.chosenIndex,
+    },
+  )
+}
+
+export async function reactToPractice(
+  moduleId: string,
+  payload: {
+    outcome: 'wrong' | 'correct' | 'done'
+    attempt: number
+    blockId?: string
+    blockType?: string
+    title?: string
+    instruction?: string
+    choice?: string
+    screenPayload?: Record<string, unknown>
+  },
+) {
+  return api.post<{ reaction: string; guide: string; outcome: string }>(
+    `/api/hatch/learn/modules/${moduleId}/practice/react`,
+    {
+      outcome: payload.outcome,
+      attempt: payload.attempt,
+      block_id: payload.blockId ?? '',
+      block_type: payload.blockType ?? '',
+      title: payload.title ?? '',
+      instruction: payload.instruction ?? '',
+      choice: payload.choice ?? '',
+      payload: payload.screenPayload ?? {},
+    },
+  )
 }
 
 export async function submitAssessmentQuiz(moduleId: string, answers: QuizAnswer[]) {

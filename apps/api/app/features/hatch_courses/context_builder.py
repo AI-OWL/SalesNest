@@ -9,12 +9,14 @@ from app.database import get_db_session
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_courses.generation_prompts import build_senior_rep_persona
 from app.models.hatch_config import HatchConfig
+from app.prompts.coach.coach_voice import COACH_FULL_CONTRACT
 
 
 def build_company_context(organization_id: UUID) -> str:
     """Build a comprehensive context string from DNA, web sources, and Hatch config."""
     base = build_full_generation_context(organization_id)
     persona = build_senior_rep_persona(organization_id)
+    coach = COACH_FULL_CONTRACT.strip()
     extras: list[str] = []
 
     with get_db_session() as db:
@@ -37,7 +39,7 @@ def build_company_context(organization_id: UUID) -> str:
             if config.can_retry_failed is not None:
                 extras.append(f"CAN RETRY FAILED: {config.can_retry_failed}")
 
-    parts = [base, persona]
+    parts = [base, coach, persona]
     if extras:
         parts.append("HATCH TRAINING CONFIG:\n" + "\n".join(extras))
     return "\n\n".join(parts)

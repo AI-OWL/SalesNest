@@ -20,6 +20,9 @@ type DocumentScenarioReviewDialogProps = {
   onOpenChange: (open: boolean) => void;
   onConfirm: (confirmed: PlaygroundConfirmedScenario) => Promise<void>;
   confirming: boolean;
+  confirmLabel?: string;
+  confirmingLabel?: string;
+  dialogTitle?: string;
 };
 
 const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]';
@@ -30,6 +33,9 @@ export function DocumentScenarioReviewDialog({
   onOpenChange,
   onConfirm,
   confirming,
+  confirmLabel = 'Start practice call',
+  confirmingLabel = 'Starting…',
+  dialogTitle = 'Check details before your practice call',
 }: DocumentScenarioReviewDialogProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -52,26 +58,21 @@ export function DocumentScenarioReviewDialog({
 
   const practicePrompt = useMemo(() => {
     if (!draft) return '';
+    const objectionLines = objectionsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
     const parts = [
       title.trim(),
       description.trim(),
       situationBrief.trim(),
+      openingLine.trim() ? `Opening line: ${openingLine.trim()}` : '',
       userNotes.trim() ? `Rep notes: ${userNotes.trim()}` : '',
-      objectionsText
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .length
-        ? `Objections: ${objectionsText
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .join('; ')}`
-        : '',
+      objectionLines.length ? `Objections: ${objectionLines.join('; ')}` : '',
       draft.document_summary?.trim() ? `From document: ${draft.document_summary.trim()}` : '',
     ].filter(Boolean);
     return parts.join('\n\n').slice(0, 8000);
-  }, [draft, title, description, situationBrief, userNotes, objectionsText]);
+  }, [draft, title, description, situationBrief, openingLine, userNotes, objectionsText]);
 
   if (!draft) return null;
 
@@ -97,7 +98,8 @@ export function DocumentScenarioReviewDialog({
       objection_patterns,
       user_notes: userNotes.trim() || null,
       document_summary: draft.document_summary,
-      practice_prompt: practicePrompt.length >= 10 ? practicePrompt : draft.practice_prompt,
+      practice_prompt:
+        practicePrompt.trim().length >= 10 ? practicePrompt : draft.practice_prompt,
       system_prompt: draft.system_prompt,
       background: draft.background,
       tone: draft.tone,
@@ -118,7 +120,7 @@ export function DocumentScenarioReviewDialog({
             Review scenario
           </p>
           <DialogTitle className="text-[17px] font-semibold tracking-tight">
-            Check details before your practice call
+            {dialogTitle}
           </DialogTitle>
           {draft.filename ? (
             <p className="text-[12px] text-[color:var(--t2)]">
@@ -136,6 +138,26 @@ export function DocumentScenarioReviewDialog({
               </p>
             </div>
           ) : null}
+
+          <div className="rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s3))] px-4 py-3 ring-1 ring-[color:var(--line2)]">
+            <p className={labelClass}>Preview</p>
+            <p className="mt-1.5 text-[15px] font-semibold text-[color:var(--t1)]">
+              {title.trim() || 'Scenario title'}
+            </p>
+            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+              Buyer: <span className="font-medium text-[color:var(--t1)]">{personaName.trim() || '—'}</span>
+            </p>
+            {(situationBrief.trim() || description.trim()) ? (
+              <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                {situationBrief.trim() || description.trim()}
+              </p>
+            ) : null}
+            {openingLine.trim() ? (
+              <p className="mt-2 text-[12px] italic text-[color:var(--t3)]">
+                &ldquo;{openingLine.trim()}&rdquo;
+              </p>
+            ) : null}
+          </div>
 
           <Field label="Scenario title" value={title} onChange={setTitle} />
           <Field
@@ -194,10 +216,10 @@ export function DocumentScenarioReviewDialog({
             {confirming ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-                Starting…
+                {confirmingLabel}
               </>
             ) : (
-              'Start practice call'
+              confirmLabel
             )}
           </button>
         </div>

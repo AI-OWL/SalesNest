@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { gamificationApi, type GamificationSummary, type AchievementItem, type LeaderboardEntry, type XpTimeseriesPoint } from "@/features/gamification/api"
+import { mergeGamificationSummary } from "@/features/gamification/mergeGamificationSummary"
 import { useAuthStore } from "@/store/authStore"
 
 const logger = {
@@ -115,12 +116,13 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
 
       const previousSummary = get().summary
       const previousStreak = previousSummary?.streak_current ?? 0
-      const currentStreak = summary?.streak_current ?? 0
+      const merged = mergeGamificationSummary(summary, previousSummary)
+      const currentStreak = merged?.streak_current ?? 0
       const xpAwarded = summary?.xp_awarded ?? 0
 
       set({
         previousSummary,
-        summary: summary || null,
+        summary: merged,
         initialized: true,
         loading: false,
         error: null,
@@ -168,7 +170,8 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
       const previousXP = get().summary?.xp_total || 0
       const [meRes, xpRes] = await Promise.all([gamificationApi.me(), gamificationApi.xpTimeseries(30)])
       
-      const newXP = meRes?.xp_total || 0
+      const merged = mergeGamificationSummary(meRes, get().summary)
+      const newXP = merged?.xp_total || 0
       const xpGained = newXP - previousXP
       
       // Show XP notification if XP was gained (but not on initial load)
@@ -177,7 +180,7 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
       }
       
       set({
-        summary: meRes,
+        summary: merged,
         xpSeries: xpRes || [],
         loading: false,
       })

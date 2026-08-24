@@ -77,6 +77,7 @@ def test_count_enrolled_and_graduated_in_window():
         modules_by_course={},
         progress_by_enrollment={},
         resolved_email_by_user={},
+        course_title_by_id={},
     )
 
     assert _count_enrolled_in_window(bundle, None, window) == 1
@@ -113,6 +114,7 @@ def test_avg_completion_as_of_uses_modules_completed_by_date():
             ]
         },
         resolved_email_by_user={},
+        course_title_by_id={},
     )
 
     assert _avg_completion_as_of(bundle, None, date(2026, 6, 10)) == 50.0
@@ -141,6 +143,7 @@ def test_count_practice_sessions_in_window():
             ]
         },
         resolved_email_by_user={},
+        course_title_by_id={},
     )
 
     assert _count_practice_sessions_in_window(bundle, None, window) == 1
@@ -194,6 +197,7 @@ def test_compute_workspace_kpis_returns_deltas():
             ]
         },
         resolved_email_by_user={},
+        course_title_by_id={},
     )
     window = AnalyticsWindow(start=date(2026, 6, 8), end=date(2026, 6, 14), days=7)
     kpis = _compute_workspace_kpis(_FakeDb(), bundle, window, None)

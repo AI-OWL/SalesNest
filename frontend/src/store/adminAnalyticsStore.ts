@@ -1,0 +1,33 @@
+import { create } from 'zustand';
+
+export type AdminAnalyticsSection =
+  | 'team'
+  | 'courses'
+  | 'voice'
+  | 'crm'
+  | 'onboarding';
+
+export const ADMIN_ANALYTICS_SECTIONS: { id: AdminAnalyticsSection; label: string; blurb: string }[] = [
+  { id: 'team', label: 'Team', blurb: 'Who is ramping, who needs a 1:1, and where the team is weak.' },
+  { id: 'courses', label: 'Courses and lessons', blurb: 'Where the path stalls, which lessons fail, and which content to rewrite.' },
+  { id: 'voice', label: 'Voice training', blurb: 'Who is scoring low in the hub, which skills are weak, and who needs coaching.' },
+  { id: 'crm', label: 'CRM and integrations', blurb: 'CRM deal sync into Company DNA, workspace knowledge ingest, and connection health.' },
+  { id: 'onboarding', label: 'Onboarding and DNA health', blurb: 'Company DNA completeness, gap priorities, and training readiness blockers.' },
+];
+
+/** `all` = org-wide; otherwise a Hatch course cohort id from GET /cohorts. */
+export const ALL_TEAMS_ID = 'all';
+
+type AdminAnalyticsState = {
+  section: AdminAnalyticsSection;
+  selectedTeamId: string;
+  setSection: (section: AdminAnalyticsSection) => void;
+  setSelectedTeamId: (id: string) => void;
+};
+
+export const useAdminAnalyticsStore = create<AdminAnalyticsState>((set) => ({
+  section: 'team',
+  selectedTeamId: ALL_TEAMS_ID,
+  setSection: (section) => set({ section }),
+  setSelectedTeamId: (selectedTeamId) => set({ selectedTeamId }),
+}));

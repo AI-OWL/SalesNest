@@ -14,16 +14,22 @@ import {
   CoachDock,
   CoachNarrationController,
   CoachTranscriptPanel,
+  COACH_PANEL_PLACEHOLDER_CLASS,
+  COACH_PANEL_RAIL_CLASS,
   COACH_PANEL_WIDTH,
+  coachPanelRailStyle,
   expandSpokenBeatsWithBody,
   prefetchCoachBeat,
+  speakCoachBeats,
   stopCoachSpeech,
   unlockCoachAudio,
   alignSpokenCloseToNext,
   warnOverlongCoachBeats,
   buildExamplePageSpokenBeats,
+  useLessonCoachFrame,
   type TutorAvatarState,
 } from './coach';
+import { TUTOR_ASK_HINT, TUTOR_POST_EXPLAIN_INVITE } from './coach/tutorInvites';
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete';
 import { PendingLessonGenerateCard } from '../PendingLessonGenerateCard';
 import { parseReadLessonPartId } from '../expandReadLessons';
@@ -80,14 +86,16 @@ function PointMomentBlock({
   large?: boolean;
 }) {
   const label = moment.label?.trim();
+  // Skip generic labels that just restate the page ("Key point", "Note") — less chrome.
+  const showLabel =
+    !!label &&
+    !/^(key\s*point|note|tip|point|body|text)s?:?$/i.test(label);
+
   return (
-    <div className={large ? 'space-y-3' : 'space-y-2'}>
-      {label ? (
+    <div className={large ? 'space-y-2.5' : 'space-y-2'}>
+      {showLabel ? (
         <p
-          className={cn(
-            'text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]',
-            large && 'text-xs',
-          )}
+          className="text-sm font-medium text-[color:var(--t2)]"
           style={{ fontFamily: fontApp }}
         >
           {renderInlineMarkup(label)}
@@ -109,7 +117,12 @@ function TutorSectionBody({
 }: {
   section: {
     moments: StandardReadMoment[];
-    goodBad?: { good: string; bad?: string };
+    goodBad?: {
+      good: string;
+      bad?: string;
+      goodWhy?: string;
+      badWhy?: string;
+    };
   };
   large?: boolean;
 }) {
@@ -118,13 +131,18 @@ function TutorSectionBody({
   const quotes = section.moments.filter((m) => m.kind === 'quote');
 
   return (
-    <div className={cn('space-y-6', large && 'space-y-8')}>
+    <div className={cn('space-y-7', large && 'space-y-9')}>
       {points.map((m, j) => (
         <PointMomentBlock key={`p-${j}`} moment={m} large={large} />
       ))}
 
       {section.goodBad?.good || section.goodBad?.bad ? (
-        <SayThisNotThat good={section.goodBad.good || ''} bad={section.goodBad.bad} />
+        <SayThisNotThat
+          good={section.goodBad.good || ''}
+          bad={section.goodBad.bad}
+          goodCaption={section.goodBad.goodWhy}
+          badCaption={section.goodBad.badWhy}
+        />
       ) : null}
 
       {!section.goodBad?.good &&
@@ -135,12 +153,20 @@ function TutorSectionBody({
             bad={avoids[i]?.text}
             goodLabel={q.label || 'Say this'}
             badLabel={avoids[i]?.label || 'Not this'}
+            goodCaption={q.caption}
+            badCaption={avoids[i]?.caption}
           />
         ))}
 
       {!section.goodBad?.good &&
         avoids.slice(quotes.length).map((a, i) => (
-          <SayThisNotThat key={`a-${i}`} good="" bad={a.text} badLabel={a.label || 'Not this'} />
+          <SayThisNotThat
+            key={`a-${i}`}
+            good=""
+            bad={a.text}
+            badLabel={a.label || 'Not this'}
+            badCaption={a.caption}
+          />
         ))}
     </div>
   );
@@ -180,6 +206,11 @@ export function TutorReadShell({
   const [avatarState, setAvatarState] = useState<TutorAvatarState>('idle');
   /** After a chat question, keep lesson TTS suspended until the panel resets. */
   const [chatOwnsVoice, setChatOwnsVoice] = useState(false);
+  /** After explain finishes — invite the learner to ask the tutor. */
+  const [offerChatInvite, setOfferChatInvite] = useState(false);
+  const inviteSpokenRef = useRef(false);
+  const chatOwnsVoiceRef = useRef(false);
+  chatOwnsVoiceRef.current = chatOwnsVoice;
 
   const section = sections[Math.min(sectionIndex, Math.max(sections.length - 1, 0))];
 
@@ -198,13 +229,23 @@ export function TutorReadShell({
       Boolean(section?.goodBad?.good || section?.goodBad?.bad) ||
       (section?.heading || '').toLowerCase().includes('example');
 
-    // Example / Say-this / Not-this: always open with coach framing, then quotes.
+    // Example / Say-this / Not-this: teacher explains the contrast around each line.
     if (isExample) {
       const good = section?.goodBad?.good?.trim() || '';
       const bad = section?.goodBad?.bad?.trim() || '';
+      const goodWhy =
+        section?.goodBad?.goodWhy?.trim() ||
+        section?.moments.find((m) => m.kind === 'quote')?.caption?.trim() ||
+        '';
+      const badWhy =
+        section?.goodBad?.badWhy?.trim() ||
+        section?.moments.find((m) => m.kind === 'avoid')?.caption?.trim() ||
+        '';
       const built = buildExamplePageSpokenBeats({
         good,
         bad,
+        goodWhy,
+        badWhy,
         stored,
         side: good && bad ? 'pair' : bad && !good ? 'bad' : 'good',
       });
@@ -278,13 +319,9 @@ export function TutorReadShell({
     // CoachNarrationController, so a mount-time stop kills speech that just started.
   }, [blockId, blockType]);
 
+  // Keep chat mounted after first open so closing X does not wipe the conversation.
   useEffect(() => {
-    if (tutorOpen) {
-      setTutorMounted(true);
-      return;
-    }
-    const t = window.setTimeout(() => setTutorMounted(false), 200);
-    return () => window.clearTimeout(t);
+    if (tutorOpen) setTutorMounted(true);
   }, [tutorOpen]);
 
   const narrationText = useMemo(
@@ -308,13 +345,20 @@ export function TutorReadShell({
 
   useLayoutEffect(() => {
     setSpeechError(null);
+    setOfferChatInvite(false);
+    inviteSpokenRef.current = false;
     if (!useCoachPlayer) {
       setActiveBeatIndex(-1);
       setVisibleCount(0);
       return;
     }
-    setActiveBeatIndex(0);
-    setVisibleCount(1);
+    if (!narrationAllowed) {
+      setActiveBeatIndex(0);
+      setVisibleCount(spokenBeats.length ? 1 : 0);
+      return;
+    }
+    setActiveBeatIndex(-1);
+    setVisibleCount(0);
     // Prefetch ASAP — do not stop speech here; CoachNarrationController owns the chain.
     if (narrationAllowed && spokenBeats[0]) {
       prefetchCoachBeat(spokenBeats[0]);
@@ -333,10 +377,43 @@ export function TutorReadShell({
     return () => window.clearTimeout(t);
   }, [useCoachPlayer, narrationAllowed, visibleCount, spokenBeats.length]);
 
+  // Silent mode: when all bubbles have shown, invite questions.
+  useEffect(() => {
+    if (!useCoachPlayer || narrationAllowed) return;
+    if (spokenBeats.length < 1) return;
+    if (visibleCount < spokenBeats.length) return;
+    setOfferChatInvite(true);
+  }, [useCoachPlayer, narrationAllowed, visibleCount, spokenBeats.length]);
+
   const handleSpeakingProgress = useCallback((index: number) => {
     setActiveBeatIndex(index);
     setVisibleCount(index + 1);
   }, []);
+
+  const handleNarrationComplete = useCallback(() => {
+    if (chatOwnsVoiceRef.current) return;
+    setOfferChatInvite(true);
+    if (!narrationAllowed || inviteSpokenRef.current) return;
+    inviteSpokenRef.current = true;
+    // Short spoken invite so learners know they can talk to the mascot.
+    window.setTimeout(() => {
+      if (chatOwnsVoiceRef.current) return;
+      speakCoachBeats([TUTOR_POST_EXPLAIN_INVITE], {
+        onStart: () =>
+          setAvatarState((s) =>
+            s === 'wrong' || s === 'correct' ? s : 'talking',
+          ),
+        onBeatEnd: () =>
+          setAvatarState((s) =>
+            s === 'correct' || s === 'wrong' ? s : 'idle',
+          ),
+        onDone: () =>
+          setAvatarState((s) =>
+            s === 'correct' || s === 'wrong' ? s : 'idle',
+          ),
+      });
+    }, 420);
+  }, [narrationAllowed]);
 
   // XP gain / checkpoint success while this shell is mounted → correct reaction.
   useEffect(() => {
@@ -410,9 +487,11 @@ export function TutorReadShell({
     setAvatarState((prev) =>
       s === 'talking'
         ? 'talking'
-        : prev === 'correct' || prev === 'wrong'
-          ? prev
-          : 'idle',
+        : s === 'reading'
+          ? 'reading'
+          : prev === 'correct' || prev === 'wrong'
+            ? prev
+            : 'idle',
     );
   }, []);
 
@@ -420,11 +499,149 @@ export function TutorReadShell({
     setAvatarState('idle');
   }, []);
 
+  const lessonCoach = useLessonCoachFrame();
+  const useSharedCoachFrame = Boolean(lessonCoach && variant === 'learner');
+
+  // Sync voice/avatar into the persistent lesson coach panel when present.
+  useEffect(() => {
+    if (!useSharedCoachFrame || !lessonCoach || !useCoachPlayer) return;
+    lessonCoach.syncCoach({
+      resetKey: tutorResetKey,
+      moduleId,
+      blockId: generateBlockId ?? blockId,
+      sectionHeading: section?.heading || displayHeading,
+      voiceBeats: spokenBeats,
+      activeBeatIndex,
+      avatarState,
+      speechError,
+      offerChatInvite,
+      onCelebrateComplete: handleCelebrateComplete,
+      onAvatarStateChange: handleAvatarStateChange,
+      onChatVoiceActive: setChatOwnsVoice,
+      readingWhileWaiting: false,
+    });
+  }, [
+    useSharedCoachFrame,
+    lessonCoach,
+    useCoachPlayer,
+    tutorResetKey,
+    moduleId,
+    generateBlockId,
+    blockId,
+    section?.heading,
+    displayHeading,
+    offerChatInvite,
+    spokenBeats,
+    activeBeatIndex,
+    avatarState,
+    speechError,
+    handleCelebrateComplete,
+    handleAvatarStateChange,
+  ]);
+
+  // Keep local open state mirrored when the shared frame owns the panel.
+  useEffect(() => {
+    if (!useSharedCoachFrame || !lessonCoach) return;
+    setTutorOpen(lessonCoach.tutorOpen);
+  }, [useSharedCoachFrame, lessonCoach, lessonCoach?.tutorOpen]);
+
   // ── Coach player path (sandbox-matched layout) ──────────────────────────
   if (useCoachPlayer) {
+    const article = (
+      <article
+        className={cn(
+          'mx-auto w-full max-w-[var(--lesson-content-max,640px)] flex-1 bg-transparent',
+          'px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24',
+          /* Clear fixed coach dock + ActionBar */
+          'pb-[calc(4.75rem+8.5rem+env(safe-area-inset-bottom,0px))]',
+        )}
+      >
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={tutorResetKey}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0 } }}
+            transition={{ duration: 0.12, ease: 'easeOut' }}
+          >
+            <header className="mb-7">
+              {sections.length > 1 ? (
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+                  {sectionIndex + 1} of {sections.length}
+                </p>
+              ) : null}
+              <h1 className="text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
+                {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
+              </h1>
+            </header>
+
+            {section ? <TutorSectionBody section={section} large /> : null}
+
+            {needsGeneration ? (
+              <PendingLessonGenerateCard
+                courseId={courseId}
+                moduleId={moduleId}
+                blockId={generateBlockId}
+                title={displayHeading}
+                onGenerated={onLessonContentGenerated}
+                showGenerateButton={false}
+              />
+            ) : null}
+
+            <div className="min-h-[4rem]" aria-hidden />
+          </motion.div>
+        </AnimatePresence>
+      </article>
+    );
+
+    const narration = (
+      <CoachNarrationController
+        beats={spokenBeats}
+        narrationOn={narrationAllowed && !chatOwnsVoice}
+        onSpeakingProgress={handleSpeakingProgress}
+        onError={setSpeechError}
+        onNarrationStart={() =>
+          setAvatarState((s) =>
+            s === 'wrong' || s === 'correct' ? s : 'talking',
+          )
+        }
+        onBeatGap={() =>
+          setAvatarState((s) =>
+            s === 'correct' || s === 'wrong' ? s : 'idle',
+          )
+        }
+        onNarrationEnd={() =>
+          setAvatarState((s) =>
+            s === 'correct' || s === 'wrong' ? s : 'idle',
+          )
+        }
+        onNarrationComplete={handleNarrationComplete}
+      />
+    );
+
+    // Shared lesson frame owns panel + centering — only render the article.
+    if (useSharedCoachFrame) {
+      return (
+        <div
+          className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+          data-tutor-coach-shell
+          data-tutor-module-id={moduleId || undefined}
+          data-tutor-block-id={blockId || undefined}
+          style={{ fontFamily: fontApp }}
+          onPointerDownCapture={unlockCoachAudio}
+          onKeyDownCapture={unlockCoachAudio}
+        >
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+            {article}
+          </main>
+          {narration}
+        </div>
+      );
+    }
+
     return (
       <div
-        className="relative flex min-h-0 flex-1 flex-col"
+        className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden"
         data-tutor-coach-shell
         data-tutor-module-id={moduleId || undefined}
         data-tutor-block-id={blockId || undefined}
@@ -433,12 +650,29 @@ export function TutorReadShell({
         onKeyDownCapture={unlockCoachAudio}
       >
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <main
+            className={cn(
+              'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
+              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            )}
+            style={{ paddingLeft: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+          >
+            {article}
+          </main>
+
+          <div
+            className={COACH_PANEL_PLACEHOLDER_CLASS}
+            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            aria-hidden
+          />
           <div
             className={cn(
-              'h-full shrink-0 overflow-hidden',
-              'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+              COACH_PANEL_RAIL_CLASS,
+              tutorOpen
+                ? 'border-[color:var(--line2)]'
+                : 'border-transparent pointer-events-none',
             )}
-            style={{ width: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
+            style={coachPanelRailStyle(tutorOpen)}
             aria-hidden={!tutorOpen}
           >
             {tutorMounted ? (
@@ -448,6 +682,7 @@ export function TutorReadShell({
                   moduleId={moduleId}
                   blockId={generateBlockId ?? blockId}
                   sectionHeading={section?.heading || displayHeading}
+                  open={tutorOpen}
                   onClose={() => setTutorOpen(false)}
                   voiceBeats={spokenBeats}
                   activeBeatIndex={activeBeatIndex}
@@ -460,75 +695,14 @@ export function TutorReadShell({
             ) : null}
           </div>
 
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-            <article
-              className={cn(
-                /* Center lesson column in the viewport; coach dock floats separately */
-                'mx-auto w-full max-w-[640px] flex-1 bg-transparent',
-                'px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24',
-                /* Clear fixed coach dock + ActionBar */
-                'pb-[calc(4.75rem+8.5rem+env(safe-area-inset-bottom,0px))]',
-              )}
-            >
-              <AnimatePresence initial={false} mode="wait">
-                <motion.div
-                  key={tutorResetKey}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0, transition: { duration: 0 } }}
-                  transition={{ duration: 0.12, ease: 'easeOut' }}
-                >
-                  <header className="mb-7">
-                    {sections.length > 1 ? (
-                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
-                        {sectionIndex + 1} of {sections.length}
-                      </p>
-                    ) : null}
-                    <h1 className="text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
-                      {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
-                    </h1>
-                  </header>
+          {narration}
 
-                  {section ? <TutorSectionBody section={section} large /> : null}
-
-                  {needsGeneration ? (
-                    <PendingLessonGenerateCard
-                      courseId={courseId}
-                      moduleId={moduleId}
-                      blockId={generateBlockId}
-                      title={displayHeading}
-                      onGenerated={onLessonContentGenerated}
-                    />
-                  ) : null}
-
-                  <div className="min-h-[4rem]" aria-hidden />
-                </motion.div>
-              </AnimatePresence>
-            </article>
-          </main>
-
-          <CoachNarrationController
-            beats={spokenBeats}
-            narrationOn={narrationAllowed}
-            onSpeakingProgress={handleSpeakingProgress}
-            onError={setSpeechError}
-            onNarrationStart={() =>
-              setAvatarState((s) =>
-                s === 'wrong' || s === 'correct' ? s : 'talking',
-              )
-            }
-            onNarrationEnd={() =>
-              setAvatarState((s) =>
-                s === 'correct' || s === 'wrong' ? s : 'idle',
-              )
-            }
-          />
-
-          {/* Single dock — no shared layoutId on avatar (avoids AnimatePresence stall). */}
           {!tutorOpen ? (
             <CoachDock
-              beats={spokenBeats}
-              activeBeatIndex={activeBeatIndex}
+              beats={offerChatInvite ? [] : spokenBeats}
+              activeBeatIndex={offerChatInvite ? 0 : activeBeatIndex}
+              previewText={offerChatInvite ? TUTOR_POST_EXPLAIN_INVITE : null}
+              askHint={TUTOR_ASK_HINT}
               speechError={speechError}
               pulse={!shellExiting}
               avatarState={avatarState}
@@ -583,6 +757,7 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
+                showGenerateButton={variant === 'admin'}
               />
             ) : null}
           </motion.div>

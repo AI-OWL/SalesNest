@@ -23,6 +23,7 @@ from app.voice.livekit.schemas import (
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
 from app.voice.livekit.token_service import create_participant_token, room_name_for_session
+from app.voice.livekit.transcript import transcript_has_speech
 
 log = logging.getLogger(__name__)
 
@@ -104,9 +105,29 @@ async def internal_session_complete(
     """Worker-only: persist transcript, score, and mark session complete."""
     sid = str(session_id)
     entries = body.transcript or []
+    engine = TrainingEngine(token=None)
 
-    if entries:
-        persist_voice_transcript_to_db(sid, entries)
+    if not transcript_has_speech(entries):
+        try:
+            await engine.abandon_session(sid)
+        except Exception as exc:
+            log.warning("session.abandon_skip session_id=%s error=%s", sid, exc)
+        return LiveKitCompleteResponse(
+            ok=True, session_id=sid, summary={"duration_sec": body.duration_sec, "abandoned": True}
+        )
+
+    try:
+        existing = await engine.get_session(sid)
+        if existing and str(existing.status or "").lower() == "abandoned":
+            return LiveKitCompleteResponse(
+                ok=True,
+                session_id=sid,
+                summary={"duration_sec": body.duration_sec, "abandoned": True},
+            )
+    except Exception as exc:
+        log.warning("session.abandon_check_skip session_id=%s error=%s", sid, exc)
+
+    persist_voice_transcript_to_db(sid, entries)
 
     try:
         from app.features.feedback.background import schedule_report_card_generation
@@ -119,7 +140,6 @@ async def internal_session_complete(
         log.warning("post_call.schedule_skip session_id=%s error=%s", sid, exc)
 
     try:
-        engine = TrainingEngine(token=None)
         await engine.complete_session(sid, duration_seconds=body.duration_sec)
     except Exception as exc:
         log.warning("session.complete_skip session_id=%s error=%s", sid, exc)

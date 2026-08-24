@@ -11,6 +11,7 @@ from uuid import UUID
 from app.features.company_dna.dna_generation_context import build_full_generation_context
 from app.features.hatch_ai.llm import openai_chat_json
 
+from ..coach_voice import COACH_FULL_CONTRACT, COACH_QUIZ_FEEDBACK
 from ..new_hire_program.service import dna_content_fingerprint
 from .context_chunks import build_chunked_prompt
 
@@ -42,27 +43,40 @@ Prior lesson summary:
 
 Return JSON:
 {{
-  "question": "realistic scenario question",
-  "options": ["4 options", "one clearly best"],
-  "correctIndex": 0,
-  "feedbackRight": "short coach line",
-  "feedbackWrong": "short coach line"
-}}"""
+  "questions": [
+    {{
+      "question": "realistic scenario question",
+      "options": ["four options", "one clearly best", "plausible miss", "clear miss"],
+      "correct_answer": 0,
+      "explanation": "1-2 sentences: why the correct option is right here"
+    }}
+  ]
+}}
+
+Write 4 or 5 questions. Each must have exactly 4 options.
+
+{COACH_FULL_CONTRACT}
+
+{COACH_QUIZ_FEEDBACK}
+"""
 
     try:
-        parsed = await openai_chat_json(system, user, temperature=0.55, timeout=45.0)
-        if isinstance(parsed, dict) and parsed.get("question"):
-            opts = parsed.get("options") or []
-            return {
-                "question": str(parsed["question"]).strip(),
-                "options": [str(o).strip() for o in opts[:4]],
-                "correctIndex": int(parsed.get("correctIndex") or 0),
-                "feedbackRight": str(parsed.get("feedbackRight") or "").strip(),
-                "feedbackWrong": str(parsed.get("feedbackWrong") or "").strip(),
-                "dynamic": True,
-                "dynamicPerLearner": True,
-                "dna_fingerprint": fp,
-            }
+        from app.llm_guardrails import deliver_module_quiz
+        from app.llm_guardrails.shapes import ModuleQuizShape
+
+        parsed = await openai_chat_json(
+            system,
+            user,
+            temperature=0.55,
+            timeout=45.0,
+            schema_model=ModuleQuizShape,
+            schema_name="module_quiz",
+        )
+        payload = deliver_module_quiz(parsed, topic="company dna")
+        payload["dynamic"] = True
+        payload["dynamicPerLearner"] = True
+        payload["dna_fingerprint"] = fp
+        return payload
     except Exception as e:
         logger.warning("dynamic quiz LLM failed: %s", e)
 
@@ -71,21 +85,14 @@ Return JSON:
         if line.startswith("COMPANY:"):
             name = line.replace("COMPANY:", "").strip() or name
             break
-    return {
-        "question": f"A buyer asks what {name} does. What do you do first?",
-        "options": [
-            "Give a short outcome in their language, then ask a question",
-            "List every feature",
-            "Send a deck",
-            "Talk about your quota",
-        ],
-        "correctIndex": 0,
-        "feedbackRight": "Clear and conversational — that's the bar.",
-        "feedbackWrong": "Lead with buyer language and invite dialogue.",
-        "dynamic": True,
-        "dynamicPerLearner": True,
-        "dna_fingerprint": fp,
-    }
+
+    from app.llm_guardrails import deliver_module_quiz
+
+    fallback = deliver_module_quiz({}, topic=name)
+    fallback["dynamic"] = True
+    fallback["dynamicPerLearner"] = True
+    fallback["dna_fingerprint"] = fp
+    return fallback
 
 
 def _quiz_cache_from_progress(progress: Any) -> Dict[str, Any]:
@@ -115,8 +122,15 @@ async def resolve_quiz_payload_for_learner(
     key = str(block_id)
     entry = cache.get(key) if isinstance(cache.get(key), dict) else None
 
-    if entry and entry.get("dna_fingerprint") == fp and entry.get("question"):
-        return entry
+    if entry and entry.get("dna_fingerprint") == fp and (
+        entry.get("question") or entry.get("questions")
+    ):
+        from app.llm_guardrails import deliver_module_quiz
+
+        try:
+            return deliver_module_quiz(entry, topic="company dna")
+        except Exception:
+            pass
 
     quiz = await generate_personalized_quiz(
         organization_id,

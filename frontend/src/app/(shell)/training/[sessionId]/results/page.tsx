@@ -20,7 +20,6 @@ import {
   Check,
   RotateCw,
   Download,
-  Sparkles,
   Brain,
   Target,
   ThumbsUp,
@@ -605,6 +604,13 @@ function hatchReturnPathFromModuleIdQuery(raw: string | null): string | null {
   return `/hatch/learn/modules/${id}?assessment_done=true`;
 }
 
+function backLabelForReturnTo(safeReturnTo: string | null): string | null {
+  if (!safeReturnTo) return 'Back to Training';
+  if (safeReturnTo.includes('/history')) return 'Back to practice history';
+  if (safeReturnTo.includes('/hatch/learn/modules')) return null;
+  return 'Back';
+}
+
 /** Merge session_id into a safe in-app return path (path + query only). */
 function appendSessionIdToReturnPath(pathWithQuery: string, sessionId: string): string {
   const qIndex = pathWithQuery.indexOf('?');
@@ -791,6 +797,10 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
         if (scoresRes.data?.status === 'ready' && scoresRes.data.scores) {
           setScoreData(scoresRes.data.scores);
+          if (scoresRes.data.scores.metrics?.source === 'report_card' && !scoreTriggeredRef.current) {
+            scoreTriggeredRef.current = true;
+            void triggerScoring();
+          }
         } else if (!scoreTriggeredRef.current) {
           // Kick scoring once; resilient poll below retries if this races transcript flush.
           scoreTriggeredRef.current = true;
@@ -810,13 +820,15 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   // Poll scores (and re-trigger scoring) until ready — do not gate on session.status.
   // Hang-up navigates here before the voice agent finishes persisting transcript/status.
   useEffect(() => {
-    if (!sessionId || isLoading || scoreData) return;
+    if (!sessionId || isLoading) return;
+    if (scoreData && scoreData.metrics?.source !== 'report_card') return;
 
     let cancelled = false;
     let n = 0;
-    const max = 60; // ~2 minutes at 2s
+    const max = 90; // ~3 minutes at 2s — hang-up often lands here before scoring finishes
     let tickInFlight = false;
     let postInFlight = false;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
     const tick = async () => {
       if (cancelled || tickInFlight) return;
@@ -835,7 +847,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           setScoreData(scoresRes.data.scores);
           setScoringError(null);
           setIsGenerating(false);
-          return;
+          if (scoresRes.data.scores.metrics?.source !== 'report_card') {
+            cancelled = true;
+            if (intervalId) window.clearInterval(intervalId);
+            return;
+          }
         }
 
         // Re-POST on a backoff schedule so an early race with transcript flush recovers.
@@ -855,6 +871,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       } finally {
         tickInFlight = false;
         if (!cancelled && n >= max) {
+          if (intervalId) window.clearInterval(intervalId);
           setIsGenerating(false);
           setScoringError((prev) =>
             prev ??
@@ -865,9 +882,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     };
 
     void tick();
-    const id = setInterval(() => {
+    intervalId = setInterval(() => {
       if (n >= max) {
-        clearInterval(id);
+        if (intervalId) window.clearInterval(intervalId);
         return;
       }
       void tick();
@@ -875,9 +892,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
     return () => {
       cancelled = true;
-      clearInterval(id);
+      if (intervalId) window.clearInterval(intervalId);
     };
-  }, [sessionId, isLoading, scoreData, triggerScoring]);
+    // scoreData is intentionally omitted: report-card previews should not reset the poll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, isLoading, triggerScoring]);
 
   // Poll transcript while analysis is still running (call just ended).
   useEffect(() => {
@@ -1044,12 +1063,12 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           <h2 className="mb-3 text-xl font-semibold text-[color:var(--t1)]">Couldn&apos;t load results</h2>
           <p className="mb-6 text-[14px] text-[color:var(--t2)]">{loadError || 'Session not found'}</p>
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            {safeReturnTo ? (
+            {safeReturnTo && backLabelForReturnTo(safeReturnTo) ? (
               <Button
                 onClick={() => router.push(safeReturnTo)}
                 className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
-                Back to module
+                {backLabelForReturnTo(safeReturnTo)}
               </Button>
             ) : null}
             <Button
@@ -1082,14 +1101,16 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {/* ── Header ── */}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => (safeReturnTo ? router.push(safeReturnTo) : router.push('/training'))}
-              className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
-            >
-              <ArrowLeft className="h-4 w-4 shrink-0" />
-              {safeReturnTo ? 'Back to module' : 'Back to Training'}
-            </button>
+            {backLabelForReturnTo(safeReturnTo) ? (
+              <button
+                type="button"
+                onClick={() => router.push(safeReturnTo || '/training')}
+                className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" />
+                {backLabelForReturnTo(safeReturnTo)}
+              </button>
+            ) : null}
             <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Hatch practice</p>
             <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[color:var(--t1)]">
               Your practice analysis
@@ -1126,7 +1147,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 )}
                 title="Run Hatch scoring again from your saved replay"
               >
-                <Sparkles className="mr-2 h-4 w-4 text-[color:var(--blue)]" />
                 Score it again
               </Button>
             )}
@@ -1225,16 +1245,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               >
                 Back to Training
               </Button>
-              {safeReturnTo && (
-                <Button
-                  type="button"
-                  onClick={() => router.push(safeReturnTo)}
-                  variant="ghost"
-                  className="font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
-                >
-                  Back to module
-                </Button>
-              )}
               <Button
                 type="button"
                 onClick={() => router.push(practiceAgainHref)}

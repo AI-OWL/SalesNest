@@ -5,6 +5,9 @@
  */
 
 import { api, authFetch } from '@/lib/api/authFetch';
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { analyticsRangeQueryString } from '@/lib/analytics/analyticsDateRange';
+import type { PlaygroundConfirmedScenario } from '@/features/training/api/playgroundScenarioDraft';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 import type { ContentBlockType } from '@/store/hatchCourseStore';
@@ -405,8 +408,13 @@ export interface HatchRepModuleProgressRow {
   blocks_completed: number;
   blocks_total: number;
   milestone_call_passed?: boolean | null;
+  milestone_call_score?: number | null;
   assessment_quiz_passed?: boolean | null;
+  assessment_quiz_score?: number | null;
+  assessment_quiz_attempts?: number;
   time_spent_seconds: number;
+  started_at?: string | null;
+  completed_at?: string | null;
   end_of_module_voice_enabled?: boolean;
   voice_practice_passed?: boolean | null;
   voice_practice_attempts?: number;
@@ -443,6 +451,9 @@ export type HatchTeamHeatmapCell = {
   voice_practice_passed?: boolean | null;
   voice_practice_attempts?: number;
   voice_practice_last_score?: number | null;
+  course_id?: string | null;
+  course_title?: string | null;
+  order_index?: number | null;
 };
 
 export type ModuleAnalyticsPayload = {
@@ -484,6 +495,253 @@ export async function patchModuleHealth(
   );
 }
 
+export type VoiceLiveAnalyticsPayload = {
+  practice_sessions: number;
+  completed_sessions: number;
+  abandoned_sessions: number;
+  voice_sessions: number;
+  text_sessions: number;
+  scored_sessions: number;
+  avg_session_score: number | null;
+  avg_duration_seconds: number | null;
+  needs_coaching_reps: number;
+  weakest_skill: string | null;
+  weakest_skill_score: number | null;
+  score_bands: { label: string; count: number }[];
+  skill_gaps: { label: string; avg_score: number | null; sample_count: number }[];
+  focus_themes: { label: string; count: number }[];
+  volume_over_time: { date: string; sessions: number; avg_score: number | null }[];
+  per_rep: {
+    user_id: string;
+    full_name: string | null;
+    session_count: number;
+    completed_sessions: number;
+    abandoned_sessions: number;
+    scored_sessions: number;
+    voice_sessions: number;
+    text_sessions: number;
+    avg_score: number | null;
+    weakest_skill: string | null;
+    weakest_score: number | null;
+    score_bands: { label: string; count: number }[];
+    skill_gaps: { label: string; avg_score: number | null; sample_count: number }[];
+    focus_themes: { label: string; count: number }[];
+    volume_over_time: { date: string; sessions: number; avg_score: number | null }[];
+  }[];
+  assigned_scenarios: {
+    scenario_id: string;
+    scenario_title: string;
+    user_id: string;
+    full_name: string | null;
+    session_count: number;
+    completed_sessions: number;
+    abandoned_sessions: number;
+    best_score: number | null;
+    avg_score: number | null;
+    last_practiced_at: string | null;
+    status: 'not_started' | 'in_progress' | 'completed';
+  }[];
+  range_days: number;
+  summary?: {
+    practice_sessions: number;
+    completed_sessions: number;
+    abandoned_sessions: number;
+    scored_sessions: number;
+    voice_sessions: number;
+    text_sessions: number;
+    completion_pct: number | null;
+    scored_pct: number | null;
+    avg_score: number | null;
+    avg_duration_seconds: number | null;
+    needs_coaching_reps: number;
+    weakest_skill: string | null;
+    weakest_skill_score: number | null;
+    active_reps: number;
+  };
+  section_insight?: AdminSectionInsightPayload;
+};
+
+export type AdminSectionInsightPayload = {
+  tone: string;
+  headline: string;
+  summary: string;
+  highlights: { label: string; value: string; tone?: string | null }[];
+  actions: string[];
+};
+
+export async function fetchVoiceLiveAnalytics(range: AnalyticsDateRange) {
+  return api.get<VoiceLiveAnalyticsPayload>(
+    withAnalyticsRange('/api/hatch/admin/analytics/voice-live', range),
+  );
+}
+
+export type CrmIntegrationsAnalyticsPayload = {
+  connected_crms: number;
+  connected_workspaces: number;
+  deals_in_dna: number;
+  objections_in_dna: number;
+  sync_errors: number;
+  sync_success_rate: number | null;
+  workspace_sync_runs: number;
+  workspace_events_ingested: number;
+  sync_runs_per_day: { date: string; runs: number; failures: number; events_ingested: number }[];
+  connections: {
+    kind: string;
+    provider: string;
+    status: string;
+    last_sync_at: string | null;
+    last_sync_status: string | null;
+    last_sync_error: string | null;
+    last_sync_deals_count: number | null;
+    last_sync_objections_count: number | null;
+  }[];
+  range_days: number;
+  sync_summary?: {
+    connected_crms: number;
+    connected_workspaces: number;
+    deals_in_dna: number;
+    objections_in_dna: number;
+    sync_errors: number;
+    sync_success_rate: number | null;
+    workspace_sync_runs: number;
+    workspace_events_ingested: number;
+    total_connections: number;
+    healthy_connections: number;
+    problem_connections: number;
+  };
+  connection_health?: {
+    health: string;
+    label: string;
+    count: number;
+    connections: { key: string; kind: string; provider: string; status: string; detail: string }[];
+  }[];
+  section_insight?: AdminSectionInsightPayload;
+};
+
+export async function fetchCrmIntegrationsAnalytics(range: AnalyticsDateRange) {
+  return api.get<CrmIntegrationsAnalyticsPayload>(
+    withAnalyticsRange('/api/hatch/admin/analytics/crm-integrations', range),
+  );
+}
+
+export async function fetchAdminSectionInsights(
+  section: string,
+  range: AnalyticsDateRange,
+  opts?: { teamId?: string; courseId?: string },
+) {
+  const qs = analyticsRangeQueryString(range);
+  const params = new URLSearchParams(qs);
+  params.set('section', section);
+  if (opts?.teamId && opts.teamId !== 'all') params.set('team_id', opts.teamId);
+  if (opts?.courseId) params.set('course_id', opts.courseId);
+  return api.get<AdminSectionInsightPayload>(
+    `/api/hatch/admin/analytics/section-insights?${params.toString()}`,
+  );
+}
+
+export async function fetchManagerBrief(
+  range: AnalyticsDateRange,
+  teamId?: string,
+) {
+  const qs = analyticsRangeQueryString(range);
+  const params = new URLSearchParams(qs);
+  if (teamId && teamId !== 'all') params.set('team_id', teamId);
+  return api.get<Record<string, unknown>>(
+    `/api/hatch/admin/analytics/manager-brief?${params.toString()}`,
+  );
+}
+
+export type CoursesSectionPayload = {
+  courses: { id: string; title: string; lesson_count: number }[];
+  summary: Record<string, unknown>;
+  lessons: Record<string, unknown>[];
+  rep_rows: Record<string, unknown>[];
+  section_insight: AdminSectionInsightPayload;
+  range_days: number;
+};
+
+export async function fetchCoursesSection(
+  range: AnalyticsDateRange,
+  courseId?: string,
+) {
+  const qs = analyticsRangeQueryString(range);
+  const params = new URLSearchParams(qs);
+  if (courseId) params.set('course_id', courseId);
+  return api.get<CoursesSectionPayload>(
+    `/api/hatch/admin/analytics/courses-section?${params.toString()}`,
+  );
+}
+
+export type OnboardingSectionPayload = {
+  gaps: Record<string, unknown> | null;
+  readiness: Record<string, unknown> | null;
+  summary: Record<string, unknown>;
+  areas: Record<string, unknown>[];
+  gap_rows: Record<string, unknown>[];
+  section_insight: AdminSectionInsightPayload;
+};
+
+export async function fetchOnboardingSection() {
+  return api.get<OnboardingSectionPayload>('/api/hatch/admin/analytics/onboarding-section');
+}
+
+export async function fetchRagJobsSummary() {
+  return api.get<{ rag_jobs_this_month: number }>('/api/hatch/admin/analytics/rag-jobs');
+}
+
+export type HatchAnalyticsLeaderboardRow = {
+  user_id: string;
+  name: string;
+  rank: number;
+  modules_completed: number;
+  quiz_avg_score: number;
+  hatch_xp: number;
+  blocks_completed: number;
+  streak: number;
+  total_modules: number;
+  days_since_enrollment: number;
+};
+
+export async function fetchHatchAnalyticsLeaderboard(courseId?: string) {
+  const q = courseId && courseId !== 'all' ? `?course_id=${encodeURIComponent(courseId)}` : '';
+  return api.get<HatchAnalyticsLeaderboardRow[]>(`/api/hatch/admin/analytics/hatch-leaderboard${q}`);
+}
+
+export type ModuleTimeSpentPayload = {
+  modules: {
+    module_id: string;
+    module_title: string;
+    order_index: number;
+    course_id: string | null;
+    avg_seconds: number;
+    longer_than_usual: boolean;
+  }[];
+  org_avg_seconds: number | null;
+};
+
+export async function fetchModuleTimeSpent(courseId?: string) {
+  const q = courseId && courseId !== 'all' ? `?course_id=${encodeURIComponent(courseId)}` : '';
+  return api.get<ModuleTimeSpentPayload>(`/api/hatch/admin/analytics/module-time${q}`);
+}
+
+export type ModuleAttemptsToPassPayload = {
+  modules: {
+    module_id: string;
+    module_title: string;
+    order_index: number;
+    course_id: string | null;
+    avg_attempts: number;
+    reps_who_passed: number;
+  }[];
+};
+
+export async function fetchModuleAttemptsToPass(courseId?: string) {
+  const q = courseId && courseId !== 'all' ? `?course_id=${encodeURIComponent(courseId)}` : '';
+  return api.get<ModuleAttemptsToPassPayload>(
+    `/api/hatch/admin/analytics/module-attempts-to-pass${q}`,
+  );
+}
+
 export async function fetchHatchAdminProgress() {
   return api.get<{
     reps: HatchRepProgressRow[];
@@ -496,9 +754,6 @@ export async function fetchHatchAdminProgress() {
 export async function fetchRepDetailedProgress(userId: string) {
   return api.get<HatchRepDetailedProgressPayload>(`/api/hatch/admin/progress/${userId}`);
 }
-
-import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
-import { analyticsRangeQueryString } from '@/lib/analytics/analyticsDateRange';
 
 function withAnalyticsRange(path: string, range: AnalyticsDateRange): string {
   const qs = analyticsRangeQueryString(range);
@@ -551,9 +806,29 @@ export type AnalyticsOverviewPayload = {
   end_date?: string | null;
 };
 
+export type MemberVoiceSessionRow = {
+  session_id: string;
+  title: string;
+  persona_name?: string | null;
+  started_at?: string | null;
+  duration_seconds: number;
+  status: string;
+  overall_score?: number | null;
+  grade?: string | null;
+  headline?: string | null;
+  summary?: string | null;
+  tonality?: number | null;
+  pacing?: number | null;
+  objection_handling?: number | null;
+  talk_listen?: number | null;
+  strengths: string[];
+  improvements: string[];
+};
+
 export type MemberAnalyticsSlicePayload = {
   detail: HatchRepDetailedProgressPayload | null;
   sessions: RepSkillSessionRow[];
+  voice_sessions?: MemberVoiceSessionRow[];
   range_days: number;
   start_date?: string | null;
   end_date?: string | null;
@@ -645,4 +920,82 @@ export async function postHatchRepAnalysis(userId: string) {
     growth_areas: string[];
     recommendations: string[];
   }>('/api/hatch/ai/rep-analysis', { user_id: userId });
+}
+
+export type AdminAssignedScenarioAssignee = {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  completed?: boolean;
+  best_score?: number | null;
+};
+
+export type AdminAssignedScenarioRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  difficulty: string;
+  persona_name: string;
+  is_active: boolean;
+  created_at: string;
+  assignees: AdminAssignedScenarioAssignee[];
+  persona_disc_type?: string | null;
+  persona_industry?: string | null;
+  persona_tone?: string | null;
+  persona_gender?: string | null;
+  background?: string | null;
+  objection_patterns?: string[];
+  opening_line?: string | null;
+  situation_brief?: string | null;
+  practice_prompt?: string | null;
+  user_notes?: string | null;
+};
+
+export async function fetchAdminTrainingScenarios() {
+  return api.get<{ scenarios: AdminAssignedScenarioRow[] }>('/api/hatch/admin/training-scenarios');
+}
+
+export async function fetchAdminTrainingScenarioStarters() {
+  return api.get<{ starters: string[] }>('/api/hatch/admin/training-scenarios/starters');
+}
+
+export type ScenarioPracticeMember = {
+  user_id: string;
+  completed: boolean;
+  best_score: number | null;
+};
+
+export async function fetchAdminTrainingScenarioPracticeStatus(scenarioId: string) {
+  const qs = new URLSearchParams({ scenario_id: scenarioId });
+  return api.get<{
+    scenario_id: string;
+    assigned_user_ids: string[];
+    members: ScenarioPracticeMember[];
+  }>(`/api/hatch/admin/training-scenarios/practice-status?${qs.toString()}`);
+}
+
+export async function fetchAdminTrainingScenario(scenarioId: string) {
+  return api.get<{ scenario: AdminAssignedScenarioRow }>(
+    `/api/hatch/admin/training-scenarios/${encodeURIComponent(scenarioId)}`,
+  );
+}
+
+export async function postAdminTrainingScenario(body: {
+  confirmed_scenario: PlaygroundConfirmedScenario;
+  assignee_ids: string[];
+}) {
+  return api.post<{ scenario: AdminAssignedScenarioRow }>('/api/hatch/admin/training-scenarios', body);
+}
+
+export async function patchAdminTrainingScenarioAssignees(scenarioId: string, assigneeIds: string[]) {
+  return api.patch<{ scenario: AdminAssignedScenarioRow }>(
+    `/api/hatch/admin/training-scenarios/${encodeURIComponent(scenarioId)}/assignees`,
+    { assignee_ids: assigneeIds },
+  );
+}
+
+export async function deleteAdminTrainingScenario(scenarioId: string) {
+  return api.delete<{ ok: boolean }>(
+    `/api/hatch/admin/training-scenarios/${encodeURIComponent(scenarioId)}`,
+  );
 }

@@ -60,18 +60,6 @@ export function PredictThenRevealCheckpoint({
     );
   }
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Predict then reveal" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-3 text-sm font-medium text-[color:var(--t1)]">{config.question}</p>
-        <p className="mt-2 text-xs text-[color:var(--t2)]">
-          {options[0]} · {options[1]}
-        </p>
-      </CheckpointShell>
-    );
-  }
-
   function choose(index: number) {
     if (doneRef.current) return;
     doneRef.current = true;

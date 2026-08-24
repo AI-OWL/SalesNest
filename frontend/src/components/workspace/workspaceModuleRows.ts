@@ -1,4 +1,4 @@
-import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
+import type { EnhancedDashboardData, HatchTeamHeatmapCell } from '@/features/hatch-admin/api';
 import { aggregateModuleThroughput } from '@/features/hatch-admin/components/overview/hatchOverviewDerived';
 import type { ModuleThroughputRow } from '@/features/hatch-admin/components/overview/hatchOverviewTypes';
 import { type CommandCenterResponse, type TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
@@ -6,16 +6,18 @@ import type { ModulePerformanceRow } from '@/components/ui/server-management-tab
 
 const FORMAT_FALLBACK: ModulePerformanceRow['format'][] = ['live_sim', 'async', 'quiz', 'milestone', 'live_sim'];
 
-function throughputToModuleRows(throughput: ModuleThroughputRow[], courseTitle: string): ModulePerformanceRow[] {
+function throughputToModuleRows(throughput: ModuleThroughputRow[], fallbackTitle: string): ModulePerformanceRow[] {
   return throughput.map((r, i) => {
     const code = r.moduleId.length > 14 ? `${r.moduleId.slice(0, 12)}…` : r.moduleId;
     const assigned = r.assignedCount;
+    const courseTitle = r.courseTitle?.trim() || fallbackTitle;
     return {
       id: r.moduleId,
       number: String((r.orderIndex ?? i) + 1).padStart(2, '0'),
       moduleTitle: r.title,
       format: r.format ?? FORMAT_FALLBACK[i % FORMAT_FALLBACK.length]!,
-      track: courseTitle || 'Program',
+      track: courseTitle,
+      courseId: r.courseId ?? null,
       assignedCount: assigned,
       completedCount: r.completedCount,
       passedCount: r.passedCount,
@@ -43,4 +45,14 @@ export function buildModulePerformanceRows(
     if (t.length) return throughputToModuleRows(t, courseTitle);
   }
   return undefined;
+}
+
+/** Full heatmap rollup for Courses analytics (no 10-row dashboard cap). */
+export function modulePerformanceRowsFromHeatmap(
+  heatmap: HatchTeamHeatmapCell[] | undefined,
+  courseTitle = 'Program',
+): ModulePerformanceRow[] {
+  if (!heatmap?.length) return [];
+  const t = aggregateModuleThroughput(heatmap, { limit: Number.POSITIVE_INFINITY });
+  return throughputToModuleRows(t, courseTitle);
 }

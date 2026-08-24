@@ -58,5 +58,32 @@ def compose_training_system_prompt(
         if block:
             system_prompt = f"{system_prompt}\n\n{block}"
 
+    dna_digest = str(meta.get("dna_context_digest") or "").strip()
+    if dna_digest:
+        system_prompt = f"{system_prompt}\n\n{dna_digest}"
+
+    # Kia pilot hidden-vehicle profile (playground AI/custom paths; predefined may
+    # already embed via ScenarioSystemPromptBuilder — skip duplicate).
+    from training_hub.kia_hidden_buyer import (
+        HIDDEN_BUYER_PROMPT_MARKER,
+        profile_from_metadata,
+        render_hidden_buyer_prompt_block,
+    )
+
+    hidden = profile_from_metadata(meta)
+    if hidden and HIDDEN_BUYER_PROMPT_MARKER not in system_prompt:
+        system_prompt = f"{system_prompt}\n\n{render_hidden_buyer_prompt_block(hidden)}"
+
+    from app.llm_guardrails import ensure_voice_prompt, voice_parts_from_metadata
+
+    objections, goals = voice_parts_from_metadata(meta)
+    system_prompt = ensure_voice_prompt(
+        system_prompt,
+        objection_triggers=objections,
+        scenario_goals=goals,
+    )
+
     system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
-    return system_prompt.strip()
+    from app.enterprise.safety_proxy import screen_text
+
+    return screen_text(system_prompt.strip(), stage="roleplay_prompt")

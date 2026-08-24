@@ -56,7 +56,7 @@ async function proxyMedia(
       target: target.slice(0, 220),
       msg,
     })
-    return NextResponse.json({ detail: msg }, { status: 502 })
+    return new NextResponse(null, { status: 502, headers: { 'content-type': 'video/mp4' } })
   }
 
   console.log('[course-video-debug] media proxy upstream response', {
@@ -107,12 +107,20 @@ async function proxyMedia(
   })
 }
 
-type RouteCtx = { params: { path: string[] } }
+type RouteCtx = { params: { path: string[] } | Promise<{ path: string[] }> }
+
+async function pathFromCtx(ctx: RouteCtx): Promise<string[]> {
+  const raw = ctx.params
+  const params = typeof (raw as Promise<{ path: string[] }>).then === 'function'
+    ? await (raw as Promise<{ path: string[] }>)
+    : (raw as { path: string[] })
+  return params?.path ?? []
+}
 
 export async function GET(req: NextRequest, ctx: RouteCtx) {
-  return proxyMedia(req, ctx.params.path ?? [])
+  return proxyMedia(req, await pathFromCtx(ctx))
 }
 
 export async function HEAD(req: NextRequest, ctx: RouteCtx) {
-  return proxyMedia(req, ctx.params.path ?? [])
+  return proxyMedia(req, await pathFromCtx(ctx))
 }

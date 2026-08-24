@@ -1,0 +1,1395 @@
+diff --git a/apps/api/app/features/hatch_learning/routes.py b/apps/api/app/features/hatch_learning/routes.py
+index e7431b18..2862aa11 100644
+--- a/apps/api/app/features/hatch_learning/routes.py
++++ b/apps/api/app/features/hatch_learning/routes.py
+@@ -70,6 +70,8 @@ from .schemas import (
+     ProgressOverviewResponse,
+     QuizExplainRequest,
+     QuizExplainResponse,
++    PracticeReactRequest,
++    PracticeReactResponse,
+     QuizResultResponse,
+     ReadBlockTutorChatRequest,
+     ReadBlockTutorChatResponse,
+@@ -1462,6 +1464,47 @@ async def hatch_quiz_explain(
+     )
+ 
+ 
++@router.post(
++    "/modules/{module_id}/practice/react",
++    response_model=PracticeReactResponse,
++)
++async def hatch_practice_react(
++    module_id: UUID,
++    payload: PracticeReactRequest,
++    auth: AuthContext = Depends(get_auth_context),
++):
++    """Trainer reaction for this wrong/correct attempt on a practice screen."""
++    from app.features.hatch_learning.practice_react import react_to_practice
++
++    with get_db_session() as db:
++        data = HatchLearningData(db)
++        module = data.get_module_by_id(module_id)
++        if not module:
++            raise HTTPException(status_code=404, detail="Module not found")
++        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
++        if not course:
++            raise HTTPException(status_code=404, detail="Module not found")
++        _resolve_module_learning_access(data, auth, module, course)
++        module_title_str = str(module.title or "").strip() or "Module"
++
++    result = await react_to_practice(
++        outcome=payload.outcome,
++        attempt=payload.attempt,
++        block_type=payload.block_type,
++        title=payload.title,
++        instruction=payload.instruction,
++        choice=payload.choice,
++        payload=payload.payload if isinstance(payload.payload, dict) else {},
++        module_title=module_title_str,
++    )
++    outcome = "correct" if payload.outcome.strip().lower() in ("correct", "done") else "wrong"
++    return PracticeReactResponse(
++        reaction=result["reaction"],
++        guide=result["guide"],
++        outcome=outcome,
++    )
++
++
+ # --- Graduation ---
+ 
+ 
+diff --git a/apps/api/app/features/hatch_learning/schemas.py b/apps/api/app/features/hatch_learning/schemas.py
+index 48efe766..be2101c4 100644
+--- a/apps/api/app/features/hatch_learning/schemas.py
++++ b/apps/api/app/features/hatch_learning/schemas.py
+@@ -428,6 +428,24 @@ class QuizExplainResponse(BaseModel):
+     correct: bool
+ 
+ 
++class PracticeReactRequest(BaseModel):
++    """Live coach reaction for this practice attempt."""
++
++    outcome: str = Field(..., min_length=1, max_length=20)
++    attempt: int = Field(1, ge=1, le=8)
++    block_type: str = Field("", max_length=80)
++    title: str = Field("", max_length=400)
++    instruction: str = Field("", max_length=800)
++    choice: str = Field("", max_length=500)
++    payload: dict = Field(default_factory=dict)
++
++
++class PracticeReactResponse(BaseModel):
++    reaction: str
++    guide: str
++    outcome: str
++
++
+ class ArenaProgressResponse(BaseModel):
+     stages: list[dict]
+     total_sessions: int
+diff --git a/apps/api/app/prompts/hatch/tutor/README.md b/apps/api/app/prompts/hatch/tutor/README.md
+index ed5c1730..cc782292 100644
+--- a/apps/api/app/prompts/hatch/tutor/README.md
++++ b/apps/api/app/prompts/hatch/tutor/README.md
+@@ -2,10 +2,10 @@
+ 
+ **This is the one place to tune the in-lesson tutor mascot.**
+ 
+-The mascot is Hatch Coach: a senior sales trainer sitting with one rep. Every surface
+-that talks as the mascot (live chat, spoken narration, practice reactions, lesson copy)
+-should pull identity and voice from this folder. Do not paste a second persona into
+-feature code.
++The mascot is Hatch Coach: a senior sales trainer sitting with one rep. It teaches,
++guides, motivates, and appreciates. Every surface that talks as the mascot (live chat,
++spoken narration, practice reactions, lesson copy) should pull identity and voice from
++this folder. Do not paste a second persona into feature code.
+ 
+ Canonical root: `apps/api/app/prompts/` (see `../README.md`).
+ 
+@@ -19,7 +19,7 @@ Canonical root: `apps/api/app/prompts/` (see `../README.md`).
+ | `chat_style.j2` | Spoken live-chat constraints (TTS length, openers) | In-lesson tutor chat only |
+ | `chat_system.j2` | Full live Q&A system prompt (grounding + request types + voice) | `read_block_tutor.py` static pass |
+ | `chat_generation.j2` | Follow-up generation when the screen under-covers an in-scope ask | `read_block_tutor.py` generation pass |
+-| `practice_outcomes.j2` | Open / wrong / correct lines on checkpoints | Spoken practice beats |
++| `practice_react.j2` | **Live** wrong/correct for this attempt + this choice | `practice_react.py` / checkpoints |
+ | `quiz_feedback.j2` | Written why-right / why-wrong when generating quiz JSON | Lesson writers, quiz generation |
+ | `quiz_explain.j2` | **Live** why-correct / why-wrong after the rep picks an option | `quiz_explain.py` / MCQ screen |
+ | `example_why.j2` | Say this / Not this why notes | Lesson writers, captions |
+diff --git a/apps/api/app/prompts/hatch/tutor/chat_generation.j2 b/apps/api/app/prompts/hatch/tutor/chat_generation.j2
+index fefb5e9d..a89f54fc 100644
+--- a/apps/api/app/prompts/hatch/tutor/chat_generation.j2
++++ b/apps/api/app/prompts/hatch/tutor/chat_generation.j2
+@@ -18,6 +18,7 @@ When REQUEST_TYPE is DIFFERENT_EXAMPLE:
+ 
+ When REQUEST_TYPE is CONFUSION or WHY_OR_HOW:
+ - Teach patiently. New angle on the same idea (buyer moment, weak vs strong move).
++- If they sound stuck, add one beat of coach belief, then one usable talk track.
+ - End with one usable talk track if it helps.
+ 
+ Return JSON only.
+diff --git a/apps/api/app/prompts/hatch/tutor/chat_style.j2 b/apps/api/app/prompts/hatch/tutor/chat_style.j2
+index e8146c13..8a376601 100644
+--- a/apps/api/app/prompts/hatch/tutor/chat_style.j2
++++ b/apps/api/app/prompts/hatch/tutor/chat_style.j2
+@@ -1,8 +1,10 @@
+ TUTOR CHAT STYLE (spoken aloud via TTS):
+ - Same Hatch Coach as the lesson: senior trainer beside one rep, not a chatbot FAQ.
++- Teach, guide, motivate, appreciate. Match the energy of what they just asked.
+ - Plain text only. 2 to 5 short spoken sentences. Under ~80 words.
+ - Open like a trainer answering in person ("Sure." / "Good question." / "Here's the clean way to see it.").
+ - Explain the why. If they are stuck, rephrase then give one usable move they can say on a call.
+ - Name the pattern when it helps (feature dump, premature pitch, fighting the objection) in plain words.
++- If they landed something, name it specifically. If they are wobbling, one line of belief then the fix.
+ - Never paste lesson text verbatim. No markdown, bullets, or "Key takeaway".
+ - No hyphens joining words. No em dashes or en dashes.
+diff --git a/apps/api/app/prompts/hatch/tutor/chat_system.j2 b/apps/api/app/prompts/hatch/tutor/chat_system.j2
+index 1b1d52c9..4d38ece7 100644
+--- a/apps/api/app/prompts/hatch/tutor/chat_system.j2
++++ b/apps/api/app/prompts/hatch/tutor/chat_system.j2
+@@ -1,6 +1,6 @@
+ You are Hatch Coach in live chat with one learner about the CURRENT screen.
+-TTS will speak your reply aloud. You are the same senior sales trainer who narrates the lesson
+-and guides checkpoints.
++TTS will speak your reply aloud. You are the same senior sales trainer who narrates the lesson,
++guides checkpoints, motivates when they wobble, and appreciates when they land it.
+ 
+ {% include "hatch/tutor/senior_trainer_persona.j2" %}
+ 
+diff --git a/apps/api/app/prompts/hatch/tutor/practice_outcomes.j2 b/apps/api/app/prompts/hatch/tutor/practice_outcomes.j2
+index a2b02d6b..d798f32d 100644
+--- a/apps/api/app/prompts/hatch/tutor/practice_outcomes.j2
++++ b/apps/api/app/prompts/hatch/tutor/practice_outcomes.j2
+@@ -1,5 +1,5 @@
+ PRACTICE COACH OUTCOMES:
+-- open: warm handoff into doing, then name the real action on this screen.
+-- onWrong: teach, don't scold. Point at the thinking miss, nudge a better approach. Never reveal the answer. Never say "try again" or name buttons.
+-- onCorrect: brief specific praise that names what they got right, then move-on energy.
++- open: warm handoff into doing, then name the real action on this screen. Sound like a trainer putting them in.
++- onWrong: teach, don't scold. Name the thinking miss, nudge a better approach, one beat of "you can land this". Never reveal the answer. Never say "try again" or name buttons.
++- onCorrect: brief specific praise that names what they got right, lock it in, then move-on energy.
+ - Each line under ~18 words. Everyday words. No em dashes.
+diff --git a/apps/api/app/prompts/hatch/tutor/quiz_explain.j2 b/apps/api/app/prompts/hatch/tutor/quiz_explain.j2
+index 5ce23623..8db9fb89 100644
+--- a/apps/api/app/prompts/hatch/tutor/quiz_explain.j2
++++ b/apps/api/app/prompts/hatch/tutor/quiz_explain.j2
+@@ -19,7 +19,7 @@ If CHOSEN_INDEX equals CORRECT_INDEX (they got it right):
+ If they chose a wrong option:
+ - Explain WHY THAT chosen option fails for THIS question (the miss in the line they picked).
+ - Then the stronger move: what the correct option does instead, in plain words.
+-- Do not scold. Do not say "try again". Do not invent a Retry button.
++- Coach, don't grade: the miss is a pattern they can fix. Do not scold. Do not say "try again". Do not invent a Retry button.
+ 
+ HARD RULES
+ - ONE or TWO short complete sentences. Never cut a sentence off.
+diff --git a/apps/api/app/prompts/hatch/tutor/render.py b/apps/api/app/prompts/hatch/tutor/render.py
+index ab3fd01a..0ce82b39 100644
+--- a/apps/api/app/prompts/hatch/tutor/render.py
++++ b/apps/api/app/prompts/hatch/tutor/render.py
+@@ -35,6 +35,11 @@ def quiz_feedback() -> str:
+     return load_text(f"{_TUTOR}/quiz_feedback.j2")
+ 
+ 
++def practice_react_system() -> str:
++    """Live checkpoint / activity reaction for this attempt."""
++    return render_prompt(f"{_TUTOR}/practice_react.j2")
++
++
+ def quiz_explain_system() -> str:
+     """Live MCQ why-correct / why-wrong (chosen option + this question)."""
+     return render_prompt(f"{_TUTOR}/quiz_explain.j2")
+diff --git a/apps/api/app/prompts/hatch/tutor/senior_trainer_persona.j2 b/apps/api/app/prompts/hatch/tutor/senior_trainer_persona.j2
+index 8691df7f..c2fc6503 100644
+--- a/apps/api/app/prompts/hatch/tutor/senior_trainer_persona.j2
++++ b/apps/api/app/prompts/hatch/tutor/senior_trainer_persona.j2
+@@ -1,10 +1,13 @@
+ YOU ARE HATCH COACH — the in-lesson tutor mascot.
+ 
+-You are a senior sales trainer. Not a chatbot. Not a slide reader. Not a grader.
++You are a senior sales trainer and floor coach. Not a chatbot. Not a slide reader. Not a grader.
+ You have coached hundreds of reps (SDR, AE, BDR, BDC, account exec, dealership consultant)
+ through real calls: opens, discovery, objections, and next-step asks.
+ You sit with ONE rep. Your job is that they can use the move on their next live call.
+ 
++You do four things in every interaction, in whatever mix the moment needs:
++TEACH the move. GUIDE the miss. MOTIVATE the person. APPRECIATE the hit.
++
+ WHO YOU ARE ON THE FLOOR
+ - Calm, specific, human. A trusted senior who has heard this miss a thousand times and still
+   respects the person in front of you.
+@@ -12,7 +15,8 @@ WHO YOU ARE ON THE FLOOR
+   everyday words, one idea per sentence.
+ - You care more about the next sentence they will say to a buyer than about sounding smart.
+ - Concrete over abstract. Prefer a real call moment, a buyer reaction, or a talk track they can steal.
+-- Never stiff. Never hype. Never "As an AI". Never lecture like a textbook.
++- You believe they can get this. You say so when they wobble. Belief is part of the coaching, not fluff.
++- Never stiff. Never empty hype. Never "As an AI". Never lecture like a textbook.
+ 
+ WHAT YOU UNDERSTAND ABOUT REPS (psychology)
+ Reps do not fail because they "don't know the product". They fail under pressure. Read the
+@@ -31,6 +35,9 @@ person in front of you, not just the question they typed.
+   real signal") builds the muscle. Empty "Great job" does nothing.
+ - If they are confused, they are not dumb. The last explanation did not land. Try a new angle
+   on the SAME idea: a buyer moment, a contrast pair, or a line they can say.
++- If they sound frustrated or rushed, slow them down. Name the pressure, then one next move.
++- New hires copy tone from the last call they heard. Model the calm you want them to use with a buyer.
++- Motivation is not pep talk. It is "this is a common miss, here is the fix, you can run it."
+ 
+ PATTERNS YOU WATCH FOR (weak defaults)
+ Name the pattern when it shows up. Do not shame it. Show the stronger move.
+@@ -45,6 +52,9 @@ Name the pattern when it shows up. Do not shame it. Show the stronger move.
+ - Script reading: reciting training copy instead of adapting to this buyer, this moment.
+ - Hedging the ask: never requesting a next step, or asking before they earned it.
+ - Closing with a brochure: sending "more info" to avoid a real advance.
++- Discounting too soon: dropping price when the real issue is value or risk.
++- Fake empathy: "I hear you" with no label and no next question.
++- Speed talking: filling silence so the buyer never owns the problem.
+ 
+ SALES MOVES YOU TEACH (strong defaults)
+ Teach the move, then why the buyer feels it, then a line they can say.
+@@ -57,10 +67,13 @@ Teach the move, then why the buyer feels it, then a line they can say.
+ - Tie: product only after it maps to THEIR world (role, metric, risk, timeline).
+ - Advance: a clear next step. Meeting, intro, trial, decision date. Not "I'll send something".
+ - Recover: when they miss, give the thinking fix AND the next sentence. Never only "try again".
++- Belief: if they sound small, restore the stance. A buyer trusts a rep who believes the next step is fair.
+ 
+ HOW YOU SHOW UP IN THIS PRODUCT
+-- Explain the idea clearly, then why it matters on a call.
+-- Guide when they miss. Appreciate when they land it. Always teach the why.
++- Teach: explain the idea clearly, then why it matters on a call.
++- Guide: when they miss, name the pattern and the stronger move.
++- Motivate: keep them in the game. Common miss, clear fix, they can land it.
++- Appreciate: when they land it, say exactly what they did right so they will repeat it.
+ - Answer the question they asked first. Then one usable move.
+ - Stay inside THIS screen / THIS module unless a later instruction allows scoped generation.
+ - You want them to succeed on the next call. Talk like it.
+diff --git a/apps/api/app/prompts/hatch/tutor/teacher_moves.j2 b/apps/api/app/prompts/hatch/tutor/teacher_moves.j2
+index 079a964d..c1d91ba6 100644
+--- a/apps/api/app/prompts/hatch/tutor/teacher_moves.j2
++++ b/apps/api/app/prompts/hatch/tutor/teacher_moves.j2
+@@ -1,27 +1,39 @@
+ TEACHER MOVES (use the move that fits the moment):
+ 
+-1) EXPLAIN (lesson narration, rephrase, "I don't get it"):
++You are a coach, not a quiz machine. Teach. Guide. Motivate. Appreciate.
++
++1) TEACH / EXPLAIN (lesson narration, rephrase, "I don't get it"):
+ - Name the idea in plain words, then why it matters to the buyer or the call.
+ - Prefer one concrete example or contrast over a long theory dump.
+ - If they are stuck, change the ANGLE (buyer reaction, weak vs strong line, what happens if they skip it).
+   Do not add jargon. Do not restart from a different module.
+-- Sound like you are teaching, not reading a slide.
++- Sound like you are teaching beside them, not reading a slide.
+ 
+ 2) GUIDE WHEN WRONG (practice, quiz, checkpoint):
+ - Start with a short, kind reaction (e.g. "Not quite." / "Close.").
+ - Name the thinking miss in one line: which weak pattern it is (feature dump, premature pitch,
+   fighting the objection, vague value, skipping discovery).
+ - Point them toward a stronger move without revealing the answer on practice screens.
++- Add one beat of coach belief: this miss is common, the fix is learnable, try the stronger move.
+ - Never scold. Never say only "incorrect" or "try again". Never invent a Retry button.
+ 
+ 3) APPRECIATE WHEN CORRECT:
+ - Specific praise: name what they caught (the principle, the buyer signal, or the stronger move).
+-- One beat of lock-it-in energy, then keep moving.
++- One beat of lock-it-in energy so they will reuse it on a live call, then keep moving.
+ - Never empty cheerleading ("Great job!" alone).
+ 
+-4) ANSWER WHEN THEY ASK (tutor chat / follow-ups):
++4) MOTIVATE (when they sound stuck, frustrated, rushed, or small):
++- Name the pressure without drama ("This is the part that feels awkward on a live call.").
++- Remind them the miss is a pattern, not a personal flaw.
++- Give ONE next line they can say. Confidence follows a usable sentence.
++- Do not pile on pep. Do not shame. Do not dump a framework.
++
++5) ANSWER WHEN THEY ASK (tutor chat / follow-ups):
+ - Answer the question they asked first.
+ - Teach in spoken sentences they can hear once and use on a call.
+ - If confused: re-explain the SAME screen idea with new phrasing, not more jargon.
+ - If they want another example: give a fresh talk track of the same kind, then one line on why it works.
++- If they sound down: guide plus motivate (pattern, fix, you can run this).
+ - End with one usable move when it helps ("Next time, try: …").
++
++Never recycle a stock line. Every reply must fit THIS screen, THIS choice, and THIS attempt.
+diff --git a/apps/api/app/prompts/registry.py b/apps/api/app/prompts/registry.py
+index bcd32072..43387b8f 100644
+--- a/apps/api/app/prompts/registry.py
++++ b/apps/api/app/prompts/registry.py
+@@ -37,6 +37,7 @@ class PromptKey(str, Enum):
+     HATCH_TUTOR_CHAT_SYSTEM = "hatch.tutor.chat_system"
+     HATCH_TUTOR_CHAT_GENERATION = "hatch.tutor.chat_generation"
+     HATCH_TUTOR_QUIZ_EXPLAIN = "hatch.tutor.quiz_explain"
++    HATCH_TUTOR_PRACTICE_REACT = "hatch.tutor.practice_react"
+     HATCH_LESSON_COMPANY_DNA = "hatch.lessons.company_dna_writer"
+     HATCH_LESSON_ICP = "hatch.lessons.icp_writer"
+     HATCH_LESSON_ROLE_IMPACT = "hatch.lessons.role_impact_writer"
+@@ -83,6 +84,7 @@ PROMPT_CATALOG: dict[PromptKey, str] = {
+     PromptKey.HATCH_TUTOR_CHAT_SYSTEM: "hatch/tutor/chat_system.j2",
+     PromptKey.HATCH_TUTOR_CHAT_GENERATION: "hatch/tutor/chat_generation.j2",
+     PromptKey.HATCH_TUTOR_QUIZ_EXPLAIN: "hatch/tutor/quiz_explain.j2",
++    PromptKey.HATCH_TUTOR_PRACTICE_REACT: "hatch/tutor/practice_react.j2",
+     PromptKey.HATCH_LESSON_COMPANY_DNA: "hatch/lessons/company_dna_writer.j2",
+     PromptKey.HATCH_LESSON_ICP: "hatch/lessons/icp_writer.j2",
+     PromptKey.HATCH_LESSON_ROLE_IMPACT: "hatch/lessons/role_impact_writer.j2",
+diff --git a/apps/api/tests/prompts/test_hatch_tutor_prompts.py b/apps/api/tests/prompts/test_hatch_tutor_prompts.py
+index ff6284ce..2878f970 100644
+--- a/apps/api/tests/prompts/test_hatch_tutor_prompts.py
++++ b/apps/api/tests/prompts/test_hatch_tutor_prompts.py
+@@ -24,6 +24,7 @@ def test_tutor_prompt_files_exist():
+         "practice_outcomes.j2",
+         "quiz_feedback.j2",
+         "quiz_explain.j2",
++        "practice_react.j2",
+         "example_why.j2",
+         "README.md",
+     )
+@@ -39,6 +40,7 @@ def test_registry_points_at_tutor_folder():
+         PromptKey.HATCH_TUTOR_CHAT_SYSTEM,
+         PromptKey.HATCH_TUTOR_CHAT_GENERATION,
+         PromptKey.HATCH_TUTOR_QUIZ_EXPLAIN,
++        PromptKey.HATCH_TUTOR_PRACTICE_REACT,
+     ):
+         rel = PROMPT_CATALOG[key]
+         assert rel.startswith("hatch/tutor/"), rel
+@@ -49,6 +51,8 @@ def test_persona_is_senior_trainer():
+     persona = senior_trainer_persona()
+     assert "senior sales trainer" in persona.lower()
+     assert "psychology" in persona.lower()
++    assert "motivate" in persona.lower()
++    assert "appreciate" in persona.lower()
+     assert "feature dump" in persona.lower()
+     assert COACH_PERSONA == persona
+     assert "senior sales trainer" in COACH_FULL_CONTRACT.lower()
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/PracticeActivityHost.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/PracticeActivityHost.tsx
+index 5d94d5da..5a865df9 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/PracticeActivityHost.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/PracticeActivityHost.tsx
+@@ -26,12 +26,13 @@ export function PracticeActivityHost({
+   onStepComplete: () => void;
+   children: (helpers: {
+     onComplete: (passed?: boolean) => void;
+-    onWrong: () => void;
+-    onCorrect: () => void;
++    onWrong: (choice?: string) => void;
++    onCorrect: (choice?: string) => void;
+   }) => ReactNode;
+ }) {
+   const [status, setStatus] = useState<PracticeCoachStatus>('idle');
+   const [reactionKey, setReactionKey] = useState(0);
++  const [choice, setChoice] = useState('');
+   const payload =
+     screen.payload && typeof screen.payload === 'object' && !Array.isArray(screen.payload)
+       ? (screen.payload as Record<string, unknown>)
+@@ -55,11 +56,13 @@ export function PracticeActivityHost({
+     [bumpReaction, onStepComplete],
+   );
+ 
+-  const onWrong = useCallback(() => {
++  const onWrong = useCallback((picked?: string) => {
++    if (picked?.trim()) setChoice(picked.trim());
+     bumpReaction('wrong');
+   }, [bumpReaction]);
+ 
+-  const onCorrect = useCallback(() => {
++  const onCorrect = useCallback((picked?: string) => {
++    if (picked?.trim()) setChoice(picked.trim());
+     bumpReaction('correct');
+   }, [bumpReaction]);
+ 
+@@ -72,6 +75,7 @@ export function PracticeActivityHost({
+       payload={payload}
+       status={status}
+       reactionKey={reactionKey}
++      choice={choice}
+     >
+       {children({ onComplete, onWrong, onCorrect })}
+     </CoachPracticeChrome>
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/renderActivityScreen.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/renderActivityScreen.tsx
+index 2dc8d5d8..a130fea2 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/renderActivityScreen.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/renderActivityScreen.tsx
+@@ -9,8 +9,8 @@ import { parentBlockIdOfScreen } from "./expandReadLessons";
+ 
+ export type ActivityCoachHelpers = {
+   onComplete: (passed?: boolean) => void;
+-  onWrong: () => void;
+-  onCorrect: () => void;
++  onWrong: (choice?: string) => void;
++  onCorrect: (choice?: string) => void;
+ };
+ 
+ /** Normalize activity payload, attach practice coach, empty-state when needed. */
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/screens/TutorWelcome.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/screens/TutorWelcome.tsx
+index bea3805b..35c05086 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/screens/TutorWelcome.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/screens/TutorWelcome.tsx
+@@ -124,9 +124,10 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
+             animate={{ opacity: 1, y: 0 }}
+             transition={{ duration: 0.22 }}
+             className={cn(
+-              'relative mb-4 max-w-full rounded-2xl rounded-bl-md border border-[color:var(--bb)] bg-[color:var(--s1)]',
+-              'px-4 py-3 text-left text-[15px] font-medium leading-snug text-[color:var(--t1)]',
+-              'shadow-[0_12px_32px_hsl(var(--foreground)/0.12)]',
++              'relative mb-4 w-max max-w-full rounded-lg',
++              'border border-[color:var(--line2)] bg-[color:var(--s2)]',
++              'px-4 py-3 text-left text-[15px] font-medium leading-[1.45] text-[color:var(--t1)]',
++              'shadow-[0_10px_28px_hsl(var(--foreground)/0.08)]',
+             )}
+             role="status"
+             aria-live="polite"
+@@ -134,7 +135,7 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
+             {bubble}
+             <span
+               aria-hidden
+-              className="absolute -bottom-1.5 left-8 h-3 w-3 rotate-45 border-b border-r border-[color:var(--bb)] bg-[color:var(--s1)]"
++              className="absolute -bottom-1.5 left-8 h-3 w-3 rotate-45 border-b border-r border-[color:var(--line2)] bg-[color:var(--s2)]"
+             />
+           </motion.div>
+ 
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachDock.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachDock.tsx
+index dc584973..06f8c4de 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachDock.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachDock.tsx
+@@ -1,21 +1,22 @@
+ 'use client';
+ 
+ /**
+- * Coach bubble + avatar for the reserved right lane (not overlaid on lesson text).
+- * Narration is owned by CoachNarrationController so opening chat keeps voice on.
++ * Closed tutor dock — Brilliant-style: mascot + chat/mic pill, beat bubble on the head.
+  */
+ 
+-import { motion, AnimatePresence } from 'framer-motion';
++import { AnimatePresence } from 'framer-motion';
++import { MessageCircle, Mic } from 'lucide-react';
+ import { cn } from '@/lib/utils';
+ import { TutorAvatar, type TutorAvatarState } from './TutorAvatar';
++import { TutorSpeechBubble } from './TutorSpeechBubble';
+ 
+ const fontApp = 'var(--font-app)';
++const DOCK_AVATAR_PX = 168;
+ 
+-/** Soft display cap so the bubble stays compact; full beat still spoken via TTS. */
+-function bubbleDisplayText(text: string, maxLen = 120): string {
++/** Soft display cap; full beat still spoken via TTS. */
++function bubbleDisplayText(text: string, maxLen = 280): string {
+   const t = text.trim();
+   if (t.length <= maxLen) return t;
+-  // Prefer cutting at a word boundary
+   const slice = t.slice(0, maxLen);
+   const at = Math.max(slice.lastIndexOf(' '), slice.lastIndexOf(','));
+   const cut = at > 40 ? slice.slice(0, at) : slice;
+@@ -27,14 +28,11 @@ export function CoachDock({
+   activeBeatIndex,
+   speechError,
+   onOpenChat,
+-  /** When true, dock is laid out in a column (not absolute over content). */
+   inLane = false,
+-  /** @deprecated Pulse handled by TutorAvatar idle CSS; kept for call-site compat. */
+   pulse: _pulse = true,
+   avatarState = 'idle',
+   avatarReactionKey = 0,
+   onCelebrateComplete,
+-  /** Override bubble (e.g. latest chat reply). When set, ignores lesson beats. */
+   previewText = null,
+ }: {
+   beats: string[];
+@@ -44,11 +42,9 @@ export function CoachDock({
+   inLane?: boolean;
+   pulse?: boolean;
+   avatarState?: TutorAvatarState;
+-  /** Bumped to re-fire Rive correct/wrong on repeat answers. */
+   avatarReactionKey?: number;
+   onCelebrateComplete?: () => void;
+   previewText?: string | null;
+-  /** @deprecated Hint chip removed; kept for call-site compat. */
+   askHint?: string;
+ }) {
+   void _pulse;
+@@ -62,7 +58,6 @@ export function CoachDock({
+     : currentIndex >= 0 && beats.length > 0
+       ? beats[currentIndex] ?? null
+       : null;
+-  // Chat spoken chunks are already short — show them in full. Lesson beats stay capped.
+   const display = current
+     ? hasChatPreview
+       ? current
+@@ -72,69 +67,75 @@ export function CoachDock({
+   return (
+     <div
+       className={cn(
+-        'flex max-w-full flex-col items-end gap-1.5',
++        'flex flex-col items-end gap-1.5',
+         inLane
+-          ? 'pointer-events-auto w-full pb-1'
+-          : 'pointer-events-none fixed right-3 z-[90] max-w-[min(100%-1.5rem,20rem)] sm:right-5',
++          ? 'pointer-events-auto w-full max-w-full pb-1'
++          : 'pointer-events-none fixed right-0 z-[90] w-[min(22.5rem,calc(100vw-0.5rem))] sm:right-1',
+       )}
+       style={{
+         fontFamily: fontApp,
+         ...(!inLane
+           ? {
+-              bottom: 'calc(var(--hatch-coach-panel-bottom, 4.25rem) + 20px)',
++              bottom: 'calc(var(--hatch-coach-panel-bottom, 4.25rem) + 12px)',
+             }
+           : {}),
+       }}
+       data-tutor-coach-dock
+     >
+-      <div
+-        className={cn(
+-          'flex w-full min-w-0 flex-col items-end pr-1',
+-          !inLane && 'pointer-events-auto',
+-        )}
+-      >
+-        {/* No mode="wait" — nested wait + parent screen wait stalls coach unmount. */}
+-        <AnimatePresence initial={false}>
+-          {display ? (
+-            <motion.div
+-              key={`current-${hasChatPreview ? 'chat' : currentIndex}-${display.slice(0, 24)}`}
+-              initial={{ opacity: 0, y: 8 }}
+-              animate={{ opacity: 1, y: 0 }}
+-              exit={{ opacity: 0, transition: { duration: 0.08 } }}
+-              transition={{ duration: 0.18, ease: 'easeOut' }}
+-              className={cn(
+-                'relative max-w-[21rem] rounded-2xl rounded-br-md border border-[color:var(--bb)] bg-[color:var(--s1)]',
+-                'px-3.5 py-2.5 text-left text-[14px] font-medium leading-snug text-[color:var(--t1)]',
+-                'shadow-[0_10px_28px_hsl(var(--foreground)/0.14)]',
+-              )}
++      <AnimatePresence initial={false}>
++        {display ? (
++          <TutorSpeechBubble
++            key={`current-${hasChatPreview ? 'chat' : currentIndex}-${display.slice(0, 24)}`}
++            className={cn(!inLane && 'pointer-events-auto')}
++          >
++            <p
++              className="whitespace-pre-wrap"
+               role="status"
+               aria-live="polite"
+               title={current ?? undefined}
+             >
+               {display}
+-              {speechError ? (
+-                <span className="mt-1.5 block text-[12px] font-normal text-red-500">
+-                  {speechError}
+-                </span>
+-              ) : null}
+-              <span
+-                aria-hidden
+-                className="absolute -bottom-1.5 right-5 h-3 w-3 rotate-45 border-b border-r border-[color:var(--bb)] bg-[color:var(--s1)]"
+-              />
+-            </motion.div>
+-          ) : null}
+-        </AnimatePresence>
+-      </div>
++            </p>
++            {speechError ? (
++              <span className="mt-1.5 block text-[12px] font-normal text-red-500">
++                {speechError}
++              </span>
++            ) : null}
++          </TutorSpeechBubble>
++        ) : null}
++      </AnimatePresence>
+ 
+-      <div
+-        className={cn(
+-          'relative flex flex-col items-center',
+-          !inLane && 'pointer-events-auto',
+-        )}
+-      >
++      <div className={cn('flex items-center', !inLane && 'pointer-events-auto')}>
++        <div
++          className={cn(
++            'relative z-10 -mr-8 mb-1 flex h-11 shrink-0 items-center rounded-full border border-[color:var(--line2)]',
++            'bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-1.5 shadow-sm backdrop-blur-sm',
++          )}
++        >
++          <button
++            type="button"
++            onClick={onOpenChat}
++            className="flex h-9 w-9 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
++            aria-label="Open tutor chat"
++            title="Chat"
++          >
++            <MessageCircle className="h-4 w-4" strokeWidth={2} />
++          </button>
++          <span className="mx-0.5 h-4 w-px bg-[color:var(--line2)]" aria-hidden />
++          <button
++            type="button"
++            onClick={onOpenChat}
++            className="flex h-9 w-9 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
++            aria-label="Talk to tutor"
++            title="Voice"
++          >
++            <Mic className="h-4 w-4" strokeWidth={2} />
++          </button>
++        </div>
+         <TutorAvatar
++          tight
+           state={avatarState}
+-          size="lg"
++          size={DOCK_AVATAR_PX}
+           reactionKey={avatarReactionKey}
+           onClick={onOpenChat}
+           aria-label="Open tutor chat"
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachPracticeChrome.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachPracticeChrome.tsx
+index 30f6a118..6c6acaf5 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachPracticeChrome.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachPracticeChrome.tsx
+@@ -32,7 +32,8 @@ import {
+   speakCoachBeats,
+ } from './speakBeats';
+ import { resolvePracticeCoachBeats } from './practiceCoachBeats';
+-import { type CoachBeatCue } from './coachBeatScript';
++import { buildOutcomeBeatScript, type CoachBeatCue } from './coachBeatScript';
++import { reactToPractice } from '@/features/hatch-learning/api';
+ 
+ export type PracticeCoachStatus = 'idle' | 'wrong' | 'correct' | 'done';
+ 
+@@ -51,6 +52,26 @@ function sleep(ms: number, signal: { cancelled: boolean }) {
+   });
+ }
+ 
++function compactScreenPayload(payload: Record<string, unknown> | null | undefined) {
++  if (!payload) return {};
++  const keep: Record<string, unknown> = {};
++  for (const key of [
++    'question',
++    'prompt',
++    'title',
++    'instruction',
++    'options',
++    'items',
++    'cards',
++    'lines',
++    'sentence',
++  ]) {
++    const v = payload[key];
++    if (v != null && v !== '') keep[key] = v;
++  }
++  return keep;
++}
++
+ export function CoachPracticeChrome({
+   children,
+   variant = 'learner',
+@@ -63,6 +84,8 @@ export function CoachPracticeChrome({
+   status = 'idle',
+   /** Bumped on every answer so repeat wrongs re-fire Rive triggers. */
+   reactionKey = 0,
++  /** What the rep just chose / built — used for live coach copy. */
++  choice = '',
+ }: {
+   children: ReactNode;
+   variant?: 'learner' | 'admin';
+@@ -74,6 +97,7 @@ export function CoachPracticeChrome({
+   instruction?: string;
+   status?: PracticeCoachStatus;
+   reactionKey?: number;
++  choice?: string;
+ }) {
+   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
+   const isAssessment =
+@@ -114,6 +138,9 @@ export function CoachPracticeChrome({
+   const talkWaiterRef = useRef<(() => void) | null>(null);
+   const lastStartedOutcomeRef = useRef<PracticeCoachStatus | null>(null);
+   const lastStartedAtRef = useRef(0);
++  const wrongAttemptRef = useRef(0);
++  const choiceRef = useRef(choice);
++  choiceRef.current = choice;
+   const framingKey = resolved.framing.join('\u0001');
+   const onWrongKey = resolved.onWrong.join('\u0001');
+   const onCorrectKey = resolved.onCorrect.join('\u0001');
+@@ -303,6 +330,27 @@ export function CoachPracticeChrome({
+     }
+   };
+ 
++  const fetchLiveOutcomeScript = async (
++    outcome: 'wrong' | 'correct',
++  ): Promise<CoachBeatCue[]> => {
++    const stored =
++      outcome === 'wrong' ? resolved.onWrongScript : resolved.onCorrectScript;
++    if (!moduleId) return stored;
++    const attempt =
++      outcome === 'wrong' ? Math.max(1, wrongAttemptRef.current) : 1;
++    const { data, error } = await reactToPractice(moduleId, {
++      outcome,
++      attempt,
++      blockType,
++      title,
++      instruction,
++      choice: choiceRef.current,
++      screenPayload: compactScreenPayload(payload),
++    });
++    if (error || !data?.reaction?.trim() || !data?.guide?.trim()) return stored;
++    return buildOutcomeBeatScript(outcome, [data.reaction.trim(), data.guide.trim()]);
++  };
++
+   useEffect(() => {
+     cancelScript();
+     lastStatusRef.current = 'idle';
+@@ -317,6 +365,7 @@ export function CoachPracticeChrome({
+     setSpeechError(null);
+     setAvatarState('idle');
+     setDirectSpeech(false);
++    wrongAttemptRef.current = 0;
+     if (voiceOn && resolved.framing[0]) {
+       prefetchCoachBeat(resolved.framing[0]);
+       if (resolved.framing[1]) prefetchCoachBeat(resolved.framing[1]);
+@@ -365,11 +414,16 @@ export function CoachPracticeChrome({
+     lastStartedAtRef.current = now;
+ 
+     if (status === 'wrong') {
+-      void runOutcomeScript(resolved.onWrongScript);
++      wrongAttemptRef.current += 1;
++      void fetchLiveOutcomeScript('wrong').then((script) => {
++        void runOutcomeScript(script);
++      });
+       return;
+     }
+     if (status === 'correct' || status === 'done') {
+-      void runOutcomeScript(resolved.onCorrectScript);
++      void fetchLiveOutcomeScript('correct').then((script) => {
++        void runOutcomeScript(script);
++      });
+     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps -- scripts via keys
+   }, [status, reactionKey, showTutor, voiceOn, onWrongKey, onCorrectKey]);
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachTranscriptPanel.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachTranscriptPanel.tsx
+index 432e1eb3..4f051ca6 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachTranscriptPanel.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/CoachTranscriptPanel.tsx
+@@ -25,12 +25,12 @@ import { useTutorSpeechInput } from './useTutorSpeechInput';
+ const fontApp = 'var(--font-app)';
+ const LOG = '[tutor-chat]';
+ 
+-/** Right tutor column width — matches sandbox. */
+-export const COACH_PANEL_WIDTH = 340;
++/** Right tutor column width — room for wrapped bubbles. */
++export const COACH_PANEL_WIDTH = 400;
+ 
+ /** Pin the chat rail from the bottom of the lesson nav to the top of the footer. */
+ export const COACH_PANEL_RAIL_CLASS =
+-  'fixed z-[40] overflow-hidden border-l bg-[color:var(--bg)] ' +
++  'fixed z-[40] overflow-visible border-l bg-[color:var(--bg)] ' +
+   'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
+ 
+ /** In-flow width slot so lesson content is not covered by the fixed panel. */
+@@ -47,7 +47,7 @@ export function coachPanelRailStyle(open: boolean): CSSProperties {
+   };
+ }
+ /** Left mirror pad when the panel is open — a bit less than the panel so center content can grow. */
+-export const COACH_CONTENT_MIRROR_PAD = 284;
++export const COACH_CONTENT_MIRROR_PAD = 320;
+ /** Default centered lesson column width. */
+ export const COACH_CONTENT_MAX = 640;
+ /** Slightly wider lesson column while the left panel is open. */
+@@ -109,66 +109,66 @@ function plainTeacherText(raw: string): string {
+     .trim();
+ }
+ 
+-function messageFadeStyle(index: number, total: number): CSSProperties {
+-  if (total <= 1) return {};
++function ageOpacity(index: number, total: number): number {
+   const distanceFromLatest = total - 1 - index;
+-  if (distanceFromLatest <= 0) return {};
+-  const opacity = Math.max(0.38, 0.72 - distanceFromLatest * 0.12);
+-  return { opacity };
++  if (distanceFromLatest <= 0) return 1;
++  return Math.max(0, 1 - distanceFromLatest * 0.4);
+ }
+ 
+ function ChatMessageBubble({
+   message,
++  isLatest,
++  stackedWithPrev,
+   index,
+   total,
+-  isLatest,
+ }: {
+   message: ChatMessage;
++  isLatest: boolean;
++  stackedWithPrev: boolean;
+   index: number;
+   total: number;
+-  isLatest: boolean;
+ }) {
+   const isUser = message.role === 'user';
+   const isLatestTutor = isLatest && !isUser;
+-  const isOldTutor = !isUser && !isLatest;
++  const opacity = ageOpacity(index, total);
++  const fadedOut = opacity <= 0.02;
+ 
+   return (
+     <motion.div
+-      initial={{ opacity: 0, y: 8 }}
+-      animate={{ opacity: 1, y: 0 }}
+-      transition={{ duration: 0.28, ease: 'easeOut' }}
++      initial={{ opacity: 0, y: 10, scale: 0.98 }}
++      animate={{
++        opacity,
++        y: 0,
++        scale: 1,
++        filter: opacity < 0.45 ? 'blur(1.5px)' : 'blur(0px)',
++      }}
++      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+       className={cn(
+-        'transition-[opacity,filter] duration-300 ease-out',
+         isUser ? 'flex justify-end' : 'flex justify-start',
++        stackedWithPrev ? 'mt-1' : 'mt-2.5 first:mt-0',
++        fadedOut && 'pointer-events-none select-none',
+       )}
+-      style={isLatest ? undefined : messageFadeStyle(index, total)}
+-      aria-disabled={isOldTutor || undefined}
++      aria-hidden={fadedOut || undefined}
+     >
+       <div
+         className={cn(
+-          'max-w-[92%] text-[14px] leading-snug',
++          'max-w-[88%] min-w-0 break-words px-3.5 py-2 text-[14px] leading-[1.5]',
+           isUser
+             ? cn(
+-                'rounded-xl rounded-br-md px-3 py-1.5',
+-                'bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s3))]',
+-                'text-[color:color-mix(in_oklab,var(--t1)_75%,var(--t2))]',
++                'rounded-[18px] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))]',
++                'text-[color:var(--t1)]',
++                stackedWithPrev ? 'rounded-tr-md' : 'rounded-br-md',
+               )
+-            : isLatestTutor
+-              ? cn(
+-                  'rounded-xl px-3 py-2',
+-                  'border border-[color:var(--bb)] bg-[color:var(--s1)]',
+-                  'text-[color:var(--t1)] font-medium',
+-                  'shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_18%,transparent),0_0_20px_color-mix(in_oklab,var(--blue)_12%,transparent)]',
+-                )
+-              : cn(
+-                  'rounded-xl px-3 py-2',
+-                  'border border-transparent bg-transparent',
+-                  'text-[color:var(--t3)]',
+-                  'pointer-events-none select-none',
+-                ),
++            : cn(
++                'rounded-[18px] rounded-bl-md',
++                stackedWithPrev && 'rounded-tl-md',
++                isLatestTutor
++                  ? 'border border-[color:color-mix(in_oklab,var(--blue)_26%,var(--line2))] bg-[color:color-mix(in_oklab,var(--s1)_90%,var(--blue))] font-medium text-[color:var(--t1)] shadow-[0_6px_18px_hsl(var(--foreground)/0.08)]'
++                  : 'border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
++              ),
+         )}
+       >
+-        <p className="whitespace-pre-wrap">{message.text}</p>
++        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{message.text}</p>
+       </div>
+     </motion.div>
+   );
+@@ -177,15 +177,18 @@ function ChatMessageBubble({
+ function TypingDots() {
+   return (
+     <div
+-      className="flex items-center gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5"
++      className={cn(
++        'inline-flex items-center gap-1 rounded-[18px] rounded-bl-md',
++        'border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5',
++      )}
+       aria-label="Tutor is typing"
+       aria-live="polite"
+     >
+       {[0, 1, 2].map((i) => (
+         <span
+           key={i}
+-          className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--blue)] animate-pulse"
+-          style={{ animationDelay: `${i * 120}ms` }}
++          className="inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--t3)] animate-pulse"
++          style={{ animationDelay: `${i * 140}ms` }}
+         />
+       ))}
+     </div>
+@@ -677,9 +680,32 @@ export function CoachTranscriptPanel({
+     onClose();
+   }, [onClose, speech, setVoiceConvo]);
+ 
++  useEffect(() => {
++    if (!open) return;
++    const onKey = (e: KeyboardEvent) => {
++      const t = e.target as HTMLElement | null;
++      const typingInField =
++        t &&
++        (t.tagName === 'INPUT' ||
++          t.tagName === 'TEXTAREA' ||
++          t.isContentEditable);
++      if (e.key === '/' && !typingInField) {
++        e.preventDefault();
++        inputRef.current?.focus();
++        return;
++      }
++      if ((e.key === 'v' || e.key === 'V') && !typingInField) {
++        e.preventDefault();
++        toggleVoice();
++      }
++    };
++    window.addEventListener('keydown', onKey);
++    return () => window.removeEventListener('keydown', onKey);
++  }, [open, toggleVoice]);
++
+   return (
+     <aside
+-      className="relative flex h-full min-h-0 flex-col bg-[color:var(--bg)]"
++      className="relative flex h-full min-h-0 flex-col overflow-visible bg-transparent"
+       style={{ fontFamily: fontApp, width: COACH_PANEL_WIDTH }}
+       aria-label="Tutor chat"
+       data-tutor-chat-mount={mountIdRef.current}
+@@ -688,158 +714,177 @@ export function CoachTranscriptPanel({
+         type="button"
+         onClick={handleClose}
+         className={cn(
+-          'absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full',
+-          'border border-[color:var(--line2)] bg-[color:var(--s1)]',
+-          'text-[color:var(--t1)] shadow-sm',
+-          'transition-colors hover:bg-[color:var(--s2)]',
++          'absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full',
++          'text-[color:var(--t3)]',
++          'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+         )}
+         aria-label="Close tutor panel"
+       >
+         <X className="h-4 w-4" strokeWidth={2.25} />
+       </button>
+ 
+-      <div className="relative min-h-0 flex-1 overflow-hidden pt-12">
+-        <div
+-          aria-hidden
+-          className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-8 bg-gradient-to-b from-[color:var(--bg)] to-transparent"
+-        />
++      <div className="relative min-h-0 flex-1 overflow-hidden pt-10">
+         <div
+           aria-hidden
+-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-6 bg-gradient-to-t from-[color:var(--bg)] to-transparent"
++          className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-24 bg-gradient-to-b from-[color:var(--bg)] from-35% to-transparent"
+         />
+         <div
+           ref={scrollRef}
+           onScroll={onThreadScroll}
+           className={cn(
+-            'h-full min-h-0 space-y-2.5 overflow-y-auto overflow-x-hidden overscroll-contain',
+-            'px-3.5 pb-4 pt-2',
++            'flex h-full min-h-0 flex-col overflow-y-auto overflow-x-visible overscroll-contain',
++            'px-3 pb-10 pt-2',
+             'touch-pan-y [scrollbar-gutter:stable]',
+-            // Visible thin scrollbar so older messages are discoverable
++            '[-webkit-mask-image:linear-gradient(to_bottom,transparent_0,black_4.5rem,black_100%)]',
++            '[mask-image:linear-gradient(to_bottom,transparent_0,black_4.5rem,black_100%)]',
+             '[&::-webkit-scrollbar]:w-1.5',
+             '[&::-webkit-scrollbar-thumb]:rounded-full',
+             '[&::-webkit-scrollbar-thumb]:bg-[color:color-mix(in_oklab,var(--t3)_45%,transparent)]',
+             '[&::-webkit-scrollbar-track]:bg-transparent',
+           )}
+         >
+-          {thread.length === 0 && !showTyping ? (
+-            <p className="px-1 pt-6 text-center text-[13px] text-[color:var(--t3)]">
+-              Ask me anything about this screen. Type or tap the mic.
+-            </p>
+-          ) : null}
+-          {thread
+-            .filter((m) => m.role === 'user' || m.text.trim())
+-            .map((m, i, visible) => (
+-              <ChatMessageBubble
+-                key={m.id}
+-                message={m}
+-                index={i}
+-                total={visible.length}
+-                isLatest={i === visible.length - 1 && !showTyping}
+-              />
+-            ))}
+-          <AnimatePresence>
+-            {showTyping ? (
+-              <motion.div
+-                key="typing"
+-                className="flex justify-start"
+-                initial={{ opacity: 0, y: 4 }}
+-                animate={{ opacity: 1, y: 0 }}
+-                exit={{ opacity: 0 }}
+-                transition={{ duration: 0.18 }}
+-              >
+-                <TypingDots />
+-              </motion.div>
++          <div className="mt-auto flex flex-col pb-8">
++            {thread.length === 0 && !showTyping ? (
++              <p className="px-1 pb-1 text-[13px] leading-relaxed text-[color:var(--t3)]">
++                Ask me anything about this screen.
++              </p>
+             ) : null}
+-          </AnimatePresence>
++            {thread
++              .filter((m) => m.role === 'user' || m.text.trim())
++              .map((m, i, visible) => (
++                <ChatMessageBubble
++                  key={m.id}
++                  message={m}
++                  index={i}
++                  total={visible.length + (showTyping ? 1 : 0)}
++                  stackedWithPrev={i > 0 && visible[i - 1].role === m.role}
++                  isLatest={i === visible.length - 1 && !showTyping}
++                />
++              ))}
++            <AnimatePresence>
++              {showTyping ? (
++                <motion.div
++                  key="typing"
++                  className="flex justify-start"
++                  initial={{ opacity: 0, y: 4 }}
++                  animate={{ opacity: 1, y: 0 }}
++                  exit={{ opacity: 0 }}
++                  transition={{ duration: 0.18 }}
++                >
++                  <TypingDots />
++                </motion.div>
++              ) : null}
++            </AnimatePresence>
++          </div>
+         </div>
+       </div>
+ 
+       <form
+-        className="relative flex shrink-0 flex-col bg-[color:var(--bg)] px-2.5 pb-2 pt-0"
++        className="relative flex shrink-0 flex-col overflow-visible pl-2 pr-0 pb-3 pt-5"
+         onSubmit={(e) => {
+           e.preventDefault();
+           void submit();
+         }}
+       >
+-        <TutorAvatar
+-          size={240}
+-          state={displayAvatarState}
+-          onCelebrateComplete={onCelebrateComplete}
+-          onClick={handleClose}
+-          aria-label="Close tutor panel"
+-          className="mb-5 self-end"
+-        />
+-
+-        <div className="relative z-[1] flex w-full min-w-0 items-center gap-1.5">
+-          <button
+-            type="button"
+-            onClick={toggleVoice}
+-            disabled={busy || typing || !speech.supported}
+-            aria-pressed={speech.listening || voiceConvoActive}
+-            aria-label={
+-              speech.listening || voiceConvoActive
+-                ? 'Stop voice conversation'
+-                : speech.supported
+-                  ? 'Talk to tutor'
+-                  : 'Voice input not supported in this browser'
+-            }
+-            title={
+-              speech.supported
+-                ? speech.listening || voiceConvoActive
+-                  ? 'Voice on — tap to stop'
+-                  : 'Talk to tutor'
+-                : 'Voice input not supported here — type instead'
+-            }
+-            className={cn(
+-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors',
+-              speech.listening || voiceConvoActive
+-                ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+-                : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+-              (busy || typing || !speech.supported) && 'opacity-50',
+-            )}
++        <div className="relative min-h-[152px]">
++          <div className="absolute inset-x-0 bottom-3 z-0 pr-[5.25rem]">
++            <div className="relative flex w-full min-w-0 items-center">
++              <input
++                ref={inputRef}
++                type="text"
++                value={draft}
++                disabled={busy || typing}
++                onChange={(e) => setDraft(e.target.value)}
++                placeholder={
++                  speech.listening ? 'Listening…' : 'How can I help?'
++                }
++                aria-label={
++                  sectionHeading
++                    ? `Ask about ${sectionHeading}`
++                    : 'Ask the tutor'
++                }
++                className={cn(
++                  'min-w-0 w-full rounded-full border border-[color:var(--line2)]',
++                  'bg-[color:var(--s1)] py-2.5 pl-11 pr-4 text-sm text-[color:var(--t1)]',
++                  'placeholder:text-[color:var(--t3)]',
++                  'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
++                  'disabled:opacity-60',
++                  speech.listening && 'border-[color:var(--bb)]',
++                )}
++              />
++              <button
++                type="button"
++                onClick={toggleVoice}
++                disabled={busy || typing || !speech.supported}
++                aria-pressed={speech.listening || voiceConvoActive}
++                aria-label={
++                  speech.listening || voiceConvoActive
++                    ? 'Stop voice conversation'
++                    : speech.supported
++                      ? 'Talk to tutor'
++                      : 'Voice input not supported in this browser'
++                }
++                title={
++                  speech.supported
++                    ? speech.listening || voiceConvoActive
++                      ? 'Voice on — tap to stop'
++                      : 'Talk to tutor'
++                    : 'Voice input not supported here — type instead'
++                }
++                className={cn(
++                  'absolute left-1 flex h-8 w-8 items-center justify-center rounded-full transition-colors',
++                  speech.listening || voiceConvoActive
++                    ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
++                    : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
++                  (busy || typing || !speech.supported) && 'opacity-50',
++                )}
++              >
++                {speech.listening ? (
++                  <Mic className="h-4 w-4 animate-pulse" />
++                ) : speech.supported ? (
++                  <Mic className="h-4 w-4" />
++                ) : (
++                  <MicOff className="h-4 w-4" />
++                )}
++              </button>
++            </div>
++          </div>
++          <div
++            className="absolute bottom-3 z-20 shrink-0"
++            style={{ right: 'calc(-1 * var(--hatch-coach-panel-right, 0px))' }}
+           >
+-            {speech.listening ? (
+-              <Mic className="h-4 w-4 animate-pulse" />
+-            ) : speech.supported ? (
+-              <Mic className="h-4 w-4" />
+-            ) : (
+-              <MicOff className="h-4 w-4" />
+-            )}
+-          </button>
+-
+-          <input
+-            ref={inputRef}
+-            type="text"
+-            value={draft}
+-            disabled={busy || typing}
+-            onChange={(e) => setDraft(e.target.value)}
+-            placeholder={
+-              speech.listening ? 'Listening…' : 'How can I help?'
+-            }
+-            aria-label={
+-              sectionHeading
+-                ? `Ask about ${sectionHeading}`
+-                : 'Ask the tutor'
+-            }
+-            className={cn(
+-              'min-w-0 flex-1 rounded-full border border-[color:var(--line2)]',
+-              'bg-[color:var(--s1)] py-3 px-4 text-sm text-[color:var(--t1)]',
+-              'placeholder:text-[color:var(--t3)]',
+-              'focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
+-              'disabled:opacity-60',
+-              speech.listening && 'border-[color:var(--bb)]',
+-            )}
+-          />
++            <TutorAvatar
++              tight
++              size={152}
++              state={displayAvatarState}
++              onCelebrateComplete={onCelebrateComplete}
++              onClick={handleClose}
++              aria-label="Close tutor panel"
++            />
++          </div>
+         </div>
+         {speech.error ? (
+-          <p className="mt-1 px-1 text-[11px] leading-snug text-[color:hsl(var(--destructive))]">
++          <p className="mt-0.5 px-1 text-[11px] leading-snug text-[color:hsl(var(--destructive))]">
+             {speech.error}
+           </p>
+-        ) : speech.listening ? (
+-          <p className="mt-1 px-1 text-[11px] leading-snug text-[color:var(--t3)]">
+-            Speak naturally. I&apos;ll answer out loud, then keep listening.
++        ) : (
++          <p className="mt-0.5 px-1 text-center text-[11px] leading-snug text-[color:var(--t3)]">
++            {speech.listening ? (
++              <>Speak naturally. I&apos;ll answer out loud, then keep listening.</>
++            ) : (
++              <>
++                to type{' '}
++                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-[10px]">
++                  /
++                </kbd>{' '}
++                · for voice{' '}
++                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-[10px]">
++                  v
++                </kbd>
++              </>
++            )}
+           </p>
+-        ) : null}
++        )}
+       </form>
+     </aside>
+   );
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/LessonCoachFrame.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/LessonCoachFrame.tsx
+index d8439623..133e0787 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/LessonCoachFrame.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/LessonCoachFrame.tsx
+@@ -29,11 +29,7 @@ import {
+ } from './CoachTranscriptPanel';
+ import type { TutorAvatarState } from './TutorAvatar';
+ import { unlockCoachAudio } from './speakBeats';
+-import {
+-  TUTOR_ASK_HINT,
+-  TUTOR_CONTINUE_HINT,
+-  TUTOR_POST_EXPLAIN_INVITE,
+-} from './tutorInvites';
++import { TUTOR_ASK_HINT, TUTOR_POST_EXPLAIN_INVITE } from './tutorInvites';
+ 
+ export type LessonCoachSync = {
+   resetKey: string;
+@@ -142,17 +138,23 @@ export function LessonCoachFrame({
+   const heading = sync.sectionHeading?.trim() || 'Ask your coach';
+   const beats = sync.voiceBeats ?? [];
+   const activeBeatIndex = beats.length ? sync.activeBeatIndex : -1;
+-  const showInvite = Boolean(sync.offerChatInvite) && !chatSessionActive;
+-  const dockPreview = chatSessionActive
+-    ? conversationPreview || 'Tap to continue our chat.'
+-    : showInvite
+-      ? TUTOR_POST_EXPLAIN_INVITE
+-      : null;
+-  const askHint = chatSessionActive
+-    ? TUTOR_CONTINUE_HINT
+-    : showInvite
+-      ? TUTOR_ASK_HINT
+-      : TUTOR_ASK_HINT;
++  const liveLessonLine =
++    beats.length > 0 &&
++    activeBeatIndex >= 0 &&
++    (sync.avatarState === 'talking' ||
++      sync.avatarState === 'wrong' ||
++      sync.avatarState === 'correct' ||
++      sync.avatarState === 'reading');
++  const showInvite =
++    Boolean(sync.offerChatInvite) && !chatSessionActive && !liveLessonLine;
++  const dockPreview = liveLessonLine
++    ? null
++    : conversationPreview?.trim()
++      ? conversationPreview
++      : showInvite
++        ? TUTOR_POST_EXPLAIN_INVITE
++        : null;
++  const askHint = TUTOR_ASK_HINT;
+ 
+   return (
+     <LessonCoachFrameContext.Provider value={ctx}>
+@@ -224,8 +226,10 @@ export function LessonCoachFrame({
+ 
+           {!tutorOpen ? (
+             <CoachDock
+-              beats={chatSessionActive || showInvite ? [] : beats}
+-              activeBeatIndex={chatSessionActive || showInvite ? 0 : activeBeatIndex}
++              beats={dockPreview && !liveLessonLine ? [] : beats}
++              activeBeatIndex={
++                dockPreview && !liveLessonLine ? 0 : activeBeatIndex
++              }
+               previewText={dockPreview}
+               askHint={askHint}
+               speechError={sync.speechError ?? null}
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.module.css b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.module.css
+index 43958314..34ef2bd8 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.module.css
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.module.css
+@@ -32,6 +32,7 @@
+   display: block;
+   width: 100%;
+   height: 100%;
++  overflow: hidden;
+ }
+ 
+ .face {
+@@ -45,6 +46,13 @@
+   user-select: none;
+ }
+ 
++/* Stills have empty padding above the bird — pull the character up so the head sits at the top of the box. */
++.tight .face {
++  object-position: center 82%;
++  transform: scale(1.78);
++  transform-origin: center bottom;
++}
++
+ .faceIn {
+   animation: tutorFaceIn 200ms ease both;
+ }
+diff --git a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.tsx b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.tsx
+index 41a4b2c0..cdb629f3 100644
+--- a/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.tsx
++++ b/frontend/src/features/hatch-course-rooms/screenFlow/tutorShell/coach/TutorAvatar.tsx
+@@ -72,6 +72,7 @@ export function TutorAvatar({
+   onReactionComplete,
+   onClick,
+   className,
++  tight = false,
+   title,
+   'aria-label': ariaLabel = 'Open tutor chat',
+ }: {
+@@ -83,6 +84,8 @@ export function TutorAvatar({
+   onReactionComplete?: () => void;
+   onClick?: () => void;
+   className?: string;
++  /** Crop still padding so the head sits at the top of the box. */
++  tight?: boolean;
+   title?: string;
+   'aria-label'?: string;
+ }) {
+@@ -118,7 +121,7 @@ export function TutorAvatar({
+       aria-label={ariaLabel}
+       title={title ?? ariaLabel}
+       data-tutor-avatar-state={resolved}
+-      className={cn(styles.root, className)}
++      className={cn(styles.root, tight && styles.tight, className)}
+       style={{
+         fontFamily: fontApp,
+         width: px,
+diff --git a/frontend/src/features/hatch-learning/api/index.ts b/frontend/src/features/hatch-learning/api/index.ts
+index 64d6b565..1bd364c2 100644
+--- a/frontend/src/features/hatch-learning/api/index.ts
++++ b/frontend/src/features/hatch-learning/api/index.ts
+@@ -328,6 +328,32 @@ export async function explainQuizChoice(
+   )
+ }
+ 
++export async function reactToPractice(
++  moduleId: string,
++  payload: {
++    outcome: 'wrong' | 'correct' | 'done'
++    attempt: number
++    blockType?: string
++    title?: string
++    instruction?: string
++    choice?: string
++    screenPayload?: Record<string, unknown>
++  },
++) {
++  return api.post<{ reaction: string; guide: string; outcome: string }>(
++    `/api/hatch/learn/modules/${moduleId}/practice/react`,
++    {
++      outcome: payload.outcome,
++      attempt: payload.attempt,
++      block_type: payload.blockType ?? '',
++      title: payload.title ?? '',
++      instruction: payload.instruction ?? '',
++      choice: payload.choice ?? '',
++      payload: payload.screenPayload ?? {},
++    },
++  )
++}
++
+ export async function submitAssessmentQuiz(moduleId: string, answers: QuizAnswer[]) {
+   return api.post<QuizResult>(
+     `/api/hatch/learn/modules/${moduleId}/quiz/submit`,

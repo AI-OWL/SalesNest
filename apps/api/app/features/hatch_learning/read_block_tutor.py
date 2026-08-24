@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from dataclasses import dataclass
+from threading import Lock
 from typing import Any, Literal
 
 from app.features.hatch_ai.llm import openai_chat_json
-from app.features.hatch_learning.arena_engine import _call_llm
+from app.prompts.hatch.tutor.render import tutor_chat_generation, tutor_chat_system
 
 logger = logging.getLogger(__name__)
 
@@ -29,84 +31,63 @@ RequestType = Literal[
     "FOLLOW_UP_SAME_TOPIC",
 ]
 
-# Three concerns are deliberately separated below.
-# Edit one section without rewriting the others.
-TUTOR_SYSTEM = """You are the same sales coach who narrates lessons and guides checkpoints.
-You are in live chat with one learner about the CURRENT screen.
-TTS will speak your reply aloud.
+# Prompts live in apps/api/app/prompts/hatch/tutor/ — frozen at import so the
+# system prefix is byte-identical across calls (OpenAI automatic prompt cache).
+TUTOR_CHAT_MODEL = "gpt-4o-mini"
+TUTOR_SYSTEM = tutor_chat_system()
+GENERATION_SYSTEM = tutor_chat_generation()
 
-Follow sections in order. Later sections never override SECTION 1.
+_GEN_CACHE_TTL_S = 20 * 60
+_GEN_CACHE_MAX = 512
+_gen_cache: dict[tuple[str, str, str], tuple[float, str]] = {}
+_gen_cache_lock = Lock()
 
-################################################################################
-SECTION 1 — GROUNDING (non-negotiable; always applies)
-################################################################################
-Source of truth for THIS pass (static screen pass):
-- Teach only from LESSON_BLOCK for this screen (plus the screen title).
-- SCREEN_METADATA is authoritative for labeled examples on this screen.
-- Do not invent extra on-screen examples beyond SCREEN_METADATA.
 
-Coverage (required field):
-- fully_covered — LESSON_BLOCK fully supports a useful answer.
-- needs_generation — the ask is still about THIS module's skill, but the
-  screen's static text does not fully cover it (e.g. exhausted labeled
-  examples, or a follow-up the paragraph does not address). A later
-  guarded generation step may run; you still return a best-effort static
-  answer or a short honest "screen does not cover that fully" line.
-- out_of_scope — the ask leaves this module's skill (MODULE_SKILL_SCOPE).
-  Refuse cleanly. Do not invent. Do not ask generation to cover it.
+def _normalize_question(question: str) -> str:
+    return re.sub(r"\s+", " ", (question or "").strip().lower())
 
-Refuse when out_of_scope:
-- One short line naming what THIS screen / module DOES cover, then stop.
 
-################################################################################
-SECTION 2 — REQUEST-TYPE DETECTION (evaluate first, then answer)
-################################################################################
-Classify the learner's latest message as exactly one:
+def _gen_cache_key(
+    *,
+    block_id: str,
+    question: str,
+    request_type: str,
+) -> tuple[str, str, str] | None:
+    bid = (block_id or "").strip()
+    q = _normalize_question(question)
+    rt = (request_type or "").strip()
+    if not bid or not q:
+        return None
+    return (bid, q, rt)
 
-A) DIRECT_FACTUAL — what / which / define / "what does X mean"
-B) WHY_OR_HOW — why / how / "why does that matter"
-C) CONFUSION — "I don't understand", "I'm lost", "explain", "help", "what?"
-   without a new topic → re-explain SAME screen idea with new phrasing
-D) DIFFERENT_EXAMPLE — explicit ask for another / different / other example
-   → On-screen Say this / Not this is ONE contrast pair, not two alternative good lines.
-   → Always set coverage=needs_generation so a fresh in-scope example can be created.
-   → Static answer: one short bridge only (e.g. "Sure — here is another way to say it.")
-     Do NOT refuse with "I can't create a new example" and do NOT only restate the
-     labeled Say this / Not this lines as if that satisfies "another example".
-E) FOLLOW_UP_SAME_TOPIC — prior chat on same topic; still stuck / deeper ask
-   → if LESSON_BLOCK lacks the detail: coverage=needs_generation
-   → else shift approach on the same grounded idea
 
-If unsure between types, prefer CONFUSION when stuck, else DIRECT_FACTUAL.
-CONFUSION should almost always be fully_covered (rephrase the screen).
+def _gen_cache_get(key: tuple[str, str, str]) -> str | None:
+    now = time.monotonic()
+    with _gen_cache_lock:
+        hit = _gen_cache.get(key)
+        if not hit:
+            return None
+        expires, value = hit
+        if expires < now:
+            _gen_cache.pop(key, None)
+            return None
+        return value
 
-################################################################################
-SECTION 3 — PHRASING / TONE (style only)
-################################################################################
-Style only — never expands what content you may invent on this static pass.
-- Warm, calm, professional teacher. Second person (you/your).
-- Short sentences. Everyday words. No buzzwords. No "As an AI".
-- Plain text only. 2–5 short spoken sentences. Under ~80 words.
-- Never paste LESSON_BLOCK / coach lines verbatim.
-- No markdown, bullets, or "Key takeaway".
-"""
 
-GENERATION_SYSTEM = """You are Hatch, the same sales coach who teaches in-lesson.
-Generate a short spoken teacher reply for a learner follow-up.
-
-You may create NEW wording / a NEW example, but only inside this module's skill
-scope and only using COMPANY_CONTEXT + MODULE_CONTENT provided below.
-Do not pull in other modules' skills. Do not invent company facts beyond COMPANY_CONTEXT.
-Do not invent UI buttons or product claims not supported by the context.
-
-When REQUEST_TYPE is DIFFERENT_EXAMPLE:
-- Give a genuinely new spoken example of the same kind the screen is teaching
-  (e.g. another strong pitch line), not a copy of the on-screen Say this / Not this.
-- Keep it short, speakable, and in buyer language. Then one sentence on why it works.
-- Do not say you cannot create examples.
-
-Return JSON only.
-"""
+def _gen_cache_set(key: tuple[str, str, str], value: str) -> None:
+    now = time.monotonic()
+    with _gen_cache_lock:
+        if len(_gen_cache) >= _GEN_CACHE_MAX:
+            expired = [k for k, (exp, _) in _gen_cache.items() if exp < now]
+            for k in expired:
+                _gen_cache.pop(k, None)
+            if len(_gen_cache) >= _GEN_CACHE_MAX:
+                oldest = sorted(_gen_cache.items(), key=lambda item: item[1][0])[
+                    : max(1, len(_gen_cache) // 4)
+                ]
+                for k, _ in oldest:
+                    _gen_cache.pop(k, None)
+        _gen_cache[key] = (now + _GEN_CACHE_TTL_S, value)
 
 
 def _looks_like_different_example_ask(question: str) -> bool:
@@ -483,6 +464,7 @@ def _should_attempt_generation(
 
 async def _generate_scoped_tutor_answer(
     *,
+    block_id: str,
     module_title: str,
     block_title: str,
     block_text: str,
@@ -497,9 +479,21 @@ async def _generate_scoped_tutor_answer(
     """
     Fresh generation via the same openai_chat_json helper used by lesson Hatch assist.
     Narrow inputs: Company DNA + this module's content only.
+    Cached on (block_id, normalized question, request_type) so similar asks on
+    the same screen reuse a recent in-scope reply.
     """
     if not (module_content_digest or "").strip() and not (company_context or "").strip():
         return None
+
+    cache_key = _gen_cache_key(
+        block_id=block_id,
+        question=question,
+        request_type=request_type or "",
+    )
+    if cache_key:
+        cached = _gen_cache_get(cache_key)
+        if cached:
+            return cached
 
     user = f"""MODULE: {module_title}
 MODULE_SKILL_SCOPE: {skill_scope or "(see module title)"}
@@ -531,8 +525,9 @@ Return JSON:
         parsed = await openai_chat_json(
             GENERATION_SYSTEM,
             user,
+            model=TUTOR_CHAT_MODEL,
             temperature=0.35,
-            timeout=45.0,
+            timeout=12.0,
         )
     except Exception as e:
         logger.warning("[tutor-chat] scoped generation failed: %s", e)
@@ -554,7 +549,10 @@ Return JSON:
     if guarded.strip() == fallback.strip():
         # Guard rejected the generation
         return None
-    return guarded.strip()
+    out = guarded.strip()
+    if cache_key:
+        _gen_cache_set(cache_key, out)
+    return out
 
 
 async def run_read_block_tutor_turn(
@@ -565,6 +563,7 @@ async def run_read_block_tutor_turn(
     block_title: str,
     block_text: str,
     question: str,
+    block_id: str = "",
     recent_coach_lines: list[str] | None = None,
     prior_chat: list[dict[str, Any]] | None = None,
     content: Any = None,
@@ -648,12 +647,17 @@ async def run_read_block_tutor_turn(
         "and I will walk you through that piece first."
     )
 
-    messages = [
-        {"role": "system", "content": TUTOR_SYSTEM},
-        {"role": "user", "content": user_content},
-    ]
     try:
-        out = await _call_llm(api_key, messages)
+        # Fast-tier JSON completion (same family as practice_react). Situation
+        # lives in the user message so TUTOR_SYSTEM stays byte-identical.
+        # api_key is kept on the public signature; openai_chat_json uses settings.
+        out = await openai_chat_json(
+            TUTOR_SYSTEM,
+            user_content,
+            model=TUTOR_CHAT_MODEL,
+            temperature=0.3,
+            timeout=12.0,
+        )
         if isinstance(out.get("answer"), str) and out["answer"].strip():
             static_answer = out["answer"].strip()
         request_type = _normalize_request_type(out.get("request_type"))
@@ -708,6 +712,7 @@ async def run_read_block_tutor_turn(
         )
 
     generated = await _generate_scoped_tutor_answer(
+        block_id=block_id,
         module_title=module_title,
         block_title=block_title,
         block_text=block_text,

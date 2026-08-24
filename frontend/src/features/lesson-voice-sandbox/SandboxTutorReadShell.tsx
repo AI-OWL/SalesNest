@@ -536,7 +536,7 @@ export function SandboxTutorReadShell({
         </div>
       </header>
 
-      {/* BODY — left panel width grows; right column flex-shrinks (squeeze, not expand) */}
+      {/* BODY — panel reserves left width; matching right pad keeps content viewport-centered */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div
           className={cn(
@@ -566,13 +566,17 @@ export function SandboxTutorReadShell({
 
         <main
           key={`${blockId}-${sectionIndex}`}
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
+          className={cn(
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
+            'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+          )}
+          style={{ paddingRight: tutorOpen ? SANDBOX_TUTOR_PANEL_WIDTH : 0 }}
         >
           <article
             className={cn(
-              /* Always capped — when the left panel opens, this column gets narrower and content squeezes */
-              'mx-auto w-full max-w-[880px] flex-1 bg-transparent',
-              'px-6 py-8 sm:px-10 sm:py-10 lg:px-12 lg:py-12',
+              'mx-auto w-full max-w-[640px] flex-1 bg-transparent',
+              'px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24',
+              'pb-8 sm:pb-10 lg:pb-12',
               styles.mainArticle,
             )}
           >

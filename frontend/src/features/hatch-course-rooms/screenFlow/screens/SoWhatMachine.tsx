@@ -35,6 +35,7 @@ export interface SoWhatMachineProps {
   onCorrect?: () => void;
   /** When false, hide the red ACTIVITY pill in the header (used in admin preview). */
   showActivityPill?: boolean;
+  variant?: "learner" | "admin";
 }
 
 const LADDER_LEVELS = [
@@ -154,6 +155,7 @@ export function SoWhatMachine({
   onWrong,
   onCorrect,
   showActivityPill = true,
+  variant = "learner",
 }: SoWhatMachineProps) {
   void showActivityPill;
   const { featurePrompt, soWhatPrompts } = screen.payload;
@@ -162,6 +164,7 @@ export function SoWhatMachine({
     "So what happens if they don't have that?",
     "So what's the one outcome they care about?",
   ];
+  const compact = variant === "admin";
 
   const [feature, setFeature] = useState("");
   const [phase, setPhase] = useState<"feature" | "so_what">("feature");
@@ -173,6 +176,20 @@ export function SoWhatMachine({
   const [replyHint, setReplyHint] = useState<string | null>(null);
   const [grading, setGrading] = useState(false);
   const [coachNotes, setCoachNotes] = useState<string[]>([]);
+
+  const payloadKey = `${featurePrompt ?? ""}|${prompts.join("|")}`;
+  useEffect(() => {
+    setFeature("");
+    setPhase("feature");
+    setStep(0);
+    setAnswers([]);
+    setReply("");
+    setShowTypingForStep(null);
+    setFeatureHint(null);
+    setReplyHint(null);
+    setGrading(false);
+    setCoachNotes([]);
+  }, [payloadKey]);
 
   const featureErr = feature.trim().length >= 2 ? validateFeatureLine(feature) : null;
   const canStart = feature.trim().length >= 2 && !featureErr && !grading;
@@ -307,13 +324,13 @@ export function SoWhatMachine({
         flexDirection: "column",
         width: "100%",
         minHeight: 0,
-        overflow: "hidden",
+        overflow: compact ? "visible" : "hidden",
       }}
     >
-      <div style={{ flex: 1, overflowY: "auto", padding: "24px 20px 100px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: compact ? "8px 4px 16px" : "64px 24px 100px", display: "flex", flexDirection: "column", alignItems: "center" }}>
         <div style={{
           width: "100%",
-          maxWidth: 560,
+          maxWidth: 640,
           background: "var(--s1)",
           border: "1px solid var(--line2)",
           borderRadius: 14,
@@ -353,7 +370,7 @@ export function SoWhatMachine({
         </div>
 
         {!submitted && (
-          <div style={{ width: "100%", maxWidth: 560 }}>
+          <div style={{ width: "100%", maxWidth: 640 }}>
             <div style={{ display: "flex", gap: 10, alignItems: "stretch" }}>
               <input
                 type="text"
@@ -421,7 +438,7 @@ export function SoWhatMachine({
           </div>
         )}
 
-        <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", gap: 20, marginTop: 24 }}>
+        <div style={{ width: "100%", maxWidth: 640, display: "flex", flexDirection: "column", gap: 20, marginTop: 24 }}>
           <AnimatePresence>
             {phase === "so_what" && (
               <>

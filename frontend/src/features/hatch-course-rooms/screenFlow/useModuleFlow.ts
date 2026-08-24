@@ -9,6 +9,7 @@ import type {
   ModuleAssessmentScreen,
   ModuleFlowConfig,
   Screen,
+  TutorWelcomeScreen,
 } from "./screenFlowTypes";
 import { getFlowForModule } from "./screenFlowMockData";
 import { expandReadBlocksIntoLessons } from "./expandReadLessons";
@@ -50,6 +51,51 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
   return out;
 }
 
+/**
+ * After the module overview intro, insert a teacher-style coach welcome.
+ * First course module: meet-the-coach intro. Later modules: short module handoff.
+ */
+export function isFirstCourseModule(orderIndex: number | null | undefined): boolean {
+  if (orderIndex == null || !Number.isFinite(orderIndex)) return false;
+  return orderIndex <= 1;
+}
+
+export function ensureTutorWelcomeInFlow(
+  screens: Screen[],
+  moduleTitle: string,
+  options?: { isFirstModule?: boolean },
+): Screen[] {
+  if (screens.some((s) => s.type === "tutor_welcome")) return screens;
+  const introIdx = screens.findIndex((s) => s.type === "intro");
+  if (introIdx < 0) return screens;
+
+  const welcome: TutorWelcomeScreen = {
+    type: "tutor_welcome",
+    id: `${screens[introIdx].id}__tutor_welcome`,
+    payload: {
+      moduleTitle: moduleTitle.trim() || "this module",
+      isFirstModule: Boolean(options?.isFirstModule),
+    },
+  };
+  const out = [...screens];
+  out.splice(introIdx + 1, 0, welcome);
+  return out;
+}
+
+function finalizeModuleScreens(
+  screens: Screen[],
+  moduleTitle: string,
+  isFirstModule: boolean,
+): Screen[] {
+  return expandReadBlocksIntoLessons(
+    ensureTutorWelcomeInFlow(
+      ensureModuleAssessmentReportInFlow(screens, moduleTitle),
+      moduleTitle,
+      { isFirstModule },
+    ),
+  );
+}
+
 export function useModuleFlow(
   module: Module,
   options?: { courseTitle?: string | null; courseId?: string | null },
@@ -65,8 +111,10 @@ export function useModuleFlow(
         moduleOrderIndex: module.orderIndex ?? mockFlow.moduleOrderIndex,
         courseTitle: courseTitle ?? mockFlow.courseTitle,
         courseId: courseId ?? mockFlow.courseId,
-        screens: expandReadBlocksIntoLessons(
-          ensureModuleAssessmentReportInFlow(mockFlow.screens, module.title),
+        screens: finalizeModuleScreens(
+          mockFlow.screens,
+          module.title,
+          isFirstCourseModule(module.orderIndex ?? mockFlow.moduleOrderIndex),
         ),
       };
     }
@@ -75,8 +123,10 @@ export function useModuleFlow(
       moduleOrderIndex: module.orderIndex,
       courseTitle: courseTitle ?? undefined,
       courseId: courseId ?? undefined,
-      screens: expandReadBlocksIntoLessons(
-        ensureModuleAssessmentReportInFlow(module.blocks, module.title),
+      screens: finalizeModuleScreens(
+        module.blocks,
+        module.title,
+        isFirstCourseModule(module.orderIndex),
       ),
     };
   }, [

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Loader2, RefreshCw, Video } from "lucide-react";
+import { RefreshCw, Video } from "lucide-react";
 import {
   COURSE_VIDEO_ACTIVE_STATUSES,
   getVideoJob,
@@ -19,14 +19,41 @@ export interface LessonVideoProps {
   courseId?: string | null;
   /** Reload module screens after a new video is attached. */
   onVideoGenerated?: () => void | Promise<void>;
+  /** Only the admin editor / library lesson page — never learner or review-as-learner. */
+  allowRegenerate?: boolean;
 }
 
-const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
-/** Don't leave the video buffering bar forever if metadata events are flaky. */
 const READY_FALLBACK_MS = 8_000;
-const POLL_MS = 3_000;
+const POLL_MS = 2_000;
 const POLL_MAX_MS = 15 * 60_000;
 const STUCK_QUEUED_MS = 45_000;
+
+const PIPELINE_STEPS = [
+  { key: "queued", label: "Queued" },
+  { key: "scripting", label: "Script" },
+  { key: "narrating", label: "Voice" },
+  { key: "captioning", label: "Captions" },
+  { key: "composing", label: "Layout" },
+  { key: "rendering", label: "Render" },
+  { key: "uploading", label: "Upload" },
+] as const;
+
+function pipelineStepIndex(status: string): number {
+  const i = PIPELINE_STEPS.findIndex((s) => s.key === status);
+  return i >= 0 ? i : 0;
+}
+
+function overallJobProgress(
+  jobs: { status: string; progress_pct?: number | null }[],
+): number {
+  if (jobs.length === 0) return 0;
+  const sum = jobs.reduce((acc, job) => {
+    if (job.status === "succeeded") return acc + 100;
+    if (!COURSE_VIDEO_ACTIVE_STATUSES.has(job.status)) return acc;
+    return acc + Math.max(0, Math.min(99, job.progress_pct ?? 0));
+  }, 0);
+  return Math.round(sum / jobs.length);
+}
 
 const MEDIA_PATH_PREFIX = "/api/hatch/course-video/media/";
 
@@ -108,8 +135,10 @@ export function LessonVideo({
   moduleId,
   courseId: _courseId,
   onVideoGenerated,
+  allowRegenerate = false,
 }: LessonVideoProps) {
   const canManage = useAuthStore((s) => s.role !== "salesrep");
+  const showRegenerate = Boolean(allowRegenerate && canManage && moduleId);
   const p = screen.payload ?? {};
   const title = p.title ?? "Module video";
   const payloadRaw = (p.videoUrl ?? p.video_url ?? "").toString();
@@ -117,16 +146,23 @@ export function LessonVideo({
   const payloadUrl = isPlayableVideoUrl(rawUrl) ? rawUrl : "";
   const storageKey = (p as { storageKey?: string }).storageKey ?? null;
   const jobId = (p as { jobId?: string }).jobId ?? null;
+  const sourceBlockId = (p.sourceBlockId || p.source_block_id || "").toString().trim() || null;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [speed, setSpeed] = useState<number>(1);
   const [regenBusy, setRegenBusy] = useState(false);
+  const [regenPct, setRegenPct] = useState(0);
   const [regenLabel, setRegenLabel] = useState<string | null>(null);
+  const [regenStatus, setRegenStatus] = useState<string>("queued");
+  const [regenJobIndex, setRegenJobIndex] = useState(1);
+  const [regenJobTotal, setRegenJobTotal] = useState(1);
   const [regenError, setRegenError] = useState<string | null>(null);
+  const [playerKey, setPlayerKey] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const completedRef = useRef(false);
+  const maxWatchedRef = useRef(0);
+  const clampingSeekRef = useRef(false);
 
-  // Format error / missing object → treat as no video (Generate UI), not a broken player.
+  // Hide the previous file while a new one is rendering.
   const url = payloadUrl && !loadError && !regenBusy ? payloadUrl : "";
   const [unlocked, setUnlocked] = useState(Boolean(preview) || !payloadUrl);
   const buffering = Boolean(url) && !ready;
@@ -160,6 +196,8 @@ export function LessonVideo({
 
   useEffect(() => {
     completedRef.current = false;
+    maxWatchedRef.current = 0;
+    clampingSeekRef.current = false;
     setLoadError(null);
     setReady(false);
     if (preview || !payloadUrl) {
@@ -176,11 +214,6 @@ export function LessonVideo({
   }, [url, ready]);
 
   useEffect(() => {
-    const el = videoRef.current;
-    if (el) el.playbackRate = speed;
-  }, [speed, ready, url]);
-
-  useEffect(() => {
     if (!unlocked || completedRef.current) return;
     completedRef.current = true;
     onComplete(true);
@@ -188,7 +221,19 @@ export function LessonVideo({
 
   const markReady = () => {
     setReady(true);
-    if (videoRef.current) videoRef.current.playbackRate = speed;
+  };
+
+  const clampForwardSeek = () => {
+    const el = videoRef.current;
+    if (!el || clampingSeekRef.current) return;
+    const max = maxWatchedRef.current;
+    if (el.currentTime > max + 0.3) {
+      clampingSeekRef.current = true;
+      el.currentTime = max;
+      window.requestAnimationFrame(() => {
+        clampingSeekRef.current = false;
+      });
+    }
   };
 
   const handleRegenerate = useCallback(async () => {
@@ -197,61 +242,75 @@ export function LessonVideo({
     setRegenBusy(true);
     setRegenError(null);
     setLoadError(null);
-    setRegenLabel("Queuing video…");
+    setReady(false);
+    setRegenPct(4);
+    setRegenStatus("queued");
+    setRegenLabel("Starting a new render…");
+    setRegenJobIndex(1);
+    setRegenJobTotal(1);
     const startedAt = Date.now();
+    let floorPct = 4;
     try {
-      const started = await startModuleVideo(mid, true);
-      const watchIds = new Set<string>(
-        (started.jobs?.length ? started.jobs : [started]).map((j) => j.id),
-      );
-      if (watchIds.size === 0) {
+      const started = await startModuleVideo(mid, {
+        force: true,
+        sourceBlockId,
+        blockId: screen.id,
+      });
+      const listed = started.jobs?.length ? started.jobs : [started];
+      const activeStart = listed.filter((j) => COURSE_VIDEO_ACTIVE_STATUSES.has(j.status));
+      const watchList = activeStart.length > 0 ? activeStart : listed;
+      const watchIds = watchList.map((j) => j.id);
+      if (watchIds.length === 0) {
         throw new Error("No video jobs were started.");
       }
+      setRegenJobTotal(watchIds.length);
+      const latest = new Map(watchList.map((j) => [j.id, j]));
+
+      const applySnapshot = () => {
+        const jobs = watchIds.map((id) => latest.get(id)).filter(Boolean) as typeof watchList;
+        const overall = overallJobProgress(jobs);
+        floorPct = Math.max(floorPct, overall);
+        setRegenPct(Math.min(99, floorPct));
+        const active = jobs.filter((j) => COURSE_VIDEO_ACTIVE_STATUSES.has(j.status));
+        const done = jobs.filter((j) => j.status === "succeeded").length;
+        setRegenJobIndex(Math.min(watchIds.length, Math.max(1, done + (active.length ? 1 : 0))));
+        const lead = [...active].sort((a, b) => (b.progress_pct ?? 0) - (a.progress_pct ?? 0))[0];
+        if (lead) {
+          setRegenStatus(lead.status);
+          setRegenLabel(lead.step_label || PIPELINE_STEPS[pipelineStepIndex(lead.status)]?.label || lead.status);
+        }
+        return { jobs, active, anyFailed: jobs.some((j) => j.status === "failed") };
+      };
+
+      applySnapshot();
 
       const deadline = Date.now() + POLL_MAX_MS;
       while (Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, POLL_MS));
-        let anyActive = false;
-        let bestPct = 0;
-        let bestLabel = "Rendering…";
-        let anyFailed = false;
-        let failDetail = "";
-        let allQueuedAtZero = true;
-        for (const id of [...watchIds]) {
-          const job = await getVideoJob(id);
-          const pct = job.progress_pct ?? 0;
-          if (pct >= bestPct) {
-            bestPct = pct;
-            if (job.step_label) bestLabel = job.step_label;
-          }
-          if (COURSE_VIDEO_ACTIVE_STATUSES.has(job.status)) {
-            anyActive = true;
-            if (job.status !== "queued" || pct > 0) {
-              allQueuedAtZero = false;
-            }
-          } else if (job.status === "failed") {
-            anyFailed = true;
-            failDetail = (job.error_detail || "Video job failed.").split("\n")[0].slice(0, 240);
-            watchIds.delete(id);
-          } else if (job.status === "succeeded") {
-            watchIds.delete(id);
-            allQueuedAtZero = false;
-          } else {
-            watchIds.delete(id);
-          }
+        for (const id of watchIds) {
+          latest.set(id, await getVideoJob(id));
         }
+        const { jobs, active, anyFailed } = applySnapshot();
+        const allQueuedAtZero = active.every(
+          (j) => j.status === "queued" && (j.progress_pct ?? 0) === 0,
+        );
         if (allQueuedAtZero && Date.now() - startedAt > STUCK_QUEUED_MS) {
-          setRegenLabel("Still queued — starting on the API…");
-        } else {
-          setRegenLabel(`${bestLabel} (${bestPct}%)`);
+          setRegenLabel("Waiting for the render worker to pick this up…");
         }
-        if (!anyActive) {
+        if (active.length === 0) {
           if (anyFailed) {
-            throw new Error(failDetail || "Video generation failed.");
+            const fail = jobs.find((j) => j.status === "failed");
+            throw new Error(
+              fail?.error_detail?.split("\n")[0]?.slice(0, 240) || "Video generation failed",
+            );
           }
-          setRegenLabel("Refreshing lesson…");
+          setRegenPct(100);
+          setRegenStatus("uploading");
+          setRegenLabel("Loading the new video…");
           await onVideoGenerated?.();
-          window.location.reload();
+          setPlayerKey((k) => k + 1);
+          setRegenBusy(false);
+          setRegenLabel(null);
           return;
         }
       }
@@ -261,107 +320,137 @@ export function LessonVideo({
     } catch (e) {
       setRegenError(e instanceof Error ? e.message : "Could not generate video.");
       setRegenLabel(null);
-    } finally {
       setRegenBusy(false);
     }
-  }, [moduleId, onVideoGenerated, regenBusy]);
+  }, [moduleId, onVideoGenerated, regenBusy, sourceBlockId, screen.id]);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 pb-2 pt-2 sm:px-6"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 pb-4 pt-4 sm:px-6 sm:pt-5"
     >
       <div className="flex shrink-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">
-            Step 1 · Watch
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
+            Lesson video
           </p>
-          <h2 className="mt-1 truncate text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
+          <h2 className="mt-1 truncate text-lg font-semibold tracking-tight text-white sm:text-xl">
             {title}
           </h2>
-          <p className="mt-0.5 text-xs text-[color:var(--t3)]">
-            {typeof p.durationSec === "number" && p.durationSec > 0
-              ? `About ${Math.max(1, Math.round(p.durationSec / 60))} min · then continue to the written lesson`
-              : "Then continue to the written lesson"}
-          </p>
         </div>
-        {url ? (
-          <label className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-xs text-[color:var(--t2)]">
-            <span className="hidden text-[color:var(--t3)] sm:inline">Speed</span>
-            <select
-              aria-label="Playback speed"
-              value={String(speed)}
-              onChange={(e) => setSpeed(Number(e.target.value))}
-              className="cursor-pointer bg-transparent font-semibold text-[color:var(--t1)] outline-none"
-            >
-              {SPEED_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s === 1 ? "1×" : `${s}×`}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-      </div>
-
-      {showPlaceholder ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 text-center">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--t3)]">
-            {regenBusy ? (
-              <Loader2 className="size-6 animate-spin" aria-hidden />
-            ) : (
-              <Video className="size-6" aria-hidden />
-            )}
-          </div>
-          <div className="max-w-md space-y-1">
-            <p className="text-[15px] font-semibold text-[color:var(--t1)]">
-              {regenBusy
-                ? "Generating lesson video"
-                : loadError
-                  ? "Video file is missing or unplayable"
-                  : "Video file is missing"}
-            </p>
-            <p className="text-sm leading-relaxed text-[color:var(--t2)]">
-              {regenBusy
-                ? regenLabel || "Rendering and uploading to storage…"
-                : canManage
-                  ? "Generate it here — Hatch will render the lesson video, store it in S3, and play it from there."
-                  : "Ask an admin to generate this lesson video from Library or this screen."}
-            </p>
-          </div>
-          {canManage && moduleId && !regenBusy ? (
+        <div className="flex shrink-0 items-center gap-2">
+          {showRegenerate && !regenBusy ? (
             <button
               type="button"
               onClick={() => void handleRegenerate()}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/8 px-3.5 text-[12px] font-semibold text-white/90 ring-1 ring-white/12 transition-colors hover:bg-white/14"
             >
-              <RefreshCw className="size-4" aria-hidden />
-              {loadError || payloadUrl ? "Regenerate video" : "Generate video"}
+              <RefreshCw className="size-3.5" aria-hidden />
+              {payloadUrl && !loadError ? "Regenerate" : "Generate"}
             </button>
           ) : null}
-          {regenBusy ? (
-            <p className="text-sm font-medium text-[color:var(--blue)]" aria-live="polite">
-              {regenLabel || "Generating…"}
+        </div>
+      </div>
+
+      {regenError && !regenBusy ? (
+        <p className="shrink-0 rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300" role="alert">
+          {regenError}
+        </p>
+      ) : null}
+
+      {regenBusy ? (
+        <div
+          className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden rounded-xl bg-black px-6 py-10 text-center"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <div
+            className="pointer-events-none absolute inset-0 opacity-80"
+            style={{
+              background:
+                "radial-gradient(ellipse 70% 55% at 50% 40%, rgba(59,130,246,0.18), transparent 70%)",
+            }}
+            aria-hidden
+          />
+          <div className="relative z-[1] flex w-full max-w-md flex-col items-center">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+              {regenJobTotal > 1
+                ? `Video ${regenJobIndex} of ${regenJobTotal}`
+                : "Building a new video"}
             </p>
-          ) : null}
-          {regenError ? (
-            <p className="max-w-md text-sm text-red-500" role="alert">
-              {regenError}
+            <p className="mt-3 text-[56px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-white">
+              {regenPct}
+              <span className="text-[28px] font-medium text-white/45">%</span>
             </p>
-          ) : null}
-          {showPlaceholder && !canManage && !regenBusy ? (
-            <p className="text-xs text-[color:var(--t3)]">You can continue to the written lesson.</p>
+            <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700 ease-out"
+                style={{ width: `${regenPct}%` }}
+              />
+            </div>
+            <p className="mt-4 text-[15px] font-medium text-white/90">
+              {regenLabel || "Preparing…"}
+            </p>
+            <ol className="mt-7 flex w-full flex-wrap items-center justify-center gap-x-1 gap-y-2">
+              {PIPELINE_STEPS.filter((s) => s.key !== "queued").map((step, i, arr) => {
+                const current = pipelineStepIndex(regenStatus);
+                const stepIdx = pipelineStepIndex(step.key);
+                const done = current > stepIdx || regenPct >= 100;
+                const active = current === stepIdx && regenPct < 100;
+                return (
+                  <li key={step.key} className="flex items-center gap-1">
+                    <span
+                      className={
+                        done
+                          ? "text-[11px] font-semibold text-[color:var(--blue)]"
+                          : active
+                            ? "text-[11px] font-semibold text-white"
+                            : "text-[11px] font-medium text-white/30"
+                      }
+                    >
+                      {step.label}
+                    </span>
+                    {i < arr.length - 1 ? (
+                      <span className="mx-0.5 text-white/20" aria-hidden>
+                        ·
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      ) : showPlaceholder ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-white/12 bg-black/40 px-6 text-center">
+          <div className="flex size-12 items-center justify-center rounded-2xl bg-white/8 text-white/40">
+            <Video className="size-6" aria-hidden />
+          </div>
+          <div className="max-w-md space-y-1">
+            <p className="text-[15px] font-semibold text-white">
+              {loadError ? "Video file is missing or unplayable" : "No video yet"}
+            </p>
+            <p className="text-sm leading-relaxed text-white/55">
+              {showRegenerate
+                ? "Generate a new lesson video from this module’s content."
+                : "This lesson video is not ready yet. Continue to the written lesson."}
+            </p>
+          </div>
+          {!showRegenerate ? (
+            <p className="text-xs text-white/35">You can continue to the written lesson.</p>
           ) : null}
         </div>
       ) : (
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-black">
+        <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-black">
           {buffering ? (
             <div className="absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden bg-white/10">
               <div className="sn-route-loading-progress h-full w-2/5 bg-[color:var(--blue)]" />
             </div>
           ) : null}
           <video
+            key={`${url}-${playerKey}`}
             ref={videoRef}
             className="h-full w-full object-contain"
             src={url}
@@ -372,10 +461,8 @@ export function LessonVideo({
             onLoadedData={markReady}
             onCanPlay={markReady}
             onPlaying={markReady}
-            onRateChange={() => {
-              const el = videoRef.current;
-              if (el && el.playbackRate !== speed) setSpeed(el.playbackRate);
-            }}
+            onSeeking={clampForwardSeek}
+            onSeeked={clampForwardSeek}
             onError={() => {
               const el = videoRef.current;
               const err = el?.error;
@@ -395,8 +482,11 @@ export function LessonVideo({
             }}
             onTimeUpdate={() => {
               const el = videoRef.current;
-              if (!el || !el.duration || unlocked) return;
-              if (el.currentTime / el.duration >= 0.7) setUnlocked(true);
+              if (!el || !el.duration) return;
+              if (!el.seeking && !clampingSeekRef.current) {
+                maxWatchedRef.current = Math.max(maxWatchedRef.current, el.currentTime);
+              }
+              if (!unlocked && maxWatchedRef.current / el.duration >= 0.7) setUnlocked(true);
             }}
             onEnded={() => setUnlocked(true)}
           />
@@ -404,7 +494,7 @@ export function LessonVideo({
       )}
 
       {!preview && url && !unlocked ? (
-        <p className="shrink-0 text-center text-[12px] text-[color:var(--t3)]">
+        <p className="shrink-0 text-center text-[12px] font-medium text-amber-400">
           Watch at least 70% to unlock Continue.
         </p>
       ) : null}

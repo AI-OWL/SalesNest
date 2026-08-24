@@ -323,6 +323,10 @@ class GenerateContentRequest(BaseModel):
         default=None,
         description="With module_id, regenerate only this block; omit for full module/course regen.",
     )
+    include_videos: bool = Field(
+        default=True,
+        description="After rewriting lessons, enqueue course videos. False = content only.",
+    )
 
 
 class GenerateContentResponse(BaseModel):

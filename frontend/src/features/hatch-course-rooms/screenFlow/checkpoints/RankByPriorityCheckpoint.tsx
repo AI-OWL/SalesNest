@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { RankPriorityScreen } from './checkpointTypes';
@@ -34,48 +34,50 @@ export function RankByPriorityCheckpoint({
   moduleId,
 }: RankByPriorityCheckpointProps) {
   const config = screen.payload;
-  const items = useMemo(
-    () => (Array.isArray(config.items) ? config.items : []),
-    [config.items],
-  );
-  const correctOrder = items.map((i) => i.id);
+  const items = useMemo(() => {
+    const raw = Array.isArray(config.items) ? config.items : [];
+    return raw
+      .map((item, index) => ({
+        id: String(item?.id || `item-${index + 1}`),
+        text: String(item?.text ?? '').trim(),
+      }))
+      .filter((item) => item.text.length > 0);
+  }, [config.items]);
+  const correctOrder = useMemo(() => items.map((i) => i.id), [items]);
   const byId = useMemo(() => {
     const map: Record<string, string> = {};
     for (const item of items) map[item.id] = item.text;
     return map;
   }, [items]);
 
-  const [order, setOrder] = useState<string[]>(() => {
-    let shuffled = shuffle(correctOrder);
-    if (shuffled.every((id, i) => id === correctOrder[i]) && shuffled.length > 1) {
-      shuffled = [...shuffled.slice(1), shuffled[0]];
-    }
-    return shuffled;
-  });
+  const [order, setOrder] = useState<string[]>([]);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>('idle');
   const [shake, setShake] = useState(false);
   const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
-  if (variant === 'admin') {
-    return (
-      <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">Preview — interaction disabled.</p>
-        <p className="mt-2 text-sm text-[color:var(--t1)]">{config.prompt}</p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[color:var(--t2)]">
-          {items.map((item) => (
-            <li key={item.id}>{item.text}</li>
-          ))}
-        </ol>
-      </CheckpointShell>
-    );
-  }
+  useEffect(() => {
+    doneRef.current = false;
+    setStatus('idle');
+    setNudge(null);
+    if (correctOrder.length < 2) {
+      setOrder(correctOrder);
+      return;
+    }
+    let shuffled = shuffle(correctOrder);
+    if (shuffled.every((id, i) => id === correctOrder[i])) {
+      shuffled = [...shuffled.slice(1), shuffled[0]];
+    }
+    setOrder(shuffled);
+  }, [correctOrder]);
 
-  if (items.length < 3) {
+  if (items.length === 0) {
     return (
       <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
-        <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing rank items.</p>
+        <p className="text-sm text-[color:var(--t2)]">
+          Add items in the editor to preview this ranking.
+        </p>
       </CheckpointShell>
     );
   }
@@ -140,7 +142,7 @@ export function RankByPriorityCheckpoint({
         animate={shake ? { x: [0, -4, 4, -3, 3, 0] } : { x: 0 }}
         transition={shakeTransition}
       >
-        {order.map((id, index) => (
+        {order.filter((id) => byId[id]).map((id, index) => (
           <motion.li key={id} layout transition={{ duration: 0.2, ease: 'easeOut' }}>
             <div
               draggable={!doneRef.current}
@@ -176,7 +178,7 @@ export function RankByPriorityCheckpoint({
       <button
         type="button"
         onClick={check}
-        disabled={doneRef.current}
+        disabled={doneRef.current || items.length < 2}
         className={cn('mt-5', doneRef.current ? cpPrimaryBtnDone : cpPrimaryBtn)}
       >
         {doneRef.current ? 'Locked in' : 'Check ranking'}

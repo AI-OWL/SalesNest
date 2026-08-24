@@ -66,17 +66,20 @@ export function CheckpointShell({
   const body = (
     <div
       className={cn(
-        'mx-auto w-full max-w-2xl px-4 py-10 sm:px-8 sm:py-12',
+        'mx-auto w-full max-w-[var(--lesson-content-max,640px)]',
+        variant === 'admin'
+          ? 'px-1 pt-1 pb-2 sm:px-2'
+          : 'px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24 pb-4',
         className,
       )}
       style={{ fontFamily: fontApp }}
       data-checkpoint="universal"
     >
-      <header className="mb-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+      <header className="mb-7">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
           {eyebrow}
         </p>
-        <h2 className="mt-2 text-[1.4rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.65rem]">
+        <h2 className="mt-2 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
           {heading}
         </h2>
       </header>
@@ -88,6 +91,10 @@ export function CheckpointShell({
       ) : null}
     </div>
   );
+
+  if (variant === 'admin') {
+    return body;
+  }
 
   return (
     <CoachPracticeChrome

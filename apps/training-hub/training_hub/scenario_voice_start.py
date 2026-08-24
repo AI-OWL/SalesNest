@@ -77,6 +77,7 @@ def persona_payload_from_predefined(
     user_name: str,
     *,
     call_direction: str = "outbound",
+    hidden_buyer_profile: Optional[dict] = None,
 ) -> PersonaCreate:
     disc = _DISC_LETTER[scenario.personality_type]
     ep = scenario.emotional_profile
@@ -87,6 +88,7 @@ def persona_payload_from_predefined(
         user_name=user_name,
         script_opening_delivered_externally=True,
         call_direction=direction,
+        hidden_buyer_profile=hidden_buyer_profile,
     )
     system_prompt = f"{SCENARIO_PRACTICE_TAG}\n{body}"
     objections = [o.objection_text for o in scenario.objections]
@@ -119,9 +121,15 @@ def persona_response_from_predefined(
     user_name: str,
     *,
     call_direction: str = "outbound",
+    hidden_buyer_profile: Optional[dict] = None,
 ) -> PersonaResponse:
     """In-memory persona for voice — no DB row (faster session start)."""
-    payload = persona_payload_from_predefined(scenario, user_name, call_direction=call_direction)
+    payload = persona_payload_from_predefined(
+        scenario,
+        user_name,
+        call_direction=call_direction,
+        hidden_buyer_profile=hidden_buyer_profile,
+    )
     now = datetime.now(timezone.utc)
     return PersonaResponse(
         id=uuid.uuid4(),
@@ -155,6 +163,8 @@ def session_metadata_from_predefined(
     vd = scenario.voice_directives
     voice = (vd.preferred_tts_voice or "").strip().lower()
     direction = normalize_call_direction(call_direction)
+    if scenario.id == "auto_phone_appointment_come_inside":
+        direction = "inbound"
     meta: dict = {
         "mode": "scenario_practice",
         "scenario_id": scenario.id,
@@ -169,6 +179,9 @@ def session_metadata_from_predefined(
         "talks_over_emotions": bool(vd.talks_over_emotions),
         "call_direction": direction,
         "training_case": training_case,
+        "scenario_goals": list(scenario.goals or []),
+        "objectives": list(scenario.goals or []),
+        "win_conditions": list(scenario.win_conditions or []),
     }
     if user_name:
         meta["practice_user_name"] = user_name.strip()[:200]
@@ -187,6 +200,8 @@ async def start_predefined_scenario_session(
     user_display_name: Optional[str],
     call_direction: str,
     training_case: str,
+    organization_id: Optional[UUID] = None,
+    dna_focus_id: Optional[str] = None,
 ) -> tuple[str, str]:
     """
     Create persona + training session for a catalog scenario id.
@@ -200,6 +215,14 @@ async def start_predefined_scenario_session(
     direction = normalize_call_direction(call_direction)
     tcase = normalize_training_case(training_case)
 
+    # Defense-in-depth: legacy Training Hub start-session omitted org_id.
+    # Resolve from profile so the Kia pilot gate cannot silently stay off.
+    org_id = organization_id
+    if org_id is None:
+        from app.features.company_dna.voice_dna_context import organization_id_for_user
+
+        org_id = organization_id_for_user(user_id)
+
     engine = TrainingEngine(token=token)
     meta = session_metadata_from_predefined(
         scenario,
@@ -207,6 +230,20 @@ async def start_predefined_scenario_session(
         training_case=tcase,
         user_name=user_name,
     )
+    if org_id is not None:
+        from app.features.company_dna.voice_dna_context import stamp_voice_dna_metadata
+        from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
+
+        meta = stamp_voice_dna_metadata(
+            meta,
+            org_id,
+            focus_area_id=dna_focus_id,
+        )
+        meta = maybe_stamp_hidden_buyer_profile(
+            meta,
+            org_id,
+            is_automobile=scenario.industry == Industry.AUTOMOBILE,
+        )
     created = await engine.create_session(
         TrainingSessionCreate(
             user_id=str(user_id),

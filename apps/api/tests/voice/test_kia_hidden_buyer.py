@@ -8,9 +8,11 @@ from dataclasses import replace
 from uuid import UUID
 
 import pytest
-
 from training_hub.data.automobile_scenarios import AUTOMOBILE_SCENARIOS
-from training_hub.data.kia_vehicle_catalog import KIA_VEHICLE_CATALOG, catalog_entry_for_display_name
+from training_hub.data.kia_vehicle_catalog import (
+    KIA_VEHICLE_CATALOG,
+    catalog_entry_for_display_name,
+)
 from training_hub.data.real_estate_scenarios import ALL_SCENARIOS
 from training_hub.kia_hidden_buyer import (
     HIDDEN_BUYER_PROMPT_MARKER,
@@ -265,4 +267,3 @@ async def test_start_predefined_non_pilot_org_no_stamp(monkeypatch):
         organization_id=OTHER_ORG,
     )
     assert "hidden_buyer_profile" not in captured["metadata"]
-

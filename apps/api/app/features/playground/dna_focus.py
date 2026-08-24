@@ -189,7 +189,9 @@ def matching_focus_ids(
     return [aid for _, aid in scored[:3]]
 
 
-def attach_focus_ids(cards: list, areas: List[PlaygroundFocusArea], hub_id: str | None = None) -> None:
+def attach_focus_ids(
+    cards: list, areas: List[PlaygroundFocusArea], hub_id: str | None = None
+) -> None:
     from app.features.playground.predefined_dna_focus import attach_focus_ids as _attach
 
     _attach(cards, areas, hub_id=hub_id)

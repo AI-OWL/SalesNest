@@ -196,23 +196,41 @@ def _keep_primary_motion_only(tags: List[str], hub_id: Optional[str]) -> List[st
     return force_industry_motion_tag(list(tags or []), hub_id, matched)
 
 
-def attach_focus_ids(cards: list, areas: List[PlaygroundFocusArea], hub_id: Optional[str] = None) -> None:
+def attach_focus_ids(
+    cards: list, areas: List[PlaygroundFocusArea], hub_id: Optional[str] = None
+) -> None:
     """Assign a single primary DNA focus (+ one motion tag) so each filter selection stays distinct."""
     if not cards:
         return
     area_ids = {a.id for a in (areas or [])}
+    from app.features.playground.hub_subcategories import all_hub_motion_tags
+
+    motion_tags = {t.lower() for t in all_hub_motion_tags(hub_id)} if hub_id else set()
 
     for card in cards:
         tags = [str(t).strip() for t in (getattr(card, "tags", None) or []) if str(t).strip()]
-        tags = _keep_primary_motion_only(tags, hub_id)
 
-        # Drop extra DNA area ids from tags; keep at most the primary stamped one.
+        # Capture DNA before motion normalize — force_industry_motion_tag strips any
+        # hub motion vocabulary, which can delete a colliding DNA focus id.
         dna_on_card = [t for t in tags if t in area_ids]
         primary_dna = dna_on_card[0] if dna_on_card else None
+
+        tags = _keep_primary_motion_only(tags, hub_id)
+
         if area_ids:
-            tags = [t for t in tags if t not in area_ids]
+            kept: list[str] = []
+            for t in tags:
+                if t in area_ids:
+                    continue
+                kept.append(t)
+            # Re-add motion tags that were also DNA ids (collision case).
+            for t in tags:
+                if t in area_ids and t.lower() in motion_tags and t != primary_dna:
+                    if t not in kept:
+                        kept.append(t)
             if primary_dna:
-                tags.append(primary_dna)
+                kept.append(primary_dna)
+            tags = kept
         card.tags = tags[:20]
 
         if not areas:

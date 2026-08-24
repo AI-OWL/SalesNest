@@ -1438,6 +1438,8 @@ class PlaygroundService:
             generic_focus_area,
         )
         from app.features.playground.hub_subcategories import (
+            chunk_motion_groups,
+            expand_coverage_slots,
             force_industry_motion_tag,
             select_coverage_pairs,
         )
@@ -1449,38 +1451,42 @@ class PlaygroundService:
         focus_area_ids = {a.id for a in areas}
         area_by_id = {a.id: a for a in areas}
         pairs = select_coverage_pairs([a.id for a in areas], hub_id)
-        target_count = max(PLAYGROUND_AI_GENERATED_COUNT, len(pairs))
+        slots = expand_coverage_slots(pairs)
+        target_count = max(PLAYGROUND_AI_GENERATED_COUNT, len(slots))
 
-        # Group pairs by DNA area so each LLM call covers that area's motion slots.
+        # Group slots by DNA area; chunk large areas so each LLM call stays reliable.
         by_area: dict[str, list[list[str]]] = {}
-        for aid, motion_group in pairs:
+        for aid, motion_group in slots:
             by_area.setdefault(aid, []).append(motion_group)
 
         personas_data: List[dict] = []
         for aid, motion_groups in by_area.items():
             area = area_by_id.get(aid) or areas[0]
-            count = len(motion_groups)
-            if count <= 0:
+            if not motion_groups:
                 continue
             dna_slice = focus_dna_context(wire, area)
-            batch = await self._generate_scenario_personas(
-                company_context,
-                hub_id=hub_id,
-                focus_area=area,
-                dna_slice=dna_slice,
-                count=count,
-                motion_groups=motion_groups,
-            )
-            for bi, p in enumerate(batch):
-                motion = motion_groups[bi % len(motion_groups)] if motion_groups else []
-                self._ensure_min_tags_for_hub(p, hub_id, index=len(personas_data) + bi)
-                tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
-                if area.id not in tags:
-                    tags.append(area.id)
-                if motion:
-                    tags = force_industry_motion_tag(tags, hub_id, motion)
-                p["tags"] = tags[:20]
-            personas_data.extend(batch)
+            for chunk in chunk_motion_groups(motion_groups):
+                count = len(chunk)
+                batch = await self._generate_scenario_personas(
+                    company_context,
+                    hub_id=hub_id,
+                    focus_area=area,
+                    dna_slice=dna_slice,
+                    count=count,
+                    motion_groups=chunk,
+                )
+                for bi, p in enumerate(batch):
+                    motion = chunk[bi % len(chunk)] if chunk else []
+                    self._ensure_min_tags_for_hub(p, hub_id, index=len(personas_data) + bi)
+                    tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
+                    if motion:
+                        tags = force_industry_motion_tag(tags, hub_id, motion)
+                    # Stamp DNA after motion force — motion strip sets can collide with DNA
+                    # ids (e.g. saas motion tag "pricing" vs DNA chip "pricing").
+                    if area.id not in tags:
+                        tags.append(area.id)
+                    p["tags"] = tags[:20]
+                personas_data.extend(batch)
 
         personas_data = personas_data[:target_count]
         if len(personas_data) < PLAYGROUND_AI_GENERATED_COUNT:
@@ -1500,11 +1506,12 @@ class PlaygroundService:
                     seen.add(fp.get("title"))
 
         logger.info(
-            "[GENERATE] personas_data=%s hub=%s focus_areas=%s pairs=%s",
+            "[GENERATE] personas_data=%s hub=%s focus_areas=%s pairs=%s slots=%s",
             len(personas_data),
             hub_id,
             [a.id for a in areas],
             len(pairs),
+            len(slots),
         )
 
         with get_db_session() as db:
@@ -2398,8 +2405,13 @@ Generate {n} {label} CLIENT personas for the user's signup vertical with correct
             lines = []
             for i, g in enumerate(motion_groups[:n]):
                 primary = g[0] if g else "general"
-                lines.append(f"  persona[{i}]: MUST include tag \"{primary}\" (industry motion)")
-            assigned = "REQUIRED MOTION TAGS PER PERSONA (strict order):\n" + "\n".join(lines)
+                lines.append(f'  persona[{i}]: MUST include tag "{primary}" (industry motion)')
+            assigned = (
+                "REQUIRED MOTION TAGS PER PERSONA (strict order).\n"
+                "If the same motion tag appears more than once, still invent DISTINCT buyers "
+                "(different age/situation/urgency) — do not duplicate titles or openings.\n"
+                + "\n".join(lines)
+            )
         focus_block = f"""
 PRIMARY DNA FOCUS (required — all {n} personas in this batch):
 - Focus area id: {area.id}  (MUST be in every persona's tags array)

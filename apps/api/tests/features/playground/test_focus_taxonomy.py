@@ -6,7 +6,10 @@ from types import SimpleNamespace
 
 from app.features.playground.dna_focus import PlaygroundFocusArea
 from app.features.playground.hub_subcategories import (
+    COVERAGE_SCENARIOS_PER_PAIR,
     HUB_MOTION_TAG_GROUPS,
+    chunk_motion_groups,
+    expand_coverage_slots,
     force_industry_motion_tag,
     has_any_motion_tag,
     motion_tag_prompt_line,
@@ -53,7 +56,9 @@ def test_stamp_idempotent_when_motion_present():
 
 
 def test_force_replaces_other_motions():
-    tags = force_industry_motion_tag(["saas", "discovery", "demo"], "saas", ["renewal", "expansion"])
+    tags = force_industry_motion_tag(
+        ["saas", "discovery", "demo"], "saas", ["renewal", "expansion"]
+    )
     assert "renewal" in tags
     assert "discovery" not in tags
 
@@ -67,12 +72,57 @@ def test_motion_prompt_line_for_other_industries():
 
 def test_select_coverage_pairs_covers_dna_and_motions():
     areas = ["objections", "pricing", "product"]
-    pairs = select_coverage_pairs(areas, "saas", max_n=36)
+    pairs = select_coverage_pairs(areas, "saas")
     dna_ids = {a for a, _ in pairs}
     motion_primaries = {m[0] for _, m in pairs if m}
     assert dna_ids >= set(areas)
-    assert motion_primaries >= {"discovery", "pricing", "renewal"}
+    assert motion_primaries >= {"discovery", "procurement", "renewal"}
     assert len(pairs) == 3 * 3
+
+
+def test_select_coverage_pairs_automobile_full_cartesian():
+    areas = [
+        "icp-role",
+        "pains",
+        "objections",
+        "competitors",
+        "pricing",
+        "product",
+        "value",
+        "method",
+    ]
+    pairs = select_coverage_pairs(areas, "automobile")
+    assert len(pairs) == 8 * 7
+    assert {a for a, _ in pairs} == set(areas)
+    primaries = {m[0] for _, m in pairs if m}
+    assert "trade-in" in primaries
+    assert "objections" not in primaries  # DNA collision removed from motion group
+
+
+def test_automobile_trade_motion_does_not_use_objections_tag():
+    trade = next(g for g in HUB_MOTION_TAG_GROUPS["automobile"] if g[0] == "trade-in")
+    assert "objections" not in trade
+
+
+def test_expand_coverage_slots_triples_each_pair():
+    pairs = select_coverage_pairs(["pricing", "product"], "saas")
+    assert len(pairs) == 2 * 3
+    slots = expand_coverage_slots(pairs)
+    assert COVERAGE_SCENARIOS_PER_PAIR == 3
+    assert len(slots) == len(pairs) * COVERAGE_SCENARIOS_PER_PAIR
+    # Each unique DNA×motion primary appears exactly 3 times
+    from collections import Counter
+
+    counts = Counter((aid, g[0] if g else "") for aid, g in slots)
+    assert all(n == 3 for n in counts.values())
+
+
+def test_chunk_motion_groups_respects_batch_size():
+    groups = [["a"], ["b"], ["c"], ["d"], ["e"], ["f"], ["g"], ["h"], ["i"], ["j"]]
+    chunks = chunk_motion_groups(groups, max_batch=9)
+    assert len(chunks) == 2
+    assert len(chunks[0]) == 9
+    assert len(chunks[1]) == 1
 
 
 def test_attach_focus_ids_keeps_one_dna_and_one_motion():
@@ -95,7 +145,7 @@ def test_attach_focus_ids_keeps_one_dna_and_one_motion():
             id="2",
             source="ai",
             focus_ids=[],
-            tags=["saas", "pricing", "objections"],
+            tags=["saas", "procurement", "objections"],
             title="Budget freeze",
             description="Stuck on discount",
             opening_line=None,
@@ -106,10 +156,68 @@ def test_attach_focus_ids_keeps_one_dna_and_one_motion():
     for card in cards:
         assert len(card.focus_ids) <= 1
         motion_hits = sum(
-            1
-            for g in HUB_MOTION_TAG_GROUPS["saas"]
-            if any(t in (card.tags or []) for t in g)
+            1 for g in HUB_MOTION_TAG_GROUPS["saas"] if any(t in (card.tags or []) for t in g)
         )
         assert motion_hits <= 1
     # First card keeps stamped DNA (objections before pricing in tags after normalize)
     assert cards[0].focus_ids == ["objections"]
+
+
+def test_attach_focus_ids_preserves_dna_objections_with_trade_in_motion():
+    areas = [
+        PlaygroundFocusArea(id="objections", label="Objections", needles=["pushback"]),
+        PlaygroundFocusArea(id="pricing", label="Pricing", needles=["budget"]),
+    ]
+    cards = [
+        SimpleNamespace(
+            id="1",
+            source="ai",
+            focus_ids=[],
+            tags=["automobile", "objections", "trade-in"],
+            title="Trade-in DNA objections",
+            description="",
+            opening_line=None,
+            situation_brief=None,
+        ),
+    ]
+    attach_focus_ids(cards, areas, hub_id="automobile")
+    assert cards[0].focus_ids == ["objections"]
+    tags = [t.lower() for t in (cards[0].tags or [])]
+    assert "objections" in tags
+    assert "trade-in" in tags
+
+
+def test_attach_focus_ids_preserves_dna_pricing_alongside_procurement_motion():
+    """DNA chip 'pricing' must not be wiped when motion uses procurement vocabulary."""
+    areas = [
+        PlaygroundFocusArea(id="pricing", label="Pricing", needles=["budget"]),
+        PlaygroundFocusArea(id="icp-role", label="Buyer ICP", needles=["buyer"]),
+    ]
+    cards = [
+        SimpleNamespace(
+            id="1",
+            source="ai",
+            focus_ids=[],
+            tags=["saas", "pricing", "procurement"],
+            title="Pricing DNA + procurement motion",
+            description="",
+            opening_line=None,
+            situation_brief=None,
+        ),
+        SimpleNamespace(
+            id="2",
+            source="ai",
+            focus_ids=[],
+            tags=["saas", "pricing", "renewal"],
+            title="Pricing DNA + renewal motion",
+            description="",
+            opening_line=None,
+            situation_brief=None,
+        ),
+    ]
+    attach_focus_ids(cards, areas, hub_id="saas")
+    assert cards[0].focus_ids == ["pricing"]
+    assert "procurement" in [t.lower() for t in (cards[0].tags or [])]
+    assert cards[1].focus_ids == ["pricing"]
+    assert "renewal" in [t.lower() for t in (cards[1].tags or [])]
+    assert "procurement" not in [t.lower() for t in (cards[1].tags or [])]

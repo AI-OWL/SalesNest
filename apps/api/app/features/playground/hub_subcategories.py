@@ -12,9 +12,17 @@ from typing import List, Sequence, Tuple
 HUB_MOTION_TAG_GROUPS: dict[str, list[list[str]]] = {
     "automobile": [
         ["walk-in", "first-time"],
-        ["payment-focus", "research-savvy", "just-looking", "cross-shop", "spouse-stall", "family-safety"],
+        [
+            "payment-focus",
+            "research-savvy",
+            "just-looking",
+            "cross-shop",
+            "spouse-stall",
+            "family-safety",
+        ],
         ["internet-lead", "outbound", "appointment", "phone"],
-        ["trade-in", "objections"],
+        # Do not include "objections" — that id is also a DNA focus chip.
+        ["trade-in", "appraisal"],
         ["ev", "consultative"],
         ["lease", "retention"],
         ["fleet", "b2b"],
@@ -28,7 +36,9 @@ HUB_MOTION_TAG_GROUPS: dict[str, list[list[str]]] = {
     ],
     "saas": [
         ["discovery", "demo", "qualification"],
-        ["pricing", "contract", "procurement", "security"],
+        # Do not include "pricing" here — it is a DNA focus chip id; including it
+        # makes pricing-DNA + renewal-motion cards rematch as procurement motion.
+        ["procurement", "contract", "security"],
         ["renewal", "expansion", "upsell"],
     ],
     "insurance": [
@@ -58,8 +68,39 @@ HUB_MOTION_TAG_GROUPS: dict[str, list[list[str]]] = {
     ],
 }
 
-# Soft cap for LLM generation of DNA × motion pairs.
+# Soft floor for LLM generation; select_coverage_pairs expands to full DNA×motion cartesian.
 MAX_COVERAGE_SCENARIOS = 36
+
+# Training Hub two-tier filters: at least this many distinct cards per DNA × motion combo.
+COVERAGE_SCENARIOS_PER_PAIR = 3
+
+# Keep LLM batches small enough that models reliably return the full JSON array.
+MAX_PERSONAS_PER_LLM_BATCH = 9
+
+
+def expand_coverage_slots(
+    pairs: Sequence[Tuple[str, list[str]]],
+    per_pair: int = COVERAGE_SCENARIOS_PER_PAIR,
+) -> List[Tuple[str, list[str]]]:
+    """Repeat each DNA×motion pair so generation yields multiple cards per filter combo."""
+    n = max(1, int(per_pair))
+    out: List[Tuple[str, list[str]]] = []
+    for aid, group in pairs:
+        for _ in range(n):
+            out.append((aid, list(group)))
+    return out
+
+
+def chunk_motion_groups(
+    motion_groups: Sequence[Sequence[str]],
+    max_batch: int = MAX_PERSONAS_PER_LLM_BATCH,
+) -> List[List[list[str]]]:
+    """Split a DNA area's motion slots into LLM-sized batches."""
+    size = max(1, int(max_batch))
+    groups = [list(g) for g in motion_groups]
+    if not groups:
+        return []
+    return [groups[i : i + size] for i in range(0, len(groups), size)]
 
 
 def motion_groups_for_hub(hub_id: str) -> list[list[str]]:
@@ -123,34 +164,38 @@ def force_industry_motion_tag(
         return [str(t).strip() for t in tags if str(t).strip()][:20]
     strip = all_hub_motion_tags(hub_id)
     primary = str(motion_group[0]).strip()
-    out = [
-        str(t).strip()
-        for t in tags
-        if str(t).strip() and str(t).strip().lower() not in strip
-    ]
+    out = [str(t).strip() for t in tags if str(t).strip() and str(t).strip().lower() not in strip]
     if primary and primary.lower() not in {t.lower() for t in out}:
         out.append(primary)
     return out[:20]
 
 
-def select_coverage_pairs(area_ids: Sequence[str], hub_id: str, max_n: int = MAX_COVERAGE_SCENARIOS) -> List[Tuple[str, list[str]]]:
+def select_coverage_pairs(
+    area_ids: Sequence[str], hub_id: str, max_n: int | None = None
+) -> List[Tuple[str, list[str]]]:
     """
-    DNA focus id × motion-group pairs so every DNA and every motion appear,
-    then fill remaining cartesian cells up to max_n.
+    Full DNA focus id × motion-group cartesian (capped).
+
+    Default cap is max(MAX_COVERAGE_SCENARIOS, |DNA| × |motions|) so every
+    Training Hub filter combo can get its own card.
     """
     aids = [str(a).strip() for a in area_ids if str(a).strip()]
     groups = motion_groups_for_hub(hub_id)
     if not aids:
         aids = ["product"]
     if not groups:
-        return [(a, []) for a in aids[:max_n]]
+        cap = max_n if max_n is not None else MAX_COVERAGE_SCENARIOS
+        return [(a, []) for a in aids[:cap]]
+
+    full = len(aids) * len(groups)
+    cap = max_n if max_n is not None else max(MAX_COVERAGE_SCENARIOS, full)
 
     pairs: List[Tuple[str, list[str]]] = []
     seen: set[Tuple[str, str]] = set()
 
     def add(aid: str, group: list[str]) -> None:
         key = (aid, group[0] if group else "")
-        if key in seen or len(pairs) >= max_n:
+        if key in seen or len(pairs) >= cap:
             return
         seen.add(key)
         pairs.append((aid, list(group)))
@@ -164,7 +209,7 @@ def select_coverage_pairs(area_ids: Sequence[str], hub_id: str, max_n: int = MAX
     # Pass 3: fill cartesian
     for aid in aids:
         for group in groups:
-            if len(pairs) >= max_n:
+            if len(pairs) >= cap:
                 return pairs
             add(aid, group)
     return pairs

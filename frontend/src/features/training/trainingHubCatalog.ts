@@ -208,7 +208,8 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
         id: 'auto-trade',
         label: 'Trade in and objections',
         description: 'Appraisal pushback and competitive shopping',
-        matchTags: ['trade-in', 'objections'],
+        // Avoid "objections" alone — that string is also a DNA focus id.
+        matchTags: ['trade-in', 'appraisal'],
       },
       {
         id: 'auto-ev',
@@ -301,7 +302,8 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
         id: 'saas-pricing',
         label: 'Pricing and procurement',
         description: 'ROI, security review, and legal',
-        matchTags: ['pricing', 'contract', 'procurement', 'security'],
+        // Avoid sole reliance on "pricing" — that string is also a DNA focus id.
+        matchTags: ['procurement', 'contract', 'security'],
       },
       {
         id: 'saas-renewal',

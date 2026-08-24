@@ -50,7 +50,7 @@ import { CustomPracticeComposer } from './components/CustomPracticeComposer';
 import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
 import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
 import { AdminAssignScenarioDialog } from './components/AdminAssignScenarioDialog';
-import { LibraryTrainingScenariosSection, ADMIN_TRAINING_SCENARIOS_QUERY_KEY } from '@/components/library/LibraryTrainingScenariosSection';
+import { LibraryTrainingScenariosSection, ADMIN_TRAINING_SCENARIOS_QUERY_KEY, adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { adminRowToPlaygroundScenario } from '@/features/training/adminScenarioAdapter';
 import { fetchAdminTrainingScenarios, postAdminTrainingScenario } from '@/features/hatch-admin/api';
@@ -144,13 +144,14 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     enabled: Boolean(user?.id),
     staleTime: 30_000,
     retry: 1,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
   });
 
   const scenarios = useMemo(() => data?.scenarios ?? [], [data?.scenarios]);
 
   const adminScenariosQuery = useQuery({
-    queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY,
+    queryKey: adminTrainingScenariosQueryKey(user?.id),
     queryFn: async () => {
       const res = await fetchAdminTrainingScenarios();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load scenarios');
@@ -158,6 +159,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     },
     enabled: isAdmin && Boolean(user?.id),
     staleTime: 30_000,
+    refetchOnMount: 'always',
   });
 
   const previewableScenarios = useMemo(() => {

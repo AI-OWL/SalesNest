@@ -12,7 +12,7 @@ import {
   AdminPill,
   AdminTableAction,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
-import { ADMIN_TRAINING_SCENARIOS_QUERY_KEY } from '@/components/library/LibraryTrainingScenariosSection';
+import { adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import { Input } from '@/components/ui/input';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
 import {
@@ -20,6 +20,7 @@ import {
   fetchAdminTrainingScenarios,
 } from '@/features/hatch-admin/api';
 import { buildCoachingQueue, scoreTone } from '@/lib/analytics/voiceCoachingQueue';
+import { useAuthStore } from '@/store/authStore';
 
 const TRAINING_HUB_PATH = '/training';
 
@@ -32,25 +33,30 @@ type Props = {
 export function VoiceRepCoachingQueuePanel({ perRep, scopeLabel, onRepClick }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const userId = useAuthStore((s) => s.user?.id);
 
   const scenariosQuery = useQuery({
-    queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY,
+    queryKey: adminTrainingScenariosQueryKey(userId),
     queryFn: async () => {
       const res = await fetchAdminTrainingScenarios();
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load scenarios');
       return res.data.scenarios;
     },
+    enabled: Boolean(userId),
     staleTime: 60_000,
+    refetchOnMount: 'always',
   });
 
   const startersQuery = useQuery({
-    queryKey: ['admin-training-scenario-starters'],
+    queryKey: ['admin-training-scenario-starters', userId ?? 'anonymous'],
     queryFn: async () => {
       const res = await fetchAdminTrainingScenarioStarters();
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load starters');
       return res.data.starters;
     },
+    enabled: Boolean(userId),
     staleTime: 120_000,
+    refetchOnMount: 'always',
   });
 
   const queue = useMemo(

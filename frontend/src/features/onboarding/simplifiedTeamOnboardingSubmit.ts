@@ -386,14 +386,13 @@ export async function waitForRagAutofill(
     if (map?.status === 'failed') return map;
     if (map && opts?.isReady?.(map)) return map;
     if (job && TERMINAL_JOB.has(job.status)) {
-      if (map?.status === 'completed' || map?.status === 'failed') {
+      if (map?.status === 'completed') {
         return map;
       }
       const latest = await getRagAutofillMap(sessionId);
       if (
         latest?.status === 'completed' ||
         latest?.status === 'failed' ||
-        job.status === 'failed' ||
         (latest && opts?.isReady?.(latest))
       ) {
         return latest ?? map;

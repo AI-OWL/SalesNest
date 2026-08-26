@@ -270,6 +270,9 @@ def test_chunk_document_preserves_pages_and_metadata():
     p1 = [c for c in chunks if c.page_no == 1]
     assert any(c.section and "Overview" in c.section for c in p1)
     assert any("[Section: Overview]" in c.content_text for c in p1)
+    for c in chunks:
+        assert c.filename == "deck.pdf"
+        assert len(c.content_hash) == 64
 
 
 def test_chunk_document_keeps_nested_h2_breadcrumbs():
@@ -296,9 +299,8 @@ def test_chunk_document_keeps_nested_h2_breadcrumbs():
     assert any(s and "competitors" in (s or "").lower() for s in sections)
     assert any(s and "motion" in (s or "").lower() for s in sections)
     assert any("Sales Process > Pricing" in (c.section or "") for c in chunks)
-    # All chunks carry filename + a non-empty hash
     for c in chunks:
-        assert c.filename == "deck.pdf"
+        assert c.filename == "playbook.md"
         assert len(c.content_hash) == 64
 
 

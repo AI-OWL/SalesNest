@@ -17,7 +17,6 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 
 from app.database import get_db_session
 from app.features.auth import AuthContext, require_admin
-from app.features.course_video.pipeline.orchestrator import run_video_job
 from app.features.course_video.pipeline.step01_script import generate_scene_script
 from app.features.course_video.schemas.api import (
     CourseVideoEnqueueResponse,
@@ -347,9 +346,11 @@ async def start_module_video(
 
 def _run_job_safe(job_id: UUID) -> None:
     """Run a video job on a worker thread (own event loop). Keep this sync."""
+    from app.features.course_video.pipeline.orchestrator import run_video_job_sync
+
     try:
         logger.info("Course video job %s running off the API event loop", job_id)
-        asyncio.run(run_video_job(job_id))
+        run_video_job_sync(job_id)
     except Exception:
         logger.exception("Background video job crashed: %s", job_id)
 

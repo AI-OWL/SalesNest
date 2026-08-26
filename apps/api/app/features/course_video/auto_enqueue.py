@@ -129,13 +129,19 @@ def enqueue_module_videos(
     return job_ids
 
 
-async def _run_video_job_safe(job_id: UUID) -> None:
-    from app.features.course_video.pipeline.orchestrator import run_video_job
+def _run_video_job_in_thread(job_id: UUID) -> None:
+    from app.features.course_video.pipeline.orchestrator import run_video_job_sync
 
     try:
-        await run_video_job(job_id)
+        run_video_job_sync(job_id)
     except Exception:
         logger.exception("Background course video job failed: %s", job_id)
+
+
+async def _run_video_jobs_off_event_loop(job_ids: list[UUID]) -> None:
+    """Remotion / macOS `say` must not run on uvicorn's event loop (freezes gap-fill HTTP)."""
+    for jid in job_ids:
+        await asyncio.to_thread(_run_video_job_in_thread, jid)
 
 
 async def enqueue_module_videos_async(
@@ -176,20 +182,18 @@ async def enqueue_module_videos_async(
 
     if not queue or local_debug:
         if not run_inline:
-            for jid in job_ids:
-                asyncio.create_task(
-                    _run_video_job_safe(jid),
-                    name=f"course-video-{jid}",
-                )
+            asyncio.create_task(
+                _run_video_jobs_off_event_loop(job_ids),
+                name=f"course-video-batch-{course_id}",
+            )
             logger.info(
-                "Scheduled %d in-process course video job(s) in background for course %s",
+                "Scheduled %d in-process course video job(s) off the API event loop for course %s",
                 len(job_ids),
                 course_id,
             )
             return job_ids
 
-        for jid in job_ids:
-            await _run_video_job_safe(jid)
+        await _run_video_jobs_off_event_loop(job_ids)
         return job_ids
 
     # Prod with SQS: give the worker a head start, then API inline fallback.
@@ -205,7 +209,7 @@ async def enqueue_module_videos_async(
             "Auto-enqueued job %s still queued after 45s — API inline fallback",
             jid,
         )
-        await _run_video_job_safe(jid)
+        await asyncio.to_thread(_run_video_job_in_thread, jid)
 
     for jid in job_ids:
         asyncio.create_task(_delayed(jid), name=f"course-video-fallback-{jid}")

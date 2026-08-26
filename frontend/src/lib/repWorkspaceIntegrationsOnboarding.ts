@@ -13,12 +13,14 @@ export function shouldSkipAdminTeamOnboarding(
   role?: string | null,
   options?: { inviteRole?: string | null },
 ): boolean {
+  if (isSalesRepRole(options?.inviteRole)) return true
   const profileRole = (profile as { role?: string | null } | null | undefined)?.role
-  return (
-    isSalesRepRole(role) ||
-    isSalesRepRole(profileRole) ||
-    isSalesRepRole(options?.inviteRole)
-  )
+  // Profile role wins so a default store role of `salesrep` cannot skip admin onboarding.
+  if (profileRole != null && String(profileRole).trim() !== '') {
+    return isSalesRepRole(profileRole)
+  }
+  if (!profile || typeof profile !== 'object') return false
+  return isSalesRepRole(role)
 }
 
 /** @deprecated Use shouldSkipAdminTeamOnboarding — kept for call sites during migration. */

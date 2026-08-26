@@ -50,6 +50,13 @@ def _set_job(
     db.commit()
 
 
+def run_video_job_sync(job_id: UUID) -> None:
+    """Run the async pipeline on a worker thread (own event loop). Never call on uvicorn's loop."""
+    import asyncio
+
+    asyncio.run(run_video_job(job_id))
+
+
 async def run_video_job(job_id: UUID) -> None:
     """Execute the full pipeline for a queued job (threadpool BackgroundTasks or worker)."""
     with get_db_session() as db:

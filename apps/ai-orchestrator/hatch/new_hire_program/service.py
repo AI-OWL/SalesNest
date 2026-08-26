@@ -122,6 +122,7 @@ async def run_new_hire_content_generation(
     course_id: UUID,
     *,
     module_ids: Optional[list[UUID]] = None,
+    include_videos: bool = True,
 ) -> None:
     """Background: regenerate DNA-backed modules (all 13 on first login)."""
     job_key = str(organization_id)
@@ -157,7 +158,9 @@ async def run_new_hire_content_generation(
         course_id_for_videos = None
         for mid, title in targets:
             try:
-                await regenerate_dna_backed_module(organization_id, mid)
+                await regenerate_dna_backed_module(
+                    organization_id, mid, include_videos=include_videos
+                )
                 if course_id_for_videos is None:
                     with get_db_session() as db:
                         mod = db.query(HatchModule).filter(HatchModule.id == mid).first()
@@ -173,7 +176,7 @@ async def run_new_hire_content_generation(
 
         # Safety net: ContentGenerator auto-enqueues; this covers older callers /
         # partial failures so every DNA-backed module still gets Watch videos.
-        if course_id_for_videos and targets:
+        if include_videos and course_id_for_videos and targets:
             try:
                 from app.features.course_video.auto_enqueue import enqueue_module_videos_async
 
@@ -422,7 +425,12 @@ async def _ensure_new_hire_program_locked(
     }
 
 
-async def regenerate_dna_backed_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
+async def regenerate_dna_backed_module(
+    organization_id: UUID,
+    module_id: UUID,
+    *,
+    include_videos: bool = True,
+) -> Dict[str, Any]:
     """Regenerate any DNA-backed new-hire module (modules 1–13)."""
     from hatch.new_hire_bundles.registry import clear_module_bundle_cache
     from app.features.hatch_courses.ai_content_generator import ContentGenerator
@@ -451,7 +459,7 @@ async def regenerate_dna_backed_module(organization_id: UUID, module_id: UUID) -
 
     clear_module_bundle_cache(organization_id, title)
     generator = ContentGenerator(course_id, organization_id)
-    return await generator.generate_content(module_id=module_id)
+    return await generator.generate_content(module_id=module_id, include_videos=include_videos)
 
 
 async def regenerate_company_dna_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
@@ -568,6 +576,7 @@ async def kickoff_new_hire_program_after_dna(
         organization_id,
         UUID(str(course_id_raw)),
         module_ids=[UUID(x) for x in module_ids_raw],
+        include_videos=False,
     )
     return result
 

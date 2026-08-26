@@ -123,7 +123,10 @@ export function resolvePostAuthOnboardingHref(opts: {
     if (isOnboardingPathPicker(safeRedirect) && resumeEntry !== '/onboarding') {
       return resumeEntry;
     }
-    return safeRedirect;
+    if (isOnboardingPath(safeRedirect) || safeRedirect.startsWith('/auth/') || safeRedirect.startsWith('/invite/')) {
+      return safeRedirect;
+    }
+    return resumeEntry;
   }
 
   return resumeEntry;

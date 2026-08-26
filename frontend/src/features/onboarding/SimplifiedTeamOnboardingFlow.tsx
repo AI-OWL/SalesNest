@@ -318,7 +318,7 @@ export function SimplifiedTeamOnboardingFlow() {
         fileSections?: Record<string, string>;
         sectionNotes?: Record<string, string>;
       },
-    ) => startRagIngest(files, opts),
+    ) => startRagIngest(files, { ...opts, skipPoll: true }),
     [startRagIngest],
   );
 

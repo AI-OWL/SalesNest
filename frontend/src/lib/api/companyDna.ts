@@ -13,12 +13,16 @@ import type {
 
 const BASE = '/api/company-dna'
 
-export async function fetchCompanyDna() {
-  return authFetch<CompanyDnaWire>(BASE)
+export async function fetchCompanyDna(opts?: { timeoutMs?: number }) {
+  return authFetch<CompanyDnaWire>(BASE, opts?.timeoutMs ? { timeoutMs: opts.timeoutMs } : {})
 }
 
-export async function patchCompanyDna(body: Record<string, unknown>) {
-  return authFetch<CompanyDnaWire>(BASE, { method: 'PATCH', body: JSON.stringify(body) })
+export async function patchCompanyDna(body: Record<string, unknown>, opts?: { timeoutMs?: number }) {
+  return authFetch<CompanyDnaWire>(BASE, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+    ...(opts?.timeoutMs ? { timeoutMs: opts.timeoutMs } : {}),
+  })
 }
 
 export async function postRegenerateDna() {
@@ -91,7 +95,7 @@ export async function postOnboardingGapFillEvaluate(body: {
   return authFetch<OnboardingGapFillEvalWire>(`${BASE}/onboarding-gap-fill/evaluate`, {
     method: 'POST',
     body: JSON.stringify(body),
-    timeoutMs: 45000,
+    timeoutMs: 90_000,
   });
 }
 

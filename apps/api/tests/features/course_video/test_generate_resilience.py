@@ -56,10 +56,13 @@ async def test_run_job_safe_does_not_block_the_event_loop(monkeypatch):
 
     from app.features.course_video import routes as routes_mod
 
-    async def blocking_job(_job_id):
+    def blocking_job(_job_id):
         time.sleep(0.25)
 
-    monkeypatch.setattr(routes_mod, "run_video_job", blocking_job)
+    monkeypatch.setattr(
+        "app.features.course_video.pipeline.orchestrator.run_video_job_sync",
+        blocking_job,
+    )
     ticks = 0
 
     async def ticker():

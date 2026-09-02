@@ -209,7 +209,6 @@ jobs:
           validate_stack infrastructure/bootstrap
           validate_stack infrastructure/awsdev/us-east-2/network
           validate_stack infrastructure/awsdev/us-east-2/common/security-groups
-          validate_stack infrastructure/awsdev/us-east-2/services/course-video
           validate_stack infrastructure/awsdev/us-east-2/services/kokoro-tts
 
   # ---- Single gate for branch protection (require this check on PRs) ----

@@ -15,6 +15,11 @@ import {
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
+import {
+  filterLessonVideoBlocks,
+  isLessonVideoBlockType,
+  resolveVisibleLessonBlockId,
+} from '@/features/hatch-course/lib/filterLessonVideoBlocks'
 import { PendingLessonGenerateCard } from '@/features/hatch-course-rooms/screenFlow/PendingLessonGenerateCard'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import {
@@ -133,12 +138,35 @@ export function LibraryLessonDetailClient({
     [data?.modules, moduleId],
   )
 
-  const blocks = useMemo(
+  const allBlocksSorted = useMemo(
     () => [...(mod?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
     [mod?.content_blocks],
   )
 
-  const lesson = useMemo(() => blocks.find((b) => b.id === lessonId) ?? null, [blocks, lessonId])
+  const visibleBlocks = useMemo(
+    () => filterLessonVideoBlocks(allBlocksSorted),
+    [allBlocksSorted],
+  )
+
+  const skipVideoRedirectId = useMemo(() => {
+    const target = allBlocksSorted.find((b) => b.id === lessonId)
+    if (!target || !isLessonVideoBlockType(target.block_type)) return null
+    return resolveVisibleLessonBlockId(allBlocksSorted, lessonId)
+  }, [allBlocksSorted, lessonId])
+
+  const displayLessonId = skipVideoRedirectId ?? lessonId
+
+  useEffect(() => {
+    if (!skipVideoRedirectId || skipVideoRedirectId === lessonId) return
+    router.replace(libraryLessonDetailHref(courseId, moduleId, skipVideoRedirectId), {
+      scroll: false,
+    })
+  }, [skipVideoRedirectId, lessonId, courseId, moduleId, router])
+
+  const lesson = useMemo(
+    () => visibleBlocks.find((b) => b.id === displayLessonId) ?? null,
+    [visibleBlocks, displayLessonId],
+  )
 
   const lessonSections = useMemo(
     () => (lesson ? extractLessonSections(lesson.content, lesson.block_type) : []),
@@ -158,12 +186,15 @@ export function LibraryLessonDetailClient({
   }, [lesson, lessonSections])
 
   const lessonIndex = useMemo(
-    () => blocks.findIndex((b) => b.id === lessonId),
-    [blocks, lessonId],
+    () => visibleBlocks.findIndex((b) => b.id === displayLessonId),
+    [visibleBlocks, displayLessonId],
   )
 
-  const prevBlock = lessonIndex > 0 ? blocks[lessonIndex - 1] : null
-  const nextBlock = lessonIndex >= 0 && lessonIndex < blocks.length - 1 ? blocks[lessonIndex + 1] : null
+  const prevBlock = lessonIndex > 0 ? visibleBlocks[lessonIndex - 1] : null
+  const nextBlock =
+    lessonIndex >= 0 && lessonIndex < visibleBlocks.length - 1
+      ? visibleBlocks[lessonIndex + 1]
+      : null
 
   const sortedModules = useMemo(
     () => [...(data?.modules ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
@@ -171,17 +202,17 @@ export function LibraryLessonDetailClient({
   )
 
   const nextModule = useMemo(() => {
-    if (!nextBlock && lessonIndex === blocks.length - 1 && blocks.length > 0) {
+    if (!nextBlock && lessonIndex === visibleBlocks.length - 1 && visibleBlocks.length > 0) {
       const idx = sortedModules.findIndex((m) => m.id === moduleId)
       if (idx >= 0 && idx < sortedModules.length - 1) return sortedModules[idx + 1] ?? null
     }
     return null
-  }, [nextBlock, lessonIndex, blocks.length, sortedModules, moduleId])
+  }, [nextBlock, lessonIndex, visibleBlocks.length, sortedModules, moduleId])
 
   const nextModuleFirstLesson = useMemo(() => {
     if (!nextModule) return null
-    const lessons = [...(nextModule.content_blocks ?? [])].sort(
-      (a, b) => a.order_index - b.order_index,
+    const lessons = filterLessonVideoBlocks(
+      [...(nextModule.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
     )
     return lessons[0] ?? null
   }, [nextModule])
@@ -238,7 +269,7 @@ export function LibraryLessonDetailClient({
 
   useEffect(() => {
     lessonContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [lessonId])
+  }, [displayLessonId])
 
   const courseHref = libraryCourseDetailHref(courseId)
 
@@ -313,7 +344,7 @@ export function LibraryLessonDetailClient({
                 {kindShort(lesson.block_type)}
               </span>
               <span className="text-[13px] text-[color:var(--t2)]">
-                Lesson {lessonIndex + 1} of {blocks.length} · ~{blockMinutes(lesson.block_type)} min
+                Lesson {lessonIndex + 1} of {visibleBlocks.length} · ~{blockMinutes(lesson.block_type)} min
               </span>
             </div>
           </div>
@@ -336,7 +367,7 @@ export function LibraryLessonDetailClient({
             </Link>
             {canManage ? (
               <Link
-                href={libraryModuleEditorHref(moduleId, courseId, lessonId)}
+                href={libraryModuleEditorHref(moduleId, courseId, lesson.id)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white hover:opacity-90"
               >
                 <Pencil className="size-3.5" aria-hidden="true" />

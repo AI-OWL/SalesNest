@@ -73,6 +73,7 @@ import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete'
+import { filterLessonVideoBlocks } from '@/features/hatch-course/lib/filterLessonVideoBlocks'
 import { cn } from '@/lib/utils'
 import {
   pollUntilComplete,
@@ -311,7 +312,11 @@ export function LibraryCourseCurriculum({
   const sortableIds = useMemo(() => displayModules.map((module) => module.id), [displayModules])
 
   const lessonTotal = useMemo(
-    () => displayModules.reduce((total, module) => total + module.content_blocks.length, 0),
+    () =>
+      displayModules.reduce(
+        (total, module) => total + filterLessonVideoBlocks(module.content_blocks).length,
+        0,
+      ),
     [displayModules],
   )
 
@@ -1110,7 +1115,10 @@ function SortableModuleRow({
     isOver,
   } = useSortable({ id: module.id, disabled })
   const lessons = useMemo(
-    () => [...module.content_blocks].sort((a, b) => a.order_index - b.order_index),
+    () =>
+      filterLessonVideoBlocks(
+        [...module.content_blocks].sort((a, b) => a.order_index - b.order_index),
+      ),
     [module.content_blocks],
   )
   const incomplete = !moduleHasCompleteLessons(module)

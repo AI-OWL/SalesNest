@@ -307,18 +307,6 @@ class HatchLearningService:
                 [str(bid) for bid in progress.content_blocks_completed] if progress else []
             )
 
-            # Reattach S3 MP4s that rendered but never landed on lesson_video blocks.
-            try:
-                from app.features.course_video.ensure_slots import ensure_lesson_video_slots
-
-                ensure_lesson_video_slots(db, module_id)
-                db.expire(module, ["content_blocks"])
-            except Exception:
-                logger.exception(
-                    "ensure_lesson_video_slots failed module=%s",
-                    module_id,
-                )
-
             blocks = []
             for block in sorted(module.content_blocks, key=lambda b: b.order_index):
                 content = block.content
@@ -332,30 +320,6 @@ class HatchLearningService:
                     )
                     if fixed != (str(brief).strip() if brief else ""):
                         content = {**content, "scenarioBrief": fixed}
-                if block.block_type == "lesson_video" and isinstance(content, dict):
-                    from app.features.course_video.heal_attachments import (
-                        refresh_lesson_video_playback_url,
-                    )
-
-                    _before_url = str(
-                        content.get("videoUrl") or content.get("video_url") or ""
-                    ).strip()
-                    _before_key = str(
-                        content.get("storageKey") or content.get("storage_key") or ""
-                    ).strip()
-                    content = refresh_lesson_video_playback_url(content, verify_object=True)
-                    _after_url = str(
-                        content.get("videoUrl") or content.get("video_url") or ""
-                    ).strip()
-                    logger.warning(
-                        "[course-video-debug] module detail lesson_video block=%s "
-                        "before_url=%s before_key=%s after_url=%s cleared=%s",
-                        block.id,
-                        _before_url[:160],
-                        _before_key[:120],
-                        _after_url[:160],
-                        bool(_before_url) and not _after_url,
-                    )
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,

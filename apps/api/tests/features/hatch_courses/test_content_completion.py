@@ -201,21 +201,7 @@ def test_get_block_flow_prefers_persisted_library_outline():
         "complete",
     ]
     module = SimpleNamespace(title="Discovery", block_flow=sales_ramp_flow)
-    # Watch slots are injected before each theory/read for the video pipeline.
-    assert gen._get_block_flow(module) == [
-        "intro",
-        "lesson_video",
-        "read",
-        "lesson_video",
-        "read",
-        "lesson_video",
-        "read",
-        "quiz",
-        "activity_so_what",
-        "module_assessment",
-        "module_assessment_report",
-        "complete",
-    ]
+    assert gen._get_block_flow(module) == sales_ramp_flow
 
 
 def test_get_block_flow_falls_back_to_new_hire_when_empty():

@@ -2,7 +2,6 @@ import { blockContentRecord } from '@/lib/hatch/normalizeBlockContent'
 
 export const BLOCK_TYPE_LABELS: Record<string, string> = {
   intro: 'Introduction',
-  lesson_video: 'Lesson video',
   read: 'Read',
   quiz: 'Quiz',
   complete: 'Complete',

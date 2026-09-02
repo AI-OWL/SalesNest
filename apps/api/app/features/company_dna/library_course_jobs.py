@@ -350,28 +350,6 @@ async def run_library_course_job(
             modules_ready, total = await run_in_threadpool(
                 _count_modules_with_lessons, course_uuid, organization_id
             )
-            # Videos are already enqueued inside generate_content (non-blocking).
-            # Re-enqueue is a cheap safety net and must not await Remotion renders.
-            try:
-                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-
-                video_jobs = await enqueue_module_videos_async(
-                    organization_id=organization_id,
-                    course_id=course_uuid,
-                    run_inline=False,
-                )
-                if video_jobs:
-                    logger.info(
-                        "library_course_job %s: auto-enqueued %d course video job(s)",
-                        job_id,
-                        len(video_jobs),
-                    )
-            except Exception as video_err:
-                logger.warning(
-                    "library_course_job %s: video auto-enqueue failed (non-fatal): %s",
-                    job_id,
-                    video_err,
-                )
             if modules_ready < total:
                 content_warning = (
                     f"Lesson content was only generated for {modules_ready} of {total} modules. "

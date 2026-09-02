@@ -36,6 +36,10 @@ import {
   type HatchModuleStatus,
 } from '@/store/hatchCourseStore';
 import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete';
+import {
+  filterLessonVideoBlocks,
+  resolveVisibleLessonBlockId,
+} from '@/features/hatch-course/lib/filterLessonVideoBlocks';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { EditorStyleNotepad } from './EditorStyleNotepad';
 import { LiveLessonPreview } from './LiveLessonPreview';
@@ -250,15 +254,19 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     });
   }, [debouncedTitle, debouncedDescription, courseId, moduleId, updateModule]);
 
-  const sortedBlocks = useMemo(
-    () => [...(editorModule?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
+  const allBlocksSorted = useMemo(
+    () =>
+      [...(editorModule?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
     [editorModule?.content_blocks],
+  );
+  const sortedBlocks = useMemo(
+    () => filterLessonVideoBlocks(allBlocksSorted),
+    [allBlocksSorted],
   );
   const activeBlock = useMemo(
     () => sortedBlocks.find((b) => b.id === editingBlockId) ?? null,
     [sortedBlocks, editingBlockId],
   );
-  const activeIsVideo = (activeBlock?.block_type || '').toLowerCase() === 'lesson_video';
 
   const activeIndex = useMemo(
     () => sortedBlocks.findIndex((b) => b.id === editingBlockId),
@@ -273,10 +281,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   useEffect(() => {
     lessonDirtyRef.current = lessonDirty;
   }, [lessonDirty]);
-
-  useEffect(() => {
-    if (activeIsVideo) setStyleOpen(false);
-  }, [activeIsVideo]);
 
   useEffect(() => {
     setEditorSplitPct(readStoredEditorSplitPct());
@@ -506,19 +510,20 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       setEditingBlockId(null);
       return;
     }
-    if (
-      initialBlockId &&
-      !appliedInitialBlock.current &&
-      sortedBlocks.some((b) => b.id === initialBlockId)
-    ) {
-      setEditingBlockId(initialBlockId);
+    if (initialBlockId && !appliedInitialBlock.current) {
       appliedInitialBlock.current = true;
+      const resolvedId =
+        resolveVisibleLessonBlockId(allBlocksSorted, initialBlockId) ?? sortedBlocks[0]!.id;
+      setEditingBlockId(resolvedId);
+      if (resolvedId !== initialBlockId) {
+        router.replace(libraryModuleEditorHref(moduleId, courseId, resolvedId), { scroll: false });
+      }
       return;
     }
     if (!editingBlockId || !sortedBlocks.some((b) => b.id === editingBlockId)) {
       setEditingBlockId(sortedBlocks[0]!.id);
     }
-  }, [moduleId, sortedBlocks, editingBlockId, initialBlockId]);
+  }, [moduleId, sortedBlocks, allBlocksSorted, editingBlockId, initialBlockId, courseId, router]);
 
   const handleStatusToggle = async () => {
     const next: HatchModuleStatus = status === 'ready' ? 'draft' : 'ready';
@@ -617,7 +622,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
   const handleRegenerateLesson = useCallback(() => {
-    if (!activeBlock || activeIsVideo) return;
+    if (!activeBlock) return;
     const blockId = activeBlock.id;
     const runRegenerate = () => {
       void (async () => {
@@ -641,12 +646,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         runRegenerate();
       },
     });
-  }, [activeBlock, activeIsVideo, courseId, fetchModule, generateContent, moduleId, openConfirm]);
-
-  const handleVideoGenerated = useCallback(async () => {
-    setDraftContent(null);
-    await fetchModule(moduleId, { force: true });
-  }, [fetchModule, moduleId]);
+  }, [activeBlock, courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -888,25 +888,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             </div>
           ) : (
             <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-              {activeIsVideo && activeBlock ? (
-                <>
-                  <div className="flex h-14 shrink-0 items-center px-6">
-                    <ModuleEditorStepHeader
-                      blockType={activeBlock.block_type}
-                      stepIndex={activeIndex + 1}
-                      totalSteps={sortedBlocks.length}
-                    />
-                  </div>
-                  <LiveLessonPreview
-                    block={activeBlock}
-                    draftContent={null}
-                    moduleId={moduleId}
-                    fullBleed
-                    onVideoGenerated={handleVideoGenerated}
-                    className="min-h-0 min-w-0 flex-1"
-                  />
-                </>
-              ) : (
               <div
                 ref={splitRowRef}
                 className="flex min-h-0 w-full flex-1 overflow-hidden"
@@ -1061,7 +1042,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   </div>
                 )}
               </div>
-              )}
 
               {(prevLesson || nextLesson || nextModule) && activeBlock ? (
                 <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--bg)] px-4 py-2.5">

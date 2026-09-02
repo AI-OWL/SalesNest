@@ -10,15 +10,12 @@ from app.llm_guardrails.shapes.quiz_shape import (
     ModuleQuizShape,
     QuizQuestionShape,
 )
-from app.llm_guardrails.shapes.video_script_shape import LlmVideoSceneShape, LlmVideoScriptShape
 from app.llm_guardrails.shapes.voice_prompt_shape import VoicePromptParts
 
 __all__ = [
     "QuizQuestionShape",
     "ModuleQuizShape",
     "AssessmentQuizShape",
-    "LlmVideoSceneShape",
-    "LlmVideoScriptShape",
     "VoicePromptParts",
     "ClaimCheck",
     "FactJudgeScore",

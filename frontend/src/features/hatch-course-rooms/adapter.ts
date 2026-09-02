@@ -81,7 +81,6 @@ interface BackendEnrollment {
 const SCREEN_TYPES: ScreenType[] = [
   'intro',
   'tutor_welcome',
-  'lesson_video',
   'read',
   'read_company_who_we_are',
   'read_company_examples',
@@ -500,44 +499,8 @@ function estimateDifficulty(orderIndex: number, totalModules: number): ModuleDif
   return 'hard';
 }
 
-function isTheoryBlockType(blockType: string): boolean {
-  const bt = (blockType || '').trim().toLowerCase();
-  return bt === 'read' || bt.startsWith('read_') || bt === 'reading' || bt === 'concept';
-}
-
-/**
- * Ensure learner order is always Watch → theory for every lesson.
- * Inserts a placeholder lesson_video screen when a theory block lacks one.
- */
-function ensureVideoBeforeEachTheory(
-  sorted: BackendContentBlock[],
-): BackendContentBlock[] {
-  const out: BackendContentBlock[] = [];
-  for (let i = 0; i < sorted.length; i++) {
-    const block = sorted[i];
-    const bt = (block.block_type || '').trim().toLowerCase();
-    if (isTheoryBlockType(bt)) {
-      const prev = out[out.length - 1];
-      const prevIsVideo =
-        prev && (prev.block_type || '').trim().toLowerCase() === 'lesson_video';
-      if (!prevIsVideo) {
-        out.push({
-          id: `video-slot-${block.id}`,
-          block_type: 'lesson_video',
-          order_index: block.order_index - 0.5,
-          title: `Watch: ${block.title || 'Lesson'}`,
-          content: {
-            title: block.title || 'Lesson',
-            videoUrl: '',
-            sourceBlockId: block.id,
-            source: 'course_video_pipeline',
-          },
-        });
-      }
-    }
-    out.push(block);
-  }
-  return out;
+function isLessonVideoBlockType(blockType: string): boolean {
+  return (blockType || '').trim().toLowerCase() === 'lesson_video';
 }
 
 /** Transform a backend module detail (with blocks) to a frontend Module. */
@@ -545,8 +508,10 @@ export function adaptModuleDetail(
   detail: BackendModuleDetail,
   totalModules: number = 1
 ): Module {
-  const sorted = [...detail.content_blocks].sort((a, b) => a.order_index - b.order_index);
-  const blocks = ensureVideoBeforeEachTheory(sorted).map(adaptBlock);
+  const sorted = [...detail.content_blocks]
+    .sort((a, b) => a.order_index - b.order_index)
+    .filter((b) => !isLessonVideoBlockType(b.block_type));
+  const blocks = sorted.map(adaptBlock);
 
   const eomp = detail.end_of_module_practice;
   const mpp = detail.module_practice_progress;

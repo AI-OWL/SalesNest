@@ -31,7 +31,6 @@ const PILL_CLASS: Record<StepPillCategory, string> = {
 function kindToPillCategory(blockType: string): StepPillCategory {
   const t = blockType.toLowerCase()
   if (t === 'intro' || t === 'module_intro') return 'Intro'
-  if (t === 'lesson_video') return 'Read'
   if (t === 'complete' || t === 'reflection' || t === 'debrief') return 'Complete'
   if (t.includes('quiz') || t === 'inline_quiz' || t === 'checkpoint') return 'Quiz'
   if (t.includes('assessment')) return 'Certification'
@@ -51,7 +50,6 @@ export function getStepTypePill(blockType: string): { category: StepPillCategory
 /** Types creators can add from the editor (union of catalog labels + sales ramp reads + manual add list). */
 const MANUAL_ADD_TYPES = [
   'intro',
-  'lesson_video',
   'read',
   'quiz',
   'complete',

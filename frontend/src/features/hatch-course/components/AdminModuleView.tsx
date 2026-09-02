@@ -40,6 +40,7 @@ import {
   filterLessonVideoBlocks,
   resolveVisibleLessonBlockId,
 } from '@/features/hatch-course/lib/filterLessonVideoBlocks';
+import { lessonOutlineTitle } from '@/lib/curriculum/visibleLessons';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { EditorStyleNotepad } from './EditorStyleNotepad';
 import { LiveLessonPreview } from './LiveLessonPreview';
@@ -57,7 +58,7 @@ import {
 import { ModuleAiChat } from './ModuleAiChat';
 import { ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
-import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
+import { MODULE_EDITOR_ADD_STEP_TYPES } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { Button } from '@/components/ui/button';
 import {
@@ -1053,7 +1054,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     >
                       <ChevronLeft className="size-4 shrink-0" aria-hidden />
                       <span className="truncate">
-                        Previous · {stepDisplayTitle(prevLesson.content, prevLesson.block_type)}
+                        Previous · {lessonOutlineTitle(prevLesson, activeIndex - 1)}
                       </span>
                     </button>
                   ) : (
@@ -1069,7 +1070,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                     >
                       <span className="truncate">
-                        Next · {stepDisplayTitle(nextLesson.content, nextLesson.block_type)}
+                        Next · {lessonOutlineTitle(nextLesson, activeIndex + 1)}
                       </span>
                       <ChevronRight className="size-4 shrink-0" aria-hidden />
                     </button>

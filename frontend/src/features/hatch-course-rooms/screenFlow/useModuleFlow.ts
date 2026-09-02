@@ -43,6 +43,7 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
       payload: {
         moduleTitle: title,
         passingScore: passing,
+        __parentBlockId: a.id,
       },
     };
     out.splice(i + 1, 0, report);
@@ -75,6 +76,7 @@ export function ensureTutorWelcomeInFlow(
     payload: {
       moduleTitle: moduleTitle.trim() || "this module",
       isFirstModule: Boolean(options?.isFirstModule),
+      __parentBlockId: screens[introIdx].id,
     },
   };
   const out = [...screens];

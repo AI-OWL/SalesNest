@@ -19,6 +19,7 @@ import {
   getModuleAssessmentSessionId,
   getModuleFlowIndex,
   setModuleAssessmentSessionId as persistModuleAssessmentSessionId,
+  setModuleFlowBlockId,
   setModuleFlowIndex,
 } from "../progressStorage";
 import { resolveLessonTopBarProgressPercent } from "./lessonTopBarProgress";
@@ -267,8 +268,11 @@ export function ScreenFlowRenderer({
 
   useEffect(() => {
     if (total <= 0) return;
-    setModuleFlowIndex(flow.moduleId, Math.min(currentIndex, total - 1), total);
-  }, [flow.moduleId, currentIndex, total]);
+    const idx = Math.min(currentIndex, total - 1);
+    setModuleFlowIndex(flow.moduleId, idx, total);
+    const blockId = parentBlockIdOfScreen(screens[idx]);
+    setModuleFlowBlockId(flow.moduleId, blockId);
+  }, [flow.moduleId, currentIndex, total, screens]);
 
   // Backfill: screens before the saved position are treated as completed (syncs course structure).
   useEffect(() => {

@@ -144,6 +144,8 @@ export interface TutorWelcomeScreen {
     moduleTitle: string;
     /** Full first-meet intro only on the first course module. */
     isFirstModule?: boolean;
+    /** Outline block this synthetic screen belongs to (intro). */
+    __parentBlockId?: string;
   };
 }
 
@@ -755,6 +757,7 @@ export interface ModuleAssessmentReportScreen {
   payload: {
     moduleTitle: string;
     passingScore: number;
+    __parentBlockId?: string;
   };
 }
 

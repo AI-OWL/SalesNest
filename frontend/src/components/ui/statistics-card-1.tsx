@@ -56,6 +56,8 @@ export type WorkspaceKpiStatisticCardProps = {
   selected?: boolean;
   /** Accessible name when the card is interactive. */
   ariaLabel?: string;
+  /** When true, supporting line uses quieter caption styling (e.g. category descriptions). */
+  priorMuted?: boolean;
 };
 
 function DeltaPill({
@@ -139,6 +141,7 @@ export function WorkspaceKpiStatisticCard({
   onClick,
   selected = false,
   ariaLabel,
+  priorMuted = false,
 }: WorkspaceKpiStatisticCardProps) {
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const interactive = typeof onClick === 'function';
@@ -175,7 +178,7 @@ export function WorkspaceKpiStatisticCard({
     >
       <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 hyphens-none text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+          <h3 className="min-w-0 flex-1 hyphens-none text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
             {title}
           </h3>
           <div
@@ -208,7 +211,16 @@ export function WorkspaceKpiStatisticCard({
               <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
             </>
           ) : (
-            <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
+            <span
+              className={cn(
+                '[font-variant-numeric:tabular-nums]',
+                priorMuted
+                  ? 'font-normal text-[color:var(--t2)]'
+                  : 'font-semibold text-[color:var(--t1)]',
+              )}
+            >
+              {priorDisplay}
+            </span>
           )}
         </p>
       </div>

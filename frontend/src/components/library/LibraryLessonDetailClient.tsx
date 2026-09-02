@@ -41,19 +41,14 @@ import {
   setCachedLibraryCourse,
   type CachedLibraryCoursePayload,
 } from '@/lib/library/courseLessonNavCache'
+import { lessonOutlineKindShort } from '@/lib/curriculum/visibleLessons'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 
 function kindShort(blockType: string): string {
-  const t = blockType.toLowerCase()
-  if (t === 'intro') return 'Intro'
-  if (t.startsWith('read')) return 'Learn'
-  if (t.includes('quiz')) return 'Quiz'
-  if (t.startsWith('activity_')) return 'Practice'
-  if (t.includes('assessment')) return 'Cert'
-  return 'Step'
+  return lessonOutlineKindShort(blockType)
 }
 
 function kindPill(blockType: string): string {

@@ -4,7 +4,7 @@ export function isLessonVideoBlockType(blockType: string | null | undefined): bo
   return (blockType || '').trim().toLowerCase() === 'lesson_video';
 }
 
-export function filterLessonVideoBlocks<T extends { block_type: string }>(blocks: T[]): T[] {
+export function filterLessonVideoBlocks<T extends { block_type?: string | null }>(blocks: T[]): T[] {
   return blocks.filter((b) => !isLessonVideoBlockType(b.block_type));
 }
 

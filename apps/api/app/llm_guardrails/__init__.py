@@ -28,7 +28,6 @@ from app.llm_guardrails.shapes import (
     AssessmentQuizShape,
     ClaimCheck,
     FactJudgeScore,
-    LlmVideoScriptShape,
     ModuleQuizShape,
     QuizQuestionShape,
 )
@@ -43,7 +42,6 @@ __all__ = [
     "ModuleQuizShape",
     "AssessmentQuizShape",
     "QuizQuestionShape",
-    "LlmVideoScriptShape",
     "deliver_module_quiz",
     "deliver_assessment_quiz",
     "deliver_course_script",

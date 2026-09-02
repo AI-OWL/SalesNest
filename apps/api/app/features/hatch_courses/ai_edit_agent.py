@@ -1273,25 +1273,6 @@ After making changes, provide a brief summary of what you changed."""
                     generator = ContentGenerator(self.course_id, self.organization_id)
                     company_context = generator._get_company_context()
                     await generator._generate_module_content(db, module, company_context)
-                    try:
-                        from app.features.course_video.auto_enqueue import (
-                            enqueue_module_videos_async,
-                        )
-                        from app.features.course_video.ensure_slots import ensure_lesson_video_slots
-
-                        ensure_lesson_video_slots(db, module.id, heal_existing=False)
-                        db.commit()
-                        await enqueue_module_videos_async(
-                            organization_id=self.organization_id,
-                            course_id=self.course_id,
-                            module_ids=[module.id],
-                            force=True,
-                        )
-                    except Exception as video_err:
-                        logger.warning(
-                            "regenerate_content video enqueue failed (non-fatal): %s",
-                            video_err,
-                        )
                     return {
                         "action": "regenerate_content",
                         "target": func_args["module_title"],

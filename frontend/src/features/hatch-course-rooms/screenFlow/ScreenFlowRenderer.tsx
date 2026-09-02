@@ -19,6 +19,7 @@ import {
   getModuleAssessmentSessionId,
   getModuleFlowIndex,
   setModuleAssessmentSessionId as persistModuleAssessmentSessionId,
+  setModuleFlowBlockId,
   setModuleFlowIndex,
 } from "../progressStorage";
 import { resolveLessonTopBarProgressPercent } from "./lessonTopBarProgress";
@@ -27,29 +28,10 @@ import {
   parentBlockIdOfScreen,
 } from "./expandReadLessons";
 import { prefetchCoachBeat, peekSpokenBeatsFromPayload, LessonCoachFrame } from "./tutorShell/coach";
-
-/** Sum lesson_video duration for the module overview "Video ~N min" stat. */
-function sumLessonVideoMinutes(screens: Screen[]): number | null {
-  let seconds = 0;
-  let found = false;
-  for (const screen of screens) {
-    if (screen.type !== "lesson_video") continue;
-    found = true;
-    const payload = "payload" in screen ? screen.payload : null;
-    const raw =
-      payload && typeof payload === "object" && "durationSec" in payload
-        ? (payload as { durationSec?: unknown }).durationSec
-        : undefined;
-    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
-      seconds += raw;
-    } else {
-      // Placeholder when the MP4 isn't attached yet — still set expectation.
-      seconds += 8 * 60;
-    }
-  }
-  if (!found) return null;
-  return Math.max(1, Math.round(seconds / 60));
-}
+import {
+  filterLessonVideoScreens,
+  mapFullFlowIndexToLearnerIndex,
+} from "./skipLessonVideoScreens";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
@@ -86,8 +68,21 @@ function resolveInitialFlowIndex(
   opts?: { preferIntroWhenFresh?: boolean; hasCompletedWork?: boolean },
 ): number {
   if (initialBlockId) {
-    const idx = screens.findIndex((s) => s.id === initialBlockId);
-    if (idx >= 0) {
+    const idx = findScreenIndexForBlockId(screens, initialBlockId);
+    if (idx < 0) {
+      const direct = screens.findIndex((s) => s.id === initialBlockId);
+      if (direct >= 0) {
+        if (
+          opts?.preferIntroWhenFresh &&
+          !opts.hasCompletedWork &&
+          screens[0]?.type === "intro" &&
+          direct > 0
+        ) {
+          return 0;
+        }
+        return direct;
+      }
+    } else if (idx >= 0) {
       // Opening a module fresh should land on the overview, not skip past intro.
       if (
         opts?.preferIntroWhenFresh &&
@@ -101,6 +96,17 @@ function resolveInitialFlowIndex(
     }
   }
   return getModuleFlowIndex(moduleId);
+}
+
+function resolveLearnerInitialFlowIndex(
+  moduleId: string,
+  fullScreens: Screen[],
+  learnerScreens: Screen[],
+  initialBlockId?: string | null,
+  opts?: { preferIntroWhenFresh?: boolean; hasCompletedWork?: boolean },
+): number {
+  const fullIndex = resolveInitialFlowIndex(moduleId, fullScreens, initialBlockId, opts);
+  return mapFullFlowIndexToLearnerIndex(fullScreens, fullIndex, learnerScreens);
 }
 
 export interface ScreenFlowRendererProps {
@@ -166,13 +172,17 @@ export function ScreenFlowRenderer({
   totalModules = null,
 }: ScreenFlowRendererProps) {
   const router = useRouter();
-  const screens = flow.screens;
+  const fullScreens = flow.screens;
+  const screens = useMemo(
+    () => filterLessonVideoScreens(fullScreens),
+    [fullScreens],
+  );
   const completedSet = useMemo(
     () => new Set((completedBlockIds ?? []).map((id) => id.trim()).filter(Boolean)),
     [completedBlockIds],
   );
   const [currentIndex, setCurrentIndex] = useState(() =>
-    resolveInitialFlowIndex(flow.moduleId, screens, initialBlockId, {
+    resolveLearnerInitialFlowIndex(flow.moduleId, fullScreens, filterLessonVideoScreens(fullScreens), initialBlockId, {
       preferIntroWhenFresh: true,
       hasCompletedWork: (completedBlockIds?.length ?? 0) > 0,
     }),
@@ -236,10 +246,15 @@ export function ScreenFlowRenderer({
     if (initialBlockId) {
       const key = `${flow.moduleId}::${initialBlockId}`;
       if (deepLinkAppliedKeyRef.current !== key) {
-        const idx = findScreenIndexForBlockId(screens, initialBlockId);
-        if (idx >= 0) {
+        let fullIdx = findScreenIndexForBlockId(fullScreens, initialBlockId);
+        if (fullIdx < 0) {
+          fullIdx = fullScreens.findIndex((s) => s.id === initialBlockId);
+        }
+        if (fullIdx >= 0) {
           deepLinkAppliedKeyRef.current = key;
-          setCurrentIndex(idx);
+          setCurrentIndex(
+            mapFullFlowIndexToLearnerIndex(fullScreens, fullIdx, screens),
+          );
           return;
         }
       }
@@ -253,8 +268,11 @@ export function ScreenFlowRenderer({
 
   useEffect(() => {
     if (total <= 0) return;
-    setModuleFlowIndex(flow.moduleId, Math.min(currentIndex, total - 1), total);
-  }, [flow.moduleId, currentIndex, total]);
+    const idx = Math.min(currentIndex, total - 1);
+    setModuleFlowIndex(flow.moduleId, idx, total);
+    const blockId = parentBlockIdOfScreen(screens[idx]);
+    setModuleFlowBlockId(flow.moduleId, blockId);
+  }, [flow.moduleId, currentIndex, total, screens]);
 
   // Backfill: screens before the saved position are treated as completed (syncs course structure).
   useEffect(() => {
@@ -331,14 +349,11 @@ export function ScreenFlowRenderer({
     screen?.type === "situation_brief" ||
     screen?.type === "situation_brief_2";
   const hideFooter = uiTestMode ? false : hideFooterForScreen;
-  const isLessonVideoScreen = screen?.type === "lesson_video";
-  /** Call UI docks above ActionBar; mentor debrief owns its composer clearance.
-   * Lesson video fills the viewport — no scroll pad. */
+  /** Call UI docks above ActionBar; mentor debrief owns its composer clearance. */
   const flushMainPad: boolean | "none" =
     isModuleAssessmentReportScreen
       ? "none"
-      : isLessonVideoScreen ||
-          isTutorWelcomeScreen ||
+      : isTutorWelcomeScreen ||
           (isIntroScreen && !isArenaIntroScreen)
         ? true
         : !uiTestMode &&
@@ -617,8 +632,7 @@ export function ScreenFlowRenderer({
           !isCompleteScreen &&
           !isModuleAssessmentScreen &&
           !isModuleAssessmentReportScreen &&
-          !isArenaScreen &&
-          screen?.type !== "lesson_video"
+          !isArenaScreen
         }
         moduleId={flow.moduleId}
       >
@@ -630,34 +644,30 @@ export function ScreenFlowRenderer({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           className={
-            isLessonVideoScreen
-              ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
-              : isReadScreen
-                ? "w-full flex flex-col"
-                : isIntroScreen
+            isReadScreen
+              ? "w-full flex flex-col"
+              : isIntroScreen
+                ? "w-full min-h-0 flex flex-col flex-1"
+                : screen?.type === "arena_mentor" ||
+                    isModuleAssessmentScreen ||
+                    isModuleAssessmentReportScreen
                   ? "w-full min-h-0 flex flex-col flex-1"
-                  : screen?.type === "arena_mentor" ||
-                      isModuleAssessmentScreen ||
-                      isModuleAssessmentReportScreen
-                    ? "w-full min-h-0 flex flex-col flex-1"
-                    : "w-full min-h-0 flex flex-col flex-1"
+                  : "w-full min-h-0 flex flex-col flex-1"
           }
         >
           <div
             className={
-              isLessonVideoScreen
-                ? "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
-                : isReadScreen
-                  ? "w-full flex flex-col min-w-0"
-                  : screen?.type === "arena_mentor" ||
-                      isModuleAssessmentScreen ||
-                      isModuleAssessmentReportScreen
-                    ? "w-full flex-1 flex flex-col min-h-0"
-                    : isIntroScreen
-                      ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
-                      : isArenaScreen && !isArenaIntroScreen
-                        ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
-                        : "w-full flex-1 flex flex-col min-h-0 min-w-0"
+              isReadScreen
+                ? "w-full flex flex-col min-w-0"
+                : screen?.type === "arena_mentor" ||
+                    isModuleAssessmentScreen ||
+                    isModuleAssessmentReportScreen
+                  ? "w-full flex-1 flex flex-col min-h-0"
+                  : isIntroScreen
+                    ? "w-full flex-1 flex flex-col min-h-0 min-w-0"
+                    : isArenaScreen && !isArenaIntroScreen
+                      ? "w-full flex-1 flex flex-col min-h-0 px-3 sm:px-4 py-4"
+                      : "w-full flex-1 flex flex-col min-h-0 min-w-0"
             }
           >
             {screen && (
@@ -690,7 +700,6 @@ export function ScreenFlowRenderer({
                 moduleIndex={moduleIndex}
                 totalModules={totalModules}
                 estimatedMinutes={progressSource?.module.estMinutes ?? null}
-                videoMinutes={sumLessonVideoMinutes(screens)}
                 overviewProgressPercent={
                   moduleIndex != null && totalModules != null && totalModules > 0
                     ? Math.min(

@@ -48,8 +48,7 @@ COPY apps/api/ .
 COPY apps/training-hub/ /training-hub/
 COPY apps/ai-orchestrator/ /ai-orchestrator/
 
-RUN python -c "from app.features.course_video.worker import main; print('course_video ok')" \
-    && python -m playwright install-deps chromium 2>/dev/null || true \
+RUN python -m playwright install-deps chromium 2>/dev/null || true \
     && python -m playwright install chromium 2>/dev/null || true
 
 EXPOSE ${PORT}

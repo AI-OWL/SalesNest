@@ -59,11 +59,9 @@ export async function addHatchModule(
 export async function generateHatchModuleContent(
   courseId: string,
   moduleId?: string,
-  opts?: { includeVideos?: boolean },
 ): Promise<{ ok: boolean; message: string; error: string | null }> {
   const body: Record<string, unknown> = {}
   if (moduleId) body.module_id = moduleId
-  if (opts?.includeVideos === false) body.include_videos = false
   const res = await authFetch<{ status?: string; message?: string }>(
     `/api/hatch/courses/${encodeURIComponent(courseId)}/generate-content`,
     {

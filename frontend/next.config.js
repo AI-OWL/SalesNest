@@ -62,12 +62,6 @@ const nextConfig = {
       { protocol: 'https', hostname: 'plus.unsplash.com', pathname: '/**' },
     ],
   },
-  /**
-   * Do not rewrite /api/hatch/course-video/media/*.mp4 here.
-   * Next treats `.mp4` as a missing static file and the rewrite proxy then
-   * prints "Failed to proxy … socket hang up" (HTTP 500 on <video>).
-   * Local playback goes through src/app/api/hatch/course-video/media/[...path]/route.ts.
-   */
 }
 
 module.exports = nextConfig

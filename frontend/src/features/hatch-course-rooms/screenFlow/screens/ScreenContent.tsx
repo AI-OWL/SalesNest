@@ -23,7 +23,6 @@ import { SituationBrief } from "./SituationBrief";
 import { ArenaCall } from "./ArenaCall";
 import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
-import { LessonVideo } from "./LessonVideo";
 import { ModuleAssessment } from "./ModuleAssessment";
 import type { ModuleAssessmentUiPhase } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
@@ -608,18 +607,6 @@ export function ScreenContent({
           onComplete={() => {
             onContinue?.();
           }}
-        />
-      );
-    case "lesson_video":
-      return (
-        <LessonVideo
-          screen={screen}
-          preview={preview}
-          moduleId={moduleId}
-          courseId={courseId}
-          allowRegenerate={variant === "admin"}
-          onVideoGenerated={onLessonContentGenerated}
-          onComplete={() => onStepComplete(true)}
         />
       );
     case "complete":

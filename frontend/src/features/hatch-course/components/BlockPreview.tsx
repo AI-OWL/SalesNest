@@ -18,13 +18,11 @@ export function BlockPreview({
   moduleId,
   preview = false,
   previewInteractive = false,
-  onVideoGenerated,
 }: {
   block: Block;
   moduleId?: string;
   preview?: boolean;
   previewInteractive?: boolean;
-  onVideoGenerated?: () => void | Promise<void>;
 }) {
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col text-foreground">
@@ -39,7 +37,6 @@ export function BlockPreview({
         moduleId={moduleId}
         preview={preview}
         previewInteractive={previewInteractive}
-        onLessonContentGenerated={onVideoGenerated}
       />
     </div>
   );

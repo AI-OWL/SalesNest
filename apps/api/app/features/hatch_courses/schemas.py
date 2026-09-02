@@ -325,7 +325,7 @@ class GenerateContentRequest(BaseModel):
     )
     include_videos: bool = Field(
         default=True,
-        description="After rewriting lessons, enqueue course videos. False = content only.",
+        description="Deprecated — no longer enqueues course videos. Kept for API compatibility.",
     )
 
 

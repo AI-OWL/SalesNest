@@ -44,10 +44,14 @@ import {
 } from '@/features/hatch-learning/sequentialAccess'
 import {
   getCompletedBlocks,
-  getModuleFlowIndex,
+  getModuleFlowBlockId,
 } from '@/features/hatch-course-rooms/progressStorage'
-import { motion } from 'framer-motion'
-import { humanizeDisplayText } from '@/lib/copy/humanize'
+import {
+  buildVisibleLessons,
+  lessonOutlineHint,
+  lessonOutlineKindShort,
+  lessonOutlineTitle,
+} from '@/lib/curriculum/visibleLessons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,6 +77,7 @@ import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete'
+import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import {
   pollUntilComplete,
@@ -211,38 +216,21 @@ function learnerStartLabel(prog: ModuleSummary | undefined): 'Start' | 'Continue
 }
 
 function lessonTypeMeta(blockType: string): { label: string; className: string } {
+  const label = lessonOutlineKindShort(blockType)
   const type = blockType.toLowerCase()
   if (type === 'intro') {
-    return { label: 'Intro', className: 'bg-[color:var(--bt)] text-[color:var(--blue)]' }
+    return { label, className: 'bg-[color:var(--bt)] text-[color:var(--blue)]' }
   }
   if (type.includes('quiz')) {
-    return { label: 'Quiz', className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
+    return { label, className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
   }
   if (type.startsWith('activity_')) {
-    return { label: 'Practice', className: 'bg-[color:var(--put)] text-[color:var(--pu)]' }
+    return { label, className: 'bg-[color:var(--put)] text-[color:var(--pu)]' }
   }
   if (type.includes('assessment')) {
-    return { label: 'Cert', className: 'bg-[color:var(--gt)] text-[color:var(--g)]' }
+    return { label, className: 'bg-[color:var(--gt)] text-[color:var(--g)]' }
   }
-  return { label: 'Learn', className: 'bg-[color:var(--s4)] text-[color:var(--t2)]' }
-}
-
-function lessonRowTitle(
-  block: CurriculumModule['content_blocks'][number],
-  index: number,
-): string {
-  const title =
-    typeof block.title === 'string' ? humanizeDisplayText(block.title.trim()) : ''
-  return title || `Lesson ${index + 1} · ${lessonTypeMeta(block.block_type).label}`
-}
-
-function lessonRowHint(
-  block: CurriculumModule['content_blocks'][number],
-  index: number,
-): string | null {
-  const title =
-    typeof block.title === 'string' ? humanizeDisplayText(block.title.trim()) : ''
-  return title ? `${lessonTypeMeta(block.block_type).label} · Lesson ${index + 1}` : null
+  return { label, className: 'bg-[color:var(--s4)] text-[color:var(--t2)]' }
 }
 
 export function LibraryCourseCurriculum({
@@ -311,7 +299,11 @@ export function LibraryCourseCurriculum({
   const sortableIds = useMemo(() => displayModules.map((module) => module.id), [displayModules])
 
   const lessonTotal = useMemo(
-    () => displayModules.reduce((total, module) => total + module.content_blocks.length, 0),
+    () =>
+      displayModules.reduce(
+        (total, module) => total + buildVisibleLessons(module.content_blocks).length,
+        0,
+      ),
     [displayModules],
   )
 
@@ -1110,7 +1102,7 @@ function SortableModuleRow({
     isOver,
   } = useSortable({ id: module.id, disabled })
   const lessons = useMemo(
-    () => [...module.content_blocks].sort((a, b) => a.order_index - b.order_index),
+    () => buildVisibleLessons(module.content_blocks),
     [module.content_blocks],
   )
   const incomplete = !moduleHasCompleteLessons(module)
@@ -1291,7 +1283,7 @@ function SortableModuleRow({
               <ul className="space-y-0.5">
                 {lessons.map((lesson, lessonIndex) => {
                   const typeMeta = lessonTypeMeta(lesson.block_type)
-                  const hint = lessonRowHint(lesson, lessonIndex)
+                  const hint = lessonOutlineHint(lesson, lessonIndex)
                   const href = lessonHref
                     ? lessonHref(module.id, lesson.id)
                     : libraryLessonDetailHref(courseId, module.id, lesson.id)
@@ -1301,7 +1293,7 @@ function SortableModuleRow({
                         lessonIndex,
                         lessons,
                         completedBlockIds: getCompletedBlocks(courseId, module.id),
-                        flowIndex: getModuleFlowIndex(module.id),
+                        currentBlockId: getModuleFlowBlockId(module.id),
                         apiBlocksCompleted: learnerProgress?.blocks_completed ?? 0,
                         moduleProgressStatus: learnerProgress?.progress_status,
                         moduleUnlocked: !moduleLocked,
@@ -1338,7 +1330,7 @@ function SortableModuleRow({
                               lessonLocked ? 'text-[color:var(--t3)]' : 'text-[color:var(--t1)]',
                             )}
                           >
-                            {lessonRowTitle(lesson, lessonIndex)}
+                            {lessonOutlineTitle(lesson, lessonIndex)}
                           </p>
                           {hint && !lessonLocked ? (
                             <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t2)]">

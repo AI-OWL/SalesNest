@@ -21,14 +21,15 @@ import { CSS } from '@dnd-kit/utilities'
 import { ArrowLeft, GripVertical, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { StepTypePill } from './StepTypePill'
-import { stepDisplayTitle } from './moduleEditorStepTypes'
 import { editorOverlaySurfaceClass } from './adminEditorStyles'
 import { AddLessonPopover } from './AddLessonPopover'
+import { lessonOutlineTitle } from '@/lib/curriculum/visibleLessons'
 
 type StepRow = {
   id: string
   block_type: string
   content: unknown
+  title?: string | null
 }
 
 type ModuleEditorStepsSidebarProps = {
@@ -187,7 +188,7 @@ function SortableStepRow({
     isDragging,
     isOver,
   } = useSortable({ id: step.id, disabled })
-  const title = stepDisplayTitle(step.content, step.block_type)
+  const title = lessonOutlineTitle(step, index)
 
   return (
     <li

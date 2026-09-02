@@ -48,7 +48,7 @@ def build_module_block_flow(
     module_title: str = "",
 ) -> List[str]:
     """
-    intro → (video → lesson read) × N → (video → examples read) → quiz → activity → cert → complete.
+    intro → (lesson read) × N → examples read → quiz → activity → cert → complete.
     """
     # Local import avoids circular imports with new_hire_course helpers.
     from app.features.hatch_courses.new_hire_course import ensure_checkpoints_in_content_types
@@ -58,8 +58,8 @@ def build_module_block_flow(
     act = activity or pick_module_activity(module_title)
     inner: List[str] = []
     for _ in range(n):
-        inner.extend(["lesson_video", "read"])
-    inner.extend(["lesson_video", "read"])  # good/bad examples
+        inner.extend(["read"])
+    inner.extend(["read"])  # good/bad examples
     inner.extend(["quiz", act])
     flow = ["intro", *inner, *PEDAGOGY_SUFFIX]
     # Hash title so modules get a stable checkpoint rotation variety.

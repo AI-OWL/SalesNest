@@ -4,16 +4,8 @@ Application Configuration
 
 from typing import Optional
 
-from pydantic import field_validator, model_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
-
-# awsdev us-east-2 course-video stack (terraform output). Used when prod env
-# forgets to pass these — empty GitHub vars previously left the API with no
-# bucket/queue, so lesson videos never uploaded and CloudFront URLs went stale.
-_AWSDEV_COURSE_VIDEO_S3_BUCKET = "salesnest-dev-course-video-528757816162"
-_AWSDEV_COURSE_VIDEO_SQS_QUEUE_URL = (
-    "https://sqs.us-east-2.amazonaws.com/528757816162/salesnest-dev-course-video-jobs"
-)
 
 
 class Settings(BaseSettings):
@@ -55,39 +47,9 @@ class Settings(BaseSettings):
     # SQS visibility timeout (seconds) while worker runs OpenAI + DB work
     DNA_MODULE_GENERATION_VISIBILITY_TIMEOUT_SECONDS: int = 360
 
-    # --- Course video pipeline (LLM scenes → Kokoro → captions → Remotion/ffmpeg → S3) ---
-    COURSE_VIDEO_ENABLED: bool = True
-    COURSE_VIDEO_WORK_DIR: str = ""  # empty → apps/api/storage/course_video
-    COURSE_VIDEO_KOKORO_URL: str = ""  # e.g. http://localhost:8880
-    COURSE_VIDEO_KOKORO_VOICE: str = "af_heart"
-    COURSE_VIDEO_KOKORO_TIMEOUT_SECONDS: int = 120
-    COURSE_VIDEO_CAPTION_BACKEND: str = "heuristic"  # heuristic | whisperx | stable_ts
-    COURSE_VIDEO_WHISPERX_MODEL: str = "base"
-    COURSE_VIDEO_WHISPERX_DEVICE: str = "cpu"  # cpu | cuda
-    COURSE_VIDEO_WHISPERX_COMPUTE_TYPE: str = "int8"
-    COURSE_VIDEO_WHISPERX_BATCH_SIZE: int = 8
-    COURSE_VIDEO_WHISPERX_TIMEOUT_SECONDS: int = 300
-    COURSE_VIDEO_WHISPERX_CMD: str = ""  # optional custom CLI; {audio} {narration_file}
-    COURSE_VIDEO_AUTO_ENQUEUE: bool = True  # after Hatch content gen, queue module videos
-    # teaching_script = canonical mid-paced animated style for all courses
-    # llm = experimental LLM scene authoring (falls back to teaching_script on errors)
-    COURSE_VIDEO_SCRIPT_MODE: str = "teaching_script"
-    COURSE_VIDEO_SAY_RATE: int = 145  # macOS `say` words/minute when Kokoro unset
-    COURSE_VIDEO_RENDER_MODE: str = "auto"  # auto | remotion | ffmpeg_fallback
-    COURSE_VIDEO_REMOTION_DIR: str = ""  # empty → apps/course-video-remotion
-    COURSE_VIDEO_S3_BUCKET: str = ""
-    # Optional HMAC override for /api/hatch/course-video/media (else CREDENTIALS_ENCRYPTION_KEY / JWT)
-    COURSE_VIDEO_MEDIA_SIGNING_SECRET: str = ""
-    COURSE_VIDEO_CLOUDFRONT_DOMAIN: str = ""
-    COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID: str = ""
-    # Secrets Manager ARN with JSON {key_pair_id, private_key} — preferred in AWS
-    COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN: str = ""
-    # Or paste PEM directly for local/dev (optional if secret ARN set)
-    COURSE_VIDEO_CLOUDFRONT_PRIVATE_KEY_PEM: str = ""
-    COURSE_VIDEO_PUBLIC_BASE_URL: str = ""  # local media base URL
-    COURSE_VIDEO_LOCAL_MEDIA_DIR: str = ""
-    COURSE_VIDEO_SQS_QUEUE_URL: Optional[str] = None
-    COURSE_VIDEO_VISIBILITY_TIMEOUT_SECONDS: int = 900
+    # Self-hosted Kokoro TTS (landing page audio, optional)
+    KOKORO_URL: str = ""
+    KOKORO_VOICE: str = "af_heart"
 
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""
@@ -239,25 +201,6 @@ class Settings(BaseSettings):
     JIRA_API_TOKEN: str = ""
     JIRA_PROJECT_KEY: str = ""
     JIRA_ISSUE_TYPE: str = "Task"
-
-    @model_validator(mode="after")
-    def apply_course_video_aws_defaults(self):
-        """
-        Production must talk to the course-video S3 bucket + SQS queue.
-        Deploy used to write COURSE_VIDEO_S3_BUCKET= (empty) when GitHub vars
-        were unset, which disabled uploads and left stale CloudFront URLs.
-        Local scripts that export empty strings still win when DEBUG=True and
-        FRONTEND_URL is not salesnest.org.
-        """
-        frontend = (self.FRONTEND_URL or "").lower()
-        is_prod = (not self.DEBUG) or ("salesnest.org" in frontend)
-        if not is_prod:
-            return self
-        if not (self.COURSE_VIDEO_S3_BUCKET or "").strip():
-            self.COURSE_VIDEO_S3_BUCKET = _AWSDEV_COURSE_VIDEO_S3_BUCKET
-        if not (self.COURSE_VIDEO_SQS_QUEUE_URL or "").strip():
-            self.COURSE_VIDEO_SQS_QUEUE_URL = _AWSDEV_COURSE_VIDEO_SQS_QUEUE_URL
-        return self
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

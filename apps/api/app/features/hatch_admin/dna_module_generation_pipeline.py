@@ -64,24 +64,6 @@ async def execute_dna_course_module_generation(org_id: UUID, user_id: UUID) -> D
             gen_result.get("modules_generated", 0),
             course_id,
         )
-        try:
-            from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-
-            video_jobs = await enqueue_module_videos_async(
-                organization_id=org_id,
-                course_id=course_id,
-                initiated_by_id=user_id,
-            )
-            if video_jobs:
-                logger.info(
-                    "execute_dna_course_module_generation: auto-enqueued %d video job(s)",
-                    len(video_jobs),
-                )
-        except Exception as video_err:
-            logger.warning(
-                "execute_dna_course_module_generation: video auto-enqueue failed (non-fatal): %s",
-                video_err,
-            )
         refreshed = course_service.get_course(course_id)
         if refreshed:
             full_course = refreshed

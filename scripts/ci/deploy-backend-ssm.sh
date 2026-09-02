@@ -69,15 +69,6 @@ parameters_json=$(jq -n \
   --arg livekit_agent_name "${LIVEKIT_AGENT_NAME:-}" \
   --arg voice_agent_internal_secret "${VOICE_AGENT_INTERNAL_SECRET:-}" \
   --arg deepgram_api_key "${DEEPGRAM_API_KEY:-}" \
-  --arg course_video_kokoro_url "${COURSE_VIDEO_KOKORO_URL:-}" \
-  --arg course_video_kokoro_voice "${COURSE_VIDEO_KOKORO_VOICE:-af_heart}" \
-  --arg course_video_enabled "${COURSE_VIDEO_ENABLED:-true}" \
-  --arg course_video_auto_enqueue "${COURSE_VIDEO_AUTO_ENQUEUE:-true}" \
-  --arg course_video_s3_bucket "${COURSE_VIDEO_S3_BUCKET:-salesnest-dev-course-video-528757816162}" \
-  --arg course_video_sqs_queue_url "${COURSE_VIDEO_SQS_QUEUE_URL:-https://sqs.us-east-2.amazonaws.com/528757816162/salesnest-dev-course-video-jobs}" \
-  --arg course_video_cloudfront_domain "${COURSE_VIDEO_CLOUDFRONT_DOMAIN:-}" \
-  --arg course_video_cloudfront_key_pair_id "${COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID:-}" \
-  --arg course_video_cloudfront_signing_secret_arn "${COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN:-}" \
   '{
     commands: [
       "set -euo pipefail",
@@ -114,15 +105,6 @@ parameters_json=$(jq -n \
       ("export LIVEKIT_AGENT_NAME=" + ($livekit_agent_name|@sh)),
       ("export VOICE_AGENT_INTERNAL_SECRET=" + ($voice_agent_internal_secret|@sh)),
       ("export DEEPGRAM_API_KEY=" + ($deepgram_api_key|@sh)),
-      ("export COURSE_VIDEO_KOKORO_URL=" + ($course_video_kokoro_url|@sh)),
-      ("export COURSE_VIDEO_KOKORO_VOICE=" + ($course_video_kokoro_voice|@sh)),
-      ("export COURSE_VIDEO_ENABLED=" + ($course_video_enabled|@sh)),
-      ("export COURSE_VIDEO_AUTO_ENQUEUE=" + ($course_video_auto_enqueue|@sh)),
-      ("export COURSE_VIDEO_S3_BUCKET=" + ($course_video_s3_bucket|@sh)),
-      ("export COURSE_VIDEO_SQS_QUEUE_URL=" + ($course_video_sqs_queue_url|@sh)),
-      ("export COURSE_VIDEO_CLOUDFRONT_DOMAIN=" + ($course_video_cloudfront_domain|@sh)),
-      ("export COURSE_VIDEO_CLOUDFRONT_KEY_PAIR_ID=" + ($course_video_cloudfront_key_pair_id|@sh)),
-      ("export COURSE_VIDEO_CLOUDFRONT_SIGNING_SECRET_ARN=" + ($course_video_cloudfront_signing_secret_arn|@sh)),
       ("echo " + ($script_b64|@sh) + " | base64 -d > /tmp/salesnest-deploy-backend.sh"),
       "chmod +x /tmp/salesnest-deploy-backend.sh",
       "bash /tmp/salesnest-deploy-backend.sh",

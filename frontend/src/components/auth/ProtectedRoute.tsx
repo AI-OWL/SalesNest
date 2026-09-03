@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
-import { resolveIncompleteOnboardingEntryHref } from "@/lib/resolvePostAuthOnboardingHref";
+import { resolveIncompleteOnboardingEntryHref, isOnboardingPath } from "@/lib/resolvePostAuthOnboardingHref";
 import {
   userMustChangePassword,
   requiredPasswordChangeHref,
@@ -51,8 +51,6 @@ export function ProtectedRoute({
   const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(false);
   const [sessionTabNotice, setSessionTabNotice] = useState<string | null>(null);
-  /** Avoid indefinite shell skeleton when profile API is unreachable (e.g. backend down). */
-  const [profileWaitTimedOut, setProfileWaitTimedOut] = useState(false);
 
   const authState = resolveAuthState(initialized, loading, user, session);
 
@@ -86,17 +84,7 @@ export function ProtectedRoute({
   useEffect(() => {
     setOnboardingRefreshUserId(null);
     setCheckingOnboarding(false);
-    setProfileWaitTimedOut(false);
   }, [user?.id]);
-
-  useEffect(() => {
-    if (authState !== "authenticated" || profile !== null) {
-      setProfileWaitTimedOut(false);
-      return;
-    }
-    const id = window.setTimeout(() => setProfileWaitTimedOut(true), 2_500);
-    return () => window.clearTimeout(id);
-  }, [authState, profile]);
 
   useEffect(() => {
     if (authState !== "authenticated") return;
@@ -149,8 +137,7 @@ export function ProtectedRoute({
     router.replace(resolveIncompleteOnboardingEntryHref(profile, user));
   }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname]);
 
-  const waitingForProfile =
-    authState === "authenticated" && profile === null && !profileWaitTimedOut;
+  const waitingForProfile = authState === "authenticated" && profile === null;
   const sessionLoading =
     authState === "loading" || waitingForProfile || checkingOnboarding;
 
@@ -193,6 +180,16 @@ export function ProtectedRoute({
 
   if (dnaReviewBlocking) {
     return <RouteMorphLoading label="Review your Company DNA to continue" />;
+  }
+
+  const onboardingBlocking =
+    Boolean(profile) &&
+    !shouldSkipAdminTeamOnboarding(profile, role) &&
+    !profile!.onboarding_completed &&
+    !isOnboardingPath(currentPath);
+
+  if (onboardingBlocking) {
+    return <RouteMorphLoading label="Continue setup to enter your workspace" />;
   }
 
   return (

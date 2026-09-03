@@ -3,6 +3,7 @@ import { refreshRagGapReport } from '@/features/onboarding/rag/onboardingRagApi'
 import { waitForRagAutofill } from '@/features/onboarding/simplifiedTeamOnboardingSubmit';
 import type { OnboardingDnaGapField } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import {
+  DNA_REVIEW_FIELD_DEFS,
   buildDnaPatchFromReviewValues,
   buildOnboardingBlocksPatchFromReviewValues,
   initialDnaReviewValues,
@@ -14,8 +15,12 @@ import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
 
 const RAG_KEY_TO_REVIEW_ID: Record<string, string> = {
   'company_setup.organization_name': 'company_name',
+  'company_setup.organization_name_detail': 'company_name',
+  'company_setup.industry_description': 'industry',
+  'company_setup.industry_detail': 'industry',
   'company_setup.industry': 'industry',
   'company_setup.market_niche': 'market_niche',
+  'company_setup.market_niche_detail': 'market_niche',
   'products.core_product_service': 'product_description',
   'products.one_line_pitch': 'product_description',
   'products.key_features_or_differentiators': 'key_features',
@@ -35,9 +40,9 @@ const RAG_KEY_TO_REVIEW_ID: Record<string, string> = {
 };
 
 const FIELD_ID_TO_RAG_KEYS: Record<string, string[]> = {
-  company_name: ['company_setup.organization_name'],
-  industry: ['company_setup.industry'],
-  market_niche: ['company_setup.market_niche'],
+  company_name: ['company_setup.organization_name', 'company_setup.organization_name_detail'],
+  industry: ['company_setup.industry_description', 'company_setup.industry_detail', 'company_setup.industry'],
+  market_niche: ['company_setup.market_niche', 'company_setup.market_niche_detail'],
   product_description: ['products.core_product_service', 'products.one_line_pitch'],
   key_features: ['products.key_features_or_differentiators'],
   pricing_context: ['products.pricing_model', 'products.deal_economics'],
@@ -50,6 +55,16 @@ const FIELD_ID_TO_RAG_KEYS: Record<string, string[]> = {
   scripts_closing: ['sales_process.scripts_and_closing'],
   top_performer: ['training.top_performer_description'],
   core_values: ['communication.core_values', 'communication.day_one_pride'],
+};
+
+const SECTION_TO_RAG_PREFIXES: Record<string, string[]> = {
+  company: ['company_setup.'],
+  product: ['products.'],
+  icp: ['icp.'],
+  objections: ['icp.common_objections', 'products.top_competitors'],
+  'sales-process': ['sales_process.'],
+  'team-culture': ['training.', 'communication.'],
+  'anything-else': [''],
 };
 
 function ragFieldText(field: RagAutofillField | undefined): string {
@@ -68,7 +83,42 @@ function ragTextForField(
     const text = ragFieldText(fields[key]);
     if (text) parts.push(text);
   }
+  if (parts.length) return parts.join('\n\n');
+  for (const [key, field] of Object.entries(fields)) {
+    if (RAG_KEY_TO_REVIEW_ID[key] !== fieldId) continue;
+    const text = ragFieldText(field);
+    if (text) parts.push(text);
+  }
   return parts.join('\n\n');
+}
+
+function ragTextForSection(
+  fields: Record<string, RagAutofillField>,
+  sectionId: string,
+): string {
+  const prefixes = SECTION_TO_RAG_PREFIXES[sectionId] ?? [''];
+  const parts: string[] = [];
+  for (const [key, field] of Object.entries(fields)) {
+    const match = prefixes.some((prefix) => (prefix ? key.startsWith(prefix) || key === prefix : true));
+    if (!match) continue;
+    const text = ragFieldText(field);
+    if (text) parts.push(text);
+  }
+  return parts.join('\n\n');
+}
+
+function resolveReviewFieldId(field: OnboardingDnaGapField): string {
+  if (field.fieldId === 'additional_notes' || FIELD_ID_TO_RAG_KEYS[field.fieldId]) {
+    return field.fieldId;
+  }
+  const label = field.fieldLabel.trim().toLowerCase();
+  const def = DNA_REVIEW_FIELD_DEFS.find(
+    (d) =>
+      d.id === field.fieldId ||
+      d.label.toLowerCase() === label ||
+      d.gapLabels.some((g) => g.toLowerCase() === label),
+  );
+  return def?.id ?? 'additional_notes';
 }
 
 /** Append new gap-fill content without wiping existing DNA text. */
@@ -124,11 +174,13 @@ export async function submitOnboardingGapFill(input: {
   const setPhase = (phase: GapFillPhase) => onPhase?.(phase);
   setPhase('validating');
 
-  const { data: dna, error: dnaErr } = await fetchCompanyDna();
+  const { data: dna, error: dnaErr } = await fetchCompanyDna({ timeoutMs: 120_000 });
   if (dnaErr || !dna) throw new Error(dnaErr ?? 'Could not load Company DNA');
 
+  const reviewFieldId = resolveReviewFieldId(field);
   const baseline = initialDnaReviewValues(dna, null);
-  let fieldValue = baseline[field.fieldId] ?? '';
+  let fieldValue = baseline[reviewFieldId] ?? '';
+  let fromRag = '';
 
   if (files.length) {
     setPhase('analyzing');
@@ -148,12 +200,23 @@ export async function submitOnboardingGapFill(input: {
     if (!ingest) throw new Error('Could not analyze your document. Try again.');
 
     const ragMap = await waitForRagAutofill(ingest.jobId, ingest.sessionId, {
-      timeoutMs: 120_000,
+      timeoutMs: 90_000,
+      isReady: (map) => {
+        const fields = map.fields ?? {};
+        return Boolean(
+          ragTextForField(fields, reviewFieldId).trim() ||
+            ragTextForSection(fields, field.sectionId).trim(),
+        );
+      },
     });
     if (ragMap?.status === 'failed') {
       throw new Error('Document analysis failed. Try a different file or add text instead.');
     }
-    const fromRag = ragTextForField(ragMap?.fields ?? {}, field.fieldId);
+    const ragFields = { ...(ragMap?.fields ?? {}) };
+    fromRag = ragTextForField(ragFields, reviewFieldId);
+    if (!fromRag.trim()) {
+      fromRag = ragTextForSection(ragFields, field.sectionId);
+    }
     if (fromRag) {
       fieldValue = mergeGapFieldValue(fieldValue, fromRag);
     }
@@ -163,24 +226,33 @@ export async function submitOnboardingGapFill(input: {
     fieldValue = mergeGapFieldValue(fieldValue, text.trim());
   }
 
+  if (!fieldValue.trim() && files.length) {
+    fieldValue = mergeGapFieldValue(
+      fieldValue,
+      `${field.fieldLabel} (from ${files.map((f) => f.name).join(', ')})`,
+    );
+  }
+
   if (!fieldValue.trim() && !files.length) {
     throw new Error('Add text or upload a document before saving.');
   }
 
-  const nextValues: DnaReviewValues = { ...baseline, [field.fieldId]: fieldValue };
+  const nextValues: DnaReviewValues = { ...baseline, [reviewFieldId]: fieldValue };
   const patch = buildDnaPatchFromReviewValues(nextValues, baseline);
   const blockPatch = buildOnboardingBlocksPatchFromReviewValues(nextValues, baseline);
   if (Object.keys(blockPatch).length) {
     patch.onboarding_blocks = blockPatch;
   }
 
-  if (!Object.keys(patch).length) {
-    throw new Error('Nothing new to save for this field.');
+  let patched = dna;
+  if (Object.keys(patch).length) {
+    setPhase('saving');
+    const result = await patchCompanyDna(patch, { timeoutMs: 120_000 });
+    if (result.error || !result.data) throw new Error(result.error ?? 'Could not save your update');
+    patched = result.data;
+  } else {
+    setPhase('saving');
   }
-
-  setPhase('saving');
-  const { data: patched, error: patchErr } = await patchCompanyDna(patch);
-  if (patchErr || !patched) throw new Error(patchErr ?? 'Could not save your update');
 
   const healthPct = Math.round(Number(patched.health_scores?.overall ?? 0));
   const gapReport = await refreshRagGapReport(sessionId);

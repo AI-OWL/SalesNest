@@ -5,7 +5,7 @@ Playground Service - Business logic for scenario generation and session creation
 import json
 import logging
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import UUID
 
 import httpx
@@ -28,7 +28,8 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
-# AI-generated scenario cards per org (archetypes are separate and always included).
+# Floor for the org AI library. Generation size is situations × difficulties;
+# pad with fallbacks only if the total is below this. Not a target or cap.
 PLAYGROUND_AI_GENERATED_COUNT = 12
 
 # Fixed archetype personas — real estate clients (residential, commercial, wholesaler, investor, finance).
@@ -1282,6 +1283,17 @@ class PlaygroundService:
         logger.info("[PLAYGROUND] predefined_cards count: %s", len(predefined_cards))
 
         if org_id is None:
+            logger.info(
+                "[PLAYGROUND] playground_scenarios_source org_id=%s hub_id=%s source=%s "
+                "ai_count=%s predefined_count=%s archetype_count=%s returned_count=%s",
+                org_id,
+                hub_id,
+                "static_catalog",
+                0,
+                len(predefined_cards),
+                0,
+                len(predefined_cards),
+            )
             return self._scenarios_list_response(predefined_cards, None, hub_id)
 
         archetype_responses = self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
@@ -1313,8 +1325,21 @@ class PlaygroundService:
         # has no DNA/AI cards yet.
         if ai_scenarios:
             all_scenarios = ai_scenarios
+            source = "dynamic"
         else:
             all_scenarios = predefined_cards + archetype_responses
+            source = "static_archetype" if archetype_responses else "static_catalog"
+        logger.info(
+            "[PLAYGROUND] playground_scenarios_source org_id=%s hub_id=%s source=%s "
+            "ai_count=%s predefined_count=%s archetype_count=%s returned_count=%s",
+            org_id,
+            hub_id,
+            source,
+            len(ai_scenarios),
+            len(predefined_cards),
+            len(archetype_responses),
+            len(all_scenarios),
+        )
 
         if org_id is not None and user_id is not None:
             from app.features.hatch_admin.assigned_scenarios import assigned_cards_for_user
@@ -1437,11 +1462,14 @@ class PlaygroundService:
             focus_dna_context,
             generic_focus_area,
         )
+        from app.features.playground.dna_situations import (
+            extract_situations_for_area,
+            log_near_duplicate_situations,
+            plan_slots_for_situations,
+        )
         from app.features.playground.hub_subcategories import (
-            chunk_motion_groups,
-            expand_coverage_slots,
+            MAX_PERSONAS_PER_LLM_BATCH,
             force_industry_motion_tag,
-            select_coverage_pairs,
         )
 
         wire = get_wire_for_org(org_id)
@@ -1449,49 +1477,65 @@ class PlaygroundService:
         if not areas:
             areas = [generic_focus_area(wire)]
         focus_area_ids = {a.id for a in areas}
-        area_by_id = {a.id: a for a in areas}
-        pairs = select_coverage_pairs([a.id for a in areas], hub_id)
-        slots = expand_coverage_slots(pairs)
-        target_count = max(PLAYGROUND_AI_GENERATED_COUNT, len(slots))
-
-        # Group slots by DNA area; chunk large areas so each LLM call stays reliable.
-        by_area: dict[str, list[list[str]]] = {}
-        for aid, motion_group in slots:
-            by_area.setdefault(aid, []).append(motion_group)
 
         personas_data: List[dict] = []
-        for aid, motion_groups in by_area.items():
-            area = area_by_id.get(aid) or areas[0]
-            if not motion_groups:
+        for area in areas:
+            situations = extract_situations_for_area(wire, area)
+            assigned = plan_slots_for_situations(
+                situations,
+                area_id=area.id,
+                hub_id=hub_id,
+            )
+            logger.info(
+                "[GENERATE] situation_plan area=%s extracted=%s slots=%s titles=%s",
+                area.id,
+                len(situations),
+                len(assigned),
+                [s.title for s in situations],
+            )
+            if not assigned:
                 continue
             dna_slice = focus_dna_context(wire, area)
-            for chunk in chunk_motion_groups(motion_groups):
-                count = len(chunk)
+            area_batch: List[dict] = []
+            for start in range(0, len(assigned), MAX_PERSONAS_PER_LLM_BATCH):
+                chunk = assigned[start : start + MAX_PERSONAS_PER_LLM_BATCH]
                 batch = await self._generate_scenario_personas(
                     company_context,
                     hub_id=hub_id,
                     focus_area=area,
                     dna_slice=dna_slice,
-                    count=count,
-                    motion_groups=chunk,
+                    count=len(chunk),
+                    motion_groups=[s.motion_group for s in chunk],
+                    slot_briefs=chunk,
                 )
                 for bi, p in enumerate(batch):
-                    motion = chunk[bi % len(chunk)] if chunk else []
+                    slot = chunk[bi % len(chunk)] if chunk else None
+                    if slot:
+                        p["difficulty"] = slot.difficulty
+                        p["_situation_id"] = slot.situation.id
+                        p["_situation_kind"] = slot.situation.kind
+                        p["_situation_title"] = slot.situation.title
+                    motion = slot.motion_group if slot else []
                     self._ensure_min_tags_for_hub(p, hub_id, index=len(personas_data) + bi)
                     tags = [str(t).strip() for t in (p.get("tags") or []) if str(t).strip()]
                     if motion:
                         tags = force_industry_motion_tag(tags, hub_id, motion)
-                    # Stamp DNA after motion force — motion strip sets can collide with DNA
-                    # ids (e.g. saas motion tag "pricing" vs DNA chip "pricing").
                     if area.id not in tags:
                         tags.append(area.id)
                     p["tags"] = tags[:20]
-                personas_data.extend(batch)
+                area_batch.extend(batch)
+            dupes = log_near_duplicate_situations(area.id, area_batch)
+            if dupes:
+                logger.warning(
+                    "[GENERATE] situation_near_duplicate_count area=%s pairs=%s",
+                    area.id,
+                    dupes,
+                )
+            personas_data.extend(area_batch)
 
-        personas_data = personas_data[:target_count]
         if len(personas_data) < PLAYGROUND_AI_GENERATED_COUNT:
             logger.warning(
-                "[GENERATE] focus batches returned %s personas (wanted %s); padding fallback",
+                "[GENERATE] focus batches returned %s personas (floor %s); padding fallback",
                 len(personas_data),
                 PLAYGROUND_AI_GENERATED_COUNT,
             )
@@ -1506,17 +1550,17 @@ class PlaygroundService:
                     seen.add(fp.get("title"))
 
         logger.info(
-            "[GENERATE] personas_data=%s hub=%s focus_areas=%s pairs=%s slots=%s",
+            "[GENERATE] personas_data=%s hub=%s focus_areas=%s",
             len(personas_data),
             hub_id,
             [a.id for a in areas],
-            len(pairs),
-            len(slots),
         )
 
         with get_db_session() as db:
             for i, raw in enumerate(personas_data):
                 p = _coerce_generated_scenario_persona(raw, hub_id, i)
+                if raw.get("difficulty") in ("easy", "medium", "hard"):
+                    p["difficulty"] = raw["difficulty"]
                 self._ensure_min_tags_for_hub(p, hub_id, index=i)
                 self._stamp_dna_focus_tags(p, org_id, focus_area_ids=focus_area_ids)
                 persona = Persona(
@@ -1532,6 +1576,14 @@ class PlaygroundService:
                 db.add(persona)
                 db.flush()
 
+                sit_id = str(raw.get("_situation_id") or "").strip()
+                brief = None
+                if sit_id:
+                    brief = {
+                        "situation_id": sit_id,
+                        "situation_kind": str(raw.get("_situation_kind") or ""),
+                        "situation_title": str(raw.get("_situation_title") or "")[:200],
+                    }
                 scenario = PlaygroundScenario(
                     organization_id=org_id,
                     persona_id=persona.id,
@@ -1540,6 +1592,7 @@ class PlaygroundService:
                     difficulty=p.get("difficulty", "medium"),
                     tags=p.get("tags", []),
                     sort_order=i,
+                    brief=brief,
                 )
                 db.add(scenario)
             db.commit()
@@ -1551,7 +1604,7 @@ class PlaygroundService:
         hub_id: Optional[str] = None,
         user_id: Optional[UUID] = None,
     ) -> PlaygroundScenariosListResponse:
-        """Generate AI scenario cards for this org's Training Hub vertical (see PLAYGROUND_AI_GENERATED_COUNT)."""
+        """Generate AI scenario cards sized to this org's DNA situations × difficulties."""
         if hub_id is None and user_id is not None:
             with get_db_session() as db:
                 prof = db.query(Profile).filter(Profile.id == user_id).first()
@@ -1611,6 +1664,26 @@ class PlaygroundService:
             if scenario_belongs_hub(tags, hub_id):
                 hub_ai.append(card)
         return hub_ai if hub_ai else all_ai
+
+    def _load_active_scenario_rows(self, org_id: UUID) -> List[PlaygroundScenario]:
+        with get_db_session() as db:
+            rows = (
+                db.query(PlaygroundScenario)
+                .options(joinedload(PlaygroundScenario.persona))
+                .filter(
+                    PlaygroundScenario.organization_id == org_id,
+                    PlaygroundScenario.is_active == True,
+                )
+                .order_by(PlaygroundScenario.sort_order)
+                .all()
+            )
+            db.expunge_all()
+            return rows
+
+    def org_has_playground_library(self, org_id: UUID, hub_id: str) -> bool:
+        """True when the org already has AI library cards for its Training Hub vertical."""
+        scenarios = self._load_active_scenario_rows(org_id)
+        return bool(self._org_library_cards(scenarios, hub_id))
 
     def _stamp_dna_focus_tags(
         self,
@@ -2393,15 +2466,45 @@ Generate {n} {label} CLIENT personas for the user's signup vertical with correct
         dna_slice: str,
         count: int,
         motion_groups: Optional[List[List[str]]] = None,
+        slot_briefs: Optional[List] = None,
     ) -> tuple[str, str]:
         """Prompts for one DNA focus batch — leads with the slice, keeps hub vertical rules."""
+        from app.features.playground.dna_situations import DIFFICULTY_BEHAVIOR
         from app.features.playground.hub_subcategories import motion_tag_prompt_line
 
-        n, easy_n, med_n, hard_n = self._difficulty_split_for_count(count)
+        n = max(1, int(count))
         hid = (hub_id or "real-estate").strip().lower()
         motion_line = motion_tag_prompt_line(hid)
         assigned = ""
-        if motion_groups:
+        if slot_briefs:
+            n = len(slot_briefs)
+            lines = []
+            for i, slot in enumerate(slot_briefs):
+                sit = getattr(slot, "situation", None)
+                title = getattr(sit, "title", "") if sit else ""
+                summary = getattr(sit, "summary", "") if sit else ""
+                sid = getattr(sit, "id", "") if sit else ""
+                primary = getattr(slot, "motion_primary", None) or (
+                    slot.motion_group[0] if getattr(slot, "motion_group", None) else "general"
+                )
+                diff = getattr(slot, "difficulty", "medium")
+                lines.append(
+                    f'  persona[{i}]: MUST be situation "{title}" (id={sid}); '
+                    f'difficulty MUST be "{diff}"; MUST include motion tag "{primary}". '
+                    f"Situation to cover (do not swap for a reworded copy of another persona): "
+                    f"{summary}"
+                )
+            assigned = (
+                "REQUIRED SITUATION + MOTION + DIFFICULTY PER PERSONA (strict order).\n"
+                "Different situation ids MUST be different DNA situations (not reworded copies).\n"
+                "The same situation id at easy/medium/hard is the SAME situation — only "
+                "pushback intensity changes. Persona names may repeat.\n"
+                + "\n".join(lines)
+                + "\n"
+                + DIFFICULTY_BEHAVIOR
+            )
+        elif motion_groups:
+            n, easy_n, med_n, hard_n = self._difficulty_split_for_count(n)
             lines = []
             for i, g in enumerate(motion_groups[:n]):
                 primary = g[0] if g else "general"
@@ -2412,6 +2515,21 @@ Generate {n} {label} CLIENT personas for the user's signup vertical with correct
                 "(different age/situation/urgency) — do not duplicate titles or openings.\n"
                 + "\n".join(lines)
             )
+        else:
+            n, easy_n, med_n, hard_n = self._difficulty_split_for_count(n)
+
+        if slot_briefs:
+            diff_line = (
+                "Difficulty is prescribed per persona above — copy those labels exactly. "
+                "Change pushback intensity with difficulty; do not change the assigned situation."
+            )
+        else:
+            n, easy_n, med_n, hard_n = self._difficulty_split_for_count(count)
+            diff_line = (
+                f"Difficulty (strict for this batch): exactly {easy_n} easy, "
+                f"{med_n} medium, {hard_n} hard."
+            )
+
         focus_block = f"""
 PRIMARY DNA FOCUS (required — all {n} personas in this batch):
 - Focus area id: {area.id}  (MUST be in every persona's tags array)
@@ -2422,6 +2540,7 @@ Every persona MUST practice this focus area. Ground background, buyer tension, a
 objection_patterns in the DNA slice above. Every persona MUST include tag "{area.id}".
 objection_patterns must reflect this focus (especially real objections/pricing/pains from the slice).
 {assigned or motion_line}
+{diff_line}
 """
 
         if hid == "automobile":
@@ -2432,7 +2551,7 @@ The human user is always the DEALERSHIP SALES or BDC PROFESSIONAL. Every persona
 Generate exactly {n} personas for focus area "{area.id}" ({area.label}).
 
 TAG RULES (every persona MUST include "automobile", "automotive", "{area.id}", plus the required motion tag above):
-- Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
+- {diff_line}
 - Vary DISC types across the batch where possible.
 
 Return JSON with key "personas": array of {n} objects with:
@@ -2443,7 +2562,7 @@ system_prompt (150–350 words): persona is ONLY the customer; user is the deale
             user_prompt = f"""Company / vehicle context:
 {company_context}
 
-Generate {n} automotive CLIENT personas for DNA focus "{area.id}" with difficulty split ({easy_n}/{med_n}/{hard_n})."""
+Generate {n} automotive CLIENT personas for DNA focus "{area.id}". {diff_line}"""
 
             return focus_block + system_prompt, user_prompt
 
@@ -2455,7 +2574,7 @@ The human user is always a RESIDENTIAL REAL ESTATE AGENT. Every persona must be 
 Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
 
 TAG RULES (every persona MUST include "real-estate", "{area.id}", plus the required motion tag above):
-- Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
+- {diff_line}
 - Vary DISC types where possible.
 
 Return JSON key "personas" with {n} objects: title, name, gender, description, difficulty, disc_type,
@@ -2464,7 +2583,7 @@ industry, tone, background, objection_patterns, tags, system_prompt (CLIENT only
             user_prompt = f"""Company/Training Context:
 {company_context}
 
-Generate {n} residential CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}/{hard_n} difficulty)."""
+Generate {n} residential CLIENT personas for DNA focus "{area.id}". {diff_line}"""
 
             return focus_block + system_prompt, user_prompt
 
@@ -2484,7 +2603,7 @@ The human user is always the SALESPERSON or ACCOUNT EXECUTIVE. Every persona mus
 Generate exactly {n} personas for DNA focus area "{area.id}" ({area.label}).
 
 TAG RULES (every persona MUST include "{hid}" or a clear industry tag AND "{area.id}" plus the required motion tag above):
-- Difficulty (strict for this batch): exactly {easy_n} easy, {med_n} medium, {hard_n} hard.
+- {diff_line}
 - Vary DISC types where possible.
 
 Return JSON key "personas" with objects: title, name, gender, description, difficulty, disc_type,
@@ -2494,7 +2613,7 @@ system_prompt (client-only; user is the seller)."""
         user_prompt = f"""Company / offer context:
 {company_context}
 
-Generate {n} {label} CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}/{hard_n} difficulty)."""
+Generate {n} {label} CLIENT personas for DNA focus "{area.id}". {diff_line}"""
 
         return focus_block + system_prompt, user_prompt
 
@@ -2508,6 +2627,7 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}
         dna_slice: Optional[str] = None,
         count: Optional[int] = None,
         motion_groups: Optional[List[List[str]]] = None,
+        slot_briefs: Optional[List] = None,
     ) -> List[dict]:
         """Generate client personas via OpenAI for bulk hub generation."""
         if focus_area is not None and dna_slice is not None and count is not None:
@@ -2519,6 +2639,7 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}" ({easy_n}/{med_n}
                 dna_slice,
                 n,
                 motion_groups=motion_groups,
+                slot_briefs=slot_briefs,
             )
         else:
             n, _, _, _ = self._difficulty_split()
@@ -3213,3 +3334,75 @@ Generate one client persona matching the request and the vertical "{hid}"."""
                 "system_prompt": "You are Paula Nguyen, a SELLER worried about disclosing neighbor issues. The user is YOUR listing agent. You are the client — seek guidance within ethical/legal norms; you are not the agent.",
             },
         ]
+
+
+def _profile_for_playground_hub(org_id: UUID, user_id: Optional[UUID] = None) -> Optional[Profile]:
+    """Pick a profile for hub_id resolution (admin preferred, else any org member)."""
+    with get_db_session() as db:
+        if user_id:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if profile:
+                db.expunge(profile)
+                return profile
+        from app.features.auth.role_model import is_admin_role
+
+        profiles = (
+            db.query(Profile)
+            .filter(Profile.organization_id == org_id)
+            .order_by(Profile.onboarding_completed.desc())
+            .all()
+        )
+        chosen = profiles[0] if profiles else None
+        for profile in profiles:
+            if is_admin_role(profile.role):
+                chosen = profile
+                break
+        if chosen:
+            db.expunge(chosen)
+        return chosen
+
+
+async def generate_playground_scenarios_if_needed(
+    org_id: UUID,
+    user_id: Optional[UUID] = None,
+) -> Optional[int]:
+    """
+    Generate the org scenario library when empty.
+    Returns the number of AI library cards after generation, or None when skipped.
+    """
+    svc = PlaygroundService()
+    profile = _profile_for_playground_hub(org_id, user_id)
+    hub_id = svc._hub_id_for_org(profile, org_id)
+    if svc.org_has_playground_library(org_id, hub_id):
+        logger.info(
+            "Skipping playground scenario generation — org %s already has library (hub=%s)",
+            org_id,
+            hub_id,
+        )
+        return None
+
+    await svc._generate_and_save(org_id, hub_id)
+    scenarios = svc._load_active_scenario_rows(org_id)
+    return len(svc._org_library_cards(scenarios, hub_id))
+
+
+def schedule_playground_scenario_generation(
+    background_tasks: Any,
+    org_id: UUID,
+    user_id: Optional[UUID] = None,
+) -> None:
+    """Queue initial playground scenario generation without blocking the caller."""
+
+    async def _run() -> None:
+        try:
+            count = await generate_playground_scenarios_if_needed(org_id, user_id)
+            if count is not None:
+                logger.info(
+                    "Playground scenario generation completed for org %s (%s cards, hub via org DNA)",
+                    org_id,
+                    count,
+                )
+        except Exception:
+            logger.exception("Playground scenario generation failed for org %s", org_id)
+
+    background_tasks.add_task(_run)

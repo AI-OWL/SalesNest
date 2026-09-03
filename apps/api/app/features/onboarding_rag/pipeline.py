@@ -99,6 +99,7 @@ def _to_context_chunks(retrieved: Sequence) -> Tuple[List[ContextChunk], Dict[in
                 page_no=r.page_no,
                 source_type=r.source_type,
                 text=r.content_text,
+                section=getattr(r, "section", None),
             )
         )
         by_number[i] = r
@@ -108,7 +109,7 @@ def _to_context_chunks(retrieved: Sequence) -> Tuple[List[ContextChunk], Dict[in
 async def _retrieve_for_group(session_id: str, specs: Sequence[FieldSpec], tier: str):
     """Return retrieved chunks for a group. Small tier uses all chunks; else ANN per field."""
     if tier == "small":
-        return vector_store.all_chunks(session_id, limit=60)
+        return vector_store.all_chunks(session_id, limit=120)
 
     top_k = settings.ONBOARDING_RAG_TOP_K
     # Embed all field queries in this group in one batch, then search each.
@@ -122,8 +123,8 @@ async def _retrieve_for_group(session_id: str, specs: Sequence[FieldSpec], tier:
             prev = seen.get(hit.chunk_index)
             if prev is None or hit.distance < prev.distance:
                 seen[hit.chunk_index] = hit
-    # Order by distance ascending, cap context size.
-    ordered = sorted(seen.values(), key=lambda h: h.distance)[: max(top_k * 3, 12)]
+    # Nested subsections need more than 4 hits per query.
+    ordered = sorted(seen.values(), key=lambda h: h.distance)[: max(top_k * 6, 24)]
     return ordered
 
 

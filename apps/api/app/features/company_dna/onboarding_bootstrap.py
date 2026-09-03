@@ -13,7 +13,25 @@ from sqlalchemy.orm import Session
 from app.features.company_dna.admin_brief import apply_admin_brief_if_needed
 from app.models.company_dna import CompanyDna
 
+_BUYER_ROLE_MAX = 8000
+
 logger = logging.getLogger(__name__)
+
+
+def _truncate_at_sentence(text: str, max_len: int = _BUYER_ROLE_MAX) -> str:
+    t = (text or "").strip()
+    if max_len <= 0 or len(t) <= max_len:
+        return t
+    cut = t[:max_len]
+    floor = int(max_len * 0.5)
+    for sep in (". ", ".\n", "! ", "? "):
+        idx = cut.rfind(sep)
+        if idx >= floor:
+            return cut[: idx + 1].strip()
+    idx = cut.rfind(" ")
+    if idx >= floor:
+        return cut[:idx].rstrip() + "…"
+    return cut.rstrip() + "…"
 
 
 def _s(v: Any) -> str:
@@ -278,7 +296,7 @@ def rehydrate_structured_dna_from_saved_blocks(row: CompanyDna) -> bool:
             changed = True
         br = _s(icp_b.get("primary_buyer_role")) or _s(icp_b.get("primary_buyer_persona"))
         if br and not (icp.get("buyer_role") or "").strip():
-            icp["buyer_role"] = br[:500]
+            icp["buyer_role"] = _truncate_at_sentence(br, _BUYER_ROLE_MAX)
             changed = True
         pains = _split_bullet_lines(_s(icp_b.get("pain_points")), max_items=14)
         cur_pains = icp.get("pain_points")
@@ -349,7 +367,7 @@ def bootstrap_company_dna_from_team_onboarding(
             icp["description"] = merged_icp[:20000]
         br = _s(icp_block.get("primary_buyer_role")) or _s(icp_block.get("primary_buyer_persona"))
         if br:
-            icp["buyer_role"] = br[:500]
+            icp["buyer_role"] = _truncate_at_sentence(br, _BUYER_ROLE_MAX)
         pains = _split_bullet_lines(_s(icp_block.get("pain_points")), max_items=14)
         if pains:
             icp["pain_points"] = pains

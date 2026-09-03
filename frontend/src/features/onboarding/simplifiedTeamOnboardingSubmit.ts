@@ -366,10 +366,15 @@ const TERMINAL_JOB = new Set(['completed', 'failed']);
 export async function waitForRagAutofill(
   jobId: string,
   sessionId: string,
-  opts?: { timeoutMs?: number; pollMs?: number },
+  opts?: {
+    timeoutMs?: number;
+    pollMs?: number;
+    /** Return as soon as the map is useful — do not wait for every RAG group. */
+    isReady?: (map: RagAutofillMap) => boolean;
+  },
 ): Promise<RagAutofillMap | null> {
   const timeoutMs = opts?.timeoutMs ?? 180_000;
-  const pollMs = opts?.pollMs ?? 1500;
+  const pollMs = opts?.pollMs ?? 2500;
   const started = Date.now();
 
   while (Date.now() - started < timeoutMs) {
@@ -379,8 +384,19 @@ export async function waitForRagAutofill(
     ]);
     if (job?.status === 'failed') return map;
     if (map?.status === 'failed') return map;
+    if (map && opts?.isReady?.(map)) return map;
     if (job && TERMINAL_JOB.has(job.status)) {
-      return map ?? (await getRagAutofillMap(sessionId));
+      if (map?.status === 'completed') {
+        return map;
+      }
+      const latest = await getRagAutofillMap(sessionId);
+      if (
+        latest?.status === 'completed' ||
+        latest?.status === 'failed' ||
+        (latest && opts?.isReady?.(latest))
+      ) {
+        return latest ?? map;
+      }
     }
     await new Promise((r) => setTimeout(r, pollMs));
   }

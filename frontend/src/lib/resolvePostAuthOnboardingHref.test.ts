@@ -46,4 +46,16 @@ assert.equal(
   'admins still enter team onboarding when incomplete',
 )
 
+assert.equal(
+  resolvePostAuthOnboardingHref({
+    redirectFromQuery: '/workspace',
+    profile: adminProfile,
+    user,
+    defaultHomeForRole: '/workspace',
+    role: 'admin',
+  }),
+  '/onboarding/team',
+  'incomplete admins cannot use login redirect to skip onboarding',
+)
+
 console.log('resolvePostAuthOnboardingHref.test.ts: ok')

@@ -124,7 +124,11 @@ export async function ingestOnboardingDocuments(
     }
     for (const file of input.files) form.append('files', file);
 
-    const res = await fetch(`${BASE}/ingest`, { method: 'POST', body: form });
+    const res = await fetch(`${BASE}/ingest`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(180_000),
+    });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as Record<string, string>;
       return { data: null, error: body.detail || `Ingest failed (${res.status})` };
@@ -185,6 +189,7 @@ export async function refreshRagGapReport(sessionId: string): Promise<RagGapRepo
   const { data, error } = await api.post<RagGapReport>(
     `/api/onboarding/rag/refresh-gap-report?session_id=${encodeURIComponent(sessionId)}`,
     {},
+    { timeoutMs: 120_000 },
   );
   if (error || !data) return null;
   return data;

@@ -569,6 +569,7 @@ class OnboardingEngine:
                 return {
                     "success": True,
                     "onboarding_completed": True,
+                    "newly_completed": False,
                     "organization_id": (
                         str(profile.organization_id) if profile.organization_id else None
                     ),
@@ -611,6 +612,7 @@ class OnboardingEngine:
             return {
                 "success": True,
                 "onboarding_completed": True,
+                "newly_completed": True,
                 "organization_id": str(org_id),
                 "redirect_to": "/workspace",
             }

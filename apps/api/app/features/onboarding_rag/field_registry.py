@@ -144,7 +144,8 @@ FIELD_SPECS: List[FieldSpec] = [
         "icp",
         "common_objections",
         "icp",
-        "common sales objections and rebuttals, concerns prospects raise, how we handle them",
+        "common sales objections and rebuttals, objection/response table, concerns prospects raise, "
+        "how we handle them, nested heading Common objections",
         "list",
     ),
     _f(
@@ -179,7 +180,8 @@ FIELD_SPECS: List[FieldSpec] = [
         "products",
         "deal_economics",
         "products",
-        "pricing model, typical deal size, ACV, contract value, sales cycle length, expansion and renewal",
+        "pricing model, typical deal size, ACV, contract value, sales cycle length, expansion and renewal, "
+        "Pricing & deal economics subsection",
     ),
     _f(
         "products",
@@ -192,7 +194,8 @@ FIELD_SPECS: List[FieldSpec] = [
         "products",
         "top_competitors",
         "products",
-        "top competitors, alternatives, status quo, in-house build, competing vendors",
+        "top competitors, alternatives, status quo, in-house build, competing vendors, "
+        "competitive set listed under More or appendix",
         "list",
     ),
     # --- sales_process ---
@@ -200,7 +203,8 @@ FIELD_SPECS: List[FieldSpec] = [
         "sales_process",
         "sales_motion",
         "sales_process",
-        "sales motion, how we sell, outbound inbound, enterprise, PLG, channel, deal flow",
+        "sales motion, how we sell, outbound inbound, enterprise, PLG, channel, deal flow, "
+        "go-to-market motion even if nested under More",
     ),
     _f(
         "sales_process",

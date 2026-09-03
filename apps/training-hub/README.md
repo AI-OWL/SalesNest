@@ -1,14 +1,14 @@
 # training-hub
 
-Predefined sales training scenarios and voice session starters for reps.
+Sales training scenario catalogs and voice session starters for reps.
 
-Lives as a sibling app under `apps/`; the API mounts its routes at `/api/training-hub`.
+Lives as a sibling app under `apps/`. The API **imports** this package (playground,
+voice prompts, Kia hidden-buyer). It is not mounted as its own HTTP router.
 
 ## Layout
 
 ```text
 training_hub/
-  routes.py              # FastAPI router
   scenario_voice_start.py
   models/scenario.py     # PredefinedScenario, DISC personality types
   data/                  # Real estate + automobile scenario catalogs
@@ -17,7 +17,7 @@ training_hub/
 
 ## Run
 
-Training Hub is served by the main API — no separate process:
+Used in-process by the main API — no separate process:
 
 ```bash
 # From repo root

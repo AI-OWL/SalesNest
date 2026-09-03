@@ -100,7 +100,7 @@ function mergePlaybook(
         headline: `Locked to ${label}: your entire SalesNest workspace follows this vertical.`,
         bullets: [
           `Training Hub, Hatch, and practice scenarios only surface ${label}-relevant plays — no other industries.`,
-          'Predefined scenarios and coaching tips are filtered to this vertical after login.',
+          'Practice scenarios and coaching tips are filtered to this vertical after login.',
           ...baseBullets.slice(0, 4),
         ],
       };

@@ -68,27 +68,78 @@ HUB_MOTION_TAG_GROUPS: dict[str, list[list[str]]] = {
     ],
 }
 
-# Soft floor for LLM generation; select_coverage_pairs expands to full DNA×motion cartesian.
-MAX_COVERAGE_SCENARIOS = 36
+# Motion primary tag → difficulty. Discovery/early = easy, procurement = medium,
+# renewal/retention = hard. Intensity (pushback, stacked objections) follows this
+# axis; situational variety is assigned separately.
+MOTION_PRIMARY_DIFFICULTY: dict[str, str] = {
+    "discovery": "easy",
+    "demo": "easy",
+    "qualification": "easy",
+    "walk-in": "easy",
+    "first-time": "easy",
+    "listing": "easy",
+    "buyer": "easy",
+    "seller": "easy",
+    "lead": "easy",
+    "store": "easy",
+    "candidate": "easy",
+    "new-business": "easy",
+    "lending": "easy",
+    "provider": "easy",
+    "procurement": "medium",
+    "contract": "medium",
+    "security": "medium",
+    "internet-lead": "medium",
+    "outbound": "medium",
+    "payment-focus": "medium",
+    "ev": "medium",
+    "consultative": "medium",
+    "commercial": "medium",
+    "investor": "medium",
+    "underwriting": "medium",
+    "quote": "medium",
+    "wealth": "medium",
+    "payer": "medium",
+    "wholesale": "medium",
+    "hiring-manager": "medium",
+    "renewal": "hard",
+    "expansion": "hard",
+    "upsell": "hard",
+    "retention": "hard",
+    "trade-in": "hard",
+    "lease": "hard",
+    "fleet": "hard",
+    "wholesaler": "hard",
+    "real-estate-finance": "hard",
+    "claims": "hard",
+    "treasury": "hard",
+    "pharma": "hard",
+    "ecommerce": "hard",
+    "retainer": "hard",
+}
 
-# Training Hub two-tier filters: at least this many distinct cards per DNA × motion combo.
-COVERAGE_SCENARIOS_PER_PAIR = 3
+
+def difficulty_for_motion_group(motion_group: Sequence[str], hub_id: str = "") -> str:
+    """Map an industry-motion group to easy/medium/hard (SaaS: discovery/procurement/renewal)."""
+    group = [str(t).strip().lower() for t in (motion_group or []) if str(t).strip()]
+    for tag in group:
+        if tag in MOTION_PRIMARY_DIFFICULTY:
+            return MOTION_PRIMARY_DIFFICULTY[tag]
+    groups = motion_groups_for_hub(hub_id)
+    if groups and group:
+        for i, g in enumerate(groups):
+            g_l = [str(t).strip().lower() for t in g]
+            if group[0] in g_l:
+                if i < len(groups) / 3:
+                    return "easy"
+                if i < 2 * len(groups) / 3:
+                    return "medium"
+                return "hard"
+    return "medium"
+
 
 # Keep LLM batches small enough that models reliably return the full JSON array.
 MAX_PERSONAS_PER_LLM_BATCH = 9
-
-
-def expand_coverage_slots(
-    pairs: Sequence[Tuple[str, list[str]]],
-    per_pair: int = COVERAGE_SCENARIOS_PER_PAIR,
-) -> List[Tuple[str, list[str]]]:
-    """Repeat each DNA×motion pair so generation yields multiple cards per filter combo."""
-    n = max(1, int(per_pair))
-    out: List[Tuple[str, list[str]]] = []
-    for aid, group in pairs:
-        for _ in range(n):
-            out.append((aid, list(group)))
-    return out
 
 
 def chunk_motion_groups(
@@ -173,43 +224,34 @@ def force_industry_motion_tag(
 def select_coverage_pairs(
     area_ids: Sequence[str], hub_id: str, max_n: int | None = None
 ) -> List[Tuple[str, list[str]]]:
-    """
-    Full DNA focus id × motion-group cartesian (capped).
+    """Full DNA focus id × motion-group cartesian (optional max_n for tests).
 
-    Default cap is max(MAX_COVERAGE_SCENARIOS, |DNA| × |motions|) so every
-    Training Hub filter combo can get its own card.
+    Generation volume is *not* sized from this list — see
+    ``plan_slots_for_situations`` (situations × difficulty levels).
     """
     aids = [str(a).strip() for a in area_ids if str(a).strip()]
     groups = motion_groups_for_hub(hub_id)
     if not aids:
         aids = ["product"]
     if not groups:
-        cap = max_n if max_n is not None else MAX_COVERAGE_SCENARIOS
-        return [(a, []) for a in aids[:cap]]
-
-    full = len(aids) * len(groups)
-    cap = max_n if max_n is not None else max(MAX_COVERAGE_SCENARIOS, full)
+        out = [(a, []) for a in aids]
+        return out[:max_n] if max_n is not None else out
 
     pairs: List[Tuple[str, list[str]]] = []
     seen: set[Tuple[str, str]] = set()
 
     def add(aid: str, group: list[str]) -> None:
         key = (aid, group[0] if group else "")
-        if key in seen or len(pairs) >= cap:
+        if key in seen:
+            return
+        if max_n is not None and len(pairs) >= max_n:
             return
         seen.add(key)
         pairs.append((aid, list(group)))
 
-    # Pass 1: every DNA with rotating motions
-    for i, aid in enumerate(aids):
-        add(aid, groups[i % len(groups)])
-    # Pass 2: every motion with rotating DNA
-    for i, group in enumerate(groups):
-        add(aids[i % len(aids)], group)
-    # Pass 3: fill cartesian
     for aid in aids:
         for group in groups:
-            if len(pairs) >= cap:
+            if max_n is not None and len(pairs) >= max_n:
                 return pairs
             add(aid, group)
     return pairs

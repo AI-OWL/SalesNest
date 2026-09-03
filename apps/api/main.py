@@ -2,8 +2,9 @@
 SalesNest FastAPI application entry point — initialization and lifespan hooks.
 
 Package layout: ``app/core`` (config, DB, security), ``app/features`` (routers),
-``app/voice``. Training Hub routes come from ``apps/training-hub/``;
-LangGraph / Hatch AI live in ``apps/ai-orchestrator/``.
+``app/voice``. Training Hub catalogs live in ``apps/training-hub/`` (imported by
+playground/voice — not mounted as HTTP routes). LangGraph / Hatch AI live in
+``apps/ai-orchestrator/``.
 """
 
 from app.bootstrap_paths import ensure_app_paths
@@ -35,7 +36,6 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
-from training_hub.routes import router as training_hub_router
 
 from app.core.http_helpers import (
     correlation_id_from_request,
@@ -257,7 +257,6 @@ app.include_router(
 app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
-app.include_router(training_hub_router, prefix="/api/training-hub", tags=["Training Hub"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(

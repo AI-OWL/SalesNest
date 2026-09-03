@@ -1,1 +1,1 @@
-"""Secondary LMS endpoints — predefined training scenarios for sales reps."""
+"""Training scenario catalogs and voice helpers imported by the API."""

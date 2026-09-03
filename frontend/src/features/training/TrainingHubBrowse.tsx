@@ -607,10 +607,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               Scenario library
             </p>
             <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
-              Predefined scenarios
+              Scenarios built from your Company DNA
             </h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Filter by Company DNA and industry motion, then open a card to preview and start.
+              Generated from your Company DNA and industry — filter and open a card to preview and
+              start.
             </p>
           </div>
 

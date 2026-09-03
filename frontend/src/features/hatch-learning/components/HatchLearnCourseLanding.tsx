@@ -20,9 +20,9 @@ import {
   getCompletedBlocks,
   getModuleFlowBlockId,
 } from '@/features/hatch-course-rooms/progressStorage';
-import { buildVisibleLessons, lessonOutlineTitle } from '@/lib/curriculum/visibleLessons';
+import { buildExpandedVisibleLessons, lessonOutlineKindShort, lessonOutlineTitle } from '@/lib/curriculum/visibleLessons';
 import { cn } from '@/lib/utils';
-import type { ContentBlockType, ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api';
+import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api';
 import { getModule } from '@/features/hatch-learning/api';
 import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress';
 import { Button } from '@/components/ui/button';
@@ -36,48 +36,17 @@ function formatPracticeTime(seconds: number): string {
   return '< 1 min';
 }
 
-function blockTypeLabel(t: ContentBlockType): string {
-  const map: Partial<Record<ContentBlockType, string>> = {
-    reading: 'Reading',
-    read: 'Reading',
-    intro: 'Intro',
-    module_intro: 'Intro',
-    inline_quiz: 'Quiz',
-    quiz: 'Quiz',
-    inline_call: 'Practice call',
-    interactive_call: 'Practice call',
-    arena_call: 'Practice',
-    reflection: 'Reflection',
-    debrief: 'Debrief',
-    checkpoint: 'Checkpoint',
-    key_takeaway: 'Takeaway',
-    game_plan: 'Plan',
-    concept: 'Concept',
-    quick_answer: 'Check-in',
-    flashcard: 'Cards',
-    roleplay: 'Roleplay',
-    good_bad: 'Examples',
-    icp_profile_highlight: 'ICP',
-    signal_match: 'Signals',
-    phrase_picker: 'Phrases',
-    activity_personality_jukebox: 'Activity',
-    activity_iceberg_dig: 'Activity',
-    activity_push_or_pause: 'Activity',
-    activity_wire_tap: 'Activity',
-    activity_conversation_mix: 'Activity',
-    read_personality_types: 'Reading',
-    note_icp_verify: 'Notes',
-    note_personality_adapt: 'Notes',
-  };
-  return map[t] ?? t.replace(/_/g, ' ');
+function blockTypeLabel(t: string): string {
+  return lessonOutlineKindShort(t);
 }
 
-function isPracticeBlock(t: ContentBlockType): boolean {
+function isPracticeBlock(t: string): boolean {
   return (
     t === 'inline_call' ||
     t === 'interactive_call' ||
     t === 'arena_call' ||
-    t === 'roleplay'
+    t === 'roleplay' ||
+    t.startsWith('activity_')
   );
 }
 
@@ -85,7 +54,7 @@ const LONG_LESSON_TITLE = 56;
 
 /** Short headline + optional detail aligned with library curriculum titles. */
 function lessonLabels(
-  block: { block_type: ContentBlockType; title?: string | null },
+  block: { block_type: string; title?: string | null },
   lessonIndex: number,
 ): { headline: string; detail?: string; typeLabel: string } {
   const typeLabel = blockTypeLabel(block.block_type);
@@ -457,7 +426,7 @@ export function HatchLearnCourseLanding({
             const blocks = q?.data?.content_blocks
               ? [...q.data.content_blocks].sort((a, b) => a.order_index - b.order_index)
               : [];
-            const visibleLessons = buildVisibleLessons(blocks);
+            const visibleLessons = buildExpandedVisibleLessons(blocks);
             const sectionLessons = visibleLessons.length || mod.blocks_total || 0;
             const done = mod.progress_status === 'completed';
             const inProgress = mod.progress_status === 'in_progress';
@@ -465,7 +434,7 @@ export function HatchLearnCourseLanding({
             // Re-read local lesson progress when the window regains focus.
             void lessonProgressTick;
             const localCompleted = new Set(getCompletedBlocks(progress.course_id, mod.id));
-            for (const b of visibleLessons) {
+            for (const b of blocks) {
               if (b.is_completed) localCompleted.add(b.id);
             }
             const currentBlockId = getModuleFlowBlockId(mod.id);

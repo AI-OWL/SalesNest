@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload, selectinload
 
 from app.database import get_db_session
+from app.features.hatch_courses.course_pedagogy import attach_admin_authored_metadata
 from app.features.hatch_courses.course_title_key import course_title_match_key
 from app.features.hatch_courses.module_status import normalize_hatch_module_status
 from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
@@ -556,13 +557,17 @@ class HatchCourseService:
             title = str(row.get("title") or "Module").strip() or "Module"
             archetype = row.get("archetype")
             raw_meta = row.get("module_metadata")
+            meta = attach_admin_authored_metadata(
+                raw_meta if isinstance(raw_meta, dict) else {},
+                description=str(row.get("description") or ""),
+            )
             if archetype != "arena":
                 row["module_metadata"] = ensure_end_of_module_voice_practice(
-                    raw_meta if isinstance(raw_meta, dict) else {},
+                    meta,
                     module_title=title,
                 )
             else:
-                row["module_metadata"] = raw_meta if isinstance(raw_meta, dict) else {}
+                row["module_metadata"] = meta
 
             module = HatchModule(course_id=course_id, **row)
             db.add(module)

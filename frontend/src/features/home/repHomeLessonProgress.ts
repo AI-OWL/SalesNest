@@ -4,7 +4,8 @@ import {
   getModuleFlowBlockId,
   getModuleFlowTotal,
 } from '@/features/hatch-course-rooms/progressStorage'
-import { buildVisibleLessons, outlineLessonIndex } from '@/lib/curriculum/visibleLessons'
+import { outlineLessonIndex } from '@/lib/curriculum/visibleLessons'
+import { buildExpandedVisibleLessons } from '@/lib/curriculum/expandedVisibleLessons'
 import { isEnrollmentCompleted } from '@/features/home/repHomeEnrolledCourses'
 
 export type LearnerLessonProgressDisplay = {
@@ -18,7 +19,7 @@ export type LearnerLessonProgressDisplay = {
 
 type OutlineModule = {
   id: string
-  content_blocks?: { id: string }[] | null
+  content_blocks?: { id: string; block_type?: string; order_index?: number; title?: string | null; content?: unknown }[] | null
 }
 
 /**
@@ -35,13 +36,14 @@ export function resolveLearnerLessonProgressDisplay(input: {
   const progressById = new Map(
     (input.progressModules ?? []).map((m) => [String(m.id), m] as const),
   )
-  const outline =
+  const outline: OutlineModule[] =
     input.outlineModules.length > 0
       ? [...input.outlineModules]
       : (input.progressModules ?? []).map((m) => ({
           id: m.id,
           content_blocks: Array.from({ length: Math.max(0, m.blocks_total || 0) }, (_, i) => ({
             id: `${m.id}-slot-${i}`,
+            block_type: undefined,
           })),
         }))
 
@@ -56,7 +58,24 @@ export function resolveLearnerLessonProgressDisplay(input: {
 
   for (const mod of outline) {
     const prog = progressById.get(String(mod.id))
-    const visibleLessons = buildVisibleLessons(mod.content_blocks)
+    const rawBlocks = mod.content_blocks ?? []
+    const canExpand = rawBlocks.some((b) => typeof b.block_type === 'string')
+    const visibleLessons = canExpand
+      ? buildExpandedVisibleLessons(
+          rawBlocks.filter(
+            (b): b is { id: string; block_type: string; order_index?: number; title?: string | null; content?: unknown } =>
+              typeof b.block_type === 'string',
+          ),
+        )
+      : rawBlocks.map((b, index) => ({
+          id: b.id,
+          block_type: 'read',
+          order_index: index,
+          parentBlockId: b.id,
+          partIndex: null,
+          partCount: null,
+          isExamplePart: false,
+        }))
     const outlineCount = visibleLessons.length
     const flowTotal = getModuleFlowTotal(mod.id)
     const lessonTotal = Math.max(

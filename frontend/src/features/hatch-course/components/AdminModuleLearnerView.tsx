@@ -10,6 +10,8 @@ import {
   ensureTutorWelcomeInFlow,
   isFirstCourseModule,
 } from '@/features/hatch-course-rooms/screenFlow/useModuleFlow';
+import { expandReadBlocksIntoLessons, parentBlockIdOfScreen } from '@/features/hatch-course-rooms/screenFlow/expandReadLessons';
+import { isLessonVideoBlockType } from '@/features/hatch-course/lib/filterLessonVideoBlocks';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 import { pickEditorModule } from '@/lib/hatch/pickEditorModule';
 import { Input } from '@/components/ui/input';
@@ -50,23 +52,26 @@ export function AdminModuleLearnerView({
 
   const flow: ModuleFlowConfig | null = useMemo(() => {
     if (!moduleData) return null;
-    const screens = ensureTutorWelcomeInFlow(
-      ensureModuleAssessmentReportInFlow(
-        [...(moduleData.content_blocks ?? [])]
-          .sort((a, b) => a.order_index - b.order_index)
-          .map((cb) =>
-            adaptBlock({
-              id: cb.id,
-              block_type: cb.block_type,
-              order_index: cb.order_index,
-              title: null,
-              content: cb.content ?? {},
-            }),
-          ),
+    const screens = expandReadBlocksIntoLessons(
+      ensureTutorWelcomeInFlow(
+        ensureModuleAssessmentReportInFlow(
+          [...(moduleData.content_blocks ?? [])]
+            .filter((cb) => !isLessonVideoBlockType(cb.block_type))
+            .sort((a, b) => a.order_index - b.order_index)
+            .map((cb) =>
+              adaptBlock({
+                id: cb.id,
+                block_type: cb.block_type,
+                order_index: cb.order_index,
+                title: null,
+                content: cb.content ?? {},
+              }),
+            ),
+          moduleData.title,
+        ),
         moduleData.title,
+        { isFirstModule: isFirstCourseModule(moduleData.order_index) },
       ),
-      moduleData.title,
-      { isFirstModule: isFirstCourseModule(moduleData.order_index) },
     );
 
     return {
@@ -97,7 +102,8 @@ export function AdminModuleLearnerView({
 
   const handleSaveForActiveScreen = async () => {
     if (!moduleData || !activeScreen) return;
-    const block = moduleData.content_blocks.find((b: ContentBlock) => b.id === activeScreen.id);
+    const blockId = parentBlockIdOfScreen(activeScreen) ?? activeScreen.id;
+    const block = moduleData.content_blocks.find((b: ContentBlock) => b.id === blockId);
     if (!block) return;
 
     const originalContent = (block.content ?? {}) as Record<string, any>;

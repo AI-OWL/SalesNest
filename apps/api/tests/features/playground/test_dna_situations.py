@@ -74,7 +74,9 @@ The primary buyer persona is split into two distinct roles:
                 ],
             ),
             "objections": [
-                ObjectionItem(text="When pitching, pushback typically falls into these three areas:"),
+                ObjectionItem(
+                    text="When pitching, pushback typically falls into these three areas:"
+                ),
                 ObjectionItem(text='"We already do peer-to-peer roleplay."'),
                 ObjectionItem(
                     text="The underlying concern: peers cannot simulate executive-level pushback."

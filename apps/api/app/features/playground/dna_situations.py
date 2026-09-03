@@ -158,9 +158,7 @@ def _looks_like_competitor_name(name: str) -> bool:
         return False
     if n.count(" ") > 5:
         return False
-    if re.match(
-        r"^(Because|Based|These|The Pure-Play|Here are|Top competitors)\b", n, re.I
-    ):
+    if re.match(r"^(Because|Based|These|The Pure-Play|Here are|Top competitors)\b", n, re.I):
         return False
     return True
     s = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")[:48]
@@ -237,11 +235,7 @@ def _title_from_bullet(bullet: str) -> tuple[str, str]:
 
 
 def _tokens(text: str) -> set[str]:
-    return {
-        w
-        for w in _TOKEN.findall((text or "").lower())
-        if len(w) > 2 and w not in _STOP
-    }
+    return {w for w in _TOKEN.findall((text or "").lower()) if len(w) > 2 and w not in _STOP}
 
 
 def _already_covered(title: str, existing: Sequence[DnaSituation]) -> bool:
@@ -321,9 +315,7 @@ def _extract_listed(items: Iterable[str], *, kind: str, prefix: str) -> List[Dna
         t = _clean_line(str(raw or ""))
         if not t:
             continue
-        heading = t.startswith("#") or (
-            t.endswith(":") and len(t) < 80 and not _is_boilerplate(t)
-        )
+        heading = t.startswith("#") or (t.endswith(":") and len(t) < 80 and not _is_boilerplate(t))
         if heading:
             flush()
             pending_title = t.lstrip("#").strip(" :")
@@ -343,7 +335,8 @@ def _extract_listed(items: Iterable[str], *, kind: str, prefix: str) -> List[Dna
                     title=prev.title,
                     summary=merged[:600],
                     buyer_motivation=prev.buyer_motivation or merged[:400],
-                    objection_seed=prev.objection_seed or (merged[:400] if kind == "objection" else ""),
+                    objection_seed=prev.objection_seed
+                    or (merged[:400] if kind == "objection" else ""),
                 )
             continue
         if pending_title:
@@ -367,7 +360,9 @@ def _extract_listed(items: Iterable[str], *, kind: str, prefix: str) -> List[Dna
     return out
 
 
-def extract_situations_for_area(wire: CompanyDnaWire, area: PlaygroundFocusArea) -> List[DnaSituation]:
+def extract_situations_for_area(
+    wire: CompanyDnaWire, area: PlaygroundFocusArea
+) -> List[DnaSituation]:
     """Distinct situational entities in this DNA chip — not reworded copies."""
     aid = (area.id or "").strip()
     icp = wire.icp
@@ -376,9 +371,7 @@ def extract_situations_for_area(wire: CompanyDnaWire, area: PlaygroundFocusArea)
     combined_icp = "\n".join(p for p in (buyer, desc) if p)
 
     if aid == "icp-role":
-        role_blob = "\n".join(
-            p for p in (buyer, desc, (wire.product_description or "")) if p
-        )
+        role_blob = "\n".join(p for p in (buyer, desc, (wire.product_description or "")) if p)
         roles = _extract_roles(role_blob, prefix="buyer")
         pains = _extract_listed(icp.pain_points or [], kind="pain", prefix="pain")
         triggers = _extract_listed(icp.goals or [], kind="trigger", prefix="trigger")
@@ -570,9 +563,7 @@ def difficulties_for_situation(situation: DnaSituation, hub_id: str) -> List[str
 
 def _motion_group_for_difficulty(hub_id: str, difficulty: str, rotate: int) -> list[str]:
     groups = motion_groups_for_hub(hub_id)
-    matched = [
-        list(g) for g in groups if difficulty_for_motion_group(g, hub_id) == difficulty
-    ]
+    matched = [list(g) for g in groups if difficulty_for_motion_group(g, hub_id) == difficulty]
     if matched:
         return matched[rotate % len(matched)]
     if groups:

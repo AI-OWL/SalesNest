@@ -455,7 +455,9 @@ def acknowledge_dna_review(
 
             schedule_playground_scenario_generation(background_tasks, org_uuid, user_uuid)
         except Exception as e:  # noqa: BLE001
-            logger.warning("Failed to schedule playground scenario generation after DNA review: %s", e)
+            logger.warning(
+                "Failed to schedule playground scenario generation after DNA review: %s", e
+            )
     return result
 
 

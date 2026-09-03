@@ -105,6 +105,7 @@ async def _run_course_content_generation(
     include_videos: bool = True,
 ) -> None:
     """Background task: create AI content blocks (full course or one module)."""
+    del include_videos  # deprecated — course video pipeline removed
     try:
         from app.bootstrap_paths import ensure_hatch_importable
 
@@ -160,26 +161,6 @@ async def _run_course_content_generation(
             result.get("modules_generated", 0),
             course_id,
         )
-        if include_videos:
-            try:
-                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-
-                video_jobs = await enqueue_module_videos_async(
-                    organization_id=organization_id,
-                    course_id=course_id,
-                    module_ids=[module_id] if module_id else None,
-                )
-                if video_jobs:
-                    logger.info(
-                        "[generate_content] Auto-enqueued %d course video job(s) for course %s",
-                        len(video_jobs),
-                        course_id,
-                    )
-            except Exception as video_err:
-                logger.warning(
-                    "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
-                    video_err,
-                )
         try:
             from app.bootstrap_paths import ensure_hatch_importable
 

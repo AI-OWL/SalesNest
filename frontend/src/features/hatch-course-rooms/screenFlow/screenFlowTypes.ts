@@ -88,7 +88,6 @@ export type ScreenType =
   | "arena_mentor"
   | "module_assessment"
   | "module_assessment_report"
-  | "lesson_video"
   | "complete";
 
 // ---------------------------------------------------------------------------
@@ -145,6 +144,8 @@ export interface TutorWelcomeScreen {
     moduleTitle: string;
     /** Full first-meet intro only on the first course module. */
     isFirstModule?: boolean;
+    /** Outline block this synthetic screen belongs to (intro). */
+    __parentBlockId?: string;
   };
 }
 
@@ -756,26 +757,7 @@ export interface ModuleAssessmentReportScreen {
   payload: {
     moduleTitle: string;
     passingScore: number;
-  };
-}
-
-/** Animated training video produced by the course video pipeline. */
-export interface LessonVideoScreen {
-  type: "lesson_video";
-  id: string;
-  payload?: {
-    title?: string;
-    videoUrl?: string;
-    /** Snake_case fallback from some API payloads */
-    video_url?: string;
-    storageKey?: string;
-    durationSec?: number;
-    sceneCount?: number;
-    source?: string;
-    jobId?: string;
-    posterUrl?: string;
-    sourceBlockId?: string;
-    source_block_id?: string;
+    __parentBlockId?: string;
   };
 }
 
@@ -842,7 +824,6 @@ export type Screen =
   | ArenaMentorScreen
   | ModuleAssessmentScreen
   | ModuleAssessmentReportScreen
-  | LessonVideoScreen
   | CompleteScreen;
 
 /** Flow for one module. AI/API: return this shape to drive ScreenFlowRenderer. */

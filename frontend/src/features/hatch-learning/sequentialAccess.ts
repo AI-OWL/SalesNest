@@ -55,14 +55,16 @@ export function getOutlineLessonAccess(opts: {
 
 /**
  * Learner course-structure access: merge local learn progress (completed block ids +
- * saved flow index like "4 / 10") with API counts so the outline matches the workspace.
+ * saved outline block id) with API counts so the outline matches the workspace.
  */
 export function getLearnerOutlineLessonAccess(opts: {
   lessonId: string
   lessonIndex: number
   lessons: { id: string }[]
   completedBlockIds: Set<string>
-  flowIndex: number
+  /** @deprecated Prefer currentBlockId — screen index drifts from outline when tutor_welcome / read parts exist. */
+  flowIndex?: number
+  currentBlockId?: string | null
   apiBlocksCompleted: number
   moduleProgressStatus?: string | null
   moduleUnlocked: boolean
@@ -71,8 +73,10 @@ export function getLearnerOutlineLessonAccess(opts: {
   const status = (opts.moduleProgressStatus ?? '').toLowerCase()
   if (status === 'completed' || opts.lessons.length <= 0) return 'completed'
 
-  const flowIdx = Math.max(0, Math.min(opts.flowIndex, Math.max(0, opts.lessons.length - 1)))
-  const hasLocalProgress = opts.flowIndex > 0 || opts.completedBlockIds.size > 0
+  const hasLocalProgress =
+    Boolean(opts.currentBlockId) ||
+    (typeof opts.flowIndex === 'number' && opts.flowIndex > 0) ||
+    opts.completedBlockIds.size > 0
 
   // No local learn progress — fall back to API completed-block count.
   if (!hasLocalProgress && opts.apiBlocksCompleted > 0) {
@@ -88,9 +92,20 @@ export function getLearnerOutlineLessonAccess(opts: {
   // Explicit completion wins so reps can reopen finished lessons after flow index resets.
   if (opts.completedBlockIds.has(opts.lessonId)) return 'completed'
 
-  // Flow index mirrors workspace "N / total": prior screens are done, this one is current.
-  if (opts.lessonIndex < flowIdx) return 'completed'
-  if (opts.lessonIndex === flowIdx) return 'current'
+  const currentBlockId = opts.currentBlockId?.trim() || null
+  if (currentBlockId) {
+    const currentIdx = opts.lessons.findIndex((lesson) => lesson.id === currentBlockId)
+    if (currentIdx >= 0) {
+      if (opts.lessonIndex < currentIdx) return 'completed'
+      if (opts.lessonIndex === currentIdx) return 'current'
+      return 'locked'
+    }
+  }
+
+  const firstIncompleteIdx = opts.lessons.findIndex((lesson) => !opts.completedBlockIds.has(lesson.id))
+  if (firstIncompleteIdx < 0) return 'completed'
+  if (opts.lessonIndex < firstIncompleteIdx) return 'completed'
+  if (opts.lessonIndex === firstIncompleteIdx) return 'current'
   return 'locked'
 }
 

@@ -1,5 +1,11 @@
 /** Helpers for library + Hatch curriculum: titles, Hatch notes, structured lesson body. */
 
+import {
+  lessonOutlineKindShort,
+  lessonOutlineTitle,
+  type OutlineLessonBlock,
+} from '@/lib/curriculum/visibleLessons'
+
 export type LessonContentSection = {
   type: 'heading' | 'paragraph' | 'bullets' | 'quiz' | 'example_card' | 'callout'
   title?: string
@@ -8,28 +14,22 @@ export type LessonContentSection = {
   meta?: string
 }
 
-const KIND_LABEL: Record<string, string> = {
-  intro: 'Introduction',
-  read: 'Reading',
-  quiz: 'Quiz',
-  complete: 'Completion',
-}
-
 function lessonKindName(blockType: string): string {
-  const t = blockType.toLowerCase()
-  if (KIND_LABEL[t]) return KIND_LABEL[t]
-  if (t.startsWith('read')) return 'Reading'
-  if (t.startsWith('activity_')) return 'Practice'
-  if (t.includes('assessment')) return 'Certification'
-  if (t.includes('quiz')) return 'Quiz'
-  return 'Lesson'
+  const short = lessonOutlineKindShort(blockType)
+  if (short === 'Intro') return 'Introduction'
+  if (short === 'Learn') return 'Reading'
+  if (short === 'Quiz') return 'Quiz'
+  if (short === 'Practice') return 'Practice'
+  if (short === 'Cert') return 'Certification'
+  if (short === 'Done') return 'Completion'
+  return short
 }
 
 export function lessonListPrimary(
-  block: { block_type: string; title?: string | null; content?: unknown },
+  block: OutlineLessonBlock,
   index: number,
 ): string {
-  return `Lesson ${index + 1} · ${lessonKindName(block.block_type)}`
+  return lessonOutlineTitle(block, index)
 }
 
 export function lessonListHint(

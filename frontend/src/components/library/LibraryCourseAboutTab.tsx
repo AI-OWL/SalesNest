@@ -1,12 +1,13 @@
 'use client'
 
 import type { LucideIcon } from 'lucide-react'
-import { Award, Calendar, FileText, GraduationCap, Layers, Mic, Users, Video } from 'lucide-react'
+import { Award, Calendar, FileText, GraduationCap, Layers, Mic, Users } from 'lucide-react'
 import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api'
 import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress'
 import { resolveCourseDuration, type CourseIncludes } from '@/lib/library/courseDetailDerivations'
 import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { cn } from '@/lib/utils'
 
 type LibraryCourseAboutTabProps = {
@@ -39,39 +40,32 @@ const INCLUDE_STATS: {
   iconShell: string
 }[] = [
   {
-    key: 'lessonVideos',
-    label: 'Videos',
-    sublabel: 'Animated lesson videos',
-    icon: Video,
-    iconShell: 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/25',
-  },
-  {
     key: 'rolePlays',
     label: 'Role plays',
     sublabel: 'Voice practice activities',
     icon: Mic,
-    iconShell: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
+    iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
   },
   {
     key: 'readings',
     label: 'Readings',
     sublabel: 'Learn and reference content',
     icon: FileText,
-    iconShell: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
+    iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
   },
   {
     key: 'quizzes',
     label: 'Quizzes',
     sublabel: 'Knowledge checks',
     icon: Award,
-    iconShell: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
+    iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
   },
   {
     key: 'assessments',
     label: 'Certifications',
     sublabel: 'Voice certification steps',
     icon: GraduationCap,
-    iconShell: 'bg-amber-500/15 text-amber-700 ring-amber-500/35 dark:bg-yellow-500/10 dark:text-yellow-200 dark:ring-yellow-400/35',
+    iconShell: WORKSPACE_KPI_ICON_SHELL.yellow,
   },
 ]
 
@@ -85,7 +79,7 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
   if (allZero) {
     return (
       <section aria-label="What's included">
-        <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
           What&apos;s included
         </p>
         <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
@@ -98,10 +92,10 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
 
   return (
     <section aria-label="What's included">
-      <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
         What&apos;s included
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {stats.map((stat, index) => (
           <WorkspaceKpiStatisticCard
             key={stat.key}
@@ -110,9 +104,11 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
             tone="neutral"
             comparisonLead=""
             priorDisplay={stat.sublabel}
+            priorMuted
             motionDelayMs={index * 55}
             headerIcon={stat.icon}
             headerIconShellClassName={stat.iconShell}
+            className="min-h-[132px] [&>div]:min-h-[132px]"
           />
         ))}
       </div>
@@ -222,33 +218,55 @@ export function LibraryCourseAboutTab({
       {/* Standalone metrics — omitted inPanel (header chips already show modules/lessons/duration/audience) */}
       {!inPanel ? (
         <div>
-          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
             Program at a glance
           </p>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4">
-              <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Modules</dt>
-              <dd className="mt-0.5 text-[20px] font-semibold text-[color:var(--t1)]">{sorted.length}</dd>
-            </div>
-            <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4">
-              <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Lessons</dt>
-              <dd className="mt-0.5 text-[20px] font-semibold text-[color:var(--t1)]">{totalLessons}</dd>
-            </div>
-            <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4">
-              <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                {duration.statLabel}
-              </dt>
-              <dd className="mt-0.5 text-[20px] font-semibold text-[color:var(--t1)]">
-                {duration.statValue ?? '—'}
-              </dd>
-            </div>
-            <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4">
-              <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Audience</dt>
-              <dd className="mt-0.5 text-[20px] font-semibold text-[color:var(--t1)]">
-                {audienceLabel ?? 'All reps'}
-              </dd>
-            </div>
-          </dl>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            <WorkspaceKpiStatisticCard
+              title="Modules"
+              valueDisplay={String(sorted.length)}
+              tone="neutral"
+              comparisonLead=""
+              priorDisplay="Training modules"
+              priorMuted
+              headerIcon={Layers}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
+              className="min-h-[132px] [&>div]:min-h-[132px]"
+            />
+            <WorkspaceKpiStatisticCard
+              title="Lessons"
+              valueDisplay={String(totalLessons)}
+              tone="neutral"
+              comparisonLead=""
+              priorDisplay="Total lesson steps"
+              priorMuted
+              headerIcon={FileText}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+              className="min-h-[132px] [&>div]:min-h-[132px]"
+            />
+            <WorkspaceKpiStatisticCard
+              title={duration.statLabel}
+              valueDisplay={duration.statValue ?? '—'}
+              tone="neutral"
+              comparisonLead=""
+              priorDisplay="Estimated completion time"
+              priorMuted
+              headerIcon={Calendar}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
+              className="min-h-[132px] [&>div]:min-h-[132px]"
+            />
+            <WorkspaceKpiStatisticCard
+              title="Audience"
+              valueDisplay={audienceLabel ?? 'All reps'}
+              tone="neutral"
+              comparisonLead=""
+              priorDisplay="Who this program is for"
+              priorMuted
+              headerIcon={Users}
+              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.neutral}
+              className="min-h-[132px] [&>div]:min-h-[132px]"
+            />
+          </div>
         </div>
       ) : null}
 

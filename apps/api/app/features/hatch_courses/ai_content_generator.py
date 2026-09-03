@@ -36,6 +36,10 @@ from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clam
 from app.models.hatch_modules import HatchModule
 
 
+def _strip_lesson_video_from_flow(content_types: List[str]) -> List[str]:
+    return [str(x) for x in content_types if str(x).strip().lower() != "lesson_video"]
+
+
 @dataclass(frozen=True)
 class _ModuleGenPlan:
     """In-memory module snapshot — avoids holding a DB session during LLM calls."""
@@ -863,15 +867,6 @@ async def _generate_single_screen_raw(
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
 
-    if block_type == "lesson_video":
-        # Pipeline attaches the real MP4 later; keep ordered slot in the flow.
-        return {
-            "title": f"Watch: {module_title}",
-            "videoUrl": "",
-            "durationSec": 0,
-            "source": "course_video_pipeline",
-        }
-
     screen_prompt = build_single_block_prompt(block_type)
 
     topic = brief.get("topic", f"Content for {block_type}")
@@ -1474,6 +1469,7 @@ class ContentGenerator:
     async def generate_content(
         self, module_id: Optional[UUID] = None, *, include_videos: bool = True
     ) -> dict:
+        del include_videos  # deprecated — course video pipeline removed
         """
         Generate content for all modules or a specific module.
 
@@ -1796,41 +1792,6 @@ class ContentGenerator:
 
         logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
 
-        # Ensure Watch slots exist, then enqueue videos without blocking on render.
-        if include_videos:
-            try:
-                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-                from app.features.course_video.ensure_slots import ensure_lesson_video_slots
-
-                with get_db_session() as db:
-                    for mid in written_module_ids:
-                        try:
-                            ensure_lesson_video_slots(db, mid, heal_existing=False)
-                        except Exception:
-                            logger.exception(
-                                "[generate_content] ensure_lesson_video_slots failed module=%s",
-                                mid,
-                            )
-
-                video_jobs = await enqueue_module_videos_async(
-                    organization_id=self.organization_id,
-                    course_id=self.course_id,
-                    module_ids=written_module_ids or None,
-                    force=True,
-                    run_inline=False,
-                )
-                if video_jobs:
-                    logger.info(
-                        "[generate_content] Auto-enqueued %d course video job(s) for course %s",
-                        len(video_jobs),
-                        self.course_id,
-                    )
-            except Exception as video_err:
-                logger.warning(
-                    "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
-                    video_err,
-                )
-
         return {
             "modules_generated": len(generated_modules),
             "modules": generated_modules,
@@ -2090,26 +2051,6 @@ class ContentGenerator:
 
             serialized = HatchCourseService._serialize_module(module)
 
-        from app.features.course_video.lesson_targets import is_theory_lesson_type
-
-        if is_theory_lesson_type(block_type):
-            try:
-                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-
-                await enqueue_module_videos_async(
-                    organization_id=self.organization_id,
-                    course_id=self.course_id,
-                    module_ids=[module_id],
-                    force=True,
-                    source_block_ids=[block_id],
-                    run_inline=False,
-                )
-            except Exception as video_err:
-                logger.warning(
-                    "[regenerate_single_block] Video enqueue failed (non-fatal): %s",
-                    video_err,
-                )
-
         return {
             "modules_generated": 1,
             "modules": [serialized],
@@ -2137,22 +2078,18 @@ class ContentGenerator:
         at outline time). Only fall back to the fixed new-hire template when no flow is
         stored — otherwise titles like "Discovery" would pick the 13-module template
         instead of the admin outline and lesson generation would fail completion checks.
-
-        Always ensure a lesson_video Watch step precedes each theory/read lesson.
         """
-        from app.features.course_video.lesson_targets import ensure_video_before_each_read_in_flow
-
         persisted = getattr(module, "block_flow", None)
         if isinstance(persisted, list) and len(persisted) > 0:
-            return ensure_video_before_each_read_in_flow([str(x) for x in persisted])
+            return _strip_lesson_video_from_flow([str(x) for x in persisted])
 
         from app.features.hatch_courses.new_hire_course import default_content_types_for_title
 
         title = module.title or ""
         flow = default_content_types_for_title(title)
         if flow:
-            return ensure_video_before_each_read_in_flow([str(x) for x in flow])
-        return ensure_video_before_each_read_in_flow(["intro", "read", "read", "quiz", "complete"])
+            return _strip_lesson_video_from_flow([str(x) for x in flow])
+        return _strip_lesson_video_from_flow(["intro", "read", "read", "quiz", "complete"])
 
     async def _generate_milestone_config_for_plan(
         self, plan: _ModuleGenPlan, company_context: str

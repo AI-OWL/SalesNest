@@ -1,9 +1,10 @@
 import type { ModuleSummary } from '@/features/hatch-learning/api'
 import {
   getCompletedBlocks,
-  getModuleFlowIndex,
+  getModuleFlowBlockId,
   getModuleFlowTotal,
 } from '@/features/hatch-course-rooms/progressStorage'
+import { buildVisibleLessons, outlineLessonIndex } from '@/lib/curriculum/visibleLessons'
 import { isEnrollmentCompleted } from '@/features/home/repHomeEnrolledCourses'
 
 export type LearnerLessonProgressDisplay = {
@@ -55,7 +56,8 @@ export function resolveLearnerLessonProgressDisplay(input: {
 
   for (const mod of outline) {
     const prog = progressById.get(String(mod.id))
-    const outlineCount = Array.isArray(mod.content_blocks) ? mod.content_blocks.length : 0
+    const visibleLessons = buildVisibleLessons(mod.content_blocks)
+    const outlineCount = visibleLessons.length
     const flowTotal = getModuleFlowTotal(mod.id)
     const lessonTotal = Math.max(
       outlineCount,
@@ -80,12 +82,13 @@ export function resolveLearnerLessonProgressDisplay(input: {
         ? Math.max(0, prog.blocks_completed)
         : 0
     const localDone = getCompletedBlocks(input.courseId, mod.id).size
-    const flowIdx = getModuleFlowIndex(mod.id)
+    const currentBlockId = getModuleFlowBlockId(mod.id)
     let reached = Math.max(apiDone, localDone)
-    // Match workspace "N / total": once the learner has moved past the first screen,
-    // count the current screen toward progress (index 3 → 4 lessons).
-    if (flowIdx > 0 || reached > 0) {
-      reached = Math.max(reached, flowIdx + 1)
+    if (currentBlockId) {
+      const currentIdx = outlineLessonIndex(visibleLessons, currentBlockId)
+      if (currentIdx >= 0) {
+        reached = Math.max(reached, currentIdx + 1)
+      }
     }
     completedLessons += Math.min(lessonTotal, reached)
   }

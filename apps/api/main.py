@@ -48,7 +48,6 @@ from app.features.auth import routes as auth_routes
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
-from app.features.course_video import routes as course_video_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
@@ -87,19 +86,6 @@ app = FastAPI(
     title="SalesNest API",
     description="AI-powered sales training platform",
     version="1.0.0",
-)
-
-# Local course-video MP4s when COURSE_VIDEO_S3_BUCKET is unset
-from pathlib import Path as _Path
-
-from fastapi.staticfiles import StaticFiles
-
-_course_video_media = _Path(__file__).resolve().parent / "storage" / "course_video_media"
-_course_video_media.mkdir(parents=True, exist_ok=True)
-app.mount(
-    "/media/course-video",
-    StaticFiles(directory=str(_course_video_media)),
-    name="course-video-media",
 )
 
 # CORS configuration - allow both ports for development
@@ -334,11 +320,6 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
-)
-app.include_router(
-    course_video_routes.router,
-    prefix="/api/hatch/course-video",
-    tags=["Course Video"],
 )
 # Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
 # service, so those paths must exist here — Next.js landing proxies are local-only.

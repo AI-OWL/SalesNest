@@ -35,7 +35,7 @@ def cache_key(*parts: str) -> str:
 
 
 async def synthesize_kokoro_mp3(text: str, voice: str) -> bytes:
-    base = (getattr(settings, "COURSE_VIDEO_KOKORO_URL", None) or "").strip()
+    base = (getattr(settings, "KOKORO_URL", None) or "").strip()
     if not base:
         raise HTTPException(status_code=503, detail="Kokoro TTS is not configured")
     url = base.rstrip("/") + "/v1/audio/speech"

@@ -36,6 +36,7 @@ from .organization_onboarding import OrganizationOnboarding
 
 # Import ALL models so SQLAlchemy registers tables
 from .organizations import Organization
+from .owner_portfolio import OwnerAnnouncement, OwnerStoreKpi
 from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .playground_scenario_assignments import PlaygroundScenarioAssignment

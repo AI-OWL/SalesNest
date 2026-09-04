@@ -15,15 +15,17 @@ from dataclasses import dataclass
 from typing import Optional
 from uuid import UUID
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, Header, HTTPException
 
 from app.database import get_db_session
 from app.models.profiles import Profile
 
 from .dev_auth import profile_for_user
 from .rbac import UserRole, has_minimum_role, has_permission
-from .role_model import is_admin_role, normalize_role
+from .role_model import is_admin_role, is_owner_role, normalize_role
 from .routes import get_current_user
+
+UNIT_HEADER = "x-salesnest-unit-id"
 
 
 @dataclass
@@ -35,10 +37,19 @@ class AuthContext:
     role: str
     email: str
     profile: Profile
+    home_org_id: Optional[UUID] = None
+
+    def __post_init__(self) -> None:
+        if self.home_org_id is None:
+            self.home_org_id = self.org_id
 
     @property
     def is_admin(self) -> bool:
         return is_admin_role(self.role)
+
+    @property
+    def is_owner(self) -> bool:
+        return is_owner_role(self.role)
 
 
 def _extract_user_id(user) -> str:
@@ -50,27 +61,54 @@ def _extract_user_id(user) -> str:
     raise ValueError("Cannot extract user ID")
 
 
-async def get_auth_context(user=Depends(get_current_user)) -> AuthContext:
+async def get_auth_context(
+    user=Depends(get_current_user),
+    unit_header: Optional[str] = Header(None, alias="X-SalesNest-Unit-Id"),
+) -> AuthContext:
     """Core dependency: auth + profile lookup in one call."""
     user_id = _extract_user_id(user)
 
     with get_db_session() as db:
         profile = profile_for_user(db, UUID(str(user_id)))
-        db.expunge(profile)
-
         role = normalize_role(profile.role)
+        home_org_id = profile.organization_id
+        org_id = home_org_id
+
+        if is_owner_role(role) and home_org_id:
+            from app.features.owner_portfolio.tenancy import resolve_owner_active_org
+
+            requested = (unit_header or "").strip() or (
+                str(profile.active_unit_id) if profile.active_unit_id else ""
+            )
+            org_id = resolve_owner_active_org(db, home_org_id, requested) or home_org_id
+
+        db.expunge(profile)
 
         from app.enterprise.tenant import set_current_org_id
 
-        set_current_org_id(profile.organization_id)
+        set_current_org_id(org_id)
 
         return AuthContext(
             user_id=UUID(str(profile.id)),
-            org_id=profile.organization_id,
+            org_id=org_id,
+            home_org_id=home_org_id,
             role=role,
             email=profile.email or "",
             profile=profile,
         )
+
+
+def require_owner():
+    """Group owner only — dealership admins cannot use portfolio APIs."""
+
+    async def _dep(auth: AuthContext = Depends(get_auth_context)) -> AuthContext:
+        if not auth.home_org_id:
+            raise HTTPException(status_code=400, detail="User has no organization")
+        if not auth.is_owner:
+            raise HTTPException(status_code=403, detail="Owner access required")
+        return auth
+
+    return _dep
 
 
 def require_org():

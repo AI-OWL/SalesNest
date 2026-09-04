@@ -1,0 +1,253 @@
+from __future__ import annotations
+
+from uuid import UUID, uuid4
+
+from fastapi import HTTPException
+from sqlalchemy.exc import ProgrammingError, SQLAlchemyError
+from sqlalchemy.orm import Session
+
+import logging
+
+log = logging.getLogger(__name__)
+
+from app.features.auth.context import AuthContext
+from app.features.client_compat import notification_feed as nf
+from app.models.organizations import Organization
+from app.models.owner_portfolio import OwnerAnnouncement
+from app.models.profiles import Profile
+
+from . import aggregates
+from .schemas import (
+    AnnouncementIn,
+    CreateDealershipIn,
+    FallbackAnalyticsOut,
+    FingerprintOut,
+    OwnerDashboardOut,
+    RemindStoresIn,
+)
+from .tenancy import is_unit_in_group, list_child_dealerships
+
+
+def _group_org(db: Session, auth: AuthContext) -> Organization:
+    org_id = auth.home_org_id or auth.org_id
+    org = db.query(Organization).filter(Organization.id == org_id).first()
+    if not org:
+        raise HTTPException(status_code=400, detail="Organization not found")
+    if org.parent_id:
+        parent = db.query(Organization).filter(Organization.id == org.parent_id).first()
+        if parent:
+            return parent
+    return org
+
+
+def ensure_group(db: Session, auth: AuthContext) -> Organization:
+    """Group org for this owner. A lone store is listed as itself until a second store is added."""
+    return _group_org(db, auth)
+
+
+def list_dealerships(db: Session, auth: AuthContext):
+    group = ensure_group(db, auth)
+    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    return aggregates.dealerships_out(db, group.id, active)
+
+
+def create_dealership(db: Session, auth: AuthContext, payload: CreateDealershipIn) -> Organization:
+    home = _group_org(db, auth)
+    children = db.query(Organization).filter(Organization.parent_id == home.id).all()
+    group = home
+    if not children and (home.kind or "dealership") != "group":
+        group = Organization(
+            id=uuid4(),
+            name=f"{home.name} Group",
+            kind="group",
+            industry=home.industry,
+            hatch_enabled=home.hatch_enabled,
+        )
+        db.add(group)
+        db.flush()
+        home.parent_id = group.id
+        home.kind = "dealership"
+        if not home.location_name:
+            home.location_name = home.name
+        profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+        if profile:
+            profile.organization_id = group.id
+            profile.active_unit_id = home.id
+        db.flush()
+
+    child = Organization(
+        id=uuid4(),
+        name=payload.name.strip(),
+        kind="dealership",
+        parent_id=group.id,
+        brand=(payload.brand or "").strip() or None,
+        location_city=(payload.location_city or "").strip() or None,
+        location_region=(payload.location_region or "").strip() or None,
+        location_name=(payload.location_name or payload.name).strip(),
+        industry=group.industry,
+        hatch_enabled=True,
+    )
+    db.add(child)
+    db.flush()
+    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    if profile:
+        profile.active_unit_id = child.id
+    db.flush()
+    return child
+
+
+def select_dealership(db: Session, auth: AuthContext, unit_id: UUID) -> UUID:
+    group = ensure_group(db, auth)
+    if not is_unit_in_group(db, group.id, unit_id):
+        raise HTTPException(status_code=403, detail="That location is not in your group")
+    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    if profile:
+        profile.active_unit_id = unit_id
+    db.flush()
+    return unit_id
+
+
+def _safe_extra(db: Session, label: str, fn):
+    try:
+        return fn()
+    except (ProgrammingError, SQLAlchemyError) as exc:
+        log.warning("owner dashboard %s skipped: %s", label, exc)
+        db.rollback()
+        return None
+
+
+def dashboard(db: Session, auth: AuthContext) -> OwnerDashboardOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    stores = aggregates.build_store_rows(db, units)
+    active = auth.profile.active_unit_id
+    manager_lag = (
+        _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))
+        or []
+    )
+    announcements = (
+        _safe_extra(db, "announcements", lambda: aggregates.list_announcements(db, group.id))
+        or []
+    )
+    fingerprints = _safe_extra(
+        db,
+        "fingerprints",
+        lambda: aggregates.build_fingerprints(db, units, stores, manager_lag),
+    ) or FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
+    bottlenecks = (
+        _safe_extra(db, "bottlenecks", lambda: aggregates.build_bottlenecks(db, units))
+        or []
+    )
+    fallback = _safe_extra(
+        db, "fallback", lambda: aggregates.build_fallback(db, units, stores)
+    ) or FallbackAnalyticsOut(
+        video_stores_completion_pct=0,
+        fallback_stores_completion_pct=0,
+        note="Lesson comparison is not available yet.",
+    )
+    return OwnerDashboardOut(
+        group_name=group.name,
+        active_unit_id=active,
+        dealerships=aggregates.dealerships_out(db, group.id, active),
+        macro=aggregates.build_macro(stores),
+        stores=stores,
+        bottlenecks=bottlenecks,
+        correlations=aggregates.build_correlations(stores),
+        fallback=fallback,
+        manager_lag=manager_lag,
+        announcements=announcements,
+        fingerprints=fingerprints,
+    )
+
+
+def list_managers(db: Session, auth: AuthContext) -> list[dict]:
+    """Return all admin/manager profiles across the owner's group."""
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    unit_ids = [u.id for u in units]
+    # Include the group org itself in case owner-level admins exist
+    all_org_ids = unit_ids + [group.id]
+    profiles = (
+        db.query(Profile)
+        .filter(
+            Profile.organization_id.in_(all_org_ids),
+            Profile.role.in_(["admin", "manager"]),
+        )
+        .all()
+    )
+    return [
+        {
+            "id": str(p.id),
+            "full_name": p.full_name,
+            "email": p.email or "",
+            "role": p.role,
+            "organization_id": str(p.organization_id) if p.organization_id else None,
+        }
+        for p in profiles
+    ]
+
+
+def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    stores = aggregates.build_store_rows(db, units)
+    manager_lag = aggregates.build_manager_lag(db, units)
+    return aggregates.build_fingerprints(db, units, stores, manager_lag)
+
+
+def create_announcement(db: Session, auth: AuthContext, payload: AnnouncementIn) -> OwnerAnnouncement:
+    group = ensure_group(db, auth)
+    row = OwnerAnnouncement(
+        group_id=group.id,
+        created_by_id=auth.user_id,
+        title=payload.title.strip(),
+        body=payload.body.strip(),
+    )
+    db.add(row)
+    db.flush()
+    units = list_child_dealerships(db, group.id)
+    admins = (
+        db.query(Profile)
+        .filter(
+            Profile.organization_id.in_([u.id for u in units] or [group.id]),
+            Profile.role.in_(["admin", "manager"]),
+        )
+        .all()
+    )
+    item = {
+        "id": f"owner_announcement:{row.id}",
+        "type": "owner_announcement",
+        "title": row.title,
+        "body": row.body,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+    for admin in admins:
+        od = admin.onboarding_data if isinstance(admin.onboarding_data, dict) else {}
+        inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+        pushed = list(inbox.get("pushed_items") or [])
+        pushed.append(item)
+        admin.onboarding_data = {**od, nf.INBOX_KEY: {**inbox, "pushed_items": pushed[-50:]}}
+    return row
+
+
+def remind_slow_stores(db: Session, auth: AuthContext, payload: RemindStoresIn) -> dict:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    stores = aggregates.build_store_rows(db, units)
+    admins = aggregates.group_admins(db, [u.id for u in units], payload.below_completion_pct, stores)
+    item = {
+        "id": f"owner_nudge:{uuid4()}",
+        "type": "owner_nudge",
+        "title": "Onboarding is behind",
+        "body": (
+            f"Group leadership asked for a push — completion is under "
+            f"{int(payload.below_completion_pct)}% at your store."
+        ),
+    }
+    for admin in admins:
+        od = admin.onboarding_data if isinstance(admin.onboarding_data, dict) else {}
+        inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+        pushed = list(inbox.get("pushed_items") or [])
+        pushed.append(item)
+        admin.onboarding_data = {**od, nf.INBOX_KEY: {**inbox, "pushed_items": pushed[-50:]}}
+    return {"notified": len(admins)}

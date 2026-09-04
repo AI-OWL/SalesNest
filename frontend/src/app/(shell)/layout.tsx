@@ -18,6 +18,7 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
     pathname.startsWith('/companydna') ||
     pathname.startsWith('/company-dna') ||
     pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/owner') ||
     pathname.startsWith('/workspace') ||
     pathname.startsWith('/analytics') ||
     pathname.startsWith('/team') ||

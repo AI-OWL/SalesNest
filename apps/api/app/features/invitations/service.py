@@ -8,6 +8,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
+from app.features.auth.context import AuthContext
+from app.features.auth.role_model import is_owner_role
+
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
@@ -42,6 +45,22 @@ ROLE_ALIASES = {
     "owner": "admin",
     "superadmin": "admin",
 }
+
+
+def resolve_invite_org_id(db: Session, auth: AuthContext, requested: Optional[UUID]) -> UUID:
+    """Invite into the caller's org, or a child dealership if the caller is the group owner."""
+    if requested is None or str(requested) == str(auth.org_id):
+        if not auth.org_id:
+            raise ValueError("No organization on this account")
+        return auth.org_id
+    if not is_owner_role(auth.role):
+        raise PermissionError("Only owners can invite into another location")
+    from app.features.owner_portfolio.tenancy import is_unit_in_group
+
+    group_id = auth.home_org_id or auth.org_id
+    if not group_id or not is_unit_in_group(db, group_id, requested):
+        raise PermissionError("That location is not in your group")
+    return requested
 
 
 def _now_utc() -> datetime:

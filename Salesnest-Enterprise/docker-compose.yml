@@ -1,0 +1,34 @@
+# Optional sidecars. Run core with: cd salesnest-core-api && make dev
+# Usage (from this directory): docker compose up --build gateway ai media
+
+services:
+  gateway:
+    build: ./salesnest-api-gateway
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      GATEWAY_HOST: 0.0.0.0
+      GATEWAY_PORT: "8080"
+      CORE_API_URLS: http://host.docker.internal:8000
+      AI_API_URLS: http://ai:8002
+      VOICE_API_URLS: http://host.docker.internal:8000
+      MEDIA_API_URLS: http://media:8004
+      CORS_ORIGINS: http://localhost:3000
+      GATEWAY_JWT_REQUIRED: "false"
+      GATEWAY_ALLOW_DEV_TOKEN: "true"
+
+  ai:
+    build: ./salesnest-ai
+    ports:
+      - "8002:8002"
+
+  media:
+    build: ./salesnest-media
+    ports:
+      - "8004:8004"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      RENDERER_URL: http://host.docker.internal:8005

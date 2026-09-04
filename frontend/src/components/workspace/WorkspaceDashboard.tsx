@@ -11,6 +11,7 @@ import {
   type SkillRadarDimension,
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { useAuthStore } from '@/store/authStore';
+import { isStaffRole } from '@/lib/auth/roles';
 import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
@@ -38,6 +39,7 @@ import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
   if (role === 'admin') return 'Admin';
+  if (role === 'owner') return 'Owner';
   if (role === 'salesrep') return 'Rep';
   return 'Workspace';
 }
@@ -254,7 +256,7 @@ export function WorkspaceDashboard({
           </div>
         </section>
 
-        {role === 'admin' ? (
+        {isStaffRole(role) ? (
           <WorkspaceCoachingAlertsPanel className="shrink-0" />
         ) : null}
 

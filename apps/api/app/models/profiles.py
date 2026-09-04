@@ -20,7 +20,8 @@ class Profile(Base):
     email = Column(String(255), nullable=True, unique=False)
     full_name = Column(String, nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
-    role = Column(String, nullable=False, default="salesrep")  # admin | salesrep
+    role = Column(String, nullable=False, default="salesrep")  # owner | admin | salesrep
+    active_unit_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     onboarding_completed = Column(Boolean, default=False)
     account_type = Column(String(20), nullable=True)
     onboarding_path = Column(String(20), nullable=True)
@@ -35,7 +36,12 @@ class Profile(Base):
     )
 
     # Relationships
-    organization = relationship("Organization", back_populates="profiles")
+    organization = relationship(
+        "Organization",
+        back_populates="profiles",
+        foreign_keys=[organization_id],
+    )
+    active_unit = relationship("Organization", foreign_keys=[active_unit_id])
     training_sessions = relationship("TrainingSession", back_populates="user")
     leads = relationship("Lead", back_populates="user")
     gamification = relationship(

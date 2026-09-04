@@ -11,12 +11,19 @@ import {
   Users,
   Phone,
   X,
+  Building2,
   BarChart3,
   BookOpen,
   History,
   Plus,
   Trophy,
   Plug,
+  LayoutDashboard,
+  MapPin,
+  TrendingUp,
+  UserCog,
+  Settings,
+  Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +47,8 @@ import {
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { isOwnerRole, isStaffRole } from '@/lib/auth/roles';
+import { DealershipSwitcher } from '@/features/owner-portfolio/DealershipSwitcher';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
@@ -116,6 +125,17 @@ function NavIconRenderer({ kind, className }: { kind: NavIcon; className?: strin
   if (kind === 'modulesLines') return <IconModulesStaggered className={className} />;
   const I = kind as LucideIcon;
   return <I className={cn('h-[17px] w-[17px] shrink-0', className)} aria-hidden />;
+}
+
+function SidebarNavSection({
+  label,
+  collapsed,
+}: {
+  label: string;
+  collapsed: boolean;
+}) {
+  if (collapsed) return <div className="mx-auto my-1.5 h-px w-8 bg-[color:var(--line2)]" />;
+  return <p className="sn-sidebar__section-label">{label}</p>;
 }
 
 function SidebarNavLink({
@@ -279,14 +299,13 @@ export function Sidebar() {
     window.addEventListener('library-courses-loaded', sync);
     return () => window.removeEventListener('library-courses-loaded', sync);
   }, []);
-  const canCreateModules =
-    role === 'admin';
+  const canCreateModules = isStaffRole(role);
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
     role != null &&
     (role === 'salesrep' ||
-      (role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'))));
+      (isStaffRole(role) && Boolean(pathname?.startsWith('/hatch/learn'))));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
@@ -301,6 +320,12 @@ export function Sidebar() {
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/settings') return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
+    if (href === '/owner/locations') {
+      return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
+    }
+    if (href === '/owner') {
+      return pathname === '/owner';
+    }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
@@ -354,7 +379,7 @@ export function Sidebar() {
 
   const { data: dnaSidebar } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),
-    enabled: Boolean(user && (role === 'admin')),
+    enabled: Boolean(user && isStaffRole(role)),
   });
   
   const workspaceDnaAttention =
@@ -399,7 +424,11 @@ export function Sidebar() {
     [queryClient, user?.id],
   );
 
-  const primaryMenu = useMemo(() => {
+  type NavItem =
+    | { kind?: 'link'; label: string; href: string; icon: NavIcon; badge?: number; variant?: 'default' | 'cta' }
+    | { kind: 'section'; label: string };
+
+  const primaryMenu = useMemo((): NavItem[] => {
     if (role == null) return [];
     if (role === 'salesrep') {
       return [
@@ -410,22 +439,37 @@ export function Sidebar() {
       ];
     }
 
-    const items: Array<{
-      label: string
-      href: string
-      icon: NavIcon
-      badge?: number
-      variant?: 'default' | 'cta'
-    }> = []
+    // ── Owner: grouped nav matching the image design ──────────────────────
+    if (isOwnerRole(role)) {
+      return [
+        // Top CTA
+        { label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const },
+        // Executive Suite
+        { kind: 'section', label: 'Executive Suite' },
+        { label: 'Branches', href: '/owner/locations', icon: MapPin },
+        { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
+        { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
+        // Operations
+        { kind: 'section', label: 'Operations' },
+        { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
+        { label: 'Content Library', href: '/library', icon: 'modulesLines' as const, badge: libraryCourseCount > 0 ? libraryCourseCount : undefined },
+        { label: 'Company DNA', href: '/companydna', icon: Dna },
+        // System
+        { kind: 'section', label: 'System' },
+        { label: 'Integrations', href: '/settings/integrations', icon: Plug },
+        { label: 'Group Settings', href: '/settings', icon: Settings },
+      ];
+    }
+
+    // ── Admin nav ─────────────────────────────────────────────────────────
+    const items: NavItem[] = [];
     if (canCreateModules) {
-      items.push({ label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' })
+      items.push({ label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const });
     }
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Team', href: '/team', icon: Users },
-      ...(role === 'admin'
-        ? [{ label: 'Company DNA', href: '/companydna', icon: Dna }]
-        : []),
+      { label: 'Company DNA', href: '/companydna', icon: Dna },
       {
         label: 'Library',
         href: '/library',
@@ -436,8 +480,8 @@ export function Sidebar() {
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Integrations', href: '/settings/integrations', icon: Plug },
       { label: 'Practice history', href: '/training/history', icon: History },
-    )
-    return items
+    );
+    return items;
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
@@ -561,6 +605,8 @@ export function Sidebar() {
           </div>
         )}
 
+        {!effectiveCollapsed ? <DealershipSwitcher /> : null}
+
         <nav className="sn-sidebar__nav-wrap" aria-label="Main" aria-busy={roleNavLoading}>
           {roleNavLoading ? (
             <div className="space-y-1.5 px-2 py-1" aria-label="Loading navigation">
@@ -578,21 +624,33 @@ export function Sidebar() {
               ))}
             </div>
           ) : (
-            primaryMenu.map((item) => (
-              <SidebarNavLink
-                key={item.href}
-                href={item.href}
-                label={item.label}
-                icon={item.icon}
-                active={isActiveHref(item.href)}
-                collapsed={effectiveCollapsed}
-                onNavigate={isMobile ? closeMobileMenu : undefined}
-                badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
-                variant={item.variant}
-                onPrefetch={() => navPrefetchForHref(item.href)}
-                tourId={tourIdForNavItem(item.href, item.label)}
-              />
-            ))
+            primaryMenu.map((item, idx) => {
+              if (item.kind === 'section') {
+                return (
+                  <SidebarNavSection
+                    key={`section-${item.label}-${idx}`}
+                    label={item.label}
+                    collapsed={effectiveCollapsed}
+                  />
+                );
+              }
+              const linkItem = item as Extract<typeof item, { href: string }>;
+              return (
+                <SidebarNavLink
+                  key={linkItem.href}
+                  href={linkItem.href}
+                  label={linkItem.label}
+                  icon={linkItem.icon}
+                  active={isActiveHref(linkItem.href)}
+                  collapsed={effectiveCollapsed}
+                  onNavigate={isMobile ? closeMobileMenu : undefined}
+                  badge={'badge' in linkItem && typeof linkItem.badge === 'number' ? linkItem.badge : undefined}
+                  variant={'variant' in linkItem ? linkItem.variant : undefined}
+                  onPrefetch={() => navPrefetchForHref(linkItem.href)}
+                  tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
+                />
+              );
+            })
           )}
 
           {showLearnNav ? (

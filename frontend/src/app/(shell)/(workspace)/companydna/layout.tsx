@@ -3,7 +3,7 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 
 export default function CompanyDnaLayout({ children }: { children: ReactNode }) {
   return (
-    <RoleProtectedRoute requiredRoles={['admin']} fallbackPath="/home">
+    <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
       {children}
     </RoleProtectedRoute>
   )

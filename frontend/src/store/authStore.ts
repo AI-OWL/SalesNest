@@ -172,19 +172,21 @@ async function refreshAuthUserAfterPasswordChange(
 export { isLocalMode };
 
 // RBAC Roles - Canonical: admin | salesrep
-export type UserRole = 'admin' | 'salesrep';
+export type UserRole = 'owner' | 'admin' | 'salesrep';
 
-const ADMIN_ROLES: UserRole[] = ['admin'];
+const ADMIN_ROLES: UserRole[] = ['owner', 'admin'];
 
 /** Normalize legacy role strings to the canonical set. */
 function normalizeRole(role: string | null | undefined): UserRole {
   if (!role) return 'salesrep';
   const map: Record<string, UserRole> = {
     superadmin: 'admin',
-    owner: 'admin',
+    owner: 'owner',
+    group_owner: 'owner',
     admin: 'admin',
     manager: 'admin',
     salesrep: 'salesrep',
+    learner: 'salesrep',
     rep: 'salesrep',
   };
   return map[role.toLowerCase()] ?? 'salesrep';

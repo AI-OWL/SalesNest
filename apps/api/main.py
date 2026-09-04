@@ -45,6 +45,7 @@ from app.core.http_helpers import (
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
+from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
@@ -253,6 +254,11 @@ app.include_router(
     admin_dashboard_router.router,
     prefix="/api/admin-dashboard",
     tags=["Admin Dashboard"],
+)
+app.include_router(
+    owner_portfolio_router,
+    prefix="/api/owner",
+    tags=["Owner Portfolio"],
 )
 app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])

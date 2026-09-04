@@ -11,7 +11,7 @@
 import { createLogger, withError } from '@/lib/logging'
 import { useAuthStore } from '@/store/authStore'
 import { isLocalMode } from '@/lib/auth/authMode'
-import { rewriteLibraryCoursesApiPath } from '@/lib/api/rewriteLibraryCoursesApiPath'
+import { readActiveUnitId } from '@/lib/auth/roles'
 
 const log = createLogger('api.authFetch')
 
@@ -253,6 +253,11 @@ export async function authFetch<T = unknown>(
     } else {
       headers['Authorization'] = `Bearer ${token}`
     }
+  }
+
+  const activeUnit = readActiveUnitId()
+  if (activeUnit) {
+    headers['X-SalesNest-Unit-Id'] = activeUnit
   }
 
   // Set default content type for JSON (omit for FormData so browser sets multipart boundary)

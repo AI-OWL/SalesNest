@@ -1,9 +1,18 @@
 'use client'
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
+import {
+  AnimatedTableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table'
 import { HATCH_LEARN_LIST_PANEL_CLASS } from '@/components/hatch/hatchUiTokens'
 
 export const TEAM_TABLE_ROW_HEIGHT_PX = 56
@@ -104,17 +113,14 @@ export function TeamTablePanel({
         className="flex min-h-0 flex-col bg-[color:var(--s1)]/20"
         style={fitContent ? undefined : { minHeight: tableMinHeightPx }}
       >
-        <div className="min-h-0 flex-1 overflow-x-auto">
-          <table
-            className="w-full table-fixed border-collapse text-left text-[13px] text-[color:var(--t1)]"
-            style={{ minWidth }}
-          >
-            <thead className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/55">
-              {thead}
-            </thead>
-            <tbody>{children}</tbody>
-          </table>
-        </div>
+        <Table
+          className="table-fixed text-left text-[13px] text-[color:var(--t1)]"
+          style={{ minWidth }}
+          containerClassName="min-h-0 flex-1"
+        >
+          <TableHeader>{thead}</TableHeader>
+          <TableBody>{children}</TableBody>
+        </Table>
       </div>
 
       {totalItems > 0 ? (
@@ -132,7 +138,7 @@ export function TeamTablePanel({
 }
 
 export function TeamTableHeadRow({ children }: { children: ReactNode }) {
-  return <tr>{children}</tr>
+  return <TableRow className="hover:bg-transparent">{children}</TableRow>
 }
 
 export function TeamTableHeadCell({
@@ -147,25 +153,37 @@ export function TeamTableHeadCell({
   title?: string
 }) {
   return (
-    <th
-      style={style}
-      title={title}
-      className={cn(
-        'px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]',
-        className,
-      )}
-    >
+    <TableHead style={style} title={title} className={cn('px-5 py-2.5', className)}>
       {children}
-    </th>
+    </TableHead>
   )
 }
 
 export function teamTableDataRowClass(opts?: { emphasis?: boolean }) {
   return cn(
-    'group border-b border-[color:var(--line2)] transition-colors last:border-b-0',
-    'hover:bg-[color:var(--s2)]/55',
-    // Rows stay default/white — do not reintroduce full-row or edge status tinting.
+    'group last:border-b-0',
     opts?.emphasis && 'bg-[color:var(--blue)]/10 hover:bg-[color:var(--blue)]/14',
+  )
+}
+
+export function TeamTableDataRow({
+  children,
+  className,
+  index = 0,
+  emphasis,
+  ...props
+}: HTMLAttributes<HTMLTableRowElement> & {
+  index?: number
+  emphasis?: boolean
+}) {
+  return (
+    <AnimatedTableRow
+      index={index}
+      className={cn(teamTableDataRowClass({ emphasis }), className)}
+      {...props}
+    >
+      {children}
+    </AnimatedTableRow>
   )
 }
 
@@ -181,16 +199,12 @@ export function TeamTableCell({
   colSpan?: number
 }) {
   return (
-    <td
+    <TableCell
       colSpan={colSpan}
-      className={cn(
-        'px-5 align-middle',
-        compact ? 'py-2.5' : 'py-3.5',
-        className,
-      )}
+      className={cn('px-5', compact ? 'py-2.5' : 'py-3.5', className)}
     >
       {children}
-    </td>
+    </TableCell>
   )
 }
 

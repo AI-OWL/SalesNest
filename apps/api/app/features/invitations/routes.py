@@ -51,11 +51,17 @@ async def send_invitations(
 ):
     """Send email invitations to join the organization."""
     requested_role = service.normalize_invite_role(payload.role)
+    try:
+        target_org_id = service.resolve_invite_org_id(db, auth, payload.organization_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     # Admins may invite admins or reps; endpoint already requires admin role.
 
     # Check paywall
-    paywall = service.check_paywall(db, auth.org_id)
+    paywall = service.check_paywall(db, target_org_id)
     if paywall["requires_payment"]:
         return SendInvitationsResponse(
             sent=[],
@@ -93,7 +99,7 @@ async def send_invitations(
             with db.begin_nested():
                 service.create_email_invitation(
                     db=db,
-                    org_id=auth.org_id,
+                    org_id=target_org_id,
                     invited_by_id=auth.user_id,
                     email=email,
                     role=requested_role,

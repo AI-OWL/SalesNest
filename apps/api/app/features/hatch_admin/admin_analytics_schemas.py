@@ -91,14 +91,34 @@ class TrafficTile(BaseModel):
 class SkillLeakBlock(BaseModel):
     sentence: str
     strongest: SkillBar
-    ok: SkillBar
     weakest: SkillBar
+    # Middle / typical — only set when 3+ distinct scored skill categories exist.
+    ok: Optional[SkillBar] = None
 
 
 class LackingCourseRow(BaseModel):
     module_title: str
     behind_count: int
     people: list[BriefPerson] = []
+
+
+class RepTrendPoint(BaseModel):
+    date: str
+    avg_score: Optional[float] = None
+    sessions: int = 0
+
+
+class RepTrendRow(BaseModel):
+    user_id: str
+    name: str
+    points: list[RepTrendPoint] = []
+    wow_score_delta: Optional[float] = None
+    wow_sessions_delta: Optional[int] = None
+
+
+class RampBucket(BaseModel):
+    label: str
+    count: int = 0
 
 
 class ManagerBriefResponse(BaseModel):
@@ -109,12 +129,17 @@ class ManagerBriefResponse(BaseModel):
     skill_leak: Optional[SkillLeakBlock] = None
     ramp: list[RampRow] = []
     lacking_courses: list[LackingCourseRow] = []
+    rep_trends: list[RepTrendRow] = []
+    ramp_distribution: list[RampBucket] = []
 
 
 class VoiceSummaryResponse(BaseModel):
     practice_sessions: int = 0
     completed_sessions: int = 0
+    in_progress_sessions: int = 0
     abandoned_sessions: int = 0
+    dropped_sessions: int = 0
+    dropped_rate_pct: Optional[float] = None
     scored_sessions: int = 0
     voice_sessions: int = 0
     text_sessions: int = 0
@@ -235,6 +260,23 @@ class DnaSummaryResponse(BaseModel):
     worst_area: Optional[DnaAreaRowResponse] = None
 
 
+class ModuleDropoffRow(BaseModel):
+    module_id: str
+    title: str
+    order: int = 0
+    started: int = 0
+    passed: int = 0
+    dropoff_pct: Optional[float] = None
+
+
+class ModuleTimeOutlierRow(BaseModel):
+    module_id: str
+    title: str
+    avg_minutes: float
+    expected_minutes: float
+    ratio: float
+
+
 class CoursesSectionResponse(BaseModel):
     courses: list[CourseOptionRow] = []
     summary: CourseSummaryResponse
@@ -242,6 +284,32 @@ class CoursesSectionResponse(BaseModel):
     rep_rows: list[RepCourseRowResponse] = []
     section_insight: AdminSectionInsightResponse
     range_days: int = 30
+    # Enrollment roster / heatmap pass rates are current-state; time + attempts
+    # metrics respect the selected analytics window when start/end are passed.
+    dropoff_by_module: list[ModuleDropoffRow] = []
+    time_outliers: list[ModuleTimeOutlierRow] = []
+
+
+class DnaHealthBucket(BaseModel):
+    label: str
+    count: int = 0
+
+
+class OnboardingDurationBucket(BaseModel):
+    label: str
+    count: int = 0
+
+
+class OnboardingTimingResponse(BaseModel):
+    """Time from onboarding start to workspace-ready (or still in progress)."""
+
+    current_org_days: Optional[int] = None
+    current_org_completed: bool = False
+    current_org_status: str = "not_started"  # not_started | in_progress | completed
+    median_days: Optional[float] = None
+    sample_size: int = 0
+    distribution: list[OnboardingDurationBucket] = []
+    scope: str = "current_org"  # current_org | platform
 
 
 class OnboardingSectionResponse(BaseModel):
@@ -251,3 +319,7 @@ class OnboardingSectionResponse(BaseModel):
     areas: list[DnaAreaRowResponse] = []
     gap_rows: list[DnaGapRowResponse] = []
     section_insight: AdminSectionInsightResponse
+    # Area score histogram for this org. Peer org overall DNA when platform scope.
+    dna_health_distribution: list[DnaHealthBucket] = []
+    peer_org_dna_distribution: list[DnaHealthBucket] = []
+    onboarding_timing: Optional[OnboardingTimingResponse] = None

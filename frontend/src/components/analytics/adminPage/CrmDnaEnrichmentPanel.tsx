@@ -33,7 +33,7 @@ export function CrmDnaEnrichmentPanel({ summary }: { summary: CrmSyncSummary }) 
           minHeight={0}
         />
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className="mt-3 space-y-2.5">
           <div className="grid grid-cols-2 gap-3">
             <DnaStat
               label="Deals"

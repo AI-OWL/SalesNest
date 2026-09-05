@@ -38,6 +38,8 @@ export type SyncActivityPoint = {
   runs: number;
   failures: number;
   eventsIngested: number;
+  failureRatePct: number | null;
+  successRatePct: number | null;
 };
 
 export function classifyConnection(c: CrmConnectionRow): ConnectionHealth {
@@ -135,13 +137,31 @@ export function buildConnectionHealthBuckets(
 }
 
 export function buildSyncActivitySeries(data: CrmIntegrationsAnalyticsPayload): SyncActivityPoint[] {
-  return data.sync_runs_per_day.map((d) => ({
-    label: d.date.slice(5),
-    date: d.date,
-    runs: d.runs,
-    failures: d.failures,
-    eventsIngested: d.events_ingested,
-  }));
+  return data.sync_runs_per_day.map((d) => {
+    const runs = d.runs;
+    const failures = d.failures;
+    const failureRatePct =
+      d.failure_rate_pct != null
+        ? d.failure_rate_pct
+        : runs > 0
+          ? Math.round((1000 * failures) / runs) / 10
+          : null;
+    const successRatePct =
+      d.success_rate_pct != null
+        ? d.success_rate_pct
+        : runs > 0
+          ? Math.round((1000 * (runs - failures)) / runs) / 10
+          : null;
+    return {
+      label: d.date.slice(5),
+      date: d.date,
+      runs,
+      failures,
+      eventsIngested: d.events_ingested,
+      failureRatePct,
+      successRatePct,
+    };
+  });
 }
 
 export function formatSyncWhen(iso?: string | null): string {
@@ -154,6 +174,40 @@ export function formatSyncWhen(iso?: string | null): string {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+/** Short date for knowledge recency (month + day). */
+export function formatPracticeDateSafe(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+/** Relative sync age for ops triage (stale feeds surface first). */
+export function formatSyncAge(iso?: string | null): string {
+  if (!iso) return 'Never';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Never';
+  const mins = Math.floor((Date.now() - d.getTime()) / 60_000);
+  if (!Number.isFinite(mins) || mins < 0) return formatSyncWhen(iso);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days}d ago`;
+  return formatSyncWhen(iso);
+}
+
+export function syncAgeTone(iso?: string | null): AnalyticsTone {
+  if (!iso) return 'red';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'red';
+  const hours = (Date.now() - d.getTime()) / 3_600_000;
+  if (hours > 72) return 'red';
+  if (hours > 24) return 'amber';
+  return 'green';
 }
 
 export function connectionDnaDetail(c: CrmConnectionRow): string {

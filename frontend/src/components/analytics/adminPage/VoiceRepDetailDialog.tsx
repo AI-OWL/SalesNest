@@ -186,9 +186,21 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                 <div className="mt-2">
                   <ProgressBar value={completionPct} tone={completionPct >= 80 ? 'info' : 'amber'} size="sm" />
                 </div>
-                {payload.abandoned_sessions > 0 ? (
+                {payload.abandoned_sessions > 0 || (payload.dropped_sessions ?? 0) > 0 ? (
                   <p className="mt-2 text-[11px] text-[color:var(--t2)]">
-                    {payload.abandoned_sessions} abandoned before finish
+                    {payload.abandoned_sessions > 0
+                      ? `${payload.abandoned_sessions} abandoned with duration`
+                      : null}
+                    {payload.abandoned_sessions > 0 && (payload.dropped_sessions ?? 0) > 0
+                      ? ' · '
+                      : ''}
+                    {(payload.dropped_sessions ?? 0) > 0
+                      ? `${payload.dropped_sessions} dropped/failed${
+                          payload.dropped_rate_pct != null
+                            ? ` (${payload.dropped_rate_pct}%)`
+                            : ''
+                        }`
+                      : null}
                   </p>
                 ) : null}
               </div>

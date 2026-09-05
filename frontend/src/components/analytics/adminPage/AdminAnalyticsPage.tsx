@@ -12,8 +12,6 @@ import {
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import {
   AdminAnalyticsSkeleton,
-  AdminAnalyticsToolbar,
-  AdminToolbarField,
   PANEL_MOTION,
   SELECT_TRIGGER_COMPACT,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
@@ -23,7 +21,8 @@ import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/Course
 import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/VoiceLiveAnalyticsSection';
 import { CrmIntegrationsAnalyticsSection } from '@/components/analytics/adminPage/CrmIntegrationsAnalyticsSection';
 import { OnboardingDnaAnalyticsSection } from '@/components/analytics/adminPage/OnboardingDnaAnalyticsSection';
-import { A_FOCUS } from '@/components/analytics/analyticsUi';
+import { A_EASE, A_FOCUS } from '@/components/analytics/analyticsUi';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import {
   Select,
   SelectContent,
@@ -61,6 +60,14 @@ import {
   useAdminAnalyticsStore,
   type AdminAnalyticsSection,
 } from '@/store/adminAnalyticsStore';
+
+const SECTION_TABS = [
+  { id: 'team' as const, label: 'Team' },
+  { id: 'courses' as const, label: 'Courses' },
+  { id: 'voice' as const, label: 'Voice' },
+  { id: 'crm' as const, label: 'CRM' },
+  { id: 'onboarding' as const, label: 'Onboarding' },
+] as const;
 
 function parseSectionParam(raw: string | null): AdminAnalyticsSection {
   if (raw && ADMIN_ANALYTICS_SECTIONS.some((s) => s.id === raw)) {
@@ -313,73 +320,76 @@ export default function AdminAnalyticsPage() {
     null;
 
   const showDateRange = section !== 'onboarding';
+  const showTeamFilter = section === 'team';
 
   return (
     <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <header className="flex flex-col gap-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
-              Analytics
-            </p>
-            <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
-              {sectionMeta?.label ?? 'Analytics'}
-            </h1>
-            <p className="mt-2 max-w-[54ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
-              {sectionMeta?.blurb ?? 'Org metrics for coaching, curriculum, calls, integrations, and DNA.'}
-            </p>
-          </div>
+        <motion.header
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: A_EASE }}
+          className="flex flex-col gap-5"
+        >
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Analytics
+              </p>
+              <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
+                {sectionMeta?.label ?? 'Analytics'}
+              </h1>
+              <p className="mt-2 max-w-[58ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
+                {sectionMeta?.blurb ?? 'Track readiness, coaching, and platform health.'}
+              </p>
+            </div>
 
-          <AdminAnalyticsToolbar>
-            <div className="relative z-30 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:flex xl:flex-wrap xl:items-end">
-                <AdminToolbarField label="View" className="sm:min-w-[14rem] sm:max-w-[18rem]">
-                  <Select value={section} onValueChange={(v) => handleSectionChange(v as AdminAnalyticsSection)}>
-                    <SelectTrigger className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT)} aria-label="Analytics section">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ADMIN_ANALYTICS_SECTIONS.map((s) => (
-                        <SelectItem key={s.id} value={s.id}>
-                          {s.label}
+            <div className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+              {showTeamFilter ? (
+                <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
+                  <SelectTrigger
+                    className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT, 'h-10 min-w-[11rem] sm:w-[14rem]')}
+                    aria-label="Team filter"
+                  >
+                    <SelectValue placeholder="All teams" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_TEAMS_ID}>All teams</SelectItem>
+                    {(cohortsQuery.data ?? [])
+                      .filter((t) => t.id !== ALL_TEAMS_ID)
+                      .map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          {t.name}
                         </SelectItem>
                       ))}
-                    </SelectContent>
-                  </Select>
-                </AdminToolbarField>
-                {section === 'team' ? (
-                  <AdminToolbarField label="Team" className="sm:min-w-[14rem] sm:max-w-[18rem]">
-                    <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
-                      <SelectTrigger className={cn(A_FOCUS, SELECT_TRIGGER_COMPACT)} aria-label="Team">
-                        <SelectValue placeholder="All teams" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL_TEAMS_ID}>All teams</SelectItem>
-                        {(cohortsQuery.data ?? []).map((t) => (
-                          <SelectItem key={t.id} value={t.id}>
-                            {t.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </AdminToolbarField>
-                ) : null}
-              </div>
+                  </SelectContent>
+                </Select>
+              ) : null}
               {showDateRange ? (
-                <AdminToolbarField label="Period" className="min-w-0 xl:shrink-0">
-                  <div className="-mx-1 overflow-x-auto px-1 pb-0.5">
-                    <AnalyticsDateRangeControl value={dateRange} onChange={setDateRange} />
-                  </div>
-                </AdminToolbarField>
+                <AnalyticsDateRangeControl
+                  value={dateRange}
+                  onChange={setDateRange}
+                  ariaLabel="Analytics time range"
+                />
               ) : null}
             </div>
-          </AdminAnalyticsToolbar>
-        </header>
+          </div>
+
+          <div className="overflow-x-auto border-b border-[color:var(--line2)]">
+            <PageSectionTabBar
+              tabs={SECTION_TABS}
+              active={section}
+              onChange={handleSectionChange}
+              ariaLabel="Analytics section"
+              className="min-w-max gap-6 sm:gap-7"
+            />
+          </div>
+        </motion.header>
 
         <AnimatePresence mode="wait">
           <motion.div
             key={`${section}:${selectedTeamId}:${rangeKey}:${sectionLoading ? 'load' : 'ready'}`}
-            className="mt-6 space-y-6"
+            className="mt-6 space-y-5 sm:space-y-6"
             {...PANEL_MOTION}
           >
             {sectionError ? (
@@ -395,7 +405,9 @@ export default function AdminAnalyticsPage() {
               <AdminAnalyticsSkeleton />
             ) : (
               <>
-                {sectionInsight ? <AdminInsightsPanel insight={sectionInsight} /> : null}
+                {sectionInsight && section !== 'crm' ? (
+                  <AdminInsightsPanel insight={sectionInsight} />
+                ) : null}
                 {section === 'team' ? (
                   <TeamAnalyticsSection
                     reps={reps}
@@ -405,11 +417,22 @@ export default function AdminAnalyticsPage() {
                     teamFiltered={teamFiltered}
                     dateRange={dateRange}
                     managerBrief={managerBriefQuery.data ?? null}
+                    workspaceKpis={
+                      overviewQuery.data?.workspace_kpis ??
+                      teamAnalyticsQuery.data?.workspace_kpis ??
+                      null
+                    }
+                    scoreDistribution={
+                      overviewQuery.data?.score_distribution ??
+                      teamAnalyticsQuery.data?.score_distribution ??
+                      []
+                    }
                   />
                 ) : section === 'courses' && coursesSectionQuery.data ? (
                   <CoursesAnalyticsSection
                     sectionData={coursesSectionQuery.data}
                     dateRange={dateRange}
+                    heatmap={scopedHeatmap}
                   />
                 ) : section === 'voice' && voiceQuery.data ? (
                   <VoiceLiveAnalyticsSection data={voiceQuery.data} dateRange={dateRange} />

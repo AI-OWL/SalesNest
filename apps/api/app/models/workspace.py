@@ -10,6 +10,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -107,6 +108,13 @@ class WorkspaceUserConnection(Base):
 
 class WorkspaceSyncRun(Base):
     __tablename__ = "workspace_sync_runs"
+    __table_args__ = (
+        Index(
+            "idx_workspace_sync_runs_org_started",
+            "organization_id",
+            "started_at",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     connection_id = Column(

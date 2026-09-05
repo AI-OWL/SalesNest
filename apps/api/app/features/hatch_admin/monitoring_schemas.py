@@ -85,6 +85,8 @@ class AllRepsProgressResponse(BaseModel):
 class CompletionPoint(BaseModel):
     date: str
     completion_pct: float
+    # Modules newly completed on this calendar day (not cumulative).
+    new_completions: int = 0
 
 
 class ScoreBucket(BaseModel):
@@ -319,6 +321,108 @@ class VoiceSkillGap(BaseModel):
     sample_count: int = 0
 
 
+class VoiceSkillTrendPoint(BaseModel):
+    """Weekly (or period) org avg for one skill — sparklines / trajectory."""
+
+    period: str  # ISO date (week start)
+    avg_score: Optional[float] = None
+    sample_count: int = 0
+
+
+class VoiceSkillRepScore(BaseModel):
+    """One rep's score on a skill for drill-down."""
+
+    user_id: str
+    full_name: Optional[str] = None
+    score: Optional[float] = None
+    sample_count: int = 0
+    last_practiced_at: Optional[datetime] = None
+
+
+class VoiceSkillCommandRow(BaseModel):
+    """Actionable skill gap for the Coaching tab."""
+
+    label: str
+    avg_score: Optional[float] = None
+    sample_count: int = 0
+    session_count: int = 0
+    scored_rep_count: int = 0
+    weak_rep_count: int = 0
+    trajectory: str = "unknown"  # improving | declining | flat | unknown
+    score_delta: Optional[float] = None
+    trend: list[VoiceSkillTrendPoint] = []
+    recommended_action: Optional[str] = None
+    # Hatch module completion % for this skill category (format→skill heuristic).
+    # Null until enrollment progress is joined — see voice_coaching_aggregations.
+    training_completion_pct: Optional[float] = None
+    training_completion_label: Optional[str] = None
+    reps: list[VoiceSkillRepScore] = []
+
+
+class VoiceCoachableMoment(BaseModel):
+    """Moment-level miss/tip from session_report_cards.highlights_json."""
+
+    user_id: str
+    full_name: Optional[str] = None
+    label: str
+    moment_type: str = "miss"  # win | miss | tip
+    quote: Optional[str] = None
+    coaching_note: Optional[str] = None
+    timestamp_seconds: Optional[int] = None
+    session_id: Optional[str] = None
+    practiced_at: Optional[datetime] = None
+
+
+class VoiceCoachingPriorityRow(BaseModel):
+    """Ranked coaching candidate for the command center."""
+
+    user_id: str
+    full_name: Optional[str] = None
+    urgency: str = "neutral"  # red | amber | neutral
+    why: str
+    suggested_action: str
+    avg_score: Optional[float] = None
+    weakest_skill: Optional[str] = None
+    weakest_score: Optional[float] = None
+    days_since_last_scored: Optional[int] = None
+    last_scored_at: Optional[datetime] = None
+    filter_tags: list[str] = []  # below_60 | declining | idle | unscored
+    severity: int = 0
+    moments: list[VoiceCoachableMoment] = []
+
+
+class VoiceCoachingEffectivenessRow(BaseModel):
+    """Before/after score around a practice/coaching proxy touchpoint."""
+
+    user_id: str
+    full_name: Optional[str] = None
+    skill_label: Optional[str] = None
+    before_score: Optional[float] = None
+    after_score: Optional[float] = None
+    delta: Optional[float] = None
+    touchpoint_at: Optional[datetime] = None
+    improved: bool = False
+    stalled: bool = False
+    detail: str
+
+
+class VoiceCoachingFilterTile(BaseModel):
+    id: str  # below_60 | declining | idle | unscored
+    label: str
+    count: int = 0
+    hint: str = ""
+    people: list[str] = []  # first names for tile preview
+
+
+class VoiceCoachingCommand(BaseModel):
+    """Coaching-tab command center payload (priority + effectiveness + skills)."""
+
+    filter_tiles: list[VoiceCoachingFilterTile] = []
+    priority_queue: list[VoiceCoachingPriorityRow] = []
+    effectiveness: list[VoiceCoachingEffectivenessRow] = []
+    skill_command: list[VoiceSkillCommandRow] = []
+
+
 class VoiceFocusTheme(BaseModel):
     label: str
     count: int = 0
@@ -343,7 +447,10 @@ class VoiceLiveRepRow(BaseModel):
     full_name: Optional[str] = None
     session_count: int = 0
     completed_sessions: int = 0
+    in_progress_sessions: int = 0
     abandoned_sessions: int = 0
+    dropped_sessions: int = 0
+    dropped_rate_pct: Optional[float] = None
     scored_sessions: int = 0
     voice_sessions: int = 0
     text_sessions: int = 0
@@ -361,7 +468,10 @@ class VoiceLiveAnalyticsResponse(BaseModel):
 
     practice_sessions: int = 0
     completed_sessions: int = 0
+    in_progress_sessions: int = 0
     abandoned_sessions: int = 0
+    dropped_sessions: int = 0
+    dropped_rate_pct: Optional[float] = None
     voice_sessions: int = 0
     text_sessions: int = 0
     scored_sessions: int = 0
@@ -374,8 +484,11 @@ class VoiceLiveAnalyticsResponse(BaseModel):
     skill_gaps: list[VoiceSkillGap] = []
     focus_themes: list[VoiceFocusTheme] = []
     volume_over_time: list[VoiceLiveDayPoint] = []
+    # Alias of volume_over_time for score-trend charts (same points; avg_score when scored).
+    score_trend_over_time: list[VoiceLiveDayPoint] = []
     per_rep: list[VoiceLiveRepRow] = []
     assigned_scenarios: list[VoiceAssignedScenarioRow] = []
+    coaching_command: Optional[VoiceCoachingCommand] = None
     range_days: int = 30
     summary: Optional[VoiceSummaryResponse] = None
     section_insight: Optional[AdminSectionInsightResponse] = None
@@ -396,6 +509,8 @@ class SyncRunsDayPoint(BaseModel):
     runs: int = 0
     failures: int = 0
     events_ingested: int = 0
+    failure_rate_pct: Optional[float] = None
+    success_rate_pct: Optional[float] = None
 
 
 class IntegrationConnectionRow(BaseModel):
@@ -409,6 +524,62 @@ class IntegrationConnectionRow(BaseModel):
     last_sync_objections_count: Optional[int] = None
 
 
+class CrmSyncHistoryRow(BaseModel):
+    """One sync attempt for the Sync history table (newest-first)."""
+
+    occurred_at: datetime
+    provider: str
+    kind: str  # crm | workspace
+    status: str  # success | failed | partial | running
+    deals_pulled: Optional[int] = None
+    objections_extracted: Optional[int] = None
+    events_ingested: Optional[int] = None
+    duration_seconds: Optional[int] = None
+
+
+class CrmFieldObjectionRow(BaseModel):
+    text: str
+    frequency_label: str = "unknown"
+    rank: int = 0
+    scenario_exists: bool = False
+    scenario_title: Optional[str] = None
+    team_avg_score: Optional[float] = None
+    gap_action: str = ""
+
+
+class CrmLostStageRow(BaseModel):
+    stage: str
+    count: Optional[int] = None
+    rank: int = 0
+
+
+class CrmKnowledgeCategoryRow(BaseModel):
+    category: str
+    label: str
+    event_count: int = 0
+    last_ingested_at: Optional[datetime] = None
+
+
+class CrmDnaFlowStage(BaseModel):
+    id: str
+    label: str
+    count: int = 0
+    populated: bool = False
+    detail: str = ""
+
+
+class CrmFieldIntelligence(BaseModel):
+    """CRM → DNA → training coverage snapshot for admin Overview."""
+
+    objections: list[CrmFieldObjectionRow] = []
+    objections_source: str = "none"  # dna_profile | crm_enrichment | none
+    lost_stages: list[CrmLostStageRow] = []
+    stages_have_counts: bool = False
+    knowledge: list[CrmKnowledgeCategoryRow] = []
+    dna_flow: list[CrmDnaFlowStage] = []
+    deals_analyzed: Optional[int] = None
+
+
 class CrmIntegrationsAnalyticsResponse(BaseModel):
     connected_crms: int = 0
     connected_workspaces: int = 0
@@ -416,15 +587,17 @@ class CrmIntegrationsAnalyticsResponse(BaseModel):
     objections_in_dna: int = 0
     sync_errors: int = 0
     sync_success_rate: Optional[float] = None
+    sync_failure_rate: Optional[float] = None
     workspace_sync_runs: int = 0
     workspace_events_ingested: int = 0
     sync_runs_per_day: list[SyncRunsDayPoint] = []
     connections: list[IntegrationConnectionRow] = []
+    sync_history: list[CrmSyncHistoryRow] = []
     range_days: int = 30
     sync_summary: Optional[CrmSyncSummaryResponse] = None
     connection_health: list[ConnectionHealthBucket] = []
+    field_intelligence: Optional[CrmFieldIntelligence] = None
     section_insight: Optional[AdminSectionInsightResponse] = None
-
 
 class RagJobsSummaryResponse(BaseModel):
     rag_jobs_this_month: int = 0

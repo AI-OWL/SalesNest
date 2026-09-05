@@ -1,8 +1,9 @@
 'use client';
 
 import { BookOpen, GraduationCap, Layers, Percent, Users } from 'lucide-react';
-import { A_EYEBROW, A_FOCUS } from '@/components/analytics/analyticsUi';
+import { A_FOCUS } from '@/components/analytics/analyticsUi';
 import {
+  ADMIN_DENSE_STACK,
   AdminMetricRow,
   AdminSectionTabList,
   ADMIN_EMPTY,
@@ -38,7 +39,7 @@ export function buildCourseMetrics(
     {
       title: 'Enrolled',
       value: String(summary.enrolledReps),
-      caption: 'Active assignments',
+      caption: `${summary.avgProgressPct}% avg progress`,
       icon: Users,
       iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
     },
@@ -52,7 +53,7 @@ export function buildCourseMetrics(
     {
       title: 'At risk',
       value: String(atRiskLessons),
-      caption: `${summary.stuckReps} stuck reps`,
+      caption: `${summary.stuckReps} stuck · ${summary.courseCompletionPct}% complete`,
       icon: summary.courseCompletionPct >= 70 ? GraduationCap : BookOpen,
       iconShell:
         atRiskLessons > 0
@@ -89,15 +90,14 @@ export function CoursesAnalyticsHeader({
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className={A_EYEBROW}>Course analytics</p>
+    <div className={ADMIN_DENSE_STACK}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+        <div className="min-w-0 flex-1">
           <Select value={selectedCourseId} onValueChange={onCourseChange}>
             <SelectTrigger
               className={cn(
                 A_FOCUS,
-                'h-10 w-full max-w-md rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[14px] font-semibold text-[color:var(--t1)]',
+                'h-10 w-full max-w-md rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)]',
               )}
               aria-label="Select course"
             >
@@ -111,10 +111,6 @@ export function CoursesAnalyticsHeader({
               ))}
             </SelectContent>
           </Select>
-          <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Completion {summary.courseCompletionPct}% · avg progress {summary.avgProgressPct}% across{' '}
-            {summary.enrolledReps} enrolled reps
-          </p>
         </div>
         <AdminSectionTabList
           label="Course analytics view"

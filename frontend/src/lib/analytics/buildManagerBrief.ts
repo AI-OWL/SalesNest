@@ -69,8 +69,9 @@ export type ManagerBrief = {
   skillLeak: {
     sentence: string;
     strongest: SkillBar;
-    ok: SkillBar;
     weakest: SkillBar;
+    /** Present only when 3+ distinct scored skill categories exist. */
+    ok: SkillBar | null;
   } | null;
   ramp: RampRow[];
   lackingCourses: {
@@ -78,6 +79,27 @@ export type ManagerBrief = {
     behindCount: number;
     people: BriefPerson[];
   }[];
+  repTrends: RepTrendRow[];
+  rampDistribution: RampBucket[];
+};
+
+export type RepTrendPoint = {
+  date: string;
+  avgScore: number | null;
+  sessions: number;
+};
+
+export type RepTrendRow = {
+  userId: string;
+  name: string;
+  points: RepTrendPoint[];
+  wowScoreDelta: number | null;
+  wowSessionsDelta: number | null;
+};
+
+export type RampBucket = {
+  label: string;
+  count: number;
 };
 
 function repName(r: HatchRepProgressRow): string {
@@ -146,6 +168,12 @@ function pushQueue(
 export function buildManagerBrief(
   repsInput: HatchRepProgressRow[],
   heatmap: HatchTeamHeatmapCell[],
+  opts?: {
+    periodDays?: number;
+    periodCaption?: string;
+    windowedCallAvg?: number | null;
+    windowedCallByRep?: { userId: string; name: string; avgScore: number }[];
+  },
 ): ManagerBrief {
   // Upstream queries have been observed returning more than one row for the
   // same rep (e.g. a join fan-out). Every list below is built directly from
@@ -155,6 +183,8 @@ export function buildManagerBrief(
   // breaks the drilldown panel's render. Dedupe once, at the entry point,
   // instead of patching each downstream list separately.
   const reps = [...new Map(repsInput.map((r) => [r.user_id, r])).values()];
+  const periodDays = Math.max(1, opts?.periodDays ?? 7);
+  const periodCaption = opts?.periodCaption ?? (periodDays === 7 ? 'Last 7 days' : `Last ${periodDays} days`);
 
   const enrolled = reps.length;
   const certified = reps.filter(isGraduated);
@@ -188,14 +218,14 @@ export function buildManagerBrief(
         },
         true,
       );
-    } else if (isGraduated(r) && isIdle(r, 7)) {
+    } else if (isGraduated(r) && isIdle(r, periodDays)) {
       pushQueue(
         queue,
         atRisk,
         {
           userId: r.user_id,
           name,
-          why: `Certified, no practice in ${idleDays ?? 7} days`,
+          why: `Certified, no practice in ${idleDays ?? periodDays} days`,
           action: 'Assign 2 objection drills',
           due: 'Today',
           severity: 70,
@@ -257,9 +287,30 @@ export function buildManagerBrief(
     .slice(0, 8);
 
   const scored = reps.map((r) => r.avg_score ?? 0).filter((s) => s > 0);
-  const liveScore = scored.length
-    ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length)
-    : 0;
+  const windowedAvg = opts?.windowedCallAvg;
+  const liveScore =
+    windowedAvg != null
+      ? Math.round(windowedAvg)
+      : scored.length
+        ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length)
+        : 0;
+  const liveHint = windowedAvg != null ? periodCaption : 'All time';
+  const livePeople: BriefPerson[] =
+    opts?.windowedCallByRep != null
+      ? opts.windowedCallByRep
+          .filter((r) => r.avgScore < 70)
+          .map((r) => ({
+            userId: r.userId,
+            name: r.name,
+            why: `Score ${Math.round(r.avgScore)}`,
+          }))
+      : reps
+          .filter((r) => (r.avg_score ?? 0) > 0 && (r.avg_score ?? 0) < 70)
+          .map((r) => ({
+            userId: r.user_id,
+            name: repName(r),
+            why: `Score ${Math.round(r.avg_score ?? 0)}`,
+          }));
   const liveTone: TrafficTone =
     liveScore === 0 ? 'neutral' : liveScore >= 70 ? 'green' : liveScore >= 55 ? 'yellow' : 'red';
 
@@ -283,8 +334,8 @@ export function buildManagerBrief(
   const coachingOpen = reps.filter(
     (r) => (r.voice_practice_pending ?? 0) > 0 || stuckCellsFor(r.user_id, heatmap).length > 0,
   );
-  const coachingDone = coachingOpen.filter((r) => !isIdle(r, 7)).length;
-  const coachingIgnored = coachingOpen.filter((r) => isIdle(r, 7));
+  const coachingDone = coachingOpen.filter((r) => !isIdle(r, periodDays)).length;
+  const coachingIgnored = coachingOpen.filter((r) => isIdle(r, periodDays));
   const coachingTone: TrafficTone =
     coachingOpen.length === 0 ? 'green' : coachingIgnored.length === 0 ? 'yellow' : 'red';
 
@@ -295,8 +346,8 @@ export function buildManagerBrief(
   const riskTone: TrafficTone =
     uniqueRisk.length === 0 ? 'green' : uniqueRisk.length <= 2 ? 'yellow' : 'red';
 
-  const practicedWeek = reps.filter((r) => !isIdle(r, 7));
-  const certifiedIdle = certified.filter((r) => isIdle(r, 7));
+  const practicedWeek = reps.filter((r) => !isIdle(r, periodDays));
+  const certifiedIdle = certified.filter((r) => isIdle(r, periodDays));
   const openDrillPeople = reps.filter((r) => (r.voice_practice_pending ?? 0) > 0);
   const openDrillCount = openDrillPeople.reduce((n, r) => n + (r.voice_practice_pending ?? 0), 0);
 
@@ -349,12 +400,21 @@ export function buildManagerBrief(
   if (skillBars.length >= 1) {
     const strongest = skillBars[0]!;
     const weakest = skillBars[skillBars.length - 1]!;
-    const ok = skillBars[Math.floor((skillBars.length - 1) / 2)] ?? strongest;
+    // Only fill typical when 3+ distinct scored categories exist — otherwise
+    // the middle index collides with strongest (e.g. duplicate "Closing").
+    const ok = skillBars.length >= 3 ? skillBars[Math.floor((skillBars.length - 1) / 2)]! : null;
+    let sentence: string;
+    if (skillBars.length === 1) {
+      sentence = `Only scored skill so far is ${strongest.name} at ${strongest.score}.`;
+    } else if (weakest.score < 70) {
+      sentence = `Fix ${weakest.name} first (${weakest.score}). ${strongest.name} is fine (${strongest.score}).`;
+    } else if (periodDays <= 7 && periodCaption.includes('7')) {
+      sentence = `No leak this week. Weakest is ${weakest.name} at ${weakest.score}.`;
+    } else {
+      sentence = `No leak in ${periodCaption.toLowerCase()}. Weakest is ${weakest.name} at ${weakest.score}.`;
+    }
     skillLeak = {
-      sentence:
-        weakest.score < 70
-          ? `Fix ${weakest.name} first (${weakest.score}). ${strongest.name} is fine (${strongest.score}).`
-          : `No leak this week. Weakest is ${weakest.name} at ${weakest.score}.`,
+      sentence,
       strongest,
       ok,
       weakest,
@@ -397,10 +457,10 @@ export function buildManagerBrief(
   const snapshot: SnapshotStat[] = [
     {
       id: 'practiced',
-      label: 'Practiced this week',
+      label: periodDays === 7 ? 'Practiced this week' : 'Practiced in range',
       value: `${practicedWeek.length}`,
       tone: practicedWeek.length >= Math.max(1, Math.ceil(enrolled * 0.6)) ? 'green' : 'yellow',
-      hint: 'Anyone active in the last 7 days',
+      hint: periodDays === 7 ? 'Anyone active in the last 7 days' : 'Active in selected period',
       people: practicedWeek.map((r) => ({
         userId: r.user_id,
         name: repName(r),
@@ -408,10 +468,10 @@ export function buildManagerBrief(
       })),
       series: practicedWeek
         .map((r) => {
-          const days = Math.min(7, daysSince(r.last_active_at) ?? 6);
+          const days = Math.min(periodDays, daysSince(r.last_active_at) ?? periodDays - 1);
           return {
             label: repName(r),
-            value: Math.max(1, 7 - days),
+            value: Math.max(1, periodDays - days),
             display: days <= 0 ? 'active today' : `active ${days}d ago`,
           };
         })
@@ -427,11 +487,11 @@ export function buildManagerBrief(
       people: certifiedIdle.map((r) => ({
         userId: r.user_id,
         name: repName(r),
-        why: `Quiet ${daysSince(r.last_active_at) ?? 7}+ days`,
+        why: `Quiet ${daysSince(r.last_active_at) ?? periodDays}+ days`,
       })),
       series: certifiedIdle
         .map((r) => {
-          const days = daysSince(r.last_active_at) ?? 7;
+          const days = daysSince(r.last_active_at) ?? periodDays;
           return { label: repName(r), value: days, display: `${days}d quiet` };
         })
         .sort((a, b) => b.value - a.value),
@@ -502,15 +562,9 @@ export function buildManagerBrief(
         label: 'Call score',
         value: liveScore > 0 ? String(liveScore) : '0',
         tone: liveTone,
-        hint: 'Last 7 days',
+        hint: liveHint,
         actionHint: 'Training % lies. Calls do not.',
-        people: reps
-          .filter((r) => (r.avg_score ?? 0) > 0 && (r.avg_score ?? 0) < 70)
-          .map((r) => ({
-            userId: r.user_id,
-            name: repName(r),
-            why: `Score ${Math.round(r.avg_score ?? 0)}`,
-          })),
+        people: livePeople,
       },
       {
         id: 'ramp',
@@ -537,7 +591,7 @@ export function buildManagerBrief(
         people: coachingIgnored.map((r) => ({
           userId: r.user_id,
           name: repName(r),
-          why: 'Ignored 7+ days',
+          why: `Ignored ${periodDays}+ days`,
         })),
       },
     ],
@@ -546,5 +600,40 @@ export function buildManagerBrief(
     skillLeak,
     ramp: rampRows.sort((a, b) => Number(a.onPlan) - Number(b.onPlan) || b.day - a.day),
     lackingCourses,
+    repTrends: [],
+    rampDistribution: rampDistributionFromReps(reps),
   };
+}
+
+function rampDays(r: HatchRepProgressRow): number | null {
+  if (!r.enrolled_at) return null;
+  const start = new Date(r.enrolled_at).getTime();
+  if (!Number.isFinite(start)) return null;
+  const endIso = r.graduated_at || r.last_active_at;
+  if (!endIso) return null;
+  const end = new Date(endIso).getTime();
+  if (!Number.isFinite(end)) return null;
+  return Math.max(0, Math.floor((end - start) / 86_400_000));
+}
+
+function rampDistributionFromReps(reps: HatchRepProgressRow[]): RampBucket[] {
+  const buckets: { label: string; lo: number; hi: number | null; count: number }[] = [
+    { label: '0-7d', lo: 0, hi: 7, count: 0 },
+    { label: '8-14d', lo: 8, hi: 14, count: 0 },
+    { label: '15-30d', lo: 15, hi: 30, count: 0 },
+    { label: '31-45d', lo: 31, hi: 45, count: 0 },
+    { label: '46d+', lo: 46, hi: null, count: 0 },
+  ];
+  for (const r of reps) {
+    if (!isGraduated(r)) continue;
+    const days = rampDays(r);
+    if (days == null) continue;
+    for (const b of buckets) {
+      if (b.hi == null ? days >= b.lo : days >= b.lo && days <= b.hi) {
+        b.count += 1;
+        break;
+      }
+    }
+  }
+  return buckets.map(({ label, count }) => ({ label, count }));
 }

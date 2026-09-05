@@ -8,7 +8,10 @@ from app.features.hatch_admin.admin_analytics_schemas import (
     DnaAreaHealth,
     DnaAreaRowResponse,
     DnaGapRowResponse,
+    DnaHealthBucket,
     DnaSummaryResponse,
+    OnboardingDurationBucket,
+    OnboardingTimingResponse,
 )
 
 DNA_GAP_THRESHOLD = 80
@@ -103,4 +106,89 @@ def build_dna_summary(
         has_gaps=bool(gaps),
         coach_tips=list((gaps or {}).get("coach_tips") or []),
         worst_area=worst_area,
+    )
+
+
+_SCORE_BANDS: list[tuple[str, int, int]] = [
+    ("0–39", 0, 39),
+    ("40–59", 40, 59),
+    ("60–79", 60, 79),
+    ("80–100", 80, 100),
+]
+
+
+def build_dna_health_distribution(areas: list[DnaAreaRowResponse]) -> list[DnaHealthBucket]:
+    """Histogram of this org's DNA area scores (not cross-org)."""
+    counts = {label: 0 for label, _, _ in _SCORE_BANDS}
+    for area in areas:
+        score = max(0, min(100, int(area.score or 0)))
+        for label, lo, hi in _SCORE_BANDS:
+            if lo <= score <= hi:
+                counts[label] += 1
+                break
+    return [DnaHealthBucket(label=label, count=counts[label]) for label, _, _ in _SCORE_BANDS]
+
+
+def build_peer_org_dna_distribution(overall_scores: list[int]) -> list[DnaHealthBucket]:
+    """Bucket overall DNA % across orgs (platform / multi-org views)."""
+    counts = {label: 0 for label, _, _ in _SCORE_BANDS}
+    for raw in overall_scores:
+        score = max(0, min(100, int(raw or 0)))
+        for label, lo, hi in _SCORE_BANDS:
+            if lo <= score <= hi:
+                counts[label] += 1
+                break
+    return [DnaHealthBucket(label=label, count=counts[label]) for label, _, _ in _SCORE_BANDS]
+
+
+_DURATION_BANDS: list[tuple[str, int, Optional[int]]] = [
+    ("0–1d", 0, 1),
+    ("2–7d", 2, 7),
+    ("8–14d", 8, 14),
+    ("15–30d", 15, 30),
+    ("31d+", 31, None),
+]
+
+
+def _bucket_days(days: int) -> str:
+    for label, lo, hi in _DURATION_BANDS:
+        if hi is None:
+            if days >= lo:
+                return label
+        elif lo <= days <= hi:
+            return label
+    return "31d+"
+
+
+def build_onboarding_timing(
+    *,
+    current_org_days: Optional[int],
+    current_org_completed: bool,
+    current_org_status: str,
+    completed_durations_days: list[int],
+    scope: str = "current_org",
+) -> OnboardingTimingResponse:
+    counts = {label: 0 for label, _, _ in _DURATION_BANDS}
+    for d in completed_durations_days:
+        counts[_bucket_days(max(0, int(d)))] += 1
+    sample = list(completed_durations_days)
+    median: Optional[float] = None
+    if sample:
+        sample.sort()
+        mid = len(sample) // 2
+        if len(sample) % 2:
+            median = float(sample[mid])
+        else:
+            median = round((sample[mid - 1] + sample[mid]) / 2.0, 1)
+    return OnboardingTimingResponse(
+        current_org_days=current_org_days,
+        current_org_completed=current_org_completed,
+        current_org_status=current_org_status,
+        median_days=median,
+        sample_size=len(sample),
+        distribution=[
+            OnboardingDurationBucket(label=label, count=counts[label])
+            for label, _, _ in _DURATION_BANDS
+        ],
+        scope=scope,
     )

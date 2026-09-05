@@ -229,7 +229,16 @@ export function buildVoiceInsights(
     actions.push(`Address "${topTheme.label}", mentioned on ${topTheme.count} report cards`);
   }
   if (completionPct != null && completionPct < 70) {
-    actions.push(`Completion is ${completionPct}%. Follow up on ${data.abandoned_sessions} abandoned sessions`);
+    const bits: string[] = [];
+    if (data.abandoned_sessions > 0) bits.push(`${data.abandoned_sessions} abandoned`);
+    if ((data.dropped_sessions ?? 0) > 0) {
+      const rate =
+        data.dropped_rate_pct != null ? ` (${data.dropped_rate_pct}%)` : '';
+      bits.push(`${data.dropped_sessions} dropped${rate}`);
+    }
+    actions.push(
+      `Completion is ${completionPct}%. Follow up on ${bits.length ? bits.join(', ') : 'incomplete sessions'}`,
+    );
   }
   if (actions.length === 0) {
     actions.push(data.practice_sessions === 0 ? 'Assign voice or text practice from the training hub.' : 'Keep momentum. Review rep performance table for outliers.');
@@ -276,36 +285,54 @@ export function buildCrmInsights(
 
   const hasIntegrations = data.connected_crms > 0 || data.connected_workspaces > 0;
   const hasDna = data.deals_in_dna > 0 || data.objections_in_dna > 0;
+  const fieldObjs = data.field_intelligence?.objections ?? [];
+  const hasFieldObjs = fieldObjs.length > 0;
 
   const headline =
     !hasIntegrations
       ? 'No integrations connected. Connect a CRM for Company DNA or workspace tools for knowledge sync.'
       : data.sync_errors > 0
-        ? `${data.sync_errors} sync error${data.sync_errors === 1 ? '' : 's'} in ${period.toLowerCase()}. Check connections below.`
-        : data.connected_crms > 0 && !hasDna
+        ? `${data.sync_errors} sync error${data.sync_errors === 1 ? '' : 's'} in ${period.toLowerCase()}. Check the connection strip.`
+        : data.connected_crms > 0 && !hasDna && !hasFieldObjs
           ? 'CRM is connected but Company DNA is empty. Run a deal sync from Settings → Integrations.'
-          : hasDna
-            ? `Company DNA enriched with ${data.deals_in_dna.toLocaleString()} deals and ${data.objections_in_dna.toLocaleString()} objections from CRM.`
-            : 'Workspace integrations are connected. Sync activity looks healthy.';
+          : hasFieldObjs
+            ? `${fieldObjs.length} field objection${fieldObjs.length === 1 ? '' : 's'} in DNA — check Training Hub coverage gaps below.`
+            : hasDna
+              ? `Company DNA enriched with ${data.deals_in_dna.toLocaleString()} deals and ${data.objections_in_dna.toLocaleString()} objections from CRM.`
+              : 'Workspace integrations are connected. Sync activity looks healthy.';
 
   const actions: string[] = [];
   if (errorConnections[0]) {
-    actions.push(`Fix ${errorConnections[0].provider}: ${truncate(errorConnections[0].last_sync_error || errorConnections[0].status, 48)}`);
+    actions.push(
+      `Fix ${errorConnections[0].provider}: ${truncate(errorConnections[0].last_sync_error || errorConnections[0].status, 48)}`,
+    );
+  }
+  if (data.connected_crms > 0 && !hasFieldObjs && !hasDna) {
+    actions.push(
+      'No field objections mapped — run a CRM deal sync from Settings → Integrations',
+    );
+  } else if (data.connected_crms > 0 && !hasFieldObjs && hasDna) {
+    actions.push('Deal counters exist but objection texts are missing — re-run CRM enrichment');
+  }
+  const uncovered = fieldObjs.find((o) => !o.scenario_exists);
+  if (uncovered) {
+    actions.push(`Create a Training Hub scenario for “${truncate(uncovered.text, 36)}”`);
   }
   if (data.sync_errors > 0 && !errorConnections[0]) {
-    actions.push('Review failed workspace sync runs in connection details');
+    actions.push('Review failed workspace sync runs in the connection status strip');
   }
   if (data.connected_crms === 0) {
-    actions.push('Connect HubSpot or Salesforce to pull deals and objections into Company DNA');
-  }
-  if (data.connected_crms > 0 && !hasDna) {
-    actions.push('Run Sync now on your CRM card to populate pipeline and objection context');
+    actions.push(
+      'Connect HubSpot or Salesforce to identify real-world training gaps from deals',
+    );
   }
   if (actions.length === 0 && hasDna) {
-    actions.push('Resync CRM quarterly so coaching reflects current pipeline and loss reasons');
+    actions.push(
+      'Open Field intelligence below — match CRM objections to Training Hub drills',
+    );
   }
   if (actions.length === 0) {
-    actions.push('Connect Slack or Google Drive to ingest team knowledge');
+    actions.push('Connect Slack or Google Drive to ingest team knowledge into training');
   }
 
   return {
@@ -314,7 +341,7 @@ export function buildCrmInsights(
         ? 'neutral'
         : data.sync_errors > 0
           ? 'red'
-          : data.connected_crms > 0 && !hasDna
+          : data.connected_crms > 0 && !hasDna && !hasFieldObjs
             ? 'amber'
             : 'green',
     headline,
@@ -322,7 +349,10 @@ export function buildCrmInsights(
     highlights: [
       { label: 'CRM', value: String(data.connected_crms), tone: data.connected_crms > 0 ? 'green' : 'neutral' },
       { label: 'Deals in DNA', value: data.deals_in_dna.toLocaleString() },
-      { label: 'Objections', value: data.objections_in_dna.toLocaleString() },
+      {
+        label: 'Field objections',
+        value: String(hasFieldObjs ? fieldObjs.length : data.objections_in_dna),
+      },
       { label: 'Sync errors', value: String(data.sync_errors), tone: data.sync_errors > 0 ? 'red' : 'green' },
     ],
     actions: actions.slice(0, 3),

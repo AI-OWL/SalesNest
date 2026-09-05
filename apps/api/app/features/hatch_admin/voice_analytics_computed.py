@@ -20,7 +20,10 @@ def build_voice_summary(data: VoiceLiveAnalyticsResponse) -> VoiceSummaryRespons
     return VoiceSummaryResponse(
         practice_sessions=data.practice_sessions,
         completed_sessions=data.completed_sessions,
+        in_progress_sessions=data.in_progress_sessions,
         abandoned_sessions=data.abandoned_sessions,
+        dropped_sessions=data.dropped_sessions,
+        dropped_rate_pct=data.dropped_rate_pct,
         scored_sessions=data.scored_sessions,
         voice_sessions=data.voice_sessions,
         text_sessions=data.text_sessions,

@@ -13,6 +13,8 @@ from app.features.hatch_admin.org_section_analytics import (
     _SYNC_FAIL,
     _SYNC_OK,
     _attempts_until_first_pass,
+    _dropped_rate_pct,
+    _merge_radar_into_skill_acc,
     _radar_points,
     _weakest_pair,
 )
@@ -22,7 +24,10 @@ def test_voice_live_schema_defaults():
     body = VoiceLiveAnalyticsResponse()
     assert body.practice_sessions == 0
     assert body.completed_sessions == 0
+    assert body.in_progress_sessions == 0
     assert body.abandoned_sessions == 0
+    assert body.dropped_sessions == 0
+    assert body.dropped_rate_pct is None
     assert body.voice_sessions == 0
     assert body.text_sessions == 0
     assert body.scored_sessions == 0
@@ -34,8 +39,17 @@ def test_voice_live_schema_defaults():
     assert body.focus_themes == []
     assert body.score_bands == []
     assert body.volume_over_time == []
+    assert body.score_trend_over_time == []
     assert body.per_rep == []
     assert body.assigned_scenarios == []
+    assert body.coaching_command is None
+
+
+def test_crm_schema_includes_field_intelligence_default():
+    body = CrmIntegrationsAnalyticsResponse()
+    assert body.field_intelligence is None
+    assert body.connections == []
+    assert body.deals_in_dna == 0
 
 
 def test_crm_schema_defaults():
@@ -84,3 +98,20 @@ def test_voice_weakest_and_radar_parse():
         {"skill_radar": [{"key": "discovery", "label": "Discovery", "score": 55}]}
     )
     assert points == [("discovery", "Discovery", 55.0)]
+
+
+def test_dropped_rate_and_radar_no_double_count():
+    assert _dropped_rate_pct(0, 0) is None
+    assert _dropped_rate_pct(1, 4) == 25.0
+    skill_acc = {"objection_handling": {"label": "Objection handling", "sum": 700.0, "n": 10}}
+    _merge_radar_into_skill_acc(
+        skill_acc,
+        [
+            ("objection_handling", "Objection handling", 40.0),
+            ("discovery", "Discovery", 55.0),
+        ],
+    )
+    assert skill_acc["objection_handling"]["n"] == 10
+    assert skill_acc["objection_handling"]["sum"] == 700.0
+    assert skill_acc["discovery"]["n"] == 1
+    assert skill_acc["discovery"]["sum"] == 55.0

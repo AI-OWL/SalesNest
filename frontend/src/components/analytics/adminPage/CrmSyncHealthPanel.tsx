@@ -84,7 +84,7 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
         }
       />
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-3 space-y-2.5">
         <div className="flex h-1.5 overflow-hidden rounded-full bg-[color:var(--s2)]">
           {ALL_HEALTH.map((health) => {
             const bucket = bucketMap.get(health);

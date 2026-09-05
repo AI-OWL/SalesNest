@@ -1,8 +1,8 @@
 'use client';
 
 import { CheckCircle2, HeartPulse, ListTree, TrendingUp } from 'lucide-react';
-import { A_EYEBROW } from '@/components/analytics/analyticsUi';
 import {
+  ADMIN_DENSE_STACK,
   AdminMetricRow,
   AdminSectionTabList,
   type AdminMetric,
@@ -17,7 +17,10 @@ export function buildOnboardingMetrics(summary: DnaSummary): AdminMetric[] {
     {
       title: 'DNA health',
       value: `${summary.overallPct}%`,
-      caption: 'Overall completeness',
+      caption:
+        summary.overallPct >= summary.dnaThreshold
+          ? `Above ${summary.dnaThreshold}% threshold`
+          : `Needs ${summary.dnaThreshold}%+ to unlock`,
       icon: HeartPulse,
       iconShell:
         summary.overallPct >= summary.dnaThreshold
@@ -27,7 +30,7 @@ export function buildOnboardingMetrics(summary: DnaSummary): AdminMetric[] {
     {
       title: 'Gap areas',
       value: String(summary.gapCount),
-      caption: `Below ${summary.dnaThreshold}% threshold`,
+      caption: `${summary.onTrackCount}/5 areas on track`,
       icon: ListTree,
       iconShell:
         summary.gapCount > 0
@@ -39,7 +42,7 @@ export function buildOnboardingMetrics(summary: DnaSummary): AdminMetric[] {
       value: summary.orgReady ? 'Yes' : 'No',
       caption: summary.hasPublishedCourse
         ? `${summary.publishedCourseCount} published course${summary.publishedCourseCount === 1 ? '' : 's'}`
-        : 'Needs a published course',
+        : 'Publish a course to go live',
       icon: CheckCircle2,
       iconShell: summary.orgReady
         ? WORKSPACE_KPI_ICON_SHELL.emerald
@@ -48,7 +51,7 @@ export function buildOnboardingMetrics(summary: DnaSummary): AdminMetric[] {
     {
       title: 'Potential gain',
       value: `+${summary.remainingGain}%`,
-      caption: 'If all gaps are filled',
+      caption: summary.remainingGain > 0 ? 'If priority gaps are filled' : 'No open DNA gaps',
       icon: TrendingUp,
       iconShell:
         summary.remainingGain > 0
@@ -73,19 +76,16 @@ export function OnboardingAnalyticsHeader({
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className={A_EYEBROW}>Onboarding & DNA</p>
-          <h2 className="text-[15px] font-semibold text-[color:var(--t1)] sm:text-[16px]">
-            Company DNA snapshot
-          </h2>
-          <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+    <div className={ADMIN_DENSE_STACK}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Company DNA</p>
+          <p className="mt-1.5 max-w-[52ch] text-[12.5px] leading-relaxed text-[color:var(--t2)]">
             {summary.orgReady
-              ? 'Org is training ready. DNA and published course thresholds met.'
+              ? 'Training ready — DNA and published course thresholds met.'
               : summary.hasGaps
-                ? `${summary.onTrackCount}/5 areas on track · ${summary.remainingGain}% potential gain remaining`
-                : 'Complete Company DNA onboarding to unlock area scores and readiness.'}
+                ? 'Fill the highest-leverage gaps below to unlock readiness.'
+                : 'Complete onboarding to unlock area scores and readiness gates.'}
           </p>
         </div>
         <AdminSectionTabList

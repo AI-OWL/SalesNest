@@ -162,7 +162,9 @@ export function buildCoachingQueue(
           : null;
       const abandonPct =
         rep.session_count > 0
-          ? Math.round((rep.abandoned_sessions / rep.session_count) * 100)
+          ? Math.round(
+              ((rep.abandoned_sessions + (rep.dropped_sessions ?? 0)) / rep.session_count) * 100,
+            )
           : null;
 
       const sortedGaps = [...(rep.skill_gaps ?? [])]

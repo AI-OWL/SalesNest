@@ -323,7 +323,8 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   return (
     <div
       className={cn(
-        'sn-library-create sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto font-[family-name:var(--font-inter),system-ui,sans-serif] text-foreground',
+        /* Bumps --t3 so labels/helpers/placeholders stay readable (same as lesson editor). */
+        'module-editor-surface sn-library-create sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto font-[family-name:var(--font-inter),system-ui,sans-serif] text-foreground',
         isChat ? 'bg-[color:var(--s1)]' : 'bg-[color:var(--bg)]',
       )}
     >

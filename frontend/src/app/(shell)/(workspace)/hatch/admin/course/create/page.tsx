@@ -28,7 +28,7 @@ export default function CreateCoursePage() {
 
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="module-editor-surface mx-auto w-full max-w-2xl space-y-6">
       <Suspense fallback={null}>
         <CourseAudienceContextBanner />
       </Suspense>

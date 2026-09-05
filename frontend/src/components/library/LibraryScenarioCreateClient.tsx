@@ -175,7 +175,9 @@ export function LibraryScenarioCreateClient() {
         userPrompt: prompt.trim() || undefined,
         file,
       });
-      applyDraft(next);
+      const first = next.drafts[0];
+      if (!first) throw new Error('No scenarios found in that document.');
+      applyDraft(first);
       setStep(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not build the scenario.');

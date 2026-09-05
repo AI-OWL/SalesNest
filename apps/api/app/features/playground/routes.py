@@ -11,7 +11,7 @@ from app.features.auth import AuthContext, get_auth_context, require_org
 from app.features.auth.routes import get_token
 
 from .schemas import (
-    PlaygroundScenarioDraftResponse,
+    PlaygroundScenarioDraftListResponse,
     PlaygroundScenariosListResponse,
     PlaygroundStartRequest,
     PlaygroundStartResponse,
@@ -45,15 +45,15 @@ async def generate_scenarios(
         raise HTTPException(status_code=500, detail="Failed to generate scenarios")
 
 
-@router.post("/scenarios/draft", response_model=PlaygroundScenarioDraftResponse)
+@router.post("/scenarios/draft", response_model=PlaygroundScenarioDraftListResponse)
 async def create_scenario_draft(
     auth: AuthContext = Depends(get_auth_context),
     user_prompt: Optional[str] = Form(default=None),
     file: Optional[UploadFile] = File(default=None),
 ):
     """
-    Build a reviewable practice scenario from optional user notes and/or an uploaded document.
-    Uses text extraction and RAG-lite chunk selection for long files.
+    Build one or more reviewable practice scenarios from optional user notes
+    and/or an uploaded document (PDF lists → multiple drafts).
     """
     service = PlaygroundService()
     try:

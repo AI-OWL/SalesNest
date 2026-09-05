@@ -259,7 +259,9 @@ export async function createScenarioFromStarterForRep(
   starter: string,
   repId: string,
 ): Promise<AdminAssignedScenarioRow> {
-  const draft = await createPlaygroundScenarioDraft({ userPrompt: starter });
+  const draftList = await createPlaygroundScenarioDraft({ userPrompt: starter });
+  const draft = draftList.drafts[0];
+  if (!draft) throw new Error('Could not build scenario from starter');
   const confirmed = draftToConfirmed(draft);
   const res = await postAdminTrainingScenario({
     confirmed_scenario: confirmed,

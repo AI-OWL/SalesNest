@@ -63,23 +63,23 @@ def test_persona_payload_uses_reviewed_fields_without_regeneration():
     confirmed = PlaygroundConfirmedScenario(
         title="Edited title",
         description="Edited situation summary",
-        persona_name="Jordan Lee",
+        persona_name="Priya Natarajan",
         persona_disc_type="D",
         opening_line="We are not ready to buy yet.",
         situation_brief="CFO is comparing vendors after a budget cut.",
         objection_patterns=["Too expensive", "Need board approval"],
         user_notes="Push on ROI timeline",
         practice_prompt="Edited title\n\nEdited situation summary",
-        system_prompt="You are Jordan Lee, the CFO buyer.",
+        system_prompt="You are Priya Natarajan, the CFO buyer.",
         background="Original background",
     )
     payload = _persona_payload_from_confirmed(confirmed, confirmed.user_notes or "", "saas")
-    assert payload["name"] == "Jordan Lee"
+    assert payload["name"] == "Priya Natarajan"
     assert payload["disc_type"] == "D"
     assert payload["objection_patterns"] == ["Too expensive", "Need board approval"]
     assert "CFO is comparing vendors" in (payload.get("background") or "")
     assert 'Typical opening: "We are not ready to buy yet."' in (payload.get("background") or "")
-    assert "You are Jordan Lee, the CFO buyer." in payload["system_prompt"]
+    assert "You are Priya Natarajan, the CFO buyer." in payload["system_prompt"]
     assert "Push on ROI timeline" in payload["system_prompt"]
     assert "Scenario the sales rep described" in payload["system_prompt"]
 
@@ -88,11 +88,40 @@ def test_persona_payload_skips_duplicate_scenario_injection():
     notes = "skeptical CFO stalling on signature"
     confirmed = PlaygroundConfirmedScenario(
         title="CFO stall",
-        persona_name="Alex",
+        persona_name="Elena Vasquez",
         practice_prompt=notes,
-        system_prompt=f"You are Alex.\n\n## Scenario the sales rep described (follow closely)\n{notes}",
+        system_prompt=f"You are Elena Vasquez.\n\n## Scenario the sales rep described (follow closely)\n{notes}",
         user_notes=notes,
     )
     payload = _persona_payload_from_confirmed(confirmed, notes, "saas")
     assert payload["system_prompt"].count("Scenario the sales rep described") == 1
     assert payload["system_prompt"].count(notes) == 1
+    assert payload["name"] == "Elena Vasquez"
+
+
+def test_overused_persona_name_is_replaced():
+    from app.features.playground.service import _coerce_custom_persona_payload
+
+    payload = _coerce_custom_persona_payload(
+        {
+            "name": "Jordan Ellis",
+            "gender": "male",
+            "system_prompt": "You are Jordan Ellis, a busy buyer.",
+        },
+        "fleet manager comparing lease rates on three trucks",
+        "automobile",
+    )
+    assert not payload["name"].lower().startswith("jordan")
+    assert "Jordan" not in payload["system_prompt"]
+    assert "fleet manager comparing lease rates" in payload["system_prompt"]
+
+
+def test_explicit_user_requested_name_is_kept():
+    from app.features.playground.service import _coerce_custom_persona_payload
+
+    payload = _coerce_custom_persona_payload(
+        {"name": "Jordan Ellis", "system_prompt": "You are Jordan Ellis."},
+        "Practice with Jordan Ellis who is worried about appraisal",
+        "real-estate",
+    )
+    assert payload["name"] == "Jordan Ellis"

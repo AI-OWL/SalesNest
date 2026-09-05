@@ -135,8 +135,8 @@ export function CustomPracticeComposer({
       ) : (
         <p className="text-[12px] text-[color:var(--t3)]">
           {createScenarioMode
-            ? 'Optional: attach PDF or Word — we read the document and build a scenario you can review and assign.'
-            : 'Optional: attach PDF or Word — we read the document and build a scenario you can review before calling.'}
+            ? 'Optional: attach PDF or Word — we extract every scenario in the document for you to review and assign.'
+            : 'Optional: attach PDF or Word — we extract every scenario in the document for you to review before calling.'}
         </p>
       )}
 

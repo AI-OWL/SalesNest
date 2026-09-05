@@ -110,6 +110,13 @@ class PlaygroundScenarioDraftResponse(BaseModel):
     filename: Optional[str] = None
 
 
+class PlaygroundScenarioDraftListResponse(BaseModel):
+    """One or more reviewable drafts from text and/or an uploaded document."""
+
+    drafts: List[PlaygroundScenarioDraftResponse] = Field(default_factory=list)
+    filename: Optional[str] = None
+
+
 PlaygroundStartRequest.model_rebuild()
 
 

@@ -592,8 +592,9 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   // count: unique reps needing attention (people), not enrollments
   const needsAttentionCount = attentionBreakdown.attentionReps.length
 
-  // count: unique teammates excluding self — empty-state gate (people)
-  const hasTeam = members.filter((m) => !m.is_current_user).length > 0
+  // Seat usage includes the admin; show them on the roster (with You / Admin badges)
+  // instead of treating a solo-admin org as an empty team.
+  const hasTeam = members.length > 0
 
   const showLeadersTable = rosterFilter === 'all' || rosterFilter === 'leaders'
   const showRepsTable =

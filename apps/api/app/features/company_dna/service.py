@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 from uuid import UUID
 
 from sqlalchemy import func
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import get_db_session
 from app.features.company_dna.admin_brief import (
@@ -165,7 +166,7 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
 
     icp = dna.icp_profile if isinstance(dna.icp_profile, dict) else {}
     icp_pts = 0
-    icp_total = 4
+    icp_total = 5
     if (icp.get("description") or "").strip():
         icp_pts += 1
     if (icp.get("buyer_role") or "").strip():
@@ -175,9 +176,18 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
         icp_pts += 2
     elif isinstance(pain, list) and len(pain) == 1:
         icp_pts += 1
+    goals = icp.get("goals") or []
+    if isinstance(goals, list) and any(str(g).strip() for g in goals):
+        icp_pts += 1
+    elif (icp.get("company_size") or "").strip():
+        icp_pts += 1
     icp_score = int(min(100, round(icp_pts / icp_total * 100)))
 
     pricing = 100 if (dna.pricing_context or "").strip() else 0
+    # Soft credit: value props strengthen product narrative when present.
+    vps = dna.value_propositions if isinstance(dna.value_propositions, list) else []
+    if any(str(v).strip() for v in vps):
+        product = min(100, product + 8)
 
     weights = {
         "product": 0.22,
@@ -412,41 +422,51 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool | None = None) -> CompanyDnaW
     )
 
 
-def _profile_display_dna_pct(db, organization_id: UUID) -> int:
-    """Highest DNA % persisted during onboarding — keeps workspace aligned with setup."""
+def _sync_display_dna_pct_up(db, organization_id: UUID, overall: int) -> None:
+    """Ratchet onboarding display_dna_pct up when live health improves."""
+    overall = min(100, max(0, int(overall)))
+    if overall <= 0:
+        return
     row = (
         db.query(Profile)
         .filter(Profile.organization_id == organization_id)
         .order_by(Profile.updated_at.desc())
         .first()
     )
-    if not row or not isinstance(row.onboarding_data, dict):
-        return 0
-    od = row.onboarding_data
-    pct = 0
-    display_raw = od.get("display_dna_pct")
-    if isinstance(display_raw, (int, float)):
-        pct = max(pct, int(round(float(display_raw))))
-    gap = od.get("gap_report")
-    if isinstance(gap, dict):
-        gap_raw = gap.get("dna_pct")
-        if isinstance(gap_raw, (int, float)):
-            pct = max(pct, int(round(float(gap_raw))))
-        elif gap.get("overall") == "complete":
-            pct = max(pct, 80)
-    return min(100, max(0, pct))
+    if not row:
+        return
+    od = dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
+    prev = 0
+    raw = od.get("display_dna_pct")
+    if isinstance(raw, (int, float)):
+        prev = int(round(float(raw)))
+    if overall <= prev:
+        return
+    od["display_dna_pct"] = overall
+    row.onboarding_data = od
+    flag_modified(row, "onboarding_data")
 
 
 def _wire_with_profile_display_dna(
     wire: CompanyDnaWire, db, organization_id: UUID
 ) -> CompanyDnaWire:
+    """
+    Finalize wire for API responses.
+
+    Profile strength shown in the product is ``health_scores.overall`` from
+    ``recalculate_health_scores``. We no longer floor overall to a stale
+    onboarding ``display_dna_pct`` (that made CRM/docs/Q&A look stuck).
+    When live health rises, ratchet display_dna_pct upward for onboarding UIs.
+    """
     from .org_display_name import resolve_organization_display_name
 
-    display_pct = _profile_display_dna_pct(db, organization_id)
-    updates: dict = {}
-    if display_pct > wire.health_scores.overall:
-        updates["health_scores"] = wire.health_scores.model_copy(update={"overall": display_pct})
+    overall = int(wire.health_scores.overall or 0)
+    try:
+        _sync_display_dna_pct_up(db, organization_id, overall)
+    except Exception:
+        logger.debug("display_dna_pct sync skipped", exc_info=True)
 
+    updates: dict = {}
     canonical_name = resolve_organization_display_name(db, organization_id)
     if canonical_name and canonical_name != (wire.company_name or "").strip():
         updates["company_name"] = canonical_name
@@ -773,7 +793,7 @@ class CompanyDnaSalesnestService:
                 )
 
             return {
-                "company_dna": _dna_to_wire(row),
+                "company_dna": _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id),
                 "extracted_sections": sections,
                 "new_objections_found": new_obj,
                 "new_competitors_found": new_comps,
@@ -794,7 +814,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def merge_website_scrape(
         self, organization_id: UUID, canonical_url: str, extracted_text: str
@@ -881,7 +901,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def remove_source(self, organization_id: UUID, source_id: str) -> CompanyDnaWire:
         """Remove a URL or document row from source_files and recalculate health."""
@@ -921,7 +941,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def module_suggestions(self, organization_id: UUID) -> List[dict]:
         wire = self.get_or_create(organization_id)
@@ -1071,7 +1091,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def start_regenerate_job(self, organization_id: UUID) -> str:
         job_id = str(uuid.uuid4())

@@ -7,9 +7,18 @@ type TeamPageTabLoadingProps = {
   label: string;
   /** Extra context for screen readers */
   srDetail?: string;
+  /**
+   * Drive NextTopLoader while this panel is shown.
+   * Set false when a parent already owns the bar, or when the tab is hidden.
+   */
+  topLoader?: boolean;
 };
 
-export function TeamPageTabLoading({ label, srDetail }: TeamPageTabLoadingProps) {
+export function TeamPageTabLoading({
+  label,
+  srDetail,
+  topLoader = true,
+}: TeamPageTabLoadingProps) {
   return (
     <div
       className="mx-auto flex w-full max-w-[1400px] flex-col px-7 pb-10 pt-6"
@@ -21,7 +30,7 @@ export function TeamPageTabLoading({ label, srDetail }: TeamPageTabLoadingProps)
           {label} — {srDetail}
         </span>
       ) : null}
-      <RouteMorphLoading label={label} variant="embedded" />
+      <RouteMorphLoading label={label} variant="embedded" topLoader={topLoader} />
     </div>
   );
 }

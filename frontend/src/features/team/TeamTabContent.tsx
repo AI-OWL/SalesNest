@@ -30,6 +30,7 @@ import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChr
 import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
 import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
+import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 import {
   TeamTableCell,
   TeamTableHeadCell,
@@ -366,9 +367,13 @@ function PendingInvitationsPanel({
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
 
-type TeamTabContentProps = { onViewRankings?: (userId: string) => void }
+type TeamTabContentProps = {
+  onViewRankings?: (userId: string) => void
+  /** When false, skip NextTopLoader (tab is hidden or parent owns it). Default true. */
+  driveTopLoader?: boolean
+}
 
-export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
+export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTabContentProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { role: actorRole } = useAuthStore()
@@ -442,6 +447,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   // Members roster only — metrics/invites refresh in the background without remounting.
   const pageLoading = !rosterReady && loading
+  useAppTopLoader(driveTopLoader && pageLoading)
 
   useEffect(() => {
     void loadMembers()
@@ -687,6 +693,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       <TeamPageTabLoading
         label="Loading team roster"
         srDetail="fetching members, invites, and coaching metrics"
+        topLoader={false}
       />
     )
   }

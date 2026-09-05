@@ -35,7 +35,7 @@ export function CreateNewModuleCard({ onClick }: { onClick: () => void }) {
       </span>
       <span className="text-center">
         <span className="block text-[14px] font-semibold text-[color:var(--t1)]">New lesson</span>
-        <span className="mt-0.5 block text-[13px] text-[color:var(--t1)]/[0.55]">Wizard, DNA, or manual</span>
+        <span className="mt-0.5 block text-[13px] text-[color:var(--t2)]">Wizard, DNA, or manual</span>
       </span>
     </button>
   )
@@ -59,7 +59,7 @@ export function ModuleGrid({
             <Layers className="size-7 text-[color:var(--blue)]" aria-hidden />
           </div>
           <p className="text-[18px] font-semibold tracking-tight text-[color:var(--t1)]">Nothing matches yet</p>
-          <p className="mb-6 mt-2 max-w-md text-center text-[15px] leading-relaxed text-[color:var(--t1)]/[0.65]">
+          <p className="mb-6 mt-2 max-w-md text-center text-[15px] leading-relaxed text-[color:var(--t2)]">
             Adjust filters or start fresh — your next playbook lesson is a click away.
           </p>
           <button type="button" className="btn-primary inline-flex items-center gap-2 text-[13px] font-semibold" onClick={onCreateNew}>

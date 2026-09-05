@@ -98,23 +98,23 @@ export function ModuleCard({
         </div>
 
         {module.description && (
-          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+          <p className="mt-1 line-clamp-2 text-sm text-[color:var(--t2)]">
             {module.description}
           </p>
         )}
 
-        <div className="flex items-center gap-3 mt-3">
-          <span className="text-xs text-muted-foreground">
+        <div className="mt-3 flex items-center gap-3">
+          <span className="text-xs text-[color:var(--t2)]">
             {module.blocks_completed}/{module.blocks_total} blocks
           </span>
           {module.is_required && (
             <span className="text-xs font-medium text-warning">Required</span>
           )}
           {module.has_milestone_call && (
-            <span className="text-xs text-muted-foreground">Milestone call</span>
+            <span className="text-xs text-[color:var(--t2)]">Milestone call</span>
           )}
           {module.has_assessment_quiz && (
-            <span className="text-xs text-muted-foreground">Quiz</span>
+            <span className="text-xs text-[color:var(--t2)]">Quiz</span>
           )}
         </div>
       </div>

@@ -52,12 +52,12 @@ export function FilterRow({
             'focus-within:border-[color:var(--bb)] focus-within:ring-1 focus-within:ring-[color:var(--bb)]',
           )}
         >
-          <Search className="size-4 shrink-0 text-[color:var(--t1)]/[0.45]" aria-hidden />
+          <Search className="size-4 shrink-0 text-[color:var(--t2)]" aria-hidden />
           <input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search courses…"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t1)]/[0.38]"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
           />
         </div>
 
@@ -74,7 +74,7 @@ export function FilterRow({
                   'rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors duration-150',
                   on
                     ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
-                    : 'border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--t1)]/[0.72] hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]',
+                    : 'border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]',
                 )}
                 onClick={() => onFilterChange(p.key)}
               >
@@ -87,10 +87,10 @@ export function FilterRow({
         <div className="relative shrink-0 lg:ml-auto" ref={rootRef}>
           <button
             type="button"
-            className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)]/[0.85] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
+            className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]"
             onClick={() => setOpen((v) => !v)}
           >
-            <ArrowDownUp className="size-3.5 shrink-0 text-[color:var(--t1)]/[0.45]" aria-hidden />
+            <ArrowDownUp className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
             Sort
           </button>
           {open ? (

@@ -342,7 +342,9 @@ function NotificationsContent() {
               </h1>
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Wins, coaching nudges, invites, and the occasional &ldquo;hey, don&apos;t lose your streak.&rdquo; All in one spot.
+              {role === 'admin'
+                ? 'Team invites, coaching alerts, course updates, and workspace signals all in one spot.'
+                : <>Wins, coaching nudges, invites, and the occasional &ldquo;hey, don&apos;t lose your streak.&rdquo; All in one spot.</>}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
